@@ -5,6 +5,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/surface_root/update_scope/update_scope.hpp"
 #include "gui_forms/surface_root/frame_phase/frame_phase.hpp"
+#include "gui_forms/types/extent/extent.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 
@@ -770,7 +771,7 @@ public:
     // but with the reason when there is none. Stable IDs are unique within a
     // window (attaching a repeated one is refused). Changes nothing.
     [[nodiscard]] ControlLookup control(std::string_view stable_id) const;
-    [[nodiscard]] Size client_size() const noexcept { return client_size_; }
+    [[nodiscard]] Size client_size() const noexcept { return client_extent_.size(); }
     // The root slot (stage B, B.2a): the client rectangle less, on each
     // edge, the larger of the window's outer band (Window::declare_band) and
     // its safe inset (safe_insets, stage VA), and, inside that, the chrome
@@ -1940,6 +1941,7 @@ protected:
     // holding `root` and `resources` (checked by the owner's constructor,
     // which attaches the tree once its own members exist).
     SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationResources> resources);
+    [[nodiscard]] static detail::ExtentSize checked_client_extent(Size client_size);
     // Not virtual: a root is destroyed as what it is, never through this
     // base. The owner's destructor detaches the tree first.
     ~SurfaceRoot();
@@ -3544,7 +3546,9 @@ private:
     void clear_dialog_targets_for_subtree(const Control::Ptr& control) noexcept;
 
     Control::Ptr root_;
-    Size client_size_{};
+    // The client area: finite and not negative by its type, so no resize,
+    // public or host, can store NaN or an infinity (THROW_INVENTORY S1).
+    detail::ExtentSize client_extent_{};
     // Zero unless the window's chrome takes a band of the client area
     // (root_slot).
     Insets chrome_insets_{};

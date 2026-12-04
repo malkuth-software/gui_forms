@@ -232,7 +232,7 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::veil_items_chunk(const 
     const Color colour = dark ? veil_dark : veil_light;
     const double band = veil_pitch * veil_band_ratio;
     const double scale = window_recording_scale();
-    const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     detail::PaintList list;
     {
         detail::PaintListWriter writer(list, PaintPlane::overlay);

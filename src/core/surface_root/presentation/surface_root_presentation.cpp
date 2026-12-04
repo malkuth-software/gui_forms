@@ -201,7 +201,7 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
     if (!std::isfinite(scale) || scale <= 0.0 || scale > 8.0) return std::nullopt;
     ensure_layout(true);
     if (!(*root_).is_alive()) return std::nullopt;
-    const Size logical = client_size_;
+    const Size logical = client_extent_.size();
     const Rect window_bounds{0.0, 0.0, logical.width, logical.height};
     if (window_bounds.empty() || !window_bounds.finite()) return std::nullopt;
     const std::unique_ptr<PaintFramebuffer> framebuffer = create_framebuffer(logical, scale);
@@ -311,8 +311,8 @@ std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& co
     // The control's bounds grown by the margin, clipped to the window.
     const double left = std::max(0.0, bounds.x - options.margin);
     const double top = std::max(0.0, bounds.y - options.margin);
-    const double right = std::min(client_size_.width, bounds.x + bounds.width + options.margin);
-    const double bottom = std::min(client_size_.height, bounds.y + bounds.height + options.margin);
+    const double right = std::min(client_extent_.width(), bounds.x + bounds.width + options.margin);
+    const double bottom = std::min(client_extent_.height(), bounds.y + bounds.height + options.margin);
     if (right <= left || bottom <= top) return std::nullopt;
     const Rect area{left, top, right - left, bottom - top};
     const Size logical{area.width, area.height};
@@ -715,12 +715,12 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
     // The kept chunks hold while the key holds; one per rectangle.
     const double scale = window_recording_scale();
     const bool same_key = backplane_chunk_material_.has_value() && *backplane_chunk_material_ == backplane &&
-                          backplane_chunk_size_ == client_size_ && backplane_chunk_scale_ == scale &&
+                          backplane_chunk_size_ == client_extent_.size() && backplane_chunk_scale_ == scale &&
                           backplane_chunk_clear_ == starts_clear;
     if (!same_key) {
         backplane_chunks_.clear();
         backplane_chunk_material_ = backplane;
-        backplane_chunk_size_ = client_size_;
+        backplane_chunk_size_ = client_extent_.size();
         backplane_chunk_scale_ = scale;
         backplane_chunk_clear_ = starts_clear;
     }
@@ -748,7 +748,7 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{scale});
     recorder.set_deferring_materials(true);
     paint_backplane_rectangle(recorder, rectangle, backplane, starts_clear);
-    const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     BackplaneChunk made{};
     made.rectangle = rectangle;
     made.chunk = recorder.finish(display_generation_, PaintPlane::backplane, window_bounds);
@@ -797,7 +797,7 @@ void SurfaceRoot::emit_veil(Painter* const direct, const std::span<const Rect> p
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
     recorder.set_deferring_materials(true);
     paint_model_veil(recorder, painted);
-    const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     batch_window_chunk(recorder.finish(display_generation_, PaintPlane::overlay, window_bounds));
 }
 
@@ -822,7 +822,7 @@ void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> p
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
     recorder.set_deferring_materials(true);
     paint_band(recorder, painted);
-    const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     batch_window_chunk(recorder.finish(display_generation_, PaintPlane::overlay, window_bounds));
 }
 
@@ -1017,7 +1017,7 @@ PartRasterResult SurfaceRoot::engine_unkeyed_raster(const PartRasterRequest& req
 
 void SurfaceRoot::paint_backplane_rectangle(Painter& candidate, const Rect rectangle,
                                        const SurfaceMaterial& backplane, const bool starts_clear) {
-    const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     candidate.save();
     candidate.clip_rect(rectangle);
     if (starts_clear) {
@@ -1183,8 +1183,8 @@ void SurfaceRoot::count_blend_frame(const detail::DisplayChunk& transaction, Pai
         if (!blend_planes_) blend_planes_ = std::make_unique<BlendStudyPlanes>();
         // The window's device extent, as its raster is sized: whole device
         // pixels, outward. Beyond the study's limit begin_frame refuses.
-        const double device_width = std::ceil(client_size_.width * scale_);
-        const double device_height = std::ceil(client_size_.height * scale_);
+        const double device_width = std::ceil(client_extent_.width() * scale_);
+        const double device_height = std::ceil(client_extent_.height() * scale_);
         const bool representable = device_width >= 0.0 && device_height >= 0.0 && device_width <= 65536.0 &&
                                    device_height <= 65536.0;
         const std::uint32_t width = representable ? static_cast<std::uint32_t>(device_width) : 0U;
@@ -1383,7 +1383,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles(
         // routine makes is (next_frame_damage_), so that the frame being
         // prepared does not take it.
         if (explicit_request) {
-            const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
+            const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
             for (const Rect requested : rectangles) {
                 const Rect clipped = Rect::intersection(requested, window_bounds);
                 if (clipped.empty()) continue;
@@ -1419,7 +1419,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         return stxlib::Optional<PaintReceipt>::none();
     }
 
-    const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     std::vector<Rect>& painted = painted_rectangles_;
     merge_paint_rectangles(rectangles, window_bounds, scale_, painted);
     if (painted.empty()) {

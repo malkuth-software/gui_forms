@@ -80,7 +80,7 @@ SurfaceRoot::EngineBackplane SurfaceRoot::engine_backplane(Point raster_origin, 
     context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
     const SurfaceMaterial material = backplane_base(context);
     const std::uint64_t awaits = engine_parts_.unrecorded_awaits();
-    engine_parts_.bake_backplane_material(material, client_size_, region, &image_resources(), image,
+    engine_parts_.bake_backplane_material(material, client_extent_.size(), region, &image_resources(), image,
                                           paint_leases_completed_);
     // The backplane drew a ground awaiting a pattern (invalidation study C7).
     if (engine_parts_.unrecorded_awaits() != awaits) backplane_awaits_pattern_ = true;

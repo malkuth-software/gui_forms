@@ -99,21 +99,25 @@ void SurfaceRoot::shutdown_dispatcher() noexcept {
 }
 
 bool SurfaceRoot::resize_surface(Size client_size) {
-    if (client_size.width < 0.0 || client_size.height < 0.0) {
-        throw std::invalid_argument("GUI.Forms client size may not be negative");
+    // A client value: NaN, an infinity or a negative side is the caller's
+    // bug and throws (Window::resize is public); the model holds only an
+    // ExtentSize.
+    const std::optional<detail::ExtentSize> extent = detail::ExtentSize::of(client_size);
+    if (!extent) {
+        throw std::invalid_argument("GUI.Forms client size must be finite and not negative");
     }
-    if (client_size_ == client_size) {
+    if (client_extent_ == *extent) {
         return false;
     }
     // Pending touches place their damage in the client area they were made
     // in.
     settle_dirty();
-    const Rect old_bounds{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect old_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     const Rect new_bounds{0.0, 0.0, client_size.width, client_size.height};
     // What the root is handed changes with its slot, which the insets keep
     // apart from the client area's edges.
     const Rect old_slot = root_slot();
-    client_size_ = client_size;
+    client_extent_ = *extent;
     refresh_raster_cache_budget();
     const Rect new_slot = root_slot();
     const bool width_changed = old_slot.width != new_slot.width;
@@ -207,8 +211,8 @@ Rect SurfaceRoot::visible_client_rectangle() const noexcept {
     const double top = std::max(band.top, safe_insets_.top);
     const double right = std::max(band.right, safe_insets_.right);
     const double bottom = std::max(band.bottom, safe_insets_.bottom);
-    const double width = client_size_.width - left - right;
-    const double height = client_size_.height - top - bottom;
+    const double width = client_extent_.width() - left - right;
+    const double height = client_extent_.height() - top - bottom;
     const Rect visible{left, top, width > 0.0 ? width : 0.0, height > 0.0 ? height : 0.0};
     return visible;
 }
@@ -224,7 +228,7 @@ void SurfaceRoot::set_safe_insets(SafeInsets insets) {
     const Rect old_slot = root_slot();
     safe_insets_ = insets;
     const Rect new_slot = root_slot();
-    add_damage_all_planes({0.0, 0.0, client_size_.width, client_size_.height});
+    add_damage_all_planes({0.0, 0.0, client_extent_.width(), client_extent_.height()});
     mark_child_layout_slot(*root_);
     mark_resized_measure(*root_, old_slot.width != new_slot.width, old_slot.height != new_slot.height);
 }
@@ -243,7 +247,7 @@ void SurfaceRoot::set_chrome_insets(Insets insets) {
     const Rect old_slot = root_slot();
     chrome_insets_ = insets;
     const Rect new_slot = root_slot();
-    add_damage_all_planes({0.0, 0.0, client_size_.width, client_size_.height});
+    add_damage_all_planes({0.0, 0.0, client_extent_.width(), client_extent_.height()});
     mark_child_layout_slot(*root_);
     mark_resized_measure(*root_, old_slot.width != new_slot.width, old_slot.height != new_slot.height);
 }
@@ -299,7 +303,7 @@ bool SurfaceRoot::set_surface_scale(double scale) {
 }
 
 void SurfaceRoot::refresh_raster_cache_budget() noexcept {
-    engine_parts_.set_raster_cache_budget(raster_cache_budget_for(client_size_, scale_));
+    engine_parts_.set_raster_cache_budget(raster_cache_budget_for(client_extent_.size(), scale_));
 }
 
 bool valid_pointer_settings(const PointerSettings& settings) noexcept {

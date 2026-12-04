@@ -131,7 +131,7 @@ Window::Window(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationR
     // The theme's `window { backdrop: ... }`, which may imply its own
     // request (implied_backdrop_request).
     lower_theme_backdrop_chain();
-    const Rect initial_damage{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect initial_damage{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     add_damage_all_planes(initial_damage);
     metrics_.record_dirty_mark(initial_damage.area());
     // A joined window takes the application's presentation as its own, with

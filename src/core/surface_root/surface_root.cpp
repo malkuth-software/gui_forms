@@ -31,10 +31,20 @@ template <std::size_t Size, std::size_t Alignment>
 const std::int32_t detail::SurfaceRootLayout<Size, Alignment>::marker = 1;
 template struct detail::SurfaceRootLayout<sizeof(SurfaceRoot), alignof(SurfaceRoot)>;
 
+// The client area a root is made with: a client value, so NaN, an infinity
+// or a negative side throws as resize_surface does.
+detail::ExtentSize SurfaceRoot::checked_client_extent(const Size client_size) {
+    const std::optional<detail::ExtentSize> extent = detail::ExtentSize::of(client_size);
+    if (!extent) {
+        throw std::invalid_argument("GUI.Forms client size must be finite and not negative");
+    }
+    return *extent;
+}
+
 SurfaceRoot::SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationResources> resources)
     : root_thread_(stxlib::current_thread()),
       dispatcher_state_(gui_forms::detail::make_library_shared<detail::DispatcherState>(root_thread_)),
-      root_(std::move(root)), client_size_(client_size),
+      root_(std::move(root)), client_extent_(checked_client_extent(client_size)),
       theme_(resources ? (*resources).theme_ptr() : default_theme()),
       resources_(std::move(resources)),
       lifetime_(gui_forms::detail::make_library_shared<detail::WindowLifetime>()) {

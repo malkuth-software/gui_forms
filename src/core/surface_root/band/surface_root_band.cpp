@@ -323,15 +323,15 @@ double snapped_band_width(double width, double scale) noexcept {
 
 Rect SurfaceRoot::content_rect() const noexcept {
     const Insets& band = band_.reserved;
-    const double width = std::max(client_size_.width - band.left - band.right, 0.0);
-    const double height = std::max(client_size_.height - band.top - band.bottom, 0.0);
+    const double width = std::max(client_extent_.width() - band.left - band.right, 0.0);
+    const double height = std::max(client_extent_.height() - band.top - band.bottom, 0.0);
     const Rect content{band.left, band.top, width, height};
     return content;
 }
 
 bool SurfaceRoot::band_contains(Point position) const noexcept {
     if (!any_edge(band_.reserved)) return false;
-    const Rect client{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect client{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     const bool in_client = client.contains(position);
     const bool in_content = content_rect().contains(position);
     return in_client && !in_content;
@@ -347,7 +347,7 @@ void SurfaceRoot::damage_band_strips(Insets widths) {
         reach = Insets{std::max(widths.left, radius), std::max(widths.top, radius), std::max(widths.right, radius),
                        std::max(widths.bottom, radius)};
     }
-    const std::array<Rect, 4> strips = band_strips(client_size_, reach);
+    const std::array<Rect, 4> strips = band_strips(client_extent_.size(), reach);
     for (const Rect& strip : strips) {
         if (!strip.empty()) add_damage(strip, PaintPlane::overlay);
     }
@@ -474,7 +474,7 @@ void SurfaceRoot::refresh_band() {
         const Rect old_slot = root_slot();
         band_.reserved = resolved.reserved;
         const Rect new_slot = root_slot();
-        add_damage_all_planes({0.0, 0.0, client_size_.width, client_size_.height});
+        add_damage_all_planes({0.0, 0.0, client_extent_.width(), client_extent_.height()});
         mark_child_layout_slot(*root_);
         mark_resized_measure(*root_, old_slot.width != new_slot.width, old_slot.height != new_slot.height);
         touch_paint();
@@ -541,7 +541,7 @@ void SurfaceRoot::paint_band(Painter& candidate, std::span<const Rect> painted) 
     const Insets& widths = band_.reserved;
     const bool coloured = band_.drawn.alpha != 0U;
     if (!any_edge(widths) || (!coloured && !band_.textured)) return;
-    const Rect client{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect client{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     // One stroke along the outline (rounded where the host rounds the
     // window, the pattern of a march or a sweep) needs one width on every
     // side; a band of differing edges or a texture draws square strips.
@@ -555,7 +555,7 @@ void SurfaceRoot::paint_band(Painter& candidate, std::span<const Rect> painted) 
     const bool rounded = stroked && any_radius(radii);
     BandOutline outline{};
     if (patterned) fill_band_outline(line, radii, outline);
-    const std::array<Rect, 4> strips = band_strips(client_size_, widths);
+    const std::array<Rect, 4> strips = band_strips(client_extent_.size(), widths);
     const Rect content = content_rect();
     std::optional<SurfaceMaterial> texture{};
     if (band_.textured && band_.appearance.texture.present()) texture = band_texture_material((*band_.appearance.texture.value()));
@@ -592,7 +592,7 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::band_items_chunk(const 
     if (band_.textured) return std::shared_ptr<const detail::DisplayChunk>{};
     const bool coloured = band_.drawn.alpha != 0U;
     const double scale = window_recording_scale();
-    const Rect client{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect client{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     detail::PaintList list;
     if (any_edge(widths) && coloured) {
         detail::PaintListWriter writer(list, PaintPlane::overlay);
@@ -606,7 +606,7 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::band_items_chunk(const 
         const bool rounded = stroked && any_radius(radii);
         BandOutline outline{};
         if (patterned) fill_band_outline(line, radii, outline);
-        const std::array<Rect, 4> strips = band_strips(client_size_, widths);
+        const std::array<Rect, 4> strips = band_strips(client_extent_.size(), widths);
         const Rect content = content_rect();
         for (const Rect& rectangle : painted) {
             if (content.contains(rectangle)) continue;

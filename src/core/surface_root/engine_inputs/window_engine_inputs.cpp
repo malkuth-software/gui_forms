@@ -209,7 +209,7 @@ void SurfaceRoot::damage_pattern_waiters(PatternGeneration generation) {
             }
         }
         if (backplane_awaits_pattern_) {
-            add_damage_all_planes(Rect{0.0, 0.0, client_size_.width, client_size_.height});
+            add_damage_all_planes(Rect{0.0, 0.0, client_extent_.width(), client_extent_.height()});
             touch_paint();
         }
         pattern_drawers_.clear();

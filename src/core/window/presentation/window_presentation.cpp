@@ -304,7 +304,7 @@ void Window::collect_visible_overlay_rectangles(
     if (detail::ControlTreeAccess::placed_plane(*control) == PaintPlane::overlay) {
         const Rect bounds = Rect::intersection(
             absolute_bounds_of(*control),
-            {0.0, 0.0, client_size_.width, client_size_.height});
+            {0.0, 0.0, client_extent_.width(), client_extent_.height()});
         if (!bounds.empty()) rectangles.push_back(bounds);
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(*control)) {
@@ -320,7 +320,7 @@ void Window::collect_overlay_attachment_cover(const Control& control, const Rect
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
         if (!child || !(*child).is_alive() || !detail::ControlTreeAccess::indexed_by(*child, segment()) || !(*child).visible.read()) continue;
         const Rect cover = Rect::intersection(paint_damage_bounds_of(*child),
-                                              {0.0, 0.0, client_size_.width, client_size_.height});
+                                              {0.0, 0.0, client_extent_.width(), client_extent_.height()});
         if (!cover.empty() && !root_cover.contains(cover)) rectangles.push_back(cover);
         collect_overlay_attachment_cover(*child, root_cover, rectangles);
     }
@@ -371,7 +371,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
     cover_key.semantic_generation = semantic_generation_;
     cover_key.mutation_sequence = mutation_sequence_;
     cover_key.overlay_count = overlays_.size();
-    cover_key.client_size = client_size_;
+    cover_key.client_size = client_extent_.size();
     cover_key.valid = true;
     if (!(cover_key == overlay_cover_key_)) {
         overlay_cover_rectangles_.clear();
@@ -384,7 +384,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                 continue;
             }
             const Rect root_cover = Rect::intersection(paint_damage_bounds_of(*overlay_root),
-                                                       {0.0, 0.0, client_size_.width, client_size_.height});
+                                                       {0.0, 0.0, client_extent_.width(), client_extent_.height()});
             if (!root_cover.empty()) overlay_cover_rectangles_.push_back(root_cover);
             collect_overlay_attachment_cover(*overlay_root, root_cover, overlay_cover_rectangles_);
             collect_visible_overlay_rectangles(overlay_root, overlay_cover_rectangles_);

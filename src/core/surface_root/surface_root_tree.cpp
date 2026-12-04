@@ -4430,7 +4430,7 @@ void SurfaceRoot::add_damage(Rect damage, PaintPlane plane) {
     // Damage outside the client area can never be painted. Recording it
     // would also keep the plane pending forever, because a paint retires a
     // plane only when its painted bounds contain the pending bounds.
-    damage = Rect::intersection(damage, {0.0, 0.0, client_size_.width, client_size_.height});
+    damage = Rect::intersection(damage, {0.0, 0.0, client_extent_.width(), client_extent_.height()});
     if (damage.empty()) return;
     sync_invalidation_overlay();
     if (invalidation_overlay_ != nullptr) note_damage_cause(damage, false);
@@ -4746,7 +4746,7 @@ bool SurfaceRoot::request_scroll_copy(Control& scroller, Point offset) {
     // The visible part of the viewport: its child viewport within each
     // ancestor's and the client area.
     Rect clip = Rect::intersection(absolute_child_viewport_of(scroller),
-                                   {0.0, 0.0, client_size_.width, client_size_.height});
+                                   {0.0, 0.0, client_extent_.width(), client_extent_.height()});
     for (Control::Ptr ancestor = scroller.parent(); ancestor; ancestor = (*ancestor).parent()) {
         if (!(*ancestor).is_alive() || !detail::ControlTreeAccess::indexed_by(*ancestor, segment()) || !(*ancestor).visible.read()) {
             return false;
@@ -4801,7 +4801,7 @@ bool SurfaceRoot::request_content_scroll(Control& owner, Rect local_area, Point 
     // child viewport and the client area.
     const ScaleFrame frame = local_frame_of(owner);
     const Rect area = Rect::intersection(local_area, owner.client_rectangle());
-    Rect clip = Rect::intersection(frame_to_outer(frame, area), {0.0, 0.0, client_size_.width, client_size_.height});
+    Rect clip = Rect::intersection(frame_to_outer(frame, area), {0.0, 0.0, client_extent_.width(), client_extent_.height()});
     for (Control::Ptr ancestor = owner.parent(); ancestor; ancestor = (*ancestor).parent()) {
         if (!(*ancestor).is_alive() || !detail::ControlTreeAccess::indexed_by(*ancestor, segment()) || !(*ancestor).visible.read()) {
             return false;
@@ -5266,7 +5266,7 @@ void SurfaceRoot::flush_layout_in_frame() {
             measure_dirty_recursive(root_, slot_size, measure_visited, measured);
             for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
                 if (const Control::Ptr overlay_root = (*overlay).overlay()) {
-                    measure_dirty_recursive(overlay_root, client_size_, measure_visited,
+                    measure_dirty_recursive(overlay_root, client_extent_.size(), measure_visited,
                                             measured);
                 }
             }
@@ -6097,7 +6097,7 @@ bool SurfaceRoot::find_paint_cover(const Control::Ptr& control, const ScaleFrame
     if ((*chunk).opaque_cover_seamed() && !device_aligned_rect(window_cover, scale_)) return false;
     // It paints nothing outside its visual bounds, which hold its bounds.
     const Rect covered = Rect::intersection(window_cover, bounds);
-    if (covered.empty() || !cover_spans(covered, damage, scale_, client_size_)) return false;
+    if (covered.empty() || !cover_spans(covered, damage, scale_, client_extent_.size())) return false;
     path.push_back(control);
     return true;
 }
@@ -7267,7 +7267,7 @@ std::uint32_t SurfaceRoot::draw_cover_start(const std::vector<detail::DrawEntry>
                 const Rect placed{entry.frame.origin.x, entry.frame.origin.y, arranged.width * entry.frame.scale,
                                   arranged.height * entry.frame.scale};
                 const Rect covered = Rect::intersection(window_cover, placed);
-                if (aligned && !covered.empty() && cover_spans(covered, rectangle, scale_, client_size_)) {
+                if (aligned && !covered.empty() && cover_spans(covered, rectangle, scale_, client_extent_.size())) {
                     start = static_cast<std::uint32_t>(index);
                 }
             }

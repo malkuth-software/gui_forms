@@ -54,7 +54,7 @@ void Window::set_content_wash(double saturation) {
     if (clamped == content_wash_) return;
     content_wash_ = clamped;
     if (model_sign_) (*model_sign_).wash_effect.reset();
-    add_damage_all_planes({0.0, 0.0, client_size_.width, client_size_.height});
+    add_damage_all_planes({0.0, 0.0, client_extent_.width(), client_extent_.height()});
 }
 
 double Window::content_wash() const noexcept {

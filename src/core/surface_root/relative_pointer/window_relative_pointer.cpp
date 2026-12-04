@@ -110,7 +110,7 @@ Rect SurfaceRoot::relative_pointer_area(const Control& owner) const {
     for (std::size_t index = 0; index < relative_pointer_.region_count; ++index) {
         area = rect_union(area, relative_pointer_.regions[index]);
     }
-    const Rect window{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect window{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     const Rect clipped = rect_clip(area, window);
     return clipped;
 }

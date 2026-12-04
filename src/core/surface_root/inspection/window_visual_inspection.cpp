@@ -235,7 +235,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
     VisualInspectionSnapshot snapshot;
     snapshot.content_revision = content_revision_;
     snapshot.display_generation = display_generation_;
-    snapshot.client_size = client_size_;
+    snapshot.client_size = client_extent_.size();
     snapshot.device_scale = scale_;
     snapshot.text_scale = presentation_settings_.text_scale;
     snapshot.high_contrast = presentation_settings_.high_contrast;
@@ -252,7 +252,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
     snapshot.controls.reserve(std::min(options.maximum_controls,
                                        stable_ids_.size() + overlays_.size()));
 
-    const Rect window_clip{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect window_clip{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     std::vector<PendingInspectionNode> pending;
     if (root_) {
         pending.push_back({root_, stxlib::Optional<RuntimeId>::none(), {}, 0U, false, window_clip, 0U});

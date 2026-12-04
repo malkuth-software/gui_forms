@@ -108,11 +108,11 @@ SubSurface::~SubSurface() {
 
 void SubSurface::apply_size(Size logical_size) {
     require_root_thread("sub-surface size");
-    const bool was_empty = client_size_.width <= 0.0 || client_size_.height <= 0.0;
+    const bool was_empty = client_extent_.width() <= 0.0 || client_extent_.height() <= 0.0;
     const bool changed = resize_surface(logical_size);
     if (!changed || !was_empty) return;
     // From no size, everything is exposed.
-    const Rect whole{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect whole{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     add_damage_all_planes(whole);
     metrics_.record_dirty_mark(whole.area());
 }

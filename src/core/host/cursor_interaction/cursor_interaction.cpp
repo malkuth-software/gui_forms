@@ -202,7 +202,7 @@ void Window::invalidate_cursor_interaction(CursorError cause) noexcept {
 }
 CursorMetrics Window::cursor_metrics() const noexcept {
     if (stxlib::current_thread() != root_thread_) { return {}; }
-    return {cursor_window_id_, cursor_metrics_generation_, client_size_, scale_};
+    return {cursor_window_id_, cursor_metrics_generation_, client_extent_.size(), scale_};
 }
 CursorCapabilities Window::cursor_capabilities() const noexcept {
     if (stxlib::current_thread() != root_thread_) { return {}; }

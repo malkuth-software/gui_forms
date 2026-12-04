@@ -46,7 +46,7 @@ detail::DirectPaintTarget SurfaceRoot::engine_direct_target(const Control& contr
 
 detail::PaintKeeper& SurfaceRoot::paint_keeper() {
     detail::PaintKeeper& keeper = engine_recorders().keeper;
-    const std::size_t budget = detail::kept_product_budget_for(client_size_, scale_);
+    const std::size_t budget = detail::kept_product_budget_for(client_extent_.size(), scale_);
     if (keeper.budget() != budget) keeper.set_budget(budget);
     return keeper;
 }
@@ -54,7 +54,7 @@ detail::PaintKeeper& SurfaceRoot::paint_keeper() {
 std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::backplane_items_chunk(const Rect rectangle,
                                                                                const SurfaceMaterial& backplane,
                                                                                const bool starts_clear) {
-    const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     if (!bake_backplane(window_bounds, backplane)) return std::shared_ptr<const detail::DisplayChunk>{};
     const double scale = window_recording_scale();
     detail::PaintList list;
