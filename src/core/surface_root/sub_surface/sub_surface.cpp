@@ -652,10 +652,14 @@ void SubSurfaceLoop::apply(SubSurface& root, SubSurfaceConfiguration& configurat
         publish_whole_ = true;
     }
     // Every configuration is a redraw-all (design note section 2): its first
-    // frame is painted whole, so the parent pairs each epoch it sends,
-    // whether or not the size, the theme or the content changed.
+    // frame is published whole, so the parent pairs each epoch it sends,
+    // whether or not the size, the theme or the content changed. The mark
+    // describes the tree again; a description that comes out unchanged
+    // collects no region (structure refactor E-3), so the whole publication
+    // is asked for here, over the framebuffer as the paint leaves it.
     const Control::Ptr top = root.root();
     if (top) (*top).invalidate(Dirty::paint);
+    publish_whole_ = true;
     configured_ = true;
     epoch_due_ = true;
 }
