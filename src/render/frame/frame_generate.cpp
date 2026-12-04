@@ -246,6 +246,12 @@ struct TaskBefore final {
     return kind == detail::PaintItemKind::end_group || kind == detail::PaintItemKind::end_clip_shape;
 }
 
+// The plane of a kernel item's paint item (frame_kernel_item held).
+[[nodiscard]] PaintPlane item_plane(const FrameBatchItem& item) noexcept {
+    const detail::PaintList& list = (*item.chunk).paint_list();
+    return list.item(item.paint_index).plane;
+}
+
 } // namespace
 
 bool frame_kernel_item(const FrameBatchItem& item, const double device_scale) noexcept {
@@ -347,8 +353,15 @@ std::uint64_t FrameGenerator::draw(const FrameBatch& batch, const FrameTarget& t
                                                      : std::span<std::uint8_t>{};
             replayed += painter.Painter::draw_frame(part);
         }
+        // The kernel items that follow, within one plane: a segment's tasks
+        // are ordered by level, and levels are counted per plane's list (an
+        // item of a later plane at a lower level is still drawn after).
         const std::size_t kernels = index;
-        while (index < count && frame_kernel_item(batch.items[index], batch.scale)) ++index;
+        const PaintPlane plane = index < count ? item_plane(batch.items[index]) : PaintPlane::control;
+        while (index < count && frame_kernel_item(batch.items[index], batch.scale) &&
+               item_plane(batch.items[index]) == plane) {
+            ++index;
+        }
         if (index > kernels) draw_segment(batch, kernels, index, target);
     }
     return replayed;
