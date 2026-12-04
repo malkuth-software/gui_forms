@@ -1,7 +1,9 @@
 #include "generate_paint_item.hpp"
 
+#include "../../text/prepared/prepared_storage.hpp"
 #include "../paint_list/paint_list_writer.hpp"
 #include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/prepared_text/layout/prepared_text_layout.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -24,6 +26,20 @@ namespace {
     const PaintTransform transform{map.a * inverse, map.b * inverse, map.c * inverse,
                                    map.d * inverse, map.e * inverse, map.f * inverse};
     return transform;
+}
+
+// The inverse of a valid transform (valid_paint_transform: its determinant
+// is at least minimum_paint_transform_determinant in size).
+[[nodiscard]] PaintTransform inverse_transform(const PaintTransform& transform) noexcept {
+    const double determinant = transform.xx * transform.yy - transform.xy * transform.yx;
+    const double xx = transform.yy / determinant;
+    const double xy = -transform.xy / determinant;
+    const double yx = -transform.yx / determinant;
+    const double yy = transform.xx / determinant;
+    const double dx = -(xx * transform.dx + xy * transform.dy);
+    const double dy = -(yx * transform.dx + yy * transform.dy);
+    const PaintTransform inverse{xx, yx, xy, yy, dx, dy};
+    return inverse;
 }
 
 [[nodiscard]] Rect local_rect(const PaintMap& map, const double picture_scale, const Rect rect) noexcept {
@@ -118,22 +134,56 @@ void fill_gradient(Painter& painter, const GradientPayload& gradient) {
         painter.fill_linear_gradient_spread(rect, gradient.start, gradient.end, stops, gradient.spread);
         break;
     case PaintGradientKind::radial:
-        painter.fill_radial_gradient_spread(rect, gradient.start, Size{gradient.radius, gradient.radius}, stops,
-                                            gradient.spread);
+        painter.fill_radial_gradient_spread(rect, gradient.start, gradient.radii, stops, gradient.spread);
         break;
     case PaintGradientKind::conic:
         painter.fill_conic_gradient(rect, gradient.start, gradient.radius, stops);
         break;
     case PaintGradientKind::focal:
-        painter.fill_focal_radial_gradient(rect, gradient.start, Size{gradient.radius, gradient.radius},
-                                           gradient.end, stops, gradient.spread);
+        painter.fill_focal_radial_gradient(rect, gradient.start, gradient.radii, gradient.end, stops,
+                                           gradient.spread);
         break;
     }
 }
 
+// A prepared text from its baseline origin, as replay_display_chunk draws
+// the recorded call: by the authority the recorder checked it against (the
+// storage's own, which the call's `expected` had to equal). One whose
+// authority is no longer current, or that the painter refuses, draws
+// nothing and sets `stale`: the text was laid out again since the list was
+// written, and the frame is drawn again once its picture is.
+void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& stale) {
+    const PreparedTextStorage& storage = *glyphs.prepared;
+    const LayoutAuthority authority = storage.authority;
+    if (!prepared_authority_current(storage, authority)) {
+        stale = true;
+        return;
+    }
+    const PreparedTextLayout layout = PreparedTextAccess::retained_layout(glyphs.prepared);
+    const PreparedTextPaintResult result = painter.draw_prepared_text(layout, authority, glyphs.origin, glyphs.color);
+    const bool drawn =
+        result.status == PreparedTextStatus::success && result.disposition != PreparedTextPaintDisposition::refused;
+    if (!drawn) stale = true;
+}
+
+// A pattern pixels item (PixelsPayload::tiled): a hatch through fill_hatch,
+// an image through fill_image_pattern, so a painter's kept device tile
+// still serves it. False for any other source.
+[[nodiscard]] bool fill_pattern(Painter& painter, const PixelsPayload& pixels) {
+    if (pixels.source == PixelSource::hatch) {
+        painter.fill_hatch(pixels.destination, pixels.hatch);
+        return true;
+    }
+    if (pixels.source != PixelSource::image) return false;
+    painter.fill_image_pattern(pixels.image, pixels.source_pixel_size, pixels.destination, pixels.tile_size,
+                               pixels.wrap, pixels.opacity);
+    return true;
+}
+
 // A drawing kind, in its own coordinates (the painter already placed).
-// False for a kind it cannot draw.
-[[nodiscard]] bool draw_own(Painter& painter, const PaintList& list, const PaintItem& item) {
+// False for a kind it cannot draw. `stale` is set for a prepared text whose
+// layout is no longer current (draw_prepared_glyphs).
+[[nodiscard]] bool draw_own(Painter& painter, const PaintList& list, const PaintItem& item, bool& stale) {
     switch (item.kind) {
     case PaintItemKind::shape: {
         const ShapePayload& shape = list.shape(item);
@@ -172,6 +222,10 @@ void fill_gradient(Painter& painter, const GradientPayload& gradient) {
         // As the recorded call draws it: from the baseline origin, rotated,
         // turned a quarter, or level (replay_display_chunk's order).
         const GlyphsPayload& glyphs = list.glyphs(item);
+        if (glyphs.prepared) {
+            draw_prepared_glyphs(painter, glyphs, stale);
+            return true;
+        }
         const std::string_view text(glyphs.text);
         if (glyphs.degrees != 0.0) {
             painter.draw_rotated_text_utf8(glyphs.origin, text, glyphs.font, glyphs.color, glyphs.degrees);
@@ -192,6 +246,7 @@ void fill_gradient(Painter& painter, const GradientPayload& gradient) {
         // destination. A mapped call's renderer cache goes with it, as
         // replay_display_chunk draws it.
         const PixelsPayload& pixels = list.pixels(item);
+        if (pixels.tiled) return fill_pattern(painter, pixels);
         if (pixels.part_raster) {
             const std::shared_ptr<RetainedDrawCache>& retained = pixels.retained;
             if (pixels.material) {
@@ -236,6 +291,68 @@ void fill_gradient(Painter& painter, const GradientPayload& gradient) {
     default:
         return false;
     }
+}
+
+// The cubic control distance that draws a quarter circle of radius 1.
+inline constexpr double quarter_circle_control = 0.5522847498307936;
+
+// A rect or rounded rect clip outline as a closed path in its own
+// coordinates, its corners as cubic quarter ellipses (exact under any
+// affine map, which takes a cubic to the cubic of its mapped points), each
+// radius held to half the shorter side as the painter holds it. Fills
+// `verbs` and `points` (cleared first).
+void outline_path(const PaintGeometry& geometry, std::vector<PaintPathVerb>& verbs, std::vector<Point>& points) {
+    verbs.clear();
+    points.clear();
+    const Rect rect = geometry.rect;
+    const double most = 0.5 * std::fmin(rect.width, rect.height);
+    const bool rounded = geometry.outline == PaintOutline::rounded_rect;
+    const double top_left = rounded ? std::clamp(geometry.radii.top_left, 0.0, most) : 0.0;
+    const double top_right = rounded ? std::clamp(geometry.radii.top_right, 0.0, most) : 0.0;
+    const double bottom_right = rounded ? std::clamp(geometry.radii.bottom_right, 0.0, most) : 0.0;
+    const double bottom_left = rounded ? std::clamp(geometry.radii.bottom_left, 0.0, most) : 0.0;
+    const double left = rect.x;
+    const double top = rect.y;
+    const double right = rect.right();
+    const double bottom = rect.bottom();
+    const double k = quarter_circle_control;
+    verbs.reserve(10U);
+    points.reserve(16U);
+    verbs.push_back(PaintPathVerb::move_to);
+    points.push_back(Point{left + top_left, top});
+    verbs.push_back(PaintPathVerb::line_to);
+    points.push_back(Point{right - top_right, top});
+    if (top_right > 0.0) {
+        verbs.push_back(PaintPathVerb::cubic_to);
+        points.push_back(Point{right - top_right + k * top_right, top});
+        points.push_back(Point{right, top + top_right - k * top_right});
+        points.push_back(Point{right, top + top_right});
+    }
+    verbs.push_back(PaintPathVerb::line_to);
+    points.push_back(Point{right, bottom - bottom_right});
+    if (bottom_right > 0.0) {
+        verbs.push_back(PaintPathVerb::cubic_to);
+        points.push_back(Point{right, bottom - bottom_right + k * bottom_right});
+        points.push_back(Point{right - bottom_right + k * bottom_right, bottom});
+        points.push_back(Point{right - bottom_right, bottom});
+    }
+    verbs.push_back(PaintPathVerb::line_to);
+    points.push_back(Point{left + bottom_left, bottom});
+    if (bottom_left > 0.0) {
+        verbs.push_back(PaintPathVerb::cubic_to);
+        points.push_back(Point{left + bottom_left - k * bottom_left, bottom});
+        points.push_back(Point{left, bottom - bottom_left + k * bottom_left});
+        points.push_back(Point{left, bottom - bottom_left});
+    }
+    verbs.push_back(PaintPathVerb::line_to);
+    points.push_back(Point{left, top + top_left});
+    if (top_left > 0.0) {
+        verbs.push_back(PaintPathVerb::cubic_to);
+        points.push_back(Point{left, top + top_left - k * top_left});
+        points.push_back(Point{left + top_left - k * top_left, top});
+        points.push_back(Point{left + top_left, top});
+    }
+    verbs.push_back(PaintPathVerb::close);
 }
 
 // A coverage mask in `color` as premultiplied BGRA pixels at `scale`, or
@@ -296,7 +413,8 @@ void fill_gradient(Painter& painter, const GradientPayload& gradient) {
 
 } // namespace
 
-bool generate_paint_item(Painter& painter, const PaintList& list, const PaintItem& item, const double picture_scale) {
+bool generate_paint_item(Painter& painter, const PaintList& list, const PaintItem& item, const double picture_scale,
+                         bool& stale) {
     if (!std::isfinite(picture_scale) || picture_scale <= 0.0) return false;
     switch (item.kind) {
     case PaintItemKind::fill:
@@ -324,16 +442,30 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
         painter.restore();
         return true;
     case PaintItemKind::begin_clip_shape: {
-        // Under a map that keeps rectangles rectangles; any other is clipped
-        // by its bounds (the clip's outline then is not followed).
+        // Its outline taken to the chunk's coordinates: under a map that
+        // keeps rectangles, a rect as clip_rect and a rounded rect with its
+        // radii scaled; under a turn or skew, a rect or rounded rect as the
+        // path of its mapped outline (outline_path). A line has no inside:
+        // clipped by its bounds.
         const PaintGeometry& geometry = list.clip_shape(item).geometry;
         const PaintTransform transform = local_transform(item.map, picture_scale);
         const Rect rect = local_rect(item.map, picture_scale, geometry.rect);
         painter.save();
         clip_item(painter, item, picture_scale);
-        if (!item.map.axis_aligned() || geometry.outline == PaintOutline::rect ||
-            geometry.outline == PaintOutline::line) {
+        const bool turned = !item.map.axis_aligned();
+        if (geometry.outline == PaintOutline::line ||
+            (!turned && geometry.outline == PaintOutline::rect)) {
             painter.clip_rect(rect);
+            return true;
+        }
+        if (turned && geometry.outline != PaintOutline::path) {
+            std::vector<PaintPathVerb> verbs;
+            std::vector<Point> outline;
+            outline_path(geometry, verbs, outline);
+            for (Point& point : outline) point = transform_paint_point(transform, point);
+            const PaintPathView path{std::span<const PaintPathVerb>(verbs.data(), verbs.size()),
+                                     std::span<const Point>(outline.data(), outline.size())};
+            painter.clip_path(path, PolygonFillRule::nonzero);
             return true;
         }
         if (geometry.outline == PaintOutline::rounded_rect) {
@@ -366,28 +498,31 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
     }
     if (item.kind == PaintItemKind::pixels) {
         const PixelsPayload& pixels = list.pixels(item);
-        if (!pixels.part_raster && pixels.source != PixelSource::image) return false;
+        const bool drawable = pixels.tiled || pixels.part_raster || pixels.source == PixelSource::image;
+        if (!drawable) return false;
     }
-    // A turned or skewed map is not drawn by the default: the recorder
-    // keeps a transform group that turns or skews as commands
-    // (paint_list_recording.cpp, mappable_transform), and no producer
-    // writes one.
-    if (!item.map.axis_aligned()) return false;
-    bool grouped = false;
+    // Any valid map, turned or skewed included: open_own draws a map that is
+    // not a translation inside a transform group, whose bounds are the
+    // item's box taken back to its own coordinates (the bounds of the box's
+    // corners under the inverse map).
     const PaintTransform transform = local_transform(item.map, picture_scale);
-    if (transform.xx == 0.0 || transform.yy == 0.0) return false;
-    // The item's box (device, after its map) in its own coordinates.
+    if (!valid_paint_transform(transform)) return false;
+    const double inverse_scale = 1.0 / picture_scale;
     const Rect box = item.box;
-    const double left = (box.x / picture_scale - transform.dx) / transform.xx;
-    const double right = (box.right() / picture_scale - transform.dx) / transform.xx;
-    const double top = (box.y / picture_scale - transform.dy) / transform.yy;
-    const double bottom = (box.bottom() / picture_scale - transform.dy) / transform.yy;
-    const Rect own_bounds{std::fmin(left, right), std::fmin(top, bottom), std::fabs(right - left),
-                          std::fabs(bottom - top)};
+    const Rect local_box{box.x * inverse_scale, box.y * inverse_scale, box.width * inverse_scale,
+                         box.height * inverse_scale};
+    const Rect own_bounds = transformed_paint_bounds(inverse_transform(transform), local_box);
+    bool grouped = false;
     if (!open_own(painter, item, picture_scale, transform, own_bounds, grouped)) return false;
-    const bool drawn = draw_own(painter, list, item);
+    const bool drawn = draw_own(painter, list, item, stale);
     close_own(painter, grouped);
     return drawn;
+}
+
+bool generate_paint_item(Painter& painter, const PaintList& list, const PaintItem& item, const double picture_scale) {
+    bool stale = false;
+    const bool drawn = generate_paint_item(painter, list, item, picture_scale, stale);
+    return drawn && !stale;
 }
 
 } // namespace gui_forms::detail
