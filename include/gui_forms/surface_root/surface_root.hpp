@@ -597,6 +597,13 @@ struct GUI_FORMS_API FrameDrawCounts final {
     // legacy_items, items_by_kind's legacy and window_chunk_commands).
     std::uint64_t whole_items{};
     std::uint64_t whole_commands{};
+    // Recorded calls the recorder left out of the lists of the pictures in
+    // the window's plan, with no item and no legacy range, because the
+    // painter draws nothing for them (refused input: an invalid path, too
+    // few points, an empty batch, an invalid pattern or style). Counted
+    // once per picture as placed, over every plane; nothing is drawn for
+    // them, by the list or by replay.
+    std::uint64_t dropped_calls{};
     // Items Gather met under the region and did not hand on because a later
     // item covers them, and their area in device pixels.
     std::uint64_t hidden_items{};

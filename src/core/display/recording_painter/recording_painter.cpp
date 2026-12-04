@@ -1211,8 +1211,13 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     const PaintList* const side = spliced ? &side_list_ : nullptr;
     const std::span<const RecordedSplice> splices =
         spliced ? std::span<const RecordedSplice>(buffers_.splices) : std::span<const RecordedSplice>{};
-    write_recorded_paint_list((*chunk).commands(), plane, extent, device_scale, *this, (*chunk).writable_paint_list(),
-                              state_.keeper, side, splices);
+    PaintList& list = (*chunk).writable_paint_list();
+    const RecordedListCounts counts =
+        write_recorded_paint_list((*chunk).commands(), plane, extent, device_scale, *this, list, state_.keeper, side,
+                                  splices);
+    // Kept with the list, so the window's plan can count them
+    // (FrameDrawCounts::dropped_calls).
+    list.note_dropped_calls(counts.dropped_calls);
     return chunk;
 }
 

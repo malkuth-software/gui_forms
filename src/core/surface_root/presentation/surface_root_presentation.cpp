@@ -1730,7 +1730,10 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     if (frame_planned_) {
         drawn.items_by_kind = frame_kinds_;
         if (frame_plan_) {
-            for (const detail::FramePlanList& list : (*frame_plan_).lists) drawn.plan_items += list.items().size();
+            for (const detail::FramePlanList& list : (*frame_plan_).lists) {
+                drawn.plan_items += list.items().size();
+                drawn.dropped_calls += list.dropped_calls();
+            }
         }
         drawn.plan_items_placed = frame_plan_placed_;
         drawn.gather_touched = frame_gather_touched_;

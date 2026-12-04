@@ -43,6 +43,7 @@ void PaintList::clear() noexcept {
     live_.clear();
     kind_counts_.fill(0U);
     dropped_ = 0U;
+    dropped_calls_ = 0U;
     closed_ = true;
 }
 

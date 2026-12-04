@@ -370,6 +370,15 @@ public:
     // Items the writer dropped for bad geometry (not finite, beyond the size
     // limits) or a scope end with no begin, since the last clear.
     [[nodiscard]] std::size_t dropped() const noexcept { return dropped_; }
+    // Recorded calls the recorder left out with no item because the painter
+    // draws nothing for them (RecordedListCounts::dropped_calls), as
+    // RecordingPainter::finish noted them after writing the list; zero for
+    // a list no recorder wrote.
+    [[nodiscard]] std::size_t dropped_calls() const noexcept { return dropped_calls_; }
+    // Notes the recorder's count of calls left out (RecordingPainter::finish,
+    // once, after write_recorded_paint_list wrote the list); clear() zeroes
+    // it.
+    void note_dropped_calls(std::size_t count) noexcept { dropped_calls_ = count; }
     // Whether every scope begun was ended (PaintListWriter::finish).
     [[nodiscard]] bool closed() const noexcept { return closed_; }
 
@@ -398,6 +407,7 @@ private:
     std::vector<LivePayload> live_;
     std::array<std::size_t, paint_item_kind_count> kind_counts_{};
     std::size_t dropped_{};
+    std::size_t dropped_calls_{};
     bool closed_{true};
 };
 

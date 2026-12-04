@@ -161,14 +161,31 @@ void FramePlanList::place(const PlanPicture& picture, const std::uint32_t entry,
     }
 }
 
+namespace {
+
+// The calls a picture's recorder left out (PaintList::dropped_calls); none
+// for a picture with no list.
+[[nodiscard]] std::uint64_t picture_dropped_calls(const PlanPicture& picture) noexcept {
+    if (picture.kind != PlanPictureKind::picture || picture.list == nullptr) return 0U;
+    const std::uint64_t dropped = (*picture.list).dropped_calls();
+    return dropped;
+}
+
+} // namespace
+
 void FramePlanList::rebuild(const std::span<const PlanPicture> pictures, const PaintPlane plane) {
     items_.clear();
     entry_first_.clear();
     entry_generation_.clear();
+    entry_dropped_calls_.clear();
+    dropped_calls_ = 0U;
     maximum_reach_ = 0.0;
     for (std::size_t entry = 0U; entry < pictures.size(); ++entry) {
         entry_first_.push_back(static_cast<std::uint32_t>(items_.size()));
         entry_generation_.push_back(pictures[entry].generation);
+        const std::uint64_t dropped = picture_dropped_calls(pictures[entry]);
+        entry_dropped_calls_.push_back(dropped);
+        dropped_calls_ += dropped;
         maximum_reach_ = std::max(maximum_reach_, pictures[entry].reach);
         place(pictures[entry], static_cast<std::uint32_t>(entry), plane, items_);
     }
@@ -198,6 +215,9 @@ bool FramePlanList::replace(const std::size_t first, const std::span<const PlanP
     for (std::size_t offset = 0U; offset < count; ++offset) {
         entry_first_[first + offset] = static_cast<std::uint32_t>(old_begin + scratch_first_[offset]);
         entry_generation_[first + offset] = pictures[offset].generation;
+        const std::uint64_t dropped = picture_dropped_calls(pictures[offset]);
+        dropped_calls_ = dropped_calls_ - entry_dropped_calls_[first + offset] + dropped;
+        entry_dropped_calls_[first + offset] = dropped;
     }
     // The entries after the range move by the change in its item count.
     const std::size_t new_end = old_begin + scratch_.size();

@@ -208,6 +208,9 @@ public:
     // The items placed again since the last call (rebuilds and replaces),
     // then zeroed.
     [[nodiscard]] std::uint64_t take_placed() noexcept;
+    // The recorded calls the recorder left out of the placed pictures' lists
+    // (PaintList::dropped_calls), summed over the entries as last placed.
+    [[nodiscard]] std::uint64_t dropped_calls() const noexcept { return dropped_calls_; }
 
 private:
     void place(const PlanPicture& picture, std::uint32_t entry, PaintPlane plane, std::vector<PlanItem>& into) const;
@@ -230,6 +233,10 @@ private:
     // item count.
     std::vector<std::uint32_t> entry_first_;
     std::vector<std::uint64_t> entry_generation_;
+    // Per entry, its picture's list's dropped calls when placed, and their
+    // sum (dropped_calls).
+    std::vector<std::uint64_t> entry_dropped_calls_;
+    std::uint64_t dropped_calls_{};
     // A replace's new items and each new entry's first among them, reused.
     std::vector<PlanItem> scratch_;
     std::vector<std::uint32_t> scratch_first_;
