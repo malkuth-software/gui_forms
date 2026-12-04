@@ -165,9 +165,11 @@ void SurfaceRoot::prepare_frame() {
     refresh_draw_order();
     run_describe_engine();
     run_present_engine();
-    // What the routines deferred while they ran: an image atlas's fills,
-    // then the input that arrived.
-    if (resources_) (*resources_).apply_deferred_image_fills();
+    // The input that arrived while the routines ran. An image atlas's fills
+    // they deferred wait for the frame's end (the paint pass's, or
+    // take_damage's when it leaves nothing to paint): written now, their
+    // pixels would reach this frame's draw through the chunks already
+    // described, which show the slot's old content.
     schedule_deferred_input_drain();
 }
 

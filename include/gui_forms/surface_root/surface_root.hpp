@@ -3033,6 +3033,10 @@ private:
     // presented, when the last render already was, so that revision
     // handshakes complete without a paint.
     void present_unchanged_revision() noexcept;
+    // The image atlas fills the frame's routines deferred, written at the
+    // frame's end (the paint pass's end, or take_damage's when it returns
+    // no damage).
+    void apply_frame_end_fills() noexcept;
     // prepare_frame inside a paint-pass shadow frame (take_damage's).
     void prepare_frame_in_shadow_frame();
     void note_resolve_owed(const Control& control) noexcept;

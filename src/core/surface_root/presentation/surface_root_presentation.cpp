@@ -1774,8 +1774,15 @@ DamageRegion SurfaceRoot::take_damage() {
         plane = {};
     }
     acknowledge_paint_wake_if_damage_drained();
+    // Nothing to paint: the frame ends here, and the fills its routines
+    // deferred are written (their marks are the next frame's).
+    if (result.empty()) apply_frame_end_fills();
     present_unchanged_revision();
     return result;
+}
+
+void SurfaceRoot::apply_frame_end_fills() noexcept {
+    if (resources_) (*resources_).apply_deferred_image_fills();
 }
 
 void SurfaceRoot::present_unchanged_revision() noexcept {
