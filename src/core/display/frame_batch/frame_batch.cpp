@@ -145,10 +145,20 @@ void draw_list_item(Painter& painter, const detail::DisplayChunk& chunk, const s
         return;
     }
     const bool by_call = list.source_command(index) != detail::no_paint_index;
-    const bool drawn = (by_call && replay_source_command(painter, chunk, list, index, picture_scale, replayed, stale)) ||
-                       detail::generate_paint_item(painter, list, paint, picture_scale) ||
-                       replay_source_command(painter, chunk, list, index, picture_scale, replayed, stale);
-    if (!drawn && batch.generated != nullptr) ++(*batch.generated).dropped;
+    const std::uint64_t replayed_before = replayed;
+    bool drawn_by_call =
+        by_call && replay_source_command(painter, chunk, list, index, picture_scale, replayed, stale);
+    bool drawn = drawn_by_call || detail::generate_paint_item(painter, list, paint, picture_scale);
+    if (!drawn) {
+        drawn_by_call = replay_source_command(painter, chunk, list, index, picture_scale, replayed, stale);
+        drawn = drawn_by_call;
+    }
+    if (batch.generated == nullptr) return;
+    if (!drawn) ++(*batch.generated).dropped;
+    if (drawn_by_call) {
+        ++(*batch.generated).by_call_items;
+        (*batch.generated).by_call_commands += replayed - replayed_before;
+    }
 }
 
 // Whether a chunk's list holds items no recorded command draws: items an
@@ -214,8 +224,15 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
                 const std::size_t run_end = whole_list_run_end(batch, index, list);
                 if (run_end != index) {
                     open_chunk_scope(*this, item);
-                    replayed += detail::replay_display_chunk_drawn(*item.chunk, *this, stale);
+                    const std::uint64_t commands = detail::replay_display_chunk_drawn(*item.chunk, *this, stale);
+                    replayed += commands;
                     close_chunk_scope(*this, item);
+                    // Every item of the run is drawn by its call (or its
+                    // legacy range): counted as drawn by call.
+                    if (batch.generated != nullptr) {
+                        (*batch.generated).by_call_items += run_end - index;
+                        (*batch.generated).by_call_commands += commands;
+                    }
                     if (stale && index < batch.stale.size()) batch.stale[index] = 1U;
                     index = run_end - 1U;
                     continue;
@@ -247,7 +264,11 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
                 draw_window_items(*this, *item.chunk, batch);
                 break;
             }
-            replayed += detail::replay_display_chunk_drawn(*item.chunk, *this, stale);
+            {
+                const std::uint64_t commands = detail::replay_display_chunk_drawn(*item.chunk, *this, stale);
+                replayed += commands;
+                if (batch.generated != nullptr) (*batch.generated).window_chunk_commands += commands;
+            }
             break;
         case FrameBatchItemKind::group_begin: {
             if (item.clipped) {

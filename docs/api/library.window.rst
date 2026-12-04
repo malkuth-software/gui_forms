@@ -1186,6 +1186,16 @@ Related types
 
    .. cpp:member:: std::uint64_t dropped_items
 
+   .. cpp:member:: std::uint64_t kernel_items
+
+      The routes (FrameGenerateCounts), counted on every frame, one that takes the transaction too: items the raster's kernels drew, items drawn by replaying the recorded call they came from and those replays' commands, and window-chunk commands replayed as recorded.
+
+   .. cpp:member:: std::uint64_t by_call_items
+
+   .. cpp:member:: std::uint64_t by_call_commands
+
+   .. cpp:member:: std::uint64_t window_chunk_commands
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: FrameEngineCounts final

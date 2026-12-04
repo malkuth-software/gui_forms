@@ -1715,6 +1715,12 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         drawn.runs_to_workers = frame_generated_.runs_to_workers;
         drawn.dropped_items = frame_generated_.dropped;
     }
+    // The routes are counted on every frame, the transaction's too (its
+    // batch draws into the recording through the same default).
+    drawn.kernel_items = frame_generated_.kernel_items;
+    drawn.by_call_items = frame_generated_.by_call_items;
+    drawn.by_call_commands = frame_generated_.by_call_commands;
+    drawn.window_chunk_commands = frame_generated_.window_chunk_commands;
     frame_plan_placed_ = 0U;
     frame_draw_ = drawn;
     const bool full_window = painted_area >= window_bounds.area();

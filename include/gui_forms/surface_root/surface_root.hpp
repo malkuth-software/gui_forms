@@ -596,6 +596,14 @@ struct GUI_FORMS_API FrameDrawCounts final {
     // Runs Generate sent to worker threads, and items it could not draw.
     std::uint64_t runs_to_workers{};
     std::uint64_t dropped_items{};
+    // The routes (FrameGenerateCounts), counted on every frame, one that
+    // takes the transaction too: items the raster's kernels drew,
+    // items drawn by replaying the recorded call they came from and those
+    // replays' commands, and window-chunk commands replayed as recorded.
+    std::uint64_t kernel_items{};
+    std::uint64_t by_call_items{};
+    std::uint64_t by_call_commands{};
+    std::uint64_t window_chunk_commands{};
 };
 
 // What Window::capture_window draws (owner request 2026-11-09, the product
