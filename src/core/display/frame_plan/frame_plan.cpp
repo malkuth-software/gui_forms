@@ -77,6 +77,14 @@ std::uint32_t plan_order_key(const PaintList& list, const PaintItem& item) noexc
     }
     case PaintItemKind::pixels: {
         const PixelsPayload& pixels = list.pixels(item);
+        if (pixels.source == PixelSource::hatch) {
+            // A hatch has no raster or image: its two colours name it.
+            const std::uint64_t colours = (static_cast<std::uint64_t>(colour_key(pixels.hatch.fore)) << 24U) |
+                                          static_cast<std::uint64_t>(colour_key(pixels.hatch.back));
+            low = source_key(colours);
+            break;
+        }
+        // A part raster by its storage, an image (placed or tiled) by its id.
         const std::uint64_t source = pixels.part_raster
                                          ? static_cast<std::uint64_t>(
                                                reinterpret_cast<std::uintptr_t>(pixels.part_raster.get()))
