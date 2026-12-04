@@ -372,8 +372,10 @@ AnimationTickResult EasingPreview::on_frame_tick(FrameTime now) {
     invalidate(Dirty::semantics);
     invalidate(readout_bounds());
     for (std::size_t index = 0U; index < tracks_.size(); ++index) {
+        // With the marker's edge stroke's antialiased reach: at a fractional
+        // x the stroke reaches a pixel past the marker on either side.
         const Rect moved = Rect::united(marker_bounds(index, before), marker_bounds(index, after));
-        invalidate(moved);
+        invalidate(Rect{moved.x - 1.0, moved.y - 1.0, moved.width + 2.0, moved.height + 2.0});
     }
     return AnimationTickResult::damaged;
 }

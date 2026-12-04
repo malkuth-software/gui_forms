@@ -431,6 +431,49 @@ bool same_command(const DisplayCommand& first, const DisplayCommand& second, con
     return same;
 }
 
+// Where a part raster's visible pixels land: the placed rectangle narrowed
+// to the bounding box of the pixels whose alpha is not zero. A theme's part
+// is rasterized with room for a shadow or glow it may not draw; those
+// transparent margins change nothing on screen. Empty when every pixel is
+// transparent; the placed rectangle for any other command.
+Rect visible_reach(const DisplayCommand& command, const Rect placed) {
+    if ((command.operation != DisplayOperation::draw_part_raster &&
+         command.operation != DisplayOperation::draw_part_raster_scaled) ||
+        !command.part_raster) {
+        return placed;
+    }
+    const PartRaster& raster = *command.part_raster;
+    const DeviceExtent extent = raster.extent();
+    if (extent.width == 0U || extent.height == 0U) return Rect{};
+    const BorrowedSpan<std::uint8_t> pixels = raster.pixels();
+    const std::size_t row_bytes = raster.row_bytes();
+    if (row_bytes < static_cast<std::size_t>(extent.width) * 4U ||
+        pixels.size() < row_bytes * static_cast<std::size_t>(extent.height)) {
+        return placed;
+    }
+    std::uint32_t left = extent.width;
+    std::uint32_t top = extent.height;
+    std::uint32_t right = 0U;
+    std::uint32_t bottom = 0U;
+    for (std::uint32_t y = 0U; y < extent.height; ++y) {
+        for (std::uint32_t x = 0U; x < extent.width; ++x) {
+            if (pixels[static_cast<std::size_t>(y) * row_bytes + static_cast<std::size_t>(x) * 4U + 3U] == 0U) {
+                continue;
+            }
+            left = std::min(left, x);
+            right = std::max(right, x + 1U);
+            top = std::min(top, y);
+            bottom = std::max(bottom, y + 1U);
+        }
+    }
+    if (right <= left || bottom <= top) return Rect{};
+    const double across = placed.width / static_cast<double>(extent.width);
+    const double down = placed.height / static_cast<double>(extent.height);
+    const Rect visible{placed.x + static_cast<double>(left) * across, placed.y + static_cast<double>(top) * down,
+                       static_cast<double>(right - left) * across, static_cast<double>(bottom - top) * down};
+    return visible;
+}
+
 // Whether two commands are the same pixel source drawn at the same place,
 // differing only in their pixels, and the place meets `region`.
 bool spans_with_pixels(const DisplayCommand& first, const DisplayCommand& second, const Rect placed,
@@ -469,7 +512,8 @@ bool same_outside(const DisplayCommandList& first, const DisplayCommandList& sec
         for (std::size_t index = 0U; index < commands.size(); ++index) {
             if (step_state(commands[index], levels)) continue;
             bool bounded = true;
-            const Rect placed = placed_reach(commands[index], levels.back(), measurer, bounded, TextReach::line_box);
+            const Rect placed = visible_reach(
+                commands[index], placed_reach(commands[index], levels.back(), measurer, bounded, TextReach::line_box));
             if (bounded && (placed.empty() || region.contains(placed))) continue;
             out.push_back(PlacedCommand{index, placed, bounded});
         }
