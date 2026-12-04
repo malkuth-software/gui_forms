@@ -249,7 +249,10 @@ bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot
         // repaint list already. Under published checking the claim is
         // verified: outside the localized rectangles the two chunks draw
         // the same.
-        if (explicit_regions.localized && detail::published_checking() && previous != nullptr && current != nullptr) {
+        // A frame that also scroll-copied the control changed it outside
+        // the rectangles by the copy (its bands are damaged): not checked.
+        if (explicit_regions.localized && !explicit_regions.scroll_copied && detail::published_checking() &&
+            previous != nullptr && current != nullptr) {
             check_localized_claim(control, *previous, *current, explicit_regions.area);
         }
         return true;

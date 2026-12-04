@@ -295,7 +295,8 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     // copies without item scopes (a panned canvas) makes no items-moved
     // mark: its bands alone stand.
     const bool no_whole_mark = marks == specification.marks_seen() && !specification.remembering_requested();
-    const bool copied_only = specification.scroll_copied() && !specification.remembering_requested() &&
+    const bool copied = specification.scroll_copied();
+    const bool copied_only = copied && !specification.remembering_requested() &&
                              (marks == specification.marks_seen() || specification.keeping_allowed(marks));
     specification.clear_marks_since();
     // A specification at other logical bounds or another frame scale than
@@ -313,6 +314,11 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         if (localized && no_whole_mark) {
             explicit_regions.localized = true;
             explicit_regions.area = localized_area;
+            // A scroll copy in the same frame moved the content under the
+            // marks: its bands are on the repaint list too, and the chunk
+            // changes outside the localized rectangles by the copy, which
+            // the claim check must not read as an undeclared change.
+            explicit_regions.scroll_copied = copied;
         } else if (copied_only && !localized) {
             explicit_regions.scroll_copied = true;
         }
