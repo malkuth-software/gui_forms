@@ -61,6 +61,14 @@ namespace {
     return same;
 }
 
+// A live placeholder: its box and plane (same_items) and the surface it
+// stands for. The plan never draws it.
+[[nodiscard]] bool same_live_payload(const LivePayload& left, const LivePayload& right) noexcept {
+    const bool same = left.surface.get() == right.surface.get() && left.destination == right.destination &&
+                      left.opacity == right.opacity;
+    return same;
+}
+
 // The payloads of two items already found the same kind.
 [[nodiscard]] bool same_payloads(const PaintList& left_list, const PaintItem& left, const PaintList& right_list,
                                  const PaintItem& right) noexcept {
@@ -76,6 +84,7 @@ namespace {
     case PaintItemKind::begin_clip_shape:
         return same_paint_geometry(left_list.clip_shape(left).geometry, right_list.clip_shape(right).geometry);
     case PaintItemKind::legacy: return same_legacy_payload(left_list.legacy(left), right_list.legacy(right));
+    case PaintItemKind::live: return same_live_payload(left_list.live(left), right_list.live(right));
     case PaintItemKind::end_group:
     case PaintItemKind::end_clip_shape: return true;
     case PaintItemKind::count: break;
