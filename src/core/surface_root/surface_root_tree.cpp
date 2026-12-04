@@ -7412,22 +7412,23 @@ void SurfaceRoot::collect_region(const Control& control, const detail::DisplayCh
     }
     const double reach = effect_reach_above(control) * std::max(parent_frame.scale, 1.0);
     const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+    Rect before{};
+    Rect after{};
     if (previous != nullptr) {
-        const Rect before = chunk_region(*previous, placed, parent_frame,
-                                         detail::ControlTreeAccess::root_last_painted_visual_outsets(control), reach);
-        if (!before.empty()) {
-            add_damage(before, (*previous).plane());
-            metrics_.record_requested_damage(before.area());
-        }
+        before = chunk_region(*previous, placed, parent_frame,
+                              detail::ControlTreeAccess::root_last_painted_visual_outsets(control), reach);
+        if (!before.empty()) add_damage(before, (*previous).plane());
     }
     if (current != nullptr) {
-        const Rect after = chunk_region(*current, placed, parent_frame,
-                                        detail::ControlTreeAccess::effective_visual_outsets(control), reach);
-        if (!after.empty()) {
-            add_damage(after, (*current).plane());
-            metrics_.record_requested_damage(after.area());
-        }
+        after = chunk_region(*current, placed, parent_frame, detail::ControlTreeAccess::effective_visual_outsets(control),
+                             reach);
+        if (!after.empty()) add_damage(after, (*current).plane());
     }
+    // The area requested is the two regions' union, counted once where
+    // they overlap (one control's damage, however many marks owed it).
+    const double overlap = Rect::intersection(before, after).area();
+    const double requested = before.area() + after.area() - overlap;
+    if (requested > 0.0) metrics_.record_requested_damage(requested);
 }
 
 Rect SurfaceRoot::paint_damage_bounds_of(const Control& control) const {
