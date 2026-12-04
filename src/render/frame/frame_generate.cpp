@@ -1,5 +1,6 @@
 #include "frame_generate.hpp"
 
+#include "../../core/damage/device_damage/device_damage.hpp"
 #include "../../core/display/chunk/display_chunk.hpp"
 #include "../../core/display/paint_list/paint_list.hpp"
 #include "gui_forms/engine/part_raster/part_raster.hpp"
@@ -153,35 +154,57 @@ namespace {
         return status == stx_skia::blit::BlitStatus::success;
     }
     case detail::PaintItemKind::shape: {
+        // As the painter draws it (SkiaRaster's fill_rect and
+        // fill_rounded_rect_corners): the device edges snapped to whole
+        // pixels, halves upward (owner decision L-Q8); a rectangle filled
+        // without antialiasing, a rounded rectangle's corners, each held to
+        // half the shorter side, antialiased.
         const detail::ShapePayload& shape = list.shape(paint);
         const detail::PaintGeometry& geometry = shape.geometry;
-        const stx_skia::kernels::DeviceMap map{static_cast<float>(paint.map.a), static_cast<float>(paint.map.d),
-                                               static_cast<float>(paint.map.e + origin.x),
-                                               static_cast<float>(paint.map.f + origin.y)};
+        const Rect own = geometry.rect;
+        if (!own.finite()) return true;
+        const double scale_x = paint.map.a;
+        const double scale_y = paint.map.d;
+        const double offset_x = paint.map.e + origin.x;
+        const double offset_y = paint.map.f + origin.y;
+        SkRect device = SkRect::MakeLTRB(
+            static_cast<SkScalar>(detail::snap_device_edge(own.x * scale_x + offset_x)),
+            static_cast<SkScalar>(detail::snap_device_edge(own.y * scale_y + offset_y)),
+            static_cast<SkScalar>(detail::snap_device_edge((own.x + own.width) * scale_x + offset_x)),
+            static_cast<SkScalar>(detail::snap_device_edge((own.y + own.height) * scale_y + offset_y)));
+        device.sort();
+        if (device.isEmpty()) return true;
         SkRRect rrect{};
-        const SkRect rect = SkRect::MakeXYWH(static_cast<float>(geometry.rect.x), static_cast<float>(geometry.rect.y),
-                                             static_cast<float>(geometry.rect.width),
-                                             static_cast<float>(geometry.rect.height));
-        const PaintCornerRadii& radii = geometry.radii;
-        const SkVector corners[4] = {
-            {static_cast<float>(radii.top_left), static_cast<float>(radii.top_left)},
-            {static_cast<float>(radii.top_right), static_cast<float>(radii.top_right)},
-            {static_cast<float>(radii.bottom_right), static_cast<float>(radii.bottom_right)},
-            {static_cast<float>(radii.bottom_left), static_cast<float>(radii.bottom_left)}};
+        stx_skia::kernels::Edges edges = stx_skia::kernels::Edges::hard;
         if (geometry.outline == detail::PaintOutline::rounded_rect) {
-            rrect.setRectRadii(rect, corners);
+            if (own.empty()) return true;
+            const double limit = std::max(0.0, std::min(own.width, own.height) * 0.5);
+            const PaintCornerRadii& radii = geometry.radii;
+            const std::array<double, 4> written{radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left};
+            const double half_width = static_cast<double>(device.width()) * 0.5;
+            const double half_height = static_cast<double>(device.height()) * 0.5;
+            std::array<SkVector, 4> corners{};
+            for (std::size_t corner = 0U; corner < corners.size(); ++corner) {
+                const double bounded = std::clamp(written[corner], 0.0, limit);
+                corners[corner] = SkVector::Make(
+                    static_cast<SkScalar>(std::clamp(std::fabs(scale_x) * bounded, 0.0, half_width)),
+                    static_cast<SkScalar>(std::clamp(std::fabs(scale_y) * bounded, 0.0, half_height)));
+            }
+            rrect.setRectRadii(device, corners.data());
+            edges = stx_skia::kernels::Edges::antialiased;
         } else {
-            rrect.setRect(rect);
+            rrect.setRect(device);
         }
         // The area: the item's box on the target, within its clip, outward
         // to whole pixels.
         const Rect box{paint.box.x + origin.x, paint.box.y + origin.y, paint.box.width, paint.box.height};
         const Rect clip_rect = (*task.item).clip;
-        const double left = std::max({std::floor(box.x), std::floor(clip_rect.x * task.batch_scale), 0.0});
-        const double top = std::max({std::floor(box.y), std::floor(clip_rect.y * task.batch_scale), task.band_top, 0.0});
-        const double right = std::min({std::ceil(box.right()), std::ceil(clip_rect.right() * task.batch_scale),
+        const double left = std::max({std::floor(box.x) - 1.0, std::floor(clip_rect.x * task.batch_scale), 0.0});
+        const double top =
+            std::max({std::floor(box.y) - 1.0, std::floor(clip_rect.y * task.batch_scale), task.band_top, 0.0});
+        const double right = std::min({std::ceil(box.right()) + 1.0, std::ceil(clip_rect.right() * task.batch_scale),
                                        static_cast<double>(frame_target.width)});
-        const double bottom = std::min({std::ceil(box.bottom()), std::ceil(clip_rect.bottom() * task.batch_scale),
+        const double bottom = std::min({std::ceil(box.bottom()) + 1.0, std::ceil(clip_rect.bottom() * task.batch_scale),
                                         task.band_bottom, static_cast<double>(frame_target.height)});
         if (!(right > left) || !(bottom > top)) return true;
         const SkIRect area = SkIRect::MakeLTRB(static_cast<std::int32_t>(left), static_cast<std::int32_t>(top),
@@ -189,7 +212,7 @@ namespace {
         const std::size_t area_pixels = static_cast<std::size_t>(area.width()) * static_cast<std::size_t>(area.height());
         if (worker.coverage.area_capacity() < area_pixels) worker.coverage.reserve(area_pixels, 0U);
         const stx_skia::kernels::GeneratorStatus made = stx_skia::kernels::rrect_coverage(
-            map, rrect, stx_skia::kernels::Edges::antialiased, area, worker.coverage);
+            stx_skia::kernels::identity_map(), rrect, edges, area, worker.coverage);
         if (made == stx_skia::kernels::GeneratorStatus::nothing) return true;
         if (made != stx_skia::kernels::GeneratorStatus::written) return false;
         stx_skia::blit::CoverageRow row{};
