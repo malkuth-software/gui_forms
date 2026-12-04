@@ -119,8 +119,11 @@ struct FrameKernelInput final {
     bool replaces{};
     bool solid{};
     FramePixelRect interior{};
-    // pixels_in_place: one raster pixel per device pixel (the raster's
-    // scale is the picture's, and it is drawn at its own size).
+    // pixels_in_place and pixels_other: one raster pixel per device pixel
+    // (the raster's scale is the picture's, and it is drawn in place, as a
+    // material's bake, or over exactly its own size once its corners land
+    // on device pixels). `rect` is where its first pixel goes, in own
+    // coordinates (a material's box less its outset).
     bool one_to_one{};
 
     // gradient: `gradient_radius` is a conic's start angle in degrees, or

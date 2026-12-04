@@ -27,8 +27,10 @@ enum class FrameRouteKind : std::uint8_t {
     // fill: a colour that replaces its box (store), or one drawn over it.
     fill_store,
     fill_blend,
-    // pixels: a part raster at one raster pixel per device pixel on whole
-    // pixels; any other raster (stretched, a material, an image).
+    // pixels: a part raster drawn as handed over (in place); any other
+    // pixels (stretched, a material's bake, an image, a pattern). The
+    // kernel takes either where a part raster lands one raster pixel per
+    // device pixel (frame_kernel_takes).
     pixels_in_place,
     pixels_other,
     // coverage: a mask the item carries (a kept shape's or shadow's among
@@ -68,7 +70,7 @@ inline constexpr std::array<bool, frame_route_kind_count> frame_kernel_written{
     true,  // fill_store
     true,  // fill_blend
     true,  // pixels_in_place
-    false, // pixels_other
+    true,  // pixels_other
     true,  // coverage_mask
     true,  // rect_fill
     true,  // rounded_rect_fill
@@ -89,7 +91,7 @@ inline constexpr std::array<FrameRoute, frame_route_kind_count> frame_routes{
     FrameRoute::kernel,  // fill_store
     FrameRoute::kernel,  // fill_blend
     FrameRoute::kernel,  // pixels_in_place
-    FrameRoute::painter, // pixels_other
+    FrameRoute::kernel,  // pixels_other
     FrameRoute::kernel,  // coverage_mask
     FrameRoute::kernel,  // rect_fill
     FrameRoute::kernel,  // rounded_rect_fill
