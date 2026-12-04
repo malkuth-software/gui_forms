@@ -84,9 +84,10 @@ struct PlacedCommand final {
 
 // Whether two command lists draw the same: the same operations with the
 // same arguments, text, fonts, stops and patterns, and shared payloads that
-// draw the same (part rasters by their pixels, materials, group effects and
-// marks by value, prepared texts by key, bytes and authority; live surfaces
-// by identity). The renderer's retained caches are not compared.
+// draw the same (part rasters by their kept content digests, materials,
+// group effects and marks by value, prepared texts by key, bytes and
+// authority; live surfaces by identity). The renderer's retained caches are
+// not compared. same_outside compares part rasters byte for byte.
 [[nodiscard]] bool same_display_commands(const DisplayCommandList& first, const DisplayCommandList& second) noexcept;
 // Whether two lists' state chains are the same links (DisplayStateLink):
 // the same calls with the same arguments in the same tree.

@@ -62,6 +62,12 @@ public:
     void record_opaque_interior(PartRasterInterior interior) noexcept;
     // What record_opaque_interior recorded since the last view(), or empty.
     [[nodiscard]] PartRasterInterior opaque_interior() const noexcept { return opaque_interior_; }
+    // A 64-bit digest of the raster's extent, scale and bytes: computed at
+    // the first request after the last view() (one pass over the pixels)
+    // and kept, so that comparing two rasters' contents costs one compare
+    // (DisplayChunk::draws_same_as). Equal digests are taken as equal
+    // pixels.
+    [[nodiscard]] std::uint64_t content_digest() const noexcept;
 
     // Borrowed from the raster: the sanitizer tree reports a use after the
     // raster died (the last shared owner let it go).
@@ -80,6 +86,11 @@ private:
     DeviceScale scale_{};
     bool opaque_{};
     PartRasterInterior opaque_interior_{};
+    // The kept content digest and whether it is current (cleared by
+    // view(), whose writes may change the pixels). Written by
+    // content_digest() on the thread that compares chunks, the window's.
+    mutable std::uint64_t content_digest_{};
+    mutable bool content_digest_known_{};
 };
 
 } // namespace gui_forms

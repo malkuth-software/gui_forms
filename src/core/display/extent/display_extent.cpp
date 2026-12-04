@@ -467,6 +467,12 @@ std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, 
 
 namespace {
 
+// How a part raster's pixels are compared: by its kept content digest (one
+// compare: collect's DisplayChunk::draws_same_as, run for every
+// description), or byte for byte (published checking's same_outside, where
+// cost does not matter).
+enum class RasterCompare : std::uint8_t { digest, bytes };
+
 // The shared payloads compared by what they draw, never by identity alone:
 // a description recorded again makes new ones (a part raster composited
 // again, a material or an effect resolved again, a prepared text laid out
@@ -474,14 +480,19 @@ namespace {
 // such command as changed. Each is first compared by address (the same
 // payload draws the same) and then by value.
 
-// The same pixels: extent, scale, row stride and every byte.
-bool same_raster(const std::shared_ptr<const PartRaster>& first,
-                 const std::shared_ptr<const PartRaster>& second) noexcept {
+// The same pixels: extent, scale and row stride, then the content digests
+// or every byte (`compare`).
+bool same_raster(const std::shared_ptr<const PartRaster>& first, const std::shared_ptr<const PartRaster>& second,
+                 const RasterCompare compare) noexcept {
     if (first == second) return true;
     if (!first || !second) return false;
     if (!((*first).extent() == (*second).extent()) || !((*first).scale() == (*second).scale()) ||
         (*first).row_bytes() != (*second).row_bytes()) {
         return false;
+    }
+    if (compare == RasterCompare::digest) {
+        const bool same_digest = (*first).content_digest() == (*second).content_digest();
+        return same_digest;
     }
     const BorrowedSpan<std::uint8_t> left = (*first).pixels();
     const BorrowedSpan<std::uint8_t> right = (*second).pixels();
@@ -533,9 +544,9 @@ bool same_prepared_text(const std::shared_ptr<const PreparedTextStorage>& first,
     return same;
 }
 
-bool same_command(const DisplayCommand& first, const DisplayCommand& second) noexcept {
-    const bool same = first.operation == second.operation && first.state_offset == second.state_offset &&
-                      first.state_clipped == second.state_clipped &&
+bool same_command(const DisplayCommand& first, const DisplayCommand& second, const RasterCompare compare) noexcept {
+    const bool same = first.operation == second.operation && first.state_chain == second.state_chain &&
+                      first.state_offset == second.state_offset && first.state_clipped == second.state_clipped &&
                       (!first.state_clipped || first.state_clip == second.state_clip) &&
                       first.clip_cannot_cut == second.clip_cannot_cut && first.scope_end == second.scope_end &&
                       first.first == second.first &&
@@ -548,7 +559,7 @@ bool same_command(const DisplayCommand& first, const DisplayCommand& second) noe
                       first.image_pattern_wrap == second.image_pattern_wrap &&
                       first.image_sampling == second.image_sampling && first.text == second.text &&
                       first.text_orientation == second.text_orientation && first.text_degrees == second.text_degrees &&
-                      same_raster(first.part_raster, second.part_raster) &&
+                      same_raster(first.part_raster, second.part_raster, compare) &&
                       same_material(first.surface_material, second.surface_material) &&
                       same_prepared_text(first.prepared_text, second.prepared_text) &&
                       same_effect(first.group_effect, second.group_effect) && same_marks(first.marks, second.marks) &&
@@ -584,7 +595,8 @@ bool same_outside(const DisplayCommandList& first, const DisplayCommandList& sec
     for (std::size_t position = 0U; position < first_outside.size(); ++position) {
         const PlacedCommand& a = first_outside[position];
         const PlacedCommand& b = second_outside[position];
-        if (a.bounded != b.bounded || !(a.placed == b.placed) || !same_command(first[a.index], second[b.index])) {
+        if (a.bounded != b.bounded || !(a.placed == b.placed) ||
+            !same_command(first[a.index], second[b.index], RasterCompare::bytes)) {
             return false;
         }
     }
@@ -595,7 +607,7 @@ bool same_outside(const DisplayCommandList& first, const DisplayCommandList& sec
 bool same_display_commands(const DisplayCommandList& first, const DisplayCommandList& second) noexcept {
     if (first.size() != second.size()) return false;
     for (std::size_t index = 0U; index < first.size(); ++index) {
-        if (!same_command(first[index], second[index])) return false;
+        if (!same_command(first[index], second[index], RasterCompare::digest)) return false;
     }
     return true;
 }

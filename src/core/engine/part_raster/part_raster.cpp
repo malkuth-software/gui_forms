@@ -1,8 +1,10 @@
 #include "gui_forms/engine/part_raster/part_raster.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace gui_forms {
 
@@ -27,6 +29,7 @@ std::shared_ptr<PartRaster> PartRaster::create(const DeviceExtent extent, const 
 
 PartRasterView PartRaster::view() noexcept {
     opaque_ = false;
+    content_digest_known_ = false;
     opaque_interior_ = PartRasterInterior{};
     const PartRasterView borrowed{std::span<std::uint8_t>(pixels_.data(), pixels_.size()), extent_, row_bytes_};
     return borrowed;
@@ -40,6 +43,33 @@ void PartRaster::record_opacity() noexcept {
         every = static_cast<std::uint8_t>(every & pixels_[offset]);
     }
     opaque_ = !pixels_.empty() && every == 255U;
+}
+
+std::uint64_t PartRaster::content_digest() const noexcept {
+    if (content_digest_known_) return content_digest_;
+    // FNV-1a over 64-bit words (a tail of fewer than eight bytes taken
+    // byte by byte), seeded with the extent and the scale's bits.
+    constexpr std::uint64_t prime = 1099511628211ULL;
+    std::uint64_t digest = 14695981039346656037ULL;
+    std::uint64_t scale_bits = 0U;
+    std::memcpy(&scale_bits, &scale_.value, sizeof scale_bits);
+    const std::array<std::uint64_t, 3> seeds{{extent_.width, extent_.height, scale_bits}};
+    for (const std::uint64_t seed : seeds) {
+        digest = (digest ^ seed) * prime;
+    }
+    const std::size_t size = pixels_.size();
+    const std::size_t words = size / sizeof(std::uint64_t);
+    for (std::size_t word = 0U; word < words; ++word) {
+        std::uint64_t value = 0U;
+        std::memcpy(&value, pixels_.data() + word * sizeof(std::uint64_t), sizeof value);
+        digest = (digest ^ value) * prime;
+    }
+    for (std::size_t offset = words * sizeof(std::uint64_t); offset < size; ++offset) {
+        digest = (digest ^ pixels_[offset]) * prime;
+    }
+    content_digest_ = digest;
+    content_digest_known_ = true;
+    return digest;
 }
 
 void PartRaster::record_opaque_interior(const PartRasterInterior interior) noexcept {
