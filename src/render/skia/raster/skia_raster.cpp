@@ -1,4 +1,5 @@
 #include "skia_raster.hpp"
+#include "paint_product_maker_skia.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/engine/part_raster/part_raster.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
@@ -1714,6 +1715,9 @@ SkiaRaster::SkiaRaster() : impl_(std::make_unique<Impl>()) {
     // Selects stx_skia's SIMD tier for the process (stx_skia/simd.hpp) and installs its
     // kernels before the first draw; thread-safe and idempotent, so every raster calls it.
     SkGraphics::Init();
+    // The keeper's generators (drawing plan sub-plan 11), for keepers made
+    // from here on; one stateless maker for the process.
+    detail::install_paint_product_maker(&skia_paint_product_maker());
 }
 SkiaRaster::~SkiaRaster() = default;
 
