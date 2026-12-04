@@ -357,12 +357,19 @@ bool step_state_unfolded(const DisplayCommand& command, std::vector<DisplayExten
     }
 }
 
+// How a text run's reach is taken: grown by half its font size on every
+// side for glyphs that rise or fall past the measured box (the extent,
+// which must hold every pixel a chunk may draw), or the measured line box
+// itself (the localized-mark guard, which compares what changed against the
+// rectangles a control computed from the same line boxes).
+enum class TextReach : std::uint8_t { grown, line_box };
+
 // Where drawing command `command` lands in the chunk's coordinates under
 // the level in force: its reach placed and cut, the clip or the transform
 // group's bounds for an unknown reach; `bounded` false when nothing bounds
 // it.
 Rect placed_reach_unfolded(const DisplayCommand& command, const DisplayExtentLevel& level, Painter& measurer,
-                  bool& bounded) {
+                           bool& bounded, const TextReach text_reach) {
     bounded = true;
     bool known = true;
     Rect reach = display_command_reach(command, measurer, known);
@@ -374,7 +381,9 @@ Rect placed_reach_unfolded(const DisplayCommand& command, const DisplayExtentLev
         return level.transformed ? level.transform_bounds : level.clip;
     }
     if (reach.empty()) return Rect{};
-    if (command.operation == DisplayOperation::draw_text_utf8) reach = grown(reach, command.font.size * 0.5);
+    if (command.operation == DisplayOperation::draw_text_utf8 && text_reach == TextReach::grown) {
+        reach = grown(reach, command.font.size * 0.5);
+    }
     return placed_area_unfolded(level, reach);
 }
 
@@ -427,7 +436,7 @@ bool step_state(const DisplayCommand& command, std::vector<DisplayExtentLevel>& 
 // reach placed and cut, its clip or the transform group's bounds for an
 // unknown reach; `bounded` false when nothing bounds it.
 Rect placed_reach(const DisplayCommand& command, const DisplayExtentLevel& level, Painter& measurer,
-                  bool& bounded) {
+                  bool& bounded, const TextReach text_reach) {
     bounded = true;
     bool known = true;
     Rect reach = display_command_reach(command, measurer, known);
@@ -441,7 +450,9 @@ Rect placed_reach(const DisplayCommand& command, const DisplayExtentLevel& level
         return clip;
     }
     if (reach.empty()) return Rect{};
-    if (command.operation == DisplayOperation::draw_text_utf8) reach = grown(reach, command.font.size * 0.5);
+    if (command.operation == DisplayOperation::draw_text_utf8 && text_reach == TextReach::grown) {
+        reach = grown(reach, command.font.size * 0.5);
+    }
     return placed_area(level, command, reach);
 }
 
@@ -456,8 +467,8 @@ std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, 
         const bool scope = folded ? step_state(command, levels) : step_state_unfolded(command, levels);
         if (scope) continue;
         bool bounded = true;
-        const Rect placed = folded ? placed_reach(command, levels.back(), measurer, bounded)
-                                   : placed_reach_unfolded(command, levels.back(), measurer, bounded);
+        const Rect placed = folded ? placed_reach(command, levels.back(), measurer, bounded, TextReach::grown)
+                                   : placed_reach_unfolded(command, levels.back(), measurer, bounded, TextReach::grown);
         if (!bounded) return std::nullopt;
         if (!placed.empty()) extent = joined(extent, placed);
     }
@@ -586,8 +597,9 @@ bool same_outside(const DisplayCommandList& first, const DisplayCommandList& sec
             const bool scope = folded ? step_state(commands[index], levels) : step_state_unfolded(commands[index], levels);
             if (scope) continue;
             bool bounded = true;
-            const Rect placed = folded ? placed_reach(commands[index], levels.back(), measurer, bounded)
-                                       : placed_reach_unfolded(commands[index], levels.back(), measurer, bounded);
+            const Rect placed =
+                folded ? placed_reach(commands[index], levels.back(), measurer, bounded, TextReach::line_box)
+                       : placed_reach_unfolded(commands[index], levels.back(), measurer, bounded, TextReach::line_box);
             if (bounded && (placed.empty() || region.contains(placed))) continue;
             out.push_back(PlacedCommand{index, placed, bounded});
         }

@@ -74,7 +74,8 @@ struct PlacedCommand final {
 
 // Whether two command lists draw the same outside `region` (their own
 // coordinates): the drawing commands whose placed reach does not lie wholly
-// inside it (an unbounded one counts as outside) are, in order, the same
+// inside it (an unbounded one counts as outside; a text run by its measured
+// line box, not grown as the extent grows it) are, in order, the same
 // commands landing at the same places. Published checking's test of a
 // localized mark: the change it stated lies inside its rectangles. The
 // three vectors are the caller's storage.
