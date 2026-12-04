@@ -162,29 +162,26 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     case DisplayOperation::fill_radial_gradient:
     case DisplayOperation::fill_radial_gradient_spread:
     case DisplayOperation::fill_focal_radial_gradient: return circular(command);
-    case DisplayOperation::draw_part_raster: return command.part_raster != nullptr;
+    // A part raster with no raster and no material draws nothing: mapped,
+    // and dropped. With a material and no raster it is a material kept as
+    // a call (deferred), which stays legacy.
+    case DisplayOperation::draw_part_raster: return command.part_raster != nullptr || !command.surface_material;
     case DisplayOperation::fill_checker:
     case DisplayOperation::fill_grid_pattern:
     case DisplayOperation::fill_band:
     case DisplayOperation::stroke_segments:
     case DisplayOperation::draw_markers: return command.marks != nullptr;
+    // Any length and any colours for a batch of rectangles: the painter
+    // draws one fill_rect per rectangle in order (Painter::fill_rects), so
+    // items in the same order blend as it does, overlapping ones on later
+    // levels of the plan. An invalid path, a polyline of fewer than two
+    // points or an empty batch draws nothing: mapped, and dropped.
     case DisplayOperation::fill_path:
-    case DisplayOperation::stroke_path: return marks_path_valid(command);
+    case DisplayOperation::stroke_path:
     case DisplayOperation::fill_polygon:
     case DisplayOperation::stroke_polyline:
-        return command.marks != nullptr && (*command.marks).points.size() >= 2U;
     case DisplayOperation::fill_rects:
-    case DisplayOperation::fill_rects_each: {
-        // Any length and any colours: the painter draws a batch as one
-        // fill_rect per rectangle in order (Painter::fill_rects), so items
-        // in the same order blend as it does, overlapping ones on later
-        // levels of the plan.
-        if (!command.marks) return false;
-        const DisplayMarks& marks = *command.marks;
-        const bool each = command.operation == DisplayOperation::fill_rects_each;
-        if (marks.rects.empty()) return false;
-        return !each || marks.colors.size() == marks.rects.size();
-    }
+    case DisplayOperation::fill_rects_each: return command.marks != nullptr;
     default: return false;
     }
 }
@@ -268,13 +265,17 @@ public:
     RecordedListWalk& operator=(RecordedListWalk&&) = delete;
     ~RecordedListWalk() = default;
 
-    void run() {
+    // Writes the list; answers what the walk counted.
+    RecordedListCounts run() {
         walk();
         close_range(commands_.size());
         splice(commands_.size());
         // Clips still open at the end (the recorder balances its saves, so
         // none should be) end with the picture.
         end_clip_shapes(static_cast<std::uint32_t>(clips_.size()));
+        RecordedListCounts counts{};
+        counts.dropped_calls = dropped_calls_;
+        return counts;
     }
 
 private:
@@ -348,6 +349,14 @@ private:
             case DisplayOperation::clip_rounded_rect_corners:
             case DisplayOperation::clip_path:
                 if (level.dropped) continue;
+                // A path clip with an invalid path clips everything away
+                // (Painter::clip_path: an empty rectangle clip) for the
+                // rest of its level; a range replays the call itself.
+                if (command.operation == DisplayOperation::clip_path && !level.opaque && !marks_path_valid(command)) {
+                    level.state.clip = Rect{};
+                    level.state.clipped = true;
+                    continue;
+                }
                 // A shaped clip holds for the rest of its level.
                 if (!level.opaque && open_clip_shape(index, command, level.state)) {
                     ++levels_.back().clip_shapes;
@@ -493,14 +502,12 @@ private:
             case DisplayOperation::clip_rect:
                 if (!linear.back().axis_aligned()) return false;
                 continue;
-            case DisplayOperation::clip_path:
-                if (!marks_path_valid(command)) return false;
-                continue;
             case DisplayOperation::save:
             case DisplayOperation::restore:
             case DisplayOperation::translate:
             case DisplayOperation::clip_rounded_rect:
-            case DisplayOperation::clip_rounded_rect_corners: continue;
+            case DisplayOperation::clip_rounded_rect_corners:
+            case DisplayOperation::clip_path: continue;
             default: break;
             }
             if (!has_kind(command)) return false;
@@ -633,6 +640,7 @@ private:
     bool map_fill_rects(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
         const bool each = command.operation == DisplayOperation::fill_rects_each;
+        if (marks.rects.empty() || (each && marks.colors.size() != marks.rects.size())) return drop_call();
         for (const Rect& rect : marks.rects) {
             if (rect.finite() && !rect.empty() && !valid_paint_rect(rect)) return false;
         }
@@ -655,7 +663,7 @@ private:
         const CheckerPattern& pattern = (*command.marks).checker;
         const bool anchored = std::isfinite(pattern.anchor.x) && std::isfinite(pattern.anchor.y);
         if (rect.empty() || !rect.finite() || !std::isfinite(pattern.cell) || pattern.cell <= 0.0 || !anchored) {
-            return false;
+            return drop_call();
         }
         const double first_column = std::floor((rect.x - pattern.anchor.x) / pattern.cell);
         const double last_column = std::ceil((rect.right() - pattern.anchor.x) / pattern.cell);
@@ -690,7 +698,7 @@ private:
     bool map_grid(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         const Rect rect = command.rect;
         const GridPattern& pattern = (*command.marks).grid;
-        if (rect.empty() || !rect.finite() || !valid_grid_pattern(pattern)) return false;
+        if (rect.empty() || !rect.finite() || !valid_grid_pattern(pattern)) return drop_call();
         const double half = pattern.line_width * 0.5;
         const GridLineRange columns = grid_line_range(rect.x, rect.right(), pattern.origin.x, pattern.spacing, half);
         const GridLineRange rows = grid_line_range(rect.y, rect.bottom(), pattern.origin.y, pattern.spacing, half);
@@ -723,9 +731,9 @@ private:
         const DisplayMarks& marks = *command.marks;
         const std::vector<Point>& upper = marks.points;
         const std::vector<Point>& lower = marks.lower_points;
-        if (upper.size() < 2U || upper.size() != lower.size()) return false;
+        if (upper.size() < 2U || upper.size() != lower.size()) return drop_call();
         for (std::size_t at = 0U; at < upper.size(); ++at) {
-            if (!finite_point(upper[at]) || !finite_point(lower[at])) return false;
+            if (!finite_point(upper[at]) || !finite_point(lower[at])) return drop_call();
         }
         Rect bounds{};
         if (!item_bounds(command, bounds)) return false;
@@ -758,7 +766,7 @@ private:
     // (the call strokes every segment whole).
     bool map_segments(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
-        if (!valid_stroke_style(marks.stroke)) return false;
+        if (!valid_stroke_style(marks.stroke)) return drop_call();
         ShapePayload shape{};
         PaintGeometry& geometry = shape.geometry;
         geometry.outline = PaintOutline::path;
@@ -776,7 +784,7 @@ private:
             ends = any ? joined_spans(ends, span) : span;
             any = true;
         }
-        if (!any) return false;
+        if (!any) return drop_call();
         const double reach = marks.stroke.width * 0.5 + 1.0;
         const Rect bounds{ends.x - reach, ends.y - reach, ends.width + reach + reach, ends.height + reach + reach};
         geometry.rect = bounds;
@@ -799,7 +807,7 @@ private:
     bool map_markers(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
         const MarkerStyle& style = marks.marker;
-        if (marks.points.empty() || !valid_marker_style(style)) return false;
+        if (marks.points.empty() || !valid_marker_style(style)) return drop_call();
         const bool stroked_shape = style.shape == MarkerShape::cross || style.shape == MarkerShape::plus ||
                                    style.shape == MarkerShape::asterisk;
         const bool draw_fill = !stroked_shape && style.fill.alpha != 0U;
@@ -864,7 +872,8 @@ private:
 
     // Part rasters, plain or scaled, and materials baked to a raster.
     bool map_part_raster(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
-        if (!command.part_raster || !command.rect.finite() || !std::isfinite(command.scalar)) return false;
+        if (!command.part_raster) return drop_call();
+        if (!command.rect.finite() || !std::isfinite(command.scalar)) return false;
         PixelsPayload pixels{};
         pixels.source = command.surface_material ? PixelSource::material : PixelSource::part_raster;
         pixels.destination = command.rect;
@@ -1011,6 +1020,7 @@ private:
     // Shapes: strokes of rectangles, rounded rectangles (one radius or per
     // corner, filled or stroked), lines, paths, polygons and polylines.
     bool map_shape(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+        if (degenerate_shape(command)) return drop_call();
         Rect bounds{};
         if (!item_bounds(command, bounds)) return false;
         ShapePayload shape{};
@@ -1087,6 +1097,26 @@ private:
         }
         begin_items(index);
         return emit_or_keep(index, state, writer_.emit_shape(placement_of(state), bounds, std::move(shape)), command);
+    }
+
+    // A path or polyline call the painter draws nothing for: an invalid
+    // path, or fewer than two points.
+    [[nodiscard]] static bool degenerate_shape(const DisplayCommand& command) noexcept {
+        switch (command.operation) {
+        case DisplayOperation::fill_path:
+        case DisplayOperation::stroke_path: return !marks_path_valid(command);
+        case DisplayOperation::fill_polygon:
+        case DisplayOperation::stroke_polyline: return (*command.marks).points.size() < 2U;
+        default: return false;
+        }
+    }
+
+    // A call the painter draws nothing for (refused input): no item, no
+    // range, counted (RecordedListCounts::dropped_calls). Answers that the
+    // call was mapped.
+    bool drop_call() noexcept {
+        ++dropped_calls_;
+        return true;
     }
 
     // A shaped clip outside every opaque scope: a begin_clip_shape item, its
@@ -1394,6 +1424,7 @@ private:
     std::vector<WalkLevel> levels_;
     std::vector<OpenClip> clips_;
     OpenRange range_{};
+    std::size_t dropped_calls_{};
     mutable std::vector<PaintMap> scan_maps_;
     std::vector<PaintPathVerb> path_verbs_;
     std::vector<Point> path_points_;
@@ -1404,18 +1435,21 @@ private:
 
 } // namespace
 
-void write_recorded_paint_list(const DisplayCommandList& commands, const PaintPlane plane,
-                               const std::optional<Rect> extent, const double device_scale, Painter& measurer,
-                               PaintList& list, PaintKeeper* const keeper, const PaintList* const side,
-                               const std::span<const RecordedSplice> splices) {
+RecordedListCounts write_recorded_paint_list(const DisplayCommandList& commands, const PaintPlane plane,
+                                             const std::optional<Rect> extent, const double device_scale,
+                                             Painter& measurer, PaintList& list, PaintKeeper* const keeper,
+                                             const PaintList* const side,
+                                             const std::span<const RecordedSplice> splices) {
     PaintListWriter writer(list, plane);
     writer.set_keeper(keeper);
+    RecordedListCounts counts{};
     if (!commands.empty() || !splices.empty()) {
         const double scale = std::isfinite(device_scale) && device_scale > 0.0 ? device_scale : 1.0;
         RecordedListWalk walk(commands, extent, scale, measurer, writer, side, splices);
-        walk.run();
+        counts = walk.run();
     }
     static_cast<void>(writer.finish());
+    return counts;
 }
 
 } // namespace gui_forms::detail

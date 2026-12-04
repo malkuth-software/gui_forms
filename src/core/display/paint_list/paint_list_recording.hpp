@@ -59,13 +59,23 @@ struct RecordedSplice final {
     std::uint32_t end{};
 };
 
+// What one write counted beside the writer's own counts (PaintList::
+// dropped counts items it refused for bad geometry).
+struct RecordedListCounts final {
+    // Calls the painter draws nothing for (refused input: an invalid path,
+    // too few points, an empty batch, an invalid pattern or style, a part
+    // raster with neither raster nor material), left out with no item.
+    std::size_t dropped_calls{};
+};
+
 // `keeper` (may be null) is set on the writer; `side` (may be null when
 // `splices` is empty) holds the spliced items, copied in with
 // PaintListWriter::append_copy, each splice ending the legacy range open at
-// its command.
-void write_recorded_paint_list(const DisplayCommandList& commands, PaintPlane plane,
-                               std::optional<Rect> extent, double device_scale, Painter& measurer,
-                               PaintList& list, PaintKeeper* keeper = nullptr, const PaintList* side = nullptr,
-                               std::span<const RecordedSplice> splices = {});
+// its command. Answers what the walk counted.
+RecordedListCounts write_recorded_paint_list(const DisplayCommandList& commands, PaintPlane plane,
+                                             std::optional<Rect> extent, double device_scale, Painter& measurer,
+                                             PaintList& list, PaintKeeper* keeper = nullptr,
+                                             const PaintList* side = nullptr,
+                                             std::span<const RecordedSplice> splices = {});
 
 } // namespace gui_forms::detail
