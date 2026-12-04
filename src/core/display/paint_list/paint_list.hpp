@@ -166,8 +166,10 @@ struct ShadowPayload final {
     bool inset{};
 };
 
-// glyphs: text not yet rasterised.
+// glyphs: text not yet rasterised, drawn from its baseline origin
+// (`origin`, the item's own coordinates); `rect` is what it can touch.
 struct GlyphsPayload final {
+    Point origin{};
     Rect rect{};
     std::string text;
     FontSpec font{};
@@ -188,9 +190,26 @@ struct GroupPayload final {
     double reach{};
 };
 
+// A shaped clip's coverage in its picture's device space, built when the
+// list is written (sub-plan 7): 0 to 256 per device pixel, row-major over
+// the pixels [left, left + width) by [top, top + height); 0 outside them.
+// Already multiplied by the coverage of the shaped clips around it, so an
+// item reads only its innermost clip's.
+struct ClipShapeCoverage final {
+    std::int64_t left{};
+    std::int64_t top{};
+    std::uint32_t width{};
+    std::uint32_t height{};
+    std::vector<std::uint16_t> coverage;
+};
+
 // begin_clip_shape: a rounded or path clip around the items to its end.
+// `coverage` is null where it was not built (a clip larger than the writer
+// builds, or under one that was not built): Generate builds it from the
+// geometry and the clips around it.
 struct ClipShapePayload final {
     PaintGeometry geometry{};
+    std::shared_ptr<const ClipShapeCoverage> coverage{};
 };
 
 // legacy: the picture's recorded commands [first, end), drawn by today's
