@@ -1,5 +1,6 @@
 #include "paint_list_recording.hpp"
 
+#include "direct_emission.hpp"
 #include "paint_list_writer.hpp"
 
 #include "../extent/display_extent.hpp"
@@ -185,12 +186,35 @@ struct DrawState final {
 // group (which nest like saves, as display_extent's walk has them).
 struct WalkLevel final {
     DrawState state{};
-    // A paint group, an unmapped transform group or a shaped clip without
-    // an item is open at or around this level: nothing here is mapped.
+    // An unmapped transform group or a shaped clip without an item is open
+    // at or around this level: nothing here is mapped.
     bool opaque{};
+    // A scope whose item the writer dropped (bad geometry, counted there)
+    // is open at or around this level: nothing here draws, as the painter
+    // draws nothing for it.
+    bool dropped{};
+    // This level is a paint group with its begin_group item: its
+    // end_group item is written when the level ends.
+    bool group{};
     // The begin_clip_shape items opened at this level, ended when it ends.
     std::uint32_t clip_shapes{};
 };
+
+// A paint group's payload, as replay_display_chunk issues the recorded
+// begin_group: an unknown composite is source-over, an invalid effect is
+// left out (the painter ignores it), a valid one's reach grows the box.
+[[nodiscard]] GroupPayload recorded_group(const DisplayCommand& command) {
+    PaintGroup group{};
+    group.bounds = command.rect;
+    group.opacity = command.scalar;
+    const double composite = command.secondary_scalar;
+    const bool known = composite >= 0.0 && composite <= static_cast<double>(paint_group_composite_last);
+    group.composite = known ? static_cast<PaintGroupComposite>(static_cast<std::uint8_t>(composite))
+                            : PaintGroupComposite::source_over;
+    group.isolated = command.tertiary_scalar != 0.0;
+    group.effect = command.group_effect;
+    return paint_group_payload(group);
+}
 
 // An open shaped clip item: its coverage (null when not built).
 struct OpenClip final {
@@ -287,6 +311,7 @@ private:
                     close_range(index);
                 }
                 end_clip_shapes(level.clip_shapes);
+                if (level.group) static_cast<void>(writer_.end_group());
                 levels_.pop_back();
                 continue;
             case DisplayOperation::translate:
@@ -303,6 +328,7 @@ private:
             case DisplayOperation::clip_rounded_rect:
             case DisplayOperation::clip_rounded_rect_corners:
             case DisplayOperation::clip_path:
+                if (level.dropped) continue;
                 // A shaped clip holds for the rest of its level.
                 if (!level.opaque && open_clip_shape(index, command, level.state)) {
                     ++levels_.back().clip_shapes;
@@ -312,7 +338,7 @@ private:
                 levels_.back().opaque = true;
                 continue;
             case DisplayOperation::begin_transform:
-                if (!level.opaque) {
+                if (!level.opaque && !level.dropped) {
                     const std::size_t end = transform_end(index);
                     if (end < commands_.size() && mappable_transform(index, end)) {
                         close_range(index);
@@ -322,23 +348,78 @@ private:
                         continue;
                     }
                 }
-                [[fallthrough]];
-            case DisplayOperation::begin_group: {
-                note_uncertain(index);
-                WalkLevel inner = levels_.back();
-                inner.opaque = true;
-                inner.clip_shapes = 0U;
-                levels_.push_back(inner);
+                open_unmapped_level(index);
                 continue;
-            }
+            case DisplayOperation::begin_group:
+                if (!level.opaque && !level.dropped) {
+                    open_group(index, command);
+                    continue;
+                }
+                open_unmapped_level(index);
+                continue;
             default: break;
             }
+            if (levels_.back().dropped) continue;
             if (levels_.back().opaque) {
                 note_uncertain(index);
                 continue;
             }
             draw(index, command, levels_.back().state);
         }
+    }
+
+    // A paint group outside every opaque scope: its begin_group item, and a
+    // level whose content is clipped to the group's bounds, as the painter
+    // clips a group's own commands (SkiaRaster::begin_group); the level
+    // writes the end_group item when it ends. A group the writer drops
+    // draws nothing.
+    void open_group(const std::size_t index, const DisplayCommand& command) {
+        const DrawState state = levels_.back().state;
+        close_range(index);
+        WalkLevel inner{};
+        inner.state = state;
+        if (!writer_.begin_group(placement_of(state), recorded_group(command))) {
+            inner.dropped = true;
+            levels_.push_back(inner);
+            return;
+        }
+        inner.group = true;
+        clip_state_to(command.rect, inner.state, inner.clip_shapes);
+        levels_.push_back(inner);
+    }
+
+    // A scope with no item of its own (a transform group that is not
+    // mapped, or anything inside a scope the writer dropped): a level like
+    // the one around it, opaque unless nothing in it draws.
+    void open_unmapped_level(const std::size_t index) {
+        WalkLevel inner = levels_.back();
+        inner.clip_shapes = 0U;
+        inner.group = false;
+        if (!inner.dropped) {
+            note_uncertain(index);
+            inner.opaque = true;
+        }
+        levels_.push_back(inner);
+    }
+
+    // `rect` (a command's own coordinates) made a clip of `state`: a
+    // rectangle clip under a map that keeps rectangles, else a clip shape
+    // item counted in `clip_shapes` (or, when the writer drops it, the
+    // rectangle's bounds).
+    void clip_state_to(const Rect rect, DrawState& state, std::uint32_t& clip_shapes) {
+        const Rect translated{rect.x + state.offset.x, rect.y + state.offset.y, rect.width, rect.height};
+        if (!state.map.axis_aligned()) {
+            PaintGeometry geometry{};
+            geometry.outline = PaintOutline::rect;
+            geometry.rect = rect;
+            if (begin_clip_item(std::move(geometry), PolygonFillRule::nonzero, state)) {
+                ++clip_shapes;
+                return;
+            }
+        }
+        const Rect placed = state.map.bounds_of(translated);
+        state.clip = state.clipped ? Rect::intersection(state.clip, placed) : placed;
+        state.clipped = true;
     }
 
     // The index of the end_transform that closes the transform
@@ -359,9 +440,9 @@ private:
     // written as items whole (no legacy range can open inside it, since a
     // range's replay cannot open the group): a valid map that keeps
     // rectangles rectangles (Generate's default draws no item under a map
-    // that turns or skews, so such a group stays commands), no paint group
-    // inside, every drawing with a kind, and every shaped clip with its
-    // outline.
+    // that turns or skews, so such a group stays commands), every drawing
+    // with a kind, and every shaped clip with its outline. A paint group
+    // inside is an item like the rest.
     [[nodiscard]] bool mappable_transform(const std::size_t begin, const std::size_t end) const {
         const PaintTransform outer = recorded_transform(commands_[begin]);
         if (!valid_paint_transform(outer)) return false;
@@ -375,7 +456,6 @@ private:
         for (std::size_t index = begin + 1U; index < end && index < commands_.size(); ++index) {
             const DisplayCommand& command = commands_[index];
             switch (command.operation) {
-            case DisplayOperation::begin_group:
             case DisplayOperation::draw_live_surface:
             case DisplayOperation::draw_prepared_text: return false;
             case DisplayOperation::begin_transform: {

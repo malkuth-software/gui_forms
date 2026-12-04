@@ -8,15 +8,18 @@
 //   4: fill, pixels, coverage); shapes, gradients, shadows and glyphs
 //   (sub-plan 7). A shaped clip becomes a begin_clip_shape and an
 //   end_clip_shape item, its coverage built here and multiplied by the
-//   clips around it. A transform group whose content all has kinds is
-//   written as that content, each item carrying the group's map, its bounds
-//   a rectangle clip (a clip shape under a map that turns or skews).
+//   clips around it. A paint group becomes a begin_group and an end_group
+//   item around its content, which is clipped to the group's bounds. A
+//   transform group whose content all has kinds is written as that
+//   content, each item carrying the group's map, its bounds a rectangle
+//   clip (a clip shape under a map that turns or skews).
 // - Everything else stays in legacy ranges (LegacyPayload), each closed
 //   before the next item and reopened after, so order is kept: calls with
 //   no kind (patterns, bands, segments, markers, image patterns, elliptical
 //   radial gradients, a material kept as a call), live surfaces and
-//   prepared text, paint groups (the producers' items) and transform groups
-//   with any of these inside, kept whole.
+//   prepared text, and transform groups with any of these inside, kept
+//   whole. A range may lie inside a group's items: it is replayed while
+//   the group is open.
 // A range's box is its commands' placed reach, or the picture's extent
 // where a reach is not followed.
 //
