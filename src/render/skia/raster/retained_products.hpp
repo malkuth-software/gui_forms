@@ -41,15 +41,25 @@ namespace gui_forms::render {
 // blurred shadow under a scale and translation). Its geometry is fixed by
 // the command; the product depends only on the device scale and the subpixel
 // phase of the shadow's device origin, not on its position.
-// `mask` is an alpha mask whose pixel (0, 0) lies at floor(device origin) -
-// margin, blitted in the shadow's colour (stx_skia::kernels::mask_blit, or
-// the canvas's shader-mask draw).
+// Two forms:
+// - `nine_patch`: Skia draws this shadow from its kept nine patch at this
+//   scale and phase, and that gives the same bytes as the full mask
+//   (K2_NOTES.md, item 3). `blur` holds the nine patch, prepared for the
+//   draw's device map (stx_skia::kernels::blur_rrect); `mask` is null, and
+//   the canvas path draws the shadow directly (draw_box_shadow), where Skia
+//   takes the same nine patch.
+// - otherwise `mask`, an alpha mask whose pixel (0, 0) lies at
+//   floor(device origin) - margin, blitted in the shadow's colour
+//   (stx_skia::kernels::mask_blit, or the canvas's shader-mask draw);
+//   `blur` is unprepared.
 struct ShadowMaskMemo final : public RetainedDrawMemo {
 public:
     SkScalar scale_x{};
     SkScalar scale_y{};
     SkScalar phase_x{};
     SkScalar phase_y{};
+    bool nine_patch{};
+    stx_skia::kernels::PreparedBlur blur;
     std::int32_t margin{};
     sk_sp<SkImage> mask;
 };

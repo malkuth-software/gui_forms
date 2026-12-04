@@ -693,6 +693,45 @@ SkBlendMode group_blend_mode(const PaintGroupComposite composite) noexcept {
 // writes and reads them).
 namespace {
 
+// The blur margin of a retained shadow's mask, in device pixels: room for
+// every pixel the blur of sigma reaches, and two more.
+[[nodiscard]] std::int32_t shadow_mask_margin(const double sigma) noexcept {
+    const std::int32_t margin = static_cast<std::int32_t>(std::ceil(sigma * 3.0) + 2.0);
+    return margin;
+}
+
+// Whether the shadow `local` would give the same nine-patch bytes drawn
+// directly under `matrix` as drawn into its mask under `matrix` moved by
+// (margin - floor(device origin)): Skia's rounded-rectangle nine patch
+// depends only on the device rectangle rounded out, its width and height and
+// its radii (SkBlurMaskFilterImpl::filterRRectToNine), so those must agree
+// up to that whole-pixel move. The float translation could in principle
+// move an edge lying within rounding of a whole pixel.
+[[nodiscard]] bool shadow_nine_patch_congruent(const SkMatrix& matrix, const SkRRect& local, const double sigma) {
+    const SkRect device = matrix.mapRect(local.rect());
+    const std::int32_t margin = shadow_mask_margin(sigma);
+    const SkScalar move_x = static_cast<SkScalar>(margin) - std::floor(device.left());
+    const SkScalar move_y = static_cast<SkScalar>(margin) - std::floor(device.top());
+    SkMatrix moved = matrix;
+    moved.postTranslate(move_x, move_y);
+    const std::optional<SkRRect> direct = local.transform(matrix);
+    const std::optional<SkRRect> masked = local.transform(moved);
+    if (!direct || !masked) return false;
+    const SkIRect expected = (*direct).rect().roundOut().makeOffset(static_cast<std::int32_t>(move_x),
+                                                                    static_cast<std::int32_t>(move_y));
+    if ((*masked).rect().roundOut() != expected) return false;
+    if ((*masked).rect().width() != (*direct).rect().width() ||
+        (*masked).rect().height() != (*direct).rect().height()) {
+        return false;
+    }
+    const SkSpan<const SkVector> direct_radii = (*direct).radii();
+    const SkSpan<const SkVector> masked_radii = (*masked).radii();
+    for (std::size_t corner = 0U; corner < direct_radii.size(); ++corner) {
+        if (direct_radii[corner] != masked_radii[corner]) return false;
+    }
+    return true;
+}
+
 // The kept form of a retained shadow of rounded rectangle `local` (logical)
 // blurred by `blur_radius` under `matrix` (a scale and translation with
 // positive scales), or null when none is kept and the shadow draws directly:
@@ -707,7 +746,7 @@ std::unique_ptr<ShadowMaskMemo> make_shadow_memo(const SkMatrix& matrix, const S
     const SkScalar origin_y = std::floor(device.top());
     // The mask filter's sigma is in device pixels (respectCTM is false).
     const double sigma = blur_radius * 0.5;
-    const double margin_extent = std::ceil(sigma * 3.0) + 2.0;
+    const double margin_extent = static_cast<double>(shadow_mask_margin(sigma));
     const double width_extent = std::ceil(static_cast<double>(device.right()) - origin_x) + margin_extent * 2.0;
     const double height_extent = std::ceil(static_cast<double>(device.bottom()) - origin_y) + margin_extent * 2.0;
     // A coverage mask past this extent is not kept; the shadow draws
@@ -2527,6 +2566,12 @@ void SkiaRaster::draw_retained_box_shadow(const Rect rect, const double corner_r
         }
         memo = unkept.get();
     }
+    // Skia's own nine patch gives the kept mask's bytes here (item 3 of
+    // K2_NOTES.md): the direct draw, which blits the cached nine patch.
+    if ((*memo).nine_patch) {
+        draw_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
+        return;
+    }
     // Apply the kept coverage through a mask filter so the color is blended
     // by the same mask blitter as draw_box_shadow; an alpha-image draw rounds
     // differently by one or two levels.
@@ -2562,7 +2607,25 @@ void SkiaRaster::Impl::prepare_box_shadow(const SkMatrix& matrix, const Rect rec
     const SkScalar phase_y = device.top() - std::floor(device.top());
     const ShadowMaskMemo* const kept = shadow_mask_memo(cache);
     if (kept != nullptr && shadow_memo_matches(*kept, matrix, phase_x, phase_y)) return;
-    std::unique_ptr<ShadowMaskMemo> made = make_shadow_memo(matrix, local, blur_radius);
+    // Where Skia blurs this shadow from its nine patch at the draw's map,
+    // and the kept mask would hold the same nine patch, the nine patch is
+    // kept (fetched now, for the executor's kernel) and no mask is made.
+    const double sigma = blur_radius * 0.5;
+    const stx_skia::kernels::DeviceMap map{matrix.getScaleX(), matrix.getScaleY(), matrix.getTranslateX(),
+                                           matrix.getTranslateY()};
+    std::unique_ptr<ShadowMaskMemo> made = std::make_unique<ShadowMaskMemo>();
+    const bool blurred = (*made).blur.prepare_rrect(map, local, to_sk_color(color), static_cast<SkScalar>(sigma));
+    if (blurred && (*made).blur.route() == stx_skia::kernels::BlurRoute::nine_patch &&
+        shadow_nine_patch_congruent(matrix, local, sigma)) {
+        (*made).scale_x = matrix.getScaleX();
+        (*made).scale_y = matrix.getScaleY();
+        (*made).phase_x = phase_x;
+        (*made).phase_y = phase_y;
+        (*made).nine_patch = true;
+        cache.memo = std::move(made);
+        return;
+    }
+    made = make_shadow_memo(matrix, local, blur_radius);
     if (!made) return;
     cache.memo = std::move(made);
 }
