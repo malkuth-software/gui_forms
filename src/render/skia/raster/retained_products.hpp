@@ -18,6 +18,7 @@
 // keeps nothing, so that drawing may run on several threads over const
 // commands.
 
+#include "gui_forms/engine/part_raster/part_raster.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "../../text/glyph_run/glyph_run_raster.hpp"
 #include "../../text/shaping/text_shape_engine.hpp"
@@ -250,6 +251,36 @@ public:
     return current;
 }
 
+// A part raster drawn as an image through a map the raster's direct
+// composite cannot follow (a turning or scaling transform group: the
+// control frame scale), as SkiaRaster's draw_part_image draws it: the image
+// over the raster's pixels, or, where the map minifies it, the copy
+// area-resampled to `extent` (`reduced`). Kept with the raster (held, so no
+// other raster takes its address while the memo lives), the destination,
+// the opacity and the target extent. `image` borrows the raster's pixels or
+// owns the copy; `prepared` holds the same image for the executor's
+// image_rect (stx_skia::kernels::PreparedImage), source its whole bounds,
+// destination `destination`, linear sampling at `opacity`.
+struct PartImageMemo final : public RetainedDrawMemo {
+public:
+    std::shared_ptr<const PartRaster> raster;
+    Rect destination{};
+    double opacity{};
+    bool reduced{};
+    DeviceExtent extent{};
+    sk_sp<SkImage> image;
+    stx_skia::kernels::PreparedImage prepared;
+};
+
+[[nodiscard]] inline bool part_image_memo_matches(const PartImageMemo& memo, const PartRaster& raster,
+                                                  const Rect destination, const double opacity, const bool reduced,
+                                                  const DeviceExtent extent) noexcept {
+    const bool same_extent = !reduced || (memo.extent.width == extent.width && memo.extent.height == extent.height);
+    const bool matches = memo.image && memo.raster.get() == &raster && memo.destination == destination &&
+                         memo.opacity == opacity && memo.reduced == reduced && same_extent;
+    return matches;
+}
+
 // The const accessors: the memo of each kind a cache holds, or null when it
 // holds none or one of another kind. They read only; the pointer lives as
 // long as the cache's memo is not replaced (by the preparer, between draws).
@@ -267,6 +298,10 @@ public:
 }
 [[nodiscard]] inline const ShapedTextMemo* shaped_text_memo(const RetainedDrawCache& cache) noexcept {
     const ShapedTextMemo* const memo = dynamic_cast<const ShapedTextMemo*>(cache.memo.get());
+    return memo;
+}
+[[nodiscard]] inline const PartImageMemo* part_image_memo(const RetainedDrawCache& cache) noexcept {
+    const PartImageMemo* const memo = dynamic_cast<const PartImageMemo*>(cache.memo.get());
     return memo;
 }
 [[nodiscard]] inline const OrientedTextMemo* oriented_text_memo(const RetainedDrawCache& cache) noexcept {

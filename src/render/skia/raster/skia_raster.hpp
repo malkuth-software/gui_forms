@@ -280,6 +280,13 @@ public:
     // As draw_part_raster, stretched over `destination` (E7r scale motion).
     void draw_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination,
                                  double opacity) override;
+    // Where the composites give way (draw_part_image), the image kept in
+    // the cache for this raster, destination, opacity and map
+    // (prepare_commands); else as the calls above.
+    void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin, double opacity,
+                                   const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination,
+                                          double opacity, const std::shared_ptr<RetainedDrawCache>& cache) override;
     // The material kernel's raster of `material` (material_raster.hpp),
     // baked at the canvas's scale for this draw and composited as a part
     // raster; the layers where the canvas is rotated or skewed, its two

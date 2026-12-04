@@ -1207,7 +1207,19 @@ public:
     // that scale (rotation tier 1, skia_map_scale.hpp; counted in
     // transformed_resamples); a raster the resampler refuses (too large, or
     // unreadable) is drawn as it is.
-    void draw_part_image(SkCanvas& target, const PartRaster& raster, Rect destination, double opacity);
+    void draw_part_image(SkCanvas& target, const PartRaster& raster, Rect destination, double opacity,
+                         const PartImageMemo* kept);
+    // The image draw_part_image draws for `raster` over `destination`
+    // under `matrix`, and the target extent its key holds: the raster
+    // borrowed, or its copy resampled where the map minifies it.
+    struct PartImagePlan final {
+        bool reduced{};
+        DeviceExtent extent{};
+    };
+    [[nodiscard]] static PartImagePlan part_image_plan(const SkMatrix& matrix, const PartRaster& raster,
+                                                       Rect destination) noexcept;
+    void prepare_part_image(const SkMatrix& matrix, const std::shared_ptr<const PartRaster>& raster, Rect destination,
+                            double opacity, RetainedDrawCache& cache);
     bool composite_part_scaled(SkCanvas& target, const PartRaster& raster, Rect destination, double opacity);
     // The shared step alone: premultiplied pixels placed in the canvas's
     // device pixels, composited under the recorded clips. False when the
@@ -1583,6 +1595,23 @@ public:
         const SkMatrix turned_matrix = canvas.getTotalMatrix();
         canvas.restore();
         owner_.prepare_oriented_text(turned_matrix, origin, text, font, orientation, degrees, *cache);
+    }
+
+    // A part raster keeps an image only where the composites give way.
+    void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, const Point origin,
+                                   const double opacity, const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !raster || !drawing() || !turned() || !((*raster).scale().value > 0.0)) return;
+        const double scale = (*raster).scale().value;
+        const DeviceExtent extent = (*raster).extent();
+        const Rect destination{origin.x, origin.y, static_cast<double>(extent.width) / scale,
+                               static_cast<double>(extent.height) / scale};
+        owner_.prepare_part_image(matrix(), raster, destination, opacity, *cache);
+    }
+    void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, const Rect destination,
+                                          const double opacity,
+                                          const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !raster || !drawing() || !turned()) return;
+        owner_.prepare_part_image(matrix(), raster, destination, opacity, *cache);
     }
 
     // Everything else draws nothing here.
@@ -3966,38 +3995,101 @@ std::uint64_t SkiaRaster::retained_memo_misses() const noexcept {
     return (*impl_).retained_misses;
 }
 
-void SkiaRaster::Impl::draw_part_image(SkCanvas& target, const PartRaster& raster, const Rect destination,
-                                       const double opacity) {
+SkiaRaster::Impl::PartImagePlan SkiaRaster::Impl::part_image_plan(const SkMatrix& matrix, const PartRaster& raster,
+                                                                   const Rect destination) noexcept {
+    PartImagePlan plan{};
+    if (matrix.hasPerspective()) return plan;
+    const double minimum_scale = skia_map_scale::minimum_map_scale(
+        static_cast<double>(matrix.getScaleX()), static_cast<double>(matrix.getSkewX()),
+        static_cast<double>(matrix.getSkewY()), static_cast<double>(matrix.getScaleY()));
+    const skia_map_scale::ReducedExtent target_extent =
+        skia_map_scale::reduced_part_extent(raster.extent(), Size{destination.width, destination.height}, minimum_scale);
+    plan.reduced = target_extent.reduced;
+    plan.extent = target_extent.extent;
+    return plan;
+}
+
+namespace {
+
+// A part raster's pixels as an image, borrowed: the caller keeps the raster
+// alive while the image lives. Null for an empty or unreadable raster.
+sk_sp<SkImage> borrowed_part_image(const PartRaster& raster) {
     const DeviceExtent extent = raster.extent();
     const BorrowedSpan<std::uint8_t> pixels = raster.pixels();
-    if (extent.width == 0U || extent.height == 0U || pixels.empty()) return;
-    const SkImageInfo info = SkImageInfo::Make(static_cast<std::int32_t>(extent.width), static_cast<std::int32_t>(extent.height),
-                                               kBGRA_8888_SkColorType, kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
+    if (extent.width == 0U || extent.height == 0U || pixels.empty()) return nullptr;
+    const SkImageInfo info = SkImageInfo::Make(static_cast<std::int32_t>(extent.width),
+                                               static_cast<std::int32_t>(extent.height), kBGRA_8888_SkColorType,
+                                               kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
     const SkPixmap borrowed(info, pixels.data(), raster.row_bytes());
-    // Borrowed for this call only: the caller keeps the raster alive, and
-    // the image does not outlive the draw.
-    const sk_sp<SkImage> image = SkImages::RasterFromPixmap(borrowed, nullptr, nullptr);
-    if (!image) return;
+    sk_sp<SkImage> image = SkImages::RasterFromPixmap(borrowed, nullptr, nullptr);
+    return image;
+}
+
+} // namespace
+
+void SkiaRaster::Impl::draw_part_image(SkCanvas& target, const PartRaster& raster, const Rect destination,
+                                       const double opacity, const PartImageMemo* const kept) {
     // Rotation tier 1: reduced to the map's minimum scale first, so the
     // linear sampling through the map never minifies.
-    sk_sp<SkImage> reduced{};
-    const SkMatrix matrix = target.getTotalMatrix();
-    if (!matrix.hasPerspective()) {
-        const double minimum_scale = skia_map_scale::minimum_map_scale(
-            static_cast<double>(matrix.getScaleX()), static_cast<double>(matrix.getSkewX()),
-            static_cast<double>(matrix.getSkewY()), static_cast<double>(matrix.getScaleY()));
-        const skia_map_scale::ReducedExtent target_extent =
-            skia_map_scale::reduced_part_extent(extent, Size{destination.width, destination.height}, minimum_scale);
-        if (target_extent.reduced) {
-            reduced = resample_image_through_conv(*image, static_cast<std::int32_t>(target_extent.extent.width),
-                                                  static_cast<std::int32_t>(target_extent.extent.height));
-            if (reduced) transformed_resamples = transformed_resamples + 1U;
-        }
-    }
-    const SkImage* const drawn = reduced ? reduced.get() : image.get();
+    const PartImagePlan plan = part_image_plan(target.getTotalMatrix(), raster, destination);
     SkPaint paint;
     paint.setAlphaf(static_cast<float>(std::clamp(opacity, 0.0, 1.0)));
+    // The kept image is read, never written, here: one absent or made for
+    // another raster, destination, opacity or extent means the image (and
+    // its resampled copy) is made for this draw and dropped;
+    // prepare_commands makes it.
+    if (kept != nullptr &&
+        part_image_memo_matches(*kept, raster, destination, opacity, plan.reduced, plan.extent)) {
+        target.drawImageRect((*kept).image.get(), to_sk_rect(destination), SkSamplingOptions(SkFilterMode::kLinear),
+                             &paint);
+        return;
+    }
+    // Borrowed for this call only: the caller keeps the raster alive, and
+    // the image does not outlive the draw.
+    const sk_sp<SkImage> image = borrowed_part_image(raster);
+    if (!image) return;
+    sk_sp<SkImage> reduced{};
+    if (plan.reduced) {
+        reduced = resample_image_through_conv(*image, static_cast<std::int32_t>(plan.extent.width),
+                                              static_cast<std::int32_t>(plan.extent.height));
+        if (reduced) transformed_resamples = transformed_resamples + 1U;
+    }
+    const SkImage* const drawn = reduced ? reduced.get() : image.get();
     target.drawImageRect(drawn, to_sk_rect(destination), SkSamplingOptions(SkFilterMode::kLinear), &paint);
+}
+
+void SkiaRaster::Impl::prepare_part_image(const SkMatrix& matrix, const std::shared_ptr<const PartRaster>& raster,
+                                          const Rect destination, const double opacity, RetainedDrawCache& cache) {
+    if (!raster) return;
+    const PartImagePlan plan = part_image_plan(matrix, *raster, destination);
+    const PartImageMemo* const kept = part_image_memo(cache);
+    if (kept != nullptr && part_image_memo_matches(*kept, *raster, destination, opacity, plan.reduced, plan.extent)) {
+        return;
+    }
+    std::unique_ptr<PartImageMemo> made = std::make_unique<PartImageMemo>();
+    (*made).raster = raster;
+    (*made).destination = destination;
+    (*made).opacity = opacity;
+    (*made).reduced = plan.reduced;
+    (*made).extent = plan.extent;
+    sk_sp<SkImage> image = borrowed_part_image(*raster);
+    if (!image) return;
+    if (plan.reduced) {
+        // As draw_part_image: a raster the resampler refuses is drawn as it
+        // is, and so is kept as it is.
+        sk_sp<SkImage> resampled = resample_image_through_conv(*image, static_cast<std::int32_t>(plan.extent.width),
+                                                               static_cast<std::int32_t>(plan.extent.height));
+        if (resampled) {
+            transformed_resamples = transformed_resamples + 1U;
+            image = std::move(resampled);
+        }
+    }
+    (*made).image = std::move(image);
+    const SkRect source = SkRect::MakeIWH((*(*made).image).width(), (*(*made).image).height());
+    static_cast<void>((*made).prepared.prepare(*(*made).image, source, to_sk_rect(destination),
+                                              SkSamplingOptions(SkFilterMode::kLinear),
+                                              static_cast<float>(std::clamp(opacity, 0.0, 1.0)), false, false));
+    cache.memo = std::move(made);
 }
 
 void SkiaRaster::draw_part_raster(const std::shared_ptr<const PartRaster>& raster, const Point origin,
@@ -4010,7 +4102,7 @@ void SkiaRaster::draw_part_raster(const std::shared_ptr<const PartRaster>& raste
         const DeviceExtent extent = (*raster).extent();
         const Rect destination{origin.x, origin.y, static_cast<double>(extent.width) / scale,
                                static_cast<double>(extent.height) / scale};
-        (*impl_).draw_part_image(*canvas, *raster, destination, opacity);
+        (*impl_).draw_part_image(*canvas, *raster, destination, opacity, nullptr);
         return;
     }
     static_cast<void>((*impl_).composite_part(*canvas, *raster, origin, opacity));
@@ -4021,10 +4113,54 @@ void SkiaRaster::draw_part_raster_scaled(const std::shared_ptr<const PartRaster>
     SkCanvas* const canvas = (*impl_).canvas();
     if (canvas == nullptr || !raster) return;
     if ((*impl_).composites_refused(*canvas)) {
-        (*impl_).draw_part_image(*canvas, *raster, destination, opacity);
+        (*impl_).draw_part_image(*canvas, *raster, destination, opacity, nullptr);
         return;
     }
     static_cast<void>((*impl_).composite_part_scaled(*canvas, *raster, destination, opacity));
+}
+
+// The destination draw_part_raster gives a raster drawn as an image: its
+// extent in logical units at its own scale, from `origin`; empty for a
+// raster of no positive scale.
+namespace {
+
+[[nodiscard]] Rect part_raster_destination(const PartRaster& raster, const Point origin) noexcept {
+    const double scale = raster.scale().value;
+    if (!(scale > 0.0)) return Rect{};
+    const DeviceExtent extent = raster.extent();
+    const Rect destination{origin.x, origin.y, static_cast<double>(extent.width) / scale,
+                           static_cast<double>(extent.height) / scale};
+    return destination;
+}
+
+} // namespace
+
+void SkiaRaster::draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, const Point origin,
+                                           const double opacity, const std::shared_ptr<RetainedDrawCache>& cache) {
+    SkCanvas* const canvas = (*impl_).canvas();
+    if (canvas == nullptr || !raster) return;
+    if (!(*impl_).composites_refused(*canvas)) {
+        static_cast<void>((*impl_).composite_part(*canvas, *raster, origin, opacity));
+        return;
+    }
+    if (!((*raster).scale().value > 0.0)) return;
+    const PartImageMemo* const memo = cache ? part_image_memo(*cache) : nullptr;
+    if (cache && memo == nullptr) (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+    (*impl_).draw_part_image(*canvas, *raster, part_raster_destination(*raster, origin), opacity, memo);
+}
+
+void SkiaRaster::draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster,
+                                                  const Rect destination, const double opacity,
+                                                  const std::shared_ptr<RetainedDrawCache>& cache) {
+    SkCanvas* const canvas = (*impl_).canvas();
+    if (canvas == nullptr || !raster) return;
+    if (!(*impl_).composites_refused(*canvas)) {
+        static_cast<void>((*impl_).composite_part_scaled(*canvas, *raster, destination, opacity));
+        return;
+    }
+    const PartImageMemo* const memo = cache ? part_image_memo(*cache) : nullptr;
+    if (cache && memo == nullptr) (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+    (*impl_).draw_part_image(*canvas, *raster, destination, opacity, memo);
 }
 
 void SkiaRaster::draw_surface_material(const Rect bounds, const SurfaceMaterial& authored) {

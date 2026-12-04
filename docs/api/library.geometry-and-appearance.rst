@@ -6129,6 +6129,12 @@ Types
 
       Replay of retained text that may be turned: ``degrees`` other than 0 draws as draw_rotated_text_utf8, else an ``orientation`` other than horizontal as draw_turned_text_utf8, else as draw_retained_text_utf8. A painter may keep the run's shaping and coverage in the cache (prepare_commands). The default draws those calls, leaving the cache to draw_retained_text_utf8.
 
+   .. cpp:function:: virtual void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin, double opacity, const std::shared_ptr<RetainedDrawCache>& cache)
+
+      Replays of retained part raster draws: a painter may keep what drawing the raster through the current map takes (an image resampled to the device size, under a control frame scale) in the cache (prepare_commands). The defaults draw as draw_part_raster and draw_part_raster_scaled.
+
+   .. cpp:function:: virtual void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination, double opacity, const std::shared_ptr<RetainedDrawCache>& cache)
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: PaintGroup final

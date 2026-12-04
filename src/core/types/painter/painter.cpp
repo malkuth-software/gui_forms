@@ -308,6 +308,17 @@ void Painter::draw_retained_oriented_text_utf8(const Point origin, const std::st
     draw_retained_text_utf8(origin, text, font, color, cache);
 }
 
+void Painter::draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, const Point origin,
+                                        const double opacity, const std::shared_ptr<RetainedDrawCache>&) {
+    draw_part_raster(raster, origin, opacity);
+}
+
+void Painter::draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster,
+                                               const Rect destination, const double opacity,
+                                               const std::shared_ptr<RetainedDrawCache>&) {
+    draw_part_raster_scaled(raster, destination, opacity);
+}
+
 void Painter::draw_glyph_runs(const Point origin, const GlyphRunsView& view, const FontSpec font,
                               const Color color) {
     draw_text_utf8(origin, view.text, font, color);

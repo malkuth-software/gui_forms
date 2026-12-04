@@ -761,6 +761,16 @@ public:
     virtual void draw_retained_oriented_text_utf8(Point origin, std::string_view text, FontSpec font, Color color,
                                                   TextOrientation orientation, double degrees,
                                                   const std::shared_ptr<RetainedDrawCache>& cache);
+    // Replays of retained part raster draws: a painter may keep what drawing
+    // the raster through the current map takes (an image resampled to the
+    // device size, under a control frame scale) in the cache
+    // (prepare_commands). The defaults draw as draw_part_raster and
+    // draw_part_raster_scaled.
+    virtual void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin,
+                                           double opacity, const std::shared_ptr<RetainedDrawCache>& cache);
+    virtual void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster,
+                                                  Rect destination, double opacity,
+                                                  const std::shared_ptr<RetainedDrawCache>& cache);
 };
 
 } // namespace gui_forms
