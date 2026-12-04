@@ -4,14 +4,18 @@
 #include "../../display/chunk/display_chunk.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../../display/command/display_command.hpp"
+#include "../../display/paint_list/paint_list.hpp"
 #include "../overlay/overlay_attachment.hpp"
 #include "../../text/prepared/prepared_storage.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
+#include <span>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace gui_forms {
 namespace {
@@ -142,6 +146,70 @@ struct PendingInspectionNode final {
     Rect ancestor_clip{};
     std::size_t ancestor_clip_count{};
 };
+
+// A side item an emitter wrote straight to the picture (drawing sub-plan
+// 9: a part's raster, a cross-fade's groups) as the command its painter
+// call records, so that the inspection lists it where it is drawn. False
+// for a kind no painter call of the emitters makes.
+[[nodiscard]] bool side_item_command(const detail::PaintList& list, const detail::PaintItem& item,
+                                     detail::DisplayCommand& command) {
+    switch (item.kind) {
+    case detail::PaintItemKind::pixels: {
+        const detail::PixelsPayload& pixels = list.pixels(item);
+        if (!pixels.part_raster) return false;
+        command.operation = pixels.in_place || pixels.material ? detail::DisplayOperation::draw_part_raster
+                                                               : detail::DisplayOperation::draw_part_raster_scaled;
+        command.part_raster = pixels.part_raster;
+        command.first = Point{pixels.destination.x, pixels.destination.y};
+        command.rect = pixels.destination;
+        command.scalar = pixels.opacity;
+        if (pixels.material) {
+            command.surface_material = pixels.material;
+            command.second = Point{pixels.material_box.width, pixels.material_box.height};
+            command.secondary_scalar = pixels.material_outset;
+        }
+        return true;
+    }
+    case detail::PaintItemKind::begin_group: {
+        const detail::GroupPayload& group = list.group(item);
+        command.operation = detail::DisplayOperation::begin_group;
+        command.rect = group.bounds;
+        command.scalar = group.opacity;
+        command.secondary_scalar = static_cast<double>(group.composite);
+        command.tertiary_scalar = group.isolated ? 1.0 : 0.0;
+        command.group_effect = group.effect;
+        return true;
+    }
+    case detail::PaintItemKind::end_group:
+        command.operation = detail::DisplayOperation::end_group;
+        return true;
+    default:
+        return false;
+    }
+}
+
+// A side item as its command, and the picture's command it is drawn
+// before (the command count: after the last).
+struct SideCommand final {
+    std::size_t before{};
+    detail::DisplayCommand command{};
+};
+
+// The side items a picture's list placed among its commands
+// (PaintList::splices), in drawing order, as the commands their calls
+// record.
+[[nodiscard]] std::vector<SideCommand> side_commands(const detail::DisplayChunk& chunk) {
+    std::vector<SideCommand> sides;
+    const detail::PaintList& list = chunk.paint_list();
+    for (const detail::PaintSplice& placed : list.splices()) {
+        for (std::uint32_t at = placed.first; at < placed.end && at < list.size(); ++at) {
+            SideCommand side{};
+            side.before = placed.command;
+            if (side_item_command(list, list.item(at), side.command)) sides.push_back(std::move(side));
+        }
+    }
+    return sides;
+}
 
 } // namespace
 
@@ -289,7 +357,11 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
                 detail::ControlTreeAccess::root_display_chunk(*control);
             if (chunk) {
                 inspected.display_chunk.set((*chunk).info());
-                inspected.total_display_operations = (*chunk).commands().size();
+                // What the picture draws: its commands, and the side items
+                // placed among them (drawing sub-plan 9).
+                const std::vector<SideCommand> sides = side_commands(*chunk);
+                const detail::DisplayCommandList& commands = (*chunk).commands();
+                inspected.total_display_operations = commands.size() + sides.size();
                 inspected.display_chunk_current =
                     !has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::paint) &&
                     (*chunk).plane() == detail::ControlTreeAccess::placed_plane(*control) &&
@@ -299,16 +371,24 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
                 if (options.include_display_operations) {
                     const std::size_t count = std::min(
                         options.maximum_operations_per_control,
-                        (*chunk).commands().size());
+                        inspected.total_display_operations);
                     inspected.display_operations.reserve(count);
-                    for (std::size_t index = 0U; index < count; ++index) {
+                    std::size_t side = 0U;
+                    for (std::size_t index = 0U; index <= commands.size(); ++index) {
+                        while (side < sides.size() && sides[side].before <= index &&
+                               inspected.display_operations.size() < count) {
+                            inspected.display_operations.push_back(inspect_operation(
+                                sides[side].command, index, options.include_text, options.include_resolved_text,
+                                text_metrics_provider_));
+                            ++side;
+                        }
+                        if (index == commands.size() || inspected.display_operations.size() >= count) break;
                         inspected.display_operations.push_back(inspect_operation(
-                            (*chunk).commands()[index], index,
-                            options.include_text, options.include_resolved_text,
+                            commands[index], index, options.include_text, options.include_resolved_text,
                             text_metrics_provider_));
                     }
                     inspected.display_operations_truncated =
-                        count != (*chunk).commands().size();
+                        count != inspected.total_display_operations;
                 }
             }
             snapshot.controls.push_back(std::move(inspected));

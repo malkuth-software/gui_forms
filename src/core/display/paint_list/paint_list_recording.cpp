@@ -1037,9 +1037,11 @@ private:
             close_range(index);
             const std::span<const PaintItem> items = (*side_).items();
             const std::size_t end = std::min<std::size_t>(placed.end, items.size());
+            const std::uint32_t first = static_cast<std::uint32_t>(writer_.list().size());
             for (std::size_t item = placed.first; item < end; ++item) {
                 static_cast<void>(writer_.append_copy(*side_, items[item]));
             }
+            writer_.note_splice(static_cast<std::uint32_t>(index), first);
         }
     }
 

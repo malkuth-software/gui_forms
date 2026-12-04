@@ -115,6 +115,9 @@ public:
     // more than one did (a batch of rectangles), none keeps it, so that no
     // item draws the whole call.
     void set_source_command(const PaintSourceCall& call) noexcept;
+    // Notes that the items from `first` to the list's end were copied from
+    // the recorder's side list before command `command` (PaintList::splices).
+    void note_splice(std::uint32_t command, std::uint32_t first);
     std::size_t end_source_command() noexcept;
 
     // Ends every scope still open (each counted as dropped) and records

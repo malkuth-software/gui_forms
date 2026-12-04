@@ -29,6 +29,7 @@ void PaintList::clear() noexcept {
     items_.clear();
     sources_.clear();
     source_calls_.clear();
+    splices_.clear();
     fills_.clear();
     pixels_.clear();
     coverage_.clear();

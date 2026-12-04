@@ -260,6 +260,16 @@ struct PaintSourceCall final {
     Rect clip{};
 };
 
+// Where items an emitter wrote straight to the recorder's side list were
+// placed (RecordedSplice): items [first, end) of the list, drawn before the
+// picture's command `command` (after the last when it is the command
+// count). Read by visual inspection, which lists them among the commands.
+struct PaintSplice final {
+    std::uint32_t command{};
+    std::uint32_t first{};
+    std::uint32_t end{};
+};
+
 class PaintList final {
 public:
     PaintList() = default;
@@ -320,6 +330,11 @@ public:
         return &source_calls_[sources_[index]];
     }
 
+    // The side items placed among the commands, in command order.
+    [[nodiscard]] std::span<const PaintSplice> splices() const noexcept {
+        return std::span<const PaintSplice>(splices_.data(), splices_.size());
+    }
+
     // How many items of `kind` the list holds.
     [[nodiscard]] std::size_t count_of(PaintItemKind kind) const noexcept {
         return kind_counts_[static_cast<std::size_t>(kind)];
@@ -341,6 +356,7 @@ private:
     // call, or no_paint_index (source_call).
     std::vector<std::uint32_t> sources_;
     std::vector<PaintSourceCall> source_calls_;
+    std::vector<PaintSplice> splices_;
     std::vector<FillPayload> fills_;
     std::vector<PixelsPayload> pixels_;
     std::vector<CoveragePayload> coverage_;

@@ -149,6 +149,12 @@ std::uint32_t PaintListWriter::append(const PaintItemKind kind, const PaintPlace
     return index;
 }
 
+void PaintListWriter::note_splice(const std::uint32_t command, const std::uint32_t first) {
+    const std::uint32_t end = static_cast<std::uint32_t>(list_.items_.size());
+    if (end <= first) return;
+    list_.splices_.push_back(PaintSplice{command, first, end});
+}
+
 void PaintListWriter::set_source_command(const PaintSourceCall& call) noexcept {
     source_ = call;
     sourced_ = 0U;
