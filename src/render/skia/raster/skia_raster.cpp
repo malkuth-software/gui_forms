@@ -1958,6 +1958,20 @@ std::uint64_t SkiaRaster::draw_frame(const FrameBatch& batch) {
 #endif
     if (!prepared && impl.surface) canvas = (*impl.surface).getCanvas();
     if (canvas == nullptr) return Painter::draw_frame(batch);
+    // The kernels write device pixels at the batch's scale from the frame's
+    // origin: a canvas under any other matrix (a raster at another scale
+    // than the window's, as an offscreen capture at another scale paints,
+    // or a translation the caller left open) draws through the default,
+    // which replays under the canvas's own matrix.
+    const SkMatrix& matrix = (*canvas).getTotalMatrix();
+    const SkScalar batch_scale = static_cast<SkScalar>(batch.scale);
+    constexpr SkScalar matrix_tolerance = 1.0e-6F;
+    if (!matrix.isScaleTranslate() || std::fabs(matrix.getTranslateX()) > matrix_tolerance ||
+        std::fabs(matrix.getTranslateY()) > matrix_tolerance ||
+        std::fabs(matrix.getScaleX() - batch_scale) > matrix_tolerance ||
+        std::fabs(matrix.getScaleY() - batch_scale) > matrix_tolerance) {
+        return Painter::draw_frame(batch);
+    }
     const std::optional<SkPixmap> peeked = (*canvas).peekPixels();
     if (!peeked || (*peeked).colorType() != kBGRA_8888_SkColorType || (*peeked).width() <= 0 ||
         (*peeked).height() <= 0) {
