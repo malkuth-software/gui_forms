@@ -1311,8 +1311,10 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint(Painter& painter,
     open_frame();
     // Prepared again first: marks may arrive between take_damage and paint
     // (macOS and Windows schedule the paint). What this run collects
-    // outside the rectangles stays damage for the next frame.
-    prepare_frame();
+    // outside the rectangles stays damage for the next frame. Inside the
+    // window's paint frame, as take_damage prepares: the routines it runs
+    // are this paint's, and a failure names the frame.
+    prepare_frame_in_shadow_frame();
     // One rectangle: the request, or else the bounds of all damage.
     if (!requested_damage.empty()) {
         const std::array<Rect, 1> request{requested_damage};
@@ -1331,7 +1333,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint(Painter& painter,
 stxlib::Optional<PaintReceipt> SurfaceRoot::paint(Painter& painter,
                                           std::span<const Rect> requested_damage) {
     open_frame();
-    prepare_frame();
+    prepare_frame_in_shadow_frame();
     if (!requested_damage.empty()) {
         return paint_timed(painter, requested_damage, true);
     }
