@@ -45,6 +45,16 @@ namespace {
     return std::isfinite(value) && std::fabs(value - std::round(value)) <= 1.0e-6;
 }
 
+// The device pixel nearest where the canvas maps an own coordinate, in
+// float as SkMatrix::mapPoint maps it: where composite_part puts a raster's
+// first pixel (and composite_part_scaled its corners). `scale` and `offset`
+// are the map's along that axis.
+[[nodiscard]] std::int64_t nearest_device_pixel(const double own, const double scale, const double offset) noexcept {
+    const float device = static_cast<float>(own) * static_cast<float>(scale) + static_cast<float>(offset);
+    if (!std::isfinite(device)) return 0;
+    return std::llround(static_cast<double>(device));
+}
+
 [[nodiscard]] stx_skia::blit::StraightColour straight(const Color color) noexcept {
     const stx_skia::blit::StraightColour colour{color.red, color.green, color.blue, color.alpha};
     return colour;
@@ -352,15 +362,19 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
                                const stx_skia::blit::BlitClip& clip) {
     const stx_skia::blit::PixelSource source{input.source, input.source_width, input.source_height,
                                              input.source_row_bytes};
+    // Its first pixel where composite_part puts it, from the rectangle and
+    // the map (as frame_kernel_input sets left and top).
+    const std::int64_t left = nearest_device_pixel(input.rect.x, input.map_a, input.map_e);
+    const std::int64_t top = nearest_device_pixel(input.rect.y, input.map_d, input.map_f);
     stx_skia::blit::BlitStatus status = stx_skia::blit::BlitStatus::invalid_geometry;
     if (input.replaces) {
-        const stx_skia::blit::CopyRow row{source, input.left, input.top};
+        const stx_skia::blit::CopyRow row{source, left, top};
         status = stx_skia::blit::copy_rows(target, clip, std::span<const stx_skia::blit::CopyRow>(&row, 1U));
     } else {
         stx_skia::blit::PixelsRow row{};
         row.source = source;
-        row.left = input.left;
-        row.top = input.top;
+        row.left = left;
+        row.top = top;
         row.opacity = input.opacity;
         row.solid = input.solid;
         row.solid_interior = stx_skia::blit::PixelRect{input.interior.left, input.interior.top, input.interior.right,
@@ -533,9 +547,16 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 [[nodiscard]] bool draw_path_stroke(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
                                     const stx_skia::blit::BlitClip& clip, const SkIRect& area,
                                     FrameKernelScratch& scratch) {
-    const PaintPathView view = path_view(input);
+    PaintPathView view = path_view(input);
     if (!valid_paint_path(view) || !valid_stroke_style(input.stroke)) return true;
     const StrokeStyle& style = input.stroke;
+    // A trimmed stroke strokes the sub-path the core cuts, as every painter
+    // does (SkiaRaster::stroke_path): nothing when it keeps nothing.
+    if (!stroke_trim_keeps_whole(style.trim)) {
+        const PaintPathTrimResult trimmed = trim_paint_path(view, style.trim, stroke_trim_tolerance, scratch.trimmed);
+        if (trimmed != PaintPathTrimResult::trimmed) return true;
+        view = scratch.trimmed.view();
+    }
     std::array<float, maximum_dash_intervals> dashes{};
     for (std::size_t index = 0U; index < style.dash_count; ++index) {
         dashes[index] = static_cast<float>(style.dashes[index]);
@@ -895,11 +916,13 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
 // ---- shadows ------------------------------------------------------------
 
 // Whether the shadow kernel takes the item: a map that scales both axes up,
-// a finite rectangle that is not empty, a positive finite blur (an
-// unblurred shadow stays with the painter), a finite offset and spread.
+// a finite rectangle that is not empty, a positive finite blur (or none on
+// an outer shadow, draw_sharp_shadow; an unblurred inset stays with the
+// painter), a finite offset and spread.
 [[nodiscard]] bool shadow_takes(const FrameKernelInput& input) noexcept {
     return input.map_a > 0.0 && input.map_d > 0.0 && input.rect.finite() && !input.rect.empty() &&
-           std::isfinite(input.shadow_blur) && input.shadow_blur > 0.0 && std::isfinite(input.shadow_spread) &&
+           std::isfinite(input.shadow_blur) && (input.shadow_blur > 0.0 || (input.shadow_blur == 0.0 && !input.inset)) &&
+           std::isfinite(input.shadow_spread) &&
            std::isfinite(input.shadow_offset.x) && std::isfinite(input.shadow_offset.y);
 }
 
@@ -925,6 +948,37 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
 // shadow: the painter's draw_box_shadow and draw_inset_box_shadow
 // (device_shadow, frame_shadow.hpp, says how). A shadow the keeper keeps
 // reaches Generate as a coverage item instead, and is only blended.
+// An outer shadow of no blur: Skia draws its rounded rectangle (the item's
+// moved by the offset and grown by the spread, each corner grown by the
+// spread and held within half the shorter side, as to_sk_rrect holds it)
+// unblurred, antialiased and unsnapped, under the canvas map
+// (draw_box_shadow). The four corners are the payload's.
+[[nodiscard]] bool draw_sharp_shadow(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
+                                     const stx_skia::blit::BlitClip& clip, const SkIRect& area, const SkMatrix& matrix,
+                                     FrameKernelScratch& scratch) {
+    const double spread = input.shadow_spread;
+    const Rect shadow{input.rect.x + input.shadow_offset.x - spread, input.rect.y + input.shadow_offset.y - spread,
+                      input.rect.width + spread * 2.0, input.rect.height + spread * 2.0};
+    if (shadow.empty() || !shadow.finite()) return true;
+    const double limit = std::max(0.0, std::min(shadow.width, shadow.height) * 0.5);
+    const std::array<double, 4> written = corner_array(input.radii);
+    std::array<SkVector, 4> corners{};
+    for (std::size_t index = 0U; index < corners.size(); ++index) {
+        const SkScalar bounded = static_cast<SkScalar>(std::clamp(std::max(0.0, written[index] + spread), 0.0, limit));
+        corners[index] = SkVector::Make(bounded, bounded);
+    }
+    SkRRect own{};
+    own.setRectRadii(SkRect::MakeXYWH(static_cast<float>(shadow.x), static_cast<float>(shadow.y),
+                                      static_cast<float>(shadow.width), static_cast<float>(shadow.height)),
+                     corners.data());
+    SkRRect device{};
+    if (!own.transform(matrix, &device)) return false;
+    const Generated made = device_rrect_coverage(device, nullptr, stx_skia::kernels::Edges::antialiased, area, scratch);
+    if (made == Generated::nothing) return true;
+    if (made == Generated::refused) return false;
+    return blend_scratch(target, clip, scratch, input.colour);
+}
+
 [[nodiscard]] bool draw_shadow(const FrameKernelInput& input, const FrameTarget& frame_target,
                                const stx_skia::blit::BlitTarget& target, const double band_top,
                                const double band_bottom, FrameKernelScratch& scratch) {
@@ -936,6 +990,7 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
     const SkMatrix matrix = SkMatrix::MakeAll(static_cast<float>(input.map_a), 0.0F, static_cast<float>(input.map_e),
                                               0.0F, static_cast<float>(input.map_d), static_cast<float>(input.map_f),
                                               0.0F, 0.0F, 1.0F);
+    if (input.shadow_blur == 0.0) return draw_sharp_shadow(input, target, clip, sk_pixels(*pixels), matrix, scratch);
     // A call that needs more scratch says how much; the inset's second mask
     // may ask again.
     for (int attempt = 0; attempt < 4; ++attempt) {
@@ -1048,12 +1103,22 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
         break;
     case detail::PaintItemKind::pixels: {
         const detail::PixelsPayload& pixels = list.pixels(paint);
-        input.opacity = stx_skia::blit::opacity_byte(pixels.opacity);
+        // A baked material's raster is composited in place from its box less
+        // the outset, at full opacity (draw_baked_surface_material).
+        const bool material = pixels.material != nullptr;
+        input.opacity = material ? std::uint8_t{255U} : stx_skia::blit::opacity_byte(pixels.opacity);
         input.replaces = paint.replaces();
-        input.left = std::llround(pixels.destination.x + paint.map.e + origin.x);
-        input.top = std::llround(pixels.destination.y + paint.map.f + origin.y);
         input.rect = pixels.destination;
-        if (!pixels.part_raster) break;
+        if (material) {
+            input.rect = Rect{pixels.material_box.x - pixels.material_outset,
+                              pixels.material_box.y - pixels.material_outset, pixels.destination.width,
+                              pixels.destination.height};
+        }
+        input.left = nearest_device_pixel(input.rect.x, input.map_a, input.map_e);
+        input.top = nearest_device_pixel(input.rect.y, input.map_d, input.map_f);
+        // A pattern, a region of the raster or no raster (an image, a live
+        // surface): no source, the painter's.
+        if (!pixels.part_raster || pixels.tiled || !pixels.source_region.empty()) break;
         const PartRaster& raster = *pixels.part_raster;
         input.source = raster.pixels();
         input.source_width = raster.extent().width;
@@ -1062,14 +1127,17 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
         input.solid = paint.solid() || raster.opaque();
         const PartRasterInterior interior = raster.opaque_interior();
         input.interior = FramePixelRect{interior.left, interior.top, interior.right, interior.bottom};
-        // One raster pixel per device pixel: a raster stretched over another
-        // size than its own is resampled, which the kernels do not do. With
-        // a unit map (frame_kernel_takes) the item's units are device pixels.
+        // One raster pixel per device pixel: the raster made at the
+        // picture's scale, and drawn in place or stretched over exactly its
+        // own size once its corners land on device pixels
+        // (composite_part_scaled then blends it unscaled). Any other is
+        // resampled, which the kernels do not do.
         const bool scale_matches = std::fabs(raster.scale().value - picture_scale) <= 1.0e-9;
-        const bool own_size =
-            pixels.in_place ||
-            (std::fabs(pixels.destination.width - static_cast<double>(input.source_width)) <= 1.0e-6 &&
-             std::fabs(pixels.destination.height - static_cast<double>(input.source_height)) <= 1.0e-6);
+        const std::int64_t right = nearest_device_pixel(input.rect.right(), input.map_a, input.map_e);
+        const std::int64_t bottom = nearest_device_pixel(input.rect.bottom(), input.map_d, input.map_f);
+        const bool own_size = material || pixels.in_place ||
+                              (right - input.left == static_cast<std::int64_t>(input.source_width) &&
+                               bottom - input.top == static_cast<std::int64_t>(input.source_height));
         input.one_to_one = scale_matches && own_size;
         break;
     }
@@ -1187,8 +1255,18 @@ bool frame_kernel_takes(const FrameKernelInput& input) noexcept {
     case FrameRouteKind::fill_blend:
         return true;
     case FrameRouteKind::pixels_in_place:
-        if (input.source.empty() || !input.one_to_one || input.map_a != 1.0 || input.map_d != 1.0) return false;
-        return whole_pixel(input.rect.x + input.map_e) && whole_pixel(input.rect.y + input.map_f);
+    case FrameRouteKind::pixels_other: {
+        // A part raster (a material's bake among them) at one raster pixel
+        // per device pixel, on the device pixel nearest its origin as
+        // composite_part puts it.
+        if (input.source.empty() || !input.one_to_one) return false;
+        if (!input.transformed) return true;
+        // Inside a transform group Skia draws it (and redraws a material):
+        // one to one only for a plain raster under a unit map on whole
+        // device pixels (a kept product in a picture of another scale).
+        return input.kind == FrameRouteKind::pixels_in_place && input.map_a == 1.0 && input.map_d == 1.0 &&
+               whole_pixel(input.rect.x + input.map_e) && whole_pixel(input.rect.y + input.map_f);
+    }
     case FrameRouteKind::coverage_mask: {
         if (input.map_a != 1.0 || input.map_d != 1.0) return false;
         if (input.source_width == 0U || input.source_height == 0U || input.source_row_bytes < input.source_width) {
@@ -1210,10 +1288,9 @@ bool frame_kernel_takes(const FrameKernelInput& input) noexcept {
         // pixel) is the painter's.
         return !hairline_stroke(input, input.stroke.width) || exact_hairline(input, input.stroke.width);
     case FrameRouteKind::path_stroke:
-        // No trimmed stroke (the painter cuts it in the core) and no
+        // A valid trim (cut in the core, as the painter cuts it) and no
         // hairline (no generator draws a hairline path).
-        return valid_stroke_trim(input.stroke.trim) && stroke_trim_keeps_whole(input.stroke.trim) &&
-               !hairline_stroke(input, input.stroke.width);
+        return valid_stroke_trim(input.stroke.trim) && !hairline_stroke(input, input.stroke.width);
     case FrameRouteKind::gradient:
         return gradient_takes(input);
     case FrameRouteKind::shadow:
@@ -1261,12 +1338,14 @@ bool draw_frame_kernel_input(const FrameKernelInput& input, const FrameTarget& f
     // (the painter's canvas drops it too, SkPaint::nothingToDraw).
     if (blends_nothing(input)) return true;
     // The kinds the painter's own composites draw, under their clip.
-    if (input.kind == FrameRouteKind::pixels_in_place || input.kind == FrameRouteKind::coverage_mask ||
-        input.kind == FrameRouteKind::glyphs) {
+    if (input.kind == FrameRouteKind::pixels_in_place || input.kind == FrameRouteKind::pixels_other ||
+        input.kind == FrameRouteKind::coverage_mask || input.kind == FrameRouteKind::glyphs) {
         const std::optional<stx_skia::blit::BlitClip> clip = composite_clip(input, frame_target, band_top, band_bottom);
         // Nothing of it within the target and its clip: drawn, as nothing.
         if (!clip) return true;
-        if (input.kind == FrameRouteKind::pixels_in_place) return draw_pixels(input, target, *clip);
+        if (input.kind == FrameRouteKind::pixels_in_place || input.kind == FrameRouteKind::pixels_other) {
+            return draw_pixels(input, target, *clip);
+        }
         if (input.kind == FrameRouteKind::coverage_mask) return draw_mask(input, target, *clip);
         return draw_glyphs(input, target, *clip);
     }
