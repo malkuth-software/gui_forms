@@ -22,9 +22,6 @@
 namespace gui_forms::detail {
 namespace {
 
-// The most rectangles of one fill_rects or fill_rects_each mapped as items;
-// a longer batch stays legacy.
-constexpr std::size_t maximum_mapped_rects = 256U;
 // How far a text run's glyphs may rise or fall past its measured box, in
 // font sizes (as display_commands_extent grows a run's reach).
 constexpr double text_rise = 0.5;
@@ -119,9 +116,7 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
 // Whether a drawing command's call has a kind of its own (sub-plans 4 and
 // 7). The rest stays legacy: patterns, bands, segments and markers (no
 // kind), live surfaces and prepared text (drawn by today's painter), image
-// patterns, a material kept as a call, an elliptical radial gradient, and a
-// batch longer than maximum_mapped_rects or whose translucent rectangles
-// could overlap.
+// patterns, a material kept as a call, and an elliptical radial gradient.
 [[nodiscard]] bool has_kind(const DisplayCommand& command) noexcept {
     switch (command.operation) {
     case DisplayOperation::fill_rect:
@@ -152,19 +147,15 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
         return command.marks != nullptr && (*command.marks).points.size() >= 2U;
     case DisplayOperation::fill_rects:
     case DisplayOperation::fill_rects_each: {
+        // Any length and any colours: the painter draws a batch as one
+        // fill_rect per rectangle in order (Painter::fill_rects), so items
+        // in the same order blend as it does, overlapping ones on later
+        // levels of the plan.
         if (!command.marks) return false;
         const DisplayMarks& marks = *command.marks;
         const bool each = command.operation == DisplayOperation::fill_rects_each;
-        if (marks.rects.empty() || marks.rects.size() > maximum_mapped_rects) return false;
-        if (each && marks.colors.size() != marks.rects.size()) return false;
-        if (marks.rects.size() == 1U) return true;
-        // Translucent rectangles over one another blend in order, as the
-        // batch draws them: kept whole unless every colour is opaque.
-        if (!each) return command.color.alpha == 255U;
-        for (const Color& color : marks.colors) {
-            if (color.alpha != 255U) return false;
-        }
-        return true;
+        if (marks.rects.empty()) return false;
+        return !each || marks.colors.size() == marks.rects.size();
     }
     default: return false;
     }
@@ -597,8 +588,7 @@ private:
         return emit_or_keep(index, state, emit_rect_shape(command.rect, command.color, state), command);
     }
 
-    // A batch of fills (has_kind bounds its length and its overlaps): each
-    // rectangle a fill or a rect shape. The painter skips an empty or
+    // A batch of fills, in order: each rectangle a fill or a rect shape. The painter skips an empty or
     // non-finite rectangle; so does this.
     bool map_fill_rects(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
