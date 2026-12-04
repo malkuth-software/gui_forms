@@ -10,7 +10,7 @@
       "headers": 255
     },
     "shared_ptr": {
-      "occurrences": 816,
+      "occurrences": 827,
       "headers": 191
     },
     "weak_ptr": {
@@ -50,11 +50,11 @@
       "headers": 1
     },
     "string_view": {
-      "occurrences": 991,
+      "occurrences": 992,
       "headers": 218
     },
     "span": {
-      "occurrences": 887,
+      "occurrences": 889,
       "headers": 243
     },
     "thread": {

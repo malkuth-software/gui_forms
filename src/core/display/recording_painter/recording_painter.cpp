@@ -29,13 +29,38 @@ namespace {
 bool same_cached_drawing(const DisplayCommand& previous, const DisplayCommand& recorded) noexcept {
     if (previous.operation != recorded.operation || !previous.retained_cache) return false;
     if (recorded.operation == DisplayOperation::draw_text_utf8) {
-        const bool same = previous.text_orientation == TextOrientation::horizontal &&
-                          recorded.text_orientation == TextOrientation::horizontal &&
-                          previous.text_degrees == 0.0 && recorded.text_degrees == 0.0 &&
-                          previous.font == recorded.font && previous.text == recorded.text;
+        // Text of any turn (K-2).
+        const bool same = previous.text_orientation == recorded.text_orientation &&
+                          previous.text_degrees == recorded.text_degrees && previous.font == recorded.font &&
+                          previous.text == recorded.text;
         return same;
     }
-    if (recorded.operation == DisplayOperation::draw_box_shadow) {
+    const bool gradient = recorded.operation == DisplayOperation::fill_linear_gradient ||
+                          recorded.operation == DisplayOperation::fill_linear_gradient_spread ||
+                          recorded.operation == DisplayOperation::fill_radial_gradient ||
+                          recorded.operation == DisplayOperation::fill_radial_gradient_spread;
+    if (gradient) {
+        const bool same = previous.gradient_stops == recorded.gradient_stops &&
+                          previous.gradient_spread == recorded.gradient_spread && previous.first == recorded.first &&
+                          previous.second == recorded.second;
+        return same;
+    }
+    if (recorded.operation == DisplayOperation::draw_part_raster ||
+        recorded.operation == DisplayOperation::draw_part_raster_scaled) {
+        // A material kept as a call (no raster) pairs with an equal one over
+        // the same box; a raster with the same raster.
+        if (!recorded.part_raster) {
+            const bool same = !previous.part_raster && previous.surface_material && recorded.surface_material &&
+                              *previous.surface_material == *recorded.surface_material &&
+                              previous.second == recorded.second;
+            return same;
+        }
+        const bool same = previous.part_raster == recorded.part_raster && previous.scalar == recorded.scalar &&
+                          previous.rect.width == recorded.rect.width && previous.rect.height == recorded.rect.height;
+        return same;
+    }
+    if (recorded.operation == DisplayOperation::draw_box_shadow ||
+        recorded.operation == DisplayOperation::draw_inset_box_shadow) {
         const bool same = previous.rect.width == recorded.rect.width &&
                           previous.rect.height == recorded.rect.height && previous.first == recorded.first &&
                           previous.color == recorded.color && previous.scalar == recorded.scalar &&
@@ -60,21 +85,43 @@ void RecordingPainter::inherit_caches(std::shared_ptr<const DisplayChunk> previo
     buffers_.previous_text.clear();
     buffers_.previous_shadows.clear();
     buffers_.previous_materials.clear();
+    buffers_.previous_inset_shadows.clear();
+    buffers_.previous_gradients.clear();
+    buffers_.previous_part_images.clear();
+    buffers_.previous_call_materials.clear();
     state_.text_ordinal = 0U;
     state_.shadow_ordinal = 0U;
     state_.material_ordinal = 0U;
+    state_.inset_ordinal = 0U;
+    state_.gradient_ordinal = 0U;
+    state_.part_image_ordinal = 0U;
+    state_.call_material_ordinal = 0U;
     state_.previous = std::move(previous);
     if (!state_.previous) return;
     const DisplayCommandList& commands = (*state_.previous).commands();
     for (std::size_t index = 0; index < commands.size(); ++index) {
         const DisplayCommand& command = commands[index];
-        if (command.operation == DisplayOperation::draw_text_utf8 &&
-            command.text_orientation == TextOrientation::horizontal && command.text_degrees == 0.0) {
+        const DisplayOperation operation = command.operation;
+        if (operation == DisplayOperation::draw_text_utf8) {
+            // Text of every orientation (K-2).
             buffers_.previous_text.push_back(index);
-        } else if (command.operation == DisplayOperation::draw_box_shadow) {
+        } else if (operation == DisplayOperation::draw_box_shadow) {
             buffers_.previous_shadows.push_back(index);
-        } else if (command.operation == DisplayOperation::draw_part_raster && command.surface_material) {
+        } else if (operation == DisplayOperation::draw_inset_box_shadow) {
+            buffers_.previous_inset_shadows.push_back(index);
+        } else if (operation == DisplayOperation::fill_linear_gradient ||
+                   operation == DisplayOperation::fill_linear_gradient_spread ||
+                   operation == DisplayOperation::fill_radial_gradient ||
+                   operation == DisplayOperation::fill_radial_gradient_spread) {
+            buffers_.previous_gradients.push_back(index);
+        } else if (operation == DisplayOperation::draw_part_raster && command.surface_material) {
+            // Every material, as before K-2 (the bakes pair by it); one kept
+            // as a call (no raster) is also a call material.
             buffers_.previous_materials.push_back(index);
+            if (!command.part_raster) buffers_.previous_call_materials.push_back(index);
+        } else if (operation == DisplayOperation::draw_part_raster ||
+                   operation == DisplayOperation::draw_part_raster_scaled) {
+            buffers_.previous_part_images.push_back(index);
         }
     }
 }
@@ -88,6 +135,15 @@ std::shared_ptr<RetainedDrawCache> RecordingPainter::inherited_cache(
     const DisplayCommand& previous = (*state_.previous).commands()[previous_indices[at]];
     if (!same_cached_drawing(previous, recorded)) return {};
     return previous.retained_cache;
+}
+
+void RecordingPainter::give_cache(DisplayCommand& command, const std::vector<std::size_t>& previous_indices,
+                                  std::size_t& ordinal, const std::shared_ptr<RetainedDrawCache>& caller) const {
+    // The caller's cache wins; the ordinal still counts the command, so the
+    // ones after it pair with the previous chunk's in order (K-2).
+    const std::shared_ptr<RetainedDrawCache> inherited = inherited_cache(command, previous_indices, ordinal);
+    command.retained_cache = caller ? caller : inherited;
+    if (!command.retained_cache) command.retained_cache = gui_forms::detail::make_library_shared<RetainedDrawCache>();
 }
 
 PreparedTextPaintResult RecordingPainter::draw_prepared_text(const PreparedTextLayout& layout,
@@ -434,6 +490,7 @@ void RecordingPainter::fill_linear_gradient(
     command.first = start;
     command.second = end;
     command.gradient_stops.assign(stops.begin(), stops.end());
+    give_cache(command, buffers_.previous_gradients, state_.gradient_ordinal, std::shared_ptr<RetainedDrawCache>{});
     commands_.push_back(std::move(command));
 }
 
@@ -453,6 +510,7 @@ void RecordingPainter::fill_linear_gradient_spread(
     command.second = end;
     command.gradient_stops.assign(stops.begin(), stops.end());
     command.gradient_spread = spread;
+    give_cache(command, buffers_.previous_gradients, state_.gradient_ordinal, std::shared_ptr<RetainedDrawCache>{});
     commands_.push_back(std::move(command));
 }
 
@@ -468,6 +526,7 @@ void RecordingPainter::fill_radial_gradient(
     command.first = center;
     command.second = {radii.width, radii.height};
     command.gradient_stops.assign(stops.begin(), stops.end());
+    give_cache(command, buffers_.previous_gradients, state_.gradient_ordinal, std::shared_ptr<RetainedDrawCache>{});
     commands_.push_back(std::move(command));
 }
 
@@ -487,6 +546,7 @@ void RecordingPainter::fill_radial_gradient_spread(
     command.second = {radii.width, radii.height};
     command.gradient_stops.assign(stops.begin(), stops.end());
     command.gradient_spread = spread;
+    give_cache(command, buffers_.previous_gradients, state_.gradient_ordinal, std::shared_ptr<RetainedDrawCache>{});
     commands_.push_back(std::move(command));
 }
 
@@ -559,6 +619,7 @@ void RecordingPainter::draw_inset_box_shadow(
     command.scalar = corner_radius;
     command.secondary_scalar = blur_radius;
     command.tertiary_scalar = spread;
+    give_cache(command, buffers_.previous_inset_shadows, state_.inset_ordinal, std::shared_ptr<RetainedDrawCache>{});
     commands_.push_back(std::move(command));
 }
 
@@ -811,6 +872,7 @@ void RecordingPainter::draw_turned_text_utf8(const Point origin, const std::stri
     command.font = font;
     command.text.assign(text);
     command.text_orientation = orientation;
+    give_cache(command, buffers_.previous_text, state_.text_ordinal, std::shared_ptr<RetainedDrawCache>{});
     commands_.push_back(std::move(command));
 }
 
@@ -828,6 +890,7 @@ void RecordingPainter::draw_rotated_text_utf8(const Point anchor, const std::str
     command.font = font;
     command.text.assign(text);
     command.text_degrees = degrees;
+    give_cache(command, buffers_.previous_text, state_.text_ordinal, std::shared_ptr<RetainedDrawCache>{});
     commands_.push_back(std::move(command));
 }
 
@@ -928,6 +991,7 @@ void RecordingPainter::draw_part_raster(const std::shared_ptr<const PartRaster>&
     command.rect = {origin.x, origin.y, static_cast<double>(extent.width) / scale,
                     static_cast<double>(extent.height) / scale};
     command.scalar = opacity;
+    give_cache(command, buffers_.previous_part_images, state_.part_image_ordinal, std::shared_ptr<RetainedDrawCache>{});
     commands_.push_back(std::move(command));
 }
 
@@ -968,6 +1032,8 @@ void RecordingPainter::draw_surface_material(Rect bounds, const SurfaceMaterial&
         command.secondary_scalar = 0.0;
         command.scalar = 1.0;
         command.surface_material = gui_forms::detail::make_library_shared<const SurfaceMaterial>(authored);
+        give_cache(command, buffers_.previous_call_materials, state_.call_material_ordinal,
+                   std::shared_ptr<RetainedDrawCache>{});
         commands_.push_back(std::move(command));
         ++state_.deferred_materials;
         return;
@@ -1006,6 +1072,9 @@ void RecordingPainter::draw_surface_material(Rect bounds, const SurfaceMaterial&
     }
     draw_part_raster(raster, Point{bounds.x - outset, bounds.y - outset}, 1.0);
     DisplayCommand& recorded = commands_.back();
+    // A baked material draws from its own raster: no part image (K-2).
+    recorded.retained_cache.reset();
+    if (state_.part_image_ordinal > 0U) --state_.part_image_ordinal;
     recorded.surface_material = std::move(kept);
     recorded.second = Point{box.width, box.height};
     recorded.secondary_scalar = outset;
@@ -1025,6 +1094,8 @@ void RecordingPainter::draw_baked_surface_material(Rect bounds,
     ++state_.material_ordinal;
     draw_part_raster(raster, Point{bounds.x - outset, bounds.y - outset}, 1.0);
     DisplayCommand& recorded = commands_.back();
+    recorded.retained_cache.reset();
+    if (state_.part_image_ordinal > 0U) --state_.part_image_ordinal;
     recorded.surface_material = material;
     recorded.second = Point{bounds.width, bounds.height};
     recorded.secondary_scalar = outset;
@@ -1039,6 +1110,7 @@ void RecordingPainter::draw_part_raster_scaled(const std::shared_ptr<const PartR
     command.first = Point{destination.x, destination.y};
     command.rect = destination;
     command.scalar = opacity;
+    give_cache(command, buffers_.previous_part_images, state_.part_image_ordinal, std::shared_ptr<RetainedDrawCache>{});
     commands_.push_back(std::move(command));
 }
 
@@ -1217,6 +1289,85 @@ void RecordingPainter::end_transform() {
     record_scope_end(DisplayOperation::end_transform, closing.begin);
     state_.transform_depth = state_.transform_depth - 1U;
     state_.origin = closing.origin;
+}
+
+// The retained calls (K-2): a transaction recording replays a chunk into
+// itself. Each records exactly what the plain call records; the caller's
+// cache then wins over the one the plain call gave (whose ordinal still
+// counted the command).
+void RecordingPainter::fill_retained_linear_gradient(const Rect rect, const Point start, const Point end,
+                                                     const std::span<const GradientStop> stops,
+                                                     const GradientSpreadMode spread,
+                                                     const std::shared_ptr<RetainedDrawCache>& cache) {
+    if (spread == GradientSpreadMode::pad) {
+        fill_linear_gradient(rect, start, end, stops);
+    } else {
+        fill_linear_gradient_spread(rect, start, end, stops, spread);
+    }
+    if (cache) commands_.back().retained_cache = cache;
+}
+
+void RecordingPainter::fill_retained_radial_gradient(const Rect rect, const Point center, const Size radii,
+                                                     const std::span<const GradientStop> stops,
+                                                     const GradientSpreadMode spread,
+                                                     const std::shared_ptr<RetainedDrawCache>& cache) {
+    if (spread == GradientSpreadMode::pad) {
+        fill_radial_gradient(rect, center, radii, stops);
+    } else {
+        fill_radial_gradient_spread(rect, center, radii, stops, spread);
+    }
+    if (cache) commands_.back().retained_cache = cache;
+}
+
+void RecordingPainter::draw_retained_inset_box_shadow(const Rect rect, const double corner_radius, const Point offset,
+                                                      const double blur_radius, const double spread, const Color color,
+                                                      const std::shared_ptr<RetainedDrawCache>& cache) {
+    draw_inset_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
+    if (cache) commands_.back().retained_cache = cache;
+}
+
+void RecordingPainter::draw_retained_oriented_text_utf8(const Point origin, const std::string_view text,
+                                                        const FontSpec font, const Color color,
+                                                        const TextOrientation orientation, const double degrees,
+                                                        const std::shared_ptr<RetainedDrawCache>& cache) {
+    const std::size_t before = commands_.size();
+    if (degrees != 0.0) {
+        draw_rotated_text_utf8(origin, text, font, color, degrees);
+    } else if (orientation != TextOrientation::horizontal) {
+        draw_turned_text_utf8(origin, text, font, color, orientation);
+    } else {
+        draw_retained_text_utf8(origin, text, font, color, cache);
+        return;
+    }
+    if (cache && commands_.size() > before) commands_.back().retained_cache = cache;
+}
+
+void RecordingPainter::draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, const Point origin,
+                                                 const double opacity,
+                                                 const std::shared_ptr<RetainedDrawCache>& cache) {
+    const std::size_t before = commands_.size();
+    draw_part_raster(raster, origin, opacity);
+    if (cache && commands_.size() > before) commands_.back().retained_cache = cache;
+}
+
+void RecordingPainter::draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster,
+                                                        const Rect destination, const double opacity,
+                                                        const std::shared_ptr<RetainedDrawCache>& cache) {
+    const std::size_t before = commands_.size();
+    draw_part_raster_scaled(raster, destination, opacity);
+    if (cache && commands_.size() > before) commands_.back().retained_cache = cache;
+}
+
+void RecordingPainter::draw_retained_baked_surface_material(const Rect bounds,
+                                                            const std::shared_ptr<const SurfaceMaterial>& material,
+                                                            const std::shared_ptr<const PartRaster>& raster,
+                                                            const double outset,
+                                                            const std::shared_ptr<RetainedDrawCache>& cache) {
+    const std::size_t before = commands_.size();
+    draw_baked_surface_material(bounds, material, raster, outset);
+    // A material kept as a call (no raster) keeps the caller's cache; a
+    // baked one draws from its own raster.
+    if (cache && !raster && commands_.size() > before) commands_.back().retained_cache = cache;
 }
 
 std::shared_ptr<const DisplayChunk> RecordingPainter::finish(

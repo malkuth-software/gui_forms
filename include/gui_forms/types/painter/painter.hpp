@@ -729,6 +729,67 @@ public:
     // The items are borrowed for the call; the chunks they name are
     // immutable until it returns.
     virtual std::uint64_t draw_frame(const FrameBatch& batch);
+    // Makes, ahead of drawing, the costly products a painter keeps with a
+    // chunk's retained commands (in their RetainedDrawCache): `item` is a
+    // frame batch's chunk item (the chunk and the frame that places it, as
+    // draw_frame will draw it) and `device_scale` the device pixels per
+    // logical unit of the frame it will be drawn in, so that each product is
+    // made for the scale and subpixel phase it is drawn at. The window calls
+    // it when a chunk is recorded, and again before a kept chunk is drawn
+    // at another placement than the one it was prepared for. Draws never
+    // make or replace a product: a command whose product is absent, or made
+    // for another placement, draws as it would without one and keeps
+    // nothing. The chunk is read only; its commands' caches are written.
+    // Returns whether this painter keeps products: a window need not
+    // prepare the chunk again for the same device scale, frame scale and
+    // subpixel phase of its origin. The default does nothing and returns
+    // false.
+    virtual bool prepare_commands(const FrameBatchItem& item, double device_scale);
+    // Replays of retained gradient fills (fill_linear_gradient_spread,
+    // fill_radial_gradient_spread, and the padded calls): a painter may keep
+    // the gradient's prepared form (its expanded stops and shader) in the
+    // command's cache, made by prepare_commands. The defaults draw as
+    // fill_linear_gradient or fill_radial_gradient when `spread` is pad, and
+    // as the spread calls otherwise, leaving the cache untouched.
+    virtual void fill_retained_linear_gradient(Rect rect, Point start, Point end,
+                                               std::span<const GradientStop> stops, GradientSpreadMode spread,
+                                               const std::shared_ptr<RetainedDrawCache>& cache);
+    virtual void fill_retained_radial_gradient(Rect rect, Point center, Size radii,
+                                               std::span<const GradientStop> stops, GradientSpreadMode spread,
+                                               const std::shared_ptr<RetainedDrawCache>& cache);
+    // Replay of a retained draw_inset_box_shadow: a painter may keep the
+    // shadow's blurred coverage in the cache (prepare_commands). The default
+    // draws as draw_inset_box_shadow.
+    virtual void draw_retained_inset_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius,
+                                                double spread, Color color,
+                                                const std::shared_ptr<RetainedDrawCache>& cache);
+    // Replay of retained text that may be turned: `degrees` other than 0
+    // draws as draw_rotated_text_utf8, else an `orientation` other than
+    // horizontal as draw_turned_text_utf8, else as draw_retained_text_utf8.
+    // A painter may keep the run's shaping and coverage in the cache
+    // (prepare_commands). The default draws those calls, leaving the cache
+    // to draw_retained_text_utf8.
+    virtual void draw_retained_oriented_text_utf8(Point origin, std::string_view text, FontSpec font, Color color,
+                                                  TextOrientation orientation, double degrees,
+                                                  const std::shared_ptr<RetainedDrawCache>& cache);
+    // Replays of retained part raster draws: a painter may keep what drawing
+    // the raster through the current map takes (an image resampled to the
+    // device size, under a control frame scale) in the cache
+    // (prepare_commands). The defaults draw as draw_part_raster and
+    // draw_part_raster_scaled.
+    virtual void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin,
+                                           double opacity, const std::shared_ptr<RetainedDrawCache>& cache);
+    virtual void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster,
+                                                  Rect destination, double opacity,
+                                                  const std::shared_ptr<RetainedDrawCache>& cache);
+    // Replay of a retained draw_baked_surface_material: a painter that must
+    // bake the material itself (no raster, or one it cannot composite) may
+    // keep that bake in the cache (prepare_commands). The default draws as
+    // draw_baked_surface_material.
+    virtual void draw_retained_baked_surface_material(Rect bounds,
+                                                      const std::shared_ptr<const SurfaceMaterial>& material,
+                                                      const std::shared_ptr<const PartRaster>& raster, double outset,
+                                                      const std::shared_ptr<RetainedDrawCache>& cache);
 };
 
 } // namespace gui_forms

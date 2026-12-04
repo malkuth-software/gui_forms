@@ -143,6 +143,14 @@ public:
         Rect rect, Point center, Size radii,
         std::span<const GradientStop> stops,
         GradientSpreadMode spread) override;
+    // The kept shader where the cache holds one made for these stops,
+    // geometry and spread (prepare_commands); else as the calls above.
+    void fill_retained_linear_gradient(Rect rect, Point start, Point end, std::span<const GradientStop> stops,
+                                       GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void fill_retained_radial_gradient(Rect rect, Point center, Size radii, std::span<const GradientStop> stops,
+                                       GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override;
     void draw_box_shadow(Rect rect, double corner_radius, Point offset,
                          double blur_radius, double spread,
                          Color color) override;
@@ -154,6 +162,12 @@ public:
     void draw_inset_box_shadow(Rect rect, double corner_radius, Point offset,
                                double blur_radius, double spread,
                                Color color) override;
+    // A rounded hole's blurred complement kept per device scale and
+    // subpixel phase (prepare_commands), drawn under the same rounded clip;
+    // else as draw_inset_box_shadow.
+    void draw_retained_inset_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius,
+                                        double spread, Color color,
+                                        const std::shared_ptr<RetainedDrawCache>& cache) override;
     void draw_line(Point from, Point to, Color color, double width) override;
     // The batched marks draw as one Skia path per call (markers: one path,
     // built once, placed at each centre), antialiased; strokes take the
@@ -199,6 +213,12 @@ public:
     // the engine's general (unhinted) placement. No coverage is retained.
     void draw_turned_text_utf8(Point origin, std::string_view text, FontSpec font, Color color,
                                TextOrientation orientation) override;
+    // Turned and rotated runs drawn from the coverage kept in the cache for
+    // the draw's map and phase (prepare_commands); else as the calls they
+    // replay.
+    void draw_retained_oriented_text_utf8(Point origin, std::string_view text, FontSpec font_spec, Color color,
+                                          TextOrientation orientation, double degrees,
+                                          const std::shared_ptr<RetainedDrawCache>& cache) override;
     [[nodiscard]] Size measure_text_utf8(std::string_view text,
                                          FontSpec font) override;
     [[nodiscard]] ResolvedTextLayout resolve_text_layout_utf8(
@@ -260,15 +280,30 @@ public:
     // As draw_part_raster, stretched over `destination` (E7r scale motion).
     void draw_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination,
                                  double opacity) override;
+    // Where the composites give way (draw_part_image), the image kept in
+    // the cache for this raster, destination, opacity and map
+    // (prepare_commands); else as the calls above.
+    void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin, double opacity,
+                                   const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination,
+                                          double opacity, const std::shared_ptr<RetainedDrawCache>& cache) override;
     // The material kernel's raster of `material` (material_raster.hpp),
     // baked at the canvas's scale for this draw and composited as a part
     // raster; the layers where the canvas is rotated or skewed, its two
-    // scales differ, or the kernel does not bake the material.
+    // scales differ, the composites give way (a transform group that turns
+    // or scales, a path clip no mask describes: the bake could not be
+    // composited), or the kernel does not bake the material.
     void draw_surface_material(Rect bounds, const SurfaceMaterial& material) override;
     // The recorded raster where it was made at the canvas's scale, else as
     // draw_surface_material.
     void draw_baked_surface_material(Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
                                      const std::shared_ptr<const PartRaster>& raster, double outset) override;
+    // As draw_baked_surface_material, with the bake draw_surface_material
+    // would make kept in the cache for the canvas's scale
+    // (prepare_commands).
+    void draw_retained_baked_surface_material(Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
+                                              const std::shared_ptr<const PartRaster>& raster, double outset,
+                                              const std::shared_ptr<RetainedDrawCache>& cache) override;
     // Internal host seam: keep the coverage promise and sampled pixels in the
     // same read lease through rasterization, even during producer reconfigure.
     [[nodiscard]] bool draw_live_surface_frame(const LiveSurfaceFrame& frame,
@@ -313,6 +348,22 @@ public:
     // Part rasters area-resampled (stxlib::conv, canon) to the map's
     // minimum scale before a draw through a non-translating map.
     [[nodiscard]] std::uint64_t transformed_resamples() const noexcept;
+    // Makes the products the chunk's retained commands keep (K-2: shaped
+    // text and its coverage, shadow masks, and the rest each retained call
+    // names) for the scale and phase the item places them at: the item is
+    // replayed, as draw_frame's default replays it, into a painter that
+    // draws nothing and fills each command's memo. Draws only read memos.
+    // True for a chunk item prepared (false for a group item, a null chunk
+    // or a scale that is not positive and finite).
+    bool prepare_commands(const FrameBatchItem& item, double device_scale) override;
+    // That preparing painter, begun for a frame at `device_scale` with no
+    // translation: the calls made on it fill their caches for drawing on
+    // this raster under the same calls. Valid until the next call to this
+    // or prepare_commands, and while the raster lives.
+    [[nodiscard]] Painter& retained_preparer(double device_scale);
+    // Retained draws that found their command's product absent or made for
+    // another scale or phase, and drew as they would without it.
+    [[nodiscard]] std::uint64_t retained_memo_misses() const noexcept;
 
 private:
     [[nodiscard]] bool apply_image_patch(const ImageResourceView& resource);

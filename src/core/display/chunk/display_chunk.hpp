@@ -2,6 +2,7 @@
 
 #include "../command/display_command.hpp"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -69,6 +70,26 @@ public:
     // surface, RecordingPainter::set_folding). Every reader of the commands
     // reads this once per chunk.
     [[nodiscard]] bool folded() const noexcept { return folded_; }
+    // Where a painter that keeps products last prepared this chunk (K-2,
+    // Painter::prepare_commands): the frame's device scale, the item's frame
+    // scale and the fractional device position of its origin; none before.
+    // Written only by the window, on the painting thread, before a frame is
+    // drawn (never while drawing). An exact compare: a near miss prepares
+    // again.
+    [[nodiscard]] bool prepared_for(const ScaleFrame& frame, double device_scale) const noexcept {
+        const double fraction_x = frame.origin.x * device_scale - std::floor(frame.origin.x * device_scale);
+        const double fraction_y = frame.origin.y * device_scale - std::floor(frame.origin.y * device_scale);
+        const bool same = prepared_ && prepared_scale_ == device_scale && prepared_frame_scale_ == frame.scale &&
+                          prepared_fraction_x_ == fraction_x && prepared_fraction_y_ == fraction_y;
+        return same;
+    }
+    void note_prepared(const ScaleFrame& frame, double device_scale) const noexcept {
+        prepared_ = true;
+        prepared_scale_ = device_scale;
+        prepared_frame_scale_ = frame.scale;
+        prepared_fraction_x_ = frame.origin.x * device_scale - std::floor(frame.origin.x * device_scale);
+        prepared_fraction_y_ = frame.origin.y * device_scale - std::floor(frame.origin.y * device_scale);
+    }
     // A rectangle, in the chunk's own coordinates, that replaying it leaves
     // opaque whatever lay beneath (RecordingPainter::mark_opaque_cover), or
     // none.
@@ -114,6 +135,13 @@ private:
     bool draws_live_surface_{};
     bool draws_prepared_text_{};
     bool folded_{true};
+    // Where it was last prepared (prepared_for); mutable: the chunk is
+    // shared read-only, and only the window writes these, between frames.
+    mutable bool prepared_{};
+    mutable double prepared_scale_{};
+    mutable double prepared_frame_scale_{};
+    mutable double prepared_fraction_x_{};
+    mutable double prepared_fraction_y_{};
 };
 
 // How many chunks drawing a live surface the process holds (D-1), for

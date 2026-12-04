@@ -261,6 +261,72 @@ void Painter::draw_retained_text_utf8(
     draw_text_utf8(origin, text, font, color);
 }
 
+bool Painter::prepare_commands(const FrameBatchItem&, double) {
+    // Deliberately inert: a painter that keeps no products has none to make.
+    return false;
+}
+
+void Painter::fill_retained_linear_gradient(const Rect rect, const Point start, const Point end,
+                                            const std::span<const GradientStop> stops,
+                                            const GradientSpreadMode spread,
+                                            const std::shared_ptr<RetainedDrawCache>&) {
+    if (spread == GradientSpreadMode::pad) {
+        fill_linear_gradient(rect, start, end, stops);
+        return;
+    }
+    fill_linear_gradient_spread(rect, start, end, stops, spread);
+}
+
+void Painter::fill_retained_radial_gradient(const Rect rect, const Point center, const Size radii,
+                                            const std::span<const GradientStop> stops,
+                                            const GradientSpreadMode spread,
+                                            const std::shared_ptr<RetainedDrawCache>&) {
+    if (spread == GradientSpreadMode::pad) {
+        fill_radial_gradient(rect, center, radii, stops);
+        return;
+    }
+    fill_radial_gradient_spread(rect, center, radii, stops, spread);
+}
+
+void Painter::draw_retained_inset_box_shadow(const Rect rect, const double corner_radius, const Point offset,
+                                             const double blur_radius, const double spread, const Color color,
+                                             const std::shared_ptr<RetainedDrawCache>&) {
+    draw_inset_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
+}
+
+void Painter::draw_retained_oriented_text_utf8(const Point origin, const std::string_view text,
+                                               const FontSpec font, const Color color,
+                                               const TextOrientation orientation, const double degrees,
+                                               const std::shared_ptr<RetainedDrawCache>& cache) {
+    if (degrees != 0.0) {
+        draw_rotated_text_utf8(origin, text, font, color, degrees);
+        return;
+    }
+    if (orientation != TextOrientation::horizontal) {
+        draw_turned_text_utf8(origin, text, font, color, orientation);
+        return;
+    }
+    draw_retained_text_utf8(origin, text, font, color, cache);
+}
+
+void Painter::draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, const Point origin,
+                                        const double opacity, const std::shared_ptr<RetainedDrawCache>&) {
+    draw_part_raster(raster, origin, opacity);
+}
+
+void Painter::draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster,
+                                               const Rect destination, const double opacity,
+                                               const std::shared_ptr<RetainedDrawCache>&) {
+    draw_part_raster_scaled(raster, destination, opacity);
+}
+
+void Painter::draw_retained_baked_surface_material(const Rect bounds,
+                                                   const std::shared_ptr<const SurfaceMaterial>& material,
+                                                   const std::shared_ptr<const PartRaster>& raster,
+                                                   const double outset, const std::shared_ptr<RetainedDrawCache>&) {
+    draw_baked_surface_material(bounds, material, raster, outset);
+}
+
 void Painter::draw_glyph_runs(const Point origin, const GlyphRunsView& view, const FontSpec font,
                               const Color color) {
     draw_text_utf8(origin, view.text, font, color);

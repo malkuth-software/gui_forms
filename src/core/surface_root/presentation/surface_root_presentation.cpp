@@ -636,6 +636,17 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
         batch.sweep = frame_sweep_.get();
     }
     frame_flushed_ = end;
+    // K-2: each chunk's products made for where it is drawn, before the
+    // draw (Painter::prepare_commands), by a painter that keeps them; a
+    // chunk already prepared for this scale and subpixel phase is not
+    // prepared again. Serial, before the draw: draws then only read.
+    for (std::size_t index = begin; index < end; ++index) {
+        const FrameBatchItem& item = frame_items_[index];
+        const bool chunk_item = item.kind == FrameBatchItemKind::chunk || item.kind == FrameBatchItemKind::window_chunk;
+        if (!chunk_item || item.chunk == nullptr) continue;
+        if ((*item.chunk).prepared_for(item.frame, batch.scale)) continue;
+        if (painter.prepare_commands(item, batch.scale)) (*item.chunk).note_prepared(item.frame, batch.scale);
+    }
     frame_batch_commands_ += painter.draw_frame(batch);
     if (batch.sweep != nullptr) {
         frame_sweep_commands_ += (*frame_sweep_).counts.commands_skipped;

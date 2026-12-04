@@ -64,8 +64,13 @@ void replay_marks(const DisplayCommand& command, Painter& painter) {
     }
 }
 
-// Replays one recorded command onto `painter`.
-void replay_command(const DisplayCommand& command, Painter& painter) {
+// Replays one recorded command onto `painter`; `cached` passes a command's
+// renderer cache to the retained calls (K-2: the painter reaches a
+// command's products only through it), false for a specification replayed
+// as calls (replay_specified_command), which pairs caches by its own
+// ordinals.
+void replay_command(const DisplayCommand& command, Painter& painter, const bool cached) {
+    const bool retained = cached && command.retained_cache != nullptr;
     switch (command.operation) {
     case DisplayOperation::draw_prepared_text: {
         if (!command.prepared_text || !prepared_authority_current(*command.prepared_text, command.prepared_authority)) {
@@ -123,21 +128,39 @@ void replay_command(const DisplayCommand& command, Painter& painter) {
                                     command.secondary_scalar);
         return;
     case DisplayOperation::fill_linear_gradient:
-        painter.fill_linear_gradient(command.rect, command.first,
-                                     command.second,
-                                     command.gradient_stops);
+        if (retained) {
+            painter.fill_retained_linear_gradient(command.rect, command.first, command.second, command.gradient_stops,
+                                                  GradientSpreadMode::pad, command.retained_cache);
+            return;
+        }
+        painter.fill_linear_gradient(command.rect, command.first, command.second, command.gradient_stops);
         return;
     case DisplayOperation::fill_linear_gradient_spread:
-        painter.fill_linear_gradient_spread(
-            command.rect, command.first, command.second,
-            command.gradient_stops, command.gradient_spread);
+        if (retained) {
+            painter.fill_retained_linear_gradient(command.rect, command.first, command.second, command.gradient_stops,
+                                                  command.gradient_spread, command.retained_cache);
+            return;
+        }
+        painter.fill_linear_gradient_spread(command.rect, command.first, command.second, command.gradient_stops,
+                                            command.gradient_spread);
         return;
     case DisplayOperation::fill_radial_gradient:
-        painter.fill_radial_gradient(
-            command.rect, command.first,
-            {command.second.x, command.second.y}, command.gradient_stops);
+        if (retained) {
+            painter.fill_retained_radial_gradient(command.rect, command.first, Size{command.second.x, command.second.y},
+                                                  command.gradient_stops, GradientSpreadMode::pad,
+                                                  command.retained_cache);
+            return;
+        }
+        painter.fill_radial_gradient(command.rect, command.first, {command.second.x, command.second.y},
+                                     command.gradient_stops);
         return;
     case DisplayOperation::fill_radial_gradient_spread:
+        if (retained) {
+            painter.fill_retained_radial_gradient(command.rect, command.first, Size{command.second.x, command.second.y},
+                                                  command.gradient_stops, command.gradient_spread,
+                                                  command.retained_cache);
+            return;
+        }
         painter.fill_radial_gradient_spread(command.rect, command.first, Size{command.second.x, command.second.y},
                                             command.gradient_stops, command.gradient_spread);
         return;
@@ -147,7 +170,7 @@ void replay_command(const DisplayCommand& command, Painter& painter) {
                                            command.gradient_spread);
         return;
     case DisplayOperation::draw_box_shadow:
-        if (command.retained_cache) {
+        if (retained) {
             painter.draw_retained_box_shadow(
                 command.rect, command.scalar, command.first,
                 command.secondary_scalar, command.tertiary_scalar,
@@ -160,25 +183,30 @@ void replay_command(const DisplayCommand& command, Painter& painter) {
         }
         return;
     case DisplayOperation::draw_inset_box_shadow:
-        painter.draw_inset_box_shadow(
-            command.rect, command.scalar, command.first,
-            command.secondary_scalar, command.tertiary_scalar,
-            command.color);
+        if (retained) {
+            painter.draw_retained_inset_box_shadow(command.rect, command.scalar, command.first,
+                                                   command.secondary_scalar, command.tertiary_scalar, command.color,
+                                                   command.retained_cache);
+            return;
+        }
+        painter.draw_inset_box_shadow(command.rect, command.scalar, command.first, command.secondary_scalar,
+                                      command.tertiary_scalar, command.color);
         return;
     case DisplayOperation::draw_line:
         painter.draw_line(command.first, command.second, command.color,
                           command.scalar);
         return;
     case DisplayOperation::draw_text_utf8:
-        if (command.text_degrees != 0.0) {
+        if (retained) {
+            painter.draw_retained_oriented_text_utf8(command.first, command.text, command.font, command.color,
+                                                     command.text_orientation, command.text_degrees,
+                                                     command.retained_cache);
+        } else if (command.text_degrees != 0.0) {
             painter.draw_rotated_text_utf8(command.first, command.text, command.font, command.color,
                                            command.text_degrees);
         } else if (command.text_orientation != TextOrientation::horizontal) {
             painter.draw_turned_text_utf8(command.first, command.text, command.font,
                                           command.color, command.text_orientation);
-        } else if (command.retained_cache) {
-            painter.draw_retained_text_utf8(command.first, command.text, command.font,
-                                            command.color, command.retained_cache);
         } else {
             painter.draw_text_utf8(command.first, command.text, command.font,
                                    command.color);
@@ -196,12 +224,27 @@ void replay_command(const DisplayCommand& command, Painter& painter) {
             // A baked material: its box lies `outset` inside the raster.
             const double outset = command.secondary_scalar;
             const Rect box{command.first.x + outset, command.first.y + outset, command.second.x, command.second.y};
+            if (retained) {
+                painter.draw_retained_baked_surface_material(box, command.surface_material, command.part_raster,
+                                                             outset, command.retained_cache);
+                return;
+            }
             painter.draw_baked_surface_material(box, command.surface_material, command.part_raster, outset);
+            return;
+        }
+        if (retained) {
+            painter.draw_retained_part_raster(command.part_raster, command.first, command.scalar,
+                                              command.retained_cache);
             return;
         }
         painter.draw_part_raster(command.part_raster, command.first, command.scalar);
         return;
     case DisplayOperation::draw_part_raster_scaled:
+        if (retained) {
+            painter.draw_retained_part_raster_scaled(command.part_raster, command.rect, command.scalar,
+                                                     command.retained_cache);
+            return;
+        }
         painter.draw_part_raster_scaled(command.part_raster, command.rect, command.scalar);
         return;
     case DisplayOperation::begin_group: {
@@ -321,18 +364,18 @@ bool replay_folded_command(const DisplayCommand& command, FoldedReplay<Target>& 
         const bool shaped = operation != DisplayOperation::begin_group && operation != DisplayOperation::begin_transform;
         replay.open_scope(command, operation == DisplayOperation::begin_transform, shaped);
         if (shaped) replay.save_for_shaped_clip();
-        if (draw != nullptr) replay_command(command, *draw);
+        if (draw != nullptr) replay_command(command, *draw, true);
         return true;
     }
     if (display_scope_end(operation)) {
         replay.close_scope();
-        if (draw != nullptr && operation != DisplayOperation::end_clip) replay_command(command, *draw);
+        if (draw != nullptr && operation != DisplayOperation::end_clip) replay_command(command, *draw, true);
         return true;
     }
     replay.state_for(command);
     if (draw == nullptr) return true;
     if (tolerant && operation == DisplayOperation::draw_prepared_text) return replay_prepared_text_drawn(command, *draw);
-    replay_command(command, *draw);
+    replay_command(command, *draw, true);
     return true;
 }
 
@@ -369,7 +412,7 @@ std::uint64_t replay_unfolded(const DisplayChunk& chunk, Painter& painter, const
             if (!replay_prepared_text_drawn(command, painter)) stale = true;
             continue;
         }
-        replay_command(command, painter);
+        replay_command(command, painter, true);
     }
     return chunk.commands().size();
 }
@@ -492,7 +535,7 @@ std::uint64_t replay_display_chunk_occluded(const DisplayChunk& chunk, Painter& 
         if (band.empty()) continue;
         painter.save();
         painter.clip_rect(band);
-        for (index = 0U; index < found.command; ++index) replay_command(commands[index], painter);
+        for (index = 0U; index < found.command; ++index) replay_command(commands[index], painter, true);
         for (index = 0U; index < found.open_saves; ++index) painter.restore();
         painter.restore();
         replayed += found.command;
@@ -501,10 +544,10 @@ std::uint64_t replay_display_chunk_occluded(const DisplayChunk& chunk, Painter& 
     // then the surface and everything after it.
     for (index = found.group_start; index < found.command; ++index) {
         if (!display_state_only(commands[index].operation)) continue;
-        replay_command(commands[index], painter);
+        replay_command(commands[index], painter, true);
         ++replayed;
     }
-    for (index = found.command; index < commands.size(); ++index) replay_command(commands[index], painter);
+    for (index = found.command; index < commands.size(); ++index) replay_command(commands[index], painter, true);
     replayed += commands.size() - found.command;
     return replayed;
 }
@@ -529,7 +572,9 @@ void replay_specified_command(const DisplayCommand& command, Painter& painter) {
         painter.draw_surface_material(box, *command.surface_material);
         return;
     }
-    replay_command(command, painter);
+    // Every other kind without its cache (K-2), so the presenting recording
+    // pairs caches by its own ordinals.
+    replay_command(command, painter, false);
 }
 
 void replay_specified_folded(const DisplayCommand& command, FoldedReplay<Painter>& replay, Painter& painter) {
@@ -538,12 +583,12 @@ void replay_specified_folded(const DisplayCommand& command, FoldedReplay<Painter
         const bool shaped = operation != DisplayOperation::begin_group && operation != DisplayOperation::begin_transform;
         replay.open_scope(command, operation == DisplayOperation::begin_transform, shaped);
         if (shaped) replay.save_for_shaped_clip();
-        replay_command(command, painter);
+        replay_command(command, painter, true);
         return;
     }
     if (display_scope_end(operation)) {
         replay.close_scope();
-        if (operation != DisplayOperation::end_clip) replay_command(command, painter);
+        if (operation != DisplayOperation::end_clip) replay_command(command, painter, true);
         return;
     }
     replay.state_for(command);

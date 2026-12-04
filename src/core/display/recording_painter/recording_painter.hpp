@@ -140,6 +140,27 @@ public:
     // the replay that reads it decides.
     void draw_baked_surface_material(Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
                                      const std::shared_ptr<const PartRaster>& raster, double outset) override;
+    // The retained calls (K-2): recorded as the plain call records, the
+    // caller's cache kept on the command.
+    void fill_retained_linear_gradient(Rect rect, Point start, Point end, std::span<const GradientStop> stops,
+                                       GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void fill_retained_radial_gradient(Rect rect, Point center, Size radii, std::span<const GradientStop> stops,
+                                       GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_inset_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius,
+                                        double spread, Color color,
+                                        const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_oriented_text_utf8(Point origin, std::string_view text, FontSpec font, Color color,
+                                          TextOrientation orientation, double degrees,
+                                          const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin, double opacity,
+                                   const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination,
+                                          double opacity, const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_baked_surface_material(Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
+                                              const std::shared_ptr<const PartRaster>& raster, double outset,
+                                              const std::shared_ptr<RetainedDrawCache>& cache) override;
     // Records the group. One begun deeper than maximum_paint_group_depth is
     // refused by name: it is recorded as save() and clip_rect(bounds), drawn
     // without isolation, and counted in group_refusals(). end_group throws
@@ -310,6 +331,11 @@ private:
     [[nodiscard]] std::shared_ptr<RetainedDrawCache> inherited_cache(
         const DisplayCommand& recorded, const std::vector<std::size_t>& previous_indices,
         std::size_t& ordinal) const;
+    // Gives `command` its cache (K-2): `caller`'s when it has one, else the
+    // previous chunk's command's at the ordinal (inherited_cache), else a
+    // new one; the ordinal counts the command either way.
+    void give_cache(DisplayCommand& command, const std::vector<std::size_t>& previous_indices, std::size_t& ordinal,
+                    const std::shared_ptr<RetainedDrawCache>& caller) const;
 
     // Notes an opaque fill of `rect` in `color` toward the automatic cover.
     void note_opaque_fill(Rect rect, Color color);
@@ -378,6 +404,12 @@ private:
         std::size_t text_ordinal{};
         std::size_t shadow_ordinal{};
         std::size_t material_ordinal{};
+        // K-2: the inset shadows, gradients, part images and materials kept
+        // as calls recorded so far.
+        std::size_t inset_ordinal{};
+        std::size_t gradient_ordinal{};
+        std::size_t part_image_ordinal{};
+        std::size_t call_material_ordinal{};
         // The display scale draw_surface_material bakes at, or none.
         std::optional<DeviceScale> raster_scale{};
         std::uint64_t save_depth{};
@@ -445,6 +477,13 @@ private:
         std::vector<std::size_t> previous_text{};
         std::vector<std::size_t> previous_shadows{};
         std::vector<std::size_t> previous_materials{};
+        // K-2: the replaced chunk's inset shadows, gradients, part images
+        // (part rasters without a material, scaled ones) and materials kept
+        // as calls, in recording order.
+        std::vector<std::size_t> previous_inset_shadows{};
+        std::vector<std::size_t> previous_gradients{};
+        std::vector<std::size_t> previous_part_images{};
+        std::vector<std::size_t> previous_call_materials{};
         // The first top-level opaque fills, for an automatic cover's tiling.
         std::vector<Rect> opaque_fills{};
         // The extent walk's level stack (display_commands_extent).
@@ -466,6 +505,10 @@ private:
             previous_text.clear();
             previous_shadows.clear();
             previous_materials.clear();
+            previous_inset_shadows.clear();
+            previous_gradients.clear();
+            previous_part_images.clear();
+            previous_call_materials.clear();
             opaque_fills.clear();
             extent_levels.clear();
             open_groups.clear();
