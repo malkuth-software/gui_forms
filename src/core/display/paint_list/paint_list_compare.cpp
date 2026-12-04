@@ -31,7 +31,9 @@ namespace {
                       left.material_box == right.material_box && left.material_outset == right.material_outset &&
                       left.image == right.image &&
                       left.image_revision == right.image_revision &&
-                      left.live_surface.get() == right.live_surface.get();
+                      left.live_surface.get() == right.live_surface.get() && left.tiled == right.tiled &&
+                      left.tile_size == right.tile_size && left.source_pixel_size == right.source_pixel_size &&
+                      left.wrap == right.wrap && left.hatch == right.hatch;
     return same;
 }
 
@@ -122,8 +124,8 @@ bool same_shape_payload(const ShapePayload& left, const ShapePayload& right) noe
 
 bool same_gradient_payload(const GradientPayload& left, const GradientPayload& right) noexcept {
     const bool same = left.gradient == right.gradient && left.start == right.start && left.end == right.end &&
-                      left.radius == right.radius && left.focal_radius == right.focal_radius &&
-                      left.spread == right.spread && left.stops == right.stops &&
+                      left.radius == right.radius && left.radii == right.radii &&
+                      left.focal_radius == right.focal_radius && left.spread == right.spread && left.stops == right.stops &&
                       same_paint_geometry(left.geometry, right.geometry);
     return same;
 }
