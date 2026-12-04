@@ -3985,9 +3985,9 @@ std::uint64_t SkiaRaster::transformed_resamples() const noexcept {
     return (*impl_).transformed_resamples;
 }
 
-void SkiaRaster::prepare_commands(const FrameBatchItem& item, const double device_scale) {
+bool SkiaRaster::prepare_commands(const FrameBatchItem& item, const double device_scale) {
     const bool chunk_item = item.kind == FrameBatchItemKind::chunk || item.kind == FrameBatchItemKind::window_chunk;
-    if (!chunk_item || item.chunk == nullptr || !std::isfinite(device_scale) || !(device_scale > 0.0)) return;
+    if (!chunk_item || item.chunk == nullptr || !std::isfinite(device_scale) || !(device_scale > 0.0)) return false;
     Impl::Preparer& preparer = (*impl_).begin_preparing(device_scale);
     // The item alone, through Painter's own draw_frame: the calls a draw of
     // it makes, in order.
@@ -3995,6 +3995,7 @@ void SkiaRaster::prepare_commands(const FrameBatchItem& item, const double devic
     batch.items = std::span<const FrameBatchItem>(&item, 1U);
     batch.scale = device_scale;
     static_cast<void>(preparer.draw_frame(batch));
+    return true;
 }
 
 Painter& SkiaRaster::retained_preparer(const double device_scale) {

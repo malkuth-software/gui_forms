@@ -261,8 +261,9 @@ void Painter::draw_retained_text_utf8(
     draw_text_utf8(origin, text, font, color);
 }
 
-void Painter::prepare_commands(const FrameBatchItem&, double) {
+bool Painter::prepare_commands(const FrameBatchItem&, double) {
     // Deliberately inert: a painter that keeps no products has none to make.
+    return false;
 }
 
 void Painter::fill_retained_linear_gradient(const Rect rect, const Point start, const Point end,

@@ -353,7 +353,9 @@ public:
     // names) for the scale and phase the item places them at: the item is
     // replayed, as draw_frame's default replays it, into a painter that
     // draws nothing and fills each command's memo. Draws only read memos.
-    void prepare_commands(const FrameBatchItem& item, double device_scale) override;
+    // True for a chunk item prepared (false for a group item, a null chunk
+    // or a scale that is not positive and finite).
+    bool prepare_commands(const FrameBatchItem& item, double device_scale) override;
     // That preparing painter, begun for a frame at `device_scale` with no
     // translation: the calls made on it fill their caches for drawing on
     // this raster under the same calls. Valid until the next call to this

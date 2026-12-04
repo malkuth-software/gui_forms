@@ -732,8 +732,11 @@ public:
     // make or replace a product: a command whose product is absent, or made
     // for another placement, draws as it would without one and keeps
     // nothing. The chunk is read only; its commands' caches are written.
-    // The default does nothing.
-    virtual void prepare_commands(const FrameBatchItem& item, double device_scale);
+    // Returns whether this painter keeps products: a window need not
+    // prepare the chunk again for the same device scale, frame scale and
+    // subpixel phase of its origin. The default does nothing and returns
+    // false.
+    virtual bool prepare_commands(const FrameBatchItem& item, double device_scale);
     // Replays of retained gradient fills (fill_linear_gradient_spread,
     // fill_radial_gradient_spread, and the padded calls): a painter may keep
     // the gradient's prepared form (its expanded stops and shader) in the
