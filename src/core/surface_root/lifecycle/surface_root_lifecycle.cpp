@@ -425,6 +425,15 @@ void SurfaceRoot::apply_presentation(PresentationSettings settings) {
     const bool transparency_switched =
         settings.reduced_transparency != presentation_settings_.reduced_transparency;
     const bool scheme_switched = settings.colour_scheme != presentation_settings_.colour_scheme;
+    // What draws (invalidation study C4): the text scale, high contrast,
+    // the motion and transparency settings, the scheme and the smallest
+    // content scale. The double-click time, the pointer and caret settings
+    // and sound draw nothing: a change of those alone marks no control.
+    const bool drawing_changed =
+        text_scale_changed || settings.high_contrast != presentation_settings_.high_contrast ||
+        settings.reduced_motion != presentation_settings_.reduced_motion ||
+        settings.ambient_motion != presentation_settings_.ambient_motion || transparency_switched ||
+        scheme_switched || settings.minimum_content_scale != presentation_settings_.minimum_content_scale;
     presentation_settings_ = settings;
     publish_surface_facts();
     // Transient overlays own geometry resolved for the opening text metrics.
@@ -436,11 +445,13 @@ void SurfaceRoot::apply_presentation(PresentationSettings settings) {
             (*overlays_.back()).disconnect();
         }
     }
-    mark_subtree_dirty(*root_, invalidation::conservative_subtree);
-    mark_draw_order_stale();
-    for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-        if (const Control::Ptr overlay_root = (*overlay).overlay()) {
-            mark_subtree_dirty(*overlay_root, invalidation::conservative_subtree);
+    if (drawing_changed) {
+        mark_subtree_dirty(*root_, invalidation::conservative_subtree);
+        mark_draw_order_stale();
+        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+            if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+                mark_subtree_dirty(*overlay_root, invalidation::conservative_subtree);
+            }
         }
     }
     // Reduced motion (GIVEN D2-1, design language §9.5): every value jumps
@@ -454,6 +465,9 @@ void SurfaceRoot::apply_presentation(PresentationSettings settings) {
     // so every part that sampled the backplane is baked again.
     if (transparency_switched) damage_backplane_readers(nullptr);
     presentation_changed_.emit(presentation_settings_);
+    // Nothing drawn reads the input settings: no backdrop, theme or band
+    // follows them.
+    if (!drawing_changed) return;
     // High contrast and reduced transparency withdraw a backdrop (stage T5).
     refresh_backdrop();
     // The theme for the new scheme: the application's where it has the
