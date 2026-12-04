@@ -94,6 +94,7 @@ __ZGVZN9gui_forms10FontDialog*
 __ZGVZN9gui_forms10FontFaceId*
 __ZGVZN9gui_forms10FormLayout*
 __ZGVZN9gui_forms10FormMockup*
+__ZGVZN9gui_forms10FrameBatch*
 __ZGVZN9gui_forms10GridMargin*
 __ZGVZN9gui_forms10HScrollBar*
 __ZGVZN9gui_forms10HelpTarget*
@@ -498,6 +499,7 @@ __ZGVZN9gui_forms14FlexItemResult*
 __ZGVZN9gui_forms14FontFamilyFace*
 __ZGVZN9gui_forms14FormMockupText*
 __ZGVZN9gui_forms14FractionFactor*
+__ZGVZN9gui_forms14FrameBatchItem*
 __ZGVZN9gui_forms14GalleryCommand*
 __ZGVZN9gui_forms14GalleryPreview*
 __ZGVZN9gui_forms14GlyphPlacement*
@@ -1933,6 +1935,7 @@ __ZGVZNK9gui_forms10FontDialog*
 __ZGVZNK9gui_forms10FontFaceId*
 __ZGVZNK9gui_forms10FormLayout*
 __ZGVZNK9gui_forms10FormMockup*
+__ZGVZNK9gui_forms10FrameBatch*
 __ZGVZNK9gui_forms10GridMargin*
 __ZGVZNK9gui_forms10HScrollBar*
 __ZGVZNK9gui_forms10HelpTarget*
@@ -2337,6 +2340,7 @@ __ZGVZNK9gui_forms14FlexItemResult*
 __ZGVZNK9gui_forms14FontFamilyFace*
 __ZGVZNK9gui_forms14FormMockupText*
 __ZGVZNK9gui_forms14FractionFactor*
+__ZGVZNK9gui_forms14FrameBatchItem*
 __ZGVZNK9gui_forms14GalleryCommand*
 __ZGVZNK9gui_forms14GalleryPreview*
 __ZGVZNK9gui_forms14GlyphPlacement*
@@ -3826,6 +3830,7 @@ __ZN9gui_forms10FontDialog*
 __ZN9gui_forms10FontFaceId*
 __ZN9gui_forms10FormLayout*
 __ZN9gui_forms10FormMockup*
+__ZN9gui_forms10FrameBatch*
 __ZN9gui_forms10GridMargin*
 __ZN9gui_forms10HScrollBar*
 __ZN9gui_forms10HelpTarget*
@@ -4436,6 +4441,7 @@ __ZN9gui_forms14FlexItemResult*
 __ZN9gui_forms14FontFamilyFace*
 __ZN9gui_forms14FormMockupText*
 __ZN9gui_forms14FractionFactor*
+__ZN9gui_forms14FrameBatchItem*
 __ZN9gui_forms14GalleryCommand*
 __ZN9gui_forms14GalleryPreview*
 __ZN9gui_forms14GlyphPlacement*
@@ -7623,6 +7629,7 @@ __ZNK[RO]9gui_forms10FontDialog*
 __ZNK[RO]9gui_forms10FontFaceId*
 __ZNK[RO]9gui_forms10FormLayout*
 __ZNK[RO]9gui_forms10FormMockup*
+__ZNK[RO]9gui_forms10FrameBatch*
 __ZNK[RO]9gui_forms10GridMargin*
 __ZNK[RO]9gui_forms10HScrollBar*
 __ZNK[RO]9gui_forms10HelpTarget*
@@ -8027,6 +8034,7 @@ __ZNK[RO]9gui_forms14FlexItemResult*
 __ZNK[RO]9gui_forms14FontFamilyFace*
 __ZNK[RO]9gui_forms14FormMockupText*
 __ZNK[RO]9gui_forms14FractionFactor*
+__ZNK[RO]9gui_forms14FrameBatchItem*
 __ZNK[RO]9gui_forms14GalleryCommand*
 __ZNK[RO]9gui_forms14GalleryPreview*
 __ZNK[RO]9gui_forms14GlyphPlacement*
@@ -9462,6 +9470,7 @@ __ZN[KRO]9gui_forms10FontDialog*
 __ZN[KRO]9gui_forms10FontFaceId*
 __ZN[KRO]9gui_forms10FormLayout*
 __ZN[KRO]9gui_forms10FormMockup*
+__ZN[KRO]9gui_forms10FrameBatch*
 __ZN[KRO]9gui_forms10GridMargin*
 __ZN[KRO]9gui_forms10HScrollBar*
 __ZN[KRO]9gui_forms10HelpTarget*
@@ -9866,6 +9875,7 @@ __ZN[KRO]9gui_forms14FlexItemResult*
 __ZN[KRO]9gui_forms14FontFamilyFace*
 __ZN[KRO]9gui_forms14FormMockupText*
 __ZN[KRO]9gui_forms14FractionFactor*
+__ZN[KRO]9gui_forms14FrameBatchItem*
 __ZN[KRO]9gui_forms14GalleryCommand*
 __ZN[KRO]9gui_forms14GalleryPreview*
 __ZN[KRO]9gui_forms14GlyphPlacement*
@@ -11301,6 +11311,7 @@ __ZT[VIST]N9gui_forms10FontDialog*E
 __ZT[VIST]N9gui_forms10FontFaceId*E
 __ZT[VIST]N9gui_forms10FormLayout*E
 __ZT[VIST]N9gui_forms10FormMockup*E
+__ZT[VIST]N9gui_forms10FrameBatch*E
 __ZT[VIST]N9gui_forms10GridMargin*E
 __ZT[VIST]N9gui_forms10HScrollBar*E
 __ZT[VIST]N9gui_forms10HelpTarget*E
@@ -11705,6 +11716,7 @@ __ZT[VIST]N9gui_forms14FlexItemResult*E
 __ZT[VIST]N9gui_forms14FontFamilyFace*E
 __ZT[VIST]N9gui_forms14FormMockupText*E
 __ZT[VIST]N9gui_forms14FractionFactor*E
+__ZT[VIST]N9gui_forms14FrameBatchItem*E
 __ZT[VIST]N9gui_forms14GalleryCommand*E
 __ZT[VIST]N9gui_forms14GalleryPreview*E
 __ZT[VIST]N9gui_forms14GlyphPlacement*E
@@ -13140,6 +13152,7 @@ __ZT[hvc]*9gui_forms10FontDialog*
 __ZT[hvc]*9gui_forms10FontFaceId*
 __ZT[hvc]*9gui_forms10FormLayout*
 __ZT[hvc]*9gui_forms10FormMockup*
+__ZT[hvc]*9gui_forms10FrameBatch*
 __ZT[hvc]*9gui_forms10GridMargin*
 __ZT[hvc]*9gui_forms10HScrollBar*
 __ZT[hvc]*9gui_forms10HelpTarget*
@@ -13544,6 +13557,7 @@ __ZT[hvc]*9gui_forms14FlexItemResult*
 __ZT[hvc]*9gui_forms14FontFamilyFace*
 __ZT[hvc]*9gui_forms14FormMockupText*
 __ZT[hvc]*9gui_forms14FractionFactor*
+__ZT[hvc]*9gui_forms14FrameBatchItem*
 __ZT[hvc]*9gui_forms14GalleryCommand*
 __ZT[hvc]*9gui_forms14GalleryPreview*
 __ZT[hvc]*9gui_forms14GlyphPlacement*
@@ -14979,6 +14993,7 @@ __ZZN9gui_forms10FontDialog*
 __ZZN9gui_forms10FontFaceId*
 __ZZN9gui_forms10FormLayout*
 __ZZN9gui_forms10FormMockup*
+__ZZN9gui_forms10FrameBatch*
 __ZZN9gui_forms10GridMargin*
 __ZZN9gui_forms10HScrollBar*
 __ZZN9gui_forms10HelpTarget*
@@ -15383,6 +15398,7 @@ __ZZN9gui_forms14FlexItemResult*
 __ZZN9gui_forms14FontFamilyFace*
 __ZZN9gui_forms14FormMockupText*
 __ZZN9gui_forms14FractionFactor*
+__ZZN9gui_forms14FrameBatchItem*
 __ZZN9gui_forms14GalleryCommand*
 __ZZN9gui_forms14GalleryPreview*
 __ZZN9gui_forms14GlyphPlacement*
@@ -16818,6 +16834,7 @@ __ZZNK9gui_forms10FontDialog*
 __ZZNK9gui_forms10FontFaceId*
 __ZZNK9gui_forms10FormLayout*
 __ZZNK9gui_forms10FormMockup*
+__ZZNK9gui_forms10FrameBatch*
 __ZZNK9gui_forms10GridMargin*
 __ZZNK9gui_forms10HScrollBar*
 __ZZNK9gui_forms10HelpTarget*
@@ -17222,6 +17239,7 @@ __ZZNK9gui_forms14FlexItemResult*
 __ZZNK9gui_forms14FontFamilyFace*
 __ZZNK9gui_forms14FormMockupText*
 __ZZNK9gui_forms14FractionFactor*
+__ZZNK9gui_forms14FrameBatchItem*
 __ZZNK9gui_forms14GalleryCommand*
 __ZZNK9gui_forms14GalleryPreview*
 __ZZNK9gui_forms14GlyphPlacement*

@@ -102,9 +102,10 @@ private:
     bool draws_prepared_text_{};
 };
 
-// How many chunks drawing a live surface the process holds (D-1): a frame
-// with none draws straight into the host painter. Counted by DisplayChunk's
-// constructor and destructor; atomic, as chunks of every window count.
+// How many chunks drawing a live surface the process holds (D-1), for
+// diagnostics (a window's own count, SurfaceRoot::live_surface_controls_,
+// decides its frames' path). Counted by DisplayChunk's constructor and
+// destructor; atomic, as chunks of every window count.
 [[nodiscard]] std::size_t live_surface_chunks() noexcept;
 
 } // namespace gui_forms::detail

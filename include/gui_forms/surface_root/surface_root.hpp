@@ -530,24 +530,26 @@ struct GUI_FORMS_API FrameEngineCounts final {
 
 // What the last completed paint pass drew (SurfaceRoot::frame_draw_counts;
 // the draw engine's measurement, D-0): the controls the draw walk scanned,
-// the chunks it replayed, the commands and the runs issued to the host
-// painter, and the state calls among them (save, restore, translate and
-// the clips). Written by the paint pass that completes; read by the cost
-// benchmarks.
+// the chunks it replayed, the commands issued to the host painter, and
+// the state calls among them (save, restore, translate and the clips).
+// Written by the paint pass that completes; read by the cost benchmarks.
 struct GUI_FORMS_API FrameDrawCounts final {
     std::uint64_t controls_scanned{};
     std::uint64_t chunks_replayed{};
     std::uint64_t commands{};
-    std::uint64_t runs{};
     std::uint64_t state_calls{};
     // Whether the frame took the transaction (recorded, then replayed:
-    // SurfaceRoot::frame_takes_transaction) rather than drawing straight
-    // into the host painter.
+    // SurfaceRoot::frame_takes_transaction) rather than handing its batch
+    // to the host painter.
     bool through_transaction{};
     // The kept draw order's entries rewritten in place since the paint
     // pass before (D-2b): a scroll or a move rewrites its subtree's range,
     // not the window's lists.
     std::uint64_t entries_rewritten{};
+    // The frame batch (D-3): its items and their bytes (items times the
+    // item's fixed size).
+    std::uint64_t items{};
+    std::uint64_t batch_bytes{};
 };
 
 // What Window::capture_window draws (owner request 2026-11-09, the product
@@ -2770,6 +2772,33 @@ private:
     // candidate, in a copy group when the window starts clear.
     void paint_backplane_rectangle(Painter& candidate, Rect rectangle,
                                    const SurfaceMaterial& backplane, bool starts_clear);
+    // The frame batch (the draw engine, D-3). The frame's walk appends its
+    // items in drawing order (batch_chunk, batch_group_begin and _end); what
+    // the window draws itself is emitted by the emit_ calls, each of which
+    // either records it into a window chunk and appends that (`direct`
+    // null) or, on a frame that takes the transaction (`direct` the
+    // frame's recording), executes the items pending into `direct` and
+    // draws the piece straight into it, as before the batch. flush_frame_
+    // batch executes the pending items through Painter::draw_frame, notes
+    // the stale prepared texts they met and counts what they replayed.
+    void begin_frame_batch() noexcept;
+    void batch_chunk(const std::shared_ptr<const detail::DisplayChunk>& chunk, const ScaleFrame& frame, Rect clip,
+                     Rect local_clip, const Control* owner);
+    void batch_window_chunk(const std::shared_ptr<const detail::DisplayChunk>& chunk);
+    void batch_group_begin(Rect clip, const PaintGroup& group, bool clipped);
+    void batch_group_end();
+    void flush_frame_batch(Painter& painter);
+    // The frame batch's items released (their chunks with them) once the
+    // pass or capture is over.
+    void end_frame_batch() noexcept;
+    void emit_backplane(Painter* direct, Rect rectangle, const SurfaceMaterial& backplane, bool starts_clear);
+    [[nodiscard]] bool emit_wash_begin(Painter* direct, Rect bounds);
+    void emit_wash_end(Painter* direct);
+    void emit_veil(Painter* direct, std::span<const Rect> painted);
+    void emit_band(Painter* direct, std::span<const Rect> painted);
+    // The scale a window chunk is recorded at: a capture's, else the
+    // window's.
+    [[nodiscard]] double window_recording_scale() const noexcept;
     // Draws the backplane material over the window: its kept kernel raster
     // (baked again when the material, size or scale changed), else its
     // layers (paint_surface_material).
@@ -2782,11 +2811,10 @@ private:
     // Paints plane `index` of one painted rectangle (plane_paint_bounds),
     // from the control that covers it there when one does; `path` is
     // scratch.
-    void paint_plane_rectangle(Painter& candidate, std::size_t index, Rect rectangle, bool explicit_request,
+    void paint_plane_rectangle(std::size_t index, Rect rectangle, bool explicit_request,
                                std::vector<Control::Ptr>& path, std::uint64_t& visited_nodes,
                                std::uint64_t& painted_controls, std::uint64_t& consumed_invalidations,
-                               std::uint64_t& chunks_rebuilt, std::uint64_t& chunks_reused,
-                               std::uint64_t& commands_replayed);
+                               std::uint64_t& chunks_rebuilt, std::uint64_t& chunks_reused);
     // The control painted last in `plane` whose current display chunk
     // leaves every device pixel of `damage` opaque (its opaque cover hint),
     // looking in `control`'s subtree as paint_recursive(control) paints it.
@@ -2797,15 +2825,13 @@ private:
     // from path.back() on: what it paints before path.back() lies beneath
     // that control's opaque cover (find_paint_cover).
     void paint_from_cover(std::span<const Control::Ptr> path,
-                          Painter& painter,
                           Rect damage,
                           PaintPlane plane,
                           std::uint64_t& visited_nodes,
                           std::uint64_t& painted_controls,
                           std::uint64_t& consumed_invalidations,
                           std::uint64_t& chunks_rebuilt,
-                          std::uint64_t& chunks_reused,
-                          std::uint64_t& commands_replayed);
+                          std::uint64_t& chunks_reused);
     // `control`'s child viewport in window coordinates.
     [[nodiscard]] Rect absolute_child_viewport_of(const Control& control) const;
     // Records `control`'s chunk for `plane` afresh on the reference path
@@ -2960,26 +2986,23 @@ private:
     // one rectangle's clip). The scan reads the hot rows, skips a subtree
     // whose box its region misses, and reads an entry's cold row only to
     // draw it. Counts as paint_recursive does.
-    void draw_entries(Painter& painter, const std::vector<detail::DrawEntry>& entries,
-                      const std::vector<detail::DrawHot>& hot, std::size_t begin,
-                      std::size_t end, std::span<const Rect> rectangles, std::span<const std::uint32_t> starts,
-                      std::uint64_t& scanned, std::uint64_t& painted_controls, std::uint64_t& commands_replayed);
+    void draw_entries(const std::vector<detail::DrawEntry>& entries, const std::vector<detail::DrawHot>& hot,
+                      std::size_t begin, std::size_t end, std::span<const Rect> rectangles,
+                      std::span<const std::uint32_t> starts, std::uint64_t& scanned, std::uint64_t& painted_controls);
     // The frame's planes and overlays drawn from the kept draw order
     // (retained presenting; the reference path walks the tree instead):
     // the covers decided per rectangle from the lists, the backplane where
     // none covers, each plane's list scanned once (draw_entries), the wash,
-    // the veil, then the overlays' segments in order.
-    void draw_from_order(Painter& target, std::span<const Rect> painted, bool explicit_request,
+    // the veil, then the overlays' segments in order, all into the frame
+    // batch (`direct` as the emit_ calls take it).
+    void draw_from_order(Painter* direct, std::span<const Rect> painted, bool explicit_request,
                          const SurfaceMaterial& backplane, bool starts_clear, Rect paint_bounds,
-                         std::uint64_t& scanned, std::uint64_t& painted_controls, std::uint64_t& commands_replayed);
+                         std::uint64_t& scanned, std::uint64_t& painted_controls);
     // One control entry drawn in one window rectangle (already within its
-    // clip and visual bounds): the hole check, then its chunk replayed
-    // clipped to its extent, as paint_recursive replays it.
-    void draw_entry(Painter& painter, const detail::DrawEntry& entry, Control& control, Rect window_rectangle,
-                    std::uint64_t& painted_controls, std::uint64_t& commands_replayed);
-    // Whether an entry whose chunk draws a live surface meets `rectangles`
-    // in the lists (frame_takes_transaction's exact test).
-    [[nodiscard]] bool live_surface_in(std::span<const Rect> rectangles) const;
+    // clip and visual bounds): the hole check, then its chunk appended to
+    // the frame batch clipped to its extent, as paint_recursive appends it.
+    void draw_entry(const detail::DrawEntry& entry, Control& control, Rect window_rectangle,
+                    std::uint64_t& painted_controls);
     // `control`'s control entry in the kept draw order, or null when the
     // lists are stale or hold none for it.
     [[nodiscard]] const detail::DrawEntry* draw_entry_of(const Control& control) const noexcept;
@@ -3078,16 +3101,15 @@ private:
     // A prepared text of `control`'s chunk was stale when drawn (D-1): it
     // drew nothing, and the control owes its description, its bounds damaged.
     void note_stale_prepared_text(Control& control);
-    // Whether this frame takes the transaction (D-1, D-2): the one
-    // frame-wide recording replayed into the host painter after the draw.
-    // It does when the blend study counts the frame (it walks the frame's
-    // commands), or when a control whose chunk draws a live surface meets
-    // `painted` (live_surface_in over the kept draw order; on the reference
-    // path whenever any chunk draws one, live_surface_chunks): an opaque
-    // surface's occluder split needs the whole frame's commands. Every
-    // other frame draws straight into the host painter. Captures record
-    // into their own recording and are not paint passes.
-    [[nodiscard]] bool frame_takes_transaction(std::span<const Rect> painted) const;
+    // Whether this frame takes the transaction (D-1): the one frame-wide
+    // recording replayed into the host painter after the draw. It does when
+    // the blend study counts the frame (it walks the frame's commands), or
+    // when any control of this root holds a current chunk that draws a live
+    // surface (live_surface_controls_): an opaque surface's occluder split
+    // needs the whole frame's commands, and that path stays as it was. No
+    // region is tested. Every other frame hands its batch to the host
+    // painter (Painter::draw_frame). Captures are not paint passes.
+    [[nodiscard]] bool frame_takes_transaction() const noexcept;
     // The engine's two recorders, made at first use.
     [[nodiscard]] detail::EngineRecorders& engine_recorders();
     // Whether control routines may be running: a paint pass (paint, a
@@ -3140,15 +3162,13 @@ private:
         PaintPlane plane, Rect logical_bounds, std::uint64_t generation);
     void paint_recursive(const Control::Ptr& control,
                          const ScaleFrame& parent_frame,
-                         Painter& painter,
                          Rect window_damage,
                          PaintPlane plane,
                          std::uint64_t& visited_nodes,
                          std::uint64_t& painted_controls,
                          std::uint64_t& consumed_invalidations,
                          std::uint64_t& chunks_rebuilt,
-                         std::uint64_t& chunks_reused,
-                         std::uint64_t& commands_replayed);
+                         std::uint64_t& chunks_reused);
     void measure_dirty_recursive(const Control::Ptr& control,
                                  Size available,
                                  std::uint64_t& visited_nodes,
@@ -3328,6 +3348,9 @@ private:
     // contrast, or for a window that starts each frame clear (a non-opaque
     // backdrop, whose cleared pixels a source-over group would not clear).
     [[nodiscard]] bool begin_content_wash(Painter& candidate, Rect bounds);
+    // The wash's group over `bounds`, written to `group`, or false when no
+    // wash is drawn (begin_content_wash's decision).
+    [[nodiscard]] bool content_wash_group(Rect bounds, PaintGroup& group);
     // The in-use sign's state, made on first use (out of memory throws
     // std::bad_alloc).
     [[nodiscard]] detail::ModelSignState& model_sign_state();
@@ -4005,6 +4028,38 @@ private:
     // surface (note_live_surface): none, and no frame takes the
     // transaction for one.
     std::uint64_t live_surface_controls_{};
+    // The frame batch (D-3). Owner: this root, reused across frames and
+    // cleared by begin_frame_batch. Index for index with frame_items_: the
+    // chunk each item draws, held until end_frame_batch so that the items'
+    // borrowed pointers stay valid through the call (a capture's transient
+    // chunks have no other holder), and the slot of the control it belongs
+    // to (unassigned for the window's own and for groups), for the stale
+    // prepared texts; and the stale bytes draw_frame writes. Beside them
+    // the group effects the items name, the open groups' begin indices,
+    // and the first item not yet executed.
+    std::vector<FrameBatchItem> frame_items_{};
+    std::vector<std::shared_ptr<const detail::DisplayChunk>> frame_chunks_{};
+    std::vector<detail::tracker::Slot> frame_item_slots_{};
+    std::vector<std::uint8_t> frame_stale_{};
+    std::vector<std::shared_ptr<const PaintGroupEffect>> frame_effects_{};
+    std::vector<std::uint32_t> frame_open_groups_{};
+    std::size_t frame_flushed_{};
+    // What the frame batch's executions replayed, and its high-water item
+    // count, in the current pass (FrameDrawCounts::commands, items).
+    std::uint64_t frame_batch_commands_{};
+    std::uint64_t frame_batch_items_{};
+    // The backplane's window chunks, one per painted rectangle recently
+    // drawn, re-recorded only when the rectangle or the key changes (the
+    // material, the client size, the recording scale, starting clear).
+    struct BackplaneChunk final {
+        Rect rectangle{};
+        std::shared_ptr<const detail::DisplayChunk> chunk{};
+    };
+    std::vector<BackplaneChunk> backplane_chunks_{};
+    std::optional<SurfaceMaterial> backplane_chunk_material_{};
+    Size backplane_chunk_size_{};
+    double backplane_chunk_scale_{};
+    bool backplane_chunk_clear_{};
     // The overlay list's runs of one overlay in one plane, in drawing order.
     std::vector<detail::DrawSegment> overlay_draw_segments_{};
     // By slot index: the list (a plane's, or paint_plane_count for the

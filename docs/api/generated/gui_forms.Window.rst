@@ -744,7 +744,7 @@ gui_forms::Window
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Form``. Members declared here and by the counterpart: 276 supported, 0 deferred, 13 excluded, 139 unclassified; 288 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Form``. Members declared here and by the counterpart: 277 supported, 0 deferred, 13 excluded, 138 unclassified; 288 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1994,7 +1994,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 276 support
    * - method
      - GUI.Forms-only
      - ``draw_order_hot``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``end_focus_scope``

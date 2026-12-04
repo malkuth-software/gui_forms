@@ -5,6 +5,7 @@
 #include "gui_forms/types/paint_marks/paint_marks.hpp"
 #include "gui_forms/types/paint_path/paint_path.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
+#include "gui_forms/types/scale_frame/scale_frame.hpp"
 #include "gui_forms/typography.hpp"
 #include "gui_forms/typography/shaping_workspace/shaping_workspace.hpp"
 
@@ -230,6 +231,62 @@ struct GUI_FORMS_API RotatedTextBox final {
 struct GUI_FORMS_API ImageDrawOpacity final {
     bool pixels_opaque{};
     bool drawn_as_copy{};
+};
+
+namespace detail {
+class DisplayChunk;
+} // namespace detail
+
+// What one item of a frame batch is (FrameBatchItem).
+enum class FrameBatchItemKind : std::uint8_t {
+    chunk,
+    window_chunk,
+    group_begin,
+    group_end,
+};
+
+// One item of a frame batch (the draw engine, D-3): fixed size, owning
+// nothing. Items lie in drawing order.
+// - A chunk item draws a control's display chunk: `chunk`, borrowed for
+//   the call (the window holds it until draw_frame returns), placed by
+//   `frame` (its origin and scale in the batch's coordinates) and drawn
+//   within `clip` (the batch's coordinates), which is `local_clip` in the
+//   chunk's own coordinates as the window computed it.
+// - A window chunk item draws what the window draws itself (the backplane,
+//   the model veil, the band): `chunk`, recorded in the batch's
+//   coordinates with its own clips, replayed as it is.
+// - A group's begin opens a paint group: `bounds`, `composite`, `isolated`
+//   and FrameBatch::effects[`effect`] (none when `effect` is
+//   no_frame_batch_effect), composited within `clip` when `clipped`.
+//   `skip` is the index one past its end. Its end closes it.
+inline constexpr std::uint32_t no_frame_batch_effect = 0xffffffffU;
+struct GUI_FORMS_API FrameBatchItem final {
+    FrameBatchItemKind kind{FrameBatchItemKind::chunk};
+    bool clipped{};
+    bool isolated{};
+    PaintGroupComposite composite{PaintGroupComposite::source_over};
+    std::uint32_t skip{};
+    std::uint32_t effect{no_frame_batch_effect};
+    const detail::DisplayChunk* chunk{};
+    ScaleFrame frame{};
+    Rect clip{};
+    Rect local_clip{};
+    Rect bounds{};
+};
+
+// A whole frame's drawing (Painter::draw_frame): the items in drawing order,
+// the group effects they name by index, the rectangles the frame paints and
+// the device scale, all borrowed for the call. `stale` (one byte per item,
+// zero on entry) is written by the call: 1 where a chunk item's prepared
+// text was stale and drew nothing (the window then owes its control a
+// description). Plain, owning nothing; the window that builds it owns every
+// array and every chunk it names until the call returns.
+struct GUI_FORMS_API FrameBatch final {
+    std::span<const FrameBatchItem> items{};
+    std::span<const std::shared_ptr<const PaintGroupEffect>> effects{};
+    std::span<const Rect> rectangles{};
+    double scale{1.0};
+    std::span<std::uint8_t> stale{};
 };
 
 class GUI_FORMS_API Painter : public TextMetricsProvider {
@@ -651,6 +708,19 @@ public:
                                     Rect destination, Size logical_tile_size,
                                     ImagePatternWrap wrap,
                                     double opacity);
+    // Draws a whole frame (FrameBatch), in its items' order, and returns the
+    // display commands replayed. The window hands every frame to this one
+    // call; nothing else of the frame reaches the painter. A painter may
+    // execute the batch as it chooses, provided the pixels are those of the
+    // default: each chunk item under save, translate(origin) and
+    // clip_rect(local_clip), then restore (under begin_transform and
+    // end_transform at a scale other than 1); each window chunk replayed as
+    // it is; each group's begin as save, clip_rect(clip) and begin_group
+    // (begin_group alone when not clipped); each end as end_group and
+    // restore (end_group alone).
+    // The items are borrowed for the call; the chunks they name are
+    // immutable until it returns.
+    virtual std::uint64_t draw_frame(const FrameBatch& batch);
 };
 
 } // namespace gui_forms

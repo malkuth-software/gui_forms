@@ -102,7 +102,7 @@ Related types
    * - :cpp:class:`FocusScopeOptions <gui_forms::FocusScopeOptions>`
      - FocusScopeOptions independently controls containment, prior-focus restoration, and first-descendant focus on open.
    * - :cpp:class:`FrameDrawCounts <gui_forms::FrameDrawCounts>`
-     - What the last completed paint pass drew (SurfaceRoot::frame_draw_counts; the draw engine's measurement, D-0): the controls the draw walk scanned, the chunks it replayed, the commands and the runs issued to the host painter, and the state calls among them (save, restore, translate and the clips).
+     - What the last completed paint pass drew (SurfaceRoot::frame_draw_counts; the draw engine's measurement, D-0): the controls the draw walk scanned, the chunks it replayed, the commands issued to the host painter, and the state calls among them (save, restore, translate and the clips).
    * - :cpp:class:`FrameEngineCounts <gui_forms::FrameEngineCounts>`
      - What the frame's engines did when the frame was last prepared (SurfaceRoot::frame_engine_counts; structure refactor E-5): the controls the describe engine visited (each owing a description: described, deferred or gone), the controls it described (their routines run), and the controls presented again from their specifications.
    * - :cpp:class:`FramePollResult <gui_forms::FramePollResult>`
@@ -1118,7 +1118,7 @@ Related types
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
-   What the last completed paint pass drew (SurfaceRoot::frame_draw_counts; the draw engine's measurement, D-0): the controls the draw walk scanned, the chunks it replayed, the commands and the runs issued to the host painter, and the state calls among them (save, restore, translate and the clips). Written by the paint pass that completes; read by the cost benchmarks.
+   What the last completed paint pass drew (SurfaceRoot::frame_draw_counts; the draw engine's measurement, D-0): the controls the draw walk scanned, the chunks it replayed, the commands issued to the host painter, and the state calls among them (save, restore, translate and the clips). Written by the paint pass that completes; read by the cost benchmarks.
 
    .. cpp:member:: std::uint64_t controls_scanned
 
@@ -1126,17 +1126,21 @@ Related types
 
    .. cpp:member:: std::uint64_t commands
 
-   .. cpp:member:: std::uint64_t runs
-
    .. cpp:member:: std::uint64_t state_calls
 
    .. cpp:member:: bool through_transaction
 
-      Whether the frame took the transaction (recorded, then replayed: SurfaceRoot::frame_takes_transaction) rather than drawing straight into the host painter.
+      Whether the frame took the transaction (recorded, then replayed: SurfaceRoot::frame_takes_transaction) rather than handing its batch to the host painter.
 
    .. cpp:member:: std::uint64_t entries_rewritten
 
       The kept draw order's entries rewritten in place since the paint pass before (D-2b): a scroll or a move rewrites its subtree's range, not the window's lists.
+
+   .. cpp:member:: std::uint64_t items
+
+      The frame batch (D-3): its items and their bytes (items times the item's fixed size).
+
+   .. cpp:member:: std::uint64_t batch_bytes
 
 .. cpp:namespace:: gui_forms
 

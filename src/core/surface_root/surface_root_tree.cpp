@@ -6069,15 +6069,13 @@ bool SurfaceRoot::find_paint_cover(const Control::Ptr& control, const ScaleFrame
 }
 
 void SurfaceRoot::paint_from_cover(const std::span<const Control::Ptr> path,
-                              Painter& painter,
                               const Rect damage,
                               const PaintPlane plane,
                               std::uint64_t& visited_nodes,
                               std::uint64_t& painted_controls,
                               std::uint64_t& consumed_invalidations,
                               std::uint64_t& chunks_rebuilt,
-                              std::uint64_t& chunks_reused,
-                              std::uint64_t& commands_replayed) {
+                              std::uint64_t& chunks_reused) {
     // Each level as paint_recursive(path.front()) reaches it, before any
     // callback runs: the damage it passes down, each ancestor's children
     // and parent.
@@ -6093,9 +6091,8 @@ void SurfaceRoot::paint_from_cover(const std::span<const Control::Ptr> path,
         siblings.push_back(detail::lent_storage(detail::ControlTreeAccess::children_(ancestor)));
         retained_parents.push_back(detail::ControlTreeAccess::parent_(ancestor).lock().get());
     }
-    paint_recursive(path.back(), parent_frame_of(*path.back()), painter, level_damage.back(), plane,
-                    visited_nodes, painted_controls, consumed_invalidations, chunks_rebuilt, chunks_reused,
-                    commands_replayed);
+    paint_recursive(path.back(), parent_frame_of(*path.back()), level_damage.back(), plane,
+                    visited_nodes, painted_controls, consumed_invalidations, chunks_rebuilt, chunks_reused);
     // Then what follows on each level up, as each ancestor's loop goes on.
     for (std::size_t level = path.size() - 1U; level > 0U; --level) {
         const Control::Ptr& ancestor = path[level - 1U];
@@ -6108,9 +6105,8 @@ void SurfaceRoot::paint_from_cover(const std::span<const Control::Ptr> path,
                 !detail::ControlTreeAccess::indexed_by(**child, segment())) {
                 continue;
             }
-            paint_recursive(*child, ancestor_origin, painter, level_damage[level], plane, visited_nodes,
-                            painted_controls, consumed_invalidations, chunks_rebuilt, chunks_reused,
-                            commands_replayed);
+            paint_recursive(*child, ancestor_origin, level_damage[level], plane, visited_nodes,
+                            painted_controls, consumed_invalidations, chunks_rebuilt, chunks_reused);
         }
     }
 }
@@ -6209,15 +6205,13 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
 // recursion-bound: maximum_control_tree_depth; stack 944 bytes per level
 void SurfaceRoot::paint_recursive(const Control::Ptr& control,
                              const ScaleFrame& parent_frame,
-                             Painter& painter,
                              Rect window_damage,
                              PaintPlane plane,
                              std::uint64_t& visited_nodes,
                              std::uint64_t& painted_controls,
                              std::uint64_t& consumed_invalidations,
                              std::uint64_t& chunks_rebuilt,
-                             std::uint64_t& chunks_reused,
-                             std::uint64_t& commands_replayed) {
+                             std::uint64_t& chunks_reused) {
     ++visited_nodes;
     // The reference path (retained presenting off) and a capture at another
     // scale record chunks as the walk reaches them; in retained presenting
@@ -6271,13 +6265,10 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
     if (grouped) {
         // The composite stays within the damage as it came: the margin the
         // reach adds is drawn into the group, never shown past the damage.
-        painter.save();
-        painter.clip_rect(shown_damage);
-        frame_state_calls_ += 3U;
         PaintGroup group{};
         group.bounds = Rect::united(visual_bounds, child_viewport);
         group.effect = content_effect;
-        painter.begin_group(group);
+        batch_group_begin(shown_damage, group, true);
     }
 
     if (detail::ControlTreeAccess::placed_plane(*control) == plane && !paint_intersection.empty()) {
@@ -6298,10 +6289,7 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
             if (rebuild) {
                 if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, transient,
                                           invalidated, transient_chunk, consumed_invalidations, chunks_rebuilt)) {
-                    if (grouped) {
-                        painter.end_group();
-                        painter.restore();
-                    }
+                    if (grouped) batch_group_end();
                     return;
                 }
             } else {
@@ -6313,12 +6301,10 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
             // engines should have described and did not is a hole.
             check_frame_hole(*control, local_frame.scale, logical_bounds, plane);
         }
-        const detail::DisplayChunk* const shown_chunk =
-            transient ? transient_chunk.get()
-                      : (detail::ControlTreeAccess::root_display_chunk(*control) != nullptr &&
-                                 (*detail::ControlTreeAccess::root_display_chunk(*control)).plane() == plane
-                             ? detail::ControlTreeAccess::root_display_chunk(*control).get()
-                             : nullptr);
+        const std::shared_ptr<const detail::DisplayChunk>& held =
+            transient ? transient_chunk : detail::ControlTreeAccess::root_display_chunk(*control);
+        const detail::DisplayChunk* const shown_chunk = held && (transient || (*held).plane() == plane) ? held.get()
+                                                                                                         : nullptr;
         // A chunk is culled and clipped by where it draws (E-4): its extent,
         // within its visual bounds, on both paths, so that the reference
         // path replays with the same clips.
@@ -6328,32 +6314,10 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
                 Rect::intersection(paint_intersection, frame_to_outer(local_frame, *(*shown_chunk).extent()));
         }
         const Rect local_damage = frame_to_inner(local_frame, drawn_intersection);
-        if (shown_chunk == nullptr || drawn_intersection.empty()) {
-            // Nothing described, or nothing drawn here: nothing to show.
-        } else if (local_frame.scale == 1.0) {
-            const detail::DisplayChunk& shown = *shown_chunk;
-            painter.save();
-            painter.translate(local_frame.origin);
-            painter.clip_rect(local_damage);
-            bool stale = false;
-            commands_replayed += detail::replay_display_chunk_drawn(shown, painter, stale);
-            painter.restore();
-            frame_state_calls_ += 4U + shown.state_commands();
-            if (stale) note_stale_prepared_text(*control);
-        } else {
-            const detail::DisplayChunk& shown = *shown_chunk;
-            // A scoped transform (Painter::begin_transform), clipped to the
-            // damage in the control's own coordinates.
-            PaintTransformGroup scaled{};
-            scaled.bounds = local_damage;
-            scaled.transform = PaintTransform{local_frame.scale, 0.0, 0.0, local_frame.scale, local_frame.origin.x,
-                                              local_frame.origin.y};
-            painter.begin_transform(scaled);
-            bool stale = false;
-            commands_replayed += detail::replay_display_chunk_drawn(shown, painter, stale);
-            painter.end_transform();
-            frame_state_calls_ += shown.state_commands();
-            if (stale) note_stale_prepared_text(*control);
+        // Nothing described, or nothing drawn here: nothing to show. Else
+        // its chunk, in the frame batch, under its frame and the damage.
+        if (shown_chunk != nullptr && !drawn_intersection.empty()) {
+            batch_chunk(held, local_frame, drawn_intersection, local_damage, control.get());
         }
         if (!transient && shown_chunk != nullptr) {
             detail::ControlTreeAccess::root_last_painted_visual_outsets(*control) = current_outsets;
@@ -6372,17 +6336,14 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
             const Control::Ptr child = detail::ControlTreeAccess::children_(*control)[position];
             if (child && (*child).is_alive() && detail::ControlTreeAccess::parent_(*child).lock().get() == control.get() &&
                 detail::ControlTreeAccess::indexed_by(*child, segment()) && detail::ControlTreeAccess::added_at_revision_(*child) <= walk_start) {
-                paint_recursive(child, origin, painter, child_intersection, plane, visited_nodes,
+                paint_recursive(child, origin, child_intersection, plane, visited_nodes,
                                 painted_controls, consumed_invalidations, chunks_rebuilt,
-                                chunks_reused, commands_replayed);
+                                chunks_reused);
             }
             position = next_child_position(*control, child.get(), position, revision);
         }
     }
-    if (grouped) {
-        painter.end_group();
-        painter.restore();
-    }
+    if (grouped) batch_group_end();
 }
 
 std::uint64_t SurfaceRoot::display_cache_entries(const Control::Ptr& control) const noexcept {
@@ -7181,9 +7142,8 @@ std::uint32_t SurfaceRoot::draw_cover_start(const std::vector<detail::DrawEntry>
     return start;
 }
 
-void SurfaceRoot::draw_entry(Painter& painter, const detail::DrawEntry& entry, Control& control,
-                             const Rect window_rectangle, std::uint64_t& painted_controls,
-                             std::uint64_t& commands_replayed) {
+void SurfaceRoot::draw_entry(const detail::DrawEntry& entry, Control& control, const Rect window_rectangle,
+                             std::uint64_t& painted_controls) {
     const Rect arranged = control.committed_arranged_bounds();
     const Rect logical_bounds{0.0, 0.0, arranged.width, arranged.height};
     check_frame_hole(control, entry.frame.scale, logical_bounds, entry.plane);
@@ -7195,26 +7155,7 @@ void SurfaceRoot::draw_entry(Painter& painter, const detail::DrawEntry& entry, C
     detail::ControlTreeAccess::root_last_painted_visual_outsets(control) = entry.outsets;
     ++painted_controls;
     if (drawn.empty()) return;
-    const Rect local_damage = frame_to_inner(entry.frame, drawn);
-    bool stale = false;
-    if (entry.frame.scale == 1.0) {
-        painter.save();
-        painter.translate(entry.frame.origin);
-        painter.clip_rect(local_damage);
-        commands_replayed += detail::replay_display_chunk_drawn(shown, painter, stale);
-        painter.restore();
-        frame_state_calls_ += 4U + shown.state_commands();
-    } else {
-        PaintTransformGroup scaled{};
-        scaled.bounds = local_damage;
-        scaled.transform = PaintTransform{entry.frame.scale, 0.0, 0.0, entry.frame.scale, entry.frame.origin.x,
-                                          entry.frame.origin.y};
-        painter.begin_transform(scaled);
-        commands_replayed += detail::replay_display_chunk_drawn(shown, painter, stale);
-        painter.end_transform();
-        frame_state_calls_ += shown.state_commands();
-    }
-    if (stale) note_stale_prepared_text(control);
+    batch_chunk(chunk, entry.frame, drawn, frame_to_inner(entry.frame, drawn), &control);
 }
 
 namespace {
@@ -7229,11 +7170,10 @@ struct DrawRegions final {
 
 } // namespace
 
-void SurfaceRoot::draw_entries(Painter& painter, const std::vector<detail::DrawEntry>& entries,
-                               const std::vector<detail::DrawHot>& hot, const std::size_t begin,
-                               const std::size_t end, const std::span<const Rect> rectangles,
+void SurfaceRoot::draw_entries(const std::vector<detail::DrawEntry>& entries, const std::vector<detail::DrawHot>& hot,
+                               const std::size_t begin, const std::size_t end, const std::span<const Rect> rectangles,
                                const std::span<const std::uint32_t> starts, std::uint64_t& scanned,
-                               std::uint64_t& painted_controls, std::uint64_t& commands_replayed) {
+                               std::uint64_t& painted_controls) {
     if (begin >= end || rectangles.empty()) return;
     bool groups = false;
     std::size_t first = end;
@@ -7267,7 +7207,7 @@ void SurfaceRoot::draw_entries(Painter& painter, const std::vector<detail::DrawE
                 if (drawn.empty()) continue;
                 if (control == nullptr) control = draw_entry_control(entry);
                 if (control == nullptr) break;
-                draw_entry(painter, entry, *control, drawn, painted_controls, commands_replayed);
+                draw_entry(entry, *control, drawn, painted_controls);
             }
             if (control != nullptr && transient_recording_scale_ <= 0.0) {
                 detail::ControlTreeAccess::root_last_painted_effect_reach(*control) = entry.reach;
@@ -7288,8 +7228,7 @@ void SurfaceRoot::draw_entries(Painter& painter, const std::vector<detail::DrawE
             ++scanned;
             const Rect region = regions.regions[regions.depth];
             if (row.kind == detail::DrawEntryKind::group_end) {
-                painter.end_group();
-                painter.restore();
+                batch_group_end();
                 if (regions.depth > 0U) --regions.depth;
                 ++index;
                 continue;
@@ -7311,13 +7250,10 @@ void SurfaceRoot::draw_entries(Painter& painter, const std::vector<detail::DrawE
                     index = row.skip;
                     continue;
                 }
-                painter.save();
-                painter.clip_rect(region);
-                frame_state_calls_ += 3U;
                 PaintGroup group{};
                 group.bounds = entry.group_bounds;
                 group.effect = effect;
-                painter.begin_group(group);
+                batch_group_begin(region, group, true);
                 ++regions.depth;
                 regions.regions[regions.depth] = grown;
                 ++index;
@@ -7326,7 +7262,7 @@ void SurfaceRoot::draw_entries(Painter& painter, const std::vector<detail::DrawE
             const Rect drawn = Rect::intersection(Rect::intersection(region, entry.clip), entry.visual);
             Control* const control = draw_entry_control(entry);
             if (control != nullptr) {
-                if (!drawn.empty()) draw_entry(painter, entry, *control, drawn, painted_controls, commands_replayed);
+                if (!drawn.empty()) draw_entry(entry, *control, drawn, painted_controls);
                 if (transient_recording_scale_ <= 0.0) {
                     detail::ControlTreeAccess::root_last_painted_effect_reach(*control) = entry.reach;
                 }
@@ -7355,40 +7291,6 @@ void SurfaceRoot::forget_live_surface(Control& control) noexcept {
     if (!counted) return;
     counted = false;
     if (live_surface_controls_ > 0U) --live_surface_controls_;
-}
-
-bool SurfaceRoot::live_surface_in(const std::span<const Rect> rectangles) const {
-    // None counted: no scan.
-    if (live_surface_controls_ == 0U || rectangles.empty()) return false;
-    const Rect united = united_rectangles(rectangles);
-    const std::array<const std::vector<detail::DrawEntry>*, paint_plane_count + 1U> lists{
-        {&draw_order_[0], &draw_order_[1], &draw_order_[2], &overlay_draw_order_}};
-    const std::array<const std::vector<detail::DrawHot>*, paint_plane_count + 1U> hot_lists{
-        {&draw_hot_[0], &draw_hot_[1], &draw_hot_[2], &overlay_draw_hot_}};
-    for (std::size_t list = 0U; list < lists.size(); ++list) {
-        const std::vector<detail::DrawEntry>& entries = *lists[list];
-        const std::vector<detail::DrawHot>& hot = *hot_lists[list];
-        std::size_t index = 0U;
-        while (index < entries.size()) {
-            const detail::DrawHot& row = hot[index];
-            if (!draw_box_meets(row, united)) {
-                index = row.skip;
-                continue;
-            }
-            ++index;
-            if (row.kind != detail::DrawEntryKind::control) continue;
-            const detail::DrawEntry& entry = entries[index - 1U];
-            const Control* const control = draw_entry_control(entry);
-            if (control == nullptr) continue;
-            const std::shared_ptr<const detail::DisplayChunk>& chunk =
-                detail::ControlTreeAccess::root_display_chunk(*control);
-            if (!chunk || !(*chunk).draws_live_surface()) continue;
-            for (const Rect rectangle : rectangles) {
-                if (!Rect::intersection(Rect::intersection(rectangle, entry.clip), entry.visual).empty()) return true;
-            }
-        }
-    }
-    return false;
 }
 
 Rect SurfaceRoot::chunk_region(const detail::DisplayChunk& chunk, const Rect placed, const ScaleFrame& parent_frame,
@@ -7512,6 +7414,13 @@ std::shared_ptr<const PaintGroupEffect> SurfaceRoot::painted_content_effect(Cont
 }
 
 bool SurfaceRoot::begin_content_wash(Painter& candidate, const Rect bounds) {
+    PaintGroup group{};
+    if (!content_wash_group(bounds, group)) return false;
+    candidate.begin_group(group);
+    return true;
+}
+
+bool SurfaceRoot::content_wash_group(const Rect bounds, PaintGroup& group) {
     if (content_wash_ >= 1.0 || presentation_settings_.high_contrast || bounds.empty()) return false;
     if (backdrop_grant_.granted != WindowBackdrop::opaque) return false;
     detail::ModelSignState& sign = model_sign_state();
@@ -7520,11 +7429,9 @@ bool SurfaceRoot::begin_content_wash(Painter& candidate, const Rect bounds) {
         wash.colour_filter = MaterialColourMatrix::saturate(content_wash_);
         sign.wash_effect = gui_forms::detail::make_library_shared<const PaintGroupEffect>(std::move(wash));
     }
-    PaintGroup group{};
     group.bounds = bounds;
     group.isolated = true;
     group.effect = sign.wash_effect;
-    candidate.begin_group(group);
     return true;
 }
 

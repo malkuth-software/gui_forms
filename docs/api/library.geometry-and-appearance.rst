@@ -218,6 +218,10 @@ Types
      - A registered family stack: an ordered list of families drawn after a font's own family and before its role's faces (a theme's ``font-family: A, B``).
    * - :cpp:class:`FontSpec <gui_forms::FontSpec>`
      - FontSpec carries logical role, size, weight, italic, and bounded letter-spacing inputs shared by measurement and painting.
+   * - :cpp:class:`FrameBatch <gui_forms::FrameBatch>`
+     - A whole frame's drawing (Painter::draw_frame): the items in drawing order, the group effects they name by index, the rectangles the frame paints and the device scale, all borrowed for the call.
+   * - :cpp:class:`FrameBatchItem <gui_forms::FrameBatchItem>`
+     -  
    * - :cpp:class:`GlossColours <gui_forms::GlossColours>`
      - The colours of a gloss material, top to bottom.
    * - :cpp:class:`GradientStop <gui_forms::GradientStop>`
@@ -3517,6 +3521,60 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: FrameBatch final
+
+   ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
+
+   A whole frame's drawing (Painter::draw_frame): the items in drawing order, the group effects they name by index, the rectangles the frame paints and the device scale, all borrowed for the call. ``stale`` (one byte per item, zero on entry) is written by the call: 1 where a chunk item's prepared text was stale and drew nothing (the window then owes its control a description). Plain, owning nothing; the window that builds it owns every array and every chunk it names until the call returns.
+
+   .. cpp:member:: std::span<const FrameBatchItem> items
+
+   .. cpp:member:: std::span<const std::shared_ptr<const PaintGroupEffect>> effects
+
+   .. cpp:member:: std::span<const Rect> rectangles
+
+   .. cpp:member:: double scale
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: std::span<std::uint8_t> stale
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: FrameBatchItem final
+
+   ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
+
+   .. cpp:member:: FrameBatchItemKind kind
+
+      Default: ``{FrameBatchItemKind::chunk}``.
+
+   .. cpp:member:: bool clipped
+
+   .. cpp:member:: bool isolated
+
+   .. cpp:member:: PaintGroupComposite composite
+
+      Default: ``{PaintGroupComposite::source_over}``.
+
+   .. cpp:member:: std::uint32_t skip
+
+   .. cpp:member:: std::uint32_t effect
+
+      Default: ``{no_frame_batch_effect}``.
+
+   .. cpp:member:: const detail::DisplayChunk* chunk
+
+   .. cpp:member:: ScaleFrame frame
+
+   .. cpp:member:: Rect clip
+
+   .. cpp:member:: Rect local_clip
+
+   .. cpp:member:: Rect bounds
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: GlossColours final
 
    ``#include <gui_forms/surface_material/presets/material_presets.hpp>`` (:src:`source <include/gui_forms/surface_material/presets/material_presets.hpp>`)
@@ -6048,6 +6106,10 @@ Types
    .. cpp:function:: virtual void draw_image_region_sampled(ImageId image, Rect source, Rect destination, ImageSampling sampling, double opacity)
 
    .. cpp:function:: virtual void fill_image_pattern(ImageId image, Size source_pixel_size, Rect destination, Size logical_tile_size, ImagePatternWrap wrap, double opacity)
+
+   .. cpp:function:: virtual std::uint64_t draw_frame(const FrameBatch& batch)
+
+      Draws a whole frame (FrameBatch), in its items' order, and returns the display commands replayed. The window hands every frame to this one call; nothing else of the frame reaches the painter. A painter may execute the batch as it chooses, provided the pixels are those of the default: each chunk item under save, translate(origin) and clip_rect(local_clip), then restore (under begin_transform and end_transform at a scale other than 1); each window chunk replayed as it is; each group's begin as save, clip_rect(clip) and begin_group (begin_group alone when not clipped); each end as end_group and restore (end_group alone). The items are borrowed for the call; the chunks they name are immutable until it returns.
 
 .. cpp:namespace:: gui_forms
 
@@ -10014,6 +10076,20 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: FrameBatchItemKind
+
+   ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
+
+   .. cpp:enumerator:: chunk
+
+   .. cpp:enumerator:: window_chunk
+
+   .. cpp:enumerator:: group_begin
+
+   .. cpp:enumerator:: group_end
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: GlintPreset
 
    ``#include <gui_forms/surface_material/finish_fill/finish_fill.hpp>`` (:src:`source <include/gui_forms/surface_material/finish_fill/finish_fill.hpp>`)
@@ -13970,6 +14046,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_hatch_squares
 
    The most marked squares the base Painter::fill_hatch fills one by one. Value: ``65536U``.
+
+.. cpp:var:: constexpr std::uint32_t no_frame_batch_effect
+
+   One item of a frame batch (the draw engine, D-3): fixed size, owning nothing. Items lie in drawing order. - A chunk item draws a control's display chunk: ``chunk``, borrowed for the call (the window holds it until draw_frame returns), placed by ``frame`` (its origin and scale in the batch's coordinates) and drawn within ``clip`` (the batch's coordinates), which is ``local_clip`` in the chunk's own coordinates as the window computed it. - A window chunk item draws what the window draws itself (the backplane, the model veil, the band): ``chunk``, recorded in the batch's coordinates with its own clips, replayed as it is. - A group's begin opens a paint group: ``bounds``, ``composite``, ``isolated`` and FrameBatch::effects[``effect``] (none when ``effect`` is no_frame_batch_effect), composited within ``clip`` when ``clipped``. ``skip`` is the index one past its end. Its end closes it. Value: ``0xffffffffU``.
 
 .. cpp:namespace:: gui_forms
 
