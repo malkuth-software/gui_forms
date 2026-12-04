@@ -40,6 +40,9 @@ public:
     void on_focus_changed(bool focused) override;
     void on_focus_cue_changed(bool visible) override;
     void on_paint(Painter& painter, Rect local_damage) override;
+    // Arranged: an actuator that appears or goes changes the owner's
+    // open/closed states.
+    void arrange(Rect final_bounds) override;
 
 protected:
     void on_mouse_down(MouseEventArgs& arguments) override;
@@ -54,6 +57,10 @@ protected:
 private:
     // The target phase in the routed form, from the mouse raisers.
     void handle_pointer(PointerEvent& event);
+    // The owner's anatomy states read the grip's (SplitContainer::
+    // anatomy_states: hot, pressed, captured, open, closed): a change here is
+    // a states mark on the owner, so its published states follow.
+    void note_owner_states();
     // The actuator transition timer's target. Observes the grip.
     struct TransitionTick final {
         std::weak_ptr<SplitterGrip> grip;

@@ -50,6 +50,7 @@ void SplitterGrip::set_visible_geometry(double origin, double width) {
     visible_origin_ = origin;
     visible_width_ = width;
     invalidate(Dirty::paint);
+    note_owner_states();
 }
 
 void SplitterGrip::set_collapse_appearance(SplitFixedPanel panel,
@@ -58,6 +59,7 @@ void SplitterGrip::set_collapse_appearance(SplitFixedPanel panel,
     collapse_panel_ = panel;
     collapsed_ = collapsed;
     invalidate(Dirty::paint | Dirty::semantics | Dirty::accessibility);
+    note_owner_states();
 }
 
 void SplitterGrip::set_dragging(const bool dragging) {
@@ -65,6 +67,7 @@ void SplitterGrip::set_dragging(const bool dragging) {
     dragging_ = dragging;
     retarget_transition();
     invalidate(Dirty::paint);
+    note_owner_states();
 }
 
 void SplitterGrip::set_actuator_pressed(const bool pressed) {
@@ -124,6 +127,16 @@ SplitSeamState SplitterGrip::seam_state() const noexcept {
     return SplitSeamState::idle;
 }
 
+void SplitterGrip::note_owner_states() {
+    if (const Control::Ptr owner = parent()) (*owner).invalidate_states();
+}
+
+void SplitterGrip::arrange(const Rect final_bounds) {
+    const bool had_actuator = !actuator_bounds().empty();
+    Control::arrange(final_bounds);
+    if (!actuator_bounds().empty() != had_actuator) note_owner_states();
+}
+
 Rect SplitterGrip::actuator_bounds() const noexcept {
     return actuator_bounds(presented_actuator_.width,
                            presented_actuator_.height);
@@ -171,6 +184,7 @@ void SplitterGrip::handle_pointer(PointerEvent& event) {
     hot_ = hot;
     retarget_transition();
     invalidate(Dirty::paint);
+    note_owner_states();
 }
 
 // The mouse raisers hand the target phase to handle_pointer, whose
@@ -219,6 +233,7 @@ void SplitterGrip::on_focus_changed(bool focused) {
     focused_ = focused;
     retarget_transition();
     invalidate(invalidation::focus);
+    note_owner_states();
 }
 
 void SplitterGrip::on_focus_cue_changed(bool) {
