@@ -206,6 +206,15 @@ public:
         bool clipped{};
     };
     [[nodiscard]] FoldedState folded_state() const noexcept { return state_.fold; }
+    // The state chain in force (K-1b, DisplayStateLink): what the next
+    // command recorded will name, in this recording's chain table.
+    [[nodiscard]] std::uint32_t state_chain() const noexcept { return state_.chain; }
+    // Which form this recording writes (K-1b, DisplayChunk::folded): folded
+    // unless a root with a live surface records (SurfaceRoot::
+    // chunks_folded); set before the first command. A recording begins
+    // folded.
+    void set_folding(bool folded) noexcept { state_.folded = folded; }
+    [[nodiscard]] bool folding() const noexcept { return state_.folded; }
     // An item piece's commands are folded relative to the state in force
     // where the piece opens (its entry keeps that state), so that a piece
     // kept at a new origin moves its own translations and clips, not the
@@ -269,14 +278,14 @@ public:
     // it, or takes the previous chunk's raster by ordinal, when the run is
     // replayed as calls (replay_specified_command); deferred_materials()
     // counts those.
-    void adopt_commands(DisplayCommandList& storage) noexcept;
-    void release_commands(DisplayCommandList& storage) noexcept;
+    void adopt_commands(DisplayCommandList& storage, DisplayStateLinks& links) noexcept;
+    void release_commands(DisplayCommandList& storage, DisplayStateLinks& links) noexcept;
     [[nodiscard]] std::size_t command_count() const noexcept { return commands_.size(); }
     // Takes back a list release_commands gave out, its commands kept, while
     // this recording holds none (structure refactor stage C, 2.9: an item
     // piece's scope lends the recording the piece's own list and gives the
     // control's back after it); `storage` is left empty.
-    void resume_commands(DisplayCommandList& storage) noexcept;
+    void resume_commands(DisplayCommandList& storage, DisplayStateLinks& links) noexcept;
     // Whether `rect`, in the current coordinates, lies wholly inside the
     // clips in force (stage C, 2.9: a row specified wholly visible is not
     // clip-dependent). False when a clip's extent is not known (one set
@@ -345,6 +354,10 @@ private:
     // Opens a scope's begin just recorded (the last command), counting it
     // against maximum_folded_scope_depth.
     void open_recorded_scope();
+    // Appends a link of the state chain (a translate, or a clip_rect when
+    // `is_clip`) extending the chain in force, its derived values the
+    // folded state just updated; returns its index.
+    [[nodiscard]] std::uint32_t append_link(bool is_clip, Point offset, Rect rect);
     // Records the end of every shaped clip opened at the save depth in
     // force after command `after` (a restore, a group's or a transform's
     // end, finish), innermost first, each named by its begin.
@@ -403,11 +416,15 @@ private:
         // stamped with it; the scopes open (groups, transforms, shaped
         // clips).
         FoldedState fold{};
+        // The chain in force (K-1b) and the form written.
+        std::uint32_t chain{no_state_link};
+        bool folded{true};
         std::size_t stamped{};
         std::size_t open_scopes{};
         // The folded state where the open relative stretch began
         // (begin_relative_state), when `relative_open`.
         FoldedState relative_saved{};
+        std::uint32_t relative_chain{no_state_link};
         bool relative_open{};
         // For the chunk (DisplayChunk::state_commands, draws_live_surface,
         // draws_prepared_text): the state calls a replay issues (counted at
@@ -436,6 +453,9 @@ private:
         // The folded state at each save and at each open transform group.
         std::vector<FoldedState> saved_folds{};
         std::vector<FoldedState> transform_folds{};
+        // The chain at each save and at each open transform group.
+        std::vector<std::uint32_t> saved_chains{};
+        std::vector<std::uint32_t> transform_chains{};
         // The shaped clips' scopes open, innermost last.
         std::vector<ShapedScope> shaped_scopes{};
 
@@ -450,6 +470,8 @@ private:
             saved_clips.clear();
             saved_folds.clear();
             transform_folds.clear();
+            saved_chains.clear();
+            transform_chains.clear();
             shaped_scopes.clear();
         }
     };
@@ -459,6 +481,8 @@ private:
     void begin(TextMetricsProvider* text_metrics, std::optional<DeviceScale> raster_scale) noexcept;
 
     DisplayCommandList commands_;
+    // The chains of the commands recorded (K-1b), handed to the chunk.
+    DisplayStateLinks links_;
     State state_{};
     Buffers buffers_{};
 };

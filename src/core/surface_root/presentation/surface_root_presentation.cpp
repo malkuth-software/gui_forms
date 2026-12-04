@@ -662,13 +662,14 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
     const double scale = window_recording_scale();
     const bool same_key = backplane_chunk_material_.has_value() && *backplane_chunk_material_ == backplane &&
                           backplane_chunk_size_ == client_size_ && backplane_chunk_scale_ == scale &&
-                          backplane_chunk_clear_ == starts_clear;
+                          backplane_chunk_clear_ == starts_clear && backplane_chunk_folded_ == chunks_folded();
     if (!same_key) {
         backplane_chunks_.clear();
         backplane_chunk_material_ = backplane;
         backplane_chunk_size_ = client_size_;
         backplane_chunk_scale_ = scale;
         backplane_chunk_clear_ = starts_clear;
+        backplane_chunk_folded_ = chunks_folded();
     }
     for (const BackplaneChunk& kept : backplane_chunks_) {
         if (kept.rectangle == rectangle) {
@@ -680,6 +681,7 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
     // them before the batch (draw_baked_surface_material without a raster
     // is draw_surface_material).
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{scale});
+    recorder.set_folding(chunks_folded());
     recorder.set_deferring_materials(true);
     paint_backplane_rectangle(recorder, rectangle, backplane, starts_clear);
     const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
@@ -723,6 +725,7 @@ void SurfaceRoot::emit_veil(Painter* const direct, const std::span<const Rect> p
     // Recorded each frame it draws: its inputs (the rectangles) change.
     if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) return;
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
+    recorder.set_folding(chunks_folded());
     recorder.set_deferring_materials(true);
     paint_model_veil(recorder, painted);
     const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
@@ -741,6 +744,7 @@ void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> p
     const bool reserved = widths.left > 0.0 || widths.top > 0.0 || widths.right > 0.0 || widths.bottom > 0.0;
     if (!reserved) return;
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
+    recorder.set_folding(chunks_folded());
     recorder.set_deferring_materials(true);
     paint_band(recorder, painted);
     const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
@@ -1350,7 +1354,12 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         // replayed into the host painter after.
         const bool transaction_frame = frame_takes_transaction();
         std::optional<detail::RecordingPainter> candidate{};
-        if (transaction_frame) candidate.emplace(text_metrics_provider_, DeviceScale{scale()});
+        if (transaction_frame) {
+            candidate.emplace(text_metrics_provider_, DeviceScale{scale()});
+            // The frame-wide recording is unfolded, as before K-1: its
+            // replay and the blend study's walk are those of D-1 (K-1b).
+            (*candidate).set_folding(false);
+        }
         Painter* const direct = transaction_frame ? static_cast<Painter*>(&*candidate) : nullptr;
         frame_state_calls_ = 0U;
         begin_frame_batch();

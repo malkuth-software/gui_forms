@@ -31,6 +31,8 @@ namespace gui_forms::detail {
 // coordinates, and, inside a transform group, the group's bounds mapped
 // into the chunk's coordinates, which bound everything drawn inside it.
 struct DisplayExtentLevel final {
+    // The unfolded form's walk only (K-1b): the translation in force.
+    Point offset{};
     bool clipped{};
     Rect clip{};
     bool transformed{};
@@ -57,8 +59,9 @@ struct DisplayExtentLevel final {
 // then the whole plane). A text run's reach is grown by half its font size
 // on every side here, for glyphs that rise or fall past the measured box.
 // `levels` is the walk's stack: cleared first, its capacity kept.
-[[nodiscard]] std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, Painter& measurer,
-                                                          std::vector<DisplayExtentLevel>& levels);
+// `folded` names the list's form (DisplayChunk::folded, K-1b).
+[[nodiscard]] std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, bool folded,
+                                                          Painter& measurer, std::vector<DisplayExtentLevel>& levels);
 
 // A drawing command of a list and where it lands (same_outside): its index,
 // its placed reach in the list's coordinates, and whether anything bounds
@@ -75,8 +78,8 @@ struct PlacedCommand final {
 // commands landing at the same places. Published checking's test of a
 // localized mark: the change it stated lies inside its rectangles. The
 // three vectors are the caller's storage.
-[[nodiscard]] bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, Rect region,
-                                Painter& measurer, std::vector<DisplayExtentLevel>& levels,
+[[nodiscard]] bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, bool folded,
+                                Rect region, Painter& measurer, std::vector<DisplayExtentLevel>& levels,
                                 std::vector<PlacedCommand>& first_outside, std::vector<PlacedCommand>& second_outside);
 
 // Whether two command lists draw the same: the same operations with the
@@ -85,5 +88,8 @@ struct PlacedCommand final {
 // marks by value, prepared texts by key, bytes and authority; live surfaces
 // by identity). The renderer's retained caches are not compared.
 [[nodiscard]] bool same_display_commands(const DisplayCommandList& first, const DisplayCommandList& second) noexcept;
+// Whether two lists' state chains are the same links (DisplayStateLink):
+// the same calls with the same arguments in the same tree.
+[[nodiscard]] bool same_state_links(const DisplayStateLinks& first, const DisplayStateLinks& second) noexcept;
 
 } // namespace gui_forms::detail

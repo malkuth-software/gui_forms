@@ -10,14 +10,24 @@
 namespace gui_forms::detail {
 
 // The last live surface a chunk draws where it may hide everything recorded
-// before it (replay_display_chunk_occluded): a draw_live_surface outside
-// every scope (no group, transform or shaped clip open around it), in the
-// folded form (K-1) each command carrying its own state. Whether it is
-// opaque is the painter's answer at replay (Painter::opaque_live_surface_cover).
+// before it (replay_display_chunk_occluded). Whether it is opaque is the
+// painter's answer at replay (Painter::opaque_live_surface_cover). In the
+// folded form (K-1) a draw_live_surface outside every scope (no group,
+// transform or shaped clip open around it), each command carrying its own
+// state. In the unfolded form (a root with a live surface, K-1b) the rules
+// before K-1: it may lie inside saves (a window's frame records each
+// control inside a save, a translation to its corner and a clip), provided
+// nothing open around it is a rounded clip or a paint group, and it
+// precedes any translation or clip at the chunk's top level.
 struct DisplayOccluder final {
     // The draw_live_surface command. Every command before it lies beneath
     // it.
     std::size_t command{};
+    // Unfolded: the first command of the outermost save open at the draw,
+    // or the draw itself at the top level, and how many saves are open
+    // there (folded: the draw, and none).
+    std::size_t group_start{};
+    std::size_t open_saves{};
     // Its translation (DisplayCommand::state_offset): the surface's
     // coordinates are the chunk's moved by this.
     Point offset{};
@@ -32,7 +42,8 @@ public:
                  Rect logical_bounds, DisplayCommandList commands,
                  std::optional<Rect> opaque_cover = std::nullopt, bool opaque_cover_seamed = false,
                  std::optional<Rect> extent = std::nullopt, std::size_t state_commands = 0U,
-                 bool draws_live_surface = false, bool draws_prepared_text = false);
+                 bool draws_live_surface = false, bool draws_prepared_text = false,
+                 DisplayStateLinks links = DisplayStateLinks{}, bool folded = true);
     // A chunk is shared, never copied or moved; the process's count of
     // chunks drawing a live surface follows its life (live_surface_chunks).
     DisplayChunk(const DisplayChunk&) = delete;
@@ -49,6 +60,15 @@ public:
         return commands_;
     }
     const DisplayCommandList& commands() const&& = delete;
+    // Its commands' state chains (folded form; empty unfolded).
+    [[nodiscard]] const DisplayStateLinks& links() const& noexcept { return links_; }
+    const DisplayStateLinks& links() const&& = delete;
+    // Which form its commands are in (K-1b): folded (each command names its
+    // state chain; the four state calls are not commands) or unfolded (the
+    // state calls recorded as commands, as before K-1: a root with a live
+    // surface, RecordingPainter::set_folding). Every reader of the commands
+    // reads this once per chunk.
+    [[nodiscard]] bool folded() const noexcept { return folded_; }
     // A rectangle, in the chunk's own coordinates, that replaying it leaves
     // opaque whatever lay beneath (RecordingPainter::mark_opaque_cover), or
     // none.
@@ -85,6 +105,7 @@ private:
     PaintPlane plane_{PaintPlane::control};
     Rect logical_bounds_{};
     DisplayCommandList commands_;
+    DisplayStateLinks links_;
     std::optional<Rect> opaque_cover_;
     bool opaque_cover_seamed_{};
     std::optional<DisplayOccluder> occluder_;
@@ -92,6 +113,7 @@ private:
     std::size_t state_commands_{};
     bool draws_live_surface_{};
     bool draws_prepared_text_{};
+    bool folded_{true};
 };
 
 // How many chunks drawing a live surface the process holds (D-1), for

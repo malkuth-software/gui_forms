@@ -82,12 +82,10 @@ struct SpecifiedEntry final {
     // replayed at, in the recording control's coordinates.
     std::uint32_t piece{};
     Point piece_origin{};
-    // The folded state in force where the entry was stored (K-1,
-    // RecordingPainter::folded_state): its part is presented, its cover
-    // marked and its piece replayed under it.
-    Point state_offset{};
-    Rect state_clip{};
-    bool state_clipped{};
+    // The state chain in force where the entry was stored (K-1b, in the
+    // block's chain table; folded form only): its part is presented, its
+    // cover marked and its piece replayed under it.
+    std::uint32_t state_chain{no_state_link};
 };
 
 class SpecifiedParts final {
@@ -119,13 +117,10 @@ public:
     [[nodiscard]] bool append_part(const PartPaint& part, Slot subject, std::size_t command_index);
     // Appends a cover of `rect`; false past the bound, as append_part.
     [[nodiscard]] bool append_cover(Rect rect, std::size_t command_index);
-    // The folded state the last entry appended was stored under (K-1).
-    void note_last_entry_state(Point offset, Rect clip, bool clipped) noexcept {
+    // The state chain the last entry appended was stored under (K-1b).
+    void note_last_entry_state(const std::uint32_t chain) noexcept {
         if (entries_.empty()) return;
-        SpecifiedEntry& last = entries_.back();
-        last.state_offset = offset;
-        last.state_clip = clip;
-        last.state_clipped = clipped;
+        entries_.back().state_chain = chain;
     }
 
     [[nodiscard]] std::size_t entry_count() const noexcept { return entries_.size(); }
@@ -142,6 +137,13 @@ public:
     // the run and given back at its end, so its capacity is reused.
     [[nodiscard]] DisplayCommandList& commands() noexcept { return commands_; }
     [[nodiscard]] const DisplayCommandList& commands() const noexcept { return commands_; }
+    // Their state chains (K-1b), lent with them.
+    [[nodiscard]] DisplayStateLinks& links() noexcept { return links_; }
+    [[nodiscard]] const DisplayStateLinks& links() const noexcept { return links_; }
+    // The form the commands were recorded in (K-1b, DisplayChunk::folded),
+    // noted by the run (RecordingPainter::folding).
+    void note_folded(const bool folded) noexcept { folded_ = folded; }
+    [[nodiscard]] bool folded() const noexcept { return folded_; }
 
     // Notes the specification run makes: whether any engine part was painted
     // at once (the overflow tail, a painter that wraps the specifying one, an
@@ -320,6 +322,8 @@ private:
     // Every copied view's characters, back to back.
     std::vector<char> arena_{};
     DisplayCommandList commands_{};
+    DisplayStateLinks links_{};
+    bool folded_{true};
     std::size_t part_count_{};
     bool painted_at_once_{};
     bool deferred_materials_{};

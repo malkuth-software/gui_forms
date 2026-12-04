@@ -273,6 +273,112 @@ Rect display_command_reach(const DisplayCommand& command, Painter& measurer, boo
 
 namespace {
 
+// The unfolded readers (K-1b): the walk before K-1, over recorded state
+// calls, each level carrying the translation in force.
+Rect placed_area_unfolded(const DisplayExtentLevel& level, const Rect area) noexcept {
+    if (level.transformed) return level.transform_bounds;
+    Rect placed{area.x + level.offset.x, area.y + level.offset.y, area.width, area.height};
+    if (level.clipped) placed = Rect::intersection(placed, level.clip);
+    return placed;
+}
+
+void clip_level_unfolded(DisplayExtentLevel& level, const Rect rect) noexcept {
+    if (level.transformed) return;
+    const Rect placed{rect.x + level.offset.x, rect.y + level.offset.y, rect.width, rect.height};
+    level.clip = level.clipped ? Rect::intersection(level.clip, placed) : placed;
+    level.clipped = true;
+}
+
+// The bounds of `rect` under the transform group's map, in the coordinates
+// of the level that opens it.
+Rect mapped_bounds_unfolded(const DisplayCommand& command, const DisplayExtentLevel& level) noexcept {
+    const double xx = command.first.x;
+    const double yx = command.first.y;
+    const double xy = command.second.x;
+    const double yy = command.second.y;
+    const double dx = command.scalar;
+    const double dy = command.secondary_scalar;
+    const Rect bounds = command.rect;
+    const std::array<Point, 4> corners{{{bounds.x, bounds.y},
+                                        {bounds.x + bounds.width, bounds.y},
+                                        {bounds.x, bounds.y + bounds.height},
+                                        {bounds.x + bounds.width, bounds.y + bounds.height}}};
+    Rect mapped = nothing;
+    for (const Point corner : corners) {
+        const Point to{xx * corner.x + xy * corner.y + dx, yx * corner.x + yy * corner.y + dy};
+        mapped = joined(mapped, Rect{to.x, to.y, 0.0, 0.0});
+    }
+    // Resampled at the edges: a pixel's margin.
+    return placed_area_unfolded(level, grown(mapped, 1.0));
+}
+
+
+
+// The unfolded form (a root with a live surface, K-1b), as before K-1:
+// the walk's state command `command` applied to `levels`; false for a
+// drawing command, which the caller places.
+bool step_state_unfolded(const DisplayCommand& command, std::vector<DisplayExtentLevel>& levels) {
+    switch (command.operation) {
+    case DisplayOperation::save:
+    case DisplayOperation::begin_group: {
+        const DisplayExtentLevel copy = levels.back();
+        levels.push_back(copy);
+        // A group composites within its bounds.
+        if (command.operation == DisplayOperation::begin_group) clip_level_unfolded(levels.back(), command.rect);
+        return true;
+    }
+    case DisplayOperation::begin_transform: {
+        DisplayExtentLevel inner = levels.back();
+        const Rect bounds = mapped_bounds_unfolded(command, inner);
+        inner.transformed = true;
+        inner.transform_bounds = bounds;
+        levels.push_back(inner);
+        return true;
+    }
+    case DisplayOperation::restore:
+    case DisplayOperation::end_group:
+    case DisplayOperation::end_transform:
+        if (levels.size() > 1U) levels.pop_back();
+        return true;
+    case DisplayOperation::translate:
+        levels.back().offset = Point{levels.back().offset.x + command.first.x, levels.back().offset.y + command.first.y};
+        return true;
+    case DisplayOperation::clip_rect:
+    case DisplayOperation::clip_rounded_rect:
+    case DisplayOperation::clip_rounded_rect_corners:
+        clip_level_unfolded(levels.back(), command.rect);
+        return true;
+    case DisplayOperation::clip_path:
+        // An invalid path's bounds are empty: it is taken as no clip.
+        if (!command.rect.empty()) clip_level_unfolded(levels.back(), command.rect);
+        return true;
+    default:
+        return false;
+    }
+}
+
+// Where drawing command `command` lands in the chunk's coordinates under
+// the level in force: its reach placed and cut, the clip or the transform
+// group's bounds for an unknown reach; `bounded` false when nothing bounds
+// it.
+Rect placed_reach_unfolded(const DisplayCommand& command, const DisplayExtentLevel& level, Painter& measurer,
+                  bool& bounded) {
+    bounded = true;
+    bool known = true;
+    Rect reach = display_command_reach(command, measurer, known);
+    if (!known) {
+        if (!level.clipped && !level.transformed) {
+            bounded = false;
+            return Rect{};
+        }
+        return level.transformed ? level.transform_bounds : level.clip;
+    }
+    if (reach.empty()) return Rect{};
+    if (command.operation == DisplayOperation::draw_text_utf8) reach = grown(reach, command.font.size * 0.5);
+    return placed_area_unfolded(level, reach);
+}
+
+
 // The walk's scope command `command` applied to `levels` (the folded form,
 // K-1: the four state calls are folded into the commands); false for a
 // drawing command, which the caller places.
@@ -341,15 +447,17 @@ Rect placed_reach(const DisplayCommand& command, const DisplayExtentLevel& level
 
 } // namespace
 
-std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, Painter& measurer,
+std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, const bool folded, Painter& measurer,
                                             std::vector<DisplayExtentLevel>& levels) {
     levels.clear();
     levels.push_back(DisplayExtentLevel{});
     Rect extent = nothing;
     for (const DisplayCommand& command : commands) {
-        if (step_state(command, levels)) continue;
+        const bool scope = folded ? step_state(command, levels) : step_state_unfolded(command, levels);
+        if (scope) continue;
         bool bounded = true;
-        const Rect placed = placed_reach(command, levels.back(), measurer, bounded);
+        const Rect placed = folded ? placed_reach(command, levels.back(), measurer, bounded)
+                                   : placed_reach_unfolded(command, levels.back(), measurer, bounded);
         if (!bounded) return std::nullopt;
         if (!placed.empty()) extent = joined(extent, placed);
     }
@@ -451,8 +559,8 @@ bool same_command(const DisplayCommand& first, const DisplayCommand& second) noe
 
 } // namespace
 
-bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, const Rect region,
-                  Painter& measurer, std::vector<DisplayExtentLevel>& levels,
+bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, const bool folded,
+                  const Rect region, Painter& measurer, std::vector<DisplayExtentLevel>& levels,
                   std::vector<PlacedCommand>& first_outside, std::vector<PlacedCommand>& second_outside) {
     const std::array<const DisplayCommandList*, 2> lists{{&first, &second}};
     const std::array<std::vector<PlacedCommand>*, 2> outs{{&first_outside, &second_outside}};
@@ -463,9 +571,11 @@ bool same_outside(const DisplayCommandList& first, const DisplayCommandList& sec
         levels.push_back(DisplayExtentLevel{});
         const DisplayCommandList& commands = *lists[which];
         for (std::size_t index = 0U; index < commands.size(); ++index) {
-            if (step_state(commands[index], levels)) continue;
+            const bool scope = folded ? step_state(commands[index], levels) : step_state_unfolded(commands[index], levels);
+            if (scope) continue;
             bool bounded = true;
-            const Rect placed = placed_reach(commands[index], levels.back(), measurer, bounded);
+            const Rect placed = folded ? placed_reach(commands[index], levels.back(), measurer, bounded)
+                                       : placed_reach_unfolded(commands[index], levels.back(), measurer, bounded);
             if (bounded && (placed.empty() || region.contains(placed))) continue;
             out.push_back(PlacedCommand{index, placed, bounded});
         }
@@ -486,6 +596,17 @@ bool same_display_commands(const DisplayCommandList& first, const DisplayCommand
     if (first.size() != second.size()) return false;
     for (std::size_t index = 0U; index < first.size(); ++index) {
         if (!same_command(first[index], second[index])) return false;
+    }
+    return true;
+}
+
+bool same_state_links(const DisplayStateLinks& first, const DisplayStateLinks& second) noexcept {
+    if (first.size() != second.size()) return false;
+    for (std::size_t index = 0U; index < first.size(); ++index) {
+        const DisplayStateLink& a = first[index];
+        const DisplayStateLink& b = second[index];
+        const bool same = a.parent == b.parent && a.is_clip == b.is_clip && a.offset == b.offset && a.rect == b.rect;
+        if (!same) return false;
     }
     return true;
 }

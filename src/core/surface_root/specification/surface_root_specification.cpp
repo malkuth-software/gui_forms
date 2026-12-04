@@ -189,8 +189,7 @@ bool SurfaceRoot::store_specified_part(const Painter& painter, const Control& co
     const std::size_t place = (*recording_painter_).command_count();
     const bool stored = (*specifying_parts_).append_part(part, subject, place);
     if (stored) {
-        const detail::RecordingPainter::FoldedState state = (*recording_painter_).folded_state();
-        (*specifying_parts_).note_last_entry_state(state.offset, state.clip, state.clipped);
+        (*specifying_parts_).note_last_entry_state((*recording_painter_).state_chain());
     }
     return stored;
 }
@@ -200,8 +199,7 @@ void SurfaceRoot::note_specified_cover(const Rect local) const noexcept {
     const std::size_t place = (*recording_painter_).command_count();
     try {
         if ((*specifying_parts_).append_cover(local, place)) {
-            const detail::RecordingPainter::FoldedState state = (*recording_painter_).folded_state();
-            (*specifying_parts_).note_last_entry_state(state.offset, state.clip, state.clipped);
+            (*specifying_parts_).note_last_entry_state((*recording_painter_).state_chain());
         }
     } catch (const std::bad_alloc&) {
         // No entry: the recording from the entries simply has no cover there.
@@ -346,11 +344,14 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     const double recording_scale = scale() * frame_scale;
     detail::RecordingPainter& recorder = engine_recorders().specifying;
     recorder.reset(text_metrics_provider_, DeviceScale{recording_scale});
+    // The root's form (chunks_folded), noted on the specification.
+    recorder.set_folding(chunks_folded());
     if (expects_plain) recorder.inherit_caches(detail::ControlTreeAccess::root_display_chunk(control));
     recorder.set_deferring_materials(!expects_plain);
     recorder.set_automatic_cover(automatic_covers_ && !control.declares_clarity());
     recorder.refuse_stale_images(image_resources());
-    recorder.adopt_commands(specification.commands());
+    recorder.adopt_commands(specification.commands(), specification.links());
+    specification.note_folded(recorder.folding());
     // Restores the recording identity and ends the run on every exit; the
     // run's commands go back to the specification unless the chunk took them.
     // Declared after the recorder it names, so it is destroyed first.
@@ -376,7 +377,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
             root.piece_table_ = nullptr;
             root.keep_table_ = nullptr;
             root.checked_declaration_control_ = nullptr;
-            if (!commands_taken) recorder.release_commands(specification.commands());
+            if (!commands_taken) recorder.release_commands(specification.commands(), specification.links());
         }
 
         SurfaceRoot& root;
@@ -447,7 +448,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     } else {
         recorder.require_prepared_text();
         run.commands_taken = true;
-        recorder.release_commands(specification.commands());
+        recorder.release_commands(specification.commands(), specification.links());
         if (recorder.deferred_materials() > 0U) specification.note_deferred_materials();
         specification.finish();
         // The run's identity is restored before presenting.
@@ -603,6 +604,8 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
     ++recording_serial_;
     detail::RecordingPainter& presenter = engine_recorders().presenting;
     presenter.reset(text_metrics_provider_, DeviceScale{recording_scale});
+    // The specification's form is the root's (chunks_folded).
+    presenter.set_folding(specification.folded());
     presenter.inherit_caches(detail::ControlTreeAccess::root_display_chunk(control));
     presenter.set_automatic_cover(automatic_covers_ && !control.declares_clarity());
     presenter.refuse_stale_images(image_resources());
@@ -647,12 +650,18 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
 // recursion-bound: 2; stack 160 bytes per level
 void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const detail::tracker::SpecifiedParts& block,
                                   const detail::tracker::SpecifiedParts& table, const bool moved_piece) {
-    // The block's commands are folded (K-1): one replay brings the
-    // presenter to each command's state, and to each entry's, so that a
+    if (!block.folded()) {
+        // The unfolded form (a root with a live surface, K-1b), as before
+        // K-1: the commands as calls, the state calls among them.
+        present_entries_unfolded(presenter, block, table, moved_piece);
+        return;
+    }
+    // The block's commands are folded (K-1b): one replay brings the
+    // presenter to each command's chain, and to each entry's, so that a
     // part is painted, a cover marked and a piece replayed in the state it
-    // was specified in; the presenter folds again what it receives.
+    // was specified in; the presenter records again what it receives.
     const detail::DisplayCommandList& commands = block.commands();
-    detail::FoldedReplay<Painter> replay(presenter);
+    detail::FoldedReplay<Painter> replay(presenter, block.links());
     std::size_t next = 0U;
     const std::size_t entries = block.entry_count();
     for (std::size_t index = 0U; index < entries; ++index) {
@@ -660,9 +669,7 @@ void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const det
         const std::size_t until = std::min(entry.command_index, commands.size());
         for (; next < until; ++next) detail::replay_specified_folded(commands[next], replay, presenter);
         detail::DisplayCommand placed{};
-        placed.state_offset = entry.state_offset;
-        placed.state_clip = entry.state_clip;
-        placed.state_clipped = entry.state_clipped;
+        placed.state_chain = entry.state_chain;
         replay.state_for(placed);
         if (entry.kind == detail::tracker::SpecifiedKind::cover) {
             // A piece at another place than it was specified reports no
@@ -697,6 +704,50 @@ void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const det
     }
     for (; next < commands.size(); ++next) detail::replay_specified_folded(commands[next], replay, presenter);
     replay.finish();
+}
+
+// Recurses once: a piece's block holds no piece (scopes do not nest).
+// recursion-bound: 2; stack 160 bytes per level
+void SurfaceRoot::present_entries_unfolded(detail::RecordingPainter& presenter,
+                                           const detail::tracker::SpecifiedParts& block,
+                                           const detail::tracker::SpecifiedParts& table, const bool moved_piece) {
+    const detail::DisplayCommandList& commands = block.commands();
+    std::size_t next = 0U;
+    const std::size_t entries = block.entry_count();
+    for (std::size_t index = 0U; index < entries; ++index) {
+        const detail::tracker::SpecifiedEntry& entry = block.entry(index);
+        const std::size_t until = std::min(entry.command_index, commands.size());
+        for (; next < until; ++next) detail::replay_specified_command(commands[next], presenter);
+        if (entry.kind == detail::tracker::SpecifiedKind::cover) {
+            // A piece at another place than it was specified reports no
+            // cover (stage C, 2.9).
+            if (!moved_piece) presenter.mark_opaque_cover(entry.part.bounds);
+            continue;
+        }
+        if (entry.kind == detail::tracker::SpecifiedKind::piece) {
+            if (moved_piece) continue;
+            const detail::tracker::SpecifiedParts& content = table.piece_content(entry.piece);
+            const Point specified = table.piece_specified_origin(entry.piece);
+            const Point delta{entry.piece_origin.x - specified.x, entry.piece_origin.y - specified.y};
+            const bool moved = !(delta.x == 0.0 && delta.y == 0.0);
+            if (!moved) {
+                // Where it was specified: replayed as the routine drew it.
+                present_entries_unfolded(presenter, content, table, false);
+                continue;
+            }
+            presenter.save();
+            presenter.translate(delta);
+            present_entries_unfolded(presenter, content, table, true);
+            presenter.restore();
+            continue;
+        }
+        // A subject released since (it left the surface) is not painted.
+        const Control* const subject = control_in(segment_.record_at(entry.subject));
+        if (subject == nullptr) continue;
+        const PartPaint part = block.part_at(index);
+        paint_part(presenter, *subject, part);
+    }
+    for (; next < commands.size(); ++next) detail::replay_specified_command(commands[next], presenter);
 }
 
 bool SurfaceRoot::specification_open_item_piece(const Painter& painter, const PartItemIdentity& identity, const Rect row,
@@ -742,9 +793,10 @@ bool SurfaceRoot::specification_open_item_piece(const Painter& painter, const Pa
     table.place_piece(piece, placed, Size{row.width, row.height}, !inside);
     detail::tracker::SpecifiedParts& content = table.piece_content(piece);
     // The recording writes the piece's own list until the scope closes.
-    recorder.release_commands(table.commands());
+    recorder.release_commands(table.commands(), table.links());
     content.begin();
-    recorder.adopt_commands(content.commands());
+    recorder.adopt_commands(content.commands(), content.links());
+    content.note_folded(recorder.folding());
     // The piece's commands carry their state relative to where it opens
     // (K-1): its entry keeps that state, so that a kept piece moved to a
     // new origin moves only its own (present_entries).
@@ -781,8 +833,7 @@ bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept
         appended = false;
     }
     if (!appended) return false;
-    const detail::RecordingPainter::FoldedState state = recorder.folded_state();
-    (*table).note_last_entry_state(state.offset, state.clip, state.clipped);
+    (*table).note_last_entry_state(recorder.state_chain());
     (*table).use_piece(keep_piece_);
     return true;
 }
@@ -800,15 +851,14 @@ void SurfaceRoot::specification_close_item_piece(const Painter& painter) noexcep
     detail::tracker::SpecifiedParts& table = *held;
     detail::tracker::SpecifiedParts& content = table.piece_content(open_piece_);
     recorder.end_relative_state();
-    recorder.release_commands(content.commands());
+    recorder.release_commands(content.commands(), content.links());
     content.finish();
-    recorder.resume_commands(table.commands());
+    recorder.resume_commands(table.commands(), table.links());
     specifying_parts_ = &table;
     if (content.painted_at_once()) table.note_painted_at_once();
     try {
         if (table.append_piece(open_piece_, open_piece_origin_, recorder.command_count())) {
-            const detail::RecordingPainter::FoldedState state = recorder.folded_state();
-            table.note_last_entry_state(state.offset, state.clip, state.clipped);
+            table.note_last_entry_state(recorder.state_chain());
         }
     } catch (const std::bad_alloc&) {
         // The row is lost to this specification: presenting again from it

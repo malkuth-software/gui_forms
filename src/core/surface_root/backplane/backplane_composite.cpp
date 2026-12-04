@@ -104,6 +104,92 @@ Rect translated(Rect rect, Point offset) noexcept {
     return moved;
 }
 
+// The unfolded form (a root with a live surface, K-1b), as before K-1: the
+// recorded state calls followed on a stack.
+std::uint64_t composite_unfolded(const DisplayChunk& chunk, Point origin, Rect clip,
+                                        const BackplaneRegion& region, const PartRasterView& image) noexcept {
+    std::array<CompositeState, maximum_composite_depth> saved{};
+    std::size_t depth = 0U;
+    CompositeState state{origin, clip, 1.0};
+    std::uint64_t skipped = 0U;
+    const DisplayCommandList& commands = chunk.commands();
+    for (std::size_t index = 0U; index < commands.size(); ++index) {
+        const DisplayCommand& command = commands[index];
+        switch (command.operation) {
+        case DisplayOperation::save:
+        case DisplayOperation::begin_group:
+        case DisplayOperation::begin_transform:
+            if (depth == saved.size()) {
+                // Too deep to follow: what remains is skipped.
+                const std::uint64_t remaining = static_cast<std::uint64_t>(commands.size() - index);
+                skipped = skipped + remaining;
+                return skipped;
+            }
+            saved[depth] = state;
+            depth = depth + 1U;
+            if (command.operation == DisplayOperation::begin_group) state.opacity = state.opacity * command.scalar;
+            if (command.operation == DisplayOperation::begin_transform) {
+                // The map's linear part in `first` and `second`.
+                const bool translation = command.first == Point{1.0, 0.0} && command.second == Point{0.0, 1.0};
+                if (!translation) {
+                    state.transformed = true;
+                } else {
+                    state.offset = Point{state.offset.x + command.scalar, state.offset.y + command.secondary_scalar};
+                    state.clip = Rect::intersection(state.clip, translated(command.rect, state.offset));
+                }
+            }
+            break;
+        case DisplayOperation::restore:
+        case DisplayOperation::end_group:
+        case DisplayOperation::end_transform:
+            if (depth > 0U) {
+                depth = depth - 1U;
+                state = saved[depth];
+            }
+            break;
+        case DisplayOperation::translate:
+            state.offset = Point{state.offset.x + command.first.x, state.offset.y + command.first.y};
+            break;
+        case DisplayOperation::clip_rect:
+        case DisplayOperation::clip_rounded_rect:
+        case DisplayOperation::clip_rounded_rect_corners:
+        case DisplayOperation::clip_path:
+            // Followed by its bounds (a path clip's `rect`).
+            state.clip = Rect::intersection(state.clip, translated(command.rect, state.offset));
+            break;
+        case DisplayOperation::draw_part_raster: {
+            if (!command.part_raster) break;
+            if (state.transformed) {
+                skipped = skipped + 1U;
+                break;
+            }
+            const PartRaster& raster = *command.part_raster;
+            const double scale = raster.scale().value;
+            const Rect placed{command.first.x + state.offset.x, command.first.y + state.offset.y,
+                              static_cast<double>(raster.extent().width) / scale,
+                              static_cast<double>(raster.extent().height) / scale};
+            composite_raster(raster, placed, state.clip, state.opacity * command.scalar, region, image);
+            break;
+        }
+        case DisplayOperation::draw_part_raster_scaled:
+            if (!command.part_raster) break;
+            if (state.transformed) {
+                skipped = skipped + 1U;
+                break;
+            }
+            composite_raster(*command.part_raster, translated(command.rect, state.offset), state.clip,
+                             state.opacity * command.scalar, region, image);
+            break;
+        default:
+            // The backplane composites part rasters only: any other drawing
+            // (fills, strokes, text, images) is counted as skipped.
+            skipped = skipped + 1U;
+            break;
+        }
+    }
+    return skipped;
+}
+
 } // namespace
 
 std::uint64_t composite_backplane_chunk(const DisplayChunk& chunk, Point origin, Rect clip,
@@ -112,6 +198,7 @@ std::uint64_t composite_backplane_chunk(const DisplayChunk& chunk, Point origin,
     // lie in the window (`offset`), the clip and opacity in force, whether a
     // transform other than a translation is open. Each command adds its own
     // folded translation and rectangle clip to its level's.
+    if (!chunk.folded()) return composite_unfolded(chunk, origin, clip, region, image);
     std::array<CompositeState, maximum_composite_depth> saved{};
     std::size_t depth = 0U;
     CompositeState level{origin, clip, 1.0};

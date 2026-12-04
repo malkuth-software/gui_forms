@@ -2962,6 +2962,19 @@ private:
     // attach and detach, through the record's counted_live_surface.
     void note_live_surface(Control& control) noexcept;
     void forget_live_surface(Control& control) noexcept;
+    // Which form this root's recordings write (K-1b, DisplayChunk::folded).
+    // A root with no control whose current chunk draws a live surface
+    // records folded: each command names its chain of state calls, and
+    // replay issues them only where the state changes. A root with one
+    // records unfolded, the state calls as commands, exactly as before K-1,
+    // so that its frames keep the path the live-surface work settled (the
+    // frame-wide recording, the occluder split, the calls the host receives
+    // and their order). Every recorder of the root follows it: the
+    // specifying and presenting recorders, the reference path's, the
+    // window's own chunks and captures. When the count leaves or reaches
+    // zero, chunk_form_changed_ makes prepare_frame mark the whole root for
+    // painting, so that every control is described again in the new form.
+    [[nodiscard]] bool chunks_folded() const noexcept { return live_surface_controls_ == 0U; }
     // The theme's content effect of `control` refreshed
     // (Control::refresh_theme_content_effect); a group gained or lost marks
     // the draw order stale.
@@ -3138,6 +3151,9 @@ private:
     // control's block) at their origins.
     void present_entries(detail::RecordingPainter& presenter, const detail::tracker::SpecifiedParts& block,
                          const detail::tracker::SpecifiedParts& table, bool in_piece);
+    // present_entries for a block recorded unfolded (K-1b), as before K-1.
+    void present_entries_unfolded(detail::RecordingPainter& presenter, const detail::tracker::SpecifiedParts& block,
+                                  const detail::tracker::SpecifiedParts& table, bool moved_piece);
     // The handover (stage C, 2.3): the presenter comes to work through this
     // function. The frame was prepared first (prepare_frame: what is owed
     // described, its regions collected); it settles what arrived since,
@@ -4060,6 +4076,10 @@ private:
     // surface (note_live_surface): none, and no frame takes the
     // transaction for one.
     std::uint64_t live_surface_controls_{};
+    // The form changed since the last frame (chunks_folded).
+    bool chunk_form_changed_{};
+    // The form the kept backplane chunks were recorded in.
+    bool backplane_chunk_folded_{true};
     // The frame batch (D-3). Owner: this root, reused across frames and
     // cleared by begin_frame_batch. Index for index with frame_items_: the
     // chunk each item draws, held until end_frame_batch so that the items'

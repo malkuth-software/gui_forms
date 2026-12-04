@@ -44,17 +44,20 @@ class DisplaySnapshot final {
 public:
     // The recording `chunk`, whose logical bounds start at its origin, to be
     // baked into `logical_size` at `scale`.
-    [[nodiscard]] const DisplayChunk& chunk() const noexcept { return chunk_; }
+    [[nodiscard]] const DisplayChunk& chunk() const noexcept { return *chunk_; }
     [[nodiscard]] Size logical_size() const noexcept { return logical_size_; }
     [[nodiscard]] DeviceScale scale() const noexcept { return scale_; }
     // The device pixels a bake fills: each logical extent times the scale,
     // rounded up.
     [[nodiscard]] DeviceExtent device_extent() const noexcept { return extent_; }
 
-    DisplaySnapshot(DisplayChunk chunk, Size logical_size, DeviceScale scale, DeviceExtent extent);
+    // `chunk` is never null (make_display_snapshot makes it); a chunk is
+    // shared, never moved (DisplayChunk).
+    DisplaySnapshot(std::shared_ptr<const DisplayChunk> chunk, Size logical_size, DeviceScale scale,
+                    DeviceExtent extent);
 
 private:
-    DisplayChunk chunk_;
+    std::shared_ptr<const DisplayChunk> chunk_;
     Size logical_size_{};
     DeviceScale scale_{};
     DeviceExtent extent_{};

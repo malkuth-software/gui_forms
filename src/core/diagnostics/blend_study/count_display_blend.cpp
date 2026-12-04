@@ -359,6 +359,11 @@ void BlendWalk::marks(const DisplayCommand& command) {
 
 void BlendWalk::command(const DisplayCommand& command) {
     switch (command.operation) {
+    // The unfolded form's state calls (K-1b); the folded form records none.
+    case DisplayOperation::save: save(); return;
+    case DisplayOperation::restore: restore(); return;
+    case DisplayOperation::translate: translate(command.first); return;
+    case DisplayOperation::clip_rect: clip_rect(command.rect); return;
     case DisplayOperation::end_clip: return;
     case DisplayOperation::clip_rounded_rect:
     case DisplayOperation::clip_rounded_rect_corners:
@@ -467,9 +472,9 @@ namespace {
 // Commands [begin, end) of a folded list charged by `walk`, each in its own
 // state (FoldedReplay drives the walk's saves, translations and clips; a
 // scope's begin and end are the walk's own).
-void walk_folded(const DisplayCommandList& commands, const std::size_t begin, const std::size_t end,
-                 BlendWalk& walk) {
-    FoldedReplay<BlendWalk> replay(walk);
+void walk_folded(const DisplayCommandList& commands, const DisplayStateLinks& links, const std::size_t begin,
+                 const std::size_t end, BlendWalk& walk) {
+    FoldedReplay<BlendWalk> replay(walk, links);
     for (std::size_t index = begin; index < end; ++index) {
         const DisplayCommand& command = commands[index];
         const DisplayOperation operation = command.operation;
@@ -500,8 +505,34 @@ void count_display_blend(const DisplayChunk& chunk, Painter& painter, const Rect
     const DisplayCommandList& commands = chunk.commands();
     BlendWalk walk(painter, scale, planes, clip);
     const Rect hidden = display_chunk_hidden_rect(chunk, painter, clip);
+    if (!chunk.folded()) {
+        // The unfolded form (K-1b), as before K-1.
+        if (hidden.empty()) {
+            for (const DisplayCommand& command : commands) walk.command(command);
+            return;
+        }
+        // As replay_display_chunk_occluded: what lies before the occluder
+        // only in the bands it leaves showing, then the state open at it,
+        // then the occluder and the rest.
+        const DisplayOccluder& found = *chunk.occluder();
+        const std::array<Rect, 4> bands = display_occlusion_bands(clip, hidden);
+        std::size_t index = 0U;
+        for (const Rect band : bands) {
+            if (band.empty()) continue;
+            const std::size_t depth = walk.depth();
+            walk.save();
+            walk.clip_rect(band);
+            for (index = 0U; index < found.command; ++index) walk.command(commands[index]);
+            walk.truncate(depth);
+        }
+        for (index = found.group_start; index < found.command; ++index) {
+            if (display_state_only(commands[index].operation)) walk.command(commands[index]);
+        }
+        for (index = found.command; index < commands.size(); ++index) walk.command(commands[index]);
+        return;
+    }
     if (hidden.empty()) {
-        walk_folded(commands, 0U, commands.size(), walk);
+        walk_folded(commands, chunk.links(), 0U, commands.size(), walk);
         return;
     }
     // As replay_display_chunk_occluded: what lies before the occluder only
@@ -513,10 +544,10 @@ void count_display_blend(const DisplayChunk& chunk, Painter& painter, const Rect
         const std::size_t depth = walk.depth();
         walk.save();
         walk.clip_rect(band);
-        walk_folded(commands, 0U, found.command, walk);
+        walk_folded(commands, chunk.links(), 0U, found.command, walk);
         walk.truncate(depth);
     }
-    walk_folded(commands, found.command, commands.size(), walk);
+    walk_folded(commands, chunk.links(), found.command, commands.size(), walk);
 }
 
 } // namespace gui_forms::detail

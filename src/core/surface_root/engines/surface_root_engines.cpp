@@ -24,6 +24,7 @@
 #include "../../control/control/control_tree_access.hpp"
 #include "../../control/control/control_tree_walk.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "../overlay/overlay_attachment.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/tracker/record/record.hpp"
@@ -140,6 +141,16 @@ detail::EngineRecorders& SurfaceRoot::engine_recorders() {
 void SurfaceRoot::prepare_frame() {
     if (preparing_frame_ || routines_running() || presenting_) return;
     const FlagScope preparing(preparing_frame_);
+    // The root's recording form changed (chunks_folded): every control is
+    // described again, in the new form.
+    if (chunk_form_changed_ && root_ && (*root_).is_alive()) {
+        chunk_form_changed_ = false;
+        mark_subtree_dirty(*root_, invalidation::paint_only);
+        for (const std::shared_ptr<detail::OverlayAttachment>& overlay : overlays_) {
+            const Control::Ptr overlay_root = overlay ? (*overlay).overlay() : Control::Ptr{};
+            if (overlay_root && (*overlay_root).is_alive()) mark_subtree_dirty(*overlay_root, invalidation::paint_only);
+        }
+    }
     frame_described_ = 0U;
     frame_presented_ = 0U;
     frame_visited_ = 0U;
@@ -276,8 +287,11 @@ void SurfaceRoot::check_localized_claim(const Control& control, const detail::Di
     std::vector<detail::DisplayExtentLevel> levels{};
     std::vector<detail::PlacedCommand> before{};
     std::vector<detail::PlacedCommand> after{};
-    const bool same =
-        detail::same_outside(previous.commands(), current.commands(), area, measurer, levels, before, after);
+    // Two forms (K-1b) compare as different: the control is re-described
+    // whole when its root's form changes.
+    const bool same = previous.folded() == current.folded() &&
+                      detail::same_outside(previous.commands(), current.commands(), current.folded(), area, measurer,
+                                           levels, before, after);
     measurer.reset(nullptr, DeviceScale{});
     if (same) return;
     std::string message = "published checking: control '";

@@ -139,25 +139,56 @@ struct DisplayMarks final {
     PaintPathView path() const&& = delete;
 };
 
+// No link of a state chain (DisplayStateLink): the empty chain.
+inline constexpr std::uint32_t no_state_link = 0xffffffffU;
+
+// One link of a chunk's state chains (K-1b, the folded form): one original
+// state call kept with its recorded argument, a translate (`offset`) or a
+// clip_rect (`rect`), and the chain it extends (`parent`, no_state_link for
+// none). A chain is named by its last link and reads root to leaf: the
+// translate and clip_rect calls in force, in their order, with the saves
+// and restores taken out (what a restore popped is not in it). Fixed size,
+// owning nothing; a chunk's links lie in one table (DisplayStateLinks) in
+// recording order, a link always after its parent, and commands drawn in
+// one state share its chain. Beside the call, values derived for the
+// readers that need geometry (the extent, reaches, culls, the sweep), never
+// what replay issues: the translations summed (`total_offset`) and the
+// clips intersected (`total_clip`, when `clipped`) in the chunk's
+// coordinates (in a transform scope, its content coordinates); the link's
+// depth (links from the root, itself included); and the nearest translate
+// link above it (`translate_parent`), so that two chains' translates
+// compare without their clips.
+struct DisplayStateLink final {
+    std::uint32_t parent{no_state_link};
+    std::uint32_t translate_parent{no_state_link};
+    std::uint32_t depth{};
+    bool is_clip{};
+    bool clipped{};
+    Point offset{};
+    Rect rect{};
+    Point total_offset{};
+    Rect total_clip{};
+};
+
 // The state a command is drawn in (K-1, the folded form). The recorder
-// records no save, restore, translate or clip_rect: it folds them into
-// every command it records after them, as the effective translation and
-// the effective rectangular clip, both in the chunk's coordinates (inside a
-// transform scope, its content coordinates). What cannot fold is a scope,
-// recorded as a begin and an end: begin_group and end_group,
+// records no save, restore, translate or clip_rect as a command: each
+// command names the chain of state calls in force for it (`state_chain`,
+// an index into its chunk's DisplayStateLinks). What cannot fold is a
+// scope, recorded as a begin and an end: begin_group and end_group,
 // begin_transform and end_transform, and a shaped clip (clip_rounded_rect,
 // clip_rounded_rect_corners, clip_path) and its end_clip; a begin holds the
 // index of its end (`scope_end`). Replay (FoldedReplay) brings the painter
-// to each command's state, issuing state calls only where it changes.
-// - `state_offset`: the translations in force, summed.
-// - `state_clip`, when `state_clipped`: the rectangle clips in force,
-//   intersected (the scope's own clips outside it are its begin's).
+// to each command's chain, issuing the chain's calls with their original
+// arguments, and only where it changes.
 // - `clip_cannot_cut`: the command's reach (display_command_reach) lies
-//   inside the clip, so the clip changes none of its pixels and replay may
-//   draw it unclipped (never set on a scope's begin or end, a live surface,
-//   or a command whose reach is not known).
+//   inside the intersection of its chain's clips, so no clip of the chain
+//   changes its pixels and replay may leave them out (never set on a
+//   scope's begin or end, a live surface, or a command of unknown reach).
+// - `state_offset`, `state_clip`, `state_clipped`: the chain's derived
+//   values (DisplayStateLink), copied for the readers of geometry.
 struct DisplayCommand final {
     DisplayOperation operation{};
+    std::uint32_t state_chain{no_state_link};
     Point state_offset{};
     Rect state_clip{};
     bool state_clipped{};
@@ -210,5 +241,8 @@ struct DisplayCommand final {
 // recorded into: counted under AllocationSubsystem::display_chunks
 // (allocation_statistics.hpp).
 using DisplayCommandList = std::vector<DisplayCommand, CountedAllocator<DisplayCommand, AllocationSubsystem::display_chunks>>;
+// A command list's state chains (DisplayStateLink), kept beside it.
+using DisplayStateLinks =
+    std::vector<DisplayStateLink, CountedAllocator<DisplayStateLink, AllocationSubsystem::display_chunks>>;
 
 } // namespace gui_forms::detail
