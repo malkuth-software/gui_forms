@@ -126,6 +126,8 @@ std::uint64_t gradient_hash(const GradientPayload& gradient) noexcept {
     hash.add(gradient.start);
     hash.add(gradient.end);
     hash.add(gradient.radius);
+    hash.add(gradient.radii.width);
+    hash.add(gradient.radii.height);
     hash.add(gradient.focal_radius);
     hash.add(static_cast<std::uint64_t>(gradient.spread));
     for (const GradientStop& stop : gradient.stops) {
