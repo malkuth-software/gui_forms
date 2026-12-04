@@ -239,22 +239,35 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
     }
     // Everything into one frame batch, as a frame builds it.
     begin_frame_batch();
-    const bool wash = options.include_model_sign && emit_wash_begin(nullptr, window_bounds);
-    emit_backplane(nullptr, window_bounds, backplane, starts_clear);
-    for (std::size_t index = 0; index < paint_plane_count; ++index) {
-        const PaintPlane plane = static_cast<PaintPlane>(index);
-        paint_recursive(root_, parent_frame_of(*root_), window_bounds, plane, visited_nodes, painted_controls,
-                        consumed_invalidations, chunks_rebuilt, chunks_reused);
-    }
-    if (wash) emit_wash_end(nullptr);
-    if (options.include_model_sign) {
-        const std::array<Rect, 1> veiled{window_bounds};
-        emit_veil(nullptr, veiled);
+    // At the window's own scale in retained presenting, the capture is
+    // gathered from the frame plan as a frame is (Gather and Generate, the
+    // whole window as one explicit rectangle): the chunks the engines
+    // described above, drawn through the same items. A capture at another
+    // scale records transient chunks the plan does not hold, and the
+    // reference path walks: both keep the walk below.
+    const bool planned_capture = transient_recording_scale_ <= 0.0 && detail::retained_presenting();
+    const std::array<Rect, 1> whole_window{window_bounds};
+    if (planned_capture) {
+        // The batch's rectangles are this capture's, not the last frame's.
+        painted_rectangles_.assign(1U, window_bounds);
+        draw_from_order(nullptr, whole_window, true, backplane, starts_clear, window_bounds, visited_nodes,
+                        painted_controls, options.include_model_sign, options.include_overlays);
+    } else {
+        const bool wash = options.include_model_sign && emit_wash_begin(nullptr, window_bounds);
+        emit_backplane(nullptr, window_bounds, backplane, starts_clear);
+        for (std::size_t index = 0; index < paint_plane_count; ++index) {
+            const PaintPlane plane = static_cast<PaintPlane>(index);
+            paint_recursive(root_, parent_frame_of(*root_), window_bounds, plane, visited_nodes, painted_controls,
+                            consumed_invalidations, chunks_rebuilt, chunks_reused);
+        }
+        if (wash) emit_wash_end(nullptr);
+        if (options.include_model_sign) emit_veil(nullptr, whole_window);
     }
     // The overlay roots, gathered before any paints: a paint callback may
-    // close one, which the liveness check below then skips.
+    // close one, which the liveness check below then skips. A planned
+    // capture drew them from their kept order.
     std::vector<Control::Ptr> overlay_roots;
-    if (options.include_overlays) {
+    if (options.include_overlays && !planned_capture) {
         overlay_roots.reserve(overlays_.size());
         for (const std::shared_ptr<detail::OverlayAttachment>& overlay : overlays_) {
             overlay_roots.push_back((*overlay).overlay());
@@ -283,6 +296,43 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
         return std::nullopt;
     }
     flush_frame_batch((*framebuffer).painter());
+    if (planned_capture) {
+        // What a planned capture drew, as a frame's counts read (the
+        // routes and Gather's figures); a capture is the only draw an
+        // offscreen program makes.
+        FrameDrawCounts drawn{};
+        drawn.controls_scanned = visited_nodes;
+        drawn.chunks_replayed = painted_controls;
+        drawn.commands = frame_batch_commands_;
+        drawn.state_calls = frame_state_calls_;
+        drawn.items = frame_batch_items_;
+        drawn.batch_bytes = frame_batch_items_ * sizeof(FrameBatchItem);
+        drawn.through_plan = frame_planned_;
+        drawn.items_by_kind = frame_kinds_;
+        if (frame_plan_) {
+            for (const detail::FramePlanList& list : (*frame_plan_).lists) {
+                drawn.plan_items += list.items().size();
+                drawn.dropped_calls += list.dropped_calls();
+            }
+        }
+        drawn.gather_touched = frame_gather_touched_;
+        drawn.gathered_items = frame_gathered_;
+        drawn.hidden_items = frame_hidden_;
+        drawn.hidden_area = frame_hidden_area_;
+        drawn.levels = frame_levels_;
+        drawn.runs = frame_generated_.runs;
+        drawn.runs_to_workers = frame_generated_.runs_to_workers;
+        drawn.dropped_items = frame_generated_.dropped;
+        drawn.kernel_items = frame_generated_.kernel_items;
+        drawn.by_call_items = frame_generated_.by_call_items;
+        drawn.by_call_commands = frame_generated_.by_call_commands;
+        drawn.window_chunk_commands = frame_generated_.window_chunk_commands;
+        drawn.chunks_prepared = frame_chunks_prepared_;
+        drawn.prepare_nanoseconds = frame_prepare_nanoseconds_;
+        frame_chunks_prepared_ = 0U;
+        frame_prepare_nanoseconds_ = 0U;
+        frame_draw_ = drawn;
+    }
     end_frame_batch();
     (*framebuffer).end();
     WindowCapture capture{};
@@ -1117,7 +1167,8 @@ void SurfaceRoot::paint_plane_rectangle(const std::size_t index, const Rect rect
 void SurfaceRoot::draw_from_order(Painter* const direct, const std::span<const Rect> painted,
                                   const bool explicit_request, const SurfaceMaterial& backplane,
                                   const bool starts_clear, const Rect paint_bounds, std::uint64_t& scanned,
-                                  std::uint64_t& painted_controls) {
+                                  std::uint64_t& painted_controls, const bool with_sign,
+                                  const bool with_overlays) {
     const std::size_t count = painted.size();
     draw_first_plane_.assign(count, paint_plane_count);
     draw_first_entry_.assign(count, 0U);
@@ -1136,7 +1187,7 @@ void SurfaceRoot::draw_from_order(Painter* const direct, const std::span<const R
     }
     // The content wash of the MCP in-use sign over the application's
     // planes; the overlays and the band after it keep their colour.
-    const bool wash = emit_wash_begin(direct, paint_bounds);
+    const bool wash = with_sign && emit_wash_begin(direct, paint_bounds);
     // Per rectangle, the highest plane that paints it whole and holds a
     // cover spanning it: that plane's draw starts at the cover, the planes
     // beneath and the backplane are not drawn there. Only an opaque window.
@@ -1178,7 +1229,8 @@ void SurfaceRoot::draw_from_order(Painter* const direct, const std::span<const R
     if (wash) emit_wash_end(direct);
     // The AI-mode veil over the application's control surfaces, under the
     // overlays.
-    emit_veil(direct, painted);
+    if (with_sign) emit_veil(direct, painted);
+    if (!with_overlays) return;
     // The window's overlays after all application content, in opening
     // order, each plane by plane.
     for (const detail::DrawSegment& segment : overlay_draw_segments_) {
@@ -1561,7 +1613,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         // made, and so does a capture.
         if (detail::retained_presenting()) {
             draw_from_order(direct, painted, explicit_request, backplane, starts_clear, paint_bounds, visited_nodes,
-                            painted_controls);
+                            painted_controls, true, true);
         } else {
             std::vector<std::size_t> first_plane(painted.size(), paint_plane_count);
             std::vector<Control::Ptr> cover_path;

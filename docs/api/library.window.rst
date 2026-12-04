@@ -1118,7 +1118,7 @@ Related types
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
-   What the last completed paint pass drew (SurfaceRoot::frame_draw_counts; the draw engine's measurement, D-0): the controls the draw walk scanned, the chunks it replayed, the commands issued to the host painter, and the state calls among them (save, restore, translate and the clips). Written by the paint pass that completes; read by the cost benchmarks.
+   What the last completed paint pass drew (SurfaceRoot::frame_draw_counts; the draw engine's measurement, D-0): the controls the draw walk scanned, the chunks it replayed, the commands issued to the host painter, and the state calls among them (save, restore, translate and the clips). Written by the paint pass that completes, and by a capture at the window's own scale (gathered from the plan as a frame is); read by the cost benchmarks and the app gates.
 
    .. cpp:member:: std::uint64_t controls_scanned
 

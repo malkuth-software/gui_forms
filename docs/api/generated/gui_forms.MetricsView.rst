@@ -53,6 +53,9 @@ gui_forms::MetricsView
 
       **states** : ``States``, read-only
 
+      **frame_text** : ``std::string``, read-only
+         The window's last frame as Gather and Generate drew it (drawing plan, sub-plan 12; Window::frame_draw_counts): items, runs, calls the recorder left out, the routes, hidden items and their area, levels, runs on workers, dropped items. Drawn under the counters, read when the card paints.
+
    :Inherited:
 
       It also has every member of :cpp:class:`Control <gui_forms::Control>` and :cpp:class:`Component <gui_forms::Component>`: geometry, layout, visibility, focus, input routing, painting and disposal.
@@ -138,6 +141,10 @@ gui_forms::MetricsView
    .. cpp:function:: Parts parts() const
 
    .. cpp:function:: States states() const
+
+   .. cpp:function:: std::string frame_text() const
+
+      The window's last frame as Gather and Generate drew it (drawing plan, sub-plan 12; Window::frame_draw_counts): items, runs, calls the recorder left out, the routes, hidden items and their area, levels, runs on workers, dropped items. Drawn under the counters, read when the card paints.
 
 
    .. rubric:: Extension points

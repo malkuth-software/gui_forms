@@ -546,7 +546,9 @@ struct GUI_FORMS_API FrameEngineCounts final {
 // the draw engine's measurement, D-0): the controls the draw walk scanned,
 // the chunks it replayed, the commands issued to the host painter, and
 // the state calls among them (save, restore, translate and the clips).
-// Written by the paint pass that completes; read by the cost benchmarks.
+// Written by the paint pass that completes, and by a capture at the
+// window's own scale (gathered from the plan as a frame is); read by the
+// cost benchmarks and the app gates.
 struct GUI_FORMS_API FrameDrawCounts final {
     std::uint64_t controls_scanned{};
     std::uint64_t chunks_replayed{};
@@ -3180,10 +3182,13 @@ private:
     // the covers decided per rectangle from the lists, the backplane where
     // none covers, each plane's list scanned once (draw_entries), the wash,
     // the veil, then the overlays' segments in order, all into the frame
-    // batch (`direct` as the emit_ calls take it).
+    // batch (`direct` as the emit_ calls take it). A capture leaves out the
+    // wash and the veil unless `with_sign`, and the overlays unless
+    // `with_overlays` (WindowCaptureOptions); a frame draws both.
     void draw_from_order(Painter* direct, std::span<const Rect> painted, bool explicit_request,
                          const SurfaceMaterial& backplane, bool starts_clear, Rect paint_bounds,
-                         std::uint64_t& scanned, std::uint64_t& painted_controls);
+                         std::uint64_t& scanned, std::uint64_t& painted_controls, bool with_sign,
+                         bool with_overlays);
     // One control entry drawn in one window rectangle (already within its
     // clip and visual bounds): the hole check, then its chunk appended to
     // the frame batch clipped to its extent, as paint_recursive appends it.
