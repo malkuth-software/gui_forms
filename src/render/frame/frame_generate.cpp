@@ -1,6 +1,7 @@
 #include "frame_generate.hpp"
 
 #include "frame_corpus.hpp"
+#include "frame_kernel_scratch.hpp"
 
 #include "../../core/display/chunk/display_chunk.hpp"
 #include "../../core/display/paint_list/paint_list.hpp"

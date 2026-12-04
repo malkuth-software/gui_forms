@@ -1,4 +1,5 @@
 #include "frame_kernel.hpp"
+#include "frame_kernel_scratch.hpp"
 
 #include "../../core/damage/device_damage/device_damage.hpp"
 #include "../../core/display/chunk/display_chunk.hpp"

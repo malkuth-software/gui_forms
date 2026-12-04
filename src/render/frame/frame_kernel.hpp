@@ -27,8 +27,6 @@
 #include "../../core/display/paint_list/paint_list.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 
-#include "stx_skia/generator_kernels.hpp"
-
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -126,10 +124,10 @@ struct FrameKernelInput final {
     bool inset{};
 };
 
-// One worker's scratch for the kernels, reserved on demand and reused.
-struct FrameKernelScratch final {
-    stx_skia::kernels::CoverageScratch coverage{};
-};
+// One worker's scratch for the kernels (frame_kernel_scratch.hpp, which
+// holds stx_skia's types: this header holds none, so the corpus's readers
+// and writers need no Skia headers).
+struct FrameKernelScratch;
 
 // The input for paint item `item` of a frame batch at `batch_scale`; false
 // for an item that is not a paint item of a kind Generate tells apart
