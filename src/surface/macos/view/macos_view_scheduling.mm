@@ -143,7 +143,7 @@ void perform_first_show_on_main(void* context) {
     // presented now. A present there leaves the show due; it is posted.
     if (_firstShow.waiting()) {
         [self displayAwaitingFirstShow];
-        if (_firstShowDue == YES) [self postFirstShow];
+        if (_firstShowPhase == MacFirstShowPhase::due) [self postFirstShow];
     }
 }
 
@@ -373,19 +373,21 @@ void perform_first_show_on_main(void* context) {
     _firstShowParent = parent;
     const gui_forms::FirstFrameShowStep step = _firstShow.request_show(gui_forms::FrameClock::now());
     if (step.show) {
-        _firstShowDue = YES;
+        _firstShowPhase = MacFirstShowPhase::due;
         [self performDueFirstShow];
         return;
     }
     if (!_firstShow.waiting()) return;
     // The window is about to be shown: the model paints although the
     // window is off screen (initializeHost reported it occluded, and an
-    // occluded model declines to paint). Unoccluding collects damage, which
-    // draws the hidden window while the gate waits.
-    if (_hostOccluded == YES) [self notifyOcclusion:NO];
-    else [self collectDamage];
+    // occluded model declines to paint). The waiting phase unoccludes it
+    // (refreshOcclusion); the damage collected draws the hidden window
+    // while the gate waits.
+    _firstShowPhase = MacFirstShowPhase::waiting;
+    [self refreshOcclusion];
+    [self collectDamage];
     [self displayAwaitingFirstShow];
-    if (_firstShowDue == YES) {
+    if (_firstShowPhase == MacFirstShowPhase::due) {
         [self performDueFirstShow];
         return;
     }
@@ -394,11 +396,14 @@ void perform_first_show_on_main(void* context) {
 }
 
 - (void)cancelFirstShow {
-    _firstShowDue = NO;
+    // A show not yet ordered front ends; one ordered waits for AppKit.
+    if (_firstShowPhase == MacFirstShowPhase::waiting || _firstShowPhase == MacFirstShowPhase::due) {
+        _firstShowPhase = MacFirstShowPhase::none;
+    }
     if (!_firstShow.cancel()) return;
-    // The window stays off screen: the model is occluded again, as
-    // initializeHost left it, until a show unoccludes it.
-    if (_hostOccluded == NO) [self notifyOcclusion:YES];
+    // The window stays off screen: the model's occlusion is AppKit's
+    // again (occluded unless AppKit reports the window visible).
+    [self refreshOcclusion];
     [self armWakeTimer];
 }
 
@@ -406,7 +411,7 @@ void perform_first_show_on_main(void* context) {
     const gui_forms::FirstFrameShowStep step =
         _firstShow.report_frame_presented(gui_forms::FrameClock::now());
     if (!step.show) return;
-    _firstShowDue = YES;
+    _firstShowPhase = MacFirstShowPhase::due;
     // Inside the view's own display of the hidden window, its caller
     // performs the show once the draw returns; inside AppKit's display
     // cycle the show is posted, so no window is ordered from inside a draw.
@@ -414,10 +419,18 @@ void perform_first_show_on_main(void* context) {
 }
 
 - (void)performDueFirstShow {
-    if (_firstShowDue == NO) return;
-    _firstShowDue = NO;
+    if (_firstShowPhase != MacFirstShowPhase::due) return;
     NSWindow* const window = self.window;
-    if (window == nil || _hostAttached == NO || [self acceptsWindowRequest] == NO) return;
+    if (window == nil || _hostAttached == NO || [self acceptsWindowRequest] == NO) {
+        // Not shown: the window stays off screen and the model's occlusion
+        // is AppKit's again.
+        _firstShowPhase = MacFirstShowPhase::none;
+        [self refreshOcclusion];
+        return;
+    }
+    // Ordered front below: the model keeps drawing until AppKit reports
+    // the window visible (notifyOcclusion).
+    _firstShowPhase = MacFirstShowPhase::ordered;
     NSWindow* const parent = _firstShowParent;
     // addChildWindow:ordered: orders the child on screen, so the relation
     // is made only now (the open path detached it to keep the window off
@@ -443,7 +456,7 @@ void perform_first_show_on_main(void* context) {
 }
 
 - (void)postFirstShow {
-    _firstShowDue = YES;
+    _firstShowPhase = MacFirstShowPhase::due;
     FirstShowWork* const work = new FirstShowWork{self};
     post_main_work(work, &perform_first_show_on_main);
 }

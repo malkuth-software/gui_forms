@@ -356,6 +356,8 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
 
 - (void)answerWindowDidMiniaturize:(NSNotification*)notification {
     gui_forms::host::mac_run_report_minimized(_run, _windowId, true);
+    // Minimised is a model state (HostWindowStateEvent).
+    [_view notifyWindowState];
 }
 - (void)windowDidDeminiaturize:(NSNotification*)notification {
     gui_forms::detail::call_failing_fast(
@@ -366,6 +368,7 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
 - (void)answerWindowDidDeminiaturize:(NSNotification*)notification {
     [_view setNeedsDisplay:YES];
     gui_forms::host::mac_run_report_minimized(_run, _windowId, false);
+    [_view notifyWindowState];
 }
 - (void)windowDidChangeBackingProperties:(NSNotification*)notification {
     gui_forms::detail::call_failing_fast(
