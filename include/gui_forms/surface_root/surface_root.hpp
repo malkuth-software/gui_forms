@@ -3103,8 +3103,14 @@ private:
                           Rect local_clip, const Control* owner, std::uint32_t paint_index, std::uint32_t level);
     // The theme's content effect of `control` refreshed
     // (Control::refresh_theme_content_effect); a group gained or lost marks
-    // the draw order stale.
+    // the draw order stale, and a changed one damages what it spreads over.
     void refresh_content_effect(Control& control);
+    // A control's shown content effect changed: its paint damage bounds
+    // (grown by the larger of the new and the last painted reach) are
+    // damaged in retained presenting, where its unchanged description would
+    // collect nothing (E-3; the group is drawn around the chunks, not in
+    // them).
+    void damage_content_effect(const Control& control);
     // Appends `control`'s entries and its subtree's, in pre-order, to the
     // lists of the planes `planes` names (bit p for plane p): its placed
     // plane's list takes its entry and, with a content effect, the group's

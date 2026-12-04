@@ -6898,10 +6898,22 @@ Rect united_rectangles(const std::span<const Rect> rectangles) noexcept {
 } // namespace
 
 void SurfaceRoot::refresh_content_effect(Control& control) {
-    const bool had = control.shown_content_effect() != nullptr;
+    const std::shared_ptr<const PaintGroupEffect> before = control.shown_content_effect();
     detail::ControlTreeAccess::refresh_theme_content_effect(control);
+    const std::shared_ptr<const PaintGroupEffect>& after = control.shown_content_effect();
     // A group gained or lost is a change of the draw order's structure.
-    if ((control.shown_content_effect() != nullptr) != had) mark_draw_order_stale();
+    if ((after != nullptr) != (before != nullptr)) mark_draw_order_stale();
+    if (after != before) damage_content_effect(control);
+}
+
+void SurfaceRoot::damage_content_effect(const Control& control) {
+    // The reference path places a paint mark's damage at the settle already.
+    if (!detail::retained_presenting()) return;
+    const Rect bounds = paint_damage_bounds_of(control);
+    if (bounds.empty()) return;
+    const DamageCauseScope cause(*this, InvalidationCause::control, &control);
+    add_damage(bounds, detail::ControlTreeAccess::placed_plane(control));
+    metrics_.record_requested_damage(bounds.area());
 }
 
 void SurfaceRoot::mark_draw_geometry_stale(const Control& control) noexcept {

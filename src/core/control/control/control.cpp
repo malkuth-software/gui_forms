@@ -4894,7 +4894,12 @@ void Control::set_content_effect(std::shared_ptr<const PaintGroupEffect> effect)
     }
     if (effect == content_effect_) return;
     content_effect_ = std::move(effect);
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+    if (attached_root() != nullptr) {
+        detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+        // The group is drawn around the subtree's chunks, not in them: its
+        // change is damaged here, as no description differs (E-3).
+        detail::SurfaceTreeAccess::content_effect_changed(*attached_root(), *this);
+    }
     // The whole subtree draws inside the group again; its damage grows by
     // the larger of the new reach and the last painted one
     // (SurfaceRoot::paint_damage_bounds_of).
