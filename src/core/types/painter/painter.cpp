@@ -319,6 +319,13 @@ void Painter::draw_retained_part_raster_scaled(const std::shared_ptr<const PartR
     draw_part_raster_scaled(raster, destination, opacity);
 }
 
+void Painter::draw_retained_baked_surface_material(const Rect bounds,
+                                                   const std::shared_ptr<const SurfaceMaterial>& material,
+                                                   const std::shared_ptr<const PartRaster>& raster,
+                                                   const double outset, const std::shared_ptr<RetainedDrawCache>&) {
+    draw_baked_surface_material(bounds, material, raster, outset);
+}
+
 void Painter::draw_glyph_runs(const Point origin, const GlyphRunsView& view, const FontSpec font,
                               const Color color) {
     draw_text_utf8(origin, view.text, font, color);

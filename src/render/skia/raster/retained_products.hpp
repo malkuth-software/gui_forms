@@ -19,6 +19,7 @@
 // commands.
 
 #include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "../../text/glyph_run/glyph_run_raster.hpp"
 #include "../../text/shaping/text_shape_engine.hpp"
@@ -281,6 +282,28 @@ public:
     return matches;
 }
 
+// The bake of a material a recording kept as a call (a draw_part_raster
+// command with its material and no raster: window recordings keep
+// materials so), made at the canvas's scale as draw_surface_material bakes
+// it on every call: the material kernel's raster of the material as painted
+// over `box`, grown by `outset`. Kept with the material (held, compared by
+// identity at the draw), the box and the device scale. `raster` is null
+// where the kernel refused the bake (the draw then paints the layers).
+struct MaterialBakeMemo final : public RetainedDrawMemo {
+public:
+    std::shared_ptr<const SurfaceMaterial> material;
+    Size box{};
+    double scale{};
+    double outset{};
+    std::shared_ptr<const PartRaster> raster;
+};
+
+[[nodiscard]] inline bool material_bake_memo_matches(const MaterialBakeMemo& memo, const SurfaceMaterial& material,
+                                                     const Size box, const double scale) noexcept {
+    const bool matches = memo.material.get() == &material && memo.box == box && memo.scale == scale;
+    return matches;
+}
+
 // The const accessors: the memo of each kind a cache holds, or null when it
 // holds none or one of another kind. They read only; the pointer lives as
 // long as the cache's memo is not replaced (by the preparer, between draws).
@@ -302,6 +325,10 @@ public:
 }
 [[nodiscard]] inline const PartImageMemo* part_image_memo(const RetainedDrawCache& cache) noexcept {
     const PartImageMemo* const memo = dynamic_cast<const PartImageMemo*>(cache.memo.get());
+    return memo;
+}
+[[nodiscard]] inline const MaterialBakeMemo* material_bake_memo(const RetainedDrawCache& cache) noexcept {
+    const MaterialBakeMemo* const memo = dynamic_cast<const MaterialBakeMemo*>(cache.memo.get());
     return memo;
 }
 [[nodiscard]] inline const OrientedTextMemo* oriented_text_memo(const RetainedDrawCache& cache) noexcept {

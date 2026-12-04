@@ -1220,6 +1220,8 @@ public:
                                                        Rect destination) noexcept;
     void prepare_part_image(const SkMatrix& matrix, const std::shared_ptr<const PartRaster>& raster, Rect destination,
                             double opacity, RetainedDrawCache& cache);
+    void prepare_material_bake(const SkMatrix& matrix, Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
+                               RetainedDrawCache& cache);
     bool composite_part_scaled(SkCanvas& target, const PartRaster& raster, Rect destination, double opacity);
     // The shared step alone: premultiplied pixels placed in the canvas's
     // device pixels, composited under the recorded clips. False when the
@@ -1612,6 +1614,15 @@ public:
                                           const std::shared_ptr<RetainedDrawCache>& cache) override {
         if (!cache || !raster || !drawing() || !turned()) return;
         owner_.prepare_part_image(matrix(), raster, destination, opacity, *cache);
+    }
+
+    // A material bakes only where draw_surface_material would bake it: no
+    // raster to composite, and composites that do not give way.
+    void draw_retained_baked_surface_material(const Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
+                                              const std::shared_ptr<const PartRaster>& raster, const double,
+                                              const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !material || raster || !drawing() || turned()) return;
+        owner_.prepare_material_bake(matrix(), bounds, material, *cache);
     }
 
     // Everything else draws nothing here.
@@ -4168,7 +4179,11 @@ void SkiaRaster::draw_surface_material(const Rect bounds, const SurfaceMaterial&
     if (canvas == nullptr) return;
     const SkMatrix matrix = (*canvas).getTotalMatrix();
     const bool uniform = matrix.isScaleTranslate() && matrix.getScaleX() == matrix.getScaleY();
-    if (!uniform || detail::material_painting(authored) == detail::MaterialPainting::layers) {
+    // Where the composites give way, composite_part refuses any raster
+    // (shared_composite), so a bake could only be made and dropped before
+    // the layers are painted: they are painted at once, the same pixels.
+    if (!uniform || detail::material_painting(authored) == detail::MaterialPainting::layers ||
+        (*impl_).composites_refused(*canvas)) {
         detail::paint_material_layers(*this, bounds, authored);
         return;
     }
@@ -4190,6 +4205,69 @@ void SkiaRaster::draw_baked_surface_material(const Rect bounds, const std::share
     const Point origin{bounds.x - outset, bounds.y - outset};
     if (raster && (*impl_).composite_part(*canvas, *raster, origin, 1.0)) return;
     draw_surface_material(bounds, *material);
+}
+
+void SkiaRaster::draw_retained_baked_surface_material(const Rect bounds,
+                                                      const std::shared_ptr<const SurfaceMaterial>& material,
+                                                      const std::shared_ptr<const PartRaster>& raster,
+                                                      const double outset,
+                                                      const std::shared_ptr<RetainedDrawCache>& cache) {
+    SkCanvas* const canvas = (*impl_).canvas();
+    if (canvas == nullptr || !material) return;
+    const Point origin{bounds.x - outset, bounds.y - outset};
+    if (raster && (*impl_).composite_part(*canvas, *raster, origin, 1.0)) return;
+    // From here as draw_surface_material: the layers where it paints them,
+    // else its bake, kept or made.
+    const SkMatrix matrix = (*canvas).getTotalMatrix();
+    const bool uniform = matrix.isScaleTranslate() && matrix.getScaleX() == matrix.getScaleY();
+    if (!cache || !uniform || detail::material_painting(*material) == detail::MaterialPainting::layers ||
+        (*impl_).composites_refused(*canvas)) {
+        draw_surface_material(bounds, *material);
+        return;
+    }
+    // The memo is read, never written, here: one absent or made for another
+    // material, box or scale draws as draw_surface_material (the material
+    // baked for this draw and dropped); prepare_commands makes it.
+    const MaterialBakeMemo* const memo = material_bake_memo(*cache);
+    if (memo == nullptr || !material_bake_memo_matches(*memo, *material, Size{bounds.width, bounds.height},
+                                                       static_cast<double>(matrix.getScaleX()))) {
+        (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        draw_surface_material(bounds, *material);
+        return;
+    }
+    const Point baked_origin{bounds.x - (*memo).outset, bounds.y - (*memo).outset};
+    if ((*memo).raster && (*impl_).composite_part(*canvas, *(*memo).raster, baked_origin, 1.0)) return;
+    detail::paint_material_layers(*this, bounds, *material);
+}
+
+void SkiaRaster::Impl::prepare_material_bake(const SkMatrix& matrix, const Rect bounds,
+                                             const std::shared_ptr<const SurfaceMaterial>& material,
+                                             RetainedDrawCache& cache) {
+    if (!material) return;
+    const bool uniform = matrix.isScaleTranslate() && matrix.getScaleX() == matrix.getScaleY();
+    if (!uniform || detail::material_painting(*material) == detail::MaterialPainting::layers) return;
+    const Size box{bounds.width, bounds.height};
+    const double scale = static_cast<double>(matrix.getScaleX());
+    const MaterialBakeMemo* const kept = material_bake_memo(cache);
+    if (kept != nullptr && material_bake_memo_matches(*kept, *material, box, scale)) return;
+    std::unique_ptr<MaterialBakeMemo> made = std::make_unique<MaterialBakeMemo>();
+    (*made).material = material;
+    (*made).box = box;
+    (*made).scale = scale;
+    // A kept bake of an equal material (a new recording's copy) serves as
+    // it is: the bake is a function of the material's value, the box and
+    // the scale.
+    if (kept != nullptr && (*kept).box == box && (*kept).scale == scale && *(*kept).material == *material) {
+        (*made).outset = (*kept).outset;
+        (*made).raster = (*kept).raster;
+        cache.memo = std::move(made);
+        return;
+    }
+    const std::optional<SurfaceMaterial> stripped = detail::material_as_painted(*material);
+    const SurfaceMaterial& painted = stripped ? *stripped : *material;
+    (*made).outset = detail::material_raster_outset(painted);
+    (*made).raster = detail::bake_material_raster(painted, box, DeviceScale{scale}, (*made).outset);
+    cache.memo = std::move(made);
 }
 
 void SkiaRaster::draw_live_surface(const std::shared_ptr<LiveSurface> surface,

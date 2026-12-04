@@ -6135,6 +6135,10 @@ Types
 
    .. cpp:function:: virtual void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination, double opacity, const std::shared_ptr<RetainedDrawCache>& cache)
 
+   .. cpp:function:: virtual void draw_retained_baked_surface_material(Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material, const std::shared_ptr<const PartRaster>& raster, double outset, const std::shared_ptr<RetainedDrawCache>& cache)
+
+      Replay of a retained draw_baked_surface_material: a painter that must bake the material itself (no raster, or one it cannot composite) may keep that bake in the cache (prepare_commands). The default draws as draw_baked_surface_material.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: PaintGroup final
