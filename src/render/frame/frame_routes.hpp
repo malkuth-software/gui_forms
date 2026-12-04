@@ -100,8 +100,8 @@ inline constexpr std::array<FrameRoute, frame_route_kind_count> frame_routes{
     FrameRoute::kernel,  // line
     FrameRoute::kernel,  // path_fill
     FrameRoute::kernel,  // path_stroke
-    FrameRoute::painter, // gradient
-    FrameRoute::painter, // shadow
+    FrameRoute::kernel,  // gradient
+    FrameRoute::kernel,  // shadow
     FrameRoute::painter, // glyphs
 };
 
