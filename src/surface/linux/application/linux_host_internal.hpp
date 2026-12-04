@@ -21,6 +21,7 @@
 #include "../../../host/linux/frame_sync/x11_frame_sync.hpp"
 #include <X11/Xlib.h>
 #include <signal.h>
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -53,6 +54,19 @@ struct X11RootPosition final {
     return 32768U;
   const unsigned pixels = static_cast<unsigned>(device);
   return pixels;
+}
+// An X client area as a device extent: a side the server reports below 0
+// (it reports none; a synthetic event might) is 0.
+[[nodiscard]] inline gui_forms::detail::DeviceExtent x11_device_extent(const int width, const int height) noexcept {
+  const std::optional<gui_forms::detail::DeviceExtent> made =
+      gui_forms::detail::DeviceExtent::of(std::max(width, 0), std::max(height, 0));
+  return made.value_or(gui_forms::detail::DeviceExtent{});
+}
+// The part of a client area that can be presented: at most 16384 device
+// pixels a side (present_raster_rectangles), so a window resized to the X
+// maximum, or a synthetic event, does not make a raster that is never shown.
+[[nodiscard]] inline gui_forms::detail::DeviceExtent presented_extent(const gui_forms::detail::DeviceExtent reported) noexcept {
+  return x11_device_extent(std::min(reported.width(), 16384), std::min(reported.height(), 16384));
 }
 // A device coordinate for the X protocol, whose coordinates are 16-bit
 // signed: device (already floored or rounded) clamped to that range, NaN
@@ -559,16 +573,20 @@ public:
   bool compositor_running{};
   GC gc{};
   XIC input{};
-  // The client area in logical units: the device size divided by `scale`.
-  Size size;
-  // The window's device scale (audit N66, option a): logical units to X
-  // pixels. Set at creation from the monitor it opens on, and changed only
-  // by apply_scale.
-  double scale{1.0};
+  // The client area as the model holds it (THROW_INVENTORY S5): its device
+  // pixels and the window's device scale (audit N66, option a: logical
+  // units to X pixels), one fact, so the logical size is derived and the
+  // three cannot disagree. Set at creation, from the monitor the window
+  // opens on; then only by a resize or scale the session accepted
+  // (ConfigureNotify, apply_scale).
+  gui_forms::detail::RasterExtent extent;
   // The client area in X pixels as the server last reported it
-  // (ConfigureNotify), or as created.
-  int device_width{};
-  int device_height{};
+  // (ConfigureNotify), or as created or asked for (apply_scale); ahead of
+  // `extent` until the session takes it.
+  gui_forms::detail::DeviceExtent reported;
+  // The logical client area: the extent's device pixels over its scale.
+  [[nodiscard]] Size size() const noexcept { return extent.logical().size(); }
+  [[nodiscard]] double scale() const noexcept { return extent.scale().value(); }
   // The client area's root position in X pixels at the first map, then at
   // each ConfigureNotify (report_moved_to_model); none before the first map
   // or ConfigureNotify, whichever comes first, which sets it without

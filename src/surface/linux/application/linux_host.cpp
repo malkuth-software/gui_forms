@@ -187,8 +187,8 @@ struct WindowClientSize final {
       if (native.fallback_fullscreen || window_state_fixed(native))
         return {HostServiceError::unsupported};
       XResizeWindow(native.runtime.display, native.xid,
-                    device_extent(client_size.width, native.scale),
-                    device_extent(client_size.height, native.scale));
+                    device_extent(client_size.width, native.scale()),
+                    device_extent(client_size.height, native.scale()));
       XFlush(native.runtime.display);
       return {};
     } catch (...) { return {HostServiceError::backend_failure}; }
@@ -405,7 +405,7 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
   window.overlay_regions.clear();
   if (overlay != nullptr) {
     (*overlay).expire(now);
-    (*overlay).fill_regions(window.scale, width, height, window.overlay_regions);
+    (*overlay).fill_regions(window.scale(), width, height, window.overlay_regions);
   }
   if (window.overlay_regions.empty() && window.overlay_drawn.empty()) return nullptr;
   window.overlay_present.assign(requested.begin(), requested.end());
@@ -447,7 +447,7 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
     target.width = width;
     target.height = height;
     target.row_bytes = row_bytes;
-    (*overlay).compose(target, window.scale, now, box);
+    (*overlay).compose(target, window.scale(), now, box);
   }
   const unsigned char* const composed = reinterpret_cast<const unsigned char*>(window.overlay_scratch.data());
   return composed;
@@ -587,15 +587,15 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
   const std::uint32_t height = raster.pixel_height();
   const unsigned char* const source = static_cast<const unsigned char*>(raster.pixels());
   if (source == nullptr || width == 0 || height == 0 || width > 16384 || height > 16384) return false;
-  if (window.device_width <= 0 || window.device_height <= 0) return false;
-  const double visible_width = std::min(static_cast<double>(width), static_cast<double>(window.device_width));
-  const double visible_height = std::min(static_cast<double>(height), static_cast<double>(window.device_height));
+  if (window.reported.width() <= 0 || window.reported.height() <= 0) return false;
+  const double visible_width = std::min(static_cast<double>(width), static_cast<double>(window.reported.width()));
+  const double visible_height = std::min(static_cast<double>(height), static_cast<double>(window.reported.height()));
   const Rect extent{0.0, 0.0, visible_width, visible_height};
   NativePresentSource present{};
   present.pixels = source;
   present.row_bytes = raster.row_bytes();
   // The logical rectangles in device pixels, into the window's reused list.
-  const double scale = window.scale;
+  const double scale = window.scale();
   window.present_device.clear();
   window.present_device.reserve(requested.size());
   for (std::size_t index = 0; index < requested.size(); ++index) {
@@ -671,7 +671,7 @@ bool update_prepared_window(NativeWindow& window) {
   // presented front.
   const bool images_ready = raster.synchronize_images((*window.entry.model).image_resources());
   if (images_ready) {
-    const PreparedTextStatus begun = raster.begin_prepared_frame(window.size, window.scale, window.damage);
+    const PreparedTextStatus begun = raster.begin_prepared_frame(window.size(), window.scale(), window.damage);
     if (begun == PreparedTextStatus::success) {
       stxlib::Optional<PaintReceipt> receipt{};
       try {
@@ -688,7 +688,7 @@ bool update_prepared_window(NativeWindow& window) {
     } else raster.abort_prepared_frame();
   } else raster.abort_prepared_frame();
   const PaintReceipt front = raster.prepared_front_receipt();
-  if (!front || raster.prepared_front_scale() != window.scale) return false;
+  if (!front || raster.prepared_front_scale() != window.scale()) return false;
   bool presented = false;
   PresentedArea copied;
   presented = present_raster_rectangles(window, window.damage.rectangles(), copied);
@@ -703,7 +703,7 @@ bool update_prepared_window(NativeWindow& window) {
     // that exact front is still the current, presented model surface.
     const PaintLeaseSnapshot lease = (*window.entry.model).paint_lease_snapshot();
     if (lease.surface_epoch == front.surface_epoch && lease.content_revision == front.rendered_revision &&
-        lease.presented_revision == front.rendered_revision && raster.prepared_front_matches(window.size, window.scale)) window.damage.clear();
+        lease.presented_revision == front.rendered_revision && raster.prepared_front_matches(window.size(), window.scale())) window.damage.clear();
   }
   return window.damage.empty();
 }
@@ -1229,25 +1229,27 @@ void Runtime::reclaim() {
   }
 }
 NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
-    : runtime(host), entry(std::move(source)),
-      size(entry.options.capture_size.present()
-               ? (*entry.options.capture_size.value())
-               : entry.options.initial_size) {
+    : runtime(host), entry(std::move(source)) {
   const int screen = DefaultScreen(runtime.display);
   // The scale of the monitor the window opens on (it is created at 60, 60
-  // device pixels), fixed before any native size is chosen.
-  scale = runtime.scale_at(DesktopDevicePoint{60.0, 60.0});
+  // device pixels), fixed before any native size is chosen; 1 where the
+  // monitor reports none that is positive and finite.
+  const gui_forms::detail::PositiveFiniteScale opened =
+      gui_forms::detail::PositiveFiniteScale::of(runtime.scale_at(DesktopDevicePoint{60.0, 60.0}))
+          .value_or(gui_forms::detail::PositiveFiniteScale{});
   // The screen in logical units at that scale bounds the first size.
-  const double screen_width = static_cast<double>(DisplayWidth(runtime.display, screen)) / scale;
-  const double screen_height = static_cast<double>(DisplayHeight(runtime.display, screen)) / scale;
-  size.height = std::min(size.height, std::max(64.0, screen_height - 48.0));
-  size.width = std::min(size.width, std::max(64.0, screen_width - 16.0));
-  // The client area in whole device pixels, and the logical size they hold.
-  const unsigned created_width = device_extent(size.width, scale);
-  const unsigned created_height = device_extent(size.height, scale);
-  device_width = static_cast<int>(created_width);
-  device_height = static_cast<int>(created_height);
-  size = Size{static_cast<double>(device_width) / scale, static_cast<double>(device_height) / scale};
+  Size asked = entry.options.capture_size.present() ? (*entry.options.capture_size.value())
+                                                    : entry.options.initial_size;
+  const double screen_width = static_cast<double>(DisplayWidth(runtime.display, screen)) / opened.value();
+  const double screen_height = static_cast<double>(DisplayHeight(runtime.display, screen)) / opened.value();
+  asked.height = std::min(asked.height, std::max(64.0, screen_height - 48.0));
+  asked.width = std::min(asked.width, std::max(64.0, screen_width - 16.0));
+  // The client area in whole device pixels; the logical size is theirs
+  // over the scale (RasterExtent).
+  const unsigned created_width = device_extent(asked.width, opened.value());
+  const unsigned created_height = device_extent(asked.height, opened.value());
+  reported = x11_device_extent(static_cast<int>(created_width), static_cast<int>(created_height));
+  extent = gui_forms::detail::RasterExtent(reported, opened);
   visual = DefaultVisual(runtime.display, screen);
   depth = DefaultDepth(runtime.display, screen);
   const X11ArgbVisual &argb_visual = (*runtime.compositor).argb();
@@ -1351,9 +1353,9 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
   hints.y = 60;
   // The minimum in device pixels at the window's scale.
   hints.min_width = static_cast<int>(
-      std::ceil(std::min(entry.options.minimum_size.width, size.width) * scale));
+      std::ceil(std::min(entry.options.minimum_size.width, size().width) * scale()));
   hints.min_height = static_cast<int>(
-      std::ceil(std::min(entry.options.minimum_size.height, size.height) * scale));
+      std::ceil(std::min(entry.options.minimum_size.height, size().height) * scale()));
   XSetWMNormalHints(runtime.display, xid, &hints);
   XWMHints wm{};
   wm.flags = InputHint;
@@ -1499,7 +1501,7 @@ void NativeWindow::attach() {
   // retained paint transactions and repaints scrolled viewports.
   (*entry.model).set_scroll_copies_supported(true);
 #endif
-  if (!dispatch(HostAttachEvent{size, scale}).accepted())
+  if (!dispatch(HostAttachEvent{size(), scale()}).accepted())
     throw std::runtime_error("Linux host attach rejected");
   report_compositor_state();
   report_window_state();
@@ -1507,7 +1509,7 @@ void NativeWindow::attach() {
     static_cast<void>(dispatch(input_settings_event()));
   }
   accessibility = std::make_unique<LinuxAccessibility>(runtime.display, xid, *entry.model, entry.options.title);
-  (*accessibility).set_scale(scale);
+  (*accessibility).set_scale(scale());
   // A popup or Splash (override-redirect) is never gated: the program
   // places and shows it itself.
   const FrameInterval first_show_ceiling = entry.popup.present()
@@ -1587,7 +1589,7 @@ void NativeWindow::action(ActionKind kind) {
                               &child);
         // Device pixels: the frame is restored natively.
         restored_frame = {static_cast<double>(x), static_cast<double>(y),
-                          static_cast<double>(device_width), static_cast<double>(device_height)};
+                          static_cast<double>(reported.width()), static_cast<double>(reported.height())};
       }
       fallback_fullscreen = !fallback_fullscreen;
       // The unmap and map below are the host's own reparent, not a change
@@ -1647,7 +1649,7 @@ void NativeWindow::map_for_show(FirstFrameShowCause cause) {
   if (cause == FirstFrameShowCause::frame_presented)
     first_show_copy_pending = true;
   else
-    damage.add({0, 0, size.width, size.height});
+    damage.add({0, 0, size().width, size().height});
 }
 void NativeWindow::advance_first_show(FrameTime now) {
   if (closed || !first_show.waiting())
@@ -1732,8 +1734,8 @@ void NativeWindow::pinch_event(LinuxPinchStage stage, bool cancelled, Point devi
                                Point device_delta, unsigned modifier_state, Time time) {
   // The pinch state follows the server's gesture even while the window is
   // disabled by a modal window, which drops the event, as pointer input.
-  const Point position{device_position.x / scale, device_position.y / scale};
-  const Point delta{device_delta.x / scale, device_delta.y / scale};
+  const Point position{device_position.x / scale(), device_position.y / scale()};
+  const Point delta{device_delta.x / scale(), device_delta.y / scale()};
   GestureEvent gesture = next_pinch_event(pinch, stage, cancelled, position, absolute_scale,
                                           delta_angle_clockwise, delta, modifiers(modifier_state),
                                           runtime.server_time_nanoseconds(time));
@@ -1755,14 +1757,14 @@ void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint
   sample.pointer_id = touch_id;
   sample.kind = touch_detail::TouchContactKind::touch;
   sample.in_contact = action != touch_detail::TouchSampleAction::up;
-  sample.position = Point{device_position.x / scale, device_position.y / scale};
+  sample.position = Point{device_position.x / scale(), device_position.y / scale()};
   sample.timestamp_nanoseconds = runtime.server_time_nanoseconds(time);
   touch_detail::TouchSettings settings{};
   settings.hold_nanoseconds = linux_touch_hold_nanoseconds;
   const HostInputSettingsEvent settled = input_settings_event();
   const double drag_side = std::max(settled.pointer.drag_width, settled.pointer.drag_height);
   settings.slop = (drag_side > 0.0 ? drag_side : 4.0) * linux_touch_distance_factor;
-  settings.double_tap_distance = runtime.double_click_distance() / scale * linux_touch_distance_factor;
+  settings.double_tap_distance = runtime.double_click_distance() / scale() * linux_touch_distance_factor;
   settings.double_tap_nanoseconds = static_cast<std::uint64_t>(runtime.double_click_milliseconds()) * 1'000'000U;
   settings.gestures_requested = (*entry.model).gesture_input_requested();
   // The rules follow every contact even while a modal window disables
@@ -1800,10 +1802,10 @@ void NativeWindow::event(XEvent &event) {
     // present copies the scrolls' areas instead of moving them.
     if (presenter) (*presenter).notify_copy_contents_lost();
     // Device pixels to logical units, here at the boundary.
-    const Rect exposed{static_cast<double>(event.xexpose.x) / scale,
-                       static_cast<double>(event.xexpose.y) / scale,
-                       static_cast<double>(event.xexpose.width) / scale,
-                       static_cast<double>(event.xexpose.height) / scale};
+    const Rect exposed{static_cast<double>(event.xexpose.x) / scale(),
+                       static_cast<double>(event.xexpose.y) / scale(),
+                       static_cast<double>(event.xexpose.width) / scale(),
+                       static_cast<double>(event.xexpose.height) / scale()};
     if (first_show_copy_pending) {
       // The first Expose burst after a show the first frame released: the
       // raster holds that frame, so each exposed rectangle is copied, with
@@ -1832,8 +1834,7 @@ void NativeWindow::event(XEvent &event) {
     return;
   }
   if (event.type == ConfigureNotify) {
-    device_width = event.xconfigure.width;
-    device_height = event.xconfigure.height;
+    reported = x11_device_extent(event.xconfigure.width, event.xconfigure.height);
     // The scale first: a move onto a monitor of another scale re-rasters
     // there, and the logical size below is the device size over the scale
     // the window has now, not the one it had (THROW_INVENTORY S5). The
@@ -1847,16 +1848,13 @@ void NativeWindow::event(XEvent &event) {
     // X maximum, or a synthetic event, does not make a raster that is never
     // shown; a resize the session refuses leaves the size as it was
     // (A-gf-host-01-F11). A zero side is reported as 0, as on every host.
-    const int presented_width = std::clamp(device_width, 0, 16384);
-    const int presented_height = std::clamp(device_height, 0, 16384);
-    const Size resized{static_cast<double>(presented_width) / scale,
-                       static_cast<double>(presented_height) / scale};
-    if (resized != size) {
-      const HostDispatchResult resize_result = dispatch(HostResizeEvent{resized});
+    const gui_forms::detail::RasterExtent resized(presented_extent(reported), extent.scale());
+    if (resized.logical() != extent.logical()) {
+      const HostDispatchResult resize_result = dispatch(HostResizeEvent{resized.logical().size()});
       if (resize_result.accepted()) {
-        size = resized;
+        extent = resized;
         raster_holds_frame = false;
-        damage.add({0, 0, size.width, size.height});
+        damage.add({0, 0, size().width, size().height});
       }
     }
     // Moves arrive here too: ICCCM 4.1.5 has a reparenting window manager
@@ -1947,20 +1945,20 @@ void NativeWindow::event(XEvent &event) {
     unsigned state = 0;
     if (event.type == MotionNotify) {
       pointer.action = PointerAction::move;
-      pointer.position = {static_cast<double>(event.xmotion.x) / scale,
-                          static_cast<double>(event.xmotion.y) / scale};
+      pointer.position = {static_cast<double>(event.xmotion.x) / scale(),
+                          static_cast<double>(event.xmotion.y) / scale()};
       state = event.xmotion.state;
       pointer.timestamp_nanoseconds = runtime.server_time_nanoseconds(event.xmotion.time);
     } else if (event.type == EnterNotify || event.type == LeaveNotify) {
       pointer.action = event.type == EnterNotify ? PointerAction::enter
                                                  : PointerAction::leave;
-      pointer.position = {static_cast<double>(event.xcrossing.x) / scale,
-                          static_cast<double>(event.xcrossing.y) / scale};
+      pointer.position = {static_cast<double>(event.xcrossing.x) / scale(),
+                          static_cast<double>(event.xcrossing.y) / scale()};
       state = event.xcrossing.state;
       pointer.timestamp_nanoseconds = runtime.server_time_nanoseconds(event.xcrossing.time);
     } else {
-      pointer.position = {static_cast<double>(event.xbutton.x) / scale,
-                          static_cast<double>(event.xbutton.y) / scale};
+      pointer.position = {static_cast<double>(event.xbutton.x) / scale(),
+                          static_cast<double>(event.xbutton.y) / scale()};
       state = event.xbutton.state;
       pointer.timestamp_nanoseconds = runtime.server_time_nanoseconds(event.xbutton.time);
       const unsigned button = event.xbutton.button;
@@ -1987,7 +1985,7 @@ void NativeWindow::event(XEvent &event) {
         // distance, in device pixels, taken to logical units. A release
         // carries the count of the press it ends.
         if (event.type == ButtonPress) {
-          const double distance = runtime.double_click_distance() / scale;
+          const double distance = runtime.double_click_distance() / scale();
           static_cast<void>(next_click_count(
               click_history, button, static_cast<std::uint32_t>(event.xbutton.time),
               pointer.position, runtime.double_click_milliseconds(), distance));
@@ -2006,13 +2004,13 @@ void NativeWindow::event(XEvent &event) {
     CursorImagesPtr model_images{};
     CursorKind model_fallback = CursorKind::arrow;
     if ((*entry.model).model_cursor(model_images, model_fallback)) {
-      static_cast<void>((*services).set_custom_cursor(model_images, scale, model_fallback));
+      static_cast<void>((*services).set_custom_cursor(model_images, scale(), model_fallback));
       return;
     }
     const Control::Ptr captured = (*entry.model).captured_control();
     const Control::Ptr target = captured ? captured : (*entry.model).hit_test(pointer.position);
     static_cast<void>((*services).set_custom_cursor(
-        target ? (*target).effective_cursor_images() : CursorImagesPtr{}, scale,
+        target ? (*target).effective_cursor_images() : CursorImagesPtr{}, scale(),
         target ? (*target).effective_cursor() : CursorKind::arrow));
     return;
   }
@@ -2175,8 +2173,8 @@ void NativeWindow::update() {
   const Rect frame_bounds = screen.bounds();
   const bool covers_window =
       frame_bounds.x <= 0.0 && frame_bounds.y <= 0.0 &&
-      frame_bounds.x + frame_bounds.width >= size.width &&
-      frame_bounds.y + frame_bounds.height >= size.height;
+      frame_bounds.x + frame_bounds.width >= size().width &&
+      frame_bounds.y + frame_bounds.height >= size().height;
 #if defined(GUI_FORMS_PREPARED_TEXT)
   live_frames.clear();
   const bool prepared_presented = update_prepared_window(*this);
@@ -2184,7 +2182,7 @@ void NativeWindow::update() {
   frame_capture_if_due(covers_window && prepared_presented);
   return;
 #else
-  raster.resize(size, scale);
+  raster.resize(size(), scale());
   static_cast<void>(
       raster.synchronize_images((*entry.model).image_resources()));
   const std::chrono::steady_clock::time_point started =
@@ -2202,7 +2200,7 @@ void NativeWindow::update() {
     if (copies_applied) copies_applied = raster.scroll_copy(copy.clip, copy.offset);
     applied_copy_clips.push_back(copy.clip);
     presentation::PresentScroll scroll{};
-    if (host_scrolling) host_scrolling = presentation::device_present_scroll(copy, scale, scroll);
+    if (host_scrolling) host_scrolling = presentation::device_present_scroll(copy, scale(), scroll);
     if (host_scrolling) present_scrolls.push_back(scroll);
   }
   pending_copies.clear();
@@ -2306,7 +2304,7 @@ bool NativeWindow::gather_live_frames() {
         changed = {};
       } else if (update.damage_limited && regions_usable) {
         changed = gui_forms::detail::live_damage_in_window(
-            taken.damage(), update.destination, taken.width(), taken.height(), scale);
+            taken.damage(), update.destination, taken.width(), taken.height(), scale());
       }
       live_frames.push_back(std::move(taken));
       changed_regions.push_back(changed);
@@ -2328,9 +2326,9 @@ bool NativeWindow::gather_live_frames() {
     if (direct) live_regions[index] = region;
     else damage.add(region);
     // The region on whole device pixels, counted in device pixels.
-    const Rect aligned = gui_forms::detail::align_damage_outward(region, scale);
-    const std::uint64_t columns = static_cast<std::uint64_t>(std::lround(aligned.width * scale));
-    const std::uint64_t rows = static_cast<std::uint64_t>(std::lround(aligned.height * scale));
+    const Rect aligned = gui_forms::detail::align_damage_outward(region, scale());
+    const std::uint64_t columns = static_cast<std::uint64_t>(std::lround(aligned.width * scale()));
+    const std::uint64_t rows = static_cast<std::uint64_t>(std::lround(aligned.height * scale()));
     live_frame_pixels[source] += columns * rows;
     ++live_frame_rectangles[source];
   }
@@ -2347,7 +2345,7 @@ void NativeWindow::compose_live_frames() {
     raster.save();
     raster.clip_rect(region);
     const bool drawn = raster.draw_live_surface_frame(
-        live_frames[live_frame_sources[index]], live_updates[index].destination, scale);
+        live_frames[live_frame_sources[index]], live_updates[index].destination, scale());
     raster.restore();
     if (drawn) {
       (*entry.model).note_live_surface_presented(live_updates[index], region);
@@ -2436,7 +2434,7 @@ void NativeWindow::frame_capture_if_due(bool covers_window) {
   // through the private adapter seam and report through the shared contract.
   const std::vector<std::byte> encoded = raster.encode_png();
   frame_capture_saved = gui_forms::host::detail::complete_frame_capture(
-      entry.options.capture_path, encoded, scale);
+      entry.options.capture_path, encoded, scale());
   close(HostCloseReason::application);
 #endif
 }
@@ -2795,7 +2793,7 @@ HostWindowFrame NativeWindow::frame() const {
     return result;
   const DesktopLogicalPoint origin = desktop_logical_point(
       runtime.device_monitors, DesktopDevicePoint{static_cast<double>(x), static_cast<double>(y)});
-  result.content = {origin.x, origin.y, size.width, size.height};
+  result.content = {origin.x, origin.y, size().width, size().height};
   result.outer = result.content;
   // _NET_FRAME_EXTENTS: left, right, top, bottom, in pixels (EWMH).
   Atom type{};
@@ -2811,10 +2809,10 @@ HostWindowFrame NativeWindow::frame() const {
     // Format-32 properties arrive as an array of long (Xlib).
     const long *extents = reinterpret_cast<const long *>(data);
     // The extents are device pixels around the client area.
-    const double left = static_cast<double>(extents[0]) / scale;
-    const double right = static_cast<double>(extents[1]) / scale;
-    const double top = static_cast<double>(extents[2]) / scale;
-    const double bottom = static_cast<double>(extents[3]) / scale;
+    const double left = static_cast<double>(extents[0]) / scale();
+    const double right = static_cast<double>(extents[1]) / scale();
+    const double top = static_cast<double>(extents[2]) / scale();
+    const double bottom = static_cast<double>(extents[3]) / scale();
     result.outer = {result.content.x - left, result.content.y - top,
                     result.content.width + left + right,
                     result.content.height + top + bottom};
@@ -2863,7 +2861,7 @@ void NativeWindow::report_nominal_rate() {
   ::Window child{};
   if (!XTranslateCoordinates(runtime.display, xid, DefaultRootWindow(runtime.display), 0, 0, &x, &y, &child))
     return;
-  const FrameInterval period = x11_refresh_period_at(runtime.display, x + device_width / 2, y + device_height / 2);
+  const FrameInterval period = x11_refresh_period_at(runtime.display, x + reported.width() / 2, y + reported.height() / 2);
   if (period <= FrameInterval::zero())
     return;
   const DisplayTiming held = (*entry.model).display_timing();
@@ -3020,48 +3018,54 @@ double NativeWindow::scale_here() const {
   ::Window child{};
   if (!XTranslateCoordinates(runtime.display, xid, DefaultRootWindow(runtime.display), 0, 0, &x, &y,
                              &child))
-    return scale;
-  const DesktopDevicePoint centre{static_cast<double>(x) + static_cast<double>(device_width) / 2.0,
-                                  static_cast<double>(y) + static_cast<double>(device_height) / 2.0};
+    return scale();
+  const DesktopDevicePoint centre{static_cast<double>(x) + static_cast<double>(reported.width()) / 2.0,
+                                  static_cast<double>(y) + static_cast<double>(reported.height()) / 2.0};
   const double here = runtime.scale_at(centre);
   return here;
 }
 void NativeWindow::apply_scale(double next) {
-  if (closed || !gui_forms::detail::PositiveFiniteScale::of(next) || next == scale)
+  const std::optional<gui_forms::detail::PositiveFiniteScale> taken = gui_forms::detail::PositiveFiniteScale::of(next);
+  if (closed || !taken || *taken == extent.scale())
     return;
   // The window keeps a scale only once the session took it: a refused one
   // (a closed session phase) leaves host and model at the old one
   // (THROW_INVENTORY S5).
   if (!dispatch(HostScaleEvent{next}).accepted())
     return;
-  scale = next;
+  // The logical size the model holds, at the old scale.
+  const Size held = size();
+  // Until a resize below says otherwise, the model keeps its logical size at
+  // the new scale: the extent holds the device pixels that cover it there
+  // (within half a device pixel of it).
+  extent = gui_forms::detail::RasterExtent(
+      x11_device_extent(static_cast<int>(device_extent(held.width, next)),
+                        static_cast<int>(device_extent(held.height, next))),
+      *taken);
   if (closed)
     return;
   // Pixel distances follow the scale.
   if (runtime.input_settings)
     static_cast<void>(dispatch(input_settings_event()));
   if (accessibility)
-    (*accessibility).set_scale(scale);
+    (*accessibility).set_scale(scale());
   write_minimum_hint();
   if (fallback_fullscreen || window_state_fixed(*this)) {
     // The window manager holds the device size: the logical size changes.
-    const Size resized{static_cast<double>(device_width) / scale,
-                       static_cast<double>(device_height) / scale};
-    if (resized != size && dispatch(HostResizeEvent{resized}).accepted())
-      size = resized;
+    const gui_forms::detail::RasterExtent resized(presented_extent(reported), *taken);
+    if (resized.logical().size() != held && dispatch(HostResizeEvent{resized.logical().size()}).accepted())
+      extent = resized;
   } else {
     // The logical size stays; the device size follows. Until the server's
     // ConfigureNotify, the device size is the one asked for.
-    const unsigned width = device_extent(size.width, scale);
-    const unsigned height = device_extent(size.height, scale);
-    device_width = static_cast<int>(width);
-    device_height = static_cast<int>(height);
-    XResizeWindow(runtime.display, xid, width, height);
+    reported = extent.device();
+    XResizeWindow(runtime.display, xid, static_cast<unsigned>(reported.width()),
+                  static_cast<unsigned>(reported.height()));
     XFlush(runtime.display);
   }
   // The whole window re-rasters at the new scale on the next update.
   raster_holds_frame = false;
-  damage.add({0, 0, size.width, size.height});
+  damage.add({0, 0, size().width, size().height});
   if (runtime.windowing)
     (*runtime.windowing).report_native_frame(*this);
 }
@@ -3074,8 +3078,8 @@ HostInputSettingsEvent NativeWindow::input_settings_event() const {
   // The desktop's drag rectangle is in device pixels; the defaults are
   // logical already.
   if (pointer.drag_origin == SettingOrigin::host) {
-    pointer.drag_width = pointer.drag_width / scale;
-    pointer.drag_height = pointer.drag_height / scale;
+    pointer.drag_width = pointer.drag_width / scale();
+    pointer.drag_height = pointer.drag_height / scale();
   }
   reported.double_click_milliseconds = watch.double_click_milliseconds();
   reported.double_click_origin = watch.double_click_origin();
@@ -3089,8 +3093,8 @@ void NativeWindow::write_minimum_hint() {
   long supplied{};
   XGetWMNormalHints(runtime.display, xid, &hints, &supplied);
   hints.flags = hints.flags | PMinSize;
-  hints.min_width = static_cast<int>(std::ceil(minimum.width * scale));
-  hints.min_height = static_cast<int>(std::ceil(minimum.height * scale));
+  hints.min_width = static_cast<int>(std::ceil(minimum.width * scale()));
+  hints.min_height = static_cast<int>(std::ceil(minimum.height * scale()));
   XSetWMNormalHints(runtime.display, xid, &hints);
 }
 #include "linux_splashscreen.inc"
