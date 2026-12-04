@@ -123,6 +123,8 @@ protected:
 
 private:
     friend class SplitContainerDrag;
+    // The grip marks the container's states when a state they read changes.
+    friend class SplitterGrip;
     [[nodiscard]] bool seam_draggable() const noexcept;
     [[nodiscard]] double axis_extent(Rect bounds) const noexcept;
     // Whether the panels sit side by side mirrored: a vertical splitter in a

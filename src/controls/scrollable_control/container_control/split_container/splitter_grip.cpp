@@ -128,7 +128,8 @@ SplitSeamState SplitterGrip::seam_state() const noexcept {
 }
 
 void SplitterGrip::note_owner_states() {
-    if (const Control::Ptr owner = parent()) (*owner).invalidate_states();
+    // Only a SplitContainer makes a grip; its friendship opens invalidate_states.
+    if (const Control::Ptr owner = parent()) static_cast<SplitContainer&>(*owner).invalidate_states();
 }
 
 void SplitterGrip::arrange(const Rect final_bounds) {
