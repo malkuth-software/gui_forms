@@ -56,7 +56,17 @@ struct PixelsPayload final {
     double opacity{1.0};
     ImageSampling sampling{ImageSampling::linear};
     std::shared_ptr<const PartRaster> part_raster{};
+    // A part raster drawn in place (Painter::draw_part_raster): its first
+    // pixel on the device pixel nearest `destination`'s top-left, one
+    // raster pixel per device pixel, `destination` its own size. False:
+    // stretched over `destination` (Painter::draw_part_raster_scaled).
+    bool in_place{};
     std::shared_ptr<const SurfaceMaterial> material{};
+    // With `material`: the material's box, inside the raster by
+    // `material_outset` on every side (Painter::draw_baked_surface_material
+    // draws it again at another scale from the material).
+    Rect material_box{};
+    double material_outset{};
     ImageId image{};
     std::uint64_t image_revision{};
     std::shared_ptr<LiveSurface> live_surface{};

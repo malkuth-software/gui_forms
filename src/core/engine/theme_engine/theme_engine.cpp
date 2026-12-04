@@ -1120,21 +1120,35 @@ void draw_raster_or_item(Painter& painter, SurfaceRoot* window, const Control& c
     if (target.open()) target = part_item_target(window, control, painter);
 }
 
+// One face of a cross-fade as an item: stretched over `bounds`, or in place
+// at its top-left (as draw_part_face draws it through the painter:
+// draw_part_raster_scaled or draw_part_raster).
+void write_fade_face(detail::PaintListWriter& writer, const detail::PaintPlacement& placement,
+                     const std::shared_ptr<const PartRaster>& face, const Rect bounds, const bool stretched,
+                     const double opacity) {
+    if (stretched) {
+        static_cast<void>(detail::emit_part_raster_scaled(writer, placement, detail::PixelSource::part_raster, face,
+                                                          bounds, opacity));
+        return;
+    }
+    static_cast<void>(detail::emit_part_raster(writer, placement, detail::PixelSource::part_raster, face,
+                                               Point{bounds.x, bounds.y}, opacity));
+}
+
 // A cross-fade as items: the old face at 1 - fade and the new one added at
-// fade in a plus group, both stretched over `bounds`, inside one isolated
-// group at the part's opacity, as draw_part_face draws it through the
-// painter. False, with nothing written, when the outer group is refused
-// (its bounds or opacity are not valid); an inner refusal still closes the
-// outer group, so the list stays balanced.
+// fade in a plus group, both stretched over `bounds` or in place at its
+// top-left, inside one isolated group at the part's opacity, as
+// draw_part_face draws it through the painter. False, with nothing written,
+// when the outer group is refused (its bounds or opacity are not valid); an
+// inner refusal still closes the outer group, so the list stays balanced.
 bool write_fade_items(detail::PaintListWriter& writer, const detail::PaintPlacement& placement, const PaintGroup& whole,
                       const PaintGroup& added, const std::shared_ptr<const PartRaster>& old_face,
-                      const std::shared_ptr<const PartRaster>& new_face, const Rect bounds, const double fade) {
+                      const std::shared_ptr<const PartRaster>& new_face, const Rect bounds, const bool stretched,
+                      const double fade) {
     if (!writer.begin_group(placement, detail::paint_group_payload(whole))) return false;
-    static_cast<void>(detail::emit_part_raster_scaled(writer, placement, detail::PixelSource::part_raster, old_face,
-                                                      bounds, 1.0 - fade));
+    write_fade_face(writer, placement, old_face, bounds, stretched, 1.0 - fade);
     if (writer.begin_group(placement, detail::paint_group_payload(added))) {
-        static_cast<void>(detail::emit_part_raster_scaled(writer, placement, detail::PixelSource::part_raster,
-                                                          new_face, bounds, 1.0));
+        write_fade_face(writer, placement, new_face, bounds, stretched, 1.0);
         static_cast<void>(writer.end_group());
     }
     static_cast<void>(writer.end_group());
@@ -2130,7 +2144,7 @@ void ThemeEngine::draw_part_face(Painter& painter, const Control& control, const
         // groups and the two faces, with no painter call.
         const detail::DirectPaintTarget target = part_item_target(run.window, control, painter);
         if (target.open() && write_fade_items(*target.writer, target.placement, whole, added, run.fading_from, raster,
-                                              bounds, fade)) {
+                                              bounds, run.stretched, fade)) {
             return;
         }
         painter.begin_group(whole);

@@ -68,28 +68,42 @@ Size part_raster_logical_size(const PartRaster& raster) noexcept {
     return size;
 }
 
-bool emit_part_raster(PaintListWriter& writer, const PaintPlacement& placement, const PixelSource source,
-                      const std::shared_ptr<const PartRaster>& raster, const Point origin, const double opacity) {
-    if (!raster) return false;
-    const Size size = part_raster_logical_size(*raster);
-    const Rect destination{origin.x, origin.y, size.width, size.height};
-    const bool emitted = emit_part_raster_scaled(writer, placement, source, raster, destination, opacity);
-    return emitted;
-}
+namespace {
 
-bool emit_part_raster_scaled(PaintListWriter& writer, const PaintPlacement& placement, const PixelSource source,
-                             const std::shared_ptr<const PartRaster>& raster, const Rect destination,
-                             const double opacity) {
+// A part raster over `destination`, in place (draw_part_raster) or
+// stretched (draw_part_raster_scaled).
+bool emit_raster(PaintListWriter& writer, const PaintPlacement& placement, const PixelSource source,
+                 const std::shared_ptr<const PartRaster>& raster, const Rect destination, const double opacity,
+                 const bool in_place) {
     if (!raster) return false;
     PixelsPayload pixels{};
     pixels.source = source;
     pixels.destination = destination;
     pixels.opacity = opacity;
     pixels.part_raster = raster;
+    pixels.in_place = in_place;
     // Solid from the raster's recorded opacity alone: the writer adds the
     // opacity, the shaped clip and the map to decide replaces and covers.
     const bool solid = (*raster).opaque();
     const bool emitted = writer.emit_pixels(placement, std::move(pixels), solid);
+    return emitted;
+}
+
+} // namespace
+
+bool emit_part_raster(PaintListWriter& writer, const PaintPlacement& placement, const PixelSource source,
+                      const std::shared_ptr<const PartRaster>& raster, const Point origin, const double opacity) {
+    if (!raster) return false;
+    const Size size = part_raster_logical_size(*raster);
+    const Rect destination{origin.x, origin.y, size.width, size.height};
+    const bool emitted = emit_raster(writer, placement, source, raster, destination, opacity, true);
+    return emitted;
+}
+
+bool emit_part_raster_scaled(PaintListWriter& writer, const PaintPlacement& placement, const PixelSource source,
+                             const std::shared_ptr<const PartRaster>& raster, const Rect destination,
+                             const double opacity) {
+    const bool emitted = emit_raster(writer, placement, source, raster, destination, opacity, false);
     return emitted;
 }
 
@@ -103,7 +117,10 @@ bool emit_baked_material(PaintListWriter& writer, const PaintPlacement& placemen
     pixels.destination = Rect{bounds.x - outset, bounds.y - outset, size.width, size.height};
     pixels.opacity = 1.0;
     pixels.part_raster = raster;
+    pixels.in_place = true;
     pixels.material = material;
+    pixels.material_box = bounds;
+    pixels.material_outset = outset;
     const bool solid = (*raster).opaque();
     const bool emitted = writer.emit_pixels(placement, std::move(pixels), solid);
     return emitted;

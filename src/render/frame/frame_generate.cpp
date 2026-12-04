@@ -259,9 +259,22 @@ bool frame_kernel_item(const FrameBatchItem& item, const double device_scale) no
         const detail::PixelsPayload& pixels = list.pixels(paint);
         if (pixels.source != detail::PixelSource::part_raster || !pixels.part_raster) return false;
         if (!pixels.source_region.empty() || paint.map.a != 1.0 || paint.map.d != 1.0) return false;
-        // One raster pixel per device pixel, on whole pixels.
+        // One raster pixel per device pixel, on whole pixels: a raster
+        // stretched over another size than its own is resampled, which the
+        // kernels do not do.
         const double picture_scale = device_scale * item.frame.scale;
-        if (std::fabs((*pixels.part_raster).scale().value - picture_scale) > 1.0e-9) return false;
+        const PartRaster& raster = *pixels.part_raster;
+        if (std::fabs(raster.scale().value - picture_scale) > 1.0e-9) return false;
+        if (!pixels.in_place) {
+            // The map is the identity's scale here (checked above): the
+            // item's own units are device pixels.
+            const double width = static_cast<double>(raster.extent().width);
+            const double height = static_cast<double>(raster.extent().height);
+            if (std::fabs(pixels.destination.width - width) > 1.0e-6 ||
+                std::fabs(pixels.destination.height - height) > 1.0e-6) {
+                return false;
+            }
+        }
         return whole_pixel(pixels.destination.x + paint.map.e + origin.x) &&
                whole_pixel(pixels.destination.y + paint.map.f + origin.y);
     }

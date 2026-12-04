@@ -184,11 +184,42 @@ void fill_gradient(Painter& painter, const GradientPayload& gradient) {
     }
     case PaintItemKind::pixels: {
         // Any raster a producer or a recorded call hands over (a part, a
-        // baked material, the backplane, a group's result): drawn stretched
-        // over its destination.
+        // baked material, the backplane, a group's result), through the
+        // call that draws it as it was handed over: a baked material as
+        // draw_baked_surface_material (a painter at another scale draws the
+        // material again), a raster in place as draw_part_raster (no
+        // resampling, on the nearest device pixel), else stretched over its
+        // destination. A mapped call's renderer cache goes with it, as
+        // replay_display_chunk draws it.
         const PixelsPayload& pixels = list.pixels(item);
         if (pixels.part_raster) {
-            painter.draw_part_raster_scaled(pixels.part_raster, pixels.destination, pixels.opacity);
+            const std::shared_ptr<RetainedDrawCache>& retained = pixels.retained;
+            if (pixels.material) {
+                if (retained) {
+                    painter.draw_retained_baked_surface_material(pixels.material_box, pixels.material,
+                                                                 pixels.part_raster, pixels.material_outset,
+                                                                 retained);
+                } else {
+                    painter.draw_baked_surface_material(pixels.material_box, pixels.material, pixels.part_raster,
+                                                        pixels.material_outset);
+                }
+                return true;
+            }
+            if (pixels.in_place) {
+                const Point origin{pixels.destination.x, pixels.destination.y};
+                if (retained) {
+                    painter.draw_retained_part_raster(pixels.part_raster, origin, pixels.opacity, retained);
+                } else {
+                    painter.draw_part_raster(pixels.part_raster, origin, pixels.opacity);
+                }
+                return true;
+            }
+            if (retained) {
+                painter.draw_retained_part_raster_scaled(pixels.part_raster, pixels.destination, pixels.opacity,
+                                                         retained);
+            } else {
+                painter.draw_part_raster_scaled(pixels.part_raster, pixels.destination, pixels.opacity);
+            }
             return true;
         }
         if (pixels.source == PixelSource::image) {

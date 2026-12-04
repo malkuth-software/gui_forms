@@ -27,7 +27,9 @@ namespace {
     const bool same = left.source == right.source && left.destination == right.destination &&
                       left.source_region == right.source_region && left.opacity == right.opacity &&
                       left.sampling == right.sampling && same_rasters(left.part_raster, right.part_raster) &&
-                      left.material.get() == right.material.get() && left.image == right.image &&
+                      left.in_place == right.in_place && left.material.get() == right.material.get() &&
+                      left.material_box == right.material_box && left.material_outset == right.material_outset &&
+                      left.image == right.image &&
                       left.image_revision == right.image_revision &&
                       left.live_surface.get() == right.live_surface.get();
     return same;

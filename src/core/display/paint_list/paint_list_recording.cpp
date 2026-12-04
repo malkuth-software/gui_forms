@@ -527,7 +527,18 @@ private:
         pixels.destination = command.rect;
         pixels.opacity = command.scalar;
         pixels.part_raster = command.part_raster;
+        // As replay draws the call: in place, or stretched.
+        pixels.in_place = command.operation == DisplayOperation::draw_part_raster;
         pixels.material = command.surface_material;
+        if (command.surface_material) {
+            // A baked material: its box lies `outset` inside the raster
+            // (replay_display_chunk's draw_baked_surface_material).
+            const double outset = command.secondary_scalar;
+            if (!std::isfinite(outset)) return false;
+            pixels.material_box =
+                Rect{command.first.x + outset, command.first.y + outset, command.second.x, command.second.y};
+            pixels.material_outset = outset;
+        }
         pixels.command = static_cast<std::uint32_t>(index);
         pixels.retained = command.retained_cache;
         const bool solid = (*command.part_raster).opaque();
