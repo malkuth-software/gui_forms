@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <numbers>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -355,6 +356,91 @@ void outline_path(const PaintGeometry& geometry, std::vector<PaintPathVerb>& ver
     verbs.push_back(PaintPathVerb::close);
 }
 
+// The most cubics one arc becomes: a sweep is held to one turn, and each
+// cubic spans at most a quarter.
+inline constexpr std::size_t arc_cubics_most = 4U;
+
+// One quarter turn, and one turn, in degrees.
+inline constexpr double quarter_turn_degrees = 90.0;
+inline constexpr double full_turn_degrees = 360.0;
+
+// The point at `degrees` on the axis-aligned ellipse of `radii` (x across,
+// y down) about `center`, clockwise in y-down coordinates from +x, as
+// paint_path.hpp's arc_to places it.
+[[nodiscard]] Point ellipse_point(const Point center, const Point radii, const double radians) noexcept {
+    const Point point{center.x + radii.x * std::cos(radians), center.y + radii.y * std::sin(radians)};
+    return point;
+}
+
+// A clip path taken to the chunk's coordinates by `transform`, filling
+// `verbs` and `points` (cleared first). Positions and control points are
+// mapped as points. An arc_to's slots are not all positions (its radii and
+// angles are not), and an arc's ellipse stays axis-aligned only under some
+// maps, so each arc is first turned into cubics in the path's own
+// coordinates (at most arc_cubics_most, each spanning at most a quarter
+// turn, with the control length 4/3 tan(step / 4) of the unit circle,
+// stretched by the radii), which any affine map takes exactly to the
+// cubics of their mapped points: as the walk does (paint_path.cpp), a
+// straight join from the current point to the arc's start, or a move_to
+// there when there is no current point. A path whose points run short
+// (not valid_paint_path) is cut where they do.
+void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& transform,
+                      std::vector<PaintPathVerb>& verbs, std::vector<Point>& points) {
+    verbs.clear();
+    points.clear();
+    std::size_t arcs = 0U;
+    for (const PaintPathVerb verb : geometry.verbs) {
+        if (verb == PaintPathVerb::arc_to) ++arcs;
+    }
+    verbs.reserve(geometry.verbs.size() + arcs * arc_cubics_most);
+    points.reserve(geometry.points.size() + arcs * (3U * arc_cubics_most - 2U));
+    const std::size_t available = geometry.points.size();
+    std::size_t consumed = 0U;
+    bool have_current = false;
+    for (const PaintPathVerb verb : geometry.verbs) {
+        const std::size_t taken = paint_path_points_for(verb);
+        if (taken > available - consumed) return;
+        const Point* const operands = geometry.points.data() + consumed;
+        consumed += taken;
+        if (verb != PaintPathVerb::arc_to) {
+            verbs.push_back(verb);
+            for (std::size_t slot = 0U; slot < taken; ++slot) {
+                points.push_back(transform_paint_point(transform, operands[slot]));
+            }
+            if (verb == PaintPathVerb::move_to) have_current = true;
+            continue;
+        }
+        const Point center = operands[0];
+        const Point radii = operands[1];
+        const double sweep_degrees = std::clamp(operands[2].y, -full_turn_degrees, full_turn_degrees);
+        const double start = operands[2].x * (std::numbers::pi / 180.0);
+        const double sweep = sweep_degrees * (std::numbers::pi / 180.0);
+        verbs.push_back(have_current ? PaintPathVerb::line_to : PaintPathVerb::move_to);
+        points.push_back(transform_paint_point(transform, ellipse_point(center, radii, start)));
+        have_current = true;
+        const double quarters = std::ceil(std::fabs(sweep_degrees) / quarter_turn_degrees);
+        const std::size_t cubics = static_cast<std::size_t>(std::fmin(quarters, static_cast<double>(arc_cubics_most)));
+        if (cubics == 0U) continue;
+        const double step = sweep / static_cast<double>(cubics);
+        const double control = 4.0 / 3.0 * std::tan(step / 4.0);
+        for (std::size_t index = 0U; index < cubics; ++index) {
+            const double from = start + step * static_cast<double>(index);
+            const double to = from + step;
+            const Point first = ellipse_point(center, radii, from);
+            const Point last = ellipse_point(center, radii, to);
+            // The tangent at an angle is (-sin, cos), stretched by the radii.
+            const Point first_control{first.x - control * radii.x * std::sin(from),
+                                      first.y + control * radii.y * std::cos(from)};
+            const Point last_control{last.x + control * radii.x * std::sin(to),
+                                     last.y - control * radii.y * std::cos(to)};
+            verbs.push_back(PaintPathVerb::cubic_to);
+            points.push_back(transform_paint_point(transform, first_control));
+            points.push_back(transform_paint_point(transform, last_control));
+            points.push_back(transform_paint_point(transform, last));
+        }
+    }
+}
+
 // A coverage mask in `color` as premultiplied BGRA pixels at `scale`, or
 // null for a mask whose rows do not hold its width or a raster that cannot
 // be made.
@@ -468,6 +554,19 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
             painter.clip_path(path, PolygonFillRule::nonzero);
             return true;
         }
+        // A rounded rect under a scale that differs across and down has
+        // elliptical corners, which clip_rounded_rect_corners cannot give:
+        // clipped by its mapped outline, as under a turn.
+        if (geometry.outline == PaintOutline::rounded_rect && std::fabs(transform.xx) != std::fabs(transform.yy)) {
+            std::vector<PaintPathVerb> verbs;
+            std::vector<Point> outline;
+            outline_path(geometry, verbs, outline);
+            for (Point& point : outline) point = transform_paint_point(transform, point);
+            const PaintPathView path{std::span<const PaintPathVerb>(verbs.data(), verbs.size()),
+                                     std::span<const Point>(outline.data(), outline.size())};
+            painter.clip_path(path, PolygonFillRule::nonzero);
+            return true;
+        }
         if (geometry.outline == PaintOutline::rounded_rect) {
             const double factor = std::fabs(transform.xx);
             const PaintCornerRadii radii{geometry.radii.top_left * factor, geometry.radii.top_right * factor,
@@ -475,11 +574,11 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
             painter.clip_rounded_rect_corners(rect, radii);
             return true;
         }
-        // A path: its points taken to the chunk's coordinates.
+        // A path taken to the chunk's coordinates, its arcs as cubics.
+        std::vector<PaintPathVerb> verbs;
         std::vector<Point> points;
-        points.reserve(geometry.points.size());
-        for (const Point& point : geometry.points) points.push_back(transform_paint_point(transform, point));
-        const PaintPathView path{std::span<const PaintPathVerb>(geometry.verbs.data(), geometry.verbs.size()),
+        mapped_clip_path(geometry, transform, verbs, points);
+        const PaintPathView path{std::span<const PaintPathVerb>(verbs.data(), verbs.size()),
                                  std::span<const Point>(points.data(), points.size())};
         painter.clip_path(path, geometry.fill_rule);
         return true;
