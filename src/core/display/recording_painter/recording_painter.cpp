@@ -3,6 +3,7 @@
 #include "../../text/prepared/prepared_storage.hpp"
 #include "../../engine/primitives/material/material_raster.hpp"
 #include "../../theme/theme/material_layers.hpp"
+#include "../paint_list/paint_list_recording.hpp"
 #include "../replay/replay_display_chunk.hpp"
 #include <algorithm>
 #include <cmath>
@@ -1399,9 +1400,15 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     // Where it draws (E-2), measured with this recorder's own text metrics.
     const std::optional<Rect> extent =
         display_commands_extent(commands_, state_.folded, *this, buffers_.extent_levels);
-    return gui_forms::detail::make_library_shared<const DisplayChunk>(
+    std::shared_ptr<DisplayChunk> chunk = gui_forms::detail::make_library_shared<DisplayChunk>(
         generation, plane, logical_bounds, std::move(commands_), cover, seamed, extent, state_.state_commands,
         state_.live_surface_drawn, state_.prepared_text_drawn, std::move(links_), state_.folded);
+    // Its paint list (drawing plan, sub-plan 2), written before it is
+    // shared and read-only after.
+    const double device_scale = state_.raster_scale ? (*state_.raster_scale).value : 1.0;
+    write_recorded_paint_list((*chunk).commands(), (*chunk).folded(), plane, extent, device_scale, *this,
+                              (*chunk).writable_paint_list());
+    return chunk;
 }
 
 void RecordingPainter::begin(TextMetricsProvider* const text_metrics,

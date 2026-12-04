@@ -33,12 +33,17 @@ namespace gui_forms::detail {
 inline constexpr double maximum_paint_coordinate = 16777216.0;
 inline constexpr double maximum_paint_extent = 16777216.0;
 
+// The whole plane an item may lie in: the clip of an item drawn under no
+// clip, and the box of a drawing whose reach is not known. Within the
+// coordinate and extent limits, so that it passes the writer's checks.
+inline constexpr Rect whole_paint_plane{-0.5 * maximum_paint_extent, -0.5 * maximum_paint_extent,
+                                        maximum_paint_extent, maximum_paint_extent};
+
 // Where an item is drawn: its map and its rectangle clip, resolved by the
 // caller (the clip in the picture's device space, after the map).
 struct PaintPlacement final {
     PaintMap map{};
-    Rect clip{-maximum_paint_coordinate, -maximum_paint_coordinate, 2.0 * maximum_paint_coordinate,
-              2.0 * maximum_paint_coordinate};
+    Rect clip{whole_paint_plane};
 };
 
 class PaintListWriter final {

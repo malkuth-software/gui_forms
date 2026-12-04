@@ -172,7 +172,21 @@ struct ClipShapePayload final {
 
 // legacy: the picture's recorded commands [first, end), drawn by today's
 // painter from the resolved state at `first` (its translation and its
-// rectangle clip, DisplayCommand::state_offset and state_clip).
+// rectangle clip, in the picture's logical coordinates, before the picture
+// is scaled to its device space). The replay contract, by the picture's
+// form (DisplayChunk::folded):
+// - folded: replay_folded_commands over [first, end); each command carries
+//   its own state chain, and the range holds whole scopes (a paint group, a
+//   transform group, or a shaped clip that is not an item of the list);
+//   `state_offset` and `state_clip` are the first command's, for readers;
+// - unfolded: save; clip_rect(state_clip) when `state_clipped`;
+//   translate(state_offset); the commands in order; then as many restores
+//   as the range left saves open; then restore. The range never restores
+//   below the depth it starts at, and never starts inside a scope that is
+//   not an item of the list.
+// A range under a begin_clip_shape item (PaintItem::clip_shape) is drawn
+// through that item's coverage: the range does not hold the shaped clip's
+// own call.
 struct LegacyPayload final {
     std::uint32_t first{};
     std::uint32_t end{};
