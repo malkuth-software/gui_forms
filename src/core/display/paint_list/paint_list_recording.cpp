@@ -359,13 +359,18 @@ private:
                     level.state.clipped = true;
                     continue;
                 }
-                // A shaped clip holds for the rest of its level.
-                if (!level.opaque && open_clip_shape(index, command, level.state)) {
-                    ++levels_.back().clip_shapes;
+                // A shaped clip holds for the rest of its level. One whose
+                // item the writer refuses (bad geometry, counted there)
+                // clips by its bounds as a rectangle.
+                if (!level.opaque) {
+                    if (open_clip_shape(index, command, level.state)) {
+                        ++levels_.back().clip_shapes;
+                    } else {
+                        clip_bounds(command.rect, levels_.back().state);
+                    }
                     continue;
                 }
                 note_uncertain(index);
-                levels_.back().opaque = true;
                 continue;
             case DisplayOperation::begin_transform:
                 if (!level.opaque && !level.dropped) {
@@ -432,12 +437,20 @@ private:
         levels_.push_back(inner);
     }
 
+    // `rect` (a command's own coordinates) made a rectangle clip of
+    // `state` by its bounds after the state's map.
+    static void clip_bounds(const Rect rect, DrawState& state) noexcept {
+        const Rect translated{rect.x + state.offset.x, rect.y + state.offset.y, rect.width, rect.height};
+        const Rect placed = state.map.bounds_of(translated);
+        state.clip = state.clipped ? Rect::intersection(state.clip, placed) : placed;
+        state.clipped = true;
+    }
+
     // `rect` (a command's own coordinates) made a clip of `state`: a
     // rectangle clip under a map that keeps rectangles, else a clip shape
     // item counted in `clip_shapes` (or, when the writer drops it, the
     // rectangle's bounds).
     void clip_state_to(const Rect rect, DrawState& state, std::uint32_t& clip_shapes) {
-        const Rect translated{rect.x + state.offset.x, rect.y + state.offset.y, rect.width, rect.height};
         if (!state.map.axis_aligned()) {
             PaintGeometry geometry{};
             geometry.outline = PaintOutline::rect;
@@ -447,9 +460,7 @@ private:
                 return;
             }
         }
-        const Rect placed = state.map.bounds_of(translated);
-        state.clip = state.clipped ? Rect::intersection(state.clip, placed) : placed;
-        state.clipped = true;
+        clip_bounds(rect, state);
     }
 
     // The index of the end_transform that closes the transform
@@ -534,13 +545,11 @@ private:
             }
             writer_.set_source_command(call);
         }
-        const bool mapped = map_command(index, command, state);
+        const bool kinded = map_command(index, command, state);
         static_cast<void>(writer_.end_source_command());
-        if (mapped) return;
+        if (kinded) return;
         // Inside a mapped transform group every call has a kind
-        // (mappable_transform); one refused here is degenerate (an empty
-        // or non-finite rectangle, a reach not known) and no range can
-        // draw it there.
+        // (mappable_transform), so none comes here.
         if (state.transformed) return;
         open_range(index, state);
         note_reach(command, state);
@@ -567,8 +576,8 @@ private:
     void begin_items(const std::size_t index) { close_range(index); }
 
     // Writes `command` as items when its call has a kind; answers whether it
-    // did (or dropped it as bad geometry inside a transform group, where no
-    // range can draw it).
+    // has one (its items written, or none: a call the painter draws nothing
+    // for, or items the writer refused for bad geometry, each counted).
     bool map_command(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         if (!has_kind(command)) return false;
         switch (command.operation) {
@@ -631,21 +640,19 @@ private:
 
     // fill_rect: a fill when aligned in device pixels, else a rect shape.
     bool map_fill_rect(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
-        if (!command.rect.finite() || command.rect.empty()) return false;
+        if (!command.rect.finite() || command.rect.empty()) return drop_call();
         begin_items(index);
         if (emit_aligned_fill(command.rect, command.color, state)) return true;
-        return emit_or_keep(index, state, emit_rect_shape(command.rect, command.color, state), command);
+        return mapped(emit_rect_shape(command.rect, command.color, state));
     }
 
-    // A batch of fills, in order: each rectangle a fill or a rect shape. The painter skips an empty or
+    // A batch of fills, in order: each rectangle a fill or a rect shape (one
+    // the writer refuses for bad geometry left out, counted there). The painter skips an empty or
     // non-finite rectangle; so does this.
     bool map_fill_rects(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
         const bool each = command.operation == DisplayOperation::fill_rects_each;
         if (marks.rects.empty() || (each && marks.colors.size() != marks.rects.size())) return drop_call();
-        for (const Rect& rect : marks.rects) {
-            if (rect.finite() && !rect.empty() && !valid_paint_rect(rect)) return false;
-        }
         begin_items(index);
         for (std::size_t at = 0U; at < marks.rects.size(); ++at) {
             const Rect rect = marks.rects[at];
@@ -738,7 +745,7 @@ private:
             if (!finite_point(upper[at]) || !finite_point(lower[at])) return drop_call();
         }
         Rect bounds{};
-        if (!item_bounds(command, bounds)) return false;
+        if (!reach_or_clip(command, state, bounds)) return drop_call();
         ShapePayload shape{};
         PaintGeometry& geometry = shape.geometry;
         geometry.outline = PaintOutline::path;
@@ -759,7 +766,7 @@ private:
         geometry.rect = bounds;
         shape.color = command.color;
         begin_items(index);
-        return emit_or_keep(index, state, writer_.emit_shape(placement_of(state), bounds, std::move(shape)), command);
+        return mapped(writer_.emit_shape(placement_of(state), bounds, std::move(shape)));
     }
 
     // Segments as SkiaRaster::stroke_segments draws them: one stroked path,
@@ -795,7 +802,7 @@ private:
         shape.stroke.trim = StrokeTrim{};
         shape.color = marks.stroke.color;
         begin_items(index);
-        return emit_or_keep(index, state, writer_.emit_shape(placement_of(state), bounds, std::move(shape)), command);
+        return mapped(writer_.emit_shape(placement_of(state), bounds, std::move(shape)));
     }
 
     // Markers as SkiaRaster::draw_markers draws them: each marker with a
@@ -883,13 +890,13 @@ private:
         live.destination = command.rect;
         live.opacity = command.scalar;
         begin_items(index);
-        return emit_or_keep(index, state, writer_.emit_live(placement_of(state), std::move(live)), command);
+        return mapped(writer_.emit_live(placement_of(state), std::move(live)));
     }
 
     // Part rasters, plain or scaled, and materials baked to a raster.
     bool map_part_raster(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         if (!command.part_raster) return drop_call();
-        if (!command.rect.finite() || !std::isfinite(command.scalar)) return false;
+        if (!command.rect.finite() || !std::isfinite(command.scalar)) return drop_call();
         PixelsPayload pixels{};
         pixels.source = command.surface_material ? PixelSource::material : PixelSource::part_raster;
         pixels.destination = command.rect;
@@ -902,7 +909,7 @@ private:
             // A baked material: its box lies `outset` inside the raster
             // (replay_display_chunk's draw_baked_surface_material).
             const double outset = command.secondary_scalar;
-            if (!std::isfinite(outset)) return false;
+            if (!std::isfinite(outset)) return drop_call();
             pixels.material_box =
                 Rect{command.first.x + outset, command.first.y + outset, command.second.x, command.second.y};
             pixels.material_outset = outset;
@@ -911,12 +918,12 @@ private:
         pixels.retained = command.retained_cache;
         const bool solid = (*command.part_raster).opaque();
         begin_items(index);
-        return emit_or_keep(index, state, writer_.emit_pixels(placement_of(state), std::move(pixels), solid), command);
+        return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), solid));
     }
 
     // Images, whole or a region, at their sampling.
     bool map_image(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
-        if (!command.rect.finite() || !std::isfinite(command.scalar)) return false;
+        if (!command.rect.finite() || !std::isfinite(command.scalar)) return drop_call();
         PixelsPayload pixels{};
         pixels.source = PixelSource::image;
         pixels.destination = command.rect;
@@ -926,11 +933,11 @@ private:
         pixels.command = static_cast<std::uint32_t>(index);
         if (command.operation != DisplayOperation::draw_image) {
             pixels.source_region = Rect{command.first.x, command.first.y, command.second.x, command.second.y};
-            if (!valid_paint_rect(pixels.source_region)) return false;
+            if (!valid_paint_rect(pixels.source_region)) return drop_call();
         }
         if (command.operation == DisplayOperation::draw_image_region_sampled) pixels.sampling = command.image_sampling;
         begin_items(index);
-        return emit_or_keep(index, state, writer_.emit_pixels(placement_of(state), std::move(pixels), false), command);
+        return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), false));
     }
 
     // Text: kept text (a horizontal run with its renderer cache, outside
@@ -938,7 +945,7 @@ private:
     // included, as glyphs.
     bool map_text(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         Rect bounds{};
-        if (!item_bounds(command, bounds)) return false;
+        if (!reach_or_clip(command, state, bounds)) return drop_call();
         const bool kept = command.retained_cache != nullptr && command.text_degrees == 0.0 &&
                           command.text_orientation == TextOrientation::horizontal && !state.transformed;
         begin_items(index);
@@ -949,8 +956,7 @@ private:
             coverage.source = CoverageSource::kept_text;
             coverage.command = static_cast<std::uint32_t>(index);
             coverage.retained = command.retained_cache;
-            return emit_or_keep(index, state, writer_.emit_coverage(placement_of(state), bounds, std::move(coverage)),
-                                command);
+            return mapped(writer_.emit_coverage(placement_of(state), bounds, std::move(coverage)));
         }
         GlyphsPayload glyphs{};
         glyphs.origin = command.first;
@@ -960,15 +966,14 @@ private:
         glyphs.color = command.color;
         glyphs.orientation = command.text_orientation;
         glyphs.degrees = command.text_degrees;
-        return emit_or_keep(index, state, writer_.emit_glyphs(placement_of(state), bounds, std::move(glyphs)),
-                            command);
+        return mapped(writer_.emit_glyphs(placement_of(state), bounds, std::move(glyphs)));
     }
 
     // Box shadows, outer and inset: kept ones (with their renderer cache,
     // outside any transform group) as coverage, the rest as shadows.
     bool map_shadow(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         Rect bounds{};
-        if (!item_bounds(command, bounds)) return false;
+        if (!reach_or_clip(command, state, bounds)) return drop_call();
         begin_items(index);
         if (command.retained_cache != nullptr && !state.transformed) {
             CoveragePayload coverage{};
@@ -977,8 +982,7 @@ private:
             coverage.source = CoverageSource::kept_shadow;
             coverage.command = static_cast<std::uint32_t>(index);
             coverage.retained = command.retained_cache;
-            return emit_or_keep(index, state, writer_.emit_coverage(placement_of(state), bounds, std::move(coverage)),
-                                command);
+            return mapped(writer_.emit_coverage(placement_of(state), bounds, std::move(coverage)));
         }
         ShadowPayload shadow{};
         shadow.rect = command.rect;
@@ -988,14 +992,13 @@ private:
         shadow.spread = command.tertiary_scalar;
         shadow.color = command.color;
         shadow.inset = command.operation == DisplayOperation::draw_inset_box_shadow;
-        return emit_or_keep(index, state, writer_.emit_shadow(placement_of(state), bounds, std::move(shadow)),
-                            command);
+        return mapped(writer_.emit_shadow(placement_of(state), bounds, std::move(shadow)));
     }
 
     // Gradients: linear (padded or spread), circular radial and focal, and
     // conic, kept or not (a kept gradient's cache is the painter's own).
     bool map_gradient(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
-        if (!command.rect.finite()) return false;
+        if (!command.rect.finite()) return drop_call();
         GradientPayload gradient{};
         gradient.geometry.outline = PaintOutline::rect;
         gradient.geometry.rect = command.rect;
@@ -1029,8 +1032,7 @@ private:
             break;
         }
         begin_items(index);
-        return emit_or_keep(index, state, writer_.emit_gradient(placement_of(state), command.rect, std::move(gradient)),
-                            command);
+        return mapped(writer_.emit_gradient(placement_of(state), command.rect, std::move(gradient)));
     }
 
     // Shapes: strokes of rectangles, rounded rectangles (one radius or per
@@ -1038,7 +1040,7 @@ private:
     bool map_shape(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         if (degenerate_shape(command)) return drop_call();
         Rect bounds{};
-        if (!item_bounds(command, bounds)) return false;
+        if (!reach_or_clip(command, state, bounds)) return drop_call();
         ShapePayload shape{};
         PaintGeometry& geometry = shape.geometry;
         geometry.rect = command.rect;
@@ -1112,7 +1114,7 @@ private:
         default: return false;
         }
         begin_items(index);
-        return emit_or_keep(index, state, writer_.emit_shape(placement_of(state), bounds, std::move(shape)), command);
+        return mapped(writer_.emit_shape(placement_of(state), bounds, std::move(shape)));
     }
 
     // A path or polyline call the painter draws nothing for: an invalid
@@ -1136,8 +1138,8 @@ private:
     }
 
     // A shaped clip outside every opaque scope: a begin_clip_shape item, its
-    // coverage built now, ended with its level. False for a path clip
-    // without its path, which stays legacy.
+    // coverage built now, ended with its level. False when no item was
+    // written (a non-finite rectangle, or one the writer refused).
     bool open_clip_shape(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         PaintGeometry geometry{};
         geometry.rect = command.rect;
@@ -1340,15 +1342,35 @@ private:
         }
     }
 
-    // A single item's emission refused (bad geometry, counted as dropped):
-    // the command is drawn by a legacy range instead, except inside a
-    // transform group, where no range can draw it and it is left out.
-    bool emit_or_keep(const std::size_t index, const DrawState& state, const bool written,
-                      const DisplayCommand& command) {
-        if (written || state.transformed) return true;
-        open_range(index, state);
-        note_reach(command, state);
+    // A single item's emission, written or refused for bad geometry
+    // (counted by the writer, PaintList::dropped): a refused call draws
+    // nothing, as the writer's rule is for every item. Answers that the
+    // call was mapped either way.
+    [[nodiscard]] static bool mapped(const bool written) noexcept {
+        static_cast<void>(written);
         return true;
+    }
+
+    // What a command's item can touch (item_bounds), or, where its reach is
+    // not known (a text measure that fails), the clip in force within the
+    // picture's extent, taken back to the command's own coordinates. False
+    // only when the state's map cannot be inverted.
+    [[nodiscard]] bool reach_or_clip(const DisplayCommand& command, const DrawState& state, Rect& bounds) {
+        if (item_bounds(command, bounds)) return true;
+        const PaintPlacement placement = placement_of(state);
+        const Rect device = Rect::intersection(placement.clip, picture_box_);
+        const PaintMap& map = placement.map;
+        const double determinant = map.a * map.d - map.b * map.c;
+        if (!std::isfinite(determinant) || determinant == 0.0) return false;
+        PaintMap inverse{};
+        inverse.a = map.d / determinant;
+        inverse.b = -map.b / determinant;
+        inverse.c = -map.c / determinant;
+        inverse.d = map.a / determinant;
+        inverse.e = (map.c * map.f - map.d * map.e) / determinant;
+        inverse.f = (map.b * map.e - map.a * map.f) / determinant;
+        bounds = inverse.bounds_of(device);
+        return bounds.finite();
     }
 
     // Opens a range at `index` unless one is open; `state` is the state in
