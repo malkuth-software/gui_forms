@@ -107,6 +107,7 @@ void encode_item(std::vector<std::uint8_t>& out, const FrameCorpusItem& item) {
     put_u32(out, item.level);
     put_bool(out, input.axis_aligned);
     put_bool(out, input.shaped_clip);
+    put_bool(out, input.transformed);
     put_f64(out, input.map_a);
     put_f64(out, input.map_d);
     put_f64(out, input.map_e);
@@ -294,8 +295,11 @@ void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
     return static_cast<std::uint8_t>(kind - 1U);
 }
 
-// Decodes an item record of corpus `version` (1 has no gradient radii).
-[[nodiscard]] bool decode_item(Cursor& cursor, const std::uint32_t version, FrameCorpusRecord& record) {
+// Decodes an item record of corpus `version` (1 has no gradient radii;
+// before 4 no transform flag, found from the map against its frame's
+// device scale, `frame_scale`).
+[[nodiscard]] bool decode_item(Cursor& cursor, const std::uint32_t version, const double frame_scale,
+                               FrameCorpusRecord& record) {
     FrameKernelInput& input = record.input;
     input = FrameKernelInput{};
     const std::uint8_t kind = current_kind(cursor.u8(), version);
@@ -309,8 +313,14 @@ void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
     input.plane = static_cast<PaintPlane>(plane);
     input.axis_aligned = cursor.flag();
     input.shaped_clip = cursor.flag();
+    if (version >= 4U) input.transformed = cursor.flag();
     input.map_a = cursor.f64();
     input.map_d = cursor.f64();
+    if (version < 4U && input.kind != FrameRouteKind::coverage_mask && frame_scale > 0.0) {
+        // As frame_kernel_input finds it, the frame's scale for the picture's.
+        const double inverse = 1.0 / frame_scale;
+        input.transformed = !input.axis_aligned || input.map_a * inverse != 1.0 || input.map_d * inverse != 1.0;
+    }
     input.map_e = cursor.f64();
     input.map_f = cursor.f64();
     input.box = cursor.rect();
@@ -513,7 +523,7 @@ FrameCorpusRead FrameCorpusReader::next() {
             return FrameCorpusRead::frame;
         }
         if (tag == item_tag) {
-            if (!decode_item(cursor, version_, record_)) {
+            if (!decode_item(cursor, version_, frame_.scale, record_)) {
                 failed_ = true;
                 return FrameCorpusRead::malformed;
             }

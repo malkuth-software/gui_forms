@@ -71,6 +71,13 @@ struct FrameKernelInput final {
     // kernel reads yet).
     bool axis_aligned{true};
     bool shaped_clip{};
+    // Whether the painter draws it inside a transform group (its map over
+    // the picture's scale is more than a translation; never coverage). The
+    // painter's own composites give way to Skia's draws there (SkiaRaster's
+    // TextClipState::transformed), whose clip snaps to whole pixels; the
+    // kinds the composites draw (pixels_in_place, coverage_mask, glyphs)
+    // follow it, and otherwise clip to the clip's fractional edges.
+    bool transformed{};
     double map_a{1.0};
     double map_d{1.0};
     double map_e{};

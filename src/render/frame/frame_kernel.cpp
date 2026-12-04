@@ -128,6 +128,28 @@ namespace {
     return stx_skia::blit::clip_of_shape(shape);
 }
 
+// The composite clip: the input's clip as it is, fractional, within the
+// target and the band. The painter's own composites (text, part rasters,
+// coverage drawn as one) clip antialiased to the device clip's fractional
+// edges (TextCompositeClip, which composite_text_coverage and
+// composite_part_raster read), not to the snapped pixels of its canvas
+// clip. Inside a transform group (FrameKernelInput::transformed) the
+// composites give way to Skia's draws, whose clip is snapped: there it is
+// the blit clip.
+[[nodiscard]] std::optional<stx_skia::blit::BlitClip> composite_clip(const FrameKernelInput& input,
+                                                                    const FrameTarget& target, const double band_top,
+                                                                    const double band_bottom) {
+    if (input.transformed) return blit_clip(input, target, band_top, band_bottom);
+    const double left = std::max(input.clip.x, 0.0);
+    const double top = std::max({input.clip.y, band_top, 0.0});
+    const double right = std::min(input.clip.right(), static_cast<double>(target.width));
+    const double bottom = std::min({input.clip.bottom(), band_bottom, static_cast<double>(target.height)});
+    if (!(right > left) || !(bottom > top)) return std::nullopt;
+    stx_skia::blit::ClipShape shape{};
+    shape.rect = stx_skia::blit::ClipArea{left, top, right - left, bottom - top};
+    return stx_skia::blit::clip_of_shape(shape);
+}
+
 // The device pixels a shape's coverage is generated over: its area
 // (frame_kernel_area) within the band.
 [[nodiscard]] std::optional<SkIRect> coverage_area(const FrameKernelInput& input, const FrameTarget& target,
@@ -1003,6 +1025,20 @@ void kept_text_coverage(const detail::GlyphsPayload& glyphs, FrameKernelInput& i
     input.top = placement.pixel_y + coverage.top;
 }
 
+// Whether generate_paint_item draws an item of `kind` and `map` inside a
+// transform group: open_own opens one where the map over the picture's
+// scale is more than a translation (the same arithmetic as its
+// local_transform). Coverage is drawn from its mask with no group
+// (draw_coverage).
+[[nodiscard]] bool drawn_in_transform_group(const FrameRouteKind kind, const detail::PaintMap& map,
+                                            const double picture_scale) noexcept {
+    if (kind == FrameRouteKind::coverage_mask || !std::isfinite(picture_scale) || !(picture_scale > 0.0)) return false;
+    const double inverse = 1.0 / picture_scale;
+    const PaintTransform transform{map.a * inverse, map.b * inverse, map.c * inverse,
+                                   map.d * inverse, map.e * inverse, map.f * inverse};
+    return !paint_transform_is_translation(transform);
+}
+
 // The payload's share of the input, by kind.
 void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint, const Point origin,
                   const double picture_scale, FrameKernelInput& input) noexcept {
@@ -1130,6 +1166,7 @@ bool frame_kernel_input(const FrameBatchItem& item, const double batch_scale, Fr
     input.map_d = paint.map.d;
     input.map_e = paint.map.e + origin.x;
     input.map_f = paint.map.f + origin.y;
+    input.transformed = drawn_in_transform_group(*kind, paint.map, batch_scale * item.frame.scale);
     input.box = Rect{paint.box.x + origin.x, paint.box.y + origin.y, paint.box.width, paint.box.height};
     const Rect batch_clip{item.clip.x * batch_scale, item.clip.y * batch_scale, item.clip.width * batch_scale,
                           item.clip.height * batch_scale};
@@ -1220,19 +1257,26 @@ bool draw_frame_kernel_input(const FrameKernelInput& input, const FrameTarget& f
     if (index >= frame_route_kind_count || !frame_kernel_written[index]) return false;
     const stx_skia::blit::BlitTarget target{frame_target.pixels, frame_target.row_bytes, frame_target.width,
                                             frame_target.height, frame_target.opaque};
-    const std::optional<stx_skia::blit::BlitClip> clip = blit_clip(input, frame_target, band_top, band_bottom);
-    // Nothing of it within the target and its clip: drawn, as nothing.
-    if (!clip) return true;
     // A blend in a colour of no alpha changes no pixel: drawn, as nothing
     // (the painter's canvas drops it too, SkPaint::nothingToDraw).
     if (blends_nothing(input)) return true;
+    // The kinds the painter's own composites draw, under their clip.
+    if (input.kind == FrameRouteKind::pixels_in_place || input.kind == FrameRouteKind::coverage_mask ||
+        input.kind == FrameRouteKind::glyphs) {
+        const std::optional<stx_skia::blit::BlitClip> clip = composite_clip(input, frame_target, band_top, band_bottom);
+        // Nothing of it within the target and its clip: drawn, as nothing.
+        if (!clip) return true;
+        if (input.kind == FrameRouteKind::pixels_in_place) return draw_pixels(input, target, *clip);
+        if (input.kind == FrameRouteKind::coverage_mask) return draw_mask(input, target, *clip);
+        return draw_glyphs(input, target, *clip);
+    }
+    const std::optional<stx_skia::blit::BlitClip> clip = blit_clip(input, frame_target, band_top, band_bottom);
+    // Nothing of it within the target and its clip: drawn, as nothing.
+    if (!clip) return true;
     switch (input.kind) {
     case FrameRouteKind::fill_store: return draw_fill_store(input, target, *clip);
-    case FrameRouteKind::pixels_in_place: return draw_pixels(input, target, *clip);
-    case FrameRouteKind::coverage_mask: return draw_mask(input, target, *clip);
     case FrameRouteKind::gradient: return draw_gradient(input, frame_target, target, band_top, band_bottom, scratch);
     case FrameRouteKind::shadow: return draw_shadow(input, frame_target, target, band_top, band_bottom, scratch);
-    case FrameRouteKind::glyphs: return draw_glyphs(input, target, *clip);
     default: break;
     }
     const std::optional<SkIRect> area = coverage_area(input, frame_target, band_top, band_bottom);
