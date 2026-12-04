@@ -261,6 +261,10 @@ void Painter::draw_retained_text_utf8(
     draw_text_utf8(origin, text, font, color);
 }
 
+void Painter::prepare_commands(const FrameBatchItem&, double) {
+    // Deliberately inert: a painter that keeps no products has none to make.
+}
+
 void Painter::draw_glyph_runs(const Point origin, const GlyphRunsView& view, const FontSpec font,
                               const Color color) {
     draw_text_utf8(origin, view.text, font, color);

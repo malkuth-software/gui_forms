@@ -313,6 +313,20 @@ public:
     // Part rasters area-resampled (stxlib::conv, canon) to the map's
     // minimum scale before a draw through a non-translating map.
     [[nodiscard]] std::uint64_t transformed_resamples() const noexcept;
+    // Makes the products the chunk's retained commands keep (K-2: shaped
+    // text and its coverage, shadow masks, and the rest each retained call
+    // names) for the scale and phase the item places them at: the item is
+    // replayed, as draw_frame's default replays it, into a painter that
+    // draws nothing and fills each command's memo. Draws only read memos.
+    void prepare_commands(const FrameBatchItem& item, double device_scale) override;
+    // That preparing painter, begun for a frame at `device_scale` with no
+    // translation: the calls made on it fill their caches for drawing on
+    // this raster under the same calls. Valid until the next call to this
+    // or prepare_commands, and while the raster lives.
+    [[nodiscard]] Painter& retained_preparer(double device_scale);
+    // Retained draws that found their command's product absent or made for
+    // another scale or phase, and drew as they would without it.
+    [[nodiscard]] std::uint64_t retained_memo_misses() const noexcept;
 
 private:
     [[nodiscard]] bool apply_image_patch(const ImageResourceView& resource);
