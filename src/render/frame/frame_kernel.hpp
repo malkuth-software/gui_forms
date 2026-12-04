@@ -40,6 +40,13 @@ struct FrameTarget final {
     std::uint32_t width{};
     std::uint32_t height{};
     bool opaque{};
+    // The canvas clip the kernels keep within, as disjoint device rectangles
+    // (a frame's damage region within its rectangle clips): a kernel writes
+    // the pixels directly, past any clip the canvas holds, so Generate draws
+    // each item once per rectangle it meets. The whole target when not
+    // clipped.
+    bool clipped{};
+    std::span<const Rect> clip_rects{};
 };
 
 // A rectangle of whole device pixels, [left, right) by [top, bottom).

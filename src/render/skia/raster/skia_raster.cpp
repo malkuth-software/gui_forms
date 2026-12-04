@@ -1271,6 +1271,9 @@ public:
     // Generate's kernels and pool (draw_frame), made at the first batch
     // holding a paint item.
     std::unique_ptr<frame::FrameGenerator> frame_generator{};
+    // The canvas clip as disjoint device rectangles for the kernels
+    // (FrameTarget::clip_rects), reused from batch to batch.
+    std::vector<Rect> frame_clip_rects{};
     std::size_t transform_depth{};
     std::size_t refused_transforms_open{};
     std::uint64_t transform_refusals{};
@@ -2001,6 +2004,34 @@ std::uint64_t SkiaRaster::draw_frame(const FrameBatch& batch) {
     target.width = static_cast<std::uint32_t>(pixels.width());
     target.height = static_cast<std::uint32_t>(pixels.height());
     target.opaque = pixels.alphaType() == kOpaque_SkAlphaType;
+    // The kernels write past the canvas clip, so they are handed it: the
+    // recorded clip (TextClipState) as disjoint rectangles, the damage
+    // region's pieces within the rectangle clips. A clip no rectangles
+    // describe (rounded, a path, untracked, under a turn) draws through the
+    // default, which Skia clips.
+    const Impl::TextClipState* const clip = impl.current_text_clip(*canvas);
+    if (clip == nullptr || (*clip).rounded || (*clip).mask || (*clip).path_clipped || (*clip).transformed) {
+        return Painter::draw_frame(batch);
+    }
+    impl.frame_clip_rects.clear();
+    const SkRect& clip_rect = (*clip).rect;
+    const Rect bounds{static_cast<double>(clip_rect.left()), static_cast<double>(clip_rect.top()),
+                      static_cast<double>(clip_rect.width()), static_cast<double>(clip_rect.height())};
+    if (!clip_rect.isEmpty()) {
+        if ((*clip).region_limited) {
+            for (SkRegion::Iterator piece((*clip).region); !piece.done(); piece.next()) {
+                const SkIRect area = piece.rect();
+                const Rect piece_rect{static_cast<double>(area.left()), static_cast<double>(area.top()),
+                                      static_cast<double>(area.width()), static_cast<double>(area.height())};
+                const Rect kept = Rect::intersection(bounds, piece_rect);
+                if (!kept.empty()) impl.frame_clip_rects.push_back(kept);
+            }
+        } else {
+            impl.frame_clip_rects.push_back(bounds);
+        }
+    }
+    target.clipped = true;
+    target.clip_rects = std::span<const Rect>(impl.frame_clip_rects.data(), impl.frame_clip_rects.size());
     if (!impl.frame_generator) impl.frame_generator = std::make_unique<frame::FrameGenerator>();
     return (*impl.frame_generator).draw(batch, target, *this);
 }

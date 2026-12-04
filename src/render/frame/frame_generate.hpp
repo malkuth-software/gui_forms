@@ -71,6 +71,8 @@ private:
     // Which items the kernels draw (takes_) and their inputs (inputs_,
     // input_of_ by batch index), for one draw.
     void classify(const FrameBatch& batch);
+    // A task, or bands of tasks, for inputs_[input_index] (batch item `index`).
+    void push_tasks(std::size_t input_index, std::uint32_t level, std::size_t index);
     void draw_segment(const FrameBatch& batch, std::size_t begin, std::size_t end, const FrameTarget& target);
     void run_level(const FrameTarget& target, std::size_t begin, std::size_t end, std::uint64_t pixels,
                    FrameGenerateCounts* counts);

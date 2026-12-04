@@ -232,42 +232,61 @@ std::uint64_t FrameGenerator::draw(const FrameBatch& batch, const FrameTarget& t
     return replayed;
 }
 
+void FrameGenerator::push_tasks(const std::size_t input_index, const std::uint32_t level, const std::size_t index) {
+    const FrameKernelInput& input = inputs_[input_index];
+    FrameTask task{};
+    task.input = input_index;
+    task.level = level;
+    task.order = (static_cast<std::uint32_t>(input.kind) << 24U);
+    task.index = static_cast<std::uint32_t>(index);
+    task.kind = input.kind;
+    const Rect box = input.box;
+    task.pixels = static_cast<std::uint64_t>(std::max(box.area(), 0.0));
+    task.band_top = std::floor(box.y);
+    task.band_bottom = std::ceil(box.bottom());
+    // A large store or copy: bands of rows, one task each.
+    const bool bandable = input.kind == FrameRouteKind::fill_store ||
+                          (input.kind == FrameRouteKind::pixels_in_place && input.replaces);
+    if (bandable && task.pixels > minimum_banded_item_pixels && box.height >= 2.0) {
+        const std::size_t bands = std::min<std::size_t>(
+            maximum_frame_tasks, static_cast<std::size_t>(task.pixels / minimum_banded_item_pixels) + 1U);
+        const double rows = task.band_bottom - task.band_top;
+        const double step = std::ceil(rows / static_cast<double>(bands));
+        const std::size_t band_count = static_cast<std::size_t>(std::ceil(rows / step));
+        for (std::size_t band_index = 0U; band_index < band_count; ++band_index) {
+            FrameTask band = task;
+            band.band_top = task.band_top + static_cast<double>(band_index) * step;
+            band.band_bottom = std::min(band.band_top + step, task.band_bottom);
+            band.pixels = static_cast<std::uint64_t>((band.band_bottom - band.band_top) * box.width);
+            tasks_.push_back(band);
+        }
+        return;
+    }
+    tasks_.push_back(task);
+}
+
 void FrameGenerator::draw_segment(const FrameBatch& batch, const std::size_t begin, const std::size_t end,
                                   const FrameTarget& target) {
     tasks_.clear();
     for (std::size_t index = begin; index < end; ++index) {
         const FrameBatchItem& item = batch.items[index];
         const std::size_t input_index = input_of_[index];
-        const FrameKernelInput& input = inputs_[input_index];
-        FrameTask task{};
-        task.input = input_index;
-        task.level = item.level;
-        task.order = (static_cast<std::uint32_t>(input.kind) << 24U);
-        task.index = static_cast<std::uint32_t>(index);
-        task.kind = input.kind;
-        const Rect box = input.box;
-        task.pixels = static_cast<std::uint64_t>(std::max(box.area(), 0.0));
-        task.band_top = std::floor(box.y);
-        task.band_bottom = std::ceil(box.bottom());
-        // A large store or copy: bands of rows, one task each.
-        const bool bandable = input.kind == FrameRouteKind::fill_store ||
-                              (input.kind == FrameRouteKind::pixels_in_place && input.replaces);
-        if (bandable && task.pixels > minimum_banded_item_pixels && box.height >= 2.0) {
-            const std::size_t bands = std::min<std::size_t>(
-                maximum_frame_tasks, static_cast<std::size_t>(task.pixels / minimum_banded_item_pixels) + 1U);
-            const double rows = task.band_bottom - task.band_top;
-            const double step = std::ceil(rows / static_cast<double>(bands));
-            const std::size_t band_count = static_cast<std::size_t>(std::ceil(rows / step));
-            for (std::size_t band_index = 0U; band_index < band_count; ++band_index) {
-                FrameTask band = task;
-                band.band_top = task.band_top + static_cast<double>(band_index) * step;
-                band.band_bottom = std::min(band.band_top + step, task.band_bottom);
-                band.pixels = static_cast<std::uint64_t>((band.band_bottom - band.band_top) * box.width);
-                tasks_.push_back(band);
-            }
+        if (!target.clipped) {
+            push_tasks(input_index, item.level, index);
             continue;
         }
-        tasks_.push_back(task);
+        // Under a canvas clip of several rectangles: the item once per
+        // rectangle it meets, its clip narrowed to it. The rectangles are
+        // disjoint, so no pixel is drawn twice, and a level's tasks stay
+        // apart as the items' were.
+        const FrameKernelInput whole = inputs_[input_index];
+        for (const Rect rect : target.clip_rects) {
+            FrameKernelInput piece = whole;
+            piece.clip = Rect::intersection(whole.clip, rect);
+            if (frame_kernel_area(piece, target).empty()) continue;
+            inputs_.push_back(piece);
+            push_tasks(inputs_.size() - 1U, item.level, index);
+        }
     }
     if (batch.generated != nullptr) (*batch.generated).kernel_items += end - begin;
     std::stable_sort(tasks_.begin(), tasks_.end(), TaskBefore{});
@@ -363,8 +382,22 @@ std::uint64_t FrameGenerator::draw_captured(const FrameBatch& batch, const Frame
             write_area(target, area, before_);
             // A capture runs in tests and tools only: out of memory here
             // passes on to the frame's edge.
-            const bool drawn =
-                draw_frame_kernel_input(input, target, 0.0, static_cast<double>(target.height), worker(0U).scratch);
+            bool drawn = true;
+            if (!target.clipped) {
+                drawn = draw_frame_kernel_input(input, target, 0.0, static_cast<double>(target.height),
+                                                worker(0U).scratch);
+            } else {
+                // Once per clip rectangle it meets, as draw_segment.
+                for (const Rect rect : target.clip_rects) {
+                    FrameKernelInput piece = input;
+                    piece.clip = Rect::intersection(input.clip, rect);
+                    if (frame_kernel_area(piece, target).empty()) continue;
+                    if (!draw_frame_kernel_input(piece, target, 0.0, static_cast<double>(target.height),
+                                                 worker(0U).scratch)) {
+                        drawn = false;
+                    }
+                }
+            }
             if (batch.generated != nullptr) {
                 ++(*batch.generated).kernel_items;
                 if (!drawn) ++(*batch.generated).dropped;
