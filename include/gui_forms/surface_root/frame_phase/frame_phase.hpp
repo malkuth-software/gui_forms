@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/export/application_export.hpp"
 #include "gui_forms/diagnostics/fail_fast/fail_fast.hpp"
 
 #include <array>
@@ -25,7 +26,7 @@ enum class FramePhase : std::uint8_t {
     lifecycle_notification,  // attach, detach and dispose notifications
 };
 
-class FramePhaseStack final {
+class GUI_FORMS_API FramePhaseStack final {
 public:
     [[nodiscard]] bool within(const FramePhase phase) const noexcept {
         for (std::size_t index = 0; index < depth_; ++index) {
@@ -81,7 +82,7 @@ private:
 };
 
 // Holds one phase from its construction to its end() or destruction.
-class FramePhaseScope final {
+class GUI_FORMS_API FramePhaseScope final {
 public:
     FramePhaseScope(FramePhaseStack& stack, const FramePhase phase) noexcept : stack_(&stack), phase_(phase) {
         stack.enter(phase);

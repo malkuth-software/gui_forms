@@ -7,6 +7,7 @@
 // infinity, a negative extent or a non-positive scale. A client value that
 // fails it is the client's bug: the public entry throws, as it did.
 
+#include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 
 #include <cmath>
@@ -16,7 +17,7 @@
 namespace gui_forms::detail {
 
 // A length that is finite and not negative.
-class Extent final {
+class GUI_FORMS_API Extent final {
 public:
     constexpr Extent() noexcept = default;
 
@@ -45,7 +46,7 @@ private:
 };
 
 // A width and a height, each an Extent: a client area, a slot.
-class ExtentSize final {
+class GUI_FORMS_API ExtentSize final {
 public:
     constexpr ExtentSize() noexcept = default;
     constexpr ExtentSize(const Extent width, const Extent height) noexcept : width_(width), height_(height) {}
@@ -72,7 +73,7 @@ private:
 };
 
 // A scale that is finite and above 0: device pixels per logical unit.
-class PositiveFiniteScale final {
+class GUI_FORMS_API PositiveFiniteScale final {
 public:
     constexpr PositiveFiniteScale() noexcept = default;
 
@@ -95,7 +96,7 @@ private:
 
 // A client area in whole device pixels, each side 0 or more (an OS may
 // report 0: a window shrunk to its caption).
-class DeviceExtent final {
+class GUI_FORMS_API DeviceExtent final {
 public:
     constexpr DeviceExtent() noexcept = default;
 
@@ -123,7 +124,7 @@ private:
 // The stored fact of a raster: its device extent and its scale. The logical
 // size is derived from them, never stored beside them, so the three cannot
 // disagree (THROW_INVENTORY S5, S6).
-class RasterExtent final {
+class GUI_FORMS_API RasterExtent final {
 public:
     constexpr RasterExtent() noexcept = default;
     constexpr RasterExtent(const DeviceExtent device, const PositiveFiniteScale scale) noexcept
