@@ -56,7 +56,9 @@ std::string MetricsView::frame_text() const {
     if (!drawn.through_plan) return "Frame: drawn through the transaction";
     std::ostringstream text;
     text << "Frame: " << drawn.gathered_items << " items · " << drawn.runs << " runs · "
-         << drawn.legacy_items << " legacy (" << drawn.legacy_commands << " commands) · "
+         << drawn.legacy_items << " legacy (" << drawn.legacy_commands << " commands, "
+         << drawn.whole_items << " whole) · " << drawn.kernel_items << " by kernel · "
+         << drawn.by_call_items << " by call · " << drawn.window_chunk_commands << " window commands · "
          << drawn.hidden_items << " hidden ("
          << static_cast<unsigned long long>(std::round(drawn.hidden_area)) << " px) · "
          << drawn.levels << " levels · " << drawn.runs_to_workers << " on workers · "
