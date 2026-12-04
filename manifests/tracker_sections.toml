@@ -44,27 +44,6 @@ areas = ["core/surface_root", "core/window"]
 files = ["src/core/control/control/control_tree_access.hpp"]
 reason = "The root records' type, as root_records"
 
-# authored: what the control's author set that the theme side reads (stage
-# C, 2.8). The control writes it; the resolver, the engine and the root
-# read it.
-[[name]]
-name = "writable_authored_facts"
-declared_in = "include/gui_forms/tracker/record/record.hpp"
-areas = ["core/control"]
-reason = "Written by the control only"
-
-[[name]]
-name = "authored_facts"
-declared_in = "include/gui_forms/tracker/record/record.hpp"
-areas = ["core/control", "core/resolver", "core/engine", "core/surface_root"]
-reason = "Read by the resolver, the engine and the surface root"
-
-[[name]]
-name = "Authored"
-declared_in = "include/gui_forms/tracker/record/record.hpp"
-areas = ["core/control", "core/resolver", "core/engine", "core/surface_root"]
-reason = "The authored section's type, as authored_facts"
-
 # layout: the control's measure generation and layout revision (stage C,
 # 2.1). The control writes them; the control and the root read them.
 [[name]]

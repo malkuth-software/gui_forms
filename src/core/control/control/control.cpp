@@ -813,18 +813,6 @@ Control::Control(StableId stable_id)
       stable_id_(std::move(stable_id)) {
     // The name cell is a base, constructed before stable_id_.
     name = std::string(stable_id_.value());
-    // The authored facts the theme side reads (stage C, 2.8): views of this
-    // control's own storage, valid for its life.
-    detail::tracker::Authored& authored = detail::tracker::writable_authored_facts(*this);
-    authored.stable_id = stable_id_.value();
-    authored.classes = &classes.read();
-    authored.back_color = &back_color.read();
-}
-
-void Control::publish_authored_rules() noexcept {
-    detail::tracker::Authored& authored = detail::tracker::writable_authored_facts(*this);
-    authored.inline_style_rules = inline_style_ == nullptr ? nullptr : &(*inline_style_).rules;
-    authored.composite_look = composite_look_.get();
 }
 
 // The descriptors of Control's table, as the instance registrations wrote
@@ -2191,7 +2179,6 @@ void Control::commit_inline_restyles(std::vector<detail::InlineRestyle>& restyle
     for (detail::InlineRestyle& restyle : restyles) {
         (*restyle.control).inline_style_ = std::move(restyle.style);
         (*restyle.control).inline_style_lender_.invalidate();
-        (*restyle.control).publish_authored_rules();
         (*restyle.control).invalidate(invalidation::content | (*restyle.control).refresh_text_font());
     }
     restyles.clear();
@@ -2215,7 +2202,6 @@ void Control::refresh_inline_style() {
     }
     inline_style_ = std::move(compiled);
     inline_style_lender_.invalidate();
-    publish_authored_rules();
     invalidate(invalidation::content | refresh_text_font());
 }
 
@@ -3697,7 +3683,6 @@ void Control::arrange_self(Rect final_bounds) noexcept {
         final_bounds.height = std::min(final_bounds.height, maximum_size.read().height);
     }
     arranged_bounds_ = final_bounds;
-    detail::tracker::writable_authored_facts(*this).arranged_size = Size{final_bounds.width, final_bounds.height};
     // The geometry reports follow the committed bounds (stage C, 2.2):
     // outsets that scale with the size, and the default child viewport.
     sample_geometry_reports();
@@ -4652,7 +4637,6 @@ InlineStyleResult Control::set_inline_style(std::string_view text) {
         if (inline_style_ == nullptr) return InlineStyleResult::applied({});
         inline_style_.reset();
         inline_style_lender_.invalidate();
-        publish_authored_rules();
         // The caches keyed by the style's address are dropped: a later
         // style may be allocated where this one was.
         invalidate(invalidation::content | refresh_text_font());
@@ -4666,7 +4650,6 @@ InlineStyleResult Control::set_inline_style(std::string_view text) {
     if (compiled == nullptr) return InlineStyleResult::refused(std::move(diagnostics));
     inline_style_ = std::move(compiled);
     inline_style_lender_.invalidate();
-    publish_authored_rules();
     invalidate(invalidation::content | refresh_text_font());
     return InlineStyleResult::applied(std::move(diagnostics));
 }
@@ -4693,7 +4676,6 @@ void Control::set_composite_look(std::shared_ptr<detail::CompositeLook> look) {
     if (composite_look_ == look) return;
     release_composite_look();
     composite_look_ = std::move(look);
-    publish_authored_rules();
     // Attached, the theme in effect is known now: prepared before any
     // resolution reads the look. Detached, attachment prepares it.
     if (attached_root() != nullptr) prepare_composite_look();

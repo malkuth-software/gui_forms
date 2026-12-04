@@ -3265,9 +3265,6 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
     }
     detail::ControlTreeAccess::parent_(*control) = parent;
     detail::ControlTreeAccess::parent_link_(*control) = parent.lock().get();
-    // The parent's record in the link (stage C, 2.8).
-    Control* const parent_control = detail::ControlTreeAccess::parent_link_(*control);
-    link.parent = parent_control == nullptr ? nullptr : &detail::ControlTreeAccess::record(*parent_control);
     // What describing it needs and whether it hides itself (E-1): its frame
     // scale from its parent's, written before its children's (pre-order).
     // Out of view is known once it is arranged.
@@ -3317,7 +3314,6 @@ void SurfaceRoot::detach_subtree_state(const Control::Ptr& control,
     segment_.release(link.slot);
     link.slot = {};
     link.segment = nullptr;
-    link.parent = nullptr;
     {
         const stxlib::ScopedLock lock(detail::ControlTreeAccess::dispatcher_mutex_(*control));
         detail::ControlTreeAccess::dispatcher_state_(*control).reset();
@@ -3355,7 +3351,6 @@ void SurfaceRoot::forget_destroyed_subtree(Control& root) noexcept {
         segment_.release(link.slot);
         link.slot = {};
         link.segment = nullptr;
-        link.parent = nullptr;
         {
             const stxlib::ScopedLock lock(detail::ControlTreeAccess::dispatcher_mutex_(control));
             detail::ControlTreeAccess::dispatcher_state_(control).reset();
@@ -3426,7 +3421,6 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
             segment_.release(link.slot);
             link.slot = {};
             link.segment = nullptr;
-            link.parent = nullptr;
             {
                 const stxlib::ScopedLock lock(detail::ControlTreeAccess::dispatcher_mutex_(*(*current)));
                 detail::ControlTreeAccess::dispatcher_state_(*(*current)).reset();
