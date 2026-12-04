@@ -4,7 +4,7 @@
   "generated_by": "tools/ic_declarations.py",
   "declaration": {
     "path": "include/gui_forms/host/session/host_session.ic.toml",
-    "sha256": "d8460724918205dc2537ce86094a55b378cc24033cb78114a095088297039f37"
+    "sha256": "222bb69f7e6201676422b3bf8b255b008f7e9e5aea854cb285e7cbe6ec63c854"
   },
   "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
   "obligations": [
@@ -68,7 +68,7 @@
     {
       "id": "gui_forms.hostsession.dispatch.requires.dispatch_size",
       "kind": "entry-check",
-      "statement": "dispatch runs only when finite(width) and finite(height) and width > 0 and height > 0; otherwise returns HostDispatchError::invalid_geometry, unchanged.",
+      "statement": "dispatch runs only when finite(width) and finite(height) and width >= 0 and height >= 0; otherwise returns HostDispatchError::invalid_geometry, unchanged.",
       "level": "none",
       "tool": null,
       "premises": [],
@@ -78,7 +78,7 @@
     {
       "id": "gui_forms.hostsession.dispatch.refusal.dispatch_size",
       "kind": "refusal-leaves",
-      "statement": "Unless finite(width) and finite(height) and width > 0 and height > 0, dispatch changes nothing observable.",
+      "statement": "Unless finite(width) and finite(height) and width >= 0 and height >= 0, dispatch changes nothing observable.",
       "level": "none",
       "tool": null,
       "premises": [],

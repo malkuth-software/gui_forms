@@ -87,14 +87,14 @@
           "name": "width",
           "type": "double",
           "bounded_by": [
-            "finite(width) and finite(height) and width > 0 and height > 0"
+            "finite(width) and finite(height) and width >= 0 and height >= 0"
           ]
         },
         {
           "name": "height",
           "type": "double",
           "bounded_by": [
-            "finite(width) and finite(height) and width > 0 and height > 0"
+            "finite(width) and finite(height) and width >= 0 and height >= 0"
           ]
         },
         {
@@ -109,7 +109,7 @@
         "sequence != 0",
         "sequence > last_sequence",
         "(phase != phase_constructed or attach != 0 or shutdown != 0) and (phase != phase_attached or attach == 0) and (phase != phase_close_authorized or closed != 0 or shutdown != 0 or passive_terminal != 0) and (phase != phase_closed or shutdown != 0)",
-        "finite(width) and finite(height) and width > 0 and height > 0",
+        "finite(width) and finite(height) and width >= 0 and height >= 0",
         "finite(scale) and scale > 0"
       ],
       "fails": [
@@ -188,14 +188,14 @@
           "name": "width",
           "type": "double",
           "bounded_by": [
-            "finite(width) and finite(height) and width > 0 and height > 0"
+            "finite(width) and finite(height) and width >= 0 and height >= 0"
           ]
         },
         {
           "name": "height",
           "type": "double",
           "bounded_by": [
-            "finite(width) and finite(height) and width > 0 and height > 0"
+            "finite(width) and finite(height) and width >= 0 and height >= 0"
           ]
         },
         {
@@ -210,7 +210,7 @@
         "sequence != 0",
         "sequence > last_sequence",
         "(phase != phase_constructed or attach != 0 or shutdown != 0) and (phase != phase_attached or attach == 0) and (phase != phase_close_authorized or closed != 0 or shutdown != 0 or passive_terminal != 0) and (phase != phase_closed or shutdown != 0)",
-        "finite(width) and finite(height) and width > 0 and height > 0",
+        "finite(width) and finite(height) and width >= 0 and height >= 0",
         "finite(scale) and scale > 0"
       ],
       "fails": [
@@ -289,14 +289,14 @@
           "name": "width",
           "type": "double",
           "bounded_by": [
-            "finite(width) and finite(height) and width > 0 and height > 0"
+            "finite(width) and finite(height) and width >= 0 and height >= 0"
           ]
         },
         {
           "name": "height",
           "type": "double",
           "bounded_by": [
-            "finite(width) and finite(height) and width > 0 and height > 0"
+            "finite(width) and finite(height) and width >= 0 and height >= 0"
           ]
         },
         {
@@ -311,7 +311,7 @@
         "sequence != 0",
         "sequence > last_sequence",
         "(phase != phase_constructed or attach != 0 or shutdown != 0) and (phase != phase_attached or attach == 0) and (phase != phase_close_authorized or closed != 0 or shutdown != 0 or passive_terminal != 0) and (phase != phase_closed or shutdown != 0)",
-        "finite(width) and finite(height) and width > 0 and height > 0",
+        "finite(width) and finite(height) and width >= 0 and height >= 0",
         "finite(scale) and scale > 0"
       ],
       "fails": [
@@ -390,14 +390,14 @@
           "name": "width",
           "type": "double",
           "bounded_by": [
-            "finite(width) and finite(height) and width > 0 and height > 0"
+            "finite(width) and finite(height) and width >= 0 and height >= 0"
           ]
         },
         {
           "name": "height",
           "type": "double",
           "bounded_by": [
-            "finite(width) and finite(height) and width > 0 and height > 0"
+            "finite(width) and finite(height) and width >= 0 and height >= 0"
           ]
         },
         {
@@ -412,7 +412,7 @@
         "sequence != 0",
         "sequence > last_sequence",
         "(phase != phase_constructed or attach != 0 or shutdown != 0) and (phase != phase_attached or attach == 0) and (phase != phase_close_authorized or closed != 0 or shutdown != 0 or passive_terminal != 0) and (phase != phase_closed or shutdown != 0)",
-        "finite(width) and finite(height) and width > 0 and height > 0",
+        "finite(width) and finite(height) and width >= 0 and height >= 0",
         "finite(scale) and scale > 0"
       ],
       "fails": [
@@ -474,7 +474,7 @@
       "name": "gui_forms.hostsession.dispatch.misuse.dispatch_size",
       "mode": "misuse",
       "call": "dispatch",
-      "violates": "finite(width) and finite(height) and width > 0 and height > 0",
+      "violates": "finite(width) and finite(height) and width >= 0 and height >= 0",
       "expect": {
         "kind": "value",
         "value": "HostDispatchError::invalid_geometry"
