@@ -95,13 +95,22 @@ namespace {
     return corners;
 }
 
-// The blit clip: the input's clip within the target and the band.
+// A clip edge on whole pixels, halves upward: Skia's aliased clipRect rounds
+// the painter's clip so (SkScalarRoundToInt), and the kernels keep to the
+// pixels the painter keeps to.
+[[nodiscard]] double snapped_clip_edge(const double edge) noexcept {
+    return std::floor(edge + 0.5);
+}
+
+// The blit clip: the input's clip, snapped to whole pixels as the painter's
+// is, within the target and the band.
 [[nodiscard]] std::optional<stx_skia::blit::BlitClip> blit_clip(const FrameKernelInput& input, const FrameTarget& target,
                                                                const double band_top, const double band_bottom) {
-    const double left = std::max(input.clip.x, 0.0);
-    const double top = std::max({input.clip.y, band_top, 0.0});
-    const double right = std::min(input.clip.right(), static_cast<double>(target.width));
-    const double bottom = std::min({input.clip.bottom(), band_bottom, static_cast<double>(target.height)});
+    const double left = std::max(snapped_clip_edge(input.clip.x), 0.0);
+    const double top = std::max({snapped_clip_edge(input.clip.y), band_top, 0.0});
+    const double right = std::min(snapped_clip_edge(input.clip.right()), static_cast<double>(target.width));
+    const double bottom =
+        std::min({snapped_clip_edge(input.clip.bottom()), band_bottom, static_cast<double>(target.height)});
     if (!(right > left) || !(bottom > top)) return std::nullopt;
     stx_skia::blit::ClipShape shape{};
     shape.rect = stx_skia::blit::ClipArea{left, top, right - left, bottom - top};
