@@ -308,6 +308,16 @@ void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& s
     }
 }
 
+// Whether every edge of `rect` lies on a whole pixel.
+[[nodiscard]] bool on_whole_pixels(const Rect rect) noexcept {
+    constexpr double tolerance = 1.0e-6;
+    const double edges[4] = {rect.x, rect.y, rect.right(), rect.bottom()};
+    for (const double edge : edges) {
+        if (std::fabs(edge - std::round(edge)) > tolerance) return false;
+    }
+    return true;
+}
+
 // The cubic control distance that draws a quarter circle of radius 1.
 inline constexpr double quarter_circle_control = 0.5522847498307936;
 
@@ -551,6 +561,22 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
         painter.save();
         clip_item(painter, item, picture_scale);
         const bool turned = !item.map.axis_aligned();
+        // A rect on whole pixels clips as clip_rect does. One with a
+        // fractional edge (a paint group's bounds outside transform groups,
+        // PaintListRecorder::open_group) is used as it is, antialiased, not
+        // snapped: clipped by its outline as a path.
+        if (!turned && geometry.outline == PaintOutline::rect && !on_whole_pixels(rect)) {
+            PaintGeometry placed{};
+            placed.outline = PaintOutline::rect;
+            placed.rect = rect;
+            std::vector<PaintPathVerb> verbs;
+            std::vector<Point> outline;
+            outline_path(placed, verbs, outline);
+            const PaintPathView path{std::span<const PaintPathVerb>(verbs.data(), verbs.size()),
+                                     std::span<const Point>(outline.data(), outline.size())};
+            painter.clip_path(path, PolygonFillRule::nonzero);
+            return true;
+        }
         if (geometry.outline == PaintOutline::line ||
             (!turned && geometry.outline == PaintOutline::rect)) {
             painter.clip_rect(rect);

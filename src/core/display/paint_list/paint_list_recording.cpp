@@ -366,10 +366,14 @@ private:
     }
 
     // A paint group: its begin_group item, and a
-    // level whose content is clipped to the group's bounds, as the painter
-    // clips a group's own commands (SkiaRaster::begin_group); the level
+    // level whose content is clipped to the group's bounds; the level
     // writes the end_group item when it ends. A group the writer drops
-    // draws nothing.
+    // draws nothing. Outside transform groups, bounds with a fractional
+    // device edge are used as they are, antialiased, not snapped: a rect
+    // clip shape item (drawn by its outline, generate_paint_item), so the
+    // content's edge pixels take the bounds' coverage. On whole pixels, or
+    // inside a transform group, the bounds clip as a rectangle
+    // (clip_state_to).
     void open_group(const DisplayCommand& command) {
         const DrawState state = levels_.back().state;
         WalkLevel inner{};
@@ -380,8 +384,30 @@ private:
             return;
         }
         inner.group = true;
+        if (!state.transformed && state.map.axis_aligned() && fractional_device_edge(command.rect, state)) {
+            PaintGeometry geometry{};
+            geometry.outline = PaintOutline::rect;
+            geometry.rect = command.rect;
+            if (begin_clip_item(std::move(geometry), PolygonFillRule::nonzero, inner.state)) {
+                ++inner.clip_shapes;
+                levels_.push_back(inner);
+                return;
+            }
+        }
         clip_state_to(command.rect, inner.state, inner.clip_shapes);
         levels_.push_back(inner);
+    }
+
+    // Whether `rect` (a command's own coordinates), placed in device space
+    // (placement_of), has an edge off whole device pixels.
+    [[nodiscard]] bool fractional_device_edge(const Rect rect, const DrawState& state) const noexcept {
+        constexpr double tolerance = 1.0e-6;
+        const Rect placed = placement_of(state).map.bounds_of(rect);
+        const double edges[4] = {placed.x, placed.y, placed.right(), placed.bottom()};
+        for (const double edge : edges) {
+            if (std::fabs(edge - std::round(edge)) > tolerance) return true;
+        }
+        return false;
     }
 
     // A scope that draws nothing (a transform group whose map is not
