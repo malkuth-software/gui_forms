@@ -1907,9 +1907,14 @@ DamageRegion SurfaceRoot::take_damage() {
     }
     acknowledge_paint_wake_if_damage_drained();
     // Nothing to paint: the frame ends here, and the fills its routines
-    // deferred are written (their marks are the next frame's).
-    if (result.empty()) apply_frame_end_fills();
-    present_unchanged_revision();
+    // deferred are written (their marks are the next frame's). Damage taken
+    // is the host's to paint now: its revision is presented by the receipt
+    // of that paint, never here (the planes are drained, so nothing would
+    // look owed, and the host's receipt would then be refused as old).
+    if (result.empty()) {
+        apply_frame_end_fills();
+        present_unchanged_revision();
+    }
     return result;
 }
 
@@ -1944,7 +1949,8 @@ DamageRegion SurfaceRoot::take_damage(PaintPlane plane) {
     DamageRegion result = std::move(plane_damage_[index]);
     plane_damage_[index] = {};
     acknowledge_paint_wake_if_damage_drained();
-    present_unchanged_revision();
+    // As take_damage(): damage taken is presented by its paint's receipt.
+    if (result.empty()) present_unchanged_revision();
     return result;
 }
 
