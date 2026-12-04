@@ -65,6 +65,70 @@ private:
 
 } // namespace
 
+// Restores on unwinding what describe_control's run cleared before the
+// routines (decision 7): the control's old description, its paint bit and
+// its describe_owed bit, when the control is still the slot's. Dismissed
+// once the run returned. Owner: describe_control's frame.
+class SurfaceRoot::DescribeUnwind final {
+public:
+    DescribeUnwind(SurfaceRoot& root, Control& control, const detail::tracker::Slot slot,
+                   const std::shared_ptr<const detail::DisplayChunk>& previous) noexcept
+        : root_(root), control_(control), slot_(slot), previous_(previous) {}
+    DescribeUnwind(const DescribeUnwind&) = delete;
+    DescribeUnwind& operator=(const DescribeUnwind&) = delete;
+    DescribeUnwind(DescribeUnwind&&) = delete;
+    DescribeUnwind& operator=(DescribeUnwind&&) = delete;
+    ~DescribeUnwind() {
+        if (dismissed_) return;
+        if (!detail::ControlTreeAccess::indexed_by(control_, root_.segment_) ||
+            !(detail::ControlTreeAccess::link_slot(control_) == slot_)) {
+            return;
+        }
+        detail::ControlTreeAccess::root_display_chunk(control_) = previous_;
+        root_.note_live_surface(control_);
+        detail::ControlTreeAccess::root_dirty(control_) |= Dirty::paint;
+        root_.segment_.set_frame_bit(slot_, detail::tracker::FrameBit::describe_owed);
+    }
+    void dismiss() noexcept { dismissed_ = true; }
+
+private:
+    SurfaceRoot& root_;
+    Control& control_;
+    detail::tracker::Slot slot_;
+    const std::shared_ptr<const detail::DisplayChunk>& previous_;
+    bool dismissed_{};
+};
+
+// Gives the controls after `position` in the frame's snapshot
+// (engine_indices_) their describe_owed bits back on unwinding (the thrower's
+// own came back through DescribeUnwind), and clears the snapshot. Dismissed
+// once the loop finished. Owner: run_describe_engine's frame.
+class SurfaceRoot::SnapshotUnwind final {
+public:
+    SnapshotUnwind(SurfaceRoot& root, const std::size_t& position) noexcept : root_(root), position_(position) {}
+    SnapshotUnwind(const SnapshotUnwind&) = delete;
+    SnapshotUnwind& operator=(const SnapshotUnwind&) = delete;
+    SnapshotUnwind(SnapshotUnwind&&) = delete;
+    SnapshotUnwind& operator=(SnapshotUnwind&&) = delete;
+    ~SnapshotUnwind() {
+        if (dismissed_) return;
+        for (std::size_t later = position_ + 1U; later < root_.engine_indices_.size(); ++later) {
+            detail::tracker::Record* const owing = root_.segment_.record_at_index(root_.engine_indices_[later]);
+            if (owing == nullptr) continue;
+            root_.segment_.set_frame_bit(
+                detail::ControlTreeAccess::link_slot(detail::ControlTreeAccess::control_of(*owing)),
+                detail::tracker::FrameBit::describe_owed);
+        }
+        root_.engine_indices_.clear();
+    }
+    void dismiss() noexcept { dismissed_ = true; }
+
+private:
+    SurfaceRoot& root_;
+    const std::size_t& position_;
+    bool dismissed_{};
+};
+
 detail::EngineRecorders& SurfaceRoot::engine_recorders() {
     if (!engine_recorders_) {
         std::unique_ptr<detail::EngineRecorders> made = std::make_unique<detail::EngineRecorders>();
@@ -115,7 +179,10 @@ void SurfaceRoot::run_describe_engine() {
     engine_indices_.clear();
     static_cast<void>(segment_.take_frame_bits(detail::tracker::FrameBit::describe_owed, engine_indices_));
     const FlagScope describing(describing_);
-    for (std::size_t position = 0U; position < engine_indices_.size(); ++position) {
+    std::size_t position = 0U;
+    // A routine that throws: the controls after it still owe theirs.
+    SnapshotUnwind unwind(*this, position);
+    for (; position < engine_indices_.size(); ++position) {
         // A set bit is a live slot: a release clears its bits. A slot an
         // earlier routine released is empty now; one reused since belongs
         // to a control attached in this loop, which owes its description
@@ -131,23 +198,10 @@ void SurfaceRoot::run_describe_engine() {
             segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
             continue;
         }
-        try {
-            static_cast<void>(describe_control(control, slot, true));
-        } catch (...) {
-            // The thrower's description and bit are back (describe_control);
-            // the controls after it in this frame's snapshot still owe
-            // theirs.
-            for (std::size_t later = position + 1U; later < engine_indices_.size(); ++later) {
-                detail::tracker::Record* const owing = segment_.record_at_index(engine_indices_[later]);
-                if (owing == nullptr) continue;
-                segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(detail::ControlTreeAccess::control_of(*owing)),
-                                       detail::tracker::FrameBit::describe_owed);
-            }
-            engine_indices_.clear();
-            throw;
-        }
+        static_cast<void>(describe_control(control, slot, true));
         ++frame_described_;
     }
+    unwind.dismiss();
     engine_indices_.clear();
     // The recorders keep no chunk of the frame past it (inherit_caches).
     engine_recorders().specifying.reset(nullptr, DeviceScale{});
@@ -163,21 +217,14 @@ bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot
     std::uint64_t rebuilt = 0U;
     bool specified = false;
     ExplicitRegions explicit_regions{};
-    try {
-        specified = specify_display_chunk(control, frame_scale, plane, logical, invalidated, consumed, rebuilt,
-                                          explicit_regions);
-    } catch (...) {
+    {
         // A routine that throws leaves the control's old description, its
         // paint bit and its describe_owed bit (decision 7): the run cleared
         // both before the routines.
-        if (detail::ControlTreeAccess::indexed_by(control, segment_) &&
-            detail::ControlTreeAccess::link_slot(control) == slot) {
-            detail::ControlTreeAccess::root_display_chunk(control) = previous;
-            note_live_surface(control);
-            detail::ControlTreeAccess::root_dirty(control) |= Dirty::paint;
-            segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
-        }
-        throw;
+        DescribeUnwind unwind(*this, control, slot, previous);
+        specified = specify_display_chunk(control, frame_scale, plane, logical, invalidated, consumed, rebuilt,
+                                          explicit_regions);
+        unwind.dismiss();
     }
     engine_chunks_rebuilt_ += rebuilt;
     engine_invalidations_consumed_ += consumed;

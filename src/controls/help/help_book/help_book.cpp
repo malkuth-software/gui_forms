@@ -2297,16 +2297,18 @@ void HelpBook::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.paper = PartGeometry::from_bounds(client_rectangle());
     record.paper.drawn_states.set(anatomy_states());
     if (!page_.title.empty()) {
-        record.title = PartGeometry::from_bounds(
-            Rect{layout_.title.x + offset.x, layout_.title.y + offset.y, layout_.title.width, layout_.title.height});
+        // Read once, before the measuring calls (const text queries that
+        // write no member, which the compiler cannot see through).
+        const Rect title = layout_.title;
+        const double title_baseline = layout_.title_baseline;
+        record.title = PartGeometry::from_bounds(Rect{title.x + offset.x, title.y + offset.y, title.width, title.height});
         // Drawn by its baseline (paint_text_part_at): its line box.
         const FontSpec font = title_font();
         const Size measured = resolve_text_layout_utf8(page_.title, font).logical_size;
         const double line_height = std::max(measured.height, font.size * 1.2);
         const double ascent = std::max(font.size, line_height * 0.82);
-        const Point origin{layout_.title.x + offset.x, layout_.title_baseline + offset.y};
-        record.title.drawn.set(
-            Rect{origin.x, origin.y - ascent, std::max(layout_.title.width, measured.width), line_height});
+        const Point origin{title.x + offset.x, title_baseline + offset.y};
+        record.title.drawn.set(Rect{origin.x, origin.y - ascent, std::max(title.width, measured.width), line_height});
     }
     record.rule = PartGeometry::from_bounds(
         Rect{layout_.rule.x + offset.x, layout_.rule.y + offset.y, layout_.rule.width, layout_.rule.height});
@@ -2330,10 +2332,14 @@ void HelpBook::publish_part_geometry(std::span<PartGeometry> geometry) const {
         const std::size_t kind = static_cast<std::size_t>(box.kind);
         if (kind >= box_parts.size() || box_seen[kind]) continue;
         box_seen[kind] = true;
-        *box_parts[kind] = PartGeometry::from_bounds(
-            Rect{box.bounds.x + offset.x, box.bounds.y + offset.y, box.bounds.width, box.bounds.height});
+        // The box read before the store through its part pointer, which may
+        // alias it as far as the compiler can tell.
+        const bool hot_card = box.kind == BoxKind::card && box.link.present() && hovered_link == box.link;
+        const Rect bounds = box.bounds;
+        *box_parts[kind] =
+            PartGeometry::from_bounds(Rect{bounds.x + offset.x, bounds.y + offset.y, bounds.width, bounds.height});
         // The first card is drawn hot while its link is under the pointer.
-        if (box.kind == BoxKind::card && box.link.present() && hovered_link == box.link) {
+        if (hot_card) {
             AnatomyStateSet hot_states{};
             hot_states.insert(AnatomyState::hot);
             (*box_parts[kind]).drawn_states.set(hot_states);

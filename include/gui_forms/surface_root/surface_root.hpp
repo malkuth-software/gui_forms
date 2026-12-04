@@ -3075,6 +3075,13 @@ private:
     // exception goes on. False when a routine took it from its place. The
     // describe engine and describe_for_capture both describe through here.
     [[nodiscard]] bool describe_control(Control& control, detail::tracker::Slot slot, bool invalidated);
+    // The describe engine's unwinding (surface_root_engines.cpp), scope
+    // guards with no catch: DescribeUnwind puts a control's description, paint
+    // bit and describe_owed bit back when its routines throw;
+    // SnapshotUnwind gives the controls after the thrower in the frame's
+    // snapshot their describe_owed bits back. Each is dismissed on success.
+    class DescribeUnwind;
+    class SnapshotUnwind;
     // Published checking's test of a localized description (E-3 fix): the
     // old and the new chunk draw the same outside `area` (the union of the
     // localized rectangles, in the control's coordinates); a difference
