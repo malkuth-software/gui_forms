@@ -5,6 +5,8 @@
 
 #include "../extent/display_extent.hpp"
 #include "../../text/composite/clip_mask.hpp"
+#include "../../types/paint_marks/grid_lines.hpp"
+#include "../../types/painter/painter_support.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
@@ -114,7 +116,7 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
 }
 
 // Whether a drawing command's call has a kind of its own (sub-plans 4 and
-// 7). The rest stays legacy: patterns, bands, segments and markers (no
+// 7). The rest stays legacy: hatches, bands, segments and markers (no
 // kind), live surfaces and prepared text (drawn by today's painter), image
 // patterns, a material kept as a call, and an elliptical radial gradient.
 [[nodiscard]] bool has_kind(const DisplayCommand& command) noexcept {
@@ -140,6 +142,8 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     case DisplayOperation::fill_radial_gradient_spread:
     case DisplayOperation::fill_focal_radial_gradient: return circular(command);
     case DisplayOperation::draw_part_raster: return command.part_raster != nullptr;
+    case DisplayOperation::fill_checker:
+    case DisplayOperation::fill_grid_pattern: return command.marks != nullptr;
     case DisplayOperation::fill_path:
     case DisplayOperation::stroke_path: return marks_path_valid(command);
     case DisplayOperation::fill_polygon:
@@ -539,6 +543,8 @@ private:
         case DisplayOperation::fill_rect: return map_fill_rect(index, command, state);
         case DisplayOperation::fill_rects:
         case DisplayOperation::fill_rects_each: return map_fill_rects(index, command, state);
+        case DisplayOperation::fill_checker: return map_checker(index, command, state);
+        case DisplayOperation::fill_grid_pattern: return map_grid(index, command, state);
         case DisplayOperation::draw_part_raster:
         case DisplayOperation::draw_part_raster_scaled: return map_part_raster(index, command, state);
         case DisplayOperation::draw_image:
@@ -580,6 +586,13 @@ private:
         return writer_.emit_shape(placement_of(state), bounds, std::move(shape));
     }
 
+    // One colour over `rect`: a fill when aligned in device pixels, else a
+    // rect shape.
+    void emit_rect_fill(const Rect rect, const Color color, const DrawState& state) {
+        if (emit_aligned_fill(rect, color, state)) return;
+        static_cast<void>(emit_rect_shape(rect, color, state));
+    }
+
     // fill_rect: a fill when aligned in device pixels, else a rect shape.
     bool map_fill_rect(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         if (!command.rect.finite() || command.rect.empty()) return false;
@@ -601,8 +614,78 @@ private:
             const Rect rect = marks.rects[at];
             if (!rect.finite() || rect.empty()) continue;
             const Color color = each ? marks.colors[at] : command.color;
-            if (!emit_aligned_fill(rect, color, state)) static_cast<void>(emit_rect_shape(rect, color, state));
+            emit_rect_fill(rect, color, state);
         }
+        return true;
+    }
+
+    // A checkerboard as Painter::fill_checker draws it (SkiaRaster keeps the
+    // default): the rectangle in `first`, then each `second` cell cut to
+    // the rectangle, row by row; one fill of the two colours' average when
+    // the cells are under a unit or more than maximum_checker_cells.
+    bool map_checker(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+        const Rect rect = command.rect;
+        const CheckerPattern& pattern = (*command.marks).checker;
+        const bool anchored = std::isfinite(pattern.anchor.x) && std::isfinite(pattern.anchor.y);
+        if (rect.empty() || !rect.finite() || !std::isfinite(pattern.cell) || pattern.cell <= 0.0 || !anchored) {
+            return false;
+        }
+        const double first_column = std::floor((rect.x - pattern.anchor.x) / pattern.cell);
+        const double last_column = std::ceil((rect.right() - pattern.anchor.x) / pattern.cell);
+        const double first_row = std::floor((rect.y - pattern.anchor.y) / pattern.cell);
+        const double last_row = std::ceil((rect.bottom() - pattern.anchor.y) / pattern.cell);
+        const double cells = (last_column - first_column) * (last_row - first_row);
+        begin_items(index);
+        if (pattern.cell < 1.0 || !std::isfinite(cells) || cells > static_cast<double>(maximum_checker_cells)) {
+            emit_rect_fill(rect, interpolate(pattern.first, pattern.second, 0.5), state);
+            return true;
+        }
+        emit_rect_fill(rect, pattern.first, state);
+        const std::int64_t column_begin = static_cast<std::int64_t>(first_column);
+        const std::int64_t column_end = static_cast<std::int64_t>(last_column);
+        const std::int64_t row_begin = static_cast<std::int64_t>(first_row);
+        const std::int64_t row_end = static_cast<std::int64_t>(last_row);
+        for (std::int64_t row = row_begin; row < row_end; ++row) {
+            for (std::int64_t column = column_begin; column < column_end; ++column) {
+                if ((column + row) % 2 == 0) continue;
+                const Rect cell{pattern.anchor.x + static_cast<double>(column) * pattern.cell,
+                                pattern.anchor.y + static_cast<double>(row) * pattern.cell, pattern.cell, pattern.cell};
+                const Rect shown = Rect::intersection(cell, rect);
+                if (!shown.empty()) emit_rect_fill(shown, pattern.second, state);
+            }
+        }
+        return true;
+    }
+
+    // A grid as Painter::fill_grid_pattern draws it (SkiaRaster keeps the
+    // default): under the rectangle as a clip, the minor lines' fills, then
+    // the major lines', columns before rows in each pass.
+    bool map_grid(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+        const Rect rect = command.rect;
+        const GridPattern& pattern = (*command.marks).grid;
+        if (rect.empty() || !rect.finite() || !valid_grid_pattern(pattern)) return false;
+        const double half = pattern.line_width * 0.5;
+        const GridLineRange columns = grid_line_range(rect.x, rect.right(), pattern.origin.x, pattern.spacing, half);
+        const GridLineRange rows = grid_line_range(rect.y, rect.bottom(), pattern.origin.y, pattern.spacing, half);
+        begin_items(index);
+        DrawState inside = state;
+        std::uint32_t clip_shapes = 0U;
+        clip_state_to(rect, inside, clip_shapes);
+        for (std::int32_t pass = 0; pass < 2; ++pass) {
+            const bool majors = pass == 1;
+            const Color colour = majors ? pattern.major : pattern.minor;
+            for (std::int64_t line = columns.first; line < columns.first + columns.count; ++line) {
+                if (grid_line_is_major(line, pattern.major_every) != majors) continue;
+                const double x = pattern.origin.x + static_cast<double>(line) * pattern.spacing;
+                emit_rect_fill(Rect{x - half, rect.y, pattern.line_width, rect.height}, colour, inside);
+            }
+            for (std::int64_t line = rows.first; line < rows.first + rows.count; ++line) {
+                if (grid_line_is_major(line, pattern.major_every) != majors) continue;
+                const double y = pattern.origin.y + static_cast<double>(line) * pattern.spacing;
+                emit_rect_fill(Rect{rect.x, y - half, rect.width, pattern.line_width}, colour, inside);
+            }
+        }
+        end_clip_shapes(clip_shapes);
         return true;
     }
 
