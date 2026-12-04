@@ -143,9 +143,6 @@ struct GUI_FORMS_API RootRecords final {
     // paint_recursive records at the window's scale times it); a chunk
     // recorded at another is recorded again.
     double recorded_frame_scale{1.0};
-    // Whether the root counts the control among those whose current chunk
-    // draws a live surface (SurfaceRoot::note_live_surface).
-    bool counted_live_surface{};
     // Where the control is placed for describing and drawing (Placed).
     Placed placed{};
     // The visual outsets the control was last painted with, so that damage

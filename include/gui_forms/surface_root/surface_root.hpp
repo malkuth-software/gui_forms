@@ -2965,7 +2965,7 @@ private:
     [[nodiscard]] std::uint32_t draw_entry_index_of(const Control& control, std::size_t& list) const noexcept;
     // The count of controls whose current chunk draws a live surface
     // (D-2b): kept as a chunk changes (note_display_chunk_change) and at
-    // attach and detach, through the record's counted_live_surface.
+    // attach and detach, through the segment's live-surface bit of the slot.
     void note_live_surface(Control& control) noexcept;
     void forget_live_surface(Control& control) noexcept;
     // Which form this root's recordings write (K-1b, DisplayChunk::folded).

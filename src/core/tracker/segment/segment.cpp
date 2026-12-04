@@ -63,6 +63,7 @@ Slot Segment::assign(Record& record, std::uint64_t runtime_id) {
     for (DirtyBitset& bits : marks_) bits.reserve(capacity);
     for (DirtyBitset& bits : frame_bits_) bits.reserve(capacity);
     for (DirtyBitset& bits : shown_bits_) bits.reserve(capacity);
+    live_surfaces_.reserve(capacity);
     records_.reserve(capacity);
     generations_.reserve(capacity);
     runtime_ids_.reserve(capacity);
@@ -111,6 +112,7 @@ void Segment::release(Slot slot) noexcept {
     for (DirtyBitset& bits : frame_bits_) bits.reset(slot.index);
     refresh_frame_kinds();
     for (DirtyBitset& bits : shown_bits_) bits.reset(slot.index);
+    live_surfaces_.reset(slot.index);
     const std::unordered_map<std::uint64_t, std::uint32_t>::const_iterator indexed =
         runtime_indices_.find(runtime_ids_[slot.index]);
     if (indexed != runtime_indices_.end() && (*indexed).second == slot.index) runtime_indices_.erase(indexed);
@@ -292,6 +294,21 @@ bool Segment::shown_bit(Slot slot, ShownBit bit) const noexcept {
     if (!live(slot)) return false;
     const bool set_bit = shown_bits_[static_cast<std::size_t>(bit)].test(slot.index);
     return set_bit;
+}
+
+void Segment::set_live_surface_counted(Slot slot, const bool value) noexcept {
+    if (!live(slot)) return;
+    if (value) {
+        live_surfaces_.set(slot.index);
+    } else {
+        live_surfaces_.reset(slot.index);
+    }
+}
+
+bool Segment::live_surface_counted(Slot slot) const noexcept {
+    if (!live(slot)) return false;
+    const bool counted = live_surfaces_.test(slot.index);
+    return counted;
 }
 
 ResizeAxes Segment::resize_response(Slot slot) const noexcept {

@@ -3253,8 +3253,8 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
     link.slot = segment_.assign(detail::ControlTreeAccess::record(*control), (*control).runtime_id().value);
     link.segment = &segment_;
     if (detail::ControlTreeAccess::root_display_chunk(*control)) ++display_cache_entries_;
-    // A chunk kept across a move counts again here (D-2b).
-    detail::ControlTreeAccess::root_counted_live_surface(*control) = false;
+    // A chunk kept across a move counts again here (D-2b): the new slot
+    // starts uncounted.
     note_live_surface(*control);
     if (detail::ControlTreeAccess::gesture_input_(*control)) ++gesture_input_controls_;
     // A request deferred while detached commits in this root's passes.
@@ -7354,9 +7354,9 @@ void SurfaceRoot::note_live_surface(Control& control) noexcept {
     if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
     const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
     const bool draws = chunk && (*chunk).draws_live_surface();
-    bool& counted = detail::ControlTreeAccess::root_counted_live_surface(control);
-    if (draws == counted) return;
-    counted = draws;
+    const detail::tracker::Slot slot = tracker_link(control).slot;
+    if (draws == segment_.live_surface_counted(slot)) return;
+    segment_.set_live_surface_counted(slot, draws);
     if (draws) {
         ++live_surface_controls_;
         if (live_surface_controls_ == 1U) chunk_form_changed_ = true;
@@ -7367,9 +7367,11 @@ void SurfaceRoot::note_live_surface(Control& control) noexcept {
 }
 
 void SurfaceRoot::forget_live_surface(Control& control) noexcept {
-    bool& counted = detail::ControlTreeAccess::root_counted_live_surface(control);
-    if (!counted) return;
-    counted = false;
+    // Called before the slot's release, which would clear the bit too.
+    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
+    const detail::tracker::Slot slot = tracker_link(control).slot;
+    if (!segment_.live_surface_counted(slot)) return;
+    segment_.set_live_surface_counted(slot, false);
     if (live_surface_controls_ > 0U) {
         --live_surface_controls_;
         if (live_surface_controls_ == 0U) chunk_form_changed_ = true;
