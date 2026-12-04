@@ -6185,6 +6185,8 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
         note_display_chunk_change(*control, had_chunk);
         ++chunks_rebuilt;
         consumed_invalidations += invalidated ? 1U : 0U;
+        // Its subtree flags and its ancestors' follow its cleared paint bit.
+        refresh_ancestor_summaries(*control);
     }
     if (recorder.group_refusals() > 0U) metrics_.record_paint_group_refusals(recorder.group_refusals());
     if (recorder.stale_image_draws() > 0U) {

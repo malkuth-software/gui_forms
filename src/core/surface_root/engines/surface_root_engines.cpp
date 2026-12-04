@@ -240,6 +240,10 @@ bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot
     engine_chunks_rebuilt_ += rebuilt;
     engine_invalidations_consumed_ += consumed;
     if (!specified) return false;
+    // Its paint bit is clear (or set again by its routine): its subtree
+    // flags and its ancestors' follow (Control::subtree_dirty), as the
+    // paint walk kept them before the engines.
+    refresh_ancestor_summaries(control);
     const detail::DisplayChunk* const current = detail::ControlTreeAccess::root_display_chunk(control).get();
     // A prepared text already stale when described is owed a new
     // description (the next frame's) instead of failing while drawing; a
