@@ -287,6 +287,12 @@ void Painter::fill_retained_radial_gradient(const Rect rect, const Point center,
     fill_radial_gradient_spread(rect, center, radii, stops, spread);
 }
 
+void Painter::draw_retained_inset_box_shadow(const Rect rect, const double corner_radius, const Point offset,
+                                             const double blur_radius, const double spread, const Color color,
+                                             const std::shared_ptr<RetainedDrawCache>&) {
+    draw_inset_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
+}
+
 void Painter::draw_glyph_runs(const Point origin, const GlyphRunsView& view, const FontSpec font,
                               const Color color) {
     draw_text_utf8(origin, view.text, font, color);

@@ -6121,6 +6121,10 @@ Types
 
    .. cpp:function:: virtual void fill_retained_radial_gradient(Rect rect, Point center, Size radii, std::span<const GradientStop> stops, GradientSpreadMode spread, const std::shared_ptr<RetainedDrawCache>& cache)
 
+   .. cpp:function:: virtual void draw_retained_inset_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius, double spread, Color color, const std::shared_ptr<RetainedDrawCache>& cache)
+
+      Replay of a retained draw_inset_box_shadow: a painter may keep the shadow's blurred coverage in the cache (prepare_commands). The default draws as draw_inset_box_shadow.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: PaintGroup final

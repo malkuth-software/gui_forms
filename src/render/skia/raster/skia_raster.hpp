@@ -162,6 +162,12 @@ public:
     void draw_inset_box_shadow(Rect rect, double corner_radius, Point offset,
                                double blur_radius, double spread,
                                Color color) override;
+    // A rounded hole's blurred complement kept per device scale and
+    // subpixel phase (prepare_commands), drawn under the same rounded clip;
+    // else as draw_inset_box_shadow.
+    void draw_retained_inset_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius,
+                                        double spread, Color color,
+                                        const std::shared_ptr<RetainedDrawCache>& cache) override;
     void draw_line(Point from, Point to, Color color, double width) override;
     // The batched marks draw as one Skia path per call (markers: one path,
     // built once, placed at each centre), antialiased; strokes take the

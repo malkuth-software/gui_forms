@@ -1237,6 +1237,8 @@ public:
     void fill_radial_shader(SkCanvas& target, Rect rect, Point center, Size radii, sk_sp<SkShader> shader);
     void prepare_box_shadow(const SkMatrix& matrix, Rect rect, double corner_radius, Point offset, double blur_radius,
                             double spread, Color color, RetainedDrawCache& cache);
+    void prepare_inset_box_shadow(const SkMatrix& matrix, Rect rect, double corner_radius, Point offset,
+                                  double blur_radius, double spread, Color color, RetainedDrawCache& cache);
 
     // The canvas of the innermost isolated group, or null.
     [[nodiscard]] SkCanvas* group_canvas() const noexcept {
@@ -1491,6 +1493,13 @@ public:
                                        const std::shared_ptr<RetainedDrawCache>& cache) override {
         if (!cache || !drawing() || !(radii.width > 0.0) || !(radii.height > 0.0)) return;
         owner_.prepare_gradient(true, rect, Point{}, Point{}, stops, spread, *cache);
+    }
+
+    void draw_retained_inset_box_shadow(const Rect rect, const double corner_radius, const Point offset,
+                                        const double blur_radius, const double spread, const Color color,
+                                        const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !drawing()) return;
+        owner_.prepare_inset_box_shadow(matrix(), rect, corner_radius, offset, blur_radius, spread, color, *cache);
     }
 
     // Everything else draws nothing here.
@@ -2637,14 +2646,13 @@ void SkiaRaster::Impl::prepare_box_shadow(const SkMatrix& matrix, const Rect rec
     cache.memo = std::move(made);
 }
 
-void SkiaRaster::draw_inset_box_shadow(
-    Rect rect, double corner_radius, Point offset, double blur_radius,
-    double spread, Color color) {
-    SkCanvas* canvas = (*impl_).canvas();
-    if (canvas == nullptr || rect.empty() || color.alpha == 0U ||
-        std::isnan(blur_radius) || blur_radius < 0.0) {
-        return;
-    }
+namespace {
+
+// The source of an inset shadow: the even-odd complement of `rect`'s
+// translated, spread-adjusted hole within an outer rectangle wide enough
+// that its edge never shows, in the caller's coordinates.
+SkPath inset_complement(const Rect rect, const double corner_radius, const Point offset, const double blur_radius,
+                        const double spread) {
     const Rect hole{rect.x + offset.x + spread,
                     rect.y + offset.y + spread,
                     rect.width - spread * 2.0,
@@ -2666,6 +2674,118 @@ void SkiaRaster::draw_inset_box_shadow(
             hole, std::max(0.0, corner_radius - spread)));
     }
     const SkPath complement = complement_builder.detach();
+    return complement;
+}
+
+// The largest blur margin Skia draws an inset shadow's source with in full:
+// past it (SkDraw.cpp compute_mask_bounds, kMaxMargin) the source is cut
+// 128 pixels past the clip, so the values depend on the clip.
+constexpr double largest_uncut_blur_margin = 128.0;
+
+// Whether an inset shadow keeps its blurred coverage (InsetShadowMemo): it
+// is blurred, its hole is not empty and is rounded (a square or empty hole
+// is Skia's own kept nine patch), and its blur's margin, never above
+// ceil(3 sigma) + 1 for Skia's box blurs, stays within
+// largest_uncut_blur_margin. sigma is blur / 2 device pixels whatever the
+// scale (the filter ignores the matrix).
+[[nodiscard]] bool inset_shadow_keeps_mask(const Rect rect, const double corner_radius, const double blur_radius,
+                                           const double spread) noexcept {
+    const Rect hole{0.0, 0.0, rect.width - spread * 2.0, rect.height - spread * 2.0};
+    const double hole_radius = std::clamp(corner_radius - spread, 0.0,
+                                          std::max(0.0, std::min(hole.width, hole.height) * 0.5));
+    const double margin_bound = std::ceil(blur_radius * 0.5 * 3.0) + 1.0;
+    const bool keeps = blur_radius > 0.0 && !hole.empty() && hole_radius > 0.0 &&
+                       margin_bound <= largest_uncut_blur_margin;
+    return keeps;
+}
+
+// The blurred coverage of one retained inset shadow: its complement drawn
+// with its blur, unclipped, into an alpha mask covering the device bounds of
+// its rounded clip (rounded out, and a pixel more), under the draw's matrix
+// moved by whole pixels. Kept with the geometry it was made from, the device
+// scale and the subpixel phase of the rectangle's device origin; pixel
+// (0, 0) lies at floor(device origin).
+struct InsetShadowMemo final : public RetainedDrawMemo {
+public:
+    Size size{};
+    double corner_radius{};
+    Point offset{};
+    double blur_radius{};
+    double spread{};
+    SkScalar scale_x{};
+    SkScalar scale_y{};
+    SkScalar phase_x{};
+    SkScalar phase_y{};
+    sk_sp<SkImage> mask;
+};
+
+[[nodiscard]] bool inset_memo_matches(const InsetShadowMemo& memo, const Rect rect, const double corner_radius,
+                                      const Point offset, const double blur_radius, const double spread,
+                                      const SkMatrix& matrix, const SkScalar phase_x, const SkScalar phase_y) noexcept {
+    const bool matches = memo.mask && memo.size == Size{rect.width, rect.height} &&
+                         memo.corner_radius == corner_radius && memo.offset == offset &&
+                         memo.blur_radius == blur_radius && memo.spread == spread &&
+                         memo.scale_x == matrix.getScaleX() && memo.scale_y == matrix.getScaleY() &&
+                         memo.phase_x == phase_x && memo.phase_y == phase_y;
+    return matches;
+}
+
+// The InsetShadowMemo for these arguments under `matrix` (a scale and
+// translation with positive scales), or null when none can be made: a mask
+// past 16384 pixels, a blur the filter refuses, a surface not allocated.
+std::unique_ptr<InsetShadowMemo> make_inset_memo(const SkMatrix& matrix, const Rect rect, const double corner_radius,
+                                                 const Point offset, const double blur_radius, const double spread) {
+    const SkRect device = matrix.mapRect(to_sk_rect(rect));
+    const SkScalar origin_x = std::floor(device.left());
+    const SkScalar origin_y = std::floor(device.top());
+    const double width_extent = std::ceil(static_cast<double>(device.right()) - origin_x) + 1.0;
+    const double height_extent = std::ceil(static_cast<double>(device.bottom()) - origin_y) + 1.0;
+    constexpr double largest_kept_extent = 16384.0;
+    if (!(width_extent >= 1.0) || !(height_extent >= 1.0) || !(width_extent <= largest_kept_extent) ||
+        !(height_extent <= largest_kept_extent)) {
+        return nullptr;
+    }
+    SkBlurMaskFilterResult blur =
+        SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, static_cast<SkScalar>(blur_radius * 0.5), false);
+    if (!blur.filter) return nullptr;
+    sk_sp<SkSurface> coverage = SkSurfaces::Raster(
+        SkImageInfo::MakeA8(static_cast<std::int32_t>(width_extent), static_cast<std::int32_t>(height_extent)));
+    if (!coverage) return nullptr;
+    SkCanvas& target = *(*coverage).getCanvas();
+    target.clear(SK_ColorTRANSPARENT);
+    SkMatrix placement = matrix;
+    placement.postTranslate(-origin_x, -origin_y);
+    target.setMatrix(placement);
+    SkPaint opaque{};
+    opaque.setAntiAlias(true);
+    opaque.setColor(SK_ColorWHITE);
+    opaque.setMaskFilter(std::move(blur.filter));
+    target.drawPath(inset_complement(rect, corner_radius, offset, blur_radius, spread), opaque);
+    std::unique_ptr<InsetShadowMemo> made = std::make_unique<InsetShadowMemo>();
+    (*made).size = Size{rect.width, rect.height};
+    (*made).corner_radius = corner_radius;
+    (*made).offset = offset;
+    (*made).blur_radius = blur_radius;
+    (*made).spread = spread;
+    (*made).scale_x = matrix.getScaleX();
+    (*made).scale_y = matrix.getScaleY();
+    (*made).phase_x = device.left() - origin_x;
+    (*made).phase_y = device.top() - origin_y;
+    (*made).mask = (*coverage).makeImageSnapshot();
+    return made;
+}
+
+} // namespace
+
+void SkiaRaster::draw_inset_box_shadow(
+    Rect rect, double corner_radius, Point offset, double blur_radius,
+    double spread, Color color) {
+    SkCanvas* canvas = (*impl_).canvas();
+    if (canvas == nullptr || rect.empty() || color.alpha == 0U ||
+        std::isnan(blur_radius) || blur_radius < 0.0) {
+        return;
+    }
+    const SkPath complement = inset_complement(rect, corner_radius, offset, blur_radius, spread);
     SkPaint paint = make_paint(color);
     if (blur_radius > 0.0) {
         SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(
@@ -2679,6 +2799,66 @@ void SkiaRaster::draw_inset_box_shadow(
                        SkClipOp::kIntersect, true);
     (*canvas).drawPath(complement, paint);
     (*canvas).restore();
+}
+
+void SkiaRaster::draw_retained_inset_box_shadow(const Rect rect, const double corner_radius, const Point offset,
+                                                const double blur_radius, const double spread, const Color color,
+                                                const std::shared_ptr<RetainedDrawCache>& cache) {
+    SkCanvas* const canvas = (*impl_).canvas();
+    if (canvas == nullptr || rect.empty() || color.alpha == 0U || std::isnan(blur_radius) || blur_radius < 0.0) return;
+    const SkMatrix matrix = (*canvas).getTotalMatrix();
+    if (!cache || !inset_shadow_keeps_mask(rect, corner_radius, blur_radius, spread) || !matrix.isScaleTranslate() ||
+        matrix.getScaleX() <= 0.0F || matrix.getScaleY() <= 0.0F) {
+        draw_inset_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
+        return;
+    }
+    const SkRect device = matrix.mapRect(to_sk_rect(rect));
+    const SkScalar origin_x = std::floor(device.left());
+    const SkScalar origin_y = std::floor(device.top());
+    // The memo is read, never written, here: one absent or made for another
+    // geometry, scale or phase draws as draw_inset_box_shadow (the
+    // complement blurred for this draw) and keeps nothing;
+    // prepare_commands makes it.
+    const InsetShadowMemo* const memo = dynamic_cast<const InsetShadowMemo*>((*cache).memo.get());
+    if (memo == nullptr || !inset_memo_matches(*memo, rect, corner_radius, offset, blur_radius, spread, matrix,
+                                               device.left() - origin_x, device.top() - origin_y)) {
+        (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        draw_inset_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
+        return;
+    }
+    // Today's clip, then the kept coverage blitted through a mask filter by
+    // the same mask blitter the blurred path's draw uses (see
+    // draw_retained_box_shadow).
+    const SkMatrix placement = SkMatrix::Translate(origin_x, origin_y);
+    SkPaint paint = make_paint(color);
+    paint.setMaskFilter(SkShaderMaskFilter::Make((*(*memo).mask).makeShader(SkSamplingOptions(), &placement)));
+    (*canvas).save();
+    (*canvas).clipRRect(to_sk_rrect(rect, corner_radius), SkClipOp::kIntersect, true);
+    (*canvas).resetMatrix();
+    (*canvas).drawRect(SkRect::MakeXYWH(origin_x, origin_y, static_cast<SkScalar>((*(*memo).mask).width()),
+                                        static_cast<SkScalar>((*(*memo).mask).height())),
+                       paint);
+    (*canvas).restore();
+}
+
+void SkiaRaster::Impl::prepare_inset_box_shadow(const SkMatrix& matrix, const Rect rect, const double corner_radius,
+                                                const Point offset, const double blur_radius, const double spread,
+                                                const Color color, RetainedDrawCache& cache) {
+    if (rect.empty() || color.alpha == 0U || !inset_shadow_keeps_mask(rect, corner_radius, blur_radius, spread) ||
+        !matrix.isScaleTranslate() || matrix.getScaleX() <= 0.0F || matrix.getScaleY() <= 0.0F) {
+        return;
+    }
+    const SkRect device = matrix.mapRect(to_sk_rect(rect));
+    const SkScalar phase_x = device.left() - std::floor(device.left());
+    const SkScalar phase_y = device.top() - std::floor(device.top());
+    const InsetShadowMemo* const kept = dynamic_cast<const InsetShadowMemo*>(cache.memo.get());
+    if (kept != nullptr &&
+        inset_memo_matches(*kept, rect, corner_radius, offset, blur_radius, spread, matrix, phase_x, phase_y)) {
+        return;
+    }
+    std::unique_ptr<InsetShadowMemo> made = make_inset_memo(matrix, rect, corner_radius, offset, blur_radius, spread);
+    if (!made) return;
+    cache.memo = std::move(made);
 }
 
 void SkiaRaster::draw_line(Point from, Point to, Color color, double width) {
