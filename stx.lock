@@ -48,6 +48,12 @@
 # claude/optional-clone 63165f4 (Optional::clone(), stxlib::FallibleCopy and
 # the guarded copy, one behaviour with and without exceptions) and the
 # integrator's exception-flag check fix d9d4826.
+#
+# ac2564a is stx claude/stx-draw-kernels: stx_skia's draw kernels (blit,
+# generator, gradient, shadow and glyph kernels, the box shadow coverage
+# made once to be kept) that Generate's frame route draws through, with
+# STXlib ff5d61f (STXlib's own math.h on every target, the Loop::retire
+# lifetime fix).
 [stx]
 repository = "malkuth-software/stx"
-commit = "ea1bc9dd8b5c3d3e0a4caf7a5766688a3557fdd7"
+commit = "ac2564a37d403afce8ac910a6371e995aba5caa2"
