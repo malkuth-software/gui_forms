@@ -126,8 +126,8 @@ struct FrameKernelInput final {
     GradientSpreadMode spread{GradientSpreadMode::pad};
     std::span<const GradientStop> stops{};
 
-    // shadow (recorded for the lab; no kernel yet): `rect` and `radii` are
-    // its rounded rectangle.
+    // shadow: `rect` and `radii` are its rounded rectangle, `colour` its
+    // colour.
     Point shadow_offset{};
     double shadow_blur{};
     double shadow_spread{};

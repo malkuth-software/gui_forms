@@ -10,6 +10,7 @@
 #include "gui_forms/types/paint_types/paint_types.hpp"
 #include "stx_skia/generator_kernels.hpp"
 #include "stx_skia/gradient_kernels.hpp"
+#include "stx_skia/shadow_kernels.hpp"
 
 #include <array>
 #include <cstddef>
@@ -26,6 +27,8 @@ struct FrameKernelScratch final {
     std::vector<std::uint8_t> combined{};
     std::array<float, maximum_gradient_stops> offsets{};
     std::array<std::uint32_t, stx_skia::gradient::ramp_sample_count(maximum_gradient_stops)> samples{};
+    // Shadows: the blur's masks.
+    stx_skia::shadow::ShadowScratch shadow{};
 };
 
 } // namespace gui_forms::render::frame

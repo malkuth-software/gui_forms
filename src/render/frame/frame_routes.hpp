@@ -79,7 +79,7 @@ inline constexpr std::array<bool, frame_route_kind_count> frame_kernel_written{
     true,  // path_fill
     true,  // path_stroke
     true,  // gradient
-    false, // shadow
+    true,  // shadow
     false, // glyphs
 };
 
