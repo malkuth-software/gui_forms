@@ -189,6 +189,67 @@ public:
     return fits;
 }
 
+// What a turned or rotated run's coverage depends on besides its shaping:
+// the rasterizer call the draw makes (rasterize_turned with `degrees` and
+// `scale`, or rasterize_transformed with the linear map), and the device
+// origin's fraction in 64ths of a pixel (both calls place the run there and
+// return coverage relative to the origin's whole pixel, so the coverage does
+// not depend on the whole part).
+struct OrientedRunKey final {
+    bool turned_call{};
+    double degrees{};
+    double scale{};
+    double xx{};
+    double xy{};
+    double yx{};
+    double yy{};
+    std::int64_t offset_x{};
+    std::int64_t offset_y{};
+};
+
+[[nodiscard]] inline bool same_oriented_run(const OrientedRunKey& left, const OrientedRunKey& right) noexcept {
+    const bool same = left.turned_call == right.turned_call && left.degrees == right.degrees &&
+                      left.scale == right.scale && left.xx == right.xx && left.xy == right.xy &&
+                      left.yx == right.yx && left.yy == right.yy && left.offset_x == right.offset_x &&
+                      left.offset_y == right.offset_y;
+    return same;
+}
+
+// Shaping and coverage of one retained turned (a quarter, TextOrientation)
+// or rotated (any angle) run. The coverage is the whole run's (no window),
+// for the key it was made for, relative to the device origin's whole pixel;
+// the image borrows it for the draws Skia blends (a turned run always, a
+// rotated one where the canvas cannot be composited).
+struct OrientedTextMemo final : public RetainedDrawMemo {
+public:
+    std::weak_ptr<const bool> engine;
+    std::size_t face_count{};
+    FontSpec font{};
+    std::size_t text_bytes{};
+    std::size_t text_hash{};
+    TextOrientation orientation{TextOrientation::horizontal};
+    double degrees{};
+    text::ShapedText shaped;
+    bool has_coverage{};
+    OrientedRunKey key{};
+    text::GlyphRunCoverage coverage;
+    // Declared after `coverage`, which it borrows, so it is released first.
+    sk_sp<SkImage> coverage_image;
+};
+
+// Whether `memo` holds the shaping of this run (text, font, turn) by the
+// engine whose identity is `engine`, holding `face_count` faces.
+[[nodiscard]] inline bool oriented_shaping_current(const OrientedTextMemo& memo,
+                                                   const std::shared_ptr<const bool>& engine,
+                                                   const std::size_t face_count, const FontSpec font,
+                                                   const std::string_view text, const std::size_t text_hash,
+                                                   const TextOrientation orientation, const double degrees) {
+    const bool current = memo.engine.lock() == engine && memo.face_count == face_count && memo.font == font &&
+                         memo.text_bytes == text.size() && memo.text_hash == text_hash &&
+                         memo.orientation == orientation && memo.degrees == degrees;
+    return current;
+}
+
 // The const accessors: the memo of each kind a cache holds, or null when it
 // holds none or one of another kind. They read only; the pointer lives as
 // long as the cache's memo is not replaced (by the preparer, between draws).
@@ -206,6 +267,10 @@ public:
 }
 [[nodiscard]] inline const ShapedTextMemo* shaped_text_memo(const RetainedDrawCache& cache) noexcept {
     const ShapedTextMemo* const memo = dynamic_cast<const ShapedTextMemo*>(cache.memo.get());
+    return memo;
+}
+[[nodiscard]] inline const OrientedTextMemo* oriented_text_memo(const RetainedDrawCache& cache) noexcept {
+    const OrientedTextMemo* const memo = dynamic_cast<const OrientedTextMemo*>(cache.memo.get());
     return memo;
 }
 

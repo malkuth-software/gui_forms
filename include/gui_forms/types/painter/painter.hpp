@@ -752,6 +752,15 @@ public:
     virtual void draw_retained_inset_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius,
                                                 double spread, Color color,
                                                 const std::shared_ptr<RetainedDrawCache>& cache);
+    // Replay of retained text that may be turned: `degrees` other than 0
+    // draws as draw_rotated_text_utf8, else an `orientation` other than
+    // horizontal as draw_turned_text_utf8, else as draw_retained_text_utf8.
+    // A painter may keep the run's shaping and coverage in the cache
+    // (prepare_commands). The default draws those calls, leaving the cache
+    // to draw_retained_text_utf8.
+    virtual void draw_retained_oriented_text_utf8(Point origin, std::string_view text, FontSpec font, Color color,
+                                                  TextOrientation orientation, double degrees,
+                                                  const std::shared_ptr<RetainedDrawCache>& cache);
 };
 
 } // namespace gui_forms

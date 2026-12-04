@@ -293,6 +293,21 @@ void Painter::draw_retained_inset_box_shadow(const Rect rect, const double corne
     draw_inset_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
 }
 
+void Painter::draw_retained_oriented_text_utf8(const Point origin, const std::string_view text,
+                                               const FontSpec font, const Color color,
+                                               const TextOrientation orientation, const double degrees,
+                                               const std::shared_ptr<RetainedDrawCache>& cache) {
+    if (degrees != 0.0) {
+        draw_rotated_text_utf8(origin, text, font, color, degrees);
+        return;
+    }
+    if (orientation != TextOrientation::horizontal) {
+        draw_turned_text_utf8(origin, text, font, color, orientation);
+        return;
+    }
+    draw_retained_text_utf8(origin, text, font, color, cache);
+}
+
 void Painter::draw_glyph_runs(const Point origin, const GlyphRunsView& view, const FontSpec font,
                               const Color color) {
     draw_text_utf8(origin, view.text, font, color);

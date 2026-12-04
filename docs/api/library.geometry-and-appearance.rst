@@ -6125,6 +6125,10 @@ Types
 
       Replay of a retained draw_inset_box_shadow: a painter may keep the shadow's blurred coverage in the cache (prepare_commands). The default draws as draw_inset_box_shadow.
 
+   .. cpp:function:: virtual void draw_retained_oriented_text_utf8(Point origin, std::string_view text, FontSpec font, Color color, TextOrientation orientation, double degrees, const std::shared_ptr<RetainedDrawCache>& cache)
+
+      Replay of retained text that may be turned: ``degrees`` other than 0 draws as draw_rotated_text_utf8, else an ``orientation`` other than horizontal as draw_turned_text_utf8, else as draw_retained_text_utf8. A painter may keep the run's shaping and coverage in the cache (prepare_commands). The default draws those calls, leaving the cache to draw_retained_text_utf8.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: PaintGroup final

@@ -213,6 +213,12 @@ public:
     // the engine's general (unhinted) placement. No coverage is retained.
     void draw_turned_text_utf8(Point origin, std::string_view text, FontSpec font, Color color,
                                TextOrientation orientation) override;
+    // Turned and rotated runs drawn from the coverage kept in the cache for
+    // the draw's map and phase (prepare_commands); else as the calls they
+    // replay.
+    void draw_retained_oriented_text_utf8(Point origin, std::string_view text, FontSpec font_spec, Color color,
+                                          TextOrientation orientation, double degrees,
+                                          const std::shared_ptr<RetainedDrawCache>& cache) override;
     [[nodiscard]] Size measure_text_utf8(std::string_view text,
                                          FontSpec font) override;
     [[nodiscard]] ResolvedTextLayout resolve_text_layout_utf8(

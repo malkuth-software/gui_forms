@@ -793,6 +793,97 @@ sk_sp<SkImage> borrowed_coverage_image(const text::GlyphRunCoverage& coverage) {
     return image;
 }
 
+// How a turned or rotated run is rasterized under a canvas matrix: the
+// call draw_shaped_text (a turned run, under its quarter turn) or
+// draw_rotated_run makes, its arguments, and its key (OrientedRunKey).
+// `drawable` is false under a perspective matrix (nothing is drawn);
+// `keyed` is false where the run would be rasterized by the upright call
+// (an even scale with no turn: rasterize at a phase), which keeps no
+// oriented coverage.
+struct OrientedRunPlan final {
+    bool drawable{};
+    bool keyed{};
+    OrientedRunKey key{};
+    text::GlyphRunTransform transform{};
+    double device_x{};
+    double device_y{};
+};
+
+// The 64ths of a pixel past the whole pixel at which both oriented calls
+// place a run (glyph_run_raster.cpp: llround((device - floor(device)) * 64)).
+[[nodiscard]] std::int64_t sixty_fourths(const double device) noexcept {
+    const std::int64_t part = std::llround((device - std::floor(device)) * 64.0);
+    return part;
+}
+
+// draw_shaped_text's choice for a turned run (the canvas already turned,
+// the run at the canvas origin).
+[[nodiscard]] OrientedRunPlan turned_run_plan(const SkMatrix& matrix) {
+    OrientedRunPlan plan{};
+    if (matrix.hasPerspective()) return plan;
+    plan.drawable = true;
+    if (matrix.isScaleTranslate() && matrix.getScaleX() > 0.0F && matrix.getScaleX() == matrix.getScaleY()) return plan;
+    const SkPoint device = matrix.mapPoint(SkPoint::Make(0.0F, 0.0F));
+    plan.keyed = true;
+    plan.transform = text::GlyphRunTransform{static_cast<double>(matrix.getScaleX()),
+                                             static_cast<double>(matrix.getSkewX()),
+                                             static_cast<double>(matrix.getSkewY()),
+                                             static_cast<double>(matrix.getScaleY())};
+    plan.device_x = static_cast<double>(device.x());
+    plan.device_y = static_cast<double>(device.y());
+    plan.key.turned_call = false;
+    plan.key.xx = plan.transform.xx;
+    plan.key.xy = plan.transform.xy;
+    plan.key.yx = plan.transform.yx;
+    plan.key.yy = plan.transform.yy;
+    plan.key.offset_x = sixty_fourths(plan.device_x);
+    plan.key.offset_y = sixty_fourths(plan.device_y);
+    return plan;
+}
+
+// draw_rotated_run's choice for a run turned `degrees` about `anchor`.
+[[nodiscard]] OrientedRunPlan rotated_run_plan(const SkMatrix& matrix, const Point anchor, const double degrees) {
+    OrientedRunPlan plan{};
+    if (matrix.hasPerspective()) return plan;
+    plan.drawable = true;
+    plan.keyed = true;
+    const gui_forms::detail::TextTurnEntries turn = gui_forms::detail::text_turn_entries(degrees);
+    const double cosine = turn.cosine;
+    const double sine = turn.sine;
+    const double scale_x = static_cast<double>(matrix.getScaleX());
+    const double skew_x = static_cast<double>(matrix.getSkewX());
+    const double skew_y = static_cast<double>(matrix.getSkewY());
+    const double scale_y = static_cast<double>(matrix.getScaleY());
+    plan.transform = text::GlyphRunTransform{scale_x * cosine - skew_x * sine, scale_x * sine + skew_x * cosine,
+                                             skew_y * cosine - scale_y * sine, skew_y * sine + scale_y * cosine};
+    const SkPoint device =
+        matrix.mapPoint(SkPoint::Make(static_cast<SkScalar>(anchor.x), static_cast<SkScalar>(anchor.y)));
+    plan.device_x = static_cast<double>(device.x());
+    plan.device_y = static_cast<double>(device.y());
+    plan.key.turned_call =
+        matrix.isScaleTranslate() && matrix.getScaleX() > 0.0F && matrix.getScaleX() == matrix.getScaleY();
+    if (plan.key.turned_call) {
+        plan.key.degrees = degrees;
+        plan.key.scale = scale_x;
+    } else {
+        plan.key.xx = plan.transform.xx;
+        plan.key.xy = plan.transform.xy;
+        plan.key.yx = plan.transform.yx;
+        plan.key.yy = plan.transform.yy;
+    }
+    plan.key.offset_x = sixty_fourths(plan.device_x);
+    plan.key.offset_y = sixty_fourths(plan.device_y);
+    return plan;
+}
+
+// The canvas turn draw_turned_text_utf8 applies: a positive Skia rotation
+// turns clockwise on the y-down surface, so bottom_to_top is a quarter turn
+// anticlockwise, top_to_bottom clockwise.
+[[nodiscard]] SkScalar turned_run_degrees(const TextOrientation orientation) noexcept {
+    const SkScalar degrees = orientation == TextOrientation::bottom_to_top ? -90.0F : 90.0F;
+    return degrees;
+}
+
 } // namespace
 
 struct SkiaRaster::Impl {
@@ -1187,6 +1278,18 @@ public:
                       RetainedDrawCache& cache);
     void prepare_gradient(bool radial, Rect rect, Point start, Point end, std::span<const GradientStop> stops,
                           GradientSpreadMode spread, RetainedDrawCache& cache);
+    // `matrix` for a turned run is the canvas's after draw_turned_text_utf8's
+    // translate and quarter turn (the run then starts at the origin); for a
+    // rotated run it is the canvas's, and the run starts at `origin`.
+    void prepare_oriented_text(const SkMatrix& matrix, Point origin, std::string_view text, FontSpec font,
+                               TextOrientation orientation, double degrees, RetainedDrawCache& cache);
+    // A turned or rotated run's coverage for `plan` (OrientedRunPlan),
+    // within `window` when given; the placement it is relative to in
+    // `origin`.
+    [[nodiscard]] text::GlyphRunCoverage rasterize_oriented(const text::ShapedText& shaped, FontSpec font,
+                                                            const OrientedRunPlan& plan,
+                                                            std::optional<text::GlyphRunWindow> window,
+                                                            text::GlyphRunOrigin& origin);
     // The two gradient draws after their checks, with the shader made or
     // kept: the snapped box (linear), the clipped unit-circle fill (radial).
     void fill_linear_shader(SkCanvas& target, Rect rect, const stx_skia::kernels::PreparedShader& shader);
@@ -1457,6 +1560,29 @@ public:
                                         const std::shared_ptr<RetainedDrawCache>& cache) override {
         if (!cache || !drawing()) return;
         owner_.prepare_inset_box_shadow(matrix(), rect, corner_radius, offset, blur_radius, spread, color, *cache);
+    }
+
+    // A turned run's map is the canvas's after draw_turned_text_utf8's
+    // translate and quarter turn, made by the same canvas calls.
+    void draw_retained_oriented_text_utf8(const Point origin, const std::string_view text, const FontSpec font,
+                                          const Color, const TextOrientation orientation, const double degrees,
+                                          const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !drawing()) return;
+        if (degrees != 0.0) {
+            owner_.prepare_oriented_text(matrix(), origin, text, font, orientation, degrees, *cache);
+            return;
+        }
+        if (orientation == TextOrientation::horizontal) {
+            owner_.prepare_text(matrix(), origin, text, font, *cache);
+            return;
+        }
+        SkCanvas& canvas = *(*surface_).getCanvas();
+        canvas.save();
+        canvas.translate(static_cast<SkScalar>(origin.x), static_cast<SkScalar>(origin.y));
+        canvas.rotate(turned_run_degrees(orientation));
+        const SkMatrix turned_matrix = canvas.getTotalMatrix();
+        canvas.restore();
+        owner_.prepare_oriented_text(turned_matrix, origin, text, font, orientation, degrees, *cache);
     }
 
     // Everything else draws nothing here.
@@ -2874,39 +3000,20 @@ void SkiaRaster::Impl::draw_mask_image(SkCanvas& target, const SkImage& image, c
 
 void SkiaRaster::Impl::draw_rotated_run(SkCanvas& target, const text::ShapedText& shaped, const FontSpec font_spec,
                                         const Point anchor, const Color color, const double degrees) {
-    const SkMatrix matrix = target.getTotalMatrix();
-    if (matrix.hasPerspective()) return;
-    if (!glyph_runs) glyph_runs = std::make_unique<text::GlyphRunRasterizer>(text_engine);
     // STXlib's turn (exact at quarter turns), the one rotated_text_bounds
     // and rotated_text_anchor use: under a canvas that only scales evenly
     // and translates, the run is drawn as STXlib's turned text
-    // (rasterize_transformed) with exactly this turn.
-    const gui_forms::detail::TextTurnEntries turn = gui_forms::detail::text_turn_entries(degrees);
-    const double cosine = turn.cosine;
-    const double sine = turn.sine;
-    // The turn in logical units, x' = cos x + sin y and y' = -sin x + cos y
+    // (rasterize_turned) with exactly this turn; otherwise the turn in
+    // logical units, x' = cos x + sin y and y' = -sin x + cos y
     // (anticlockwise as seen on the y-down surface), then the canvas's
-    // linear part: device = M * R * logical.
-    const double scale_x = static_cast<double>(matrix.getScaleX());
-    const double skew_x = static_cast<double>(matrix.getSkewX());
-    const double skew_y = static_cast<double>(matrix.getSkewY());
-    const double scale_y = static_cast<double>(matrix.getScaleY());
-    const text::GlyphRunTransform transform{scale_x * cosine - skew_x * sine, scale_x * sine + skew_x * cosine,
-                                            skew_y * cosine - scale_y * sine, skew_y * sine + scale_y * cosine};
-    const SkPoint device =
-        matrix.mapPoint(SkPoint::Make(static_cast<SkScalar>(anchor.x), static_cast<SkScalar>(anchor.y)));
-    text::GlyphRunOrigin placement{};
+    // linear part: device = M * R * logical (rotated_run_plan).
+    const OrientedRunPlan plan = rotated_run_plan(target.getTotalMatrix(), anchor, degrees);
+    if (!plan.drawable) return;
     const text::GlyphRunWindow window =
-        run_window(target, static_cast<std::int64_t>(std::floor(static_cast<double>(device.x()))),
-                   static_cast<std::int64_t>(std::floor(static_cast<double>(device.y()))));
-    text::GlyphRunCoverage coverage{};
-    if (matrix.isScaleTranslate() && matrix.getScaleX() > 0.0F && matrix.getScaleX() == matrix.getScaleY()) {
-        coverage = (*glyph_runs).rasterize_turned(shaped, font_spec, degrees, scale_x, static_cast<double>(device.x()),
-                                                  static_cast<double>(device.y()), {}, placement, window);
-    } else {
-        coverage = (*glyph_runs).rasterize_transformed(shaped, font_spec, transform, static_cast<double>(device.x()),
-                                                       static_cast<double>(device.y()), {}, placement, window);
-    }
+        run_window(target, static_cast<std::int64_t>(std::floor(plan.device_x)),
+                   static_cast<std::int64_t>(std::floor(plan.device_y)));
+    text::GlyphRunOrigin placement{};
+    const text::GlyphRunCoverage coverage = rasterize_oriented(shaped, font_spec, plan, window, placement);
     note_coverage(coverage);
     if (coverage.pixels.empty()) return;
     const detail::TextCoverage placed{.pixels = coverage.pixels, .width = coverage.width, .height = coverage.height,
@@ -2914,6 +3021,23 @@ void SkiaRaster::Impl::draw_rotated_run(SkCanvas& target, const text::ShapedText
                                       .top = placement.pixel_y + coverage.top};
     if (composite_coverage(target, placed, color)) return;
     draw_coverage_mask(target, coverage, placement, color);
+}
+
+text::GlyphRunCoverage SkiaRaster::Impl::rasterize_oriented(const text::ShapedText& shaped, const FontSpec font,
+                                                            const OrientedRunPlan& plan,
+                                                            const std::optional<text::GlyphRunWindow> window,
+                                                            text::GlyphRunOrigin& origin) {
+    if (!glyph_runs) glyph_runs = std::make_unique<text::GlyphRunRasterizer>(text_engine);
+    if (plan.key.turned_call) {
+        text::GlyphRunCoverage turned = (*glyph_runs).rasterize_turned(shaped, font, plan.key.degrees, plan.key.scale,
+                                                                       plan.device_x, plan.device_y, {}, origin,
+                                                                       window);
+        return turned;
+    }
+    text::GlyphRunCoverage transformed = (*glyph_runs).rasterize_transformed(shaped, font, plan.transform,
+                                                                             plan.device_x, plan.device_y, {},
+                                                                             origin, window);
+    return transformed;
 }
 
 bool SkiaRaster::Impl::fill_glyph_line(const GlyphRunsView& view) {
@@ -3311,9 +3435,7 @@ void SkiaRaster::draw_turned_text_utf8(const Point origin, const std::string_vie
     SkCanvas* const canvas = (*impl_).canvas();
     if (canvas == nullptr || text.empty()) return;
     const text::ShapedText& shaped = (*impl_).shaped_text(text, font_spec);
-    // A positive Skia rotation turns clockwise on the y-down surface:
-    // bottom_to_top is a quarter turn anticlockwise, top_to_bottom clockwise.
-    const SkScalar degrees = orientation == TextOrientation::bottom_to_top ? -90.0F : 90.0F;
+    const SkScalar degrees = turned_run_degrees(orientation);
     (*canvas).save();
     (*canvas).translate(static_cast<SkScalar>(origin.x), static_cast<SkScalar>(origin.y));
     (*canvas).rotate(degrees);
@@ -3333,6 +3455,118 @@ void SkiaRaster::draw_rotated_text_utf8(const Point anchor, const std::string_vi
     if (canvas == nullptr || text.empty()) return;
     const text::ShapedText& shaped = (*impl_).shaped_text(text, font_spec);
     (*impl_).draw_rotated_run(*canvas, shaped, font_spec, anchor, color, degrees);
+}
+
+void SkiaRaster::draw_retained_oriented_text_utf8(const Point origin, const std::string_view text,
+                                                  const FontSpec font_spec, const Color color,
+                                                  const TextOrientation orientation, const double degrees,
+                                                  const std::shared_ptr<RetainedDrawCache>& cache) {
+    const bool rotated = degrees != 0.0;
+    const bool turned = !rotated && orientation != TextOrientation::horizontal;
+    if (!rotated && !turned) {
+        draw_retained_text_utf8(origin, text, font_spec, color, cache);
+        return;
+    }
+    if (rotated && !std::isfinite(degrees)) return;
+    SkCanvas* const canvas = (*impl_).canvas();
+    if (canvas == nullptr || text.empty()) return;
+    // The memo is read, never written, here: one absent or of another run
+    // draws as draw_rotated_text_utf8 or draw_turned_text_utf8 (shaped and
+    // rasterized for this draw, nothing kept); prepare_commands makes it.
+    const std::size_t face_count = (*impl_).text_engine.face_count();
+    const std::size_t text_hash = std::hash<std::string_view>{}(text);
+    const OrientedTextMemo* const memo = cache ? oriented_text_memo(*cache) : nullptr;
+    if (memo == nullptr || !oriented_shaping_current(*memo, (*impl_).text_engine_identity, face_count, font_spec,
+                                                     text, text_hash, orientation, degrees)) {
+        if (cache) (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        if (rotated) {
+            draw_rotated_text_utf8(origin, text, font_spec, color, degrees);
+        } else {
+            draw_turned_text_utf8(origin, text, font_spec, color, orientation);
+        }
+        return;
+    }
+    if (rotated) {
+        const OrientedRunPlan plan = rotated_run_plan((*canvas).getTotalMatrix(), origin, degrees);
+        if (!plan.drawable) return;
+        if (!(*memo).has_coverage || !same_oriented_run((*memo).key, plan.key)) {
+            (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+            (*impl_).draw_rotated_run(*canvas, (*memo).shaped, font_spec, origin, color, degrees);
+            return;
+        }
+        // As draw_rotated_run with the kept coverage: composited with the
+        // shared rule, else blended by Skia as a mask.
+        if ((*memo).coverage.pixels.empty()) return;
+        const std::int64_t left = static_cast<std::int64_t>(std::floor(plan.device_x)) + (*memo).coverage.left;
+        const std::int64_t top = static_cast<std::int64_t>(std::floor(plan.device_y)) + (*memo).coverage.top;
+        const detail::TextCoverage placed{.pixels = (*memo).coverage.pixels, .width = (*memo).coverage.width,
+                                          .height = (*memo).coverage.height, .left = left, .top = top};
+        if ((*impl_).composite_coverage(*canvas, placed, color)) return;
+        Impl::draw_mask_image(*canvas, *(*memo).coverage_image, left, top, color);
+        return;
+    }
+    // As draw_turned_text_utf8 with the kept coverage: the canvas turned a
+    // quarter about the origin, the coverage blended by Skia as a mask.
+    (*canvas).save();
+    (*canvas).translate(static_cast<SkScalar>(origin.x), static_cast<SkScalar>(origin.y));
+    (*canvas).rotate(turned_run_degrees(orientation));
+    const OrientedRunPlan plan = turned_run_plan((*canvas).getTotalMatrix());
+    if (plan.drawable && plan.keyed && (*memo).has_coverage && same_oriented_run((*memo).key, plan.key)) {
+        if ((*memo).coverage_image) {
+            const std::int64_t left = static_cast<std::int64_t>(std::floor(plan.device_x)) + (*memo).coverage.left;
+            const std::int64_t top = static_cast<std::int64_t>(std::floor(plan.device_y)) + (*memo).coverage.top;
+            Impl::draw_mask_image(*canvas, *(*memo).coverage_image, left, top, color);
+        }
+    } else {
+        (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        (*impl_).draw_shaped_text(*canvas, (*memo).shaped, Point{0.0, 0.0}, font_spec, color);
+    }
+    (*canvas).restore();
+}
+
+void SkiaRaster::Impl::prepare_oriented_text(const SkMatrix& matrix, const Point origin, const std::string_view text,
+                                             const FontSpec font, const TextOrientation orientation,
+                                             const double degrees, RetainedDrawCache& cache) {
+    const bool rotated = degrees != 0.0;
+    if (text.empty() || (rotated && !std::isfinite(degrees)) ||
+        (!rotated && orientation == TextOrientation::horizontal)) {
+        return;
+    }
+    const std::size_t face_count = text_engine.face_count();
+    const std::size_t text_hash = std::hash<std::string_view>{}(text);
+    OrientedTextMemo* memo = dynamic_cast<OrientedTextMemo*>(cache.memo.get());
+    if (memo == nullptr ||
+        !oriented_shaping_current(*memo, text_engine_identity, face_count, font, text, text_hash, orientation, degrees)) {
+        std::unique_ptr<OrientedTextMemo> replacement = std::make_unique<OrientedTextMemo>();
+        (*replacement).engine = text_engine_identity;
+        (*replacement).face_count = face_count;
+        (*replacement).font = font;
+        (*replacement).text_bytes = text.size();
+        (*replacement).text_hash = text_hash;
+        (*replacement).orientation = orientation;
+        (*replacement).degrees = degrees;
+        (*replacement).shaped = shaped_text(text, font);
+        memo = replacement.get();
+        cache.memo = std::move(replacement);
+    }
+    const OrientedRunPlan plan = rotated ? rotated_run_plan(matrix, origin, degrees) : turned_run_plan(matrix);
+    if (!plan.drawable || !plan.keyed) return;
+    if ((*memo).has_coverage && same_oriented_run((*memo).key, plan.key)) return;
+    // The whole run (no window), so that it serves a draw under any clip.
+    text::GlyphRunOrigin placement{};
+    text::GlyphRunCoverage made{};
+    try {
+        made = rasterize_oriented((*memo).shaped, font, plan, std::nullopt, placement);
+    } catch (const std::exception&) {
+        // As prepare_text: nothing is kept, and the draw meets the failure.
+        return;
+    }
+    if (made.oversized) return;
+    (*memo).coverage_image.reset();
+    (*memo).coverage = std::move(made);
+    (*memo).key = plan.key;
+    (*memo).has_coverage = true;
+    (*memo).coverage_image = borrowed_coverage_image((*memo).coverage);
 }
 
 void SkiaRaster::draw_rotated_glyph_runs(const Point anchor, const GlyphRunsView& view, const FontSpec font_spec,
