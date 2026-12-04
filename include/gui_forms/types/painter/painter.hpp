@@ -243,6 +243,7 @@ enum class FrameBatchItemKind : std::uint8_t {
     window_chunk,
     group_begin,
     group_end,
+    paint_item,
 };
 
 // One item of a frame batch (the draw engine, D-3): fixed size, owning
@@ -259,6 +260,13 @@ enum class FrameBatchItemKind : std::uint8_t {
 //   and FrameBatch::effects[`effect`] (none when `effect` is
 //   no_frame_batch_effect), composited within `clip` when `clipped`.
 //   `skip` is the index one past its end. Its end closes it.
+// - A paint item (the window's plan, drawing plan sub-plan 2) draws item
+//   `paint_index` of the chunk's paint list, placed and clipped as a chunk
+//   item is; `level` is its level in the plan (items of one level do not
+//   overlap). A legacy item replays its range of the chunk's commands from
+//   its resolved state. Consecutive paint items of one chunk under the
+//   same frame and clip share one save and clip (a group or shaped clip
+//   the list opens closes within the run).
 inline constexpr std::uint32_t no_frame_batch_effect = 0xffffffffU;
 struct GUI_FORMS_API FrameBatchItem final {
     FrameBatchItemKind kind{FrameBatchItemKind::chunk};
@@ -267,6 +275,8 @@ struct GUI_FORMS_API FrameBatchItem final {
     PaintGroupComposite composite{PaintGroupComposite::source_over};
     std::uint32_t skip{};
     std::uint32_t effect{no_frame_batch_effect};
+    std::uint32_t paint_index{0xffffffffU};
+    std::uint32_t level{};
     const detail::DisplayChunk* chunk{};
     ScaleFrame frame{};
     Rect clip{};
@@ -281,12 +291,29 @@ struct GUI_FORMS_API FrameBatchItem final {
 // text was stale and drew nothing (the window then owes its control a
 // description). Plain, owning nothing; the window that builds it owns every
 // array and every chunk it names until the call returns.
+// What Generate did with a frame batch's paint items (drawing plan,
+// sub-plans 10 and 12), added to by Painter::draw_frame when the batch
+// lends it (FrameBatch::generated): the runs (a run is consecutive items of
+// one kind in one level), the legacy items and the commands inside them,
+// the runs sent to worker threads, and the items not drawn because the
+// painter has no way to draw their kind (a coverage mask, a material
+// raster, a live placeholder in the default).
+struct GUI_FORMS_API FrameGenerateCounts final {
+    std::uint64_t runs{};
+    std::uint64_t legacy_items{};
+    std::uint64_t legacy_commands{};
+    std::uint64_t runs_to_workers{};
+    std::uint64_t dropped{};
+};
+
 struct GUI_FORMS_API FrameBatch final {
     std::span<const FrameBatchItem> items{};
     std::span<const std::shared_ptr<const PaintGroupEffect>> effects{};
     std::span<const Rect> rectangles{};
     double scale{1.0};
     std::span<std::uint8_t> stale{};
+    // Borrowed for the call; null counts nothing.
+    FrameGenerateCounts* generated{};
 };
 
 class GUI_FORMS_API Painter : public TextMetricsProvider {
@@ -717,7 +744,11 @@ public:
     // end_transform at a scale other than 1); each window chunk replayed as
     // it is; each group's begin as save, clip_rect(clip) and begin_group
     // (begin_group alone when not clipped); each end as end_group and
-    // restore (end_group alone).
+    // restore (end_group alone); each run of paint items of one chunk under
+    // one save, translate and clip_rect as a chunk item (a legacy item's
+    // commands replayed from its resolved state, any other kind drawn by
+    // the painter's own calls in the chunk's coordinates). Items of one
+    // level of the plan may be drawn in any order among themselves.
     // The items are borrowed for the call; the chunks they name are
     // immutable until it returns.
     virtual std::uint64_t draw_frame(const FrameBatch& batch);

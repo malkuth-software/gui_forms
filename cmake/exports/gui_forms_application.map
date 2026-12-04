@@ -7170,6 +7170,8 @@
     _ZN9gui_forms6detail18WindowHelpFallback*;
     _ZN9gui_forms6detail18copy_record_framesB*;
     _ZN9gui_forms6detail18copy_record_framesE*;
+    _ZN9gui_forms6detail18destroy_frame_planB*;
+    _ZN9gui_forms6detail18destroy_frame_planE*;
     _ZN9gui_forms6detail18failure_statisticsB*;
     _ZN9gui_forms6detail18failure_statisticsE*;
     _ZN9gui_forms6detail18published_checkingB*;

@@ -88,6 +88,7 @@ public:
         }
         detail::ControlTreeAccess::root_display_chunk(control_) = previous_;
         root_.note_live_surface(control_);
+        root_.note_frame_plan_picture(control_);
         detail::ControlTreeAccess::root_dirty(control_) |= Dirty::paint;
         root_.segment_.set_frame_bit(slot_, detail::tracker::FrameBit::describe_owed);
     }

@@ -258,6 +258,19 @@ bool PaintListWriter::emit_legacy(const PaintPlacement& placement, const Rect ex
     return true;
 }
 
+bool PaintListWriter::emit_live(const PaintPlacement& placement, LivePayload live) {
+    if (!std::isfinite(live.opacity)) {
+        drop();
+        return false;
+    }
+    const std::uint32_t payload = table_index(list_.live_);
+    if (append(PaintItemKind::live, placement, live.destination, payload, false, false) == no_paint_index) {
+        return false;
+    }
+    list_.live_.push_back(std::move(live));
+    return true;
+}
+
 bool PaintListWriter::finish() {
     const bool was_closed = scopes_.empty();
     while (!scopes_.empty()) {

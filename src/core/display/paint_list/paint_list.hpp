@@ -171,14 +171,24 @@ struct ClipShapePayload final {
 };
 
 // legacy: the picture's recorded commands [first, end), drawn by today's
-// painter from the resolved state at `first` (its translation and its
-// rectangle clip, DisplayCommand::state_offset and state_clip).
+// painter from the resolved state in force at `first` (the translations
+// summed and the rectangle clips intersected there, as the recorder knew
+// them when it emitted the item; replay_legacy_commands sets it first).
 struct LegacyPayload final {
     std::uint32_t first{};
     std::uint32_t end{};
     Point state_offset{};
     bool state_clipped{};
     Rect state_clip{};
+};
+
+// live: a live surface placed over `destination` (the item's own
+// coordinates) at `opacity`. Held for its box and plane only: the plan
+// never draws it.
+struct LivePayload final {
+    std::shared_ptr<LiveSurface> surface{};
+    Rect destination{};
+    double opacity{1.0};
 };
 
 class PaintList final {
@@ -221,6 +231,7 @@ public:
     [[nodiscard]] const LegacyPayload& legacy(const PaintItem& item) const noexcept {
         return legacy_[item.payload];
     }
+    [[nodiscard]] const LivePayload& live(const PaintItem& item) const noexcept { return live_[item.payload]; }
 
     // How many items of `kind` the list holds.
     [[nodiscard]] std::size_t count_of(PaintItemKind kind) const noexcept {
@@ -249,6 +260,7 @@ private:
     std::vector<GroupPayload> groups_;
     std::vector<ClipShapePayload> clip_shapes_;
     std::vector<LegacyPayload> legacy_;
+    std::vector<LivePayload> live_;
     std::array<std::size_t, paint_item_kind_count> kind_counts_{};
     std::size_t dropped_{};
     bool closed_{true};

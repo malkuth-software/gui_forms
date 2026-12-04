@@ -76,6 +76,9 @@ public:
     // Bridge: the picture's commands [first, end), drawing within `extent`
     // (its own coordinates).
     bool emit_legacy(const PaintPlacement& placement, Rect extent, LegacyPayload legacy);
+    // Placeholder: a live surface over live.destination. Never solid, never
+    // replacing, no covers: the newest frame's cover is asked at Gather.
+    bool emit_live(const PaintPlacement& placement, LivePayload live);
 
     // Ends every scope still open (each counted as dropped) and records
     // whether the list was closed. Answers whether it was.
