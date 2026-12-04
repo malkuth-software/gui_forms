@@ -37,6 +37,8 @@
 #include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
+#include <stxlib/thread_safety.hpp>
+#include <stxlib/threads.hpp>
 #include <algorithm>
 #include <atomic>
 #include <array>
@@ -45,13 +47,17 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstdio>
+#include <exception>
 #include <functional>
 #include <limits>
 #include <new>
 #include <stdexcept>
 #include <string_view>
 #include <type_traits>
+#include <typeindex>
 #include <typeinfo>
+#include <utility>
+#include <vector>
 
 namespace gui_forms {
 namespace ic = detail::ic::control;
@@ -1601,6 +1607,102 @@ PresentationSettings Control::surface_presentation() const noexcept {
     return settings;
 }
 
+namespace {
+
+// What a control type declared of itself (follow_framework_states,
+// decline_enablement_following, paint_declared_parts,
+// outsets_follow_window), kept per type for the process rather than in
+// every control (structure refactor S2): read once per attach, by
+// asked_type_constants, for the control's own dynamic type.
+struct TypeDeclaration final {
+    bool follows_framework_states{};
+    bool declines_enablement_following{};
+    bool paints_declared_parts{};
+    bool outsets_follow_window{};
+};
+
+enum class TypeFact : std::uint8_t {
+    follows_framework_states,
+    declines_enablement_following,
+    paints_declared_parts,
+    outsets_follow_window,
+};
+
+// The declared types, in declaration order. A few dozen types declare
+// anything, so a list searched in order serves. Constructors on any thread
+// write it; the lock guards it.
+struct TypeDeclarations final {
+    stxlib::Mutex mutex{};
+    std::vector<std::pair<std::type_index, TypeDeclaration>> types STXLIB_GUARDED_BY(mutex){};
+};
+
+// Built in place on the first call and never destroyed (process_static.hpp).
+using HeldTypeDeclarations = gui_forms::detail::ProcessStatic<TypeDeclarations>;
+static_assert(std::is_trivially_destructible_v<HeldTypeDeclarations>);
+
+TypeDeclarations& type_declarations() noexcept {
+    static HeldTypeDeclarations held{};
+    return held.get();
+}
+
+void declare_type_fact(const std::type_info& type, const TypeFact fact) noexcept {
+    TypeDeclarations& table = type_declarations();
+    const stxlib::ScopedLock lock(table.mutex);
+    const std::type_index key(type);
+    TypeDeclaration* found = nullptr;
+    for (std::pair<std::type_index, TypeDeclaration>& entry : table.types) {
+        if (entry.first == key) {
+            found = &entry.second;
+            break;
+        }
+    }
+    if (found == nullptr) {
+        // A failure to allocate the table's entry is exhaustion, reported
+        // and stopped (the owner accepts a fail-fast stop on it; STXC A5).
+        try {
+            table.types.emplace_back(key, TypeDeclaration{});
+        } catch (const std::exception& error) {
+            detail::fail_fast("control.type_declaration", error.what());
+        }
+        found = &table.types.back().second;
+    }
+    switch (fact) {
+    case TypeFact::follows_framework_states: (*found).follows_framework_states = true; break;
+    case TypeFact::declines_enablement_following: (*found).declines_enablement_following = true; break;
+    case TypeFact::paints_declared_parts: (*found).paints_declared_parts = true; break;
+    case TypeFact::outsets_follow_window: (*found).outsets_follow_window = true; break;
+    }
+}
+
+TypeDeclaration declared_of(const std::type_info& type) noexcept {
+    TypeDeclarations& table = type_declarations();
+    const stxlib::ScopedLock lock(table.mutex);
+    const std::type_index key(type);
+    for (const std::pair<std::type_index, TypeDeclaration>& entry : table.types) {
+        if (entry.first == key) return entry.second;
+    }
+    return TypeDeclaration{};
+}
+
+} // namespace
+
+void Control::follow_framework_states(const std::type_info& declaring_type) noexcept {
+    declare_type_fact(declaring_type, TypeFact::follows_framework_states);
+}
+
+void Control::decline_enablement_following() noexcept {
+    // In a constructor, the class being constructed.
+    declare_type_fact(typeid(*this), TypeFact::declines_enablement_following);
+}
+
+void Control::paint_declared_parts(const std::type_info& declaring_type) noexcept {
+    declare_type_fact(declaring_type, TypeFact::paints_declared_parts);
+}
+
+void Control::outsets_follow_window(const std::type_info& declaring_type) noexcept {
+    declare_type_fact(declaring_type, TypeFact::outsets_follow_window);
+}
+
 detail::tracker::TypeConstants Control::asked_type_constants() const noexcept {
     detail::tracker::TypeConstants asked{};
     asked.paints_content = paints_content();
@@ -1613,10 +1715,13 @@ detail::tracker::TypeConstants Control::asked_type_constants() const noexcept {
     asked.supports_dialog_command = supports_dialog_command();
     asked.focus_invalidation = focus_invalidation();
     asked.child_touch_escalation = child_touch_escalation();
-    asked.follows_framework_states = following_type_ != nullptr && *following_type_ == typeid(*this);
-    asked.outsets_follow_window = window_outsets_type_ != nullptr && *window_outsets_type_ == typeid(*this);
-    asked.follows_enablement = asked.follows_framework_states && !enablement_declined_;
-    asked.paints_declared_parts = declared_parts_type_ != nullptr && *declared_parts_type_ == typeid(*this);
+    // What the control's own dynamic type declared (a class derived from a
+    // declaring one declares for itself).
+    const TypeDeclaration declared = declared_of(typeid(*this));
+    asked.follows_framework_states = declared.follows_framework_states;
+    asked.outsets_follow_window = declared.outsets_follow_window;
+    asked.follows_enablement = declared.follows_framework_states && !declared.declines_enablement_following;
+    asked.paints_declared_parts = declared.paints_declared_parts;
     asked.anatomy = &anatomy();
     return asked;
 }

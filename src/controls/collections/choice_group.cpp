@@ -52,6 +52,9 @@ public:
     explicit ChoiceButton(StableId id) : Button(std::move(id)) {
         // As Button (stage B, SB-9): the group paints the indicator under it.
         follow_framework_states(typeid(ChoiceButton));
+        // Declined for itself, as Button (its enablement restarts the danger
+        // glow): the declaration is kept per type (structure refactor S2).
+        decline_enablement_following();
         // Its routine draws the parts its declaration gives (stage C, 2.10).
         paint_declared_parts(typeid(ChoiceButton));
     }

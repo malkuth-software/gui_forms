@@ -17,6 +17,9 @@ DropDownButton::DropDownButton(StableId stable_id, std::string text,
     // As Button (stage B, SB-9); the drop-down half's pointer matters only
     // while pressed, the button's own state.
     follow_framework_states(typeid(DropDownButton));
+    // Declined for itself, as Button (its enablement restarts the danger
+    // glow): the declaration is kept per type (structure refactor S2).
+    decline_enablement_following();
     // Its routine draws the parts its declaration gives (stage C, 2.10).
     paint_declared_parts(typeid(DropDownButton));
     drop_down_mode = mode;
