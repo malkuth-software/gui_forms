@@ -141,31 +141,42 @@ Application-owned storage lives on the control too. `Tag` holds any
 ## The order of a frame
 
 Every change reaches the screen through one fixed order: input, write, then
-the frame's settle, resolve, layout, describe, collect and draw. One rule
-holds at every step: a step acts on the controls marked for it and no
-others. These are the control's functions each step runs:
+the frame's settle, resolve, layout, describe, present, collect and draw.
+Each step acts on the controls marked for it and on no others. These are
+the control's functions each step runs:
 
-- **input**: the pointer, key, drag and text input hooks (`on_text_input`).
-- **write**: property setters and their written hooks, which record marks
-  (`invalidate`, `invalidate_states`, `mark_items_moved`).
-- **settle**: `anatomy_states`, `visual_outsets` and
-  `child_viewport_rectangle`, sampled into the control's published facts.
-- **resolve**: none; the control's kept look is made current for what its
-  parts are made of.
-- **layout**: `measure`, `measure_intrinsic`, `arrange` and `on_layout`.
-- **describe**: `on_paint_background`, `on_paint` and `on_paint_overlay`,
-  which write the control's specification and its chunk.
-- **collect**: none; the region the new chunk and the old one cover is
-  put on the repaint list.
-- **draw**: none; the window replays the chunks under the repaint list.
+| Step | What happens | The control's functions |
+|---|---|---|
+| input | The window dispatches pointer, key, drag and text input. | the input hooks (`on_text_input` and the pointer and key hooks) |
+| write | A setter stores its value and records marks. | setters and their written hooks; `invalidate`, `invalidate_states`, `mark_items_moved` |
+| settle | Each marked control is settled once, from its final state. | `anatomy_states`, `visual_outsets`, `child_viewport_rectangle`, sampled into its published facts |
+| resolve | The look of each control whose parts changed is made current. | none |
+| layout | What is marked is measured and arranged; the kept draw order follows. | `measure`, `measure_intrinsic`, `arrange`, `on_layout` |
+| describe | Each shown control owing its description writes its specification and chunk. | `on_paint_background`, `on_paint`, `on_paint_overlay` |
+| present | Each control owing a presentation is recorded again from its specification. | none |
+| collect | The old and new chunks' extents go on the repaint list. | none |
+| draw | The window hands the frame to the host painter as one batch. | none |
 
 A write records; it decides nothing. Several writes to one control before
 the settle are one decision, taken from the control's final state. The
-frame runs from settle to collect when the host asks for the region to
-repaint, so the region it gets is exact; the draw follows. From describe to
-the end of the draw a mark is owed to the next frame. A geometry read from
-your own code outside a frame runs settle and layout early
-([Layout](layout.md#coordinates-and-units)).
+host asks for the region to repaint (`take_damage`), which runs the frame
+from settle to collect, so the region it gets is exact; the draw follows in
+`paint`. From describe to the end of the draw a mark is owed to the next
+frame. A geometry read from your own code outside a frame runs settle and
+layout early ([Layout](layout.md#coordinates-and-units)).
+
+The window keeps what each step needs, owned in one place each:
+
+- the segment's bits, one per slot and kind (describe owed, deferred and
+  next; resolve owed; present owed; hidden; out of view), walked by index;
+- each control's record: its published facts, its specification and its
+  display chunk;
+- the kept draw order: one flat list per paint plane, in drawing order,
+  rebuilt when the tree, a placement or a shown bit changes;
+- the frame batch, rebuilt each frame from the draw order and reused.
+
+[Painting and damage](painting-and-damage.md#the-frame) states each step,
+the rules for its cases and what the host painter receives.
 
 ## Disposal
 
