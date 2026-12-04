@@ -138,7 +138,8 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
 }
 
 // Whether a drawing command's call has a kind of its own (sub-plans 4 and
-// 7). The rest stays legacy: hatches (no kind), live surfaces and prepared text (drawn by today's painter), image
+// 7) and live surfaces (the placeholder kind). The rest stays legacy:
+// hatches (no kind), prepared text (drawn by today's painter), image
 // patterns, a material kept as a call, and an elliptical radial gradient.
 [[nodiscard]] bool has_kind(const DisplayCommand& command) noexcept {
     switch (command.operation) {
@@ -171,6 +172,7 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     case DisplayOperation::fill_band:
     case DisplayOperation::stroke_segments:
     case DisplayOperation::draw_markers: return command.marks != nullptr;
+    case DisplayOperation::draw_live_surface: return true;
     // Any length and any colours for a batch of rectangles: the painter
     // draws one fill_rect per rectangle in order (Painter::fill_rects), so
     // items in the same order blend as it does, overlapping ones on later
@@ -484,7 +486,6 @@ private:
         for (std::size_t index = begin + 1U; index < end && index < commands_.size(); ++index) {
             const DisplayCommand& command = commands_[index];
             switch (command.operation) {
-            case DisplayOperation::draw_live_surface:
             case DisplayOperation::draw_prepared_text: return false;
             case DisplayOperation::begin_transform: {
                 const PaintTransform inner = recorded_transform(command);
@@ -579,6 +580,7 @@ private:
         case DisplayOperation::fill_band: return map_band(index, command, state);
         case DisplayOperation::stroke_segments: return map_segments(index, command, state);
         case DisplayOperation::draw_markers: return map_markers(index, command, state);
+        case DisplayOperation::draw_live_surface: return map_live(index, command, state);
         case DisplayOperation::draw_part_raster:
         case DisplayOperation::draw_part_raster_scaled: return map_part_raster(index, command, state);
         case DisplayOperation::draw_image:
@@ -868,6 +870,20 @@ private:
             }
         }
         return true;
+    }
+
+    // A live surface: its live item (the surface, its destination and
+    // opacity), whose newest frame the painter draws where the batch
+    // reaches it and whose cover is asked at Gather. A call with no
+    // surface draws nothing (SkiaRaster::draw_live_surface).
+    bool map_live(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+        if (!command.live_surface) return drop_call();
+        LivePayload live{};
+        live.surface = command.live_surface;
+        live.destination = command.rect;
+        live.opacity = command.scalar;
+        begin_items(index);
+        return emit_or_keep(index, state, writer_.emit_live(placement_of(state), std::move(live)), command);
     }
 
     // Part rasters, plain or scaled, and materials baked to a raster.

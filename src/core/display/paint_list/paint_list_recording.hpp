@@ -3,7 +3,8 @@
 // The recorder's half of the paint list (drawing plan, sub-plans 2, 4 and
 // 7): a finished recording's commands written as its picture's list, in
 // drawing order.
-// - Every call with a kind becomes items of its own: aligned fills, part
+// - Every call with a kind becomes items of its own (a live surface its
+//   live item): aligned fills, part
 //   rasters, baked materials, images, kept text and kept shadows (sub-plan
 //   4: fill, pixels, coverage); shapes, gradients, shadows and glyphs
 //   (sub-plan 7). A shaped clip becomes a begin_clip_shape and an
@@ -16,9 +17,8 @@
 // - Everything else stays in legacy ranges (LegacyPayload), each closed
 //   before the next item and reopened after, so order is kept: calls with
 //   no kind (patterns, bands, segments, markers, image patterns, elliptical
-//   radial gradients, a material kept as a call), live surfaces and
-//   prepared text, and transform groups with any of these inside, kept
-//   whole. A range may lie inside a group's items: it is replayed while
+//   radial gradients, a material kept as a call), prepared text, and
+//   transform groups with any of these inside, kept whole. A range may lie inside a group's items: it is replayed while
 //   the group is open.
 // A range's box is its commands' placed reach, or the picture's extent
 // where a reach is not followed.
