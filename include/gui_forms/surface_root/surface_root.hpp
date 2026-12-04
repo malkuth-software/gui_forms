@@ -4046,6 +4046,10 @@ private:
     bool describing_{};
     // prepare_frame is running: a second call inside it returns at once.
     bool preparing_frame_{};
+    // The rectangles a paint requested from inside a routine while the
+    // engines described, owed to the next frame (advance_frame_bits moves
+    // them into the plane damage).
+    std::vector<Rect> next_frame_damage_{};
     // A host frame is open: take_damage began it (advance_frame_bits), and
     // the completed paint pass that follows ends it. A paint with no frame
     // open begins its own.

@@ -769,7 +769,7 @@ bool SurfaceRoot::paint_pending() const noexcept {
     // still owed after a settle.
     if (segment_.frame_bits_pending(detail::tracker::FrameBit::describe_owed) ||
         segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed) ||
-        segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next)) {
+        segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next) || !next_frame_damage_.empty()) {
         return true;
     }
     const bool damaged = has_plane_damage();
@@ -1265,11 +1265,20 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles(
         // Audit C6: the later pass paints what was asked, not the whole
         // window. A request for the pending damage leaves that damage
         // pending as it is; an explicit request adds its rectangles.
+        // Asked while the engines describe (a routine's request in the
+        // frame take_damage prepares): owed to the next frame, as a mark a
+        // routine makes is (next_frame_damage_), so that the frame being
+        // prepared does not take it.
         if (explicit_request) {
             const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
             for (const Rect requested : rectangles) {
                 const Rect clipped = Rect::intersection(requested, window_bounds);
-                if (!clipped.empty()) add_damage_all_planes(clipped);
+                if (clipped.empty()) continue;
+                if (describing_) {
+                    next_frame_damage_.push_back(clipped);
+                } else {
+                    add_damage_all_planes(clipped);
+                }
             }
         }
         request_paint_wake();

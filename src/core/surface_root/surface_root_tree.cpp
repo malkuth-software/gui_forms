@@ -6569,6 +6569,10 @@ void SurfaceRoot::note_describe_owed(const Control& control) noexcept {
 }
 
 void SurfaceRoot::advance_frame_bits() {
+    // The rectangles a routine asked to be painted while the engines
+    // described (paint_rectangles) are this frame's damage now.
+    for (const Rect owed : next_frame_damage_) add_damage_all_planes(owed);
+    next_frame_damage_.clear();
     if (!segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next)) return;
     engine_indices_.clear();
     static_cast<void>(segment_.take_frame_bits(detail::tracker::FrameBit::describe_next, engine_indices_));
