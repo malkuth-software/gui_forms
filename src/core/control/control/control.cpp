@@ -3674,6 +3674,15 @@ void Control::arrange_self(Rect final_bounds) noexcept {
     if (owning_root != nullptr && detail::SurfaceTreeAccess::refuse_arrange_outside_slot(*owning_root, *this)) {
         return;
     }
+    // Bounds that are not finite reach here only from a client's own call
+    // (Control::arrange is public; the layout pass hands out slots
+    // set_child_layout checked): a client bug, which fails fast rather than
+    // storing NaN (std::max(NaN, minimum) is NaN) or an infinity in
+    // arranged_bounds_ (THROW_INVENTORY S9).
+    if (!std::isfinite(final_bounds.x) || !std::isfinite(final_bounds.y) || !std::isfinite(final_bounds.width) ||
+        !std::isfinite(final_bounds.height)) {
+        detail::fail_fast("control.arrange", "GUI.Forms arranged bounds must be finite");
+    }
     final_bounds.width = std::max(final_bounds.width, minimum_size.read().width);
     final_bounds.height = std::max(final_bounds.height, minimum_size.read().height);
     if (maximum_size.read().width > 0.0) {
