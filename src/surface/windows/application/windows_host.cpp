@@ -1307,45 +1307,77 @@ public:
     // Frames begin and end through this raster, never on the painter itself.
     [[nodiscard]] render::SkiaRaster& painter() noexcept { return canvas_; }
 
-    // Sizes the raster for `logical_size` at `scale`. True when frames of that
-    // size can begin. A zero extent is accepted and begins no frame
-    // (transactional); a failed resize keeps the presented front.
+    // Sizes the raster for `logical_size` at `scale`: the device pixels
+    // covering it (ceiled), through resize(RasterExtent). True when frames of
+    // that size can begin.
     bool resize(Size logical_size, double scale) {
-#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-        abort_frame();
-        size_valid_ = false;
-        if (!std::isfinite(scale) || scale <= 0.0 ||
-            !std::isfinite(logical_size.width) || !std::isfinite(logical_size.height) ||
-            logical_size.width < 0.0 || logical_size.height < 0.0) return false;
+        const std::optional<gui_forms::detail::PositiveFiniteScale> positive =
+            gui_forms::detail::PositiveFiniteScale::of(scale);
         const double columns = std::ceil(logical_size.width * scale);
         const double rows = std::ceil(logical_size.height * scale);
+        const double largest = static_cast<double>(std::numeric_limits<std::int32_t>::max());
+        if (!positive || !std::isfinite(columns) || !std::isfinite(rows) || !(columns >= 0.0) || !(rows >= 0.0) ||
+            columns > largest || rows > largest) {
+#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+            abort_frame();
+            extent_.reset();
+#endif
+            return false;
+        }
+        const gui_forms::DeviceExtent device{static_cast<std::uint32_t>(columns), static_cast<std::uint32_t>(rows)};
+        const bool sized = resize(gui_forms::detail::RasterExtent(device, *positive));
+        return sized;
+    }
+
+    // Sizes the raster to `extent`'s device pixels exactly (the client area
+    // as Win32 reports it), at its scale. True when frames of that size can
+    // begin. A zero extent is accepted and begins no frame (transactional);
+    // a failed resize keeps the presented front.
+    bool resize(const gui_forms::detail::RasterExtent& extent) {
+        const gui_forms::DeviceExtent device = extent.device();
+#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+        abort_frame();
+        extent_.reset();
         const double limit = static_cast<double>(detail::DibFrameStore::pixel_limit);
-        if (!std::isfinite(columns) || !std::isfinite(rows) ||
-            columns > limit || rows > limit ||
-            (rows > 0.0 && columns > limit / rows)) return false;
-        logical_size_ = logical_size;
-        scale_ = scale;
-        width_ = static_cast<int>(columns);
-        height_ = static_cast<int>(rows);
-        size_valid_ = true;
+        const double columns = static_cast<double>(device.width);
+        const double rows = static_cast<double>(device.height);
+        if (columns > limit || rows > limit || (rows > 0.0 && columns > limit / rows)) return false;
+        extent_ = extent;
 #if !defined(GUI_FORMS_WINDOWS_PREPARED_TEXT)
         // The painter's surface is replaced, clear, when its extent changes;
         // the next frame then copies all of it.
-        if (width_ > 0 && height_ > 0 && canvas_.resize(logical_size, scale)) dib_synchronized_ = false;
+        if (device.width > 0U && device.height > 0U && canvas_.resize(extent)) dib_synchronized_ = false;
 #endif
         return true;
 #else
-        const int width = std::max(1, static_cast<int>(std::ceil(logical_size.width * scale)));
-        const int height = std::max(1, static_cast<int>(std::ceil(logical_size.height * scale)));
-        logical_size_ = logical_size;
-        scale_ = scale;
-        static_cast<void>(canvas_.resize(logical_size, scale));
-        const bool painter_sized = canvas_.pixel_width() == static_cast<std::uint32_t>(width) &&
-                                   canvas_.pixel_height() == static_cast<std::uint32_t>(height);
-        width_ = painter_sized ? width : 0;
-        height_ = painter_sized ? height : 0;
+        // The painter needs pixels: at least one a side.
+        const gui_forms::DeviceExtent kept{std::max<std::uint32_t>(1U, device.width),
+                                           std::max<std::uint32_t>(1U, device.height)};
+        const gui_forms::detail::RasterExtent painted(kept, extent.scale());
+        static_cast<void>(canvas_.resize(painted));
+        const bool painter_sized = canvas_.pixel_width() == kept.width && canvas_.pixel_height() == kept.height;
+        if (painter_sized) {
+            extent_ = painted;
+        } else {
+            extent_.reset();
+        }
         return painter_sized;
 #endif
+    }
+
+    // The raster's extent in device pixels (0 when not sized) and its scale
+    // (1 when not sized).
+    [[nodiscard]] int width() const noexcept {
+        const int result = extent_ ? static_cast<int>((*extent_).device().width) : 0;
+        return result;
+    }
+    [[nodiscard]] int height() const noexcept {
+        const int result = extent_ ? static_cast<int>((*extent_).device().height) : 0;
+        return result;
+    }
+    [[nodiscard]] double scale() const noexcept {
+        const double result = extent_ ? (*extent_).scale().value() : 1.0;
+        return result;
     }
 
     // Begins a frame clipped to `damage` (the whole raster when empty). Only
@@ -1353,13 +1385,13 @@ public:
     bool begin_frame(const DamageRegion& damage) {
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         abort_frame();
-        if (!size_valid_ || width_ <= 0 || height_ <= 0) return false;
+        if (!extent_ || width() <= 0 || height() <= 0) return false;
 #endif
         frame_damage_ = damage;
 #if defined(GUI_FORMS_WINDOWS_PREPARED_TEXT)
         // Admission may widen the damage to the whole raster (a new extent or
         // a revoked front); the copy into the DIB follows the widened damage.
-        const PreparedTextStatus admitted = canvas_.begin_prepared_frame(logical_size_, scale_, frame_damage_);
+        const PreparedTextStatus admitted = canvas_.begin_prepared_frame(*extent_, frame_damage_);
         if (admitted != PreparedTextStatus::success) return false;
 #else
         if (canvas_.pixels() == nullptr) return false;
@@ -1391,9 +1423,9 @@ public:
     [[nodiscard]] bool matches_front(const PaintLeaseSnapshot& lease) const noexcept {
         const detail::DibFrameKey key = frames_.front_key();
         const detail::DibFrontView front = frames_.front();
-        const bool matches = size_valid_ && frames_.has_front() && key.epoch == lease.surface_epoch &&
+        const bool matches = extent_.has_value() && frames_.has_front() && key.epoch == lease.surface_epoch &&
             key.revision == lease.content_revision && key.revision == lease.presented_revision &&
-            key.scale == scale_ && front.width == width_ && front.height == height_;
+            key.scale == scale() && front.width == width() && front.height == height();
         return matches;
     }
     [[nodiscard]] bool commit_frame(HDC target, const RECT& damage, PaintReceipt receipt) {
@@ -1415,7 +1447,7 @@ public:
         }
 #endif
         const detail::DibFrameKey key{.revision = receipt.rendered_revision,
-            .epoch = receipt.surface_epoch, .scale = scale_};
+            .epoch = receipt.surface_epoch, .scale = scale()};
         const bool committed = publish(target, damage, key);
         return committed;
     }
@@ -1448,23 +1480,23 @@ public:
     [[nodiscard]] bool present(HDC target, const RECT& damage) {
         const void* const source = canvas_.pixels();
         const std::size_t row_bytes = canvas_.row_bytes();
-        if (target == nullptr || source == nullptr || width_ <= 0 || height_ <= 0 ||
-            canvas_.pixel_width() != static_cast<std::uint32_t>(width_) ||
-            canvas_.pixel_height() != static_cast<std::uint32_t>(height_) ||
+        if (target == nullptr || source == nullptr || width() <= 0 || height() <= 0 ||
+            canvas_.pixel_width() != static_cast<std::uint32_t>(width()) ||
+            canvas_.pixel_height() != static_cast<std::uint32_t>(height()) ||
             row_bytes % 4U != 0U || row_bytes / 4U > static_cast<std::size_t>(std::numeric_limits<LONG>::max())) {
             return false;
         }
         DeviceArea area{};
-        area.left = std::clamp<int>(damage.left, 0, width_);
-        area.top = std::clamp<int>(damage.top, 0, height_);
-        area.right = std::clamp<int>(damage.right, area.left, width_);
-        area.bottom = std::clamp<int>(damage.bottom, area.top, height_);
+        area.left = std::clamp<int>(damage.left, 0, width());
+        area.top = std::clamp<int>(damage.top, 0, height());
+        area.right = std::clamp<int>(damage.right, area.left, width());
+        area.bottom = std::clamp<int>(damage.bottom, area.top, height());
         if (area.right == area.left || area.bottom == area.top) return true;
         detail::DibBandSource band_source{};
         band_source.pixels = static_cast<const std::byte*>(source);
         band_source.row_bytes = row_bytes;
-        band_source.width = width_;
-        band_source.height = height_;
+        band_source.width = width();
+        band_source.height = height();
         const RECT band{area.left, area.top, area.right, area.bottom};
         const bool presented = detail::present_dib_band(target, band_source, band);
         return presented;
@@ -1509,7 +1541,7 @@ public:
             return false;
         }
 #endif
-        const DeviceArea area = device_area(presentation.clip, scale_, width_, height_);
+        const DeviceArea area = device_area(presentation.clip, scale(), width(), height());
         const RECT damage{area.left, area.top, area.right, area.bottom};
         const std::span<const RECT> single(&damage, 1U);
         const bool committed = publish(target, single, frames_.front_key());
@@ -1619,13 +1651,13 @@ private:
     [[nodiscard]] bool publish(HDC target, std::span<const RECT> damage, const detail::DibFrameKey key) {
         frame_open_ = false;
         const std::byte* const source = static_cast<const std::byte*>(canvas_.pixels());
-        const bool extent_matches = canvas_.pixel_width() == static_cast<std::uint32_t>(width_) &&
-                                    canvas_.pixel_height() == static_cast<std::uint32_t>(height_);
+        const bool extent_matches = canvas_.pixel_width() == static_cast<std::uint32_t>(width()) &&
+                                    canvas_.pixel_height() == static_cast<std::uint32_t>(height());
         if (source == nullptr || !extent_matches) {
             dib_synchronized_ = false;
             return false;
         }
-        const detail::DibFrameStatus begun = frames_.begin(width_, height_);
+        const detail::DibFrameStatus begun = frames_.begin(width(), height());
         if (begun != detail::DibFrameStatus::success) {
             dib_synchronized_ = false;
             return false;
@@ -1634,13 +1666,13 @@ private:
         const std::size_t source_row_bytes = canvas_.row_bytes();
         const bool opaque = !frame_alpha_;
         if (!dib_synchronized_ || frame_damage_.empty()) {
-            const DeviceArea whole{0, 0, width_, height_};
-            copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width_, whole, opaque);
+            const DeviceArea whole{0, 0, width(), height()};
+            copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width(), whole, opaque);
         } else {
             const std::span<const Rect> rectangles = frame_damage_.rectangles();
             for (std::size_t index = 0; index < rectangles.size(); ++index) {
-                const DeviceArea area = device_area(rectangles[index], scale_, width_, height_);
-                copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width_, area, opaque);
+                const DeviceArea area = device_area(rectangles[index], scale(), width(), height());
+                copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width(), area, opaque);
             }
         }
         const detail::DibFrameStatus status = frames_.commit(target, damage, key);
@@ -1654,16 +1686,13 @@ private:
     render::SkiaRaster canvas_;
     // The frame's damage, as admitted, for the copy into the DIB.
     DamageRegion frame_damage_;
-    Size logical_size_{};
-    double scale_{1.0};
-    // The DIB's extent in device pixels.
-    int width_{};
-    int height_{};
+    // The raster's one stored fact: its device extent and scale (none until
+    // a resize sizes it, or after one that failed).
+    std::optional<gui_forms::detail::RasterExtent> extent_{};
     bool frame_open_{};
     bool frame_alpha_{};
     bool bundled_fonts_ready_{};
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-    bool size_valid_{};
     // Whether the DIB front holds the painter's pixels outside the next
     // frame's damage.
     bool dib_synchronized_{};
@@ -1898,7 +1927,8 @@ public:
         GetClientRect(window, &client);
         const Size logical{(client.right - client.left) / scale_,
                            (client.bottom - client.top) / scale_};
-        raster_.resize(logical, scale_);
+        // The client area's device pixels, as Win32 reports them.
+        static_cast<void>(raster_.resize(client_extent(client)));
         raster_.set_bundled_fonts(std::move(fonts));
         const bool fonts_ready = raster_.bundled_fonts_ready();
         render::SkiaRaster& painter = raster_.painter();
@@ -2886,13 +2916,11 @@ private:
         // session admitting a zero extent (THROW_INVENTORY S2, S3).
         const Size logical{std::max(0.0, (client.right - client.left) / scale_),
                            std::max(0.0, (client.bottom - client.top) / scale_)};
-#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-        raster_.resize(logical, scale_);
-#else
-        // The host's own raster keeps at least one logical unit a side (its
-        // painter needs pixels); that is the host's, never the model's size.
-        raster_.resize(Size{std::max(1.0, logical.width), std::max(1.0, logical.height)}, scale_);
-#endif
+        // The raster takes the client area's device pixels exactly, never a
+        // logical size ceiled back to one more pixel. Without the
+        // transactional store it keeps at least one pixel a side (its painter
+        // needs pixels); that is the host's, never the model's size.
+        static_cast<void>(raster_.resize(client_extent(client)));
         raster_holds_frame_ = false;
         dispatch(HostResizeEvent{logical});
         // A resize handler may have closed this window through the
@@ -2969,6 +2997,19 @@ public:
     [[nodiscard]] bool frame_capture_saved() const noexcept { return frame_capture_saved_; }
 
 private:
+
+    // The client area `client` as the raster's device extent at the
+    // window's scale.
+    [[nodiscard]] gui_forms::detail::RasterExtent client_extent(const RECT& client) const noexcept {
+        const LONG width = std::max<LONG>(0, client.right - client.left);
+        const LONG height = std::max<LONG>(0, client.bottom - client.top);
+        const std::optional<gui_forms::detail::PositiveFiniteScale> positive =
+            gui_forms::detail::PositiveFiniteScale::of(scale_);
+        const gui_forms::DeviceExtent device{static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
+        const gui_forms::detail::RasterExtent extent(
+            device, positive ? *positive : gui_forms::detail::PositiveFiniteScale{});
+        return extent;
+    }
 
     // The client area in logical units.
     [[nodiscard]] Size logical_size_of_client() const noexcept {
