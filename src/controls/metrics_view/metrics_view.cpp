@@ -50,6 +50,20 @@ std::string MetricsView::metrics_text() const {
     return text.str();
 }
 
+std::string MetricsView::frame_text() const {
+    if (window() == nullptr) return std::string{};
+    const FrameDrawCounts drawn = (*window()).frame_draw_counts();
+    if (!drawn.through_plan) return "Frame: drawn through the transaction";
+    std::ostringstream text;
+    text << "Frame: " << drawn.gathered_items << " items · " << drawn.runs << " runs · "
+         << drawn.legacy_items << " legacy (" << drawn.legacy_commands << " commands) · "
+         << drawn.hidden_items << " hidden ("
+         << static_cast<unsigned long long>(std::round(drawn.hidden_area)) << " px) · "
+         << drawn.levels << " levels · " << drawn.runs_to_workers << " on workers · "
+         << drawn.dropped_items << " dropped";
+    return text.str();
+}
+
 void MetricsView::on_paint(Painter& painter, Rect) {
     const Rect bounds{0.0, 0.0, committed_arranged_bounds().width,
                       committed_arranged_bounds().height};
@@ -76,6 +90,12 @@ void MetricsView::on_paint(Painter& painter, Rect) {
                            style_.face);
     if (!second.empty()) {
         painter.draw_text_utf8({16.0 * s, 68.0 * s}, second,
+                               effective_font({FontRole::content, 11.0, 400, false}),
+                               style_.face);
+    }
+    const std::string frame = frame_text();
+    if (!frame.empty()) {
+        painter.draw_text_utf8({16.0 * s, 88.0 * s}, frame,
                                effective_font({FontRole::content, 11.0, 400, false}),
                                style_.face);
     }
