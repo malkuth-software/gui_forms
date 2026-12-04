@@ -137,6 +137,9 @@ void SurfaceRoot::prepare_frame() {
     refresh_draw_order();
     run_describe_engine();
     run_present_engine();
+    // Glass over a backplane these descriptions changed shows the change in
+    // this frame (E9-B).
+    present_backplane_readers(true);
     // The input that arrived while the routines ran. An image atlas's fills
     // they deferred wait for the frame's end (the paint pass's, or
     // take_damage's when it leaves nothing to paint): written now, their

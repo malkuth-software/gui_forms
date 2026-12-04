@@ -12,6 +12,7 @@
 #include "../../display/recording_painter/recording_painter.hpp"
 #include "../overlay/overlay_attachment.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -167,9 +168,38 @@ void SurfaceRoot::damage_backplane_readers(const Rect* damage) {
             const Rect extent = frame_to_outer(local_frame_of(*recorded_by), (*record).extent);
             if (Rect::intersection(extent, *damage).empty()) continue;
         }
+        // Damaged by a description (the backplane's chunk collected): the
+        // reader's own presentation follows the frame's descriptions, in
+        // this frame, rather than the next (describe_next).
+        if (describing_now()) {
+            if (std::find(backplane_readers_owed_.begin(), backplane_readers_owed_.end(), slot) ==
+                backplane_readers_owed_.end()) {
+                backplane_readers_owed_.push_back(slot);
+            }
+            continue;
+        }
         static_cast<void>(damage_engine_part(*record, damaged));
     }
     if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
+}
+
+void SurfaceRoot::present_backplane_readers(const bool again) {
+    if (backplane_readers_owed_.empty()) return;
+    std::vector<std::size_t> owed{};
+    owed.swap(backplane_readers_owed_);
+    EngineDamage damaged{};
+    for (const std::size_t slot : owed) {
+        const EnginePartRecord* const record = engine_parts_.record_in_slot(slot);
+        if (record == nullptr || !(*record).reads_backplane) continue;
+        static_cast<void>(damage_engine_part(*record, damaged));
+    }
+    if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
+    if (!again) return;
+    run_describe_engine();
+    run_present_engine();
+    // Readers this second round damaged (glass over glass on the backplane)
+    // are owed to the next frame, never a third round.
+    present_backplane_readers(false);
 }
 
 void SurfaceRoot::damage_pattern_waiters(PatternGeneration generation) {

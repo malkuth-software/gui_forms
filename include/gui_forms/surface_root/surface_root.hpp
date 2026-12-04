@@ -2436,7 +2436,13 @@ private:
     // Advances the backplane's damage generation and invalidates the extent
     // of every keyed part that sampled the backplane within `damage`
     // (window logical units), or every such part when `damage` is null.
+    // While the engines describe, the readers are kept (backplane_readers_owed_)
+    // and presented again after the frame's descriptions (present_backplane_readers).
     void damage_backplane_readers(const Rect* damage);
+    // The backplane readers this frame's descriptions damaged, presented again
+    // in the same frame, after the plane's descriptions, so glass shows the
+    // backplane as drawn (E9-B); `again` runs the engines once more for them.
+    void present_backplane_readers(bool again);
     // After the engine made a procedural pattern (E10): invalidates the
     // extent of every keyed part whose raster drew a fill's ground in its
     // place, or, for made_unrecorded, every control and the backplane.
@@ -4151,6 +4157,9 @@ private:
     std::uint64_t display_generation_{};
     // The backplane's damage generation (E9-B); starts at 1.
     std::uint64_t backplane_generation_{1U};
+    // Engine-part slots of backplane readers damaged while the engines
+    // described: presented again once those descriptions are done.
+    std::vector<std::size_t> backplane_readers_owed_{};
     using FrameRequestList =
         std::vector<std::shared_ptr<detail::ScheduledFrameRequest>>;
     FrameRequestList frame_requests_;
