@@ -4052,6 +4052,10 @@ private:
     // engines described, owed to the next frame (advance_frame_bits moves
     // them into the plane damage).
     std::vector<Rect> next_frame_damage_{};
+    // The time take_damage spent preparing frames since the last paint
+    // tick (prepare_frame_in_shadow_frame), added to that tick's measure
+    // against the paint budget (paint_timed) and zeroed there.
+    std::uint64_t prepared_nanoseconds_{};
     // A host frame is open: take_damage began it (advance_frame_bits), and
     // the completed paint pass that follows ends it. A paint with no frame
     // open begins its own.

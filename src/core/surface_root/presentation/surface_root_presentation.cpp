@@ -1237,8 +1237,10 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_timed(Painter& painter, std::s
     const FrameTime started = FrameClock::now();
     stxlib::Optional<PaintReceipt> receipt = paint_rectangles(painter, rectangles, explicit_request);
     const FrameInterval elapsed = FrameClock::now() - started;
+    // With the preparation take_damage did for this frame (the routines').
     const std::uint64_t nanoseconds = static_cast<std::uint64_t>(
-        std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count());
+        std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count()) + prepared_nanoseconds_;
+    prepared_nanoseconds_ = 0U;
     const std::uint64_t budget = metrics_.expectation_thresholds().paint_budget_nanoseconds;
     if (nanoseconds > budget) {
         metrics_.record_expectation_miss(HousekeepingExpectation::paint_within_budget, budget, nanoseconds);
@@ -1744,7 +1746,13 @@ void SurfaceRoot::prepare_frame_in_shadow_frame() {
     // the paint that follows will start).
     const std::string_view subject = root_ ? (*root_).stable_id().value() : std::string_view{};
     ShadowFrameCall shadow_frame(ShadowFrameKind::paint_pass, subject, std::string_view{}, paint_leases_started_ + 1U);
+    const FrameTime started = FrameClock::now();
     prepare_frame();
+    // The frame's preparation is part of the paint tick the budget measures
+    // (paint_timed): the routines run here.
+    const FrameInterval elapsed = FrameClock::now() - started;
+    prepared_nanoseconds_ += static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count());
     shadow_frame.returned();
 }
 
