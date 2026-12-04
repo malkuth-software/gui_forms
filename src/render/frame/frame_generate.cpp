@@ -71,15 +71,19 @@ namespace {
     return Point{item.frame.origin.x * batch_scale, item.frame.origin.y * batch_scale};
 }
 
-// The task's clip: the item's batch clip in device pixels, within its band
-// and the target.
+// The task's clip: the item's batch clip in device pixels, within the clip
+// the picture drew the item under (PaintItem::clip, in the picture's device
+// space, placed at the picture's origin), its band and the target.
 [[nodiscard]] std::optional<stx_skia::blit::BlitClip> task_clip(const FrameTask& task, const FrameTarget& target) {
     const Rect clip = (*task.item).clip;
     const double scale = task.batch_scale;
-    const double left = std::max(clip.x * scale, 0.0);
-    const double top = std::max({clip.y * scale, task.band_top, 0.0});
-    const double right = std::min(clip.right() * scale, static_cast<double>(target.width));
-    const double bottom = std::min({clip.bottom() * scale, task.band_bottom, static_cast<double>(target.height)});
+    const Point origin = picture_origin(*task.item, scale);
+    const Rect own = (*task.paint).clip;
+    const double left = std::max({clip.x * scale, own.x + origin.x, 0.0});
+    const double top = std::max({clip.y * scale, own.y + origin.y, task.band_top, 0.0});
+    const double right = std::min({clip.right() * scale, own.right() + origin.x, static_cast<double>(target.width)});
+    const double bottom = std::min({clip.bottom() * scale, own.bottom() + origin.y, task.band_bottom,
+                                    static_cast<double>(target.height)});
     if (!(right > left) || !(bottom > top)) return std::nullopt;
     stx_skia::blit::ClipShape shape{};
     shape.rect = stx_skia::blit::ClipArea{left, top, right - left, bottom - top};
