@@ -1142,6 +1142,12 @@ Related types
 
    .. cpp:member:: std::uint64_t batch_bytes
 
+   .. cpp:member:: std::uint64_t commands_skipped
+
+      What the sweep skipped as hidden whole by a later opaque item (K-4): the commands, and their reaches' area in device pixels.
+
+   .. cpp:member:: std::uint64_t pixels_skipped
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: FrameEngineCounts final

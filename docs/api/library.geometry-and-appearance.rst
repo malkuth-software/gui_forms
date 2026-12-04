@@ -3525,7 +3525,7 @@ Types
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
 
-   A whole frame's drawing (Painter::draw_frame): the items in drawing order, the group effects they name by index, the rectangles the frame paints and the device scale, all borrowed for the call. ``stale`` (one byte per item, zero on entry) is written by the call: 1 where a chunk item's prepared text was stale and drew nothing (the window then owes its control a description). Plain, owning nothing; the window that builds it owns every array and every chunk it names until the call returns.
+   A whole frame's drawing (Painter::draw_frame): the items in drawing order, the group effects they name by index, the rectangles the frame paints and the device scale, all borrowed for the call. ``stale`` (one byte per item, zero on entry) is written by the call: 1 where a chunk item's prepared text was stale and drew nothing (the window then owes its control a description). Plain, owning nothing; the window that builds it owns every array and every chunk it names until the call returns. ``sweep``, when the window lends it, is the storage of the sweep that skips what a later opaque item hides whole (K-4, detail::sweep_hidden_commands): draw_frame's default sweeps the batch into it before drawing and skips what it marks; a painter that executes the batch itself may call the same sweep. Null: nothing is skipped.
 
    .. cpp:member:: std::span<const FrameBatchItem> items
 
@@ -3538,6 +3538,8 @@ Types
       Default: ``{1.0}``.
 
    .. cpp:member:: std::span<std::uint8_t> stale
+
+   .. cpp:member:: detail::FrameSweepScratch* sweep
 
 .. cpp:namespace:: gui_forms
 
@@ -6666,6 +6668,10 @@ Types
    .. cpp:function:: PartRasterInterior opaque_interior() const noexcept
 
       What record_opaque_interior recorded since the last view(), or empty.
+
+   .. cpp:function:: std::uint64_t content_digest() const noexcept
+
+      A 64-bit digest of the raster's extent, scale and bytes: computed at the first request after the last view() (one pass over the pixels) and kept, so that comparing two rasters' contents costs one compare (DisplayChunk::draws_same_as). Equal digests are taken as equal pixels.
 
    .. cpp:function:: BorrowedSpan<std::uint8_t> pixels() const& noexcept
 
