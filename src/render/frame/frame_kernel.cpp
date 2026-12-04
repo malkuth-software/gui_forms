@@ -234,12 +234,19 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 
 // ---- the kernels, one per route kind ------------------------------------
 
+// The box is the fill, its edges snapped to whole pixels as fill_rect
+// snaps them (owner decision L-Q8), so the store writes whole pixels.
 [[nodiscard]] bool draw_fill_store(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
                                    const stx_skia::blit::BlitClip& clip) {
     const Rect box = input.box;
+    const double left = detail::snap_device_edge(box.x);
+    const double top = detail::snap_device_edge(box.y);
+    const double right = detail::snap_device_edge(box.right());
+    const double bottom = detail::snap_device_edge(box.bottom());
+    if (!(right > left) || !(bottom > top)) return true;
     stx_skia::blit::ScaledStoreRow row{};
-    row.rect = stx_skia::blit::FixedRect{std::llround(box.x * 256.0), std::llround(box.y * 256.0),
-                                         std::llround(box.right() * 256.0), std::llround(box.bottom() * 256.0)};
+    row.rect = stx_skia::blit::FixedRect{std::llround(left * 256.0), std::llround(top * 256.0),
+                                         std::llround(right * 256.0), std::llround(bottom * 256.0)};
     row.pixel = stx_skia::blit::premultiplied_word(straight(input.colour));
     const stx_skia::blit::BlitStatus status =
         stx_skia::blit::store_scaled(target, clip, std::span<const stx_skia::blit::ScaledStoreRow>(&row, 1U));
