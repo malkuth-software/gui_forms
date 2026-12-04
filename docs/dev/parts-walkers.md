@@ -27,8 +27,8 @@ of a frame ([Retained tree](../user/retained-tree.md#the-order-of-a-frame)).
 | The control's routine | describe | its declaration: `parts()`, `drawn_bounds()`, `drawn_state_set()` | its specification |
 | The settle | settle | a state mark against the remembered specifications | a presentation or a description owed |
 | The describe engine | describe | the controls owing a description, by slot | each chunk, from its specification, and its region |
-| The present engine | describe | the controls owing a presentation, by slot | each chunk again, and its region |
-| The draw walk | draw | each shown chunk under the repaint list | the frame |
+| The present engine | present | the controls owing a presentation, by slot | each chunk again, and its region |
+| The draw scan | draw | the kept draw order's entries under the repaint list | the frame batch |
 | Published checking | describe and the handover | the entries against the declaration and the routine run again | nothing; a difference stops the process |
 | Inspection and semantics | outside a frame | the declaration (`fill_part_geometry`, `parts()`, realized items) | nothing |
 
@@ -42,13 +42,19 @@ of a frame ([Retained tree](../user/retained-tree.md#the-order-of-a-frame)).
 - **The describe engine** walks the bits of the controls owing a
   description, never the tree. For each it runs the routine and paints
   each entry through the theme's engine, which plans the part from the
-  resolved product, then puts the old and new extents on the repaint list.
+  resolved product. The painter prepares the chunk's kept products
+  (`prepare_commands`). Collect then puts the old and new extents on the
+  repaint list.
 - **The present engine** walks the bits of the controls owing a
   presentation (a transition, an ambient effect, an engine input, a
   variant) and records each again from its specification.
-- **The draw walk** walks the window's tree in drawing order, culled to
-  the repaint list, and replays each chunk clipped to its extent. It runs
-  no function of a control and lays nothing out.
+- **The draw scan** walks the kept draw order (one flat list per paint
+  plane, in drawing order), skipping every subtree whose box misses the
+  repaint list, and appends one item per chunk it reaches, clipped to the
+  chunk's extent, to the frame batch, which the host painter draws in one
+  call. It reads no part, runs no function of a control and lays nothing
+  out. The parts reach the painter as the commands the describe engine
+  recorded for them.
 - **Published checking** (`GUI_FORMS_PUBLISHED_CHECKING=1`) compares every
   entry of a declaring type with its declaration, compares a remembered
   specification with the routine run again, and checks at the handover
