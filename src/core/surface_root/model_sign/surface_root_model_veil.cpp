@@ -17,6 +17,9 @@
 #include "model_sign_state.hpp"
 
 #include "gui_forms/window.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../display/chunk/display_chunk.hpp"
+#include "../../display/paint_list/direct_emission.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
 
 #include <algorithm>
@@ -24,7 +27,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 namespace gui_forms {
@@ -212,6 +218,60 @@ void SurfaceRoot::paint_model_veil(Painter& candidate, std::span<const Rect> pai
             candidate.restore();
         }
     }
+}
+
+// The veil as items (drawing sub-plan 9): the same bands paint_model_veil
+// draws, each a filled four-sided path in the band's colour under the area's
+// clip, written to a window chunk's list with no recorder.
+std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::veil_items_chunk(const std::span<const Rect> painted) {
+    if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) {
+        return std::shared_ptr<const detail::DisplayChunk>{};
+    }
+    const detail::ModelSignState& sign = *model_sign_;
+    const bool dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+    const Color colour = dark ? veil_dark : veil_light;
+    const double band = veil_pitch * veil_band_ratio;
+    const double scale = window_recording_scale();
+    const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
+    detail::PaintList list;
+    {
+        detail::PaintListWriter writer(list, PaintPlane::overlay);
+        for (const Rect& surface : sign.veil_rects) {
+            for (const Rect& rectangle : painted) {
+                const Rect area = Rect::intersection(surface, rectangle);
+                if (area.empty()) continue;
+                const detail::PaintPlacement placement = detail::picture_placement(scale, Point{}, true, area);
+                const double top = area.y;
+                const double bottom = area.y + area.height;
+                const double slant = (bottom - top) * veil_slant_per_unit;
+                const double first = std::floor((area.x - band - slant) / veil_pitch);
+                const double last = area.x + area.width;
+                // An integer band counter (CERT FLP30-C), as paint_model_veil.
+                for (std::size_t band_index = 0U;; ++band_index) {
+                    const double along = (first + static_cast<double>(band_index)) * veil_pitch;
+                    if (!(along <= last)) break;
+                    detail::ShapePayload shape{};
+                    shape.geometry.outline = detail::PaintOutline::path;
+                    shape.geometry.verbs = {PaintPathVerb::move_to, PaintPathVerb::line_to, PaintPathVerb::line_to,
+                                            PaintPathVerb::line_to, PaintPathVerb::close};
+                    shape.geometry.points = {Point{along + slant, top}, Point{along + slant + band, top},
+                                             Point{along + band, bottom}, Point{along, bottom}};
+                    shape.geometry.fill_rule = PolygonFillRule::nonzero;
+                    const Rect bounds{along, top, slant + band, bottom - top};
+                    shape.geometry.rect = bounds;
+                    shape.color = colour;
+                    static_cast<void>(writer.emit_shape(placement, bounds, std::move(shape)));
+                }
+            }
+        }
+        static_cast<void>(writer.finish());
+    }
+    const std::optional<Rect> extent = detail::paint_list_logical_extent(list, scale);
+    std::shared_ptr<detail::DisplayChunk> chunk = gui_forms::detail::make_library_shared<detail::DisplayChunk>(
+        display_generation_, PaintPlane::overlay, window_bounds, detail::DisplayCommandList{}, std::nullopt, false,
+        extent, 0U, false, false);
+    (*chunk).writable_paint_list() = std::move(list);
+    return chunk;
 }
 
 namespace {

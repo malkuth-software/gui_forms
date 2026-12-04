@@ -1,0 +1,151 @@
+#include "paint_list_compare.hpp"
+
+#include <cstring>
+
+// Comparing items and payloads (paint_list_compare.hpp).
+
+namespace gui_forms::detail {
+namespace {
+
+[[nodiscard]] bool same_items(const PaintItem& left, const PaintItem& right) noexcept {
+    const bool same = left.kind == right.kind && left.plane == right.plane && left.flags == right.flags &&
+                      left.box == right.box && left.clip == right.clip && left.covers == right.covers &&
+                      left.map == right.map && left.clip_shape == right.clip_shape &&
+                      left.partner == right.partner;
+    return same;
+}
+
+[[nodiscard]] bool same_rasters(const std::shared_ptr<const PartRaster>& left,
+                                const std::shared_ptr<const PartRaster>& right) noexcept {
+    if (left.get() == right.get()) return true;
+    if (!left || !right) return false;
+    const bool same = (*left).content_digest() == (*right).content_digest();
+    return same;
+}
+
+[[nodiscard]] bool same_pixels_payload(const PixelsPayload& left, const PixelsPayload& right) noexcept {
+    const bool same = left.source == right.source && left.destination == right.destination &&
+                      left.source_region == right.source_region && left.opacity == right.opacity &&
+                      left.sampling == right.sampling && same_rasters(left.part_raster, right.part_raster) &&
+                      left.material.get() == right.material.get() && left.image == right.image &&
+                      left.image_revision == right.image_revision &&
+                      left.live_surface.get() == right.live_surface.get();
+    return same;
+}
+
+[[nodiscard]] bool same_coverage_payload(const CoveragePayload& left, const CoveragePayload& right) noexcept {
+    if (!(left.origin == right.origin) || !(left.color == right.color)) return false;
+    if (left.mask.get() == right.mask.get()) return true;
+    if (!left.mask || !right.mask) return false;
+    const bool same = same_coverage_mask(*left.mask, *right.mask);
+    return same;
+}
+
+[[nodiscard]] bool same_glyphs_payload(const GlyphsPayload& left, const GlyphsPayload& right) noexcept {
+    const bool same = left.rect == right.rect && left.text == right.text && left.font == right.font &&
+                      left.color == right.color && left.orientation == right.orientation &&
+                      left.degrees == right.degrees && left.prepared.get() == right.prepared.get();
+    return same;
+}
+
+[[nodiscard]] bool same_group_payload(const GroupPayload& left, const GroupPayload& right) noexcept {
+    const bool same = left.bounds == right.bounds && left.opacity == right.opacity &&
+                      left.composite == right.composite && left.isolated == right.isolated &&
+                      left.effect.get() == right.effect.get() && left.reach == right.reach;
+    return same;
+}
+
+[[nodiscard]] bool same_legacy_payload(const LegacyPayload& left, const LegacyPayload& right) noexcept {
+    const bool same = left.first == right.first && left.end == right.end && left.state_offset == right.state_offset &&
+                      left.state_clipped == right.state_clipped && left.state_clip == right.state_clip;
+    return same;
+}
+
+// The payloads of two items already found the same kind.
+[[nodiscard]] bool same_payloads(const PaintList& left_list, const PaintItem& left, const PaintList& right_list,
+                                 const PaintItem& right) noexcept {
+    switch (left.kind) {
+    case PaintItemKind::fill: return left_list.fill(left).color == right_list.fill(right).color;
+    case PaintItemKind::pixels: return same_pixels_payload(left_list.pixels(left), right_list.pixels(right));
+    case PaintItemKind::coverage: return same_coverage_payload(left_list.coverage(left), right_list.coverage(right));
+    case PaintItemKind::shape: return same_shape_payload(left_list.shape(left), right_list.shape(right));
+    case PaintItemKind::gradient: return same_gradient_payload(left_list.gradient(left), right_list.gradient(right));
+    case PaintItemKind::shadow: return same_shadow_payload(left_list.shadow(left), right_list.shadow(right));
+    case PaintItemKind::glyphs: return same_glyphs_payload(left_list.glyphs(left), right_list.glyphs(right));
+    case PaintItemKind::begin_group: return same_group_payload(left_list.group(left), right_list.group(right));
+    case PaintItemKind::begin_clip_shape:
+        return same_paint_geometry(left_list.clip_shape(left).geometry, right_list.clip_shape(right).geometry);
+    case PaintItemKind::legacy: return same_legacy_payload(left_list.legacy(left), right_list.legacy(right));
+    case PaintItemKind::end_group:
+    case PaintItemKind::end_clip_shape: return true;
+    case PaintItemKind::count: break;
+    }
+    return false;
+}
+
+} // namespace
+
+bool same_paint_geometry(const PaintGeometry& left, const PaintGeometry& right) noexcept {
+    const bool same = left.outline == right.outline && left.rect == right.rect && left.radii == right.radii &&
+                      left.from == right.from && left.to == right.to && left.verbs == right.verbs &&
+                      left.points == right.points && left.fill_rule == right.fill_rule;
+    return same;
+}
+
+bool same_shape_coverage(const ShapePayload& left, const ShapePayload& right) noexcept {
+    if (left.stroked != right.stroked || !same_paint_geometry(left.geometry, right.geometry)) return false;
+    if (!left.stroked) return true;
+    // The stroke's geometry: its style with the colours set aside.
+    StrokeStyle left_style = left.stroke;
+    StrokeStyle right_style = right.stroke;
+    left_style.color = Color{};
+    right_style.color = Color{};
+    const bool same = left_style == right_style;
+    return same;
+}
+
+bool same_shape_payload(const ShapePayload& left, const ShapePayload& right) noexcept {
+    const bool same = same_shape_coverage(left, right) && left.color == right.color && left.stroke == right.stroke;
+    return same;
+}
+
+bool same_gradient_payload(const GradientPayload& left, const GradientPayload& right) noexcept {
+    const bool same = left.gradient == right.gradient && left.start == right.start && left.end == right.end &&
+                      left.radius == right.radius && left.focal_radius == right.focal_radius &&
+                      left.spread == right.spread && left.stops == right.stops &&
+                      same_paint_geometry(left.geometry, right.geometry);
+    return same;
+}
+
+bool same_shadow_coverage(const ShadowPayload& left, const ShadowPayload& right) noexcept {
+    const bool same = left.rect == right.rect && left.radii == right.radii && left.offset == right.offset &&
+                      left.blur == right.blur && left.spread == right.spread && left.inset == right.inset;
+    return same;
+}
+
+bool same_shadow_payload(const ShadowPayload& left, const ShadowPayload& right) noexcept {
+    const bool same = same_shadow_coverage(left, right) && left.color == right.color;
+    return same;
+}
+
+bool same_coverage_mask(const CoverageMask& left, const CoverageMask& right) noexcept {
+    if (left.width != right.width || left.height != right.height || left.stride != right.stride) return false;
+    if (left.coverage.size() != right.coverage.size()) return false;
+    if (left.coverage.empty()) return true;
+    const bool same = std::memcmp(left.coverage.data(), right.coverage.data(), left.coverage.size()) == 0;
+    return same;
+}
+
+bool same_paint_lists(const PaintList& left, const PaintList& right) noexcept {
+    if (left.size() != right.size()) return false;
+    const std::size_t count = left.size();
+    for (std::size_t index = 0U; index < count; ++index) {
+        const PaintItem& left_item = left.item(index);
+        const PaintItem& right_item = right.item(index);
+        if (!same_items(left_item, right_item)) return false;
+        if (!same_payloads(left, left_item, right, right_item)) return false;
+    }
+    return true;
+}
+
+} // namespace gui_forms::detail

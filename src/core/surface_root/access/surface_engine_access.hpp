@@ -19,6 +19,7 @@
 // are static and keep nothing.
 
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "../../display/paint_list/direct_emission.hpp"
 
 #include <array>
 #include <cstddef>
@@ -59,6 +60,19 @@ public:
                                                 const Painter& painter) {
         const PaintPlace result = root.engine_paint_place(control, painter);
         return result;
+    }
+    // Where a product the engine finished may be written as an item
+    // (drawing sub-plan 9, SurfaceRoot::engine_direct_target): no writer
+    // when it must be drawn through `painter`.
+    [[nodiscard]] static DirectPaintTarget direct_target(const SurfaceRoot& root, const Control& control,
+                                                         const Painter& painter) {
+        const DirectPaintTarget result = root.engine_direct_target(control, painter);
+        return result;
+    }
+    // The window's keeper (drawing sub-plan 11, SurfaceRoot::paint_keeper).
+    [[nodiscard]] static PaintKeeper& paint_keeper(SurfaceRoot& root) {
+        PaintKeeper& keeper = root.paint_keeper();
+        return keeper;
     }
     // What a keyed part's paint read and where it was drawn.
     static void note_paint(SurfaceRoot& root, PartRecordHandle handle, std::uint64_t inputs_read,

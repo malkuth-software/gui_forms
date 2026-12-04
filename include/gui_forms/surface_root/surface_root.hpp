@@ -100,6 +100,10 @@ GUI_FORMS_API void destroy_engine_recorders(EngineRecorders* recorders) noexcept
 struct FramePlan;
 struct PlanPicture;
 GUI_FORMS_API void destroy_frame_plan(FramePlan* plan) noexcept;
+// Drawing sub-plans 9 and 11 (src/core/display/paint_list/): where a
+// finished product is written as an item, and the window's keeper.
+struct DirectPaintTarget;
+class PaintKeeper;
 // What an entry of the kept draw order is (DrawEntry).
 enum class DrawEntryKind : std::uint8_t {
     control,
@@ -2361,6 +2365,20 @@ private:
         Point window_origin{};
     };
     [[nodiscard]] EnginePaintPlace engine_paint_place(const Control& control, const Painter& painter) const;
+    // Drawing sub-plan 9 (direct_emission.hpp): where a product the theme
+    // engine or the presenter finished, drawn with `painter`, may be written
+    // straight to the picture being recorded as an item, with no painter
+    // call and no recorded command: the recorder's writer and placement
+    // (RecordingPainter::direct_target). No writer when `painter` is not the
+    // painter being recorded, while a specification runs (it keeps commands
+    // only), or for a picture in the backplane plane (the backplane image's
+    // replay, replay_backplane_subtree, draws every backplane-plane chunk
+    // from its commands).
+    [[nodiscard]] detail::DirectPaintTarget engine_direct_target(const Control& control, const Painter& painter) const;
+    // Drawing sub-plan 11 (paint_keeper.hpp): the window's keeper, given to
+    // every recorder it makes (RecordingPainter::set_paint_keeper), its
+    // budget following the client area and scale (kept_product_budget_for).
+    [[nodiscard]] detail::PaintKeeper& paint_keeper();
     // Called by ThemeEngine::paint for a keyed part: what its paint read
     // and where it was drawn (EnginePartTable::note_paint).
     void note_engine_paint(PartRecordHandle handle, std::uint64_t inputs_read, const Control& painted_by,
@@ -2849,6 +2867,16 @@ private:
     void emit_wash_end(Painter* direct);
     void emit_veil(Painter* direct, std::span<const Rect> painted);
     void emit_band(Painter* direct, std::span<const Rect> painted);
+    // Drawing sub-plan 9: the window's pieces as chunks whose lists the
+    // window writes itself, with no recorder, no painter call and no
+    // recorded command (surface_root_direct_items.cpp). Null where a piece
+    // needs the painter (a backplane material that does not bake, a
+    // textured band): the emit_ call then records it as before.
+    [[nodiscard]] std::shared_ptr<const detail::DisplayChunk> backplane_items_chunk(Rect rectangle,
+                                                                                const SurfaceMaterial& backplane,
+                                                                                bool starts_clear);
+    [[nodiscard]] std::shared_ptr<const detail::DisplayChunk> veil_items_chunk(std::span<const Rect> painted);
+    [[nodiscard]] std::shared_ptr<const detail::DisplayChunk> band_items_chunk(std::span<const Rect> painted);
     // The scale a window chunk is recorded at: a capture's, else the
     // window's.
     [[nodiscard]] double window_recording_scale() const noexcept;
@@ -2857,6 +2885,11 @@ private:
     // layers (paint_surface_material).
     void paint_backplane_material(Painter& candidate, Rect window_bounds,
                                   const SurfaceMaterial& backplane);
+    // Bakes the backplane material over the window (or keeps the bake held
+    // for the same material, size and scale): true when
+    // backplane_baked_raster_ then holds it, false for a material that does
+    // not bake (painted as layers).
+    [[nodiscard]] bool bake_backplane(Rect window_bounds, const SurfaceMaterial& backplane);
     // The last plane in which a control covers the whole of `rectangle`
     // (find_paint_cover, `path` its scratch), or paint_plane_count.
     [[nodiscard]] std::size_t covering_plane(Rect rectangle, bool explicit_request,

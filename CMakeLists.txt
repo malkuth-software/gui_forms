@@ -931,6 +931,10 @@ add_library(gui_forms_core STATIC
     src/core/display/paint_list/paint_list.cpp
     src/core/display/paint_list/paint_list_writer.cpp
     src/core/display/paint_list/paint_list_recording.cpp
+    src/core/display/paint_list/paint_list_compare.cpp
+    src/core/display/paint_list/direct_emission.cpp
+    src/core/display/paint_list/paint_keep_policy.cpp
+    src/core/display/paint_list/paint_keeper.cpp
     src/core/display/extent/display_extent.cpp
     src/core/display/recording_painter/recording_painter.cpp
     src/core/display/group_effect/group_effect.cpp
@@ -966,6 +970,7 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/update_scope/update_scope.cpp
     src/core/window/presentation/window_presentation.cpp
     src/core/surface_root/presentation/surface_root_presentation.cpp
+    src/core/surface_root/presentation/surface_root_direct_items.cpp
     src/core/surface_root/specification/surface_root_specification.cpp
     src/core/surface_root/engines/surface_root_engines.cpp
     src/core/capture/specimen_states/specimen_states.cpp
@@ -1894,6 +1899,8 @@ if(GUI_FORMS_ENABLE_SKIA)
         src/render/skia/raster/skia_splash_bake.cpp
         # Generate's kernels and pool (drawing plan, sub-plan 10).
         src/render/frame/frame_generate.cpp
+        src/render/skia/raster/paint_group_generation.cpp
+        src/render/skia/raster/paint_product_maker_skia.cpp
         # OffscreenRaster's renderer half (capture/offscreen_raster); its
         # font lookup half is src/runtime/offscreen, in the application.
         src/render/skia/offscreen/offscreen_raster.cpp

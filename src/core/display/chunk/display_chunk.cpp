@@ -1,5 +1,6 @@
 #include "display_chunk.hpp"
 #include "../extent/display_extent.hpp"
+#include "../paint_list/paint_list_compare.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -140,7 +141,8 @@ std::size_t live_surface_chunks() noexcept {
 bool DisplayChunk::draws_same_as(const DisplayChunk& other) const noexcept {
     const bool same = plane_ == other.plane_ && logical_bounds_ == other.logical_bounds_ &&
                       opaque_cover_ == other.opaque_cover_ && opaque_cover_seamed_ == other.opaque_cover_seamed_ &&
-                      same_display_commands(commands_, other.commands_);
+                      same_display_commands(commands_, other.commands_) &&
+                      same_paint_lists(paint_list_, other.paint_list_);
     return same;
 }
 

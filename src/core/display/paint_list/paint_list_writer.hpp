@@ -28,6 +28,9 @@
 
 namespace gui_forms::detail {
 
+class PaintKeeper;
+struct KeptPaintProduct;
+
 // The largest coordinate and extent an item may have, in its picture's
 // device space: beyond them geometry is treated as bad.
 inline constexpr double maximum_paint_coordinate = 16777216.0;
@@ -100,6 +103,17 @@ public:
 
     [[nodiscard]] const PaintList& list() const noexcept { return list_; }
 
+    // Keeping (drawing plan, sub-plan 11): with a keeper, a shape, gradient
+    // or shadow the keep policy finds costly to regenerate is generated now
+    // and written as a coverage or pixels item (identity map, its device
+    // box), and one kept at an earlier write is written from its product;
+    // any other stays the drawing kind it was given as. Without one (the
+    // default) every item is written as given. The keeper outlives the
+    // writer; set by whoever makes the writer (the recorder, from
+    // RecordingPainter::set_paint_keeper; the window for its own pieces).
+    void set_keeper(PaintKeeper* keeper) noexcept { keeper_ = keeper; }
+    [[nodiscard]] PaintKeeper* keeper() const noexcept { return keeper_; }
+
 private:
     struct OpenScope final {
         std::uint32_t begin{};
@@ -114,9 +128,14 @@ private:
     [[nodiscard]] std::uint32_t innermost_clip_shape() const noexcept;
     void drop() noexcept { ++list_.dropped_; }
 
+    // Writes a kept product in place of a drawing item: coverage in
+    // `color`, or pixels. False when dropped.
+    bool emit_kept(const PaintPlacement& placement, const KeptPaintProduct& product, Color color);
+
     PaintList& list_;
     PaintPlane plane_;
     std::vector<OpenScope> scopes_;
+    PaintKeeper* keeper_{};
 };
 
 // Whether `rect` is finite and within the size limits.

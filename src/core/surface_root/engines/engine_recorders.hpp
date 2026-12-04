@@ -6,7 +6,11 @@
 // Owner: the surface root (SurfaceRoot::engine_recorders), made at first
 // use. Each is reset before every use (RecordingPainter::reset), keeping its
 // capacity; the immediate path's recordings construct their own.
+// Beside them the window's keeper (drawing sub-plan 11, paint_keeper.hpp),
+// which every recording of the window writes through (SurfaceRoot::
+// paint_keeper sets its budget).
 
+#include "../../display/paint_list/paint_keeper.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
 
 namespace gui_forms::detail {
@@ -14,6 +18,7 @@ namespace gui_forms::detail {
 struct EngineRecorders final {
     RecordingPainter specifying{};
     RecordingPainter presenting{};
+    PaintKeeper keeper{minimum_kept_product_budget_bytes};
 };
 
 } // namespace gui_forms::detail
