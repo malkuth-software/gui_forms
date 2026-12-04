@@ -30,6 +30,7 @@
 #include "gui_forms/tracker/record/record.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -307,7 +308,11 @@ void SurfaceRoot::check_localized_claim(const Control& control, const detail::Di
 }
 
 void SurfaceRoot::run_present_engine() {
-    if (!segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed)) return;
+    if (!segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed)) {
+        explicit_presentations_.clear();
+        whole_presentations_.clear();
+        return;
+    }
     engine_indices_.clear();
     static_cast<void>(segment_.take_frame_bits(detail::tracker::FrameBit::present_owed, engine_indices_));
     const FlagScope describing(describing_);
@@ -345,10 +350,18 @@ void SurfaceRoot::run_present_engine() {
         }
         ++frame_presented_;
         engine_chunks_rebuilt_ += rebuilt;
-        // An engine part may draw new pixels under the same raster: the
-        // region is collected whether or not the commands compare equal.
-        collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(), true);
+        // Asked for with explicit regions only (engine parts' extents,
+        // placed at the settle): nothing more. Else the region is collected
+        // whether or not the commands compare equal: an engine part may draw
+        // new pixels under the same raster.
+        const bool explicit_only = std::find(explicit_presentations_.begin(), explicit_presentations_.end(), slot) !=
+                                   explicit_presentations_.end();
+        if (!explicit_only) {
+            collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(), true);
+        }
     }
+    explicit_presentations_.clear();
+    whole_presentations_.clear();
     engine_indices_.clear();
     engine_recorders().presenting.reset(nullptr, DeviceScale{});
 }

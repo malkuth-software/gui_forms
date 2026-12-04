@@ -912,11 +912,28 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
     }
     // Asked for from inside a routine (a state mark settled while the
     // engines describe): folded into a description owed to the next frame.
-    segment_.set_frame_bit(detail::ControlTreeAccess::link_slot(control),
-                           describing_ ? detail::tracker::FrameBit::describe_next
-                                       : detail::tracker::FrameBit::present_owed);
-    // The region is collected when the present engine records it (E-3):
-    // the union of its old and new chunk's extents.
+    const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
+    segment_.set_frame_bit(slot, describing_ ? detail::tracker::FrameBit::describe_next
+                                             : detail::tracker::FrameBit::present_owed);
+    // The region: an engine part's extent is an explicit region, placed at
+    // the settle as a localized mark's rectangle is, and the present engine
+    // then collects nothing more (what changed is that part's raster);
+    // asked for whole, the union of its old and new chunk's extents,
+    // collected when the present engine records it (E-3).
+    const Rect area = Rect::intersection(local_damage, control.client_rectangle());
+    const bool whole_asked =
+        std::find(whole_presentations_.begin(), whole_presentations_.end(), slot) != whole_presentations_.end();
+    const std::vector<detail::tracker::Slot>::iterator explicit_entry =
+        std::find(explicit_presentations_.begin(), explicit_presentations_.end(), slot);
+    // Asked for while describing it is folded into a description, which
+    // collects its extents.
+    if (!describing_ && area.empty()) {
+        if (explicit_entry != explicit_presentations_.end()) explicit_presentations_.erase(explicit_entry);
+        if (!whole_asked) whole_presentations_.push_back(slot);
+    } else if (!describing_) {
+        pending_local_damage_.push_back(PendingLocalDamage{slot, area});
+        if (!whole_asked && explicit_entry == explicit_presentations_.end()) explicit_presentations_.push_back(slot);
+    }
     metrics_.record_mutation();
     touch_paint();
 }

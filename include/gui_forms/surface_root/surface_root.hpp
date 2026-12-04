@@ -3919,6 +3919,14 @@ private:
     std::vector<PendingLocalDamage,
                 detail::CountedAllocator<PendingLocalDamage, AllocationSubsystem::damage_lists>>
         pending_local_damage_;
+    // The controls owing a presentation (present_owed) asked for with
+    // explicit regions only (mark_present_again with an engine part's
+    // extent, placed as localized damage at the settle): the present engine
+    // collects nothing more for them. One asked for whole (an empty region)
+    // is in whole_presentations_ and collects its extents. Both cleared by
+    // the present engine.
+    std::vector<detail::tracker::Slot> explicit_presentations_{};
+    std::vector<detail::tracker::Slot> whole_presentations_{};
     // The controls whose content regions await a gather (note_content_gather),
     // in note order; a control may appear more than once. gather_slots_ is
     // the gather's swapped-in copy, so a gather that notes again appends to
