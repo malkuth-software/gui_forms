@@ -604,6 +604,11 @@ struct GUI_FORMS_API FrameDrawCounts final {
     std::uint64_t by_call_items{};
     std::uint64_t by_call_commands{};
     std::uint64_t window_chunk_commands{};
+    // The chunks prepared for this frame before its draw (K-2,
+    // Painter::prepare_commands: a chunk recorded again or placed at a new
+    // scale or subpixel phase), and the time that took.
+    std::uint64_t chunks_prepared{};
+    std::uint64_t prepare_nanoseconds{};
 };
 
 // What Window::capture_window draws (owner request 2026-11-09, the product
@@ -4278,6 +4283,10 @@ private:
     // The entries the rewrites wrote since the last completed paint pass
     // (FrameDrawCounts::entries_rewritten).
     std::uint64_t draw_entries_rewritten_{};
+    // The chunks the frame's batches prepared, and the time
+    // (FrameDrawCounts::chunks_prepared, prepare_nanoseconds).
+    std::uint64_t frame_chunks_prepared_{};
+    std::uint64_t frame_prepare_nanoseconds_{};
     // The host painter of the paint pass under way, which Gather asks
     // whether a live surface's newest frame covers
     // (live_surface_window_cover); null outside a pass's draw.

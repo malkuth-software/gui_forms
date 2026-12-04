@@ -1196,6 +1196,12 @@ Related types
 
    .. cpp:member:: std::uint64_t window_chunk_commands
 
+   .. cpp:member:: std::uint64_t chunks_prepared
+
+      The chunks prepared for this frame before its draw (K-2, Painter::prepare_commands: a chunk recorded again or placed at a new scale or subpixel phase), and the time that took.
+
+   .. cpp:member:: std::uint64_t prepare_nanoseconds
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: FrameEngineCounts final

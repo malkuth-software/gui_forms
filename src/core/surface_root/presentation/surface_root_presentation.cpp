@@ -657,6 +657,7 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
     // draw (Painter::prepare_commands), by a painter that keeps them; a
     // chunk already prepared for this scale and subpixel phase is not
     // prepared again. Serial, before the draw: draws then only read.
+    const FrameTime preparing = FrameClock::now();
     for (std::size_t index = begin; index < end; ++index) {
         // A paint item's chunk is prepared whole, as a chunk item at the
         // same placement (its legacy ranges replay those commands).
@@ -665,8 +666,13 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
         const bool chunk_item = item.kind == FrameBatchItemKind::chunk || item.kind == FrameBatchItemKind::window_chunk;
         if (!chunk_item || item.chunk == nullptr) continue;
         if ((*item.chunk).prepared_for(item.frame, batch.scale)) continue;
-        if (painter.prepare_commands(item, batch.scale)) (*item.chunk).note_prepared(item.frame, batch.scale);
+        if (painter.prepare_commands(item, batch.scale)) {
+            (*item.chunk).note_prepared(item.frame, batch.scale);
+            ++frame_chunks_prepared_;
+        }
     }
+    frame_prepare_nanoseconds_ += static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(FrameClock::now() - preparing).count());
     frame_batch_commands_ += painter.draw_frame(batch);
     frame_batch_items_ += end - begin;
     // The state calls the default issues around the items, and the chunks'
@@ -1736,6 +1742,10 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     drawn.by_call_items = frame_generated_.by_call_items;
     drawn.by_call_commands = frame_generated_.by_call_commands;
     drawn.window_chunk_commands = frame_generated_.window_chunk_commands;
+    drawn.chunks_prepared = frame_chunks_prepared_;
+    drawn.prepare_nanoseconds = frame_prepare_nanoseconds_;
+    frame_chunks_prepared_ = 0U;
+    frame_prepare_nanoseconds_ = 0U;
     frame_plan_placed_ = 0U;
     frame_draw_ = drawn;
     const bool full_window = painted_area >= window_bounds.area();
