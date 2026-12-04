@@ -6136,7 +6136,6 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
     // A recording begins (the light-plane composites' ordinals).
     ++recording_serial_;
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{recording_scale});
-    recorder.set_folding(chunks_folded());
     if (!transient) recorder.inherit_caches(detail::ControlTreeAccess::root_display_chunk(*control));
     // Opaque fills over the whole control cover what lies beneath,
     // unless its theme declares it clear (automatic covers).
@@ -7367,10 +7366,8 @@ void SurfaceRoot::note_live_surface(Control& control) noexcept {
     segment_.set_live_surface_counted(slot, draws);
     if (draws) {
         ++live_surface_controls_;
-        if (live_surface_controls_ == 1U) chunk_form_changed_ = true;
     } else if (live_surface_controls_ > 0U) {
         --live_surface_controls_;
-        if (live_surface_controls_ == 0U) chunk_form_changed_ = true;
     }
 }
 
@@ -7380,10 +7377,7 @@ void SurfaceRoot::forget_live_surface(Control& control) noexcept {
     const detail::tracker::Slot slot = tracker_link(control).slot;
     if (!segment_.live_surface_counted(slot)) return;
     segment_.set_live_surface_counted(slot, false);
-    if (live_surface_controls_ > 0U) {
-        --live_surface_controls_;
-        if (live_surface_controls_ == 0U) chunk_form_changed_ = true;
-    }
+    if (live_surface_controls_ > 0U) --live_surface_controls_;
 }
 
 Rect SurfaceRoot::chunk_region(const detail::DisplayChunk& chunk, const Rect placed, const ScaleFrame& parent_frame,

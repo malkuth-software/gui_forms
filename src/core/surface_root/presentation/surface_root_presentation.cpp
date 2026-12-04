@@ -16,7 +16,6 @@
 #include "../../display/chunk/display_chunk.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
 #include "../../display/replay/replay_display_chunk.hpp"
-#include "../../display/frame_batch/frame_sweep.hpp"
 #include "../../engine/primitives/material/material_raster.hpp"
 #include "../../image/png_scale.hpp"
 #include "../../image/png_writer.hpp"
@@ -541,8 +540,6 @@ void SurfaceRoot::begin_frame_batch() noexcept {
     frame_flushed_ = 0U;
     frame_batch_commands_ = 0U;
     frame_batch_items_ = 0U;
-    frame_sweep_commands_ = 0U;
-    frame_sweep_pixels_ = 0U;
 }
 
 void SurfaceRoot::end_frame_batch() noexcept {
@@ -625,16 +622,6 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
     batch.rectangles = std::span<const Rect>(painted_rectangles_);
     batch.scale = transient_recording_scale_ > 0.0 ? transient_recording_scale_ : scale_;
     batch.stale = std::span<std::uint8_t>(frame_stale_);
-    // The sweep (K-4) on a root that records folded only: a root with a
-    // live surface keeps its path, and its chunks are not swept.
-    if (chunks_folded()) {
-        if (!frame_sweep_) {
-            std::unique_ptr<detail::FrameSweepScratch> made = std::make_unique<detail::FrameSweepScratch>();
-            frame_sweep_.reset(made.release());
-        }
-        (*frame_sweep_).counts = detail::FrameSweepCounts{};
-        batch.sweep = frame_sweep_.get();
-    }
     frame_flushed_ = end;
     // K-2: each chunk's products made for where it is drawn, before the
     // draw (Painter::prepare_commands), by a painter that keeps them; a
@@ -648,10 +635,6 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
         if (painter.prepare_commands(item, batch.scale)) (*item.chunk).note_prepared(item.frame, batch.scale);
     }
     frame_batch_commands_ += painter.draw_frame(batch);
-    if (batch.sweep != nullptr) {
-        frame_sweep_commands_ += (*frame_sweep_).counts.commands_skipped;
-        frame_sweep_pixels_ += (*frame_sweep_).counts.pixels_skipped;
-    }
     frame_batch_items_ += end - begin;
     // The state calls the default issues around the items, and the chunks'
     // own (D-0's count, as the walk counted them before the batch).
@@ -690,14 +673,13 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
     const double scale = window_recording_scale();
     const bool same_key = backplane_chunk_material_.has_value() && *backplane_chunk_material_ == backplane &&
                           backplane_chunk_size_ == client_size_ && backplane_chunk_scale_ == scale &&
-                          backplane_chunk_clear_ == starts_clear && backplane_chunk_folded_ == chunks_folded();
+                          backplane_chunk_clear_ == starts_clear;
     if (!same_key) {
         backplane_chunks_.clear();
         backplane_chunk_material_ = backplane;
         backplane_chunk_size_ = client_size_;
         backplane_chunk_scale_ = scale;
         backplane_chunk_clear_ = starts_clear;
-        backplane_chunk_folded_ = chunks_folded();
     }
     for (const BackplaneChunk& kept : backplane_chunks_) {
         if (kept.rectangle == rectangle) {
@@ -709,7 +691,6 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
     // them before the batch (draw_baked_surface_material without a raster
     // is draw_surface_material).
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{scale});
-    recorder.set_folding(chunks_folded());
     recorder.set_deferring_materials(true);
     paint_backplane_rectangle(recorder, rectangle, backplane, starts_clear);
     const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
@@ -753,7 +734,6 @@ void SurfaceRoot::emit_veil(Painter* const direct, const std::span<const Rect> p
     // Recorded each frame it draws: its inputs (the rectangles) change.
     if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) return;
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
-    recorder.set_folding(chunks_folded());
     recorder.set_deferring_materials(true);
     paint_model_veil(recorder, painted);
     const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
@@ -772,7 +752,6 @@ void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> p
     const bool reserved = widths.left > 0.0 || widths.top > 0.0 || widths.right > 0.0 || widths.bottom > 0.0;
     if (!reserved) return;
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
-    recorder.set_folding(chunks_folded());
     recorder.set_deferring_materials(true);
     paint_band(recorder, painted);
     const Rect window_bounds{0.0, 0.0, client_size_.width, client_size_.height};
@@ -1400,9 +1379,6 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         std::optional<detail::RecordingPainter> candidate{};
         if (transaction_frame) {
             candidate.emplace(text_metrics_provider_, DeviceScale{scale()});
-            // The frame-wide recording is unfolded, as before K-1: its
-            // replay and the blend study's walk are those of D-1 (K-1b).
-            (*candidate).set_folding(false);
         }
         Painter* const direct = transaction_frame ? static_cast<Painter*>(&*candidate) : nullptr;
         frame_state_calls_ = 0U;
@@ -1562,8 +1538,6 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         }
         drawn.items = frame_batch_items_;
         drawn.batch_bytes = frame_batch_items_ * sizeof(FrameBatchItem);
-        drawn.commands_skipped = frame_sweep_commands_;
-        drawn.pixels_skipped = frame_sweep_pixels_;
         end_frame_batch();
         // A backend painter may enter a native callback while replaying. A
         // resize, scale transition, or owner retirement at that boundary

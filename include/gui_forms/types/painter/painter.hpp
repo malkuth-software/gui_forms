@@ -235,7 +235,6 @@ struct GUI_FORMS_API ImageDrawOpacity final {
 
 namespace detail {
 class DisplayChunk;
-struct FrameSweepScratch;
 } // namespace detail
 
 // What one item of a frame batch is (FrameBatchItem).
@@ -282,19 +281,12 @@ struct GUI_FORMS_API FrameBatchItem final {
 // text was stale and drew nothing (the window then owes its control a
 // description). Plain, owning nothing; the window that builds it owns every
 // array and every chunk it names until the call returns.
-//
-// `sweep`, when the window lends it, is the storage of the sweep that skips
-// what a later opaque item hides whole (K-4, detail::sweep_hidden_commands):
-// draw_frame's default sweeps the batch into it before drawing and skips
-// what it marks; a painter that executes the batch itself may call the same
-// sweep. Null: nothing is skipped.
 struct GUI_FORMS_API FrameBatch final {
     std::span<const FrameBatchItem> items{};
     std::span<const std::shared_ptr<const PaintGroupEffect>> effects{};
     std::span<const Rect> rectangles{};
     double scale{1.0};
     std::span<std::uint8_t> stale{};
-    detail::FrameSweepScratch* sweep{};
 };
 
 class GUI_FORMS_API Painter : public TextMetricsProvider {

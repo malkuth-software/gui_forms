@@ -80,8 +80,6 @@ VisualPaintOperation public_operation(detail::DisplayOperation operation) {
     case Private::fill_focal_radial_gradient: return VisualPaintOperation::fill_focal_radial_gradient;
     case Private::begin_transform: return VisualPaintOperation::begin_transform;
     case Private::end_transform: return VisualPaintOperation::end_transform;
-    // A shaped clip's scope ends where its save's restore was (K-1).
-    case Private::end_clip: return VisualPaintOperation::restore;
     }
     throw std::logic_error("GUI.Forms display operation has no inspection spelling");
 }

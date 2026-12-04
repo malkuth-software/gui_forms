@@ -25,13 +25,11 @@ class Painter;
 
 namespace gui_forms::detail {
 
-// One scope level of the extent walk (the folded form, K-1: each command
-// carries its own translation and rectangle clip): the clip the open
-// scopes add (a group's bounds, a shaped clip's rectangle) in the chunk's
+// One level of the extent walk (one per save, paint group or transform
+// group open): the translation in force, the clip in force in the chunk's
 // coordinates, and, inside a transform group, the group's bounds mapped
 // into the chunk's coordinates, which bound everything drawn inside it.
 struct DisplayExtentLevel final {
-    // The unfolded form's walk only (K-1b): the translation in force.
     Point offset{};
     bool clipped{};
     Rect clip{};
@@ -52,16 +50,14 @@ struct DisplayExtentLevel final {
 [[nodiscard]] Rect display_command_reach(const DisplayCommand& command, Painter& measurer, bool& known);
 
 // The extent of `commands`: the union of every drawing command's reach,
-// placed by its folded translation and cut by its clip and the open
-// scopes', in the
+// placed by the translations in force and cut by the clips in force, in the
 // commands' own coordinates (a chunk's). Empty when nothing is drawn; none
 // when a drawing whose area is not known lies under no clip (the extent is
 // then the whole plane). A text run's reach is grown by half its font size
 // on every side here, for glyphs that rise or fall past the measured box.
 // `levels` is the walk's stack: cleared first, its capacity kept.
-// `folded` names the list's form (DisplayChunk::folded, K-1b).
-[[nodiscard]] std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, bool folded,
-                                                          Painter& measurer, std::vector<DisplayExtentLevel>& levels);
+[[nodiscard]] std::optional<Rect> display_commands_extent(const DisplayCommandList& commands, Painter& measurer,
+                                                          std::vector<DisplayExtentLevel>& levels);
 
 // A drawing command of a list and where it lands (same_outside): its index,
 // its placed reach in the list's coordinates, and whether anything bounds
@@ -79,8 +75,8 @@ struct PlacedCommand final {
 // commands landing at the same places. Published checking's test of a
 // localized mark: the change it stated lies inside its rectangles. The
 // three vectors are the caller's storage.
-[[nodiscard]] bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, bool folded,
-                                Rect region, Painter& measurer, std::vector<DisplayExtentLevel>& levels,
+[[nodiscard]] bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, Rect region,
+                                Painter& measurer, std::vector<DisplayExtentLevel>& levels,
                                 std::vector<PlacedCommand>& first_outside, std::vector<PlacedCommand>& second_outside);
 
 // Whether two command lists draw the same: the same operations with the
@@ -90,8 +86,5 @@ struct PlacedCommand final {
 // authority; live surfaces by identity). The renderer's retained caches are
 // not compared. same_outside compares part rasters byte for byte.
 [[nodiscard]] bool same_display_commands(const DisplayCommandList& first, const DisplayCommandList& second) noexcept;
-// Whether two lists' state chains are the same links (DisplayStateLink):
-// the same calls with the same arguments in the same tree.
-[[nodiscard]] bool same_state_links(const DisplayStateLinks& first, const DisplayStateLinks& second) noexcept;
 
 } // namespace gui_forms::detail

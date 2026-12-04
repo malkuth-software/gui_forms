@@ -7181,8 +7181,6 @@
     _ZN9gui_forms6detail18write_code_addressB*;
     _ZN9gui_forms6detail18write_code_addressE*;
     _ZN9gui_forms6detail19NestedEmissionScope*;
-    _ZN9gui_forms6detail19destroy_frame_sweepB*;
-    _ZN9gui_forms6detail19destroy_frame_sweepE*;
     _ZN9gui_forms6detail19retained_presentingB*;
     _ZN9gui_forms6detail19retained_presentingE*;
     _ZN9gui_forms6detail20ControlStorageAccess*;
