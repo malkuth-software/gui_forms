@@ -609,6 +609,10 @@ public:
   bool first_show_staging{};
   bool first_show_staged{};
   bool first_show_copy_pending{};
+  // The raster holds the last frame presented whole at the window's size:
+  // set when a present's damage is done, cleared by a resize. An Expose
+  // with nothing owed then copies from it (invalidation study C10).
+  bool raster_holds_frame{};
   bool frame_capture_completed{};
   bool frame_capture_saved{};
   bool cursor_set{};

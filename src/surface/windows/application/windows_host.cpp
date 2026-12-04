@@ -2862,6 +2862,7 @@ private:
                            std::max(1.0, (client.bottom - client.top) / scale_)};
 #endif
         raster_.resize(logical, scale_);
+        raster_holds_frame_ = false;
         dispatch(HostResizeEvent{logical});
         // A resize handler may have closed this window through the
         // windowing, which destroys it before dispatch returns; a null
@@ -3854,6 +3855,23 @@ private:
         // the window's update region (what Windows invalidated) is copied
         // from it, not painted again: the whole client is presented.
         const bool expose_whole = expose_whole_raster_;
+        // Nothing owed: the raster holds the frame the window showed, so
+        // Windows' update region is copied from it with no paint
+        // (invalidation study C10), as macOS and the transactional build do.
+        if (!expose_whole && raster_holds_frame_ && pending_damage_.empty() && pending_copies_.empty()) {
+            PAINTSTRUCT copy_state{};
+            HDC copy_dc = BeginPaint(hwnd_, &copy_state);
+            const bool copied = copy_dc != nullptr && raster_.present(copy_dc, copy_state.rcPaint);
+            EndPaint(hwnd_, &copy_state);
+            if (copied) return;
+            // A copy that failed is painted: the whole client is owed.
+            raster_holds_frame_ = false;
+            RECT client{};
+            GetClientRect(hwnd_, &client);
+            pending_damage_.add(logical_rect(client));
+            InvalidateRect(hwnd_, nullptr, FALSE);
+            return;
+        }
         const bool update_region_read = expose_whole || add_update_region_damage();
         PAINTSTRUCT paint_state{};
         HDC dc = BeginPaint(hwnd_, &paint_state);
@@ -3934,6 +3952,10 @@ private:
             damage_unpresented_copies();
         }
         if (presented && expose_whole) expose_whole_raster_ = false;
+        // The whole raster reached the window after a resize; a later
+        // present keeps that true; a failed one ends it.
+        if (presented && expose_whole) raster_holds_frame_ = true;
+        if (!presented) raster_holds_frame_ = false;
         const std::uint64_t copy_nanoseconds = static_cast<std::uint64_t>(
             std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - copy_started).count());
@@ -4677,6 +4699,10 @@ private:
     // raster; cleared when such a present succeeds (paint,
     // present_live_frame_sequence).
     bool expose_whole_raster_{};
+    // Default build: the raster holds the frame the window shows, whole
+    // (presented whole after a resize, kept by every present since). A
+    // WM_PAINT with nothing owed then copies from it.
+    bool raster_holds_frame_{};
     bool live_clock_armed_{};
     // The live clock's armed deadline in QueryPerformanceCounter ticks (0
     // when it is not armed), the counter's frequency, and the compositor's

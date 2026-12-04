@@ -1805,6 +1805,16 @@ void NativeWindow::event(XEvent &event) {
       }
       return;
     }
+    // Nothing owed: the raster holds the frame the window showed, so the
+    // exposed rectangle is copied from it, as macOS does, with no paint
+    // (invalidation study C10). A copy that fails is painted instead.
+    if (raster_holds_frame && damage.empty() && pending_copies.empty()) {
+      PresentedArea copied;
+      const std::array<Rect, 1> rectangles{exposed};
+      if (!present_raster_rectangles(*this, rectangles, copied))
+        damage.add(exposed);
+      return;
+    }
     damage.add(exposed);
     return;
   }
@@ -1824,6 +1834,7 @@ void NativeWindow::event(XEvent &event) {
       const HostDispatchResult resize_result = dispatch(HostResizeEvent{resized});
       if (resize_result.accepted()) {
         size = resized;
+        raster_holds_frame = false;
         damage.add({0, 0, size.width, size.height});
       }
     }
@@ -2226,6 +2237,7 @@ void NativeWindow::update() {
        lease.presented_revision == (*receipt.value()).rendered_revision);
   if (shown) {
     damage.clear();
+    raster_holds_frame = true;
     frame_capture_if_due(covers_window);
   }
 #endif
@@ -3017,6 +3029,7 @@ void NativeWindow::apply_scale(double next) {
     XFlush(runtime.display);
   }
   // The whole window re-rasters at the new scale on the next update.
+  raster_holds_frame = false;
   damage.add({0, 0, size.width, size.height});
   if (runtime.windowing)
     (*runtime.windowing).report_native_frame(*this);
