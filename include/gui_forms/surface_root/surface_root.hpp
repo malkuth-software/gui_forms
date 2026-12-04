@@ -3046,7 +3046,7 @@ private:
     // Writes `control`'s hidden bit from hidden_now; a bit that clears moves
     // its subtree's deferred descriptions back to describe_owed
     // (restore_deferred).
-    void refresh_hidden(Control& control) noexcept;
+    void refresh_hidden(Control& control);
     // What the draw order shows of `control`, written by the draw order's
     // build (append_draw_entries) from the very entry the draw tests, so
     // that describing and drawing agree by construction: its frame scale

@@ -6595,13 +6595,19 @@ bool SurfaceRoot::hidden_now(const Control& control) const noexcept {
     return hidden;
 }
 
-void SurfaceRoot::refresh_hidden(Control& control) noexcept {
+void SurfaceRoot::refresh_hidden(Control& control) {
     if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
     const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
     const bool now = hidden_now(control);
     if (segment_.shown_bit(slot, detail::tracker::ShownBit::hidden) == now) return;
     segment_.set_shown_bit(slot, detail::tracker::ShownBit::hidden, now);
     mark_draw_order_stale();
+    // What the subtree drew leaves the screen, or what it draws comes back:
+    // its descriptions may come out unchanged (collect then adds nothing),
+    // or not be made at all while hidden (deferred), so the subtree's place
+    // is the explicit region, where it was painted and where it is.
+    add_subtree_damage(control.shared_from_this());
+    touch_paint();
     if (!now) restore_deferred(control);
 }
 
