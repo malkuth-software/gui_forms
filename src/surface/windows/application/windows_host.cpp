@@ -43,6 +43,7 @@
 
 #include "gui_forms/engine/part_raster/part_raster.hpp"
 #include "gui_forms/live_surface.hpp"
+#include "gui_forms/types/extent/extent.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/detail/bound_member_function.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -1889,7 +1890,8 @@ public:
         // blanks (report_display_timing); without DXGI they keep their mode
         // rate.
         static_cast<void>(vblank_clock_.start());
-        scale_ = options_.scale_override > 0.0 ? options_.scale_override : query_scale(window);
+        const std::optional<gui_forms::detail::PositiveFiniteScale> own = gui_forms::detail::PositiveFiniteScale::of(options_.scale_override);
+        scale_ = own ? (*own).value() : query_scale(window);
         const gui_forms::detail::BundledFontLocation font_location = bundled_font_location();
         std::shared_ptr<gui_forms::detail::BundledFontSet> fonts = load_bundled_fonts(font_location);
         RECT client{};
@@ -2014,13 +2016,15 @@ public:
     // and asks DWM for the corners again, which the state may square. A
     // report refused (before attach, after close) is tried again on the
     // next change.
+    // The state is read whole from the OS each time (minimized included:
+    // the model rests while it holds), never kept from the host's own
+    // requests.
     void report_window_state() {
-        const detail::WindowsWindowState state = detail::read_windows_window_state(hwnd_);
-        if (window_state_reported_ && state == reported_window_state_) return;
-        const HostDispatchResult reported = dispatch(HostWindowStateEvent{state.full_screen});
+        const NativeWindowState state = detail::read_windows_window_state(hwnd_);
+        if (reported_window_state_ == state) return;
+        const HostDispatchResult reported = dispatch(HostWindowStateEvent{state});
         if (!reported.accepted()) return;
         reported_window_state_ = state;
-        window_state_reported_ = true;
         collect_damage();
     }
 
@@ -2083,7 +2087,9 @@ public:
     // Full screen, maximized and minimized windows refuse frame requests, as
     // they refuse client size requests.
     [[nodiscard]] bool frame_fixed() const noexcept {
-        const bool fixed = hwnd_ == nullptr || full_screen_ || IsZoomed(hwnd_) || IsIconic(hwnd_);
+        if (hwnd_ == nullptr) return true;
+        const NativeWindowState state = detail::read_windows_window_state(hwnd_);
+        const bool fixed = state != NativeWindowState::normal && state != NativeWindowState::snapped;
         return fixed;
     }
     // The native window and its session are gone (WM_NCDESTROY ran).
@@ -2216,23 +2222,20 @@ public:
             report_application_active_to_run(wparam != FALSE);
             break;
         case WM_SIZE:
-            // A minimised client area is not a size: the window is occluded,
-            // and the model's size, the raster and every kept chunk stay as
-            // they are (invalidation study C1). Restoring unoccludes it; a
-            // restore to the same size changes nothing in the model, and the
-            // present copies the kept raster.
+            // A minimised client area is not a size: the window is minimized
+            // (a model state, which rests it as occlusion does; it is not
+            // reported as occlusion), and the model's size, the raster and
+            // every kept chunk stay as they are (invalidation study C1). A
+            // restore reports the state read again; a restore to the same
+            // size changes nothing in the model, and the present copies the
+            // kept raster.
             if (wparam == SIZE_MINIMIZED) {
-                if (!minimized_) {
-                    minimized_ = true;
-                    static_cast<void>(dispatch(HostOcclusionEvent{true}));
-                }
                 report_frame_to_run();
                 report_window_state();
                 return 0;
             }
-            if (minimized_) {
-                minimized_ = false;
-                static_cast<void>(dispatch(HostOcclusionEvent{false}));
+            if (reported_window_state_ == NativeWindowState::minimized) {
+                report_window_state();
                 if (hwnd_ == nullptr) return 0;
             }
             manipulation_.resize(LOWORD(lparam), HIWORD(lparam));
@@ -2700,7 +2703,15 @@ public:
         if (hwnd_ != nullptr) KillTimer(hwnd_, invalidation_overlay_timer);
     }
 
+    // The frame the turn owes, after its message batch: outside the window
+    // procedure, so through its own fail-fast boundary (layout and paint
+    // run application code).
     void present_pending_frame() {
+        gui_forms::detail::call_failing_fast("windows.present_pending_frame",
+                                             &WindowsHostState::present_pending_frame_steps, *this);
+    }
+
+    void present_pending_frame_steps() {
         if (hwnd_ == nullptr) return;
         if (presentation_pending_) {
             presentation_pending_ = false;
@@ -2727,9 +2738,15 @@ private:
         show_with(SW_SHOW);
     }
 
+    // Enters GUI.Forms' full screen, or leaves it. holds_full_screen_restore_
+    // is the host's own request (it holds the placement and style to restore),
+    // never the window's state, which is read from the OS
+    // (read_windows_window_state): a window the user minimised or moved
+    // while in full screen keeps its restore, and a request whose
+    // SetWindowPos failed is undone and not held (THROW_INVENTORY W1).
     void toggle_full_screen() noexcept {
         if (hwnd_ == nullptr || closed_) return;
-        if (!full_screen_) {
+        if (!holds_full_screen_restore_) {
             MONITORINFO monitor{};
             monitor.cbSize = sizeof(MONITORINFO);
             restore_placement_.length = sizeof(WINDOWPLACEMENT);
@@ -2737,15 +2754,24 @@ private:
                 !GetMonitorInfoW(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &monitor)) return;
             restore_style_ = GetWindowLongPtrW(hwnd_, GWL_STYLE);
             SetWindowLongPtrW(hwnd_, GWL_STYLE, restore_style_ & ~WS_OVERLAPPEDWINDOW);
-            SetWindowPos(hwnd_, HWND_TOP, monitor.rcMonitor.left, monitor.rcMonitor.top,
+            const BOOL placed = SetWindowPos(hwnd_, HWND_TOP, monitor.rcMonitor.left, monitor.rcMonitor.top,
                 monitor.rcMonitor.right - monitor.rcMonitor.left, monitor.rcMonitor.bottom - monitor.rcMonitor.top,
                 SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+            if (placed == FALSE) {
+                SetWindowLongPtrW(hwnd_, GWL_STYLE, restore_style_);
+                SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0,
+                             SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+                return;
+            }
+            holds_full_screen_restore_ = true;
         } else {
             SetWindowLongPtrW(hwnd_, GWL_STYLE, restore_style_);
             SetWindowPlacement(hwnd_, &restore_placement_);
             SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+            // The style and placement are restored whether or not the last
+            // SetWindowPos succeeded: the request ends either way.
+            holds_full_screen_restore_ = false;
         }
-        full_screen_ = !full_screen_;
     }
 
     void hide_window() noexcept {
@@ -2761,7 +2787,8 @@ private:
         if (client_size.width < minimum.width || client_size.height < minimum.height) {
             return {HostServiceError::invalid_argument};
         }
-        if (full_screen_ || IsZoomed(hwnd_) || IsIconic(hwnd_)) {
+        const NativeWindowState state = detail::read_windows_window_state(hwnd_);
+        if (state != NativeWindowState::normal && state != NativeWindowState::snapped) {
             return {HostServiceError::unsupported};
         }
         RECT frame{0, 0,
@@ -2851,17 +2878,21 @@ private:
 
     void resize() {
         // A minimised window keeps its size (WM_SIZE, SIZE_MINIMIZED).
-        if (minimized_ || IsIconic(hwnd_)) return;
+        if (IsIconic(hwnd_)) return;
         RECT client{};
         GetClientRect(hwnd_, &client);
-#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+        // The model hears the client area the OS reports, 0 included (a
+        // window shrunk to its caption): one rule on every host, the
+        // session admitting a zero extent (THROW_INVENTORY S2, S3).
         const Size logical{std::max(0.0, (client.right - client.left) / scale_),
                            std::max(0.0, (client.bottom - client.top) / scale_)};
-#else
-        const Size logical{std::max(1.0, (client.right - client.left) / scale_),
-                           std::max(1.0, (client.bottom - client.top) / scale_)};
-#endif
+#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         raster_.resize(logical, scale_);
+#else
+        // The host's own raster keeps at least one logical unit a side (its
+        // painter needs pixels); that is the host's, never the model's size.
+        raster_.resize(Size{std::max(1.0, logical.width), std::max(1.0, logical.height)}, scale_);
+#endif
         raster_holds_frame_ = false;
         dispatch(HostResizeEvent{logical});
         // A resize handler may have closed this window through the
@@ -2890,9 +2921,17 @@ private:
     }
 
     void dpi_changed(WPARAM wparam, LPARAM lparam) {
-        double next = std::max(1.0, HIWORD(wparam) / 96.0);
-        if (run_scale_override() > 0.0) next = run_scale_override();
-        if (options_.scale_override > 0.0) next = options_.scale_override;
+        // A DPI of 0 (a malformed message) keeps the scale the window has
+        // rather than inventing 1; an override is used only when it is a
+        // positive finite scale (an infinite one was taken before).
+        double next = HIWORD(wparam) != 0U ? std::max(1.0, HIWORD(wparam) / 96.0) : scale_;
+        if (const std::optional<gui_forms::detail::PositiveFiniteScale> run = gui_forms::detail::PositiveFiniteScale::of(run_scale_override())) {
+            next = (*run).value();
+        }
+        if (const std::optional<gui_forms::detail::PositiveFiniteScale> own =
+                gui_forms::detail::PositiveFiniteScale::of(options_.scale_override)) {
+            next = (*own).value();
+        }
         if (next != scale_) { scale_ = next; dispatch(HostScaleEvent{scale_}); }
         if (const RECT* suggested = reinterpret_cast<const RECT*>(lparam)) {
             SetWindowPos(hwnd_, nullptr, (*suggested).left, (*suggested).top,
@@ -4618,7 +4657,9 @@ private:
     gui_forms::host::detail::WindowsDropRegistration drop_registration_;
 #endif
     HWND hwnd_{};
-    bool full_screen_{};
+    // GUI.Forms' full screen holds restore_style_ and restore_placement_
+    // (toggle_full_screen); the window's state is the OS's.
+    bool holds_full_screen_restore_{};
     // Whether the caption was last drawn dark (follow_caption_scheme); a
     // new window's caption is light.
     bool caption_dark_{};
@@ -4688,12 +4729,9 @@ private:
     PTP_WAIT modal_live_clock_{};
     // A WM_SIZE inside the size/move loop not yet laid out (WM_SIZE).
     bool resize_pending_{};
-    // The window is minimised and reported occluded (WM_SIZE).
-    bool minimized_{};
     // The last native window state the session accepted
     // (report_window_state); none before the first.
-    detail::WindowsWindowState reported_window_state_{};
-    bool window_state_reported_{};
+    std::optional<NativeWindowState> reported_window_state_{};
     // Whether the next present copies the whole raster: set by every
     // resize, whose pixels Windows may have left out of step with the
     // raster; cleared when such a present succeeds (paint,
