@@ -858,6 +858,7 @@ using gui_forms::FractionFactor;
 using gui_forms::FrameBatch;
 using gui_forms::FrameBatchItem;
 using gui_forms::FrameBatchItemKind;
+using gui_forms::FrameGenerateCounts;
 using gui_forms::GalleryCommand;
 using gui_forms::GalleryPreview;
 using gui_forms::GaugeBase;
