@@ -4313,6 +4313,12 @@ private:
     Size backplane_chunk_size_{};
     double backplane_chunk_scale_{};
     bool backplane_chunk_clear_{};
+    // The model veil's and the textured band's last recordings (the
+    // fallbacks of veil_items_chunk and band_items_chunk), held only so the
+    // next recording takes their material rasters again (inherit_caches);
+    // released when the pieces are written as items.
+    std::shared_ptr<const detail::DisplayChunk> veil_recorded_{};
+    std::shared_ptr<const detail::DisplayChunk> band_recorded_{};
     // The overlay list's runs of one overlay in one plane, in drawing order.
     std::vector<detail::DrawSegment> overlay_draw_segments_{};
     // By slot index: the list (a plane's, or paint_plane_count for the
