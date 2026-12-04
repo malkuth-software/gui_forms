@@ -1895,6 +1895,7 @@ if(GUI_FORMS_ENABLE_SKIA)
     add_library(gui_forms_skia STATIC
         src/render/skia/raster/skia_raster.cpp
         src/render/skia/raster/skia_splash_bake.cpp
+        src/render/skia/raster/paint_group_generation.cpp
         # OffscreenRaster's renderer half (capture/offscreen_raster); its
         # font lookup half is src/runtime/offscreen, in the application.
         src/render/skia/offscreen/offscreen_raster.cpp
