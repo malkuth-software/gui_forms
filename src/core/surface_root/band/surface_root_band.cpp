@@ -639,7 +639,7 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::band_items_chunk(const 
     const std::optional<Rect> extent = detail::paint_list_logical_extent(list, scale);
     std::shared_ptr<detail::DisplayChunk> chunk = gui_forms::detail::make_library_shared<detail::DisplayChunk>(
         display_generation_, PaintPlane::overlay, client, detail::DisplayCommandList{}, std::nullopt, false, extent,
-        0U, false, false, detail::DisplayStateLinks{}, chunks_folded());
+        0U, false, false);
     (*chunk).writable_paint_list() = std::move(list);
     return chunk;
 }
