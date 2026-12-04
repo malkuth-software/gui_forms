@@ -69,11 +69,20 @@ struct DisplaySnapshotResult final {
 };
 
 // Copies `chunk` under the rules above. The source chunk is only read; it
-// stays the window's. Refused (no snapshot) for a chunk without commands, a
-// logical size that is not finite and positive, a scale outside
+// stays the window's; its paint list is copied with it (direct items have
+// no command). Refused (no snapshot) for a chunk with neither commands nor
+// items, a live placeholder in its list, a logical size that is not finite and positive, a scale outside
 // [minimum_device_scale, maximum_device_scale], a device extent past
 // maximum_part_raster_side, or a command the rules refuse. UI thread.
 [[nodiscard]] DisplaySnapshotResult make_display_snapshot(const DisplayChunk& chunk, Size logical_size,
                                                           DeviceScale scale);
+
+// Draws `snapshot` into `painter` (the splash baker's worker raster) through
+// its paint list, as a frame draws a chunk's items (Painter::draw_frame:
+// the painter's kernels, Generate's default, legacy ranges replayed), so
+// that items with no command behind them are drawn too; a snapshot whose
+// list is empty is replayed from its commands. Answers the commands
+// replayed. The painter stands at the snapshot's origin.
+std::uint64_t draw_display_snapshot(const DisplaySnapshot& snapshot, Painter& painter);
 
 } // namespace gui_forms::detail

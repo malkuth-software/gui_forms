@@ -1,6 +1,6 @@
 #include "skia_splash_bake.hpp"
 
-#include "../../../core/display/replay/replay_display_chunk.hpp"
+#include "../../../core/display/snapshot/display_snapshot.hpp"
 #include "skia_raster.hpp"
 
 #include <algorithm>
@@ -34,7 +34,8 @@ public:
         // The raster is reused for unrelated snapshots: each starts clear.
         raster_.clear_transparent();
         raster_.save();
-        static_cast<void>(gui_forms::detail::replay_display_chunk(snapshot.chunk(), raster_));
+        // Through its list (drawing plan): direct items have no command.
+        static_cast<void>(gui_forms::detail::draw_display_snapshot(snapshot, raster_));
         raster_.restore();
         raster_.end_frame();
         const std::uint8_t* const source = static_cast<const std::uint8_t*>(raster_.pixels());

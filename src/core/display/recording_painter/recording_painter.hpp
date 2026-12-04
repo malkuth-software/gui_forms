@@ -2,6 +2,9 @@
 
 #include "../chunk/display_chunk.hpp"
 #include "../extent/display_extent.hpp"
+#include "../paint_list/direct_emission.hpp"
+#include "../paint_list/paint_list_recording.hpp"
+#include "../paint_list/paint_list_writer.hpp"
 #include "gui_forms/resources/image_registry/image_registry.hpp"
 
 #include <cstddef>
@@ -217,6 +220,22 @@ public:
     // the engine knows where a part it draws lands).
     [[nodiscard]] Point origin() const noexcept { return state_.origin; }
 
+    // The keeper the picture's list is written with (drawing sub-plan 11,
+    // PaintListWriter::set_keeper): set after the recording begins, cleared
+    // when the next begins; none keeps nothing.
+    void set_paint_keeper(PaintKeeper* keeper) noexcept { state_.keeper = keeper; }
+
+    // Where an emitter may write a finished product straight to this
+    // picture's list (drawing sub-plan 9, direct_emission.hpp): the side
+    // list's writer and the placement in force, the items to be placed at
+    // finish after every command recorded so far (the legacy run pending
+    // here ends before them). No writer inside a paint group or a transform
+    // group, under a shaped clip, or under a clip whose extent is unknown:
+    // no item can be placed there in drawing order.
+    [[nodiscard]] DirectPaintTarget direct_target();
+    // Whether a live surface was drawn in this recording so far.
+    [[nodiscard]] bool live_surface_drawn() const noexcept { return state_.live_surface_drawn; }
+
     // Records that the commands so far leave `rect` opaque, whatever lay
     // beneath: an opaque solid fill of it was just drawn. The chunk keeps
     // it (DisplayChunk::opaque_cover) only if the fill was drawn untranslated
@@ -333,6 +352,8 @@ private:
         Rect bounds{};
         bool set{};
         bool unknown{};
+        // A rounded or path clip is among them (direct_target refuses).
+        bool shaped{};
     };
     // Narrows the clip state by `rect`, in the current coordinates.
     void note_clip(Rect rect) noexcept;
@@ -395,6 +416,10 @@ private:
         std::size_t state_commands{};
         bool live_surface_drawn{};
         bool prepared_text_drawn{};
+        // set_paint_keeper.
+        PaintKeeper* keeper{};
+        // Whether direct_target opened the side writer in this recording.
+        bool side_open{};
     };
     // The storage a recording fills and the next one reuses: cleared when a
     // recording begins, its capacity kept. clear() names every container
@@ -420,6 +445,8 @@ private:
         // The origin and the clip state at each save in force.
         std::vector<Point> saved_origins{};
         std::vector<ClipState> saved_clips{};
+        // direct_target: where the side list's items go, in command order.
+        std::vector<RecordedSplice> splices{};
 
         void clear() noexcept {
             previous_text.clear();
@@ -434,6 +461,7 @@ private:
             open_groups.clear();
             saved_origins.clear();
             saved_clips.clear();
+            splices.clear();
         }
     };
     // Begins a recording: the state value-initialised with `text_metrics`
@@ -444,6 +472,10 @@ private:
     DisplayCommandList commands_;
     State state_{};
     Buffers buffers_{};
+    // direct_target's side list and its writer (emplaced, which clears the
+    // list, at the first call of a recording; reset when one begins).
+    PaintList side_list_{};
+    std::optional<PaintListWriter> side_writer_{};
 };
 
 } // namespace gui_forms::detail

@@ -97,6 +97,14 @@ public:
     // when an end has no begin here.
     bool append_copy(const PaintList& source, const PaintItem& item);
 
+    // A display snapshot's copy (make_display_snapshot), after its items
+    // were appended with append_copy: every renderer cache the payloads
+    // name is let go (the baker's painter keeps its own, as the snapshot's
+    // commands do), and a pixels item mapped from a recorded call draws
+    // the snapshot's own copy of that call's raster (`command_rasters`,
+    // index for index with the commands; null keeps the raster it has).
+    void own_snapshot_payloads(std::span<const std::shared_ptr<const PartRaster>> command_rasters) noexcept;
+
     // Ends every scope still open (each counted as dropped) and records
     // whether the list was closed. Answers whether it was.
     bool finish();

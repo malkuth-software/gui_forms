@@ -33,7 +33,10 @@
 #include "../command/display_command.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <span>
 
 namespace gui_forms::detail {
 
@@ -42,8 +45,24 @@ namespace gui_forms::detail {
 // whole plane; empty: nothing drawn), `device_scale` the device pixels per
 // logical unit. `measurer` measures text where an item's bounds need it
 // (the recorder's own metrics).
+class PaintKeeper;
+
+// Items an emitter wrote straight to a recorder's side list
+// (RecordingPainter::direct_target): side items [first, end), placed before
+// command `command` (after the last when it is the list's size).
+struct RecordedSplice final {
+    std::size_t command{};
+    std::uint32_t first{};
+    std::uint32_t end{};
+};
+
+// `keeper` (may be null) is set on the writer; `side` (may be null when
+// `splices` is empty) holds the spliced items, copied in with
+// PaintListWriter::append_copy, each splice ending the legacy range open at
+// its command.
 void write_recorded_paint_list(const DisplayCommandList& commands, PaintPlane plane,
                                std::optional<Rect> extent, double device_scale, Painter& measurer,
-                               PaintList& list);
+                               PaintList& list, PaintKeeper* keeper = nullptr, const PaintList* side = nullptr,
+                               std::span<const RecordedSplice> splices = {});
 
 } // namespace gui_forms::detail

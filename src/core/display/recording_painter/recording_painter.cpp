@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <memory>
 #include <new>
+#include <span>
 #include <stdexcept>
 #include <utility>
 
@@ -248,6 +249,7 @@ void RecordingPainter::clip_rect(Rect rect) {
 void RecordingPainter::clip_rounded_rect(Rect rect, double radius) {
     if (state_.save_depth == 0U) state_.clipped = true;
     note_clip(rect);
+    state_.clip.shaped = true;
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rounded_rect;
     command.rect = rect;
@@ -259,6 +261,7 @@ void RecordingPainter::clip_rounded_rect(Rect rect, double radius) {
 void RecordingPainter::clip_rounded_rect_corners(Rect rect, PaintCornerRadii radii) {
     if (state_.save_depth == 0U) state_.clipped = true;
     note_clip(rect);
+    state_.clip.shaped = true;
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rounded_rect_corners;
     command.rect = rect;
@@ -519,6 +522,7 @@ void RecordingPainter::clip_path(PaintPathView path, PolygonFillRule rule) {
     // (the backplane, inspection): the path's bounds, empty when invalid.
     command.rect = paint_path_bounds(path);
     note_clip(command.rect);
+    state_.clip.shaped = true;
     command.marks = std::move(marks);
     ++state_.state_commands;
     commands_.push_back(std::move(command));
@@ -1184,16 +1188,31 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     } else {
         seamed = false;
     }
-    // Where it draws (E-2), measured with this recorder's own text metrics.
-    const std::optional<Rect> extent =
-        display_commands_extent(commands_, *this, buffers_.extent_levels);
+    // Where it draws (E-2), measured with this recorder's own text metrics,
+    // with the reach of the items written straight to the side list
+    // (direct_target), which have no command behind them.
+    std::optional<Rect> extent = display_commands_extent(commands_, *this, buffers_.extent_levels);
+    const double device_scale = state_.raster_scale ? (*state_.raster_scale).value : 1.0;
+    const bool spliced = state_.side_open && !buffers_.splices.empty();
+    if (spliced) {
+        const std::uint32_t written = static_cast<std::uint32_t>(side_list_.items().size());
+        for (std::size_t index = 0U; index < buffers_.splices.size(); ++index) {
+            const bool last = index + 1U == buffers_.splices.size();
+            buffers_.splices[index].end = last ? written : buffers_.splices[index + 1U].first;
+        }
+        const std::optional<Rect> direct = paint_list_logical_extent(side_list_, device_scale);
+        if (direct && !(*direct).empty()) extent = extent ? Rect::united(*extent, *direct) : *direct;
+    }
     std::shared_ptr<DisplayChunk> chunk = gui_forms::detail::make_library_shared<DisplayChunk>(
         generation, plane, logical_bounds, std::move(commands_), cover, seamed, extent, state_.state_commands,
         state_.live_surface_drawn, state_.prepared_text_drawn);
     // Its paint list (drawing plan, sub-plan 2), written before it is
     // shared and read-only after.
-    const double device_scale = state_.raster_scale ? (*state_.raster_scale).value : 1.0;
-    write_recorded_paint_list((*chunk).commands(), plane, extent, device_scale, *this, (*chunk).writable_paint_list());
+    const PaintList* const side = spliced ? &side_list_ : nullptr;
+    const std::span<const RecordedSplice> splices =
+        spliced ? std::span<const RecordedSplice>(buffers_.splices) : std::span<const RecordedSplice>{};
+    write_recorded_paint_list((*chunk).commands(), plane, extent, device_scale, *this, (*chunk).writable_paint_list(),
+                              state_.keeper, side, splices);
     return chunk;
 }
 
@@ -1201,6 +1220,7 @@ void RecordingPainter::begin(TextMetricsProvider* const text_metrics,
                              const std::optional<DeviceScale> raster_scale) noexcept {
     commands_.clear();
     buffers_.clear();
+    side_writer_.reset();
     state_ = State{};
     state_.text_metrics = text_metrics;
     state_.raster_scale = raster_scale;
@@ -1208,6 +1228,32 @@ void RecordingPainter::begin(TextMetricsProvider* const text_metrics,
 
 void RecordingPainter::reset(TextMetricsProvider* const text_metrics, const DeviceScale raster_scale) noexcept {
     begin(text_metrics, raster_scale);
+}
+
+DirectPaintTarget RecordingPainter::direct_target() {
+    const DirectPaintTarget none{};
+    // Only where an item placed between two commands draws in their order:
+    // no group or transform open (refused ones included, whose content is
+    // kept as commands), no shaped clip, no clip of unknown extent.
+    if (!buffers_.open_groups.empty() || state_.transform_depth > 0U || state_.clip.shaped || state_.clip.unknown) {
+        return none;
+    }
+    if (!state_.side_open) {
+        side_writer_.emplace(side_list_, PaintPlane::control);
+        (*side_writer_).set_keeper(state_.keeper);
+        state_.side_open = true;
+    }
+    const std::size_t here = commands_.size();
+    const std::uint32_t first = static_cast<std::uint32_t>(side_list_.items().size());
+    // Items written at one command join the splice already there.
+    if (buffers_.splices.empty() || buffers_.splices.back().command != here) {
+        buffers_.splices.push_back(RecordedSplice{here, first, first});
+    }
+    const double scale = state_.raster_scale ? (*state_.raster_scale).value : 1.0;
+    DirectPaintTarget target{};
+    target.writer = &*side_writer_;
+    target.placement = picture_placement(scale, state_.origin, state_.clip.set, state_.clip.bounds);
+    return target;
 }
 
 void RecordingPainter::note_opaque_fill(const Rect rect, const Color color) {

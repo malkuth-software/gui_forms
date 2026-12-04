@@ -214,8 +214,9 @@ struct OpenRange final {
 class RecordedListWalk final {
 public:
     RecordedListWalk(const DisplayCommandList& commands, const std::optional<Rect> extent, const double scale,
-                     Painter& measurer, PaintListWriter& writer)
-        : commands_(commands), scale_(scale), measurer_(measurer), writer_(writer) {
+                     Painter& measurer, PaintListWriter& writer, const PaintList* side,
+                     const std::span<const RecordedSplice> splices)
+        : commands_(commands), scale_(scale), measurer_(measurer), writer_(writer), side_(side), splices_(splices) {
         picture_box_ = extent ? Rect::intersection(device_rect(*extent, scale_), whole_paint_plane) : whole_paint_plane;
     }
     RecordedListWalk(const RecordedListWalk&) = delete;
@@ -227,6 +228,7 @@ public:
     void run() {
         walk();
         close_range(commands_.size());
+        splice(commands_.size());
         // Clips still open at the end (the recorder balances its saves, so
         // none should be) end with the picture.
         end_clip_shapes(static_cast<std::uint32_t>(clips_.size()));
@@ -263,6 +265,7 @@ private:
         levels_.clear();
         levels_.push_back(WalkLevel{});
         for (std::size_t index = 0U; index < commands_.size(); ++index) {
+            splice(index);
             const DisplayCommand& command = commands_[index];
             WalkLevel& level = levels_.back();
             switch (command.operation) {
@@ -354,9 +357,11 @@ private:
 
     // Whether the transform group begun at `begin` and ended at `end` can be
     // written as items whole (no legacy range can open inside it, since a
-    // range's replay cannot open the group): a valid map, no paint group
-    // inside, every drawing with a kind, every shaped clip with its
-    // outline, and no rectangle clip under a map that turns or skews.
+    // range's replay cannot open the group): a valid map that keeps
+    // rectangles rectangles (Generate's default draws no item under a map
+    // that turns or skews, so such a group stays commands), no paint group
+    // inside, every drawing with a kind, and every shaped clip with its
+    // outline.
     [[nodiscard]] bool mappable_transform(const std::size_t begin, const std::size_t end) const {
         const PaintTransform outer = recorded_transform(commands_[begin]);
         if (!valid_paint_transform(outer)) return false;
@@ -365,6 +370,7 @@ private:
         PaintMap first = map_of(outer);
         first.e = 0.0;
         first.f = 0.0;
+        if (!first.axis_aligned()) return false;
         linear.push_back(first);
         for (std::size_t index = begin + 1U; index < end && index < commands_.size(); ++index) {
             const DisplayCommand& command = commands_[index];
@@ -378,6 +384,7 @@ private:
                 PaintMap map = then(linear.back(), map_of(inner));
                 map.e = 0.0;
                 map.f = 0.0;
+                if (!map.axis_aligned()) return false;
                 linear.push_back(map);
                 continue;
             }
@@ -990,6 +997,24 @@ private:
         range_.box = joined(range_.box, visible_device_rect(bounds, state));
     }
 
+    // The side items written before command `index` (RecordedSplice): the
+    // open range ends there and they follow it, copied in order. The
+    // recorder hands out no side writer inside a group, a transform or a
+    // shaped clip, so none lies inside a scope this walk opened.
+    void splice(const std::size_t index) {
+        while (next_splice_ < splices_.size() && splices_[next_splice_].command <= index) {
+            const RecordedSplice& placed = splices_[next_splice_];
+            ++next_splice_;
+            if (side_ == nullptr) continue;
+            close_range(index);
+            const std::span<const PaintItem> items = (*side_).items();
+            const std::size_t end = std::min<std::size_t>(placed.end, items.size());
+            for (std::size_t item = placed.first; item < end; ++item) {
+                static_cast<void>(writer_.append_copy(*side_, items[item]));
+            }
+        }
+    }
+
     // Ends the open range before `end`: one legacy item for its commands.
     void close_range(const std::size_t end) {
         if (!range_.open) return;
@@ -1006,6 +1031,9 @@ private:
     double scale_{1.0};
     Painter& measurer_;
     PaintListWriter& writer_;
+    const PaintList* side_{};
+    std::span<const RecordedSplice> splices_{};
+    std::size_t next_splice_{};
     Rect picture_box_{};
     std::vector<WalkLevel> levels_;
     std::vector<OpenClip> clips_;
@@ -1022,11 +1050,13 @@ private:
 
 void write_recorded_paint_list(const DisplayCommandList& commands, const PaintPlane plane,
                                const std::optional<Rect> extent, const double device_scale, Painter& measurer,
-                               PaintList& list) {
+                               PaintList& list, PaintKeeper* const keeper, const PaintList* const side,
+                               const std::span<const RecordedSplice> splices) {
     PaintListWriter writer(list, plane);
-    if (!commands.empty()) {
+    writer.set_keeper(keeper);
+    if (!commands.empty() || !splices.empty()) {
         const double scale = std::isfinite(device_scale) && device_scale > 0.0 ? device_scale : 1.0;
-        RecordedListWalk walk(commands, extent, scale, measurer, writer);
+        RecordedListWalk walk(commands, extent, scale, measurer, writer, side, splices);
         walk.run();
     }
     static_cast<void>(writer.finish());

@@ -368,6 +368,16 @@ bool PaintListWriter::append_copy(const PaintList& source, const PaintItem& item
     return true;
 }
 
+void PaintListWriter::own_snapshot_payloads(
+    const std::span<const std::shared_ptr<const PartRaster>> command_rasters) noexcept {
+    for (PixelsPayload& pixels : list_.pixels_) {
+        pixels.retained.reset();
+        const bool mapped = pixels.command != no_paint_index && pixels.command < command_rasters.size();
+        if (mapped && command_rasters[pixels.command]) pixels.part_raster = command_rasters[pixels.command];
+    }
+    for (CoveragePayload& coverage : list_.coverage_) coverage.retained.reset();
+}
+
 bool PaintListWriter::emit_live(const PaintPlacement& placement, LivePayload live) {
     if (!std::isfinite(live.opacity)) {
         drop();

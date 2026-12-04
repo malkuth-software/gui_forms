@@ -5,7 +5,9 @@
 
 #include "gui_forms/types/painter/painter.hpp"
 
+#include "../chunk/display_chunk.hpp"
 #include "../frame_plan/generate_paint_item.hpp"
+#include "../paint_list/paint_list_writer.hpp"
 #include "../replay/replay_display_chunk.hpp"
 
 #include <cstddef>
@@ -42,6 +44,55 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
         painter.restore();
     } else {
         painter.end_transform();
+    }
+}
+
+// The recorded call a mapped item came from (a kept text or kept shadow
+// whose coverage the painter holds in the call's cache, a raster Generate
+// does not draw), or no_paint_index for a producer's item.
+[[nodiscard]] std::uint32_t source_command(const detail::PaintList& list, const detail::PaintItem& item) noexcept {
+    if (item.kind == detail::PaintItemKind::coverage) return list.coverage(item).command;
+    if (item.kind == detail::PaintItemKind::pixels) return list.pixels(item).command;
+    return detail::no_paint_index;
+}
+
+// An item Generate did not draw, drawn by its recorded call: replayed alone
+// as a one-command legacy range in the state the item was written under
+// (the recorder maps such items only outside transform groups, so the
+// map is the picture's scale and the translation in force). False for an
+// item with no call behind it.
+[[nodiscard]] bool replay_source_command(Painter& painter, const detail::DisplayChunk& chunk,
+                                         const detail::PaintList& list, const detail::PaintItem& item,
+                                         const double picture_scale, std::uint64_t& replayed, bool& stale) {
+    const std::uint32_t command = source_command(list, item);
+    if (command == detail::no_paint_index || command >= chunk.commands().size()) return false;
+    if (!(picture_scale > 0.0) || !item.map.axis_aligned()) return false;
+    const double inverse = 1.0 / picture_scale;
+    detail::LegacyPayload legacy{};
+    legacy.first = command;
+    legacy.end = command + 1U;
+    legacy.state_offset = Point{item.map.e * inverse, item.map.f * inverse};
+    legacy.state_clipped =
+        item.clip.width < detail::maximum_paint_extent && item.clip.height < detail::maximum_paint_extent;
+    if (legacy.state_clipped) {
+        // In the translated coordinates, as replay_legacy_commands issues it.
+        legacy.state_clip = Rect{item.clip.x * inverse - legacy.state_offset.x, item.clip.y * inverse - legacy.state_offset.y,
+                                 item.clip.width * inverse, item.clip.height * inverse};
+    }
+    replayed += detail::replay_legacy_commands(chunk, legacy, painter, stale);
+    return true;
+}
+
+// A window chunk the window wrote as items with no recorder (drawing
+// sub-plan 9: the backplane, the veil, the band): its list, item by item,
+// in the window's coordinates at the batch's scale.
+void draw_window_items(Painter& painter, const detail::DisplayChunk& chunk, const FrameBatch& batch) {
+    const detail::PaintList& list = chunk.paint_list();
+    for (std::size_t index = 0U; index < list.size(); ++index) {
+        const detail::PaintItem& paint = list.item(index);
+        const bool drawn = paint.kind != detail::PaintItemKind::legacy &&
+                           detail::generate_paint_item(painter, list, paint, batch.scale);
+        if (!drawn && batch.generated != nullptr) ++(*batch.generated).dropped;
     }
 }
 
@@ -85,8 +136,10 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
                         (*batch.generated).legacy_commands += commands;
                     }
                 } else {
-                    const bool drawn =
-                        detail::generate_paint_item(*this, list, paint, batch.scale * item.frame.scale);
+                    const double picture_scale = batch.scale * item.frame.scale;
+                    const bool drawn = detail::generate_paint_item(*this, list, paint, picture_scale) ||
+                                       replay_source_command(*this, *item.chunk, list, paint, picture_scale,
+                                                             replayed, stale);
                     if (!drawn && batch.generated != nullptr) ++(*batch.generated).dropped;
                 }
                 if (new_run && batch.generated != nullptr) ++(*batch.generated).runs;
@@ -98,6 +151,10 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
         }
         case FrameBatchItemKind::window_chunk:
             if (item.chunk == nullptr) break;
+            if ((*item.chunk).commands().empty()) {
+                draw_window_items(*this, *item.chunk, batch);
+                break;
+            }
             replayed += detail::replay_display_chunk_drawn(*item.chunk, *this, stale);
             break;
         case FrameBatchItemKind::group_begin: {
