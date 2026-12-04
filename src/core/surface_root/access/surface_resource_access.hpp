@@ -39,8 +39,10 @@ public:
     static void follow_host_colour_scheme(SurfaceRoot& root, bool automatic) {
         root.follow_host_colour_scheme(automatic);
     }
-    static void repaint_for_image_replacement(SurfaceRoot& root) { root.repaint_for_image_replacement(); }
-    static void repaint_for_image_removal(SurfaceRoot& root) { root.repaint_for_image_removal(); }
+    static void repaint_for_image_replacement(SurfaceRoot& root, ImageId image) {
+        root.repaint_for_image_replacement(image);
+    }
+    static void repaint_for_image_removal(SurfaceRoot& root, ImageId image) { root.repaint_for_image_removal(image); }
     static void relayout_for_resource_content(SurfaceRoot& root) { root.relayout_for_resource_content(); }
     // Whether `root` is inside a paint pass (an image atlas refuses to write
     // its image then).

@@ -959,7 +959,11 @@ void SurfaceRoot::arm_engine_idle() {
 }
 
 PartRasterResult SurfaceRoot::engine_unkeyed_raster(const PartRasterRequest& request) {
+    const std::uint64_t awaits = engine_parts_.unrecorded_awaits();
     const PartRasterResult result = engine_parts_.raster_without_record(request, paint_leases_completed_);
+    // Who drew a ground awaiting a pattern (invalidation study C7): the
+    // control being recorded, repainted alone when the pattern is made.
+    if (engine_parts_.unrecorded_awaits() != awaits) note_pattern_drawer(recording_control_);
     if (engine_parts_.patterns_waiting()) arm_engine_idle();
     return result;
 }

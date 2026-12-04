@@ -366,7 +366,7 @@ ImageLoadResult ApplicationResources::replace_png(ImageId image, std::span<const
     ImageLoadResult result = images_.replace_png(image, encoded);
     if (result) {
         for (std::size_t index = 0U; index < windows_.size(); ++index) {
-            detail::SurfaceResourceAccess::repaint_for_image_replacement(*windows_[index]);
+            detail::SurfaceResourceAccess::repaint_for_image_replacement(*windows_[index], image);
         }
     }
     return result;
@@ -433,7 +433,7 @@ bool ApplicationResources::remove_image(ImageId image) {
     require_access("PNG resource removal");
     if (!images_.remove(image)) return false;
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        detail::SurfaceResourceAccess::repaint_for_image_removal(*windows_[index]);
+        detail::SurfaceResourceAccess::repaint_for_image_removal(*windows_[index], image);
     }
     return true;
 }

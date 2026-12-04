@@ -694,6 +694,11 @@ public:
     // std::bad_alloc.
     PatternGeneration generate_pattern(std::uint64_t paint_sequence);
     [[nodiscard]] bool patterns_waiting() const noexcept;
+    // How many times a raster without a record (raster_without_record, or a
+    // backplane image) has drawn a ground awaiting a pattern: a caller
+    // compares the count before and after its call to learn whether its
+    // drawing awaits one, and so records who drew it.
+    [[nodiscard]] std::uint64_t unrecorded_awaits() const noexcept { return unrecorded_awaits_; }
     // Whether `cached` drew a ground for a pattern made since.
     [[nodiscard]] bool awaits_pattern(const CachedPartRaster& cached) const noexcept;
 
@@ -1025,6 +1030,7 @@ private:
     std::deque<ImageVariantRequest> pattern_queue_;
     std::uint64_t pattern_generation_{};
     bool unrecorded_awaited_{};
+    std::uint64_t unrecorded_awaits_{};
     // A backplane image held: its region, and the paint that last used it.
     struct HeldBackplane final {
         BackplaneRegion region{};

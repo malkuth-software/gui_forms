@@ -671,8 +671,53 @@ void SurfaceRoot::note_image_refusal(std::string_view operation, ImageId image,
     metrics_.record_stale_image_refusals(operation, image.value, 1U);
 }
 
-void SurfaceRoot::repaint_for_image_replacement() {
-    add_damage_all_planes({0.0, 0.0, client_size_.width, client_size_.height});
+namespace {
+
+// Whether `chunk` draws `image` (an image, a region of one, or a pattern of
+// one).
+[[nodiscard]] bool chunk_draws_image(const detail::DisplayChunk& chunk, const ImageId image) noexcept {
+    for (const detail::DisplayCommand& command : chunk.commands()) {
+        switch (command.operation) {
+        case detail::DisplayOperation::draw_image:
+        case detail::DisplayOperation::draw_image_region:
+        case detail::DisplayOperation::draw_image_region_sampled:
+        case detail::DisplayOperation::fill_image_pattern:
+            if (command.image == image) return true;
+            break;
+        default: break;
+        }
+    }
+    const detail::PaintList& list = chunk.paint_list();
+    for (const detail::PaintItem& item : list.items()) {
+        if (item.kind == detail::PaintItemKind::pixels && list.pixels(item).source == detail::PixelSource::image &&
+            list.pixels(item).image == image) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+void SurfaceRoot::image_consumers(const ImageId image, std::vector<Control*>& consumers) const {
+    // Who drew the image is recorded in each control's kept chunk: the
+    // segment's live slots are read, no walk of the tree.
+    for (std::uint32_t index = 0U; index < segment_.slot_count(); ++index) {
+        detail::tracker::Record* const record = segment_.record_at_index(index);
+        if (record == nullptr) continue;
+        Control& control = detail::ControlTreeAccess::control_of(*record);
+        const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
+        if (chunk && chunk_draws_image(*chunk, image)) consumers.push_back(&control);
+    }
+}
+
+void SurfaceRoot::repaint_for_image_replacement(const ImageId image) {
+    std::vector<Control*> consumers{};
+    image_consumers(image, consumers);
+    for (Control* const consumer : consumers) {
+        const Rect bounds = paint_damage_bounds_of(*consumer);
+        if (!bounds.empty()) add_damage_all_planes(bounds);
+    }
     touch_paint();
 }
 
@@ -688,14 +733,15 @@ void SurfaceRoot::relayout_for_resource_content() {
     }
 }
 
-void SurfaceRoot::repaint_for_image_removal() {
+void SurfaceRoot::repaint_for_image_removal(const ImageId image) {
     // A public entry for the application's resources (stage C, 2.5).
     require_root_thread("image removal repaint");
-    // The unscoped removal API cannot know which retained display chunks
-    // reference this generational ID. Conservatively retire all cached paint
-    // chunks so a dead ImageId is never replayed into any renderer. Scoped
-    // replacement APIs remain available when the caller can name a consumer.
-    mark_subtree_dirty(*root_, Dirty::paint | Dirty::semantics);
+    // The controls whose kept chunk draws the dead ImageId are described
+    // again, so it is never replayed into any renderer; the others keep
+    // theirs.
+    std::vector<Control*> consumers{};
+    image_consumers(image, consumers);
+    for (Control* const consumer : consumers) mark_dirty(*consumer, Dirty::paint | Dirty::semantics);
 }
 
 ImageLoadResult SurfaceRoot::replace_bgra32_premultiplied(

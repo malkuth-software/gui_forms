@@ -811,7 +811,10 @@ void EnginePartTable::bake_backplane_material(const SurfaceMaterial& material, c
     request.target.images = images;
     LentImageVariants lent{};
     const stxlib::Optional<std::uint64_t> awaited = lend_image_variants(request, paint_sequence, lent);
-    if (awaited.present()) unrecorded_awaited_ = true;
+    if (awaited.present()) {
+        unrecorded_awaited_ = true;
+        ++unrecorded_awaits_;
+    }
     request.target.variants = &lent;
     engine_primitives::bake_material_region(material, request.target, region.origin, image);
     count_image_mask_fallback(request, lent);
@@ -1320,7 +1323,10 @@ PartRasterResult EnginePartTable::raster_without_record(const PartRasterRequest&
         return PartRasterResult{nullptr, PartRasterStatus::refused};
     }
     (*storage).record_opacity();
-    if (awaited.present()) unrecorded_awaited_ = true;
+    if (awaited.present()) {
+        unrecorded_awaited_ = true;
+        ++unrecorded_awaits_;
+    }
     statistics_.uncached = statistics_.uncached + 1U;
     return PartRasterResult{storage, PartRasterStatus::uncached};
 }

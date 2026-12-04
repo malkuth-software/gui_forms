@@ -2244,8 +2244,15 @@ private:
     // Installs what collect_inline_restyles collected
     // (Control::commit_inline_restyles).
     static void commit_inline_restyles(std::vector<detail::InlineRestyle>& restyles);
-    void repaint_for_image_replacement();
-    void repaint_for_image_removal();
+    // An image replaced or removed (invalidation study C7): the controls
+    // whose current chunk draws `image` are damaged (replaced: the same
+    // commands draw the new pixels) or marked for painting (removed: no
+    // chunk replays a dead ImageId), not the whole window.
+    void repaint_for_image_replacement(ImageId image);
+    void repaint_for_image_removal(ImageId image);
+    // Appends to `consumers` every control this root indexes whose current
+    // chunk draws `image`.
+    void image_consumers(ImageId image, std::vector<Control*>& consumers) const;
     // Resource content every control may show changed: a new light-plane
     // directory (ApplicationResources::set_light_plane_directory: a bake's
     // presence gives a part another aspect and look) or a new locale
@@ -2363,6 +2370,9 @@ private:
     // extent of every keyed part whose raster drew a fill's ground in its
     // place, or, for made_unrecorded, every control and the backplane.
     void damage_pattern_waiters(PatternGeneration generation);
+    // Records `drawer` (the control being recorded, or null) as having drawn
+    // a ground awaiting a pattern with no part record.
+    void note_pattern_drawer(const Control* drawer);
     // After the engine painted the queued finish tiles (cp31): invalidates
     // the extent of every keyed part that asked for one.
     void damage_finish_tile_waiters();
@@ -3964,6 +3974,15 @@ private:
     // while one is (E6); null otherwise. Observing: both live on the stack
     // of the paint that records.
     const Control* recording_control_{};
+    // Who drew a ground awaiting a pattern with no part record (invalidation
+    // study C7): the controls being recorded at the time, by stable ID, at
+    // most maximum_pattern_drawers; whether one could not be recorded (none
+    // being recorded, or too many), which repaints every control; and
+    // whether the backplane drew one. Taken by damage_pattern_waiters.
+    static constexpr std::size_t maximum_pattern_drawers = 64U;
+    std::vector<std::string> pattern_drawers_{};
+    bool pattern_drawers_unknown_{};
+    bool backplane_awaits_pattern_{};
     detail::RecordingPainter* recording_painter_{};
     // While a control's specification runs (stage B, 2.3): the recording
     // control's retained specification, which store_specified_part and

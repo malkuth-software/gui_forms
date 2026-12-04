@@ -15,7 +15,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <new>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 #include <stxlib/optional.hpp>
 #include <vector>
 
@@ -185,18 +188,55 @@ void SurfaceRoot::damage_pattern_waiters(PatternGeneration generation) {
         if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
         return;
     }
-    case PatternGeneration::made_unrecorded:
-        // A part without a record drew a ground and recorded no place:
-        // every control repaints, and glass sees the backplane again.
-        mark_subtree_dirty(*root_, invalidation::paint_only);
-        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-            if (const Control::Ptr overlay_root = (*overlay).overlay()) mark_subtree_dirty(*overlay_root, invalidation::paint_only);
+    case PatternGeneration::made_unrecorded: {
+        // A raster without a record drew a ground (invalidation study C7):
+        // the controls recorded drawing one repaint, the backplane is drawn
+        // again if it drew one, and glass sees the backplane again. Only a
+        // drawer that could not be recorded repaints every control.
+        if (pattern_drawers_unknown_) {
+            mark_subtree_dirty(*root_, invalidation::paint_only);
+            for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+                if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+                    mark_subtree_dirty(*overlay_root, invalidation::paint_only);
+                }
+            }
+        } else {
+            for (const std::string& stable_id : pattern_drawers_) {
+                const Control::Ptr drawer = find(stable_id);
+                if (drawer && detail::ControlTreeAccess::indexed_by(*drawer, segment())) {
+                    mark_dirty(*drawer, invalidation::paint_only);
+                }
+            }
         }
+        if (backplane_awaits_pattern_) {
+            add_damage_all_planes(Rect{0.0, 0.0, client_size_.width, client_size_.height});
+            touch_paint();
+        }
+        pattern_drawers_.clear();
+        pattern_drawers_unknown_ = false;
+        backplane_awaits_pattern_ = false;
         damage_backplane_readers(nullptr);
         return;
     }
+    }
     // A generation outside the enumeration repaints nothing.
     return;
+}
+
+void SurfaceRoot::note_pattern_drawer(const Control* drawer) {
+    if (drawer == nullptr || pattern_drawers_.size() >= maximum_pattern_drawers) {
+        pattern_drawers_unknown_ = true;
+        return;
+    }
+    const std::string_view stable_id = detail::ControlTreeAccess::stable_id_(*drawer).value();
+    for (const std::string& noted : pattern_drawers_) {
+        if (noted == stable_id) return;
+    }
+    try {
+        pattern_drawers_.emplace_back(stable_id);
+    } catch (const std::bad_alloc&) {
+        pattern_drawers_unknown_ = true;
+    }
 }
 
 void SurfaceRoot::damage_finish_tile_waiters() {

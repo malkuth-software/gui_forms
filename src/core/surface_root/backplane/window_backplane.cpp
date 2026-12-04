@@ -79,8 +79,11 @@ SurfaceRoot::EngineBackplane SurfaceRoot::engine_backplane(Point raster_origin, 
     context.high_contrast = presentation_settings_.high_contrast;
     context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
     const SurfaceMaterial material = backplane_base(context);
+    const std::uint64_t awaits = engine_parts_.unrecorded_awaits();
     engine_parts_.bake_backplane_material(material, client_size_, region, &image_resources(), image,
                                           paint_leases_completed_);
+    // The backplane drew a ground awaiting a pattern (invalidation study C7).
+    if (engine_parts_.unrecorded_awaits() != awaits) backplane_awaits_pattern_ = true;
     if (engine_parts_.patterns_waiting()) arm_engine_idle();
     // Then the backplane plane over it: replayed whole by the window's
     // renderer when it can (C6), else its engine part rasters alone.
