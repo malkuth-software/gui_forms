@@ -753,8 +753,9 @@ public:
     // execute the batch as it chooses, provided the pixels are those of the
     // default: each chunk item under save, translate(origin) and
     // clip_rect(local_clip), then restore (under begin_transform and
-    // end_transform at a scale other than 1); each window chunk replayed as
-    // it is; each group's begin as save, clip_rect(clip) and begin_group
+    // end_transform at a scale other than 1); each window chunk drawn from
+    // its list when it has one (its commands replayed only when it has
+    // none); each group's begin as save, clip_rect(clip) and begin_group
     // (begin_group alone when not clipped); each end as end_group and
     // restore (end_group alone); each run of paint items of one chunk under
     // one save, translate and clip_rect as a chunk item (a legacy item's
