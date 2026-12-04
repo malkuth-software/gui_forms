@@ -254,14 +254,70 @@ published checking it stops the process. Scopes do not nest. Name a row by
 an identity that stays with its content, and give the list's revision when
 a row's content can change in place.
 
-## What your routine can rely on
+A `VirtualRowsView` draws your rows through its `paint` delegate
+(`VirtualRowPaint`). Key every part your delegate paints on the view by the
+row: `PartKey{part, request.stable_id, row index}`, as the view keys its own
+row parts. `request.stable_id` is the row's identity, borrowed for the call.
+Under published checking an unkeyed part drawn on a view that paints its
+declared parts stops the process.
 
-Your routine runs once a frame at most, for a shown control, in its own
-coordinates over its whole bounds, at the window's scale times its frame's.
-A mark it makes is owed to the next frame. A geometry read from it returns
-committed geometry and lays nothing out. It runs before the region to
-repaint is known: do not read the damage, and do not keep anything from the
-painter you are given.
+## When your routines run
+
+Your paint routines (`on_paint_background`, `on_paint`, `on_paint_overlay`)
+run in the frame's describe step, never while the window draws:
+
+- once a frame at most, and only when your control owes its description
+  and is shown;
+- in your control's own coordinates, over its whole bounds, at the
+  window's scale times its frame's;
+- before the region to repaint is known: do not read the damage, and keep
+  nothing of the painter you are given;
+- with committed geometry: a geometry read from a routine lays nothing out.
+
+A mark your routine makes (an `invalidate`, a `schedule_paint`, a paint you
+request) is owed to the next frame. A routine that throws leaves your
+control's last description on screen and its debt in place.
+
+Nothing of your control runs while the window draws: not a routine, not a
+virtual, not the theme engine on its behalf. The frame draws the chunk your
+routines recorded.
+
+## Marks you make
+
+- `invalidate(Dirty::paint)` says your drawing may have changed anywhere.
+  Your control is described again, and the region is where the old and the
+  new chunk draw.
+- `invalidate(Rect)` says the change lies inside the rectangle, in your
+  coordinates. The rectangle is the region; nothing outside it is
+  repainted. Name every pixel your change can touch, a glyph's ink and an
+  antialiased edge included. Under `GUI_FORMS_PUBLISHED_CHECKING=1` the
+  window compares your old and new chunks outside the rectangle and stops
+  the process when they differ.
+- `invalidate_states()` says only your published states changed
+  ([Following the framework's states](#following-the-frameworks-states)).
+- `mark_items_moved()` says a scroll moved your rows and changed none
+  ([Rows that scroll](#rows-that-scroll)).
+- A write that changes what your parts are made of (classes, inline style,
+  look, fonts, colours) is a style mark: your kept look is resolved again.
+  The stock setters make it; your own setter for such a fact calls
+  `invalidate(invalidation::content)`.
+
+## What makes a picture new
+
+The window compares your new chunk with the old one. They are equal when
+they record the same commands with the same arguments, in the same order,
+under the same state, and their shared payloads draw the same:
+
+- a part raster by its content digest (extent, scale and bytes);
+- a material, a group effect and batched marks by value;
+- a prepared text by its key, its bytes and its layout authority;
+- an image by its id and its revision in the registry (replacing, updating
+  or patching an image advances its revision);
+- a live surface by identity.
+
+An equal picture damages nothing and paints nothing. A mark whose
+description comes out equal costs the routine run and no pixels. Draw from
+your state alone, so that equal state gives equal commands.
 
 ## Geometry reports
 
