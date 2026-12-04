@@ -1861,12 +1861,29 @@ bool SkiaRaster::resize(Size logical_size, double scale) {
     }
     const std::int32_t width = std::max(1, static_cast<std::int32_t>(requested_width));
     const std::int32_t height = std::max(1, static_cast<std::int32_t>(requested_height));
+    return replace_surface(width, height, logical_size, scale);
+}
+
+bool SkiaRaster::resize(const detail::RasterExtent& extent) {
+#if defined(GUI_FORMS_PREPARED_TEXT)
+    if ((*impl_).prepared_mode) return false;
+#endif
+    const DeviceExtent device = extent.device();
+    constexpr std::uint32_t largest = static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max());
+    if (device.width == 0U || device.height == 0U || device.width > largest || device.height > largest) return false;
+    return replace_surface(static_cast<std::int32_t>(device.width), static_cast<std::int32_t>(device.height),
+                           extent.logical().size(), extent.scale().value());
+}
+
+// Both resize entries end here: the surface replaced at `width` x `height`
+// device pixels, or kept (false) when it already has them at `scale`.
+bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t height, const Size logical_size,
+                                 const double scale) {
     if ((*impl_).surface && width == (*(*impl_).surface).width() &&
         height == (*(*impl_).surface).height() && scale == (*impl_).scale) {
         (*impl_).logical_size = logical_size;
         return false;
     }
-
     // The host-facing surface contract is premultiplied BGRA8 on every target
     // (SK2), named explicitly: Skia's N32 alias follows the build's native
     // channel order, which would make identical renderer commands expose

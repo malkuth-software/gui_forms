@@ -3,6 +3,7 @@
 #include "gui_forms/engine/part_raster/part_raster.hpp"
 #include "gui_forms/resources.hpp"
 #include "gui_forms/live_surface/frame/live_surface_frame.hpp"
+#include "gui_forms/types/extent/extent.hpp"
 #if defined(GUI_FORMS_PREPARED_TEXT)
 #include "gui_forms/prepared_text.hpp"
 #include "gui_forms/control.hpp"
@@ -38,6 +39,13 @@ public:
     // surface's pixels in their top-left overlap and is clear elsewhere; at
     // a new scale it is clear (carried_on_resize says which).
     bool resize(Size logical_size, double scale);
+    // Sizes the surface to `extent`'s device pixels exactly, at its scale;
+    // the logical size is theirs over the scale (RasterExtent). A host that
+    // holds its client area as device pixels (the X server's or Win32's
+    // word) sizes the raster through this entry, so no logical size is
+    // ceiled back to one more device pixel. Same result and same carrying
+    // as resize(Size, double); false for an empty extent.
+    bool resize(const detail::RasterExtent& extent);
     // Whether the current surface kept its predecessor's pixels when resize
     // replaced it: a host then repaints only what the resize exposed.
     [[nodiscard]] bool carried_on_resize() const noexcept;
@@ -376,6 +384,7 @@ public:
 
 private:
     [[nodiscard]] bool apply_image_patch(const ImageResourceView& resource);
+    bool replace_surface(std::int32_t width, std::int32_t height, Size logical_size, double scale);
     friend struct SkiaLiveSurfaceTestAccess;
     friend struct SkiaCanvasTestAccess;
     struct Impl;
