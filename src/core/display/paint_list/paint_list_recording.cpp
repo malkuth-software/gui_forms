@@ -10,6 +10,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -137,7 +138,7 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
 }
 
 // Whether a drawing command's call has a kind of its own (sub-plans 4 and
-// 7). The rest stays legacy: hatches and markers (no kind), live surfaces and prepared text (drawn by today's painter), image
+// 7). The rest stays legacy: hatches (no kind), live surfaces and prepared text (drawn by today's painter), image
 // patterns, a material kept as a call, and an elliptical radial gradient.
 [[nodiscard]] bool has_kind(const DisplayCommand& command) noexcept {
     switch (command.operation) {
@@ -165,7 +166,8 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     case DisplayOperation::fill_checker:
     case DisplayOperation::fill_grid_pattern:
     case DisplayOperation::fill_band:
-    case DisplayOperation::stroke_segments: return command.marks != nullptr;
+    case DisplayOperation::stroke_segments:
+    case DisplayOperation::draw_markers: return command.marks != nullptr;
     case DisplayOperation::fill_path:
     case DisplayOperation::stroke_path: return marks_path_valid(command);
     case DisplayOperation::fill_polygon:
@@ -569,6 +571,7 @@ private:
         case DisplayOperation::fill_grid_pattern: return map_grid(index, command, state);
         case DisplayOperation::fill_band: return map_band(index, command, state);
         case DisplayOperation::stroke_segments: return map_segments(index, command, state);
+        case DisplayOperation::draw_markers: return map_markers(index, command, state);
         case DisplayOperation::draw_part_raster:
         case DisplayOperation::draw_part_raster_scaled: return map_part_raster(index, command, state);
         case DisplayOperation::draw_image:
@@ -783,6 +786,80 @@ private:
         shape.color = marks.stroke.color;
         begin_items(index);
         return emit_or_keep(index, state, writer_.emit_shape(placement_of(state), bounds, std::move(shape)), command);
+    }
+
+    // Markers as SkiaRaster::draw_markers draws them: each marker with a
+    // finite centre, in order, its fill then its edge, so a later marker
+    // covers an earlier one whole. A circle is a rounded rectangle of
+    // radius half its size; the other filled shapes their outline
+    // (marker_outline) as a closed path; the stroked shapes (cross, plus,
+    // asterisk) their lines (marker_lines) as one stroked path. A
+    // transparent fill or edge, or a zero edge width, writes nothing of
+    // that part.
+    bool map_markers(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+        const DisplayMarks& marks = *command.marks;
+        const MarkerStyle& style = marks.marker;
+        if (marks.points.empty() || !valid_marker_style(style)) return false;
+        const bool stroked_shape = style.shape == MarkerShape::cross || style.shape == MarkerShape::plus ||
+                                   style.shape == MarkerShape::asterisk;
+        const bool draw_fill = !stroked_shape && style.fill.alpha != 0U;
+        const bool draw_edge = style.edge.alpha != 0U && style.edge_width > 0.0;
+        begin_items(index);
+        if (!draw_fill && !draw_edge) return true;
+        const double half = style.size * 0.5;
+        const double reach = half + style.edge_width + 1.0;
+        StrokeStyle edge{};
+        edge.color = style.edge;
+        edge.width = style.edge_width;
+        std::array<Point, maximum_marker_vertices> outline{};
+        std::array<PaintSegment, maximum_marker_lines> lines{};
+        const PaintPlacement placement = placement_of(state);
+        for (const Point& center : marks.points) {
+            if (!finite_point(center)) continue;
+            const Rect bounds{center.x - reach, center.y - reach, reach + reach, reach + reach};
+            PaintGeometry geometry{};
+            if (style.shape == MarkerShape::circle) {
+                geometry.outline = PaintOutline::rounded_rect;
+                geometry.rect = Rect{center.x - half, center.y - half, style.size, style.size};
+                geometry.radii = uniform_radii(half);
+            } else if (stroked_shape) {
+                const std::size_t count = marker_lines(style.shape, center, style.size, lines);
+                geometry.outline = PaintOutline::path;
+                for (std::size_t at = 0U; at < count; ++at) {
+                    geometry.verbs.push_back(PaintPathVerb::move_to);
+                    geometry.points.push_back(lines[at].from);
+                    geometry.verbs.push_back(PaintPathVerb::line_to);
+                    geometry.points.push_back(lines[at].to);
+                }
+                geometry.rect = bounds;
+            } else {
+                const std::size_t count = marker_outline(style.shape, center, style.size, outline);
+                geometry.outline = PaintOutline::path;
+                for (std::size_t at = 0U; at < count; ++at) {
+                    geometry.verbs.push_back(at == 0U ? PaintPathVerb::move_to : PaintPathVerb::line_to);
+                    geometry.points.push_back(outline[at]);
+                }
+                if (count != 0U) geometry.verbs.push_back(PaintPathVerb::close);
+                geometry.fill_rule = PolygonFillRule::nonzero;
+                geometry.rect = bounds;
+            }
+            if (geometry.outline == PaintOutline::path && geometry.points.empty()) continue;
+            if (draw_fill) {
+                ShapePayload fill{};
+                fill.geometry = geometry;
+                fill.color = style.fill;
+                static_cast<void>(writer_.emit_shape(placement, bounds, std::move(fill)));
+            }
+            if (draw_edge) {
+                ShapePayload stroke{};
+                stroke.geometry = std::move(geometry);
+                stroke.stroked = true;
+                stroke.stroke = edge;
+                stroke.color = style.edge;
+                static_cast<void>(writer_.emit_shape(placement, bounds, std::move(stroke)));
+            }
+        }
+        return true;
     }
 
     // Part rasters, plain or scaled, and materials baked to a raster.
