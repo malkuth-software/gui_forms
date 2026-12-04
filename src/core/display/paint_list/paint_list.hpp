@@ -252,10 +252,13 @@ struct ClipShapePayload final {
 // clips to `state_clip` (in the translated coordinates) when
 // `state_clipped`, replays the range, restores whatever saves the range
 // left open, and restores. The recorder's ranges never restore below the
-// depth they start at, and never start inside a paint group or transform
-// group (those stay whole in one range). A range under a begin_clip_shape
-// item (PaintItem::clip_shape) is drawn inside that clip's scope: the range
-// does not hold the shaped clip's own call.
+// depth they start at. A range may start inside a paint group (between a
+// begin_group item and its end_group): it is replayed while that group is
+// open, so what it draws composites with the group's other items; only a
+// transform group holding a call with no kind stays whole in one range. A
+// range under a begin_clip_shape item (PaintItem::clip_shape) is drawn
+// inside that clip's scope: the range does not hold the shaped clip's own
+// call.
 struct LegacyPayload final {
     std::uint32_t first{};
     std::uint32_t end{};
@@ -265,8 +268,9 @@ struct LegacyPayload final {
 };
 
 // live: a live surface placed over `destination` (the item's own
-// coordinates) at `opacity`. Held for its box and plane only: the plan
-// never draws it.
+// coordinates) at `opacity`, drawn where the batch reaches it from the
+// newest frame (Painter::draw_live_surface, through acquire_latest only:
+// generate_paint_item).
 struct LivePayload final {
     std::shared_ptr<LiveSurface> surface{};
     Rect destination{};

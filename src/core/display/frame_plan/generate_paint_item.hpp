@@ -23,8 +23,10 @@ namespace gui_forms::detail {
 
 // Draws `item` of `list` (any kind but legacy). False, drawing nothing,
 // for a kind the painter has no call for (a coverage mask with no mask, a
-// material, backplane or group-result raster with no raster, a live
-// placeholder) or a map it cannot invert: the caller counts it dropped.
+// material, backplane or group-result raster with no raster, a live item
+// with no surface) or a map it cannot invert: the caller counts it
+// dropped. A live item draws its surface's newest frame
+// (Painter::draw_live_surface) under its clip and map.
 // Any valid map is drawn, turned and skewed ones inside a transform group.
 // A prepared text (GlyphsPayload::prepared) whose layout is no longer
 // current, or that the painter refuses, draws nothing, returns true and

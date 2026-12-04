@@ -237,6 +237,17 @@ void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& s
         }
         return true;
     }
+    case PaintItemKind::live: {
+        // The newest frame where the batch reaches it: the painter draws it
+        // through acquire_latest, with no side effects and nothing held past
+        // the draw (Painter::draw_live_surface). Whether it covers was asked
+        // at Gather (SurfaceRoot::live_surface_window_cover); drawing does not
+        // ask again.
+        const LivePayload& live = list.live(item);
+        if (!live.surface) return false;
+        painter.draw_live_surface(live.surface, live.destination, live.opacity);
+        return true;
+    }
     case PaintItemKind::pixels: {
         // Any raster a producer or a recorded call hands over (a part, a
         // baked material, the backplane, a group's result), through the
@@ -589,7 +600,6 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
     case PaintItemKind::coverage:
         return draw_coverage(painter, list, item, picture_scale);
     case PaintItemKind::legacy:
-    case PaintItemKind::live:
     case PaintItemKind::count:
         return false;
     default:
