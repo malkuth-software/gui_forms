@@ -1704,7 +1704,6 @@ __ZGVZN9gui_forms6detail11BorrowStamp*
 __ZGVZN9gui_forms6detail11DirtyBitset*
 __ZGVZN9gui_forms6detail11DrawSegment*
 __ZGVZN9gui_forms6detail12BorrowLender*
-__ZGVZN9gui_forms6detail12DeviceExtent*
 __ZGVZN9gui_forms6detail12RasterExtent*
 __ZGVZN9gui_forms6detail13AscendingLess*
 __ZGVZN9gui_forms6detail13DispatchOwner*
@@ -3553,7 +3552,6 @@ __ZGVZNK9gui_forms6detail11BorrowStamp*
 __ZGVZNK9gui_forms6detail11DirtyBitset*
 __ZGVZNK9gui_forms6detail11DrawSegment*
 __ZGVZNK9gui_forms6detail12BorrowLender*
-__ZGVZNK9gui_forms6detail12DeviceExtent*
 __ZGVZNK9gui_forms6detail12RasterExtent*
 __ZGVZNK9gui_forms6detail13AscendingLess*
 __ZGVZNK9gui_forms6detail13DispatchOwner*
@@ -7146,7 +7144,6 @@ __ZN9gui_forms6detail11fail_borrowE*
 __ZN9gui_forms6detail11item_piecesB*
 __ZN9gui_forms6detail11item_piecesE*
 __ZN9gui_forms6detail12BorrowLender*
-__ZN9gui_forms6detail12DeviceExtent*
 __ZN9gui_forms6detail12RasterExtent*
 __ZN9gui_forms6detail13AscendingLess*
 __ZN9gui_forms6detail13DispatchOwner*
@@ -9265,7 +9262,6 @@ __ZNK[RO]9gui_forms6detail11BorrowStamp*
 __ZNK[RO]9gui_forms6detail11DirtyBitset*
 __ZNK[RO]9gui_forms6detail11DrawSegment*
 __ZNK[RO]9gui_forms6detail12BorrowLender*
-__ZNK[RO]9gui_forms6detail12DeviceExtent*
 __ZNK[RO]9gui_forms6detail12RasterExtent*
 __ZNK[RO]9gui_forms6detail13AscendingLess*
 __ZNK[RO]9gui_forms6detail13DispatchOwner*
@@ -11114,7 +11110,6 @@ __ZN[KRO]9gui_forms6detail11BorrowStamp*
 __ZN[KRO]9gui_forms6detail11DirtyBitset*
 __ZN[KRO]9gui_forms6detail11DrawSegment*
 __ZN[KRO]9gui_forms6detail12BorrowLender*
-__ZN[KRO]9gui_forms6detail12DeviceExtent*
 __ZN[KRO]9gui_forms6detail12RasterExtent*
 __ZN[KRO]9gui_forms6detail13AscendingLess*
 __ZN[KRO]9gui_forms6detail13DispatchOwner*
@@ -12963,7 +12958,6 @@ __ZT[VIST]N9gui_forms6detail11BorrowStamp*E
 __ZT[VIST]N9gui_forms6detail11DirtyBitset*E
 __ZT[VIST]N9gui_forms6detail11DrawSegment*E
 __ZT[VIST]N9gui_forms6detail12BorrowLender*E
-__ZT[VIST]N9gui_forms6detail12DeviceExtent*E
 __ZT[VIST]N9gui_forms6detail12RasterExtent*E
 __ZT[VIST]N9gui_forms6detail13AscendingLess*E
 __ZT[VIST]N9gui_forms6detail13DispatchOwner*E
@@ -14812,7 +14806,6 @@ __ZT[hvc]*9gui_forms6detail11BorrowStamp*
 __ZT[hvc]*9gui_forms6detail11DirtyBitset*
 __ZT[hvc]*9gui_forms6detail11DrawSegment*
 __ZT[hvc]*9gui_forms6detail12BorrowLender*
-__ZT[hvc]*9gui_forms6detail12DeviceExtent*
 __ZT[hvc]*9gui_forms6detail12RasterExtent*
 __ZT[hvc]*9gui_forms6detail13AscendingLess*
 __ZT[hvc]*9gui_forms6detail13DispatchOwner*
@@ -16661,7 +16654,6 @@ __ZZN9gui_forms6detail11BorrowStamp*
 __ZZN9gui_forms6detail11DirtyBitset*
 __ZZN9gui_forms6detail11DrawSegment*
 __ZZN9gui_forms6detail12BorrowLender*
-__ZZN9gui_forms6detail12DeviceExtent*
 __ZZN9gui_forms6detail12RasterExtent*
 __ZZN9gui_forms6detail13AscendingLess*
 __ZZN9gui_forms6detail13DispatchOwner*
@@ -18510,7 +18502,6 @@ __ZZNK9gui_forms6detail11BorrowStamp*
 __ZZNK9gui_forms6detail11DirtyBitset*
 __ZZNK9gui_forms6detail11DrawSegment*
 __ZZNK9gui_forms6detail12BorrowLender*
-__ZZNK9gui_forms6detail12DeviceExtent*
 __ZZNK9gui_forms6detail12RasterExtent*
 __ZZNK9gui_forms6detail13AscendingLess*
 __ZZNK9gui_forms6detail13DispatchOwner*

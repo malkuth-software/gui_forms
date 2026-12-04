@@ -57,16 +57,15 @@ struct X11RootPosition final {
 }
 // An X client area as a device extent: a side the server reports below 0
 // (it reports none; a synthetic event might) is 0.
-[[nodiscard]] inline gui_forms::detail::DeviceExtent x11_device_extent(const int width, const int height) noexcept {
-  const std::optional<gui_forms::detail::DeviceExtent> made =
-      gui_forms::detail::DeviceExtent::of(std::max(width, 0), std::max(height, 0));
-  return made.value_or(gui_forms::detail::DeviceExtent{});
+[[nodiscard]] inline gui_forms::DeviceExtent x11_device_extent(const int width, const int height) noexcept {
+  return gui_forms::DeviceExtent{static_cast<std::uint32_t>(std::max(width, 0)),
+                                 static_cast<std::uint32_t>(std::max(height, 0))};
 }
 // The part of a client area that can be presented: at most 16384 device
 // pixels a side (present_raster_rectangles), so a window resized to the X
 // maximum, or a synthetic event, does not make a raster that is never shown.
-[[nodiscard]] inline gui_forms::detail::DeviceExtent presented_extent(const gui_forms::detail::DeviceExtent reported) noexcept {
-  return x11_device_extent(std::min(reported.width(), 16384), std::min(reported.height(), 16384));
+[[nodiscard]] inline gui_forms::DeviceExtent presented_extent(const gui_forms::DeviceExtent reported) noexcept {
+  return gui_forms::DeviceExtent{std::min(reported.width, 16384U), std::min(reported.height, 16384U)};
 }
 // A device coordinate for the X protocol, whose coordinates are 16-bit
 // signed: device (already floored or rounded) clamped to that range, NaN
@@ -583,7 +582,7 @@ public:
   // The client area in X pixels as the server last reported it
   // (ConfigureNotify), or as created or asked for (apply_scale); ahead of
   // `extent` until the session takes it.
-  gui_forms::detail::DeviceExtent reported;
+  gui_forms::DeviceExtent reported;
   // The logical client area: the extent's device pixels over its scale.
   [[nodiscard]] Size size() const noexcept { return extent.logical().size(); }
   [[nodiscard]] double scale() const noexcept { return extent.scale().value(); }

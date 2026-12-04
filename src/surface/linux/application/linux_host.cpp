@@ -587,9 +587,9 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
   const std::uint32_t height = raster.pixel_height();
   const unsigned char* const source = static_cast<const unsigned char*>(raster.pixels());
   if (source == nullptr || width == 0 || height == 0 || width > 16384 || height > 16384) return false;
-  if (window.reported.width() <= 0 || window.reported.height() <= 0) return false;
-  const double visible_width = std::min(static_cast<double>(width), static_cast<double>(window.reported.width()));
-  const double visible_height = std::min(static_cast<double>(height), static_cast<double>(window.reported.height()));
+  if (window.reported.width == 0U || window.reported.height == 0U) return false;
+  const double visible_width = std::min(static_cast<double>(width), static_cast<double>(window.reported.width));
+  const double visible_height = std::min(static_cast<double>(height), static_cast<double>(window.reported.height));
   const Rect extent{0.0, 0.0, visible_width, visible_height};
   NativePresentSource present{};
   present.pixels = source;
@@ -1589,7 +1589,7 @@ void NativeWindow::action(ActionKind kind) {
                               &child);
         // Device pixels: the frame is restored natively.
         restored_frame = {static_cast<double>(x), static_cast<double>(y),
-                          static_cast<double>(reported.width()), static_cast<double>(reported.height())};
+                          static_cast<double>(reported.width), static_cast<double>(reported.height)};
       }
       fallback_fullscreen = !fallback_fullscreen;
       // The unmap and map below are the host's own reparent, not a change
@@ -2861,7 +2861,8 @@ void NativeWindow::report_nominal_rate() {
   ::Window child{};
   if (!XTranslateCoordinates(runtime.display, xid, DefaultRootWindow(runtime.display), 0, 0, &x, &y, &child))
     return;
-  const FrameInterval period = x11_refresh_period_at(runtime.display, x + reported.width() / 2, y + reported.height() / 2);
+  const FrameInterval period = x11_refresh_period_at(runtime.display, x + static_cast<int>(reported.width / 2U),
+                                                     y + static_cast<int>(reported.height / 2U));
   if (period <= FrameInterval::zero())
     return;
   const DisplayTiming held = (*entry.model).display_timing();
@@ -3019,8 +3020,8 @@ double NativeWindow::scale_here() const {
   if (!XTranslateCoordinates(runtime.display, xid, DefaultRootWindow(runtime.display), 0, 0, &x, &y,
                              &child))
     return scale();
-  const DesktopDevicePoint centre{static_cast<double>(x) + static_cast<double>(reported.width()) / 2.0,
-                                  static_cast<double>(y) + static_cast<double>(reported.height()) / 2.0};
+  const DesktopDevicePoint centre{static_cast<double>(x) + static_cast<double>(reported.width) / 2.0,
+                                  static_cast<double>(y) + static_cast<double>(reported.height) / 2.0};
   const double here = runtime.scale_at(centre);
   return here;
 }
@@ -3059,8 +3060,7 @@ void NativeWindow::apply_scale(double next) {
     // The logical size stays; the device size follows. Until the server's
     // ConfigureNotify, the device size is the one asked for.
     reported = extent.device();
-    XResizeWindow(runtime.display, xid, static_cast<unsigned>(reported.width()),
-                  static_cast<unsigned>(reported.height()));
+    XResizeWindow(runtime.display, xid, reported.width, reported.height);
     XFlush(runtime.display);
   }
   // The whole window re-rasters at the new scale on the next update.

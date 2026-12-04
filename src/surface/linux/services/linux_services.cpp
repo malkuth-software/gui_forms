@@ -336,8 +336,8 @@ void place_for_start_position(NativeWindow &window, FormStartPosition position) 
       around_height = attributes.height;
     }
   }
-  const int width = window.reported.width();
-  const int height = window.reported.height();
+  const int width = static_cast<int>(window.reported.width);
+  const int height = static_cast<int>(window.reported.height);
   const int x = around_x + (around_width - width) / 2;
   const int y = around_y + (around_height - height) / 2;
   XSizeHints hints{};

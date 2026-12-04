@@ -1706,7 +1706,6 @@
     _ZGVZN9gui_forms6detail11DirtyBitset*;
     _ZGVZN9gui_forms6detail11DrawSegment*;
     _ZGVZN9gui_forms6detail12BorrowLender*;
-    _ZGVZN9gui_forms6detail12DeviceExtent*;
     _ZGVZN9gui_forms6detail12RasterExtent*;
     _ZGVZN9gui_forms6detail13AscendingLess*;
     _ZGVZN9gui_forms6detail13DispatchOwner*;
@@ -3555,7 +3554,6 @@
     _ZGVZNK9gui_forms6detail11DirtyBitset*;
     _ZGVZNK9gui_forms6detail11DrawSegment*;
     _ZGVZNK9gui_forms6detail12BorrowLender*;
-    _ZGVZNK9gui_forms6detail12DeviceExtent*;
     _ZGVZNK9gui_forms6detail12RasterExtent*;
     _ZGVZNK9gui_forms6detail13AscendingLess*;
     _ZGVZNK9gui_forms6detail13DispatchOwner*;
@@ -7148,7 +7146,6 @@
     _ZN9gui_forms6detail11item_piecesB*;
     _ZN9gui_forms6detail11item_piecesE*;
     _ZN9gui_forms6detail12BorrowLender*;
-    _ZN9gui_forms6detail12DeviceExtent*;
     _ZN9gui_forms6detail12RasterExtent*;
     _ZN9gui_forms6detail13AscendingLess*;
     _ZN9gui_forms6detail13DispatchOwner*;
@@ -9267,7 +9264,6 @@
     _ZNK[RO]9gui_forms6detail11DirtyBitset*;
     _ZNK[RO]9gui_forms6detail11DrawSegment*;
     _ZNK[RO]9gui_forms6detail12BorrowLender*;
-    _ZNK[RO]9gui_forms6detail12DeviceExtent*;
     _ZNK[RO]9gui_forms6detail12RasterExtent*;
     _ZNK[RO]9gui_forms6detail13AscendingLess*;
     _ZNK[RO]9gui_forms6detail13DispatchOwner*;
@@ -11116,7 +11112,6 @@
     _ZN[KRO]9gui_forms6detail11DirtyBitset*;
     _ZN[KRO]9gui_forms6detail11DrawSegment*;
     _ZN[KRO]9gui_forms6detail12BorrowLender*;
-    _ZN[KRO]9gui_forms6detail12DeviceExtent*;
     _ZN[KRO]9gui_forms6detail12RasterExtent*;
     _ZN[KRO]9gui_forms6detail13AscendingLess*;
     _ZN[KRO]9gui_forms6detail13DispatchOwner*;
@@ -12965,7 +12960,6 @@
     _ZT[VIST]N9gui_forms6detail11DirtyBitset*E;
     _ZT[VIST]N9gui_forms6detail11DrawSegment*E;
     _ZT[VIST]N9gui_forms6detail12BorrowLender*E;
-    _ZT[VIST]N9gui_forms6detail12DeviceExtent*E;
     _ZT[VIST]N9gui_forms6detail12RasterExtent*E;
     _ZT[VIST]N9gui_forms6detail13AscendingLess*E;
     _ZT[VIST]N9gui_forms6detail13DispatchOwner*E;
@@ -14814,7 +14808,6 @@
     _ZT[hvc]*9gui_forms6detail11DirtyBitset*;
     _ZT[hvc]*9gui_forms6detail11DrawSegment*;
     _ZT[hvc]*9gui_forms6detail12BorrowLender*;
-    _ZT[hvc]*9gui_forms6detail12DeviceExtent*;
     _ZT[hvc]*9gui_forms6detail12RasterExtent*;
     _ZT[hvc]*9gui_forms6detail13AscendingLess*;
     _ZT[hvc]*9gui_forms6detail13DispatchOwner*;
@@ -16663,7 +16656,6 @@
     _ZZN9gui_forms6detail11DirtyBitset*;
     _ZZN9gui_forms6detail11DrawSegment*;
     _ZZN9gui_forms6detail12BorrowLender*;
-    _ZZN9gui_forms6detail12DeviceExtent*;
     _ZZN9gui_forms6detail12RasterExtent*;
     _ZZN9gui_forms6detail13AscendingLess*;
     _ZZN9gui_forms6detail13DispatchOwner*;
@@ -18512,7 +18504,6 @@
     _ZZNK9gui_forms6detail11DirtyBitset*;
     _ZZNK9gui_forms6detail11DrawSegment*;
     _ZZNK9gui_forms6detail12BorrowLender*;
-    _ZZNK9gui_forms6detail12DeviceExtent*;
     _ZZNK9gui_forms6detail12RasterExtent*;
     _ZZNK9gui_forms6detail13AscendingLess*;
     _ZZNK9gui_forms6detail13DispatchOwner*;

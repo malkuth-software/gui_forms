@@ -7,6 +7,7 @@
 // infinity, a negative extent or a non-positive scale. A client value that
 // fails it is the client's bug: the public entry throws, as it did.
 
+#include "gui_forms/engine/types/engine_types.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 
@@ -94,49 +95,22 @@ private:
     double value_{1.0};
 };
 
-// A client area in whole device pixels, each side 0 or more (an OS may
-// report 0: a window shrunk to its caption).
-class GUI_FORMS_API DeviceExtent final {
-public:
-    constexpr DeviceExtent() noexcept = default;
-
-    [[nodiscard]] static std::optional<DeviceExtent> of(const std::int64_t width, const std::int64_t height) noexcept {
-        if (width < 0 || height < 0 || width > INT32_MAX || height > INT32_MAX) return std::nullopt;
-        return DeviceExtent(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height));
-    }
-
-    [[nodiscard]] constexpr std::int32_t width() const noexcept { return width_; }
-    [[nodiscard]] constexpr std::int32_t height() const noexcept { return height_; }
-    [[nodiscard]] constexpr bool empty() const noexcept { return width_ == 0 || height_ == 0; }
-
-    friend constexpr bool operator==(const DeviceExtent left, const DeviceExtent right) noexcept {
-        return left.width_ == right.width_ && left.height_ == right.height_;
-    }
-
-private:
-    constexpr DeviceExtent(const std::int32_t width, const std::int32_t height) noexcept
-        : width_(width), height_(height) {}
-
-    std::int32_t width_{};
-    std::int32_t height_{};
-};
-
 // The stored fact of a raster: its device extent and its scale. The logical
 // size is derived from them, never stored beside them, so the three cannot
 // disagree (THROW_INVENTORY S5, S6).
 class GUI_FORMS_API RasterExtent final {
 public:
     constexpr RasterExtent() noexcept = default;
-    constexpr RasterExtent(const DeviceExtent device, const PositiveFiniteScale scale) noexcept
+    constexpr RasterExtent(const gui_forms::DeviceExtent device, const PositiveFiniteScale scale) noexcept
         : device_(device), scale_(scale) {}
 
-    [[nodiscard]] constexpr DeviceExtent device() const noexcept { return device_; }
+    [[nodiscard]] constexpr gui_forms::DeviceExtent device() const noexcept { return device_; }
     [[nodiscard]] constexpr PositiveFiniteScale scale() const noexcept { return scale_; }
     [[nodiscard]] ExtentSize logical() const noexcept {
         // A non-negative finite width over a positive finite scale is
         // non-negative and finite.
-        return ExtentSize(Extent::saturating(static_cast<double>(device_.width()) / scale_.value()),
-                          Extent::saturating(static_cast<double>(device_.height()) / scale_.value()));
+        return ExtentSize(Extent::saturating(static_cast<double>(device_.width) / scale_.value()),
+                          Extent::saturating(static_cast<double>(device_.height) / scale_.value()));
     }
 
     friend constexpr bool operator==(const RasterExtent left, const RasterExtent right) noexcept {
@@ -144,7 +118,7 @@ public:
     }
 
 private:
-    DeviceExtent device_{};
+    gui_forms::DeviceExtent device_{};
     PositiveFiniteScale scale_{};
 };
 
