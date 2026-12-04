@@ -3710,6 +3710,18 @@ void Control::written(const decltype(name)&) {
     publish_change(name_changed_, name.read());
 }
 
+namespace {
+
+// What a control shown, hidden, collapsed or uncollapsed marks on its
+// subtree (invalidation study C9): layout, hit testing and semantics, and
+// no paint. Every descendant keeps its picture: the hidden bit's change
+// damages the subtree's place and gives back the descriptions deferred
+// while hidden (SurfaceRoot::refresh_hidden), and arrange describes again
+// only a descendant whose size changed.
+constexpr Dirty shown_change = without_dirty(invalidation::visibility, Dirty::paint);
+
+} // namespace
+
 void Control::prepare_write(const decltype(visible)&, bool&) {
     require_mutable();
     // Every write, an equal one too, makes the inherited values be derived
@@ -3725,7 +3737,7 @@ void Control::written(const decltype(visible)&) {
         detail::SurfaceTreeAccess::on_eligibility_changed(*attached_root(), shared_from_this());
     }
     if (!is_alive()) return;
-    invalidate_subtree(invalidation::visibility);
+    invalidate_subtree(shown_change);
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
     if (!is_alive()) return;
@@ -5504,7 +5516,7 @@ void Control::set_child_layout_collapsed(const Ptr& child, bool collapsed) {
     if (collapsed && (*child).attached_root() != nullptr) {
         detail::SurfaceTreeAccess::on_eligibility_changed(*(*child).attached_root(), child);
     }
-    (*child).invalidate_subtree(invalidation::visibility);
+    (*child).invalidate_subtree(shown_change);
     if ((*child).attached_root() != nullptr && (*child).is_alive()) {
         detail::SurfaceTreeAccess::publish_control_availability(*(*child).attached_root(), *child);
     }
