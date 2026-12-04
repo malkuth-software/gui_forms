@@ -1,5 +1,4 @@
 #include "count_display_blend.hpp"
-#include "../../display/replay/replay_display_chunk.hpp"
 #include "../../display/extent/display_extent.hpp"
 
 #include "gui_forms/engine/part_raster/part_raster.hpp"
@@ -71,15 +70,6 @@ public:
         WalkLevel base{};
         base.clip = clip;
         levels_.push_back(base);
-    }
-
-    [[nodiscard]] std::size_t depth() const noexcept { return levels_.size(); }
-
-    // Drops the levels above `depth` (an occlusion band's saves), keeping
-    // the base.
-    void truncate(const std::size_t depth) {
-        const std::size_t kept = std::max<std::size_t>(depth, 1U);
-        while (levels_.size() > kept) levels_.pop_back();
     }
 
     void save() {
@@ -214,9 +204,11 @@ private:
 
     void draw_live_surface(const DisplayCommand& command) {
         const Rect moved = placed(command.rect);
-        // The painter is in its base state: asked in window coordinates.
+        // The painter is in its base state: asked in window coordinates
+        // whether the newest frame covers (promised opaque, at opacity 1,
+        // so it replaces those pixels: a copy).
         const Rect cover = Rect::intersection(
-            painter_.opaque_live_surface_cover(command.live_surface, moved, command.scalar), moved);
+            painter_.live_surface_cover(command.live_surface, moved, command.scalar), moved);
         if (cover.empty() || !levels_.back().rectangular) {
             charge_layer(command.rect, BlendWrite::blended);
             return;
@@ -468,29 +460,10 @@ void count_display_blend(const DisplayChunk& chunk, Painter& painter, const Rect
     if (!planes.active()) return;
     const DisplayCommandList& commands = chunk.commands();
     BlendWalk walk(painter, scale, planes, clip);
-    const Rect hidden = display_chunk_hidden_rect(chunk, painter, clip);
-    if (hidden.empty()) {
-        for (const DisplayCommand& command : commands) walk.command(command);
-        return;
-    }
-    // As replay_display_chunk_occluded: what lies before the occluder only
-    // in the bands it leaves showing, then the state open at it, then the
-    // occluder and the rest.
-    const DisplayOccluder& found = *chunk.occluder();
-    const std::array<Rect, 4> bands = display_occlusion_bands(clip, hidden);
-    std::size_t index = 0U;
-    for (const Rect band : bands) {
-        if (band.empty()) continue;
-        const std::size_t depth = walk.depth();
-        walk.save();
-        walk.clip_rect(band);
-        for (index = 0U; index < found.command; ++index) walk.command(commands[index]);
-        walk.truncate(depth);
-    }
-    for (index = found.group_start; index < found.command; ++index) {
-        if (display_state_only(commands[index].operation)) walk.command(commands[index]);
-    }
-    for (index = found.command; index < commands.size(); ++index) walk.command(commands[index]);
+    // The recording holds what the batch drew: what a live surface's cover
+    // hid was left out by the batch's own cover rule (draw_cover_start), so
+    // every command is charged as recorded.
+    for (const DisplayCommand& command : commands) walk.command(command);
 }
 
 } // namespace gui_forms::detail

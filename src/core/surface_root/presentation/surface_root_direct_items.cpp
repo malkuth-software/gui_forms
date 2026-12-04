@@ -35,10 +35,12 @@ detail::DirectPaintTarget SurfaceRoot::engine_direct_target(const Control& contr
     const bool backplane = (*painted_by).paint_plane() == PaintPlane::backplane ||
                            detail::ControlTreeAccess::placed_plane(*painted_by) == PaintPlane::backplane;
     if (backplane) return none;
-    // A frame that takes the transaction (a live surface held by a control
-    // of this root, the blend study) replays the frame's commands; a live
-    // surface drawn in this picture would put it on that path too. Items
-    // with no command behind them are kept out of both.
+    // A frame that takes the transaction (the blend study) replays the
+    // frame's commands, so items with no command behind them are kept out
+    // of it. A picture that draws a live surface stays whole too: its
+    // draw_live_surface is drawn from the newest frame where the batch
+    // reaches it, and its cover is asked at Gather from its commands
+    // (LiveSurfacePlacement).
     if (frame_takes_transaction() || (*recording_painter_).live_surface_drawn()) return none;
     const detail::DirectPaintTarget target = (*recording_painter_).direct_target();
     return target;

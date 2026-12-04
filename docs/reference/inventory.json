@@ -268795,8 +268795,8 @@
           "page": "gui-forms-painter-draw-live-surface-void-std-shared-ptr-livesurface-rect-double-178b1368f4.html"
         },
         {
-          "id": "gui_forms::Painter::opaque_live_surface_cover|Rect (const std::shared_ptr<LiveSurface> &, Rect, double)",
-          "name": "opaque_live_surface_cover",
+          "id": "gui_forms::Painter::live_surface_cover|Rect (const std::shared_ptr<LiveSurface> &, Rect, double)",
+          "name": "live_surface_cover",
           "type": "Rect (const std::shared_ptr<LiveSurface> &, Rect, double)",
           "namespace": "gui_forms::Painter",
           "kind": "CXXMethodDecl",
@@ -268818,7 +268818,7 @@
               "declaration": "double opacity"
             }
           ],
-          "declaration": "[[nodiscard]] virtual Rect opaque_live_surface_cover(const std::shared_ptr<LiveSurface>& surface, Rect destination, double opacity)",
+          "declaration": "[[nodiscard]] virtual Rect live_surface_cover(const std::shared_ptr<LiveSurface>& surface, Rect destination, double opacity)",
           "comment": "",
           "header": "gui_forms/types/painter/painter.hpp",
           "source": "include/gui_forms/types/painter/painter.hpp",

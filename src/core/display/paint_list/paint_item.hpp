@@ -51,10 +51,11 @@ enum class PaintItemKind : std::uint8_t {
     // painter.
     legacy,
     // Placeholder: a live surface's box and plane, known to the window's
-    // plan and never drawn through it. The surface's frames keep their own
-    // path (the frame transaction and the host's row copy); the item has
-    // no covers when written: what the newest frame covers is asked at
-    // Gather (Painter::opaque_live_surface_cover).
+    // plan and never drawn through it (a chunk drawing a live surface is a
+    // whole picture, its draw_live_surface drawn from the newest frame
+    // where the batch reaches it). The item has no covers when written:
+    // what the newest frame covers is asked at Gather
+    // (Painter::live_surface_cover).
     live,
     count,
 };

@@ -458,7 +458,6 @@ void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
         const Control::Ptr& control = (*checkpoint).control;
         if (!control || !(*control).is_alive()) continue;
         detail::ControlTreeAccess::root_display_chunk(*control) = (*checkpoint).chunk;
-        note_live_surface(*control);
         note_frame_plan_picture(*control);
         // Only the control's own flag: refresh_ancestor_summaries below
         // carries it up, and stops early where a summary already holds it.
@@ -524,11 +523,10 @@ Rect SurfaceRoot::plane_paint_bounds(std::size_t index, Rect rectangle,
 }
 
 bool SurfaceRoot::frame_takes_transaction() const noexcept {
-    if (blend_study_mode() != BlendStudyMode::off) return true;
-    // Any control of this root whose current chunk draws a live surface,
-    // wherever the frame paints: the path those frames took at D-1.
-    const bool live = live_surface_controls_ > 0U;
-    return live;
+    // Only the blend study, which walks the frame's commands. A live
+    // surface is one item of the batch (owner, 2026-12-04).
+    const bool study = blend_study_mode() != BlendStudyMode::off;
+    return study;
 }
 
 // The frame batch (D-3). -----------------------------------------------------
@@ -1109,8 +1107,8 @@ void SurfaceRoot::draw_from_order(Painter* const direct, const std::span<const R
     draw_first_entry_.assign(count, 0U);
     // Gather and Generate (drawing plan, sub-plan 2) take the root's planes
     // of every frame handed to the host painter as a batch at the window's
-    // own scale. A frame that takes the transaction (a live surface, the
-    // blend study) records as before, and a capture at another scale
+    // own scale. A frame that takes the transaction (the blend study)
+    // records as before, and a capture at another scale
     // records transient chunks the plan does not hold: both keep the walk.
     const bool planned = direct == nullptr && transient_recording_scale_ <= 0.0;
     if (planned) {
@@ -1471,11 +1469,23 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     try {
         // An ordinary frame is built as one batch and handed to the host
         // painter in one call (D-3). A frame that takes the transaction
-        // (frame_takes_transaction) records into one frame-wide recording,
-        // as at D-1: its batch is executed into the recording, the window's
-        // own drawing straight into it between, and the recording is
-        // replayed into the host painter after.
+        // (frame_takes_transaction: the blend study) records into one
+        // frame-wide recording, as at D-1: its batch is executed into the
+        // recording, the window's own drawing straight into it between, and
+        // the recording is replayed into the host painter after. Either way
+        // Gather asks the host painter whether a live surface's newest frame
+        // covers (live_surface_window_cover), for the pass's draw only.
         const bool transaction_frame = frame_takes_transaction();
+        struct HostPainterScope final {
+            Painter*& slot;
+            HostPainterScope(Painter*& held, Painter& host) noexcept : slot(held) { slot = &host; }
+            HostPainterScope(const HostPainterScope&) = delete;
+            HostPainterScope& operator=(const HostPainterScope&) = delete;
+            HostPainterScope(HostPainterScope&&) = delete;
+            HostPainterScope& operator=(HostPainterScope&&) = delete;
+            ~HostPainterScope() { slot = nullptr; }
+        };
+        const HostPainterScope host_painter_scope(frame_host_painter_, painter);
         std::optional<detail::RecordingPainter> candidate{};
         if (transaction_frame) {
             candidate.emplace(text_metrics_provider_, DeviceScale{scale()});
@@ -1616,10 +1626,10 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
                 abandon_paint(generation_before);
                 return stxlib::Optional<PaintReceipt>::none();
             }
-            // The frame's recording is replayed into the terminal painter,
-            // which alone can say whether an opaque live surface hides what
-            // lies beneath it (a panned canvas's sheet over its surround).
-            static_cast<void>(detail::replay_display_chunk_occluded(*transaction, painter, window_bounds));
+            // The frame's recording is replayed into the terminal painter as
+            // recorded: what a live surface's cover hid the batch already
+            // left out (draw_cover_start).
+            static_cast<void>(detail::replay_display_chunk(*transaction, painter));
             // What reached the host painter: the transaction's commands and
             // its state calls among them.
             drawn.commands = (*transaction).commands().size();

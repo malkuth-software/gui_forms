@@ -2,7 +2,6 @@
 #include "../extent/display_extent.hpp"
 #include "../paint_list/paint_list_compare.hpp"
 
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -11,48 +10,40 @@ namespace gui_forms::detail {
 
 namespace {
 
-// The process's count of chunks drawing a live surface (live_surface_chunks).
-std::atomic<std::size_t>& live_surface_chunk_count() noexcept {
-    static std::atomic<std::size_t> count{};
-    return count;
-}
-
-// One open save while searching (find_occluder): where it began, the
+// One open save while searching (find_live_surface_placement): the
 // translation recorded in it, the clip it adds (in the chunk's
-// coordinates) and whether it holds a rounded clip or is a paint or
-// transform group.
+// coordinates) and whether it holds a rounded, mask or path clip or is a
+// paint or transform group.
 struct OpenSave final {
-    std::size_t start{};
     Point offset{};
     bool clipped{};
     Rect clip{};
     bool disqualified{};
 };
 
-// One pass over the commands (DisplayOccluder states the rules), keeping
-// the open saves on a stack that is reserved once. An unbalanced recording
-// has no occluder.
-std::optional<DisplayOccluder> find_occluder(const DisplayCommandList& commands) {
-    std::optional<DisplayOccluder> found;
+// One pass over the commands (LiveSurfacePlacement states the rules),
+// keeping the top level as the stack's first entry and the open saves
+// after it, on a stack reserved once. An unbalanced recording has none.
+std::optional<LiveSurfacePlacement> find_live_surface_placement(const DisplayCommandList& commands) {
+    std::optional<LiveSurfacePlacement> found;
     std::vector<OpenSave> open;
     open.reserve(8U);
-    bool searching = true;
+    open.push_back(OpenSave{});
     for (std::size_t index = 0U; index < commands.size(); ++index) {
         const DisplayCommand& command = commands[index];
         const DisplayOperation operation = command.operation;
         if (operation == DisplayOperation::save || operation == DisplayOperation::begin_group ||
             operation == DisplayOperation::begin_transform) {
-            // Under a transform group the surface's cover is not a
-            // rectangle in the chunk's coordinates: no occluder there.
+            // Under a transform the destination is not a rectangle in the
+            // chunk's coordinates, and a group composites what it holds.
             OpenSave level{};
-            level.start = index;
             level.disqualified = operation != DisplayOperation::save;
             open.push_back(level);
             continue;
         }
         if (operation == DisplayOperation::restore || operation == DisplayOperation::end_group ||
             operation == DisplayOperation::end_transform) {
-            if (open.empty()) return std::nullopt;
+            if (open.size() <= 1U) return std::nullopt;
             open.pop_back();
             continue;
         }
@@ -62,22 +53,14 @@ std::optional<DisplayOccluder> find_occluder(const DisplayCommandList& commands)
             offset.x += level.offset.x;
             offset.y += level.offset.y;
         }
-        // A path clip is followed as a rounded one is: not a rectangle.
-        const bool rounded_clip = operation == DisplayOperation::clip_rounded_rect ||
-                                  operation == DisplayOperation::clip_rounded_rect_corners ||
-                                  operation == DisplayOperation::clip_path;
-        if (open.empty() && (operation == DisplayOperation::translate || operation == DisplayOperation::clip_rect ||
-                             rounded_clip)) {
-            // A surface found before it still hides what came before that.
-            searching = false;
-            continue;
-        }
         if (operation == DisplayOperation::translate) {
             open.back().offset.x += command.first.x;
             open.back().offset.y += command.first.y;
             continue;
         }
-        if (rounded_clip) {
+        // A rounded or path clip cuts the rectangle's edge or holes in it.
+        if (operation == DisplayOperation::clip_rounded_rect ||
+            operation == DisplayOperation::clip_rounded_rect_corners || operation == DisplayOperation::clip_path) {
             open.back().disqualified = true;
             continue;
         }
@@ -89,22 +72,21 @@ std::optional<DisplayOccluder> find_occluder(const DisplayCommandList& commands)
             level.clipped = true;
             continue;
         }
-        if (!searching || operation != DisplayOperation::draw_live_surface || !command.live_surface) continue;
+        if (operation != DisplayOperation::draw_live_surface || !command.live_surface) continue;
         bool disqualified = false;
-        DisplayOccluder occluder{};
-        occluder.command = index;
-        occluder.group_start = open.empty() ? index : open.front().start;
-        occluder.open_saves = open.size();
-        occluder.offset = offset;
+        LiveSurfacePlacement placement{};
+        placement.command = index;
+        placement.offset = offset;
         for (const OpenSave& level : open) {
             disqualified = disqualified || level.disqualified;
             if (!level.clipped) continue;
-            occluder.clip = occluder.clipped ? Rect::intersection(occluder.clip, level.clip) : level.clip;
-            occluder.clipped = true;
+            placement.clip = placement.clipped ? Rect::intersection(placement.clip, level.clip) : level.clip;
+            placement.clipped = true;
         }
-        if (!disqualified) found = occluder;
+        // The last draw decides: an earlier surface lies beneath it.
+        found = disqualified ? std::nullopt : std::optional<LiveSurfacePlacement>(placement);
     }
-    if (!open.empty()) return std::nullopt;
+    if (open.size() != 1U) return std::nullopt;
     return found;
 }
 
@@ -123,20 +105,9 @@ DisplayChunk::DisplayChunk(std::uint64_t generation,
     : generation_(generation), plane_(plane), logical_bounds_(logical_bounds),
       commands_(std::move(commands)), opaque_cover_(opaque_cover),
       opaque_cover_seamed_(opaque_cover && opaque_cover_seamed),
-      occluder_(draws_live_surface ? find_occluder(commands_) : std::nullopt),
+      live_surface_placement_(draws_live_surface ? find_live_surface_placement(commands_) : std::nullopt),
       extent_(extent), state_commands_(state_commands), draws_live_surface_(draws_live_surface),
-      draws_prepared_text_(draws_prepared_text) {
-    if (draws_live_surface_) live_surface_chunk_count().fetch_add(1U, std::memory_order_relaxed);
-}
-
-DisplayChunk::~DisplayChunk() {
-    if (draws_live_surface_) live_surface_chunk_count().fetch_sub(1U, std::memory_order_relaxed);
-}
-
-std::size_t live_surface_chunks() noexcept {
-    const std::size_t count = live_surface_chunk_count().load(std::memory_order_relaxed);
-    return count;
-}
+      draws_prepared_text_(draws_prepared_text) {}
 
 bool DisplayChunk::draws_same_as(const DisplayChunk& other) const noexcept {
     const bool same = plane_ == other.plane_ && logical_bounds_ == other.logical_bounds_ &&

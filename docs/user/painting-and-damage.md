@@ -85,16 +85,29 @@ The rules below say what each case does within that sequence.
 - **The frame's start.** A frame begins once: at `take_damage`, or at a
   `paint` that no `take_damage` began. What was owed to the next frame is
   owed from then.
-- **A live surface on the root.** A root that holds a live surface records
-  its chunks with their state calls as commands, and its frames draw through
-  one frame-wide recording replayed with the occluder search. The blend
-  study's frames take the same path.
+- **A live surface.** A chunk that draws a live surface is one item of the
+  frame's batch, like any other. Where its turn comes it is drawn from the
+  surface's newest frame (`acquire_latest`, which holds nothing past the
+  draw). Whether that frame covers is asked at Gather every frame, because
+  a producer states its promise per frame:
+  - the frame is promised opaque, so its pixels are solid;
+  - at opacity one under a scale and translation, so it replaces what lies
+    beneath (a copy);
+  - over whole device pixels, with no rounded, mask or path clip cutting
+    holes, so it covers.
+
+  What lies wholly beneath a covering frame in the same group is not drawn.
+  A cover that spans a painted rectangle starts the draw there, as any
+  cover does. A frame that is not promised opaque hides nothing, and a
+  control drawn after the surface blends over the newest frame.
+- **The blend study.** Its frames take the transaction: one frame-wide
+  recording, replayed into the host painter after the draw, which the study
+  walks.
 
 The window holds every chunk the batch names until `draw_frame` returns.
-On a root that records without a live surface, `draw_frame`'s default first
-sweeps the batch from the last item to the first and marks the commands a
-later opaque rectangle hides whole; they are not drawn, and nothing is
-trimmed.
+Items that a later item covers are hidden at Gather and not drawn. The
+plan marks them when it settles, and asks live surfaces' covers each
+frame.
 
 ### Specifying and presenting
 

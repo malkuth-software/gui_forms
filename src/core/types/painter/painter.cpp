@@ -491,9 +491,9 @@ ImageDrawOpacity Painter::image_draw_opacity(ImageId) const noexcept {
     return ImageDrawOpacity{};
 }
 
-Rect Painter::opaque_live_surface_cover(const std::shared_ptr<LiveSurface>&, Rect, double) {
-    // A painter that draws nothing, or cannot promise opaque coverage, hides
-    // nothing.
+Rect Painter::live_surface_cover(const std::shared_ptr<LiveSurface>&, Rect, double) {
+    // A painter that draws nothing, or cannot promise that the newest frame
+    // covers, hides nothing.
     const Rect nothing{};
     return nothing;
 }

@@ -647,15 +647,18 @@ public:
     virtual void draw_live_surface(std::shared_ptr<LiveSurface> surface,
                                    Rect destination,
                                    double opacity);
-    // The part of `destination`, in the current coordinates, that
-    // draw_live_surface(surface, destination, opacity) would overwrite with
-    // opaque pixels if drawn now, whatever lay beneath: replay then need not
-    // paint what an opaque live surface hides (a panned canvas's sheet).
-    // Empty when the painter cannot promise it (the default): the newest
-    // frame is not opaque, the opacity is below one, the transform is not a
-    // scale and translation, or a clip has soft edges. Reads only.
-    [[nodiscard]] virtual Rect opaque_live_surface_cover(const std::shared_ptr<LiveSurface>& surface,
-                                                         Rect destination, double opacity);
+    // The part of `destination`, in the current coordinates, that the
+    // newest frame of `surface` covers if drawn now by
+    // draw_live_surface(surface, destination, opacity): the frame is
+    // promised opaque by its producer (so solid), the opacity is one and
+    // the transform a scale and translation (so it replaces: a copy), and
+    // the pixels are whole device pixels inside `destination` with no
+    // rounded, mask or path clip cutting holes. The window's batch asks it
+    // at Gather every frame, and hides what lies wholly beneath. Empty when
+    // the painter cannot promise it (the default). Reads only, and holds no
+    // frame.
+    [[nodiscard]] virtual Rect live_surface_cover(const std::shared_ptr<LiveSurface>& surface, Rect destination,
+                                                  double opacity);
     // What this painter knows of `image`'s alpha as it would draw it now
     // (ImageDrawOpacity); the default knows nothing. Reads only.
     [[nodiscard]] virtual ImageDrawOpacity image_draw_opacity(ImageId image) const noexcept;

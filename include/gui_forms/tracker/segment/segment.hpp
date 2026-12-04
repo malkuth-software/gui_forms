@@ -358,12 +358,6 @@ public:
     // nothing and reads unset.
     void set_shown_bit(Slot slot, ShownBit bit, bool value) noexcept;
     [[nodiscard]] bool shown_bit(Slot slot, ShownBit bit) const noexcept;
-    // Whether the surface counts a live slot among those whose current
-    // chunk draws a live surface (SurfaceRoot::note_live_surface); a slot
-    // that is not live changes nothing and reads unset. The release clears
-    // it.
-    void set_live_surface_counted(Slot slot, bool value) noexcept;
-    [[nodiscard]] bool live_surface_counted(Slot slot) const noexcept;
 
     // What the presenter keeps for a live slot (stage C, 2.7; src/core/
     // tracker/presenter/presenter_records.hpp), held sparsely: only slots
@@ -421,8 +415,6 @@ private:
     // it empties, reset_frame_bit and release recompute).
     std::uint8_t frame_kinds_{};
     std::array<DirtyBitset, shown_bit_count> shown_bits_{};
-    // By index: counted among the live-surface drawers (set_live_surface_counted).
-    DirtyBitset live_surfaces_{};
     // Live index to its presenter object (presenter_object); an entry only
     // for a slot whose presenter kept something, erased at release.
     std::unordered_map<std::uint32_t, SlotObject> presenter_objects_{};

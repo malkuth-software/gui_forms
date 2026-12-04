@@ -102,6 +102,7 @@ GUI_FORMS_API void destroy_engine_recorders(EngineRecorders* recorders) noexcept
 // surface root (SurfaceRoot::frame_plan_), destroyed through this.
 struct FramePlan;
 struct PlanPicture;
+struct PlanGatherCounts;
 GUI_FORMS_API void destroy_frame_plan(FramePlan* plan) noexcept;
 // Drawing sub-plans 9 and 11 (src/core/display/paint_list/): where a
 // finished product is written as an item, and the window's keeper.
@@ -565,9 +566,8 @@ struct GUI_FORMS_API FrameDrawCounts final {
     std::uint64_t batch_bytes{};
     // The window's plan, Gather and Generate (drawing plan, sub-plans 2, 5,
     // 10 and 12). `through_plan`: the root's planes were gathered from the
-    // plan (every frame of a window with no live surface, at the window's
-    // own scale); a frame that takes the transaction keeps today's walk and
-    // counts none of what follows.
+    // plan (every frame at the window's own scale); a frame that takes the
+    // transaction keeps today's walk and counts none of what follows.
     bool through_plan{};
     // The items Gather handed to Generate, by kind (the index is the
     // private PaintItemKind's value: fill 0, pixels 1, coverage 2, shape 3,
@@ -3065,11 +3065,25 @@ private:
     // `control`'s list (paint_plane_count for the overlays') and the index
     // of its control entry, or no_draw_entry, ignoring staleness.
     [[nodiscard]] std::uint32_t draw_entry_index_of(const Control& control, std::size_t& list) const noexcept;
-    // The count of controls whose current chunk draws a live surface
-    // (D-2b): kept as a chunk changes (note_display_chunk_change) and at
-    // attach and detach, through the segment's live-surface bit of the slot.
-    void note_live_surface(Control& control) noexcept;
-    void forget_live_surface(Control& control) noexcept;
+    // Where the newest frame of the live surface `chunk` draws last covers
+    // this frame (window coordinates; empty for none), for `control`'s
+    // entry: its LiveSurfacePlacement's destination and clips, placed by
+    // the entry's frame and asked of the frame's host painter
+    // (Painter::live_surface_cover: promised opaque, opacity one, a scale
+    // and translation, no clip cutting holes), within the entry's clip and
+    // placed bounds. Asked at Gather, every frame: a producer states its
+    // promise per frame, so it is never kept. Only a current chunk (as
+    // draw_cover_start takes one) and only while a frame's host painter is
+    // set.
+    [[nodiscard]] Rect live_surface_window_cover(const detail::DrawEntry& entry, const Control& control,
+                                                 const detail::DisplayChunk& chunk) const;
+    // The cover sweep for live surfaces over Gather's selection of plane
+    // `plane_index` (FramePlan::selected): an item whose box lies wholly
+    // inside the cover of a later selected live surface of the same
+    // innermost group is dropped, and counted hidden, as the plan's own
+    // hidden marks are (its settle cannot know a live cover: it belongs to
+    // the newest frame).
+    void hide_under_live_covers(std::size_t plane_index, detail::PlanGatherCounts& counts);
     // The window's plan (drawing plan, sub-plans 2 and 5), kept by the draw
     // order's triggers: a whole build of the draw order places the plan
     // whole at the next gathering frame; a subtree's range rewritten, or a
@@ -3121,7 +3135,8 @@ private:
     // The control an entry names, or null when its slot was released or
     // reused since the list was built.
     [[nodiscard]] Control* draw_entry_control(const detail::DrawEntry& entry) const noexcept;
-    // The index of the last entry of `entries` whose chunk's opaque cover
+    // The index of the last entry of `entries` whose chunk's opaque cover,
+    // or whose live surface's cover this frame (live_surface_window_cover),
     // spans `rectangle`, or no_draw_entry: the index a plane's draw of
     // `rectangle` starts at. A forward scan with the skips: an entry is a
     // candidate only where its hot box contains the rectangle, and only a
@@ -3279,13 +3294,11 @@ private:
     // drew nothing, and the control owes its description, its bounds damaged.
     void note_stale_prepared_text(Control& control);
     // Whether this frame takes the transaction (D-1): the one frame-wide
-    // recording replayed into the host painter after the draw. It does when
-    // the blend study counts the frame (it walks the frame's commands), or
-    // when any control of this root holds a current chunk that draws a live
-    // surface (live_surface_controls_): an opaque surface's occluder split
-    // needs the whole frame's commands, and that path stays as it was. No
-    // region is tested. Every other frame hands its batch to the host
-    // painter (Painter::draw_frame). Captures are not paint passes.
+    // recording replayed into the host painter after the draw. Only when
+    // the blend study counts the frame (it walks the frame's commands). A
+    // live surface has nothing to do with it (owner, 2026-12-04): its draw
+    // is one item of the batch. Every other frame hands its batch to the
+    // host painter (Painter::draw_frame). Captures are not paint passes.
     [[nodiscard]] bool frame_takes_transaction() const noexcept;
     // The engine's two recorders, made at first use.
     [[nodiscard]] detail::EngineRecorders& engine_recorders();
@@ -4264,10 +4277,10 @@ private:
     // The entries the rewrites wrote since the last completed paint pass
     // (FrameDrawCounts::entries_rewritten).
     std::uint64_t draw_entries_rewritten_{};
-    // The controls this root indexes whose current chunk draws a live
-    // surface (note_live_surface): none, and no frame takes the
-    // transaction for one.
-    std::uint64_t live_surface_controls_{};
+    // The host painter of the paint pass under way, which Gather asks
+    // whether a live surface's newest frame covers
+    // (live_surface_window_cover); null outside a pass's draw.
+    Painter* frame_host_painter_{};
     // The frame batch (D-3). Owner: this root, reused across frames and
     // cleared by begin_frame_batch. Index for index with frame_items_: the
     // chunk each item draws, held until end_frame_batch so that the items'

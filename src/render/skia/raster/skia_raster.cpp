@@ -4407,8 +4407,8 @@ ImageDrawOpacity SkiaRaster::image_draw_opacity(const ImageId image) const noexc
     return known;
 }
 
-Rect SkiaRaster::opaque_live_surface_cover(const std::shared_ptr<LiveSurface>& surface,
-                                           const Rect destination, const double opacity) {
+Rect SkiaRaster::live_surface_cover(const std::shared_ptr<LiveSurface>& surface, const Rect destination,
+                                   const double opacity) {
     const Rect nothing{};
     SkCanvas* const canvas = (*impl_).canvas();
     if (!surface || canvas == nullptr || destination.empty() || !destination.finite() ||

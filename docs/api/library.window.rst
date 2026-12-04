@@ -1144,7 +1144,7 @@ Related types
 
    .. cpp:member:: bool through_plan
 
-      The window's plan, Gather and Generate (drawing plan, sub-plans 2, 5, 10 and 12). ``through_plan``: the root's planes were gathered from the plan (every frame of a window with no live surface, at the window's own scale); a frame that takes the transaction keeps today's walk and counts none of what follows.
+      The window's plan, Gather and Generate (drawing plan, sub-plans 2, 5, 10 and 12). ``through_plan``: the root's planes were gathered from the plan (every frame at the window's own scale); a frame that takes the transaction keeps today's walk and counts none of what follows.
 
    .. cpp:member:: std::array<std::uint64_t, 16> items_by_kind
 

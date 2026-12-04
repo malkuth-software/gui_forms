@@ -16,6 +16,7 @@
 #include "../drag_engine/drag_engine.hpp"
 #include "../display/chunk/display_chunk.hpp"
 #include "../display/frame_plan/frame_plan.hpp"
+#include "../display/paint_list/paint_list_writer.hpp"
 #include "../control/control/control_tree_walk.hpp"
 #include "../tracker/parts/specified_parts.hpp"
 #include "../tracker/presenter/presenter_records.hpp"
@@ -42,6 +43,7 @@
 #include <exception>
 #include <functional>
 #include <new>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -3303,9 +3305,6 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
     detail::tracker::writable_activity_reading(detail::ControlTreeAccess::record(*control)).free_at_content_marks = 0U;
     link.segment = &segment_;
     if (detail::ControlTreeAccess::root_display_chunk(*control)) ++display_cache_entries_;
-    // A chunk kept across a move counts again here (D-2b): the new slot
-    // starts uncounted.
-    note_live_surface(*control);
     if (detail::ControlTreeAccess::gesture_input_(*control)) ++gesture_input_controls_;
     // A request deferred while detached commits in this root's passes.
     if (detail::ControlTreeAccess::root_layout_deferred(*control)) list_layout_deferred(*control);
@@ -3349,7 +3348,6 @@ void SurfaceRoot::detach_subtree_state(const Control::Ptr& control,
     // deferred-layout listing goes with the slot (its release).
     detail::ControlTreeAccess::root_content_frame(*control) = ScaleFrame{};
     if (detail::ControlTreeAccess::root_display_chunk(*control) && display_cache_entries_ > 0U) --display_cache_entries_;
-    forget_live_surface(*control);
     if (detail::ControlTreeAccess::gesture_input_(*control) && gesture_input_controls_ > 0U) --gesture_input_controls_;
     // The header names no record its segment lets go of. The detach revoked
     // the focus first, but a focus_observed handler raised by that
@@ -3387,7 +3385,6 @@ void SurfaceRoot::forget_destroyed_subtree(Control& root) noexcept {
         motion_clock_.release_owner(control);
         erase_containing_block_entries(control.runtime_id());
         if (detail::ControlTreeAccess::root_display_chunk(control) && display_cache_entries_ > 0U) --display_cache_entries_;
-        forget_live_surface(control);
         if (detail::ControlTreeAccess::gesture_input_(control) && gesture_input_controls_ > 0U) --gesture_input_controls_;
         // The header names no record its segment lets go of.
         if (segment_.surface_facts().focused == &detail::ControlTreeAccess::record(control)) {
@@ -3459,7 +3456,6 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
         for (ControlList::reverse_iterator current = controls.rbegin();
              current != controls.rend(); ++current) {
             if (detail::ControlTreeAccess::root_display_chunk(*(*current)) && display_cache_entries_ > 0U) --display_cache_entries_;
-            forget_live_surface(*(*current));
             if (detail::ControlTreeAccess::gesture_input_(*(*current)) && gesture_input_controls_ > 0U) --gesture_input_controls_;
             detail::tracker::Link& link = tracker_link(*(*current));
             segment_.release(link.slot);
@@ -6528,7 +6524,6 @@ void SurfaceRoot::note_display_chunk_change(Control& control, bool had_chunk) no
     const bool has_chunk = detail::ControlTreeAccess::root_display_chunk(control) != nullptr;
     if (has_chunk && !had_chunk) ++display_cache_entries_;
     if (!has_chunk && had_chunk && display_cache_entries_ > 0U) --display_cache_entries_;
-    note_live_surface(control);
     note_frame_plan_picture(control);
 }
 
@@ -7309,10 +7304,51 @@ std::uint32_t SurfaceRoot::draw_cover_start(const std::vector<detail::DrawEntry>
                     start = static_cast<std::uint32_t>(index);
                 }
             }
+            // A live surface whose newest frame covers the rectangle this
+            // frame starts the plane's draw as any cover does: the backplane
+            // and the entries beneath it are not drawn there. Glass samples
+            // the backplane image (replay_backplane_subtree), which this
+            // does not touch.
+            if (chunk && (*chunk).live_surface_placement()) {
+                const Rect live = live_surface_window_cover(entry, *control, *chunk);
+                if (!live.empty() && cover_spans(live, rectangle, scale_, client_extent_.size())) {
+                    start = static_cast<std::uint32_t>(index);
+                }
+            }
         }
         ++index;
     }
     return start;
+}
+
+Rect SurfaceRoot::live_surface_window_cover(const detail::DrawEntry& entry, const Control& control,
+                                            const detail::DisplayChunk& chunk) const {
+    const Rect nothing{};
+    if (frame_host_painter_ == nullptr) return nothing;
+    const std::optional<detail::LiveSurfacePlacement>& placement = chunk.live_surface_placement();
+    if (!placement || (*placement).command >= chunk.commands().size()) return nothing;
+    // A current chunk only, as draw_cover_start takes one: its commands are
+    // what the batch draws for the entry.
+    const Rect arranged = control.committed_arranged_bounds();
+    const Rect logical{0.0, 0.0, arranged.width, arranged.height};
+    const bool current = chunk.plane() == entry.plane && chunk.logical_bounds() == logical &&
+                         detail::ControlTreeAccess::root_recorded_frame_scale(control) == entry.frame.scale &&
+                         !has_dirty(detail::ControlTreeAccess::root_dirty(control), Dirty::paint);
+    if (!current) return nothing;
+    const detail::DisplayCommand& command = chunk.commands()[(*placement).command];
+    const Rect destination{command.rect.x + (*placement).offset.x, command.rect.y + (*placement).offset.y,
+                           command.rect.width, command.rect.height};
+    // The host painter is in its base state during Gather: asked in window
+    // coordinates, it answers for the newest frame now (promised opaque,
+    // opacity one, a scale and translation) and holds no frame.
+    Rect cover = (*frame_host_painter_).live_surface_cover(command.live_surface, frame_to_outer(entry.frame, destination),
+                                                           command.scalar);
+    if (cover.empty()) return nothing;
+    if ((*placement).clipped) cover = Rect::intersection(cover, frame_to_outer(entry.frame, (*placement).clip));
+    const Rect placed{entry.frame.origin.x, entry.frame.origin.y, arranged.width * entry.frame.scale,
+                      arranged.height * entry.frame.scale};
+    cover = Rect::intersection(Rect::intersection(cover, placed), entry.clip);
+    return cover;
 }
 
 void SurfaceRoot::draw_entry(const detail::DrawEntry& entry, Control& control, const Rect window_rectangle,
@@ -7644,6 +7680,7 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
     }
     detail::PlanGatherCounts counts{};
     plan.gather(frame_plan.rectangles, frame_plan.selected, counts);
+    hide_under_live_covers(plane_index, counts);
     scanned += counts.touched;
     frame_gather_touched_ += counts.touched;
     frame_hidden_ += counts.hidden;
@@ -7729,6 +7766,77 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
     }
 }
 
+namespace {
+
+// A live surface's cover this frame over a plane's selection
+// (hide_under_live_covers): the entry's first plan item (everything before
+// it lies beneath the whole entry, its surface included), the innermost
+// group it lies in, and the cover in window device pixels.
+struct LiveCoverInPlan final {
+    std::uint32_t first{};
+    std::uint32_t group{};
+    Rect device{};
+};
+
+} // namespace
+
+void SurfaceRoot::hide_under_live_covers(const std::size_t plane_index, detail::PlanGatherCounts& counts) {
+    if (frame_host_painter_ == nullptr) return;
+    detail::FramePlan& frame_plan = *frame_plan_;
+    const detail::FramePlanList& plan = frame_plan.lists[plane_index];
+    const std::vector<detail::DrawEntry>& entries = draw_order_[plane_index];
+    std::vector<std::uint32_t>& selected = frame_plan.selected;
+    std::vector<LiveCoverInPlan> covers;
+    std::uint32_t last_entry = detail::no_plan_index;
+    for (const std::uint32_t index : selected) {
+        const detail::PlanItem& item = plan.item(index);
+        if (item.window_group() || item.entry == last_entry || item.entry >= entries.size()) continue;
+        last_entry = item.entry;
+        const detail::DrawEntry& entry = entries[item.entry];
+        const Control* const control = draw_entry_control(entry);
+        if (control == nullptr) continue;
+        const std::shared_ptr<const detail::DisplayChunk>& chunk =
+            detail::ControlTreeAccess::root_display_chunk(*control);
+        // Only the chunk the plan placed: its items are the ones selected.
+        if (!chunk || !(*chunk).live_surface_placement() ||
+            (*chunk).generation() != plan.entry_generation(item.entry)) {
+            continue;
+        }
+        const Rect cover = live_surface_window_cover(entry, *control, *chunk);
+        if (cover.empty()) continue;
+        const Rect device = detail::pixel_aligned_inside(device_rect(cover, scale_));
+        if (device.empty()) continue;
+        const std::uint32_t first = plan.entry_first(item.entry);
+        LiveCoverInPlan made{};
+        made.first = first;
+        made.group = plan.item(first).group;
+        made.device = device;
+        covers.push_back(made);
+    }
+    if (covers.empty()) return;
+    // The cover sweep: an item before a live surface's entry, in the same
+    // innermost group and wholly inside its cover, is not handed on.
+    std::size_t kept = 0U;
+    for (std::size_t at = 0U; at < selected.size(); ++at) {
+        const std::uint32_t index = selected[at];
+        const detail::PlanItem& item = plan.item(index);
+        bool hidden = false;
+        const bool scope = item.window_group() || detail::plan_scope_begin(item.kind) || detail::plan_scope_end(item.kind);
+        for (std::size_t cover = 0U; cover < covers.size() && !scope && !hidden; ++cover) {
+            hidden = index < covers[cover].first && item.group == covers[cover].group &&
+                     covers[cover].device.contains(item.box);
+        }
+        if (hidden) {
+            ++counts.hidden;
+            counts.hidden_area += item.box.area();
+            continue;
+        }
+        selected[kept] = index;
+        ++kept;
+    }
+    selected.resize(kept);
+}
+
 void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control, const Rect window_rectangle,
                                const std::size_t plane_index, const std::span<const std::uint32_t> run,
                                std::uint64_t& painted_controls) {
@@ -7780,28 +7888,6 @@ void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control,
 
 static_assert(detail::paint_item_kind_count <= 16U, "FrameDrawCounts::items_by_kind holds every kind");
 
-void SurfaceRoot::note_live_surface(Control& control) noexcept {
-    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
-    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
-    const bool draws = chunk && (*chunk).draws_live_surface();
-    const detail::tracker::Slot slot = tracker_link(control).slot;
-    if (draws == segment_.live_surface_counted(slot)) return;
-    segment_.set_live_surface_counted(slot, draws);
-    if (draws) {
-        ++live_surface_controls_;
-    } else if (live_surface_controls_ > 0U) {
-        --live_surface_controls_;
-    }
-}
-
-void SurfaceRoot::forget_live_surface(Control& control) noexcept {
-    // Called before the slot's release, which would clear the bit too.
-    if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
-    const detail::tracker::Slot slot = tracker_link(control).slot;
-    if (!segment_.live_surface_counted(slot)) return;
-    segment_.set_live_surface_counted(slot, false);
-    if (live_surface_controls_ > 0U) --live_surface_controls_;
-}
 
 Rect SurfaceRoot::chunk_region(const detail::DisplayChunk& chunk, const Rect placed, const ScaleFrame& parent_frame,
                                const Insets outsets, const double reach) const {

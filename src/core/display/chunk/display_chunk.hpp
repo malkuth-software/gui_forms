@@ -11,24 +11,21 @@
 
 namespace gui_forms::detail {
 
-// The last live surface a chunk draws where it may hide everything recorded
-// before it (replay_display_chunk_occluded). It may lie inside saves (a
-// window's frame records each control inside a save, a translation to its
-// corner and a clip), provided nothing open around it is a rounded clip or a
-// paint group, and it precedes any translation or clip at the chunk's top
-// level (state a replay of the commands beneath it, inside a band's save,
-// would drop). Whether it is opaque is the painter's answer at replay
-// (Painter::opaque_live_surface_cover).
-struct DisplayOccluder final {
-    // The draw_live_surface command. Every command before it lies beneath
-    // it.
+// Where the last live surface a chunk draws lands, when that is a
+// rectangle in the chunk's coordinates: the draw lies under translations
+// and rectangle clips only (no transform or paint group open around it,
+// and no rounded, mask or path clip in force), so the map is a scale and
+// translation wherever the chunk is placed. Geometry only, found when the
+// chunk is made: whether the newest frame covers that rectangle (promised
+// opaque, so solid; at opacity 1, so it replaces) is asked at Gather every
+// frame (SurfaceRoot::live_surface_window_cover,
+// Painter::live_surface_cover), because a producer states its promise per
+// frame.
+struct LiveSurfacePlacement final {
+    // The draw_live_surface command.
     std::size_t command{};
-    // The first command of the outermost save open at the draw, or the
-    // draw itself at the top level, and how many saves are open there.
-    std::size_t group_start{};
-    std::size_t open_saves{};
     // The translations in force at the draw, summed: the surface's
-    // coordinates are the chunk's moved by this.
+    // destination is the command's moved by this.
     Point offset{};
     // The rectangle clips in force at the draw, intersected, in the
     // chunk's coordinates, when `clipped`.
@@ -43,13 +40,12 @@ public:
                  std::optional<Rect> opaque_cover = std::nullopt, bool opaque_cover_seamed = false,
                  std::optional<Rect> extent = std::nullopt, std::size_t state_commands = 0U,
                  bool draws_live_surface = false, bool draws_prepared_text = false);
-    // A chunk is shared, never copied or moved; the process's count of
-    // chunks drawing a live surface follows its life (live_surface_chunks).
+    // A chunk is shared, never copied or moved.
     DisplayChunk(const DisplayChunk&) = delete;
     DisplayChunk& operator=(const DisplayChunk&) = delete;
     DisplayChunk(DisplayChunk&&) = delete;
     DisplayChunk& operator=(DisplayChunk&&) = delete;
-    ~DisplayChunk();
+    ~DisplayChunk() = default;
 
     [[nodiscard]] DisplayChunkInfo info() const noexcept;
     [[nodiscard]] std::uint64_t generation() const noexcept { return generation_; }
@@ -89,8 +85,12 @@ public:
     // automatic covers): it is opaque on screen only where the chunk's
     // origin lies on a whole device pixel too.
     [[nodiscard]] bool opaque_cover_seamed() const noexcept { return opaque_cover_seamed_; }
-    // Found once, when the chunk is made.
-    [[nodiscard]] const std::optional<DisplayOccluder>& occluder() const noexcept { return occluder_; }
+    // Found once, when the chunk is made (LiveSurfacePlacement); none when
+    // it draws no live surface or its last one is not placed as a
+    // rectangle.
+    [[nodiscard]] const std::optional<LiveSurfacePlacement>& live_surface_placement() const noexcept {
+        return live_surface_placement_;
+    }
     // Where replaying the chunk draws, in its own coordinates (E-2;
     // display_commands_extent, taken by the recorder that made it): empty
     // when it draws nothing, none when the extent is not known (a drawing
@@ -104,9 +104,10 @@ public:
     // restore, translate and the clips), counted by the recorder as it
     // recorded them: the draw's state calls (SurfaceRoot::frame_draw_counts).
     [[nodiscard]] std::size_t state_commands() const noexcept { return state_commands_; }
-    // Whether it draws a live surface (which may hide what lies beneath it:
-    // the frame then takes the transaction), and whether it draws a
-    // prepared text (whose authority is checked when it is described).
+    // Whether it draws a live surface (its frames are drawn from the newest
+    // one where the batch reaches it, and its items stay commands: a
+    // whole picture in the plan), and whether it draws a prepared text
+    // (whose authority is checked when it is described).
     [[nodiscard]] bool draws_live_surface() const noexcept { return draws_live_surface_; }
     [[nodiscard]] bool draws_prepared_text() const noexcept { return draws_prepared_text_; }
     // Its list of items (drawing plan, sub-plan 1), beside its commands:
@@ -123,7 +124,7 @@ private:
     DisplayCommandList commands_;
     std::optional<Rect> opaque_cover_;
     bool opaque_cover_seamed_{};
-    std::optional<DisplayOccluder> occluder_;
+    std::optional<LiveSurfacePlacement> live_surface_placement_;
     std::optional<Rect> extent_;
     std::size_t state_commands_{};
     bool draws_live_surface_{};
@@ -137,11 +138,5 @@ private:
     mutable double prepared_fraction_x_{};
     mutable double prepared_fraction_y_{};
 };
-
-// How many chunks drawing a live surface the process holds (D-1), for
-// diagnostics (a window's own count, SurfaceRoot::live_surface_controls_,
-// decides its frames' path). Counted by DisplayChunk's constructor and
-// destructor; atomic, as chunks of every window count.
-[[nodiscard]] std::size_t live_surface_chunks() noexcept;
 
 } // namespace gui_forms::detail

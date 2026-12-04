@@ -43,7 +43,7 @@
     "fill_rounded_rect",
     "fill_rounded_rect_corners",
     "image_draw_opacity",
-    "opaque_live_surface_cover",
+    "live_surface_cover",
     "stroke_path",
     "stroke_polyline",
     "stroke_rect",
