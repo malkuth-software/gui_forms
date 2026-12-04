@@ -431,6 +431,29 @@ bool same_command(const DisplayCommand& first, const DisplayCommand& second, con
     return same;
 }
 
+// Whether two commands are the same pixel source drawn at the same place,
+// differing only in their pixels, and the place meets `region`.
+bool spans_with_pixels(const DisplayCommand& first, const DisplayCommand& second, const Rect placed,
+                       const Rect region) noexcept {
+    if (first.operation != second.operation || Rect::intersection(placed, region).empty()) return false;
+    switch (first.operation) {
+    case DisplayOperation::draw_image:
+    case DisplayOperation::draw_image_region:
+    case DisplayOperation::draw_image_region_sampled:
+    case DisplayOperation::fill_image_pattern:
+    case DisplayOperation::draw_live_surface:
+    case DisplayOperation::draw_part_raster:
+    case DisplayOperation::draw_part_raster_scaled:
+        break;
+    default:
+        return false;
+    }
+    const bool same_place = first.rect == second.rect && first.first == second.first &&
+                            first.second == second.second && first.scalar == second.scalar &&
+                            first.image_sampling == second.image_sampling;
+    return same_place;
+}
+
 } // namespace
 
 bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, const Rect region, Painter& measurer, std::vector<DisplayExtentLevel>& levels,
@@ -455,10 +478,14 @@ bool same_outside(const DisplayCommandList& first, const DisplayCommandList& sec
     for (std::size_t position = 0U; position < first_outside.size(); ++position) {
         const PlacedCommand& a = first_outside[position];
         const PlacedCommand& b = second_outside[position];
-        if (a.bounded != b.bounded || !(a.placed == b.placed) ||
-            !same_command(first[a.index], second[b.index], RasterCompare::bytes)) {
-            return false;
-        }
+        if (a.bounded != b.bounded || !(a.placed == b.placed)) return false;
+        if (same_command(first[a.index], second[b.index], RasterCompare::bytes)) continue;
+        // A pixel source spanning the region, at the same place: its
+        // payload changed, and a localized mark changes the pixels inside
+        // the region. Its pixels outside cannot be compared from the
+        // command (an image is named by id, a backdrop is sampled), so the
+        // command counts as inside: the mark claims its change.
+        if (!spans_with_pixels(first[a.index], second[b.index], a.placed, region)) return false;
     }
     return true;
 }

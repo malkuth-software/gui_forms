@@ -72,7 +72,9 @@ struct PlacedCommand final {
 // coordinates): the drawing commands whose placed reach does not lie wholly
 // inside it (an unbounded one counts as outside; a text run by its measured
 // line box, not grown as the extent grows it) are, in order, the same
-// commands landing at the same places. Published checking's test of a
+// commands landing at the same places; a pixel source (an image, a part
+// raster, a live surface) at the same place whose pixels changed and whose
+// place meets the region counts as inside. Published checking's test of a
 // localized mark: the change it stated lies inside its rectangles. The
 // three vectors are the caller's storage.
 [[nodiscard]] bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, Rect region,

@@ -3968,6 +3968,30 @@ void SurfaceRoot::gather_content_regions() {
     settle_dirty();
 }
 
+namespace {
+
+// A localized mark reaching an edge of the client rectangle reaches the
+// control's visual outsets on that side too: invalidate(Rect) is clamped to
+// the client rectangle, so no control can name what it draws beyond it (a
+// part's shadow, a drag layer's), and what it changes at its edge it changes
+// there as well. Without this the damage left stale pixels in the outsets,
+// and published checking read the change there as undeclared.
+Rect reach_visual_edges(const Rect local, const Rect client, const Insets outsets) noexcept {
+    constexpr double edge_tolerance = 1.0e-9;
+    double left = local.x;
+    double top = local.y;
+    double right = local.right();
+    double bottom = local.bottom();
+    if (left <= client.x + edge_tolerance) left = client.x - std::max(0.0, outsets.left);
+    if (top <= client.y + edge_tolerance) top = client.y - std::max(0.0, outsets.top);
+    if (right >= client.right() - edge_tolerance) right = client.right() + std::max(0.0, outsets.right);
+    if (bottom >= client.bottom() - edge_tolerance) bottom = client.bottom() + std::max(0.0, outsets.bottom);
+    const Rect reached{left, top, right - left, bottom - top};
+    return reached;
+}
+
+} // namespace
+
 void SurfaceRoot::mark_paint_dirty(Control& control, Rect local_damage) {
     // No check of its own (stage C, 2.5): reached from Control::invalidate
     // (require_mutable) and the root's checked resource patch.
@@ -3975,8 +3999,10 @@ void SurfaceRoot::mark_paint_dirty(Control& control, Rect local_damage) {
         throw std::invalid_argument(
             "localized paint mutation requires an attached control");
     }
-    local_damage = Rect::intersection(local_damage, control.client_rectangle());
+    const Rect client = control.client_rectangle();
+    local_damage = Rect::intersection(local_damage, client);
     if (local_damage.empty()) return;
+    local_damage = reach_visual_edges(local_damage, client, detail::ControlTreeAccess::effective_visual_outsets(control));
 
     // The only allocation of the mark, before anything changes.
     pending_local_damage_.push_back(PendingLocalDamage{detail::ControlTreeAccess::link_slot(control), local_damage});
