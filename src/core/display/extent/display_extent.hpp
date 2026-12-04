@@ -17,6 +17,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace gui_forms {
@@ -83,6 +84,13 @@ struct PlacedCommand final {
 [[nodiscard]] bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, Rect region,
                                 Rect visible, Painter& measurer, std::vector<DisplayExtentLevel>& levels,
                                 std::vector<PlacedCommand>& first_outside, std::vector<PlacedCommand>& second_outside);
+
+// The first field in which two commands differ, as same_outside compares
+// them (part rasters byte for byte), or empty when they are the same:
+// published checking names it when a localized mark changed a command in
+// place outside its rectangles.
+[[nodiscard]] std::string_view display_command_difference(const DisplayCommand& first,
+                                                          const DisplayCommand& second) noexcept;
 
 // Whether two command lists draw the same: the same operations with the
 // same arguments, text, fonts, stops and patterns, and shared payloads that

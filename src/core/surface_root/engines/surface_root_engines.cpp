@@ -337,6 +337,21 @@ void SurfaceRoot::check_localized_claim(const Control& control, const detail::Di
     }
     if (at == shared && before.size() == after.size()) {
         message += "; same places and operations: an argument or payload differs";
+        // The first command changed in place, and in what.
+        for (std::size_t position = 0U; position < shared; ++position) {
+            const std::string_view field = detail::display_command_difference(
+                previous.commands()[before[position].index], current.commands()[after[position].index]);
+            if (field.empty()) continue;
+            message += "; first: #";
+            message += std::to_string(after[position].index);
+            message += " op ";
+            message += std::to_string(static_cast<unsigned>(current.commands()[after[position].index].operation));
+            message += " at ";
+            append_rect_text(message, after[position].placed);
+            message += ", its ";
+            message += field;
+            break;
+        }
     }
     detail::fail_fast("surface_root.localized_mark", message);
 }

@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace gui_forms::detail {
@@ -535,6 +536,50 @@ bool same_outside(const DisplayCommandList& first, const DisplayCommandList& sec
         if (!spans_with_pixels(first[a.index], second[b.index], a.placed, region)) return false;
     }
     return true;
+}
+
+std::string_view display_command_difference(const DisplayCommand& first, const DisplayCommand& second) noexcept {
+    if (first.operation != second.operation) return "operation";
+    if (!(first.first == second.first) || !(first.second == second.second)) return "points";
+    if (!(first.rect == second.rect)) return "rect";
+    if (!(first.color == second.color)) return "colour";
+    if (!(first.font == second.font)) return "font";
+    if (first.image != second.image || first.image_revision != second.image_revision) return "image";
+    if (first.live_surface != second.live_surface) return "live surface";
+    if (first.scalar != second.scalar || first.secondary_scalar != second.secondary_scalar ||
+        first.tertiary_scalar != second.tertiary_scalar) {
+        return "scalar";
+    }
+    if (!(first.gradient_stops == second.gradient_stops) || first.gradient_spread != second.gradient_spread) {
+        return "gradient";
+    }
+    if (first.image_pattern_wrap != second.image_pattern_wrap || first.image_sampling != second.image_sampling) {
+        return "image sampling";
+    }
+    if (first.text != second.text) return "text";
+    if (first.text_orientation != second.text_orientation || first.text_degrees != second.text_degrees) {
+        return "text orientation";
+    }
+    if (!same_raster(first.part_raster, second.part_raster, RasterCompare::bytes)) return "part raster";
+    if (!same_material(first.surface_material, second.surface_material)) return "surface material";
+    if (!same_prepared_text(first.prepared_text, second.prepared_text)) {
+        if (!first.prepared_text || !second.prepared_text) return "prepared text presence";
+        if (!same_layout_authority((*first.prepared_text).authority, (*second.prepared_text).authority)) {
+            return "prepared text authority";
+        }
+        if (!(*first.prepared_text).input || !(*second.prepared_text).input) return "prepared text input";
+        if (!same_prepared_text_key((*(*first.prepared_text).input).key, (*(*second.prepared_text).input).key)) {
+            return "prepared text key";
+        }
+        return "prepared text bytes";
+    }
+    if (!same_effect(first.group_effect, second.group_effect)) return "group effect";
+    if (!same_marks(first.marks, second.marks)) return "marks";
+    if (first.prepared_authority.session != second.prepared_authority.session ||
+        first.prepared_authority.epoch != second.prepared_authority.epoch) {
+        return "prepared authority";
+    }
+    return "";
 }
 
 bool same_display_commands(const DisplayCommandList& first, const DisplayCommandList& second) noexcept {
