@@ -145,6 +145,8 @@ void encode_item(std::vector<std::uint8_t>& out, const FrameCorpusItem& item) {
     put_point(out, input.gradient_start);
     put_point(out, input.gradient_end);
     put_f64(out, input.gradient_radius);
+    put_f64(out, input.gradient_radii.width);
+    put_f64(out, input.gradient_radii.height);
     put_f64(out, input.focal_radius);
     put_u8(out, static_cast<std::uint8_t>(input.spread));
     put_u32(out, static_cast<std::uint32_t>(input.stops.size()));
@@ -281,7 +283,8 @@ void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
     stroke.trim.offset = cursor.f64();
 }
 
-[[nodiscard]] bool decode_item(Cursor& cursor, FrameCorpusRecord& record) {
+// Decodes an item record of corpus `version` (1 has no gradient radii).
+[[nodiscard]] bool decode_item(Cursor& cursor, const std::uint32_t version, FrameCorpusRecord& record) {
     FrameKernelInput& input = record.input;
     input = FrameKernelInput{};
     const std::uint8_t kind = cursor.u8();
@@ -340,6 +343,10 @@ void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
     input.gradient_start = cursor.point();
     input.gradient_end = cursor.point();
     input.gradient_radius = cursor.f64();
+    if (version >= 2U) {
+        input.gradient_radii.width = cursor.f64();
+        input.gradient_radii.height = cursor.f64();
+    }
     input.focal_radius = cursor.f64();
     const std::uint8_t spread = cursor.u8();
     if (!below(spread, 3U)) return false;
@@ -455,7 +462,7 @@ FrameCorpusRead FrameCorpusReader::next() {
             }
         }
         version_ = header.u32();
-        if (version_ != frame_corpus_version) {
+        if (version_ < frame_corpus_oldest_version || version_ > frame_corpus_version) {
             failed_ = true;
             return FrameCorpusRead::malformed;
         }
@@ -492,7 +499,7 @@ FrameCorpusRead FrameCorpusReader::next() {
             return FrameCorpusRead::frame;
         }
         if (tag == item_tag) {
-            if (!decode_item(cursor, record_)) {
+            if (!decode_item(cursor, version_, record_)) {
                 failed_ = true;
                 return FrameCorpusRead::malformed;
             }

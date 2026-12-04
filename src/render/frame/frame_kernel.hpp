@@ -114,17 +114,20 @@ struct FrameKernelInput final {
     // scale is the picture's, and it is drawn at its own size).
     bool one_to_one{};
 
-    // gradient (recorded for the lab; no kernel yet).
+    // gradient: `gradient_radius` is a conic's start angle in degrees, or
+    // a radial's circle when `gradient_radii` (the ellipse, width across
+    // and height down) is both zero.
     detail::PaintGradientKind gradient{detail::PaintGradientKind::linear};
     Point gradient_start{};
     Point gradient_end{};
     double gradient_radius{};
+    Size gradient_radii{};
     double focal_radius{};
     GradientSpreadMode spread{GradientSpreadMode::pad};
     std::span<const GradientStop> stops{};
 
-    // shadow (recorded for the lab; no kernel yet): `rect` and `radii` are
-    // its rounded rectangle.
+    // shadow: `rect` and `radii` are its rounded rectangle, `colour` its
+    // colour.
     Point shadow_offset{};
     double shadow_blur{};
     double shadow_spread{};
