@@ -1124,6 +1124,9 @@ void SurfaceRoot::draw_from_order(Painter* const direct, const std::span<const R
     // records transient chunks the plan does not hold: both keep the walk.
     const bool planned = direct == nullptr && transient_recording_scale_ <= 0.0;
     if (planned) {
+        // Placed at the settle (prepare_frame); here it places only what
+        // was written after it (an abandoned pass's restored chunks, a
+        // frame drawn without the engines), and is otherwise a no-op.
         refresh_frame_plan();
         frame_planned_ = true;
     }

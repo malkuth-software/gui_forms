@@ -7680,14 +7680,6 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
     }
     detail::PlanGatherCounts counts{};
     plan.gather(frame_plan.rectangles, frame_plan.selected, counts);
-    // An entry placed from another chunk than the one its control holds
-    // now: its range placed again from the current chunk and the selection
-    // taken again, before anything of the plane is batched (no item drawn
-    // from a list the plan no longer describes, no picture replayed whole).
-    if (refresh_stale_plan_entries(plane_index)) {
-        counts = detail::PlanGatherCounts{};
-        plan.gather(frame_plan.rectangles, frame_plan.selected, counts);
-    }
     hide_under_live_covers(plane_index, counts);
     scanned += counts.touched;
     frame_gather_touched_ += counts.touched;
@@ -7845,37 +7837,6 @@ void SurfaceRoot::hide_under_live_covers(const std::size_t plane_index, detail::
     selected.resize(kept);
 }
 
-bool SurfaceRoot::refresh_stale_plan_entries(const std::size_t plane_index) {
-    detail::FramePlan& frame_plan = *frame_plan_;
-    const detail::FramePlanList& plan = frame_plan.lists[plane_index];
-    const std::vector<detail::DrawEntry>& entries = draw_order_[plane_index];
-    bool noted = false;
-    std::uint32_t last_entry = detail::no_plan_index;
-    for (const std::uint32_t index : frame_plan.selected) {
-        const detail::PlanItem& item = plan.item(index);
-        if (item.window_group() || item.entry == last_entry || item.entry >= entries.size()) continue;
-        last_entry = item.entry;
-        const detail::DrawEntry& entry = entries[item.entry];
-        const Control* const control = draw_entry_control(entry);
-        if (control == nullptr) continue;
-        // What plan_pictures_of would place now: the chunk the control holds
-        // for the entry's plane (its generation and whether it has a list),
-        // or none (a whole item, which the hole check repairs).
-        const std::shared_ptr<const detail::DisplayChunk>& chunk =
-            detail::ControlTreeAccess::root_display_chunk(*control);
-        const bool held = chunk && (*chunk).plane() == entry.plane;
-        const std::uint64_t generation = held ? (*chunk).generation() : 0U;
-        const bool listed = held && !(*chunk).paint_list().empty();
-        const bool stale = generation != plan.entry_generation(item.entry) || listed == item.whole();
-        if (!stale) continue;
-        note_frame_plan_range(plane_index, item.entry, static_cast<std::size_t>(item.entry) + 1U);
-        noted = true;
-    }
-    if (!noted) return false;
-    refresh_frame_plan();
-    return true;
-}
-
 void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control, const Rect window_rectangle,
                                const std::size_t plane_index, const std::span<const std::uint32_t> run,
                                std::uint64_t& painted_controls) {
@@ -7895,16 +7856,35 @@ void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control,
     ++painted_controls;
     if (shown.info().generation <= frame_generation_floor_) ++frame_chunks_reused_;
     if (drawn.empty()) return;
-    // Gather placed the entry again where its chunk had changed
-    // (refresh_stale_plan_entries), so the plan describes this chunk. A
-    // whole item is then a picture with no list: one that draws nothing
-    // when it has no commands either.
-    const bool placed = shown.generation() == plan.entry_generation(first.entry);
-    if (placed && first.whole() && shown.commands().empty()) return;
-    if (!placed || first.whole()) {
-        // The last resort, which the counters show (FrameDrawCounts::
-        // whole_items; zero once every call has a kind): the chunk replayed
-        // whole, as the walk draws it.
+    // The settle placed the plan from the chunks the controls hold
+    // (prepare_frame's refresh_frame_plan, after the engines): Gather only
+    // selects. An entry placed from another chunk is a write the plan was
+    // not told of: a defect under published checking; otherwise nothing is
+    // drawn from a list the plan no longer describes, the entry is noted
+    // and its bounds damaged, and the next settle places it.
+    if (shown.generation() != plan.entry_generation(first.entry)) {
+        if (detail::published_checking()) {
+            std::string message = "published checking: control '";
+            message += control.stable_id().value();
+            message += "' is gathered from a plan placed from another chunk (generation ";
+            message += std::to_string(plan.entry_generation(first.entry));
+            message += ", held ";
+            message += std::to_string(shown.generation());
+            message += ")";
+            detail::fail_fast("surface_root.frame_plan_stale", message);
+        }
+        note_frame_plan_picture(control);
+        const Rect bounds = paint_damage_bounds_of(control);
+        if (!bounds.empty()) add_damage(bounds, entry.plane);
+        touch_paint();
+        return;
+    }
+    // A whole item is a picture with no list: nothing to draw with no
+    // commands either; with commands, the last resort, which the counters
+    // show (FrameDrawCounts::whole_items; zero once every call has a kind):
+    // the chunk replayed whole, as the walk draws it.
+    if (first.whole()) {
+        if (shown.commands().empty()) return;
         const std::size_t items_before = frame_items_.size();
         batch_chunk(chunk, entry.frame, drawn, frame_to_inner(entry.frame, drawn), &control);
         if (frame_items_.size() > items_before) {
