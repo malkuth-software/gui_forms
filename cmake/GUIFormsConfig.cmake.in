@@ -22,6 +22,12 @@ if(NOT TARGET stx_skia::swizzle)
     set_target_properties(stx_skia::swizzle PROPERTIES
         IMPORTED_LOCATION "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@/@GUI_FORMS_SWIZZLE_ARCHIVE_NAME@")
 endif()
+# The stx package's blitters, which the static Core's shared composite links.
+if(NOT TARGET stx_skia::blit)
+    add_library(stx_skia::blit STATIC IMPORTED)
+    set_target_properties(stx_skia::blit PROPERTIES
+        IMPORTED_LOCATION "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@/@GUI_FORMS_BLIT_ARCHIVE_NAME@")
+endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/GUIFormsTargets.cmake")
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/GUIFormsApplicationTargets.cmake")

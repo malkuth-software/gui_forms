@@ -1010,13 +1010,6 @@
       "reason": "the emits run observers that may destroy the page set; *alive changes inside the loop"
     },
     {
-      "path": "src/core/text/composite/text_composite.cpp",
-      "function": "gui_forms::detail::composite_text_coverage",
-      "condition": "!target.opaque",
-      "decision": "keep",
-      "reason": "the opacity of the target decides one channel of the text blend; splitting would duplicate the coverage and clip body"
-    },
-    {
       "path": "src/core/text/prepared/prepared_storage.cpp",
       "function": "gui_forms::detail::validate_prepared_input",
       "condition": "text.empty()",
