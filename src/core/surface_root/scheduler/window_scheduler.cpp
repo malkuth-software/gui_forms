@@ -426,6 +426,18 @@ void SurfaceRoot::cancel_frame_requests() {
 
 void SurfaceRoot::set_occluded(bool occluded, FrameTime) {
     require_root_thread("occlusion transition");
+    host_occluded_ = occluded;
+    apply_occlusion();
+}
+
+void SurfaceRoot::set_native_window_state(const NativeWindowState state) {
+    require_root_thread("window state report");
+    native_window_state_ = state;
+    apply_occlusion();
+}
+
+void SurfaceRoot::apply_occlusion() {
+    const bool occluded = host_occluded_ || native_window_state_ == NativeWindowState::minimized;
     if (occluded_ == occluded) {
         return;
     }

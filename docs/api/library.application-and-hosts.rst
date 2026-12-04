@@ -2400,11 +2400,15 @@ Related types
 
    .. cpp:member:: bool attached
 
+      Read from phase when the session makes the snapshot (HostSession::snapshot): attached while phase is attached or close_authorized, shutdown while it is shutdown.
+
    .. cpp:member:: bool active
 
    .. cpp:member:: bool occluded
 
    .. cpp:member:: bool closed
+
+      A closed event was accepted (kept through shutdown, which the phase alone does not say).
 
    .. cpp:member:: bool shutdown
 
@@ -2978,9 +2982,11 @@ Related types
 
    ``#include <gui_forms/host/types/host_types.hpp>`` (:src:`source <include/gui_forms/host/types/host_types.hpp>`)
 
-   The native window's state changed (capability window_state_reports; owner, 2026-11-08: the window outer band). Reported after attach and whenever the window enters or leaves full screen, or is maximized, snapped or restored, any of which the platform may answer by reshaping its corners. full_screen: the window fills its monitor with no frame (Windows: a captionless window covering its monitor; macOS: the window style mask's full-screen bit; X11: _NET_WM_STATE_FULLSCREEN, or the host's own override-redirect fallback). The session passes full_screen to Window::report_full_screen and asks the host for the window's corners again (HostServices::apply_window_corners), so the band follows both.
+   The native window's state changed (capability window_state_reports; owner, 2026-11-08: the window outer band). Reported after attach and whenever the state changes; the platform may answer any change by reshaping the corners. The session passes the state to Window::report_native_window_state (the band follows full screen, and a minimized window rests as an occluded one) and asks the host for the window's corners again (HostServices::apply_window_corners). A state that is not a NativeWindowState is refused as invalid_payload.
 
-   .. cpp:member:: bool full_screen
+   .. cpp:member:: NativeWindowState state
+
+      Default: ``{NativeWindowState::normal}``.
 
 .. cpp:namespace:: gui_forms::host
 
@@ -4603,6 +4609,22 @@ Enumerations
    .. cpp:enumerator:: standard
 
    .. cpp:enumerator:: transparent_full_size_content
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: NativeWindowState
+
+   ``#include <gui_forms/host/types/native_window_state/native_window_state.hpp>`` (:src:`source <include/gui_forms/host/types/native_window_state/native_window_state.hpp>`)
+
+   .. cpp:enumerator:: normal
+
+   .. cpp:enumerator:: minimized
+
+   .. cpp:enumerator:: maximized
+
+   .. cpp:enumerator:: snapped
+
+   .. cpp:enumerator:: full_screen
 
 .. cpp:namespace:: gui_forms
 

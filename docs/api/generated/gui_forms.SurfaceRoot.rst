@@ -2002,6 +2002,16 @@ gui_forms::SurfaceRoot
 
    .. rubric:: Extension points
 
+   .. cpp:function:: static detail::ExtentSize checked_client_extent(Size client_size)
+
+      *Protected.*
+
+   .. cpp:function:: void set_native_window_state(NativeWindowState state)
+
+      *Protected.*
+
+      The native window's state as the host reported it (Window::report_native_window_state): minimized rests the window as occlusion does (occluded_ is derived from both).
+
    .. cpp:function:: bool resize_surface(Size client_size)
 
       *Protected.*

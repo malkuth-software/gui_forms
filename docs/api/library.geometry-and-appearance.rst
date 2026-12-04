@@ -2998,6 +2998,10 @@ Types
 
    .. cpp:function:: bool patterns_waiting() const noexcept
 
+   .. cpp:function:: std::uint64_t unrecorded_awaits() const noexcept
+
+      How many times a raster without a record (raster_without_record, or a backplane image) has drawn a ground awaiting a pattern: a caller compares the count before and after its call to learn whether its drawing awaits one, and so records who drew it.
+
    .. cpp:function:: bool finish_tiles_waiting() const noexcept
 
    .. cpp:function:: RasterCacheStatistics cache_statistics() const noexcept

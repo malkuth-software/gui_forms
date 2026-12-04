@@ -130,7 +130,8 @@ bool valid_drag_event(const DragEvent& event) noexcept {
 // passive deactivation or occlusion, once closed only shutdown, and nothing
 // after shutdown.
 // Whether a context-request or hover report names a finite position and a
-// known origin; every other payload passes.
+// known origin, and a window state report a known state; every other
+// payload passes.
 bool valid_pointer_report(const HostEventPayload& payload) noexcept {
     if (const HostContextRequestEvent* request = std::get_if<HostContextRequestEvent>(&payload)) {
         const bool origin = (*request).origin == ContextRequestOrigin::pointer ||
@@ -142,6 +143,17 @@ bool valid_pointer_report(const HostEventPayload& payload) noexcept {
     }
     if (const GestureEvent* gesture = std::get_if<GestureEvent>(&payload)) {
         return valid_gesture_event(*gesture);
+    }
+    if (const HostWindowStateEvent* state = std::get_if<HostWindowStateEvent>(&payload)) {
+        switch ((*state).state) {
+        case NativeWindowState::normal:
+        case NativeWindowState::minimized:
+        case NativeWindowState::maximized:
+        case NativeWindowState::snapped:
+        case NativeWindowState::full_screen:
+            return true;
+        }
+        return false;
     }
     if (const HostRelativeMotionEvent* motion = std::get_if<HostRelativeMotionEvent>(&payload)) {
         const bool delta = std::isfinite((*motion).delta.x) && std::isfinite((*motion).delta.y);
@@ -281,7 +293,7 @@ HostSession::~HostSession() {
 
 void HostSession::observe_pointer_capture(
     const PointerCaptureChange& change) {
-    if (!snapshot_.shutdown && services_ != nullptr) {
+    if (!(snapshot_.phase == HostLifecyclePhase::shutdown) && services_ != nullptr) {
         static_cast<void>((*services_).set_pointer_capture(
             change.captured, change.pointer_id));
     }
@@ -289,7 +301,7 @@ void HostSession::observe_pointer_capture(
 
 void HostSession::observe_modal_transition(
     const HostModalTransition& transition) {
-    if (snapshot_.shutdown) return;
+    if ((snapshot_.phase == HostLifecyclePhase::shutdown)) return;
     snapshot_.modal_depth = transition.depth;
     ++snapshot_.modal_transitions;
     Window* const window = window_.get();
@@ -310,7 +322,6 @@ void HostSession::DispatchVisitor::operator()(
         (*window).resize(payload.client_size);
         (*window).set_scale(payload.scale);
         update.close();
-        (*session).snapshot_.attached = true;
         (*session).set_phase(HostLifecyclePhase::attached);
     } else if constexpr (std::is_same_v<Payload, HostResizeEvent>) {
         (*window).resize(payload.client_size);
@@ -391,7 +402,6 @@ void HostSession::DispatchVisitor::operator()(
     } else if constexpr (std::is_same_v<Payload, HostClosedEvent>) {
         (*session).set_phase(HostLifecyclePhase::closed);
         (*window).host_close_reason_.set(payload.reason);
-        (*session).snapshot_.attached = false;
         (*session).snapshot_.closed = true;
         (*session).snapshot_.active = false;
         (*session).snapshot_.occluded = false;
@@ -438,7 +448,7 @@ void HostSession::DispatchVisitor::operator()(
     } else if constexpr (std::is_same_v<Payload, HostWindowStateEvent>) {
         // Full screen first: a band that hides there gives up its
         // reservation before the corners' strips are damaged.
-        (*window).report_full_screen(payload.full_screen);
+        (*window).report_native_window_state(payload.state);
         (*window).apply_corner_preference();
     } else if constexpr (std::is_same_v<Payload, HostSafeInsetsEvent>) {
         // Validated with the geometry above (stage VA).
@@ -458,11 +468,11 @@ HostDispatchResult HostSession::dispatch(HostEvent event) {
         result.error = HostDispatchError::sequence_zero;
     } else if (!ic::admits_dispatch_order(event.sequence, snapshot_.last_sequence)) {
         result.error = HostDispatchError::non_monotonic_sequence;
-    } else if (!snapshot_.shutdown && window_.get() == nullptr) {
+    } else if (!(snapshot_.phase == HostLifecyclePhase::shutdown) && window_.get() == nullptr) {
         // The window was destroyed first: the session ends with it.
         end_without_window();
         result.error = HostDispatchError::after_shutdown;
-    } else if (snapshot_.shutdown) {
+    } else if ((snapshot_.phase == HostLifecyclePhase::shutdown)) {
         result.error = HostDispatchError::after_shutdown;
     }
     if (result.accepted()) {
@@ -590,10 +600,10 @@ HostDispatchResult HostSession::dispatch_model_input(HostEventPayload payload, s
     HostEvent event{0U, timestamp_nanoseconds, std::move(payload)};
     if (!model_input_payload(event.payload)) {
         result.error = HostDispatchError::invalid_payload;
-    } else if (!snapshot_.shutdown && window_.get() == nullptr) {
+    } else if (!(snapshot_.phase == HostLifecyclePhase::shutdown) && window_.get() == nullptr) {
         end_without_window();
         result.error = HostDispatchError::after_shutdown;
-    } else if (snapshot_.shutdown) {
+    } else if ((snapshot_.phase == HostLifecyclePhase::shutdown)) {
         result.error = HostDispatchError::after_shutdown;
     } else {
         result.error = lifecycle_refusal(snapshot_.phase, false, false, false, false);
@@ -757,11 +767,10 @@ void HostSession::deliver(HostEvent& event, HostDispatchResult& result) {
 }
 
 void HostSession::shutdown() noexcept {
-    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_) {
+    if ((snapshot_.phase == HostLifecyclePhase::shutdown) || stxlib::current_thread() != ui_thread_) {
         return;
     }
     snapshot_.active = false;
-    snapshot_.attached = false;
     snapshot_.occluded = false;
     // A window destroyed first has done its own teardown; its dispatcher
     // and mutex are gone with it.
@@ -783,18 +792,15 @@ void HostSession::shutdown() noexcept {
         modal_observation_.disconnect();
     }
     detail::forget_window_session(*this);
-    snapshot_.shutdown = true;
     set_phase(HostLifecyclePhase::shutdown);
 }
 
 void HostSession::end_without_window() noexcept {
     detail::forget_window_session(*this);
     snapshot_.active = false;
-    snapshot_.attached = false;
     snapshot_.occluded = false;
     capture_observation_.disconnect();
     modal_observation_.disconnect();
-    snapshot_.shutdown = true;
     snapshot_.phase = HostLifecyclePhase::shutdown;
 }
 
@@ -808,8 +814,17 @@ void HostSession::set_phase(HostLifecyclePhase phase) noexcept {
     }
 }
 
+// attached and shutdown are read from the phase here, never written beside
+// it (THROW_INVENTORY W9), so the snapshot cannot hold attached with a
+// closed phase or shutdown with another. closed is the one fact the phase
+// loses at shutdown (whether the session closed before it): written by the
+// closed event alone.
 HostSessionSnapshot HostSession::snapshot() const {
-    return snapshot_;
+    HostSessionSnapshot result = snapshot_;
+    result.attached = snapshot_.phase == HostLifecyclePhase::attached ||
+                      snapshot_.phase == HostLifecyclePhase::close_authorized;
+    result.shutdown = snapshot_.phase == HostLifecyclePhase::shutdown;
+    return result;
 }
 
 } // namespace gui_forms

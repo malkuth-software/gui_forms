@@ -3,7 +3,7 @@
 // gui_forms/presentation/band/window_band.hpp for the contract.
 //
 // The main sequence: Window::declare_band, set_band_appearance and
-// report_full_screen record what the application and host ask; every
+// report_native_window_state record what the application and host ask; every
 // change, and every change of what the band depends on (theme, scale,
 // presentation, occlusion), goes through SurfaceRoot::refresh_band, which
 // resolves the reserved width and the drawn colour and applies the one

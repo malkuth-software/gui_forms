@@ -3,6 +3,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/host/compositor/window_backdrop.hpp"
+#include "gui_forms/host/types/native_window_state/native_window_state.hpp"
 #include "gui_forms/host/image/host_image.hpp"
 #include "gui_forms/events.hpp"
 #include "gui_forms/host/types/host_capabilities/host_capabilities.hpp"
@@ -744,16 +745,14 @@ struct GUI_FORMS_API HostHoverEvent final {
 
 // The native window's state changed (capability window_state_reports;
 // owner, 2026-11-08: the window outer band). Reported after attach and
-// whenever the window enters or leaves full screen, or is maximized,
-// snapped or restored, any of which the platform may answer by reshaping
-// its corners. full_screen: the window fills its monitor with no frame
-// (Windows: a captionless window covering its monitor; macOS:
-// the window style mask's full-screen bit; X11: _NET_WM_STATE_FULLSCREEN, or the
-// host's own override-redirect fallback). The session passes full_screen
-// to Window::report_full_screen and asks the host for the window's corners
-// again (HostServices::apply_window_corners), so the band follows both.
+// whenever the state changes; the platform may answer any change by
+// reshaping the corners. The session passes the state to
+// Window::report_native_window_state (the band follows full screen, and a
+// minimized window rests as an occluded one) and asks the host for the
+// window's corners again (HostServices::apply_window_corners). A state that
+// is not a NativeWindowState is refused as invalid_payload.
 struct GUI_FORMS_API HostWindowStateEvent final {
-    bool full_screen{};
+    NativeWindowState state{NativeWindowState::normal};
 };
 
 // One motion sample in relative pointer mode (capability relative_pointer;

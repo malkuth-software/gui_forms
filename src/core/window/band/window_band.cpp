@@ -3,7 +3,7 @@
 // gui_forms/presentation/band/window_band.hpp for the contract.
 //
 // The main sequence: Window::declare_band, set_band_appearance and
-// report_full_screen record what the application and host ask; every
+// report_native_window_state record what the application and host ask; every
 // change, and every change of what the band depends on (theme, scale,
 // presentation, occlusion), goes through SurfaceRoot::refresh_band, which
 // resolves the reserved width and the drawn colour and applies the one
@@ -179,8 +179,11 @@ WindowShapingReport Window::shaping_report() const {
     return report;
 }
 
-void Window::report_full_screen(bool full_screen) {
-    require_root_thread("full-screen report");
+void Window::report_native_window_state(NativeWindowState state) {
+    require_root_thread("window state report");
+    const bool full_screen = state == NativeWindowState::full_screen;
+    // Minimised is a model state: the window rests while it holds.
+    set_native_window_state(state);
     if (band_.full_screen == full_screen) return;
     band_.full_screen = full_screen;
     refresh_band();

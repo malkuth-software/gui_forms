@@ -117,10 +117,12 @@ public:
     // host, host_attached is false and only the window's own fields are
     // filled. UI thread.
     [[nodiscard]] WindowShapingReport shaping_report() const;
-    // Host-only: the native window entered or left full screen. A band
+    // Host-only: the native window's state (HostWindowStateEvent). A band
     // declared WindowBandFullScreen::hides gives up its reservation in full
-    // screen (a layout each way). UI thread.
-    void report_full_screen(bool full_screen);
+    // screen (a layout each way); a minimized window rests as an occluded
+    // one (no motion, resting timers, no paint) whatever the host's
+    // occlusion report says. UI thread.
+    void report_native_window_state(NativeWindowState state);
     // The corners this window asks its host for (owner, 2026-11-08, answer
     // 4): sent at once while a host is attached, and when one attaches. The
     // band follows what the host reports (band_snapshot().corners), not the

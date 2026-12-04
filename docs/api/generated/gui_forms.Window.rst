@@ -200,8 +200,8 @@ gui_forms::Window
         - The window outer band (owner, 2026-11-08; gui_forms/presentation/band/ window_band.hpp).
       * - :cpp:func:`undeclare_band <gui_forms::Window::undeclare_band>`
         - Removes the band and its reservation; the window is laid out again.
-      * - :cpp:func:`report_full_screen <gui_forms::Window::report_full_screen>`
-        - Host-only: the native window entered or left full screen.
+      * - :cpp:func:`report_native_window_state <gui_forms::Window::report_native_window_state>`
+        - Host-only: the native window's state (HostWindowStateEvent).
       * - :cpp:func:`notify_live_presented <gui_forms::Window::notify_live_presented>`
         - Records one live-surface frame the host copied to the screen.
       * - :cpp:func:`declare_presentation <gui_forms::Window::declare_presentation>`
@@ -624,9 +624,9 @@ gui_forms::Window
 
       Removes the band and its reservation; the window is laid out again. Does nothing for an undeclared band. UI thread.
 
-   .. cpp:function:: void report_full_screen(bool full_screen)
+   .. cpp:function:: void report_native_window_state(NativeWindowState state)
 
-      Host-only: the native window entered or left full screen. A band declared WindowBandFullScreen::hides gives up its reservation in full screen (a layout each way). UI thread.
+      Host-only: the native window's state (HostWindowStateEvent). A band declared WindowBandFullScreen::hides gives up its reservation in full screen (a layout each way); a minimized window rests as an occluded one (no motion, resting timers, no paint) whatever the host's occlusion report says. UI thread.
 
    .. cpp:function:: void notify_live_presented(std::uint64_t duration_nanoseconds, PresentedArea presented)
 

@@ -474,6 +474,13 @@ protected:
     [[nodiscard]] virtual HostServiceStatus run_modal_impl(HostWindowId window);
 
 private:
+    // Where a window stands (THROW_INVENTORY W8), one value in place of
+    // created, shown and minimized: not_created (window_created has not run),
+    // hidden, shown (the policy last put it on screen), minimized (shown,
+    // and the OS reports it minimised). Shown-but-not-created and
+    // minimised-but-hidden cannot be held.
+    enum class WindowRecordState : std::uint8_t { not_created, hidden, shown, minimized };
+
     struct WindowRecord final {
         HostWindowId id{};
         std::string stable_id{};
@@ -481,11 +488,23 @@ private:
         HostWindowKind kind{HostWindowKind::standard};
         // The frame last reported, until the first report.
         stxlib::Optional<HostWindowFrame> frame{};
-        // Visibility: what the program wants, and what the policy last put
-        // on screen.
+        // What the program wants (a request, apart from the state).
         bool requested_visible{};
-        bool shown{};
-        bool minimized{};
+        WindowRecordState state{WindowRecordState::not_created};
+        [[nodiscard]] bool created() const noexcept { return state != WindowRecordState::not_created; }
+        [[nodiscard]] bool shown() const noexcept {
+            return state == WindowRecordState::shown || state == WindowRecordState::minimized;
+        }
+        [[nodiscard]] bool minimized() const noexcept { return state == WindowRecordState::minimized; }
+        // Shown or hidden by the policy or the program; a minimised window
+        // shown again stays minimised until the OS reports otherwise.
+        void set_shown(const bool visible) noexcept {
+            if (!visible) {
+                state = WindowRecordState::hidden;
+            } else if (state != WindowRecordState::minimized) {
+                state = WindowRecordState::shown;
+            }
+        }
         // A floating tool window kept shown while the application is
         // inactive (set_shown_while_inactive).
         bool shown_while_inactive{};
@@ -506,9 +525,6 @@ private:
         // The client rectangle fit_frame_to_work_area last requested for an
         // oversized frame; none once a reported frame fits.
         stxlib::Optional<Rect> size_clamp_request{};
-        // window_created has run: the native window exists and is wired to
-        // its model, so a frame change reaches the model.
-        bool created{};
     };
 
     void apply_visibility(WindowRecord& entry);

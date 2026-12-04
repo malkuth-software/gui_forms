@@ -27,6 +27,7 @@
 #include "gui_forms/presentation/band/window_band.hpp"
 #include "gui_forms/types/paint_path/paint_path.hpp"
 #include "gui_forms/host/cursor_interaction/cursor_interaction.hpp"
+#include "gui_forms/host/types/native_window_state/native_window_state.hpp"
 #include "gui_forms/layout/diagnostics/layout_diagnostics.hpp"
 #include "gui_forms/layout/viewport_fit/viewport_fit.hpp"
 #include "gui_forms/resources.hpp"
@@ -1942,6 +1943,10 @@ protected:
     // which attaches the tree once its own members exist).
     SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationResources> resources);
     [[nodiscard]] static detail::ExtentSize checked_client_extent(Size client_size);
+    // The native window's state as the host reported it
+    // (Window::report_native_window_state): minimized rests the window as
+    // occlusion does (occluded_ is derived from both).
+    void set_native_window_state(NativeWindowState state);
     // Not virtual: a root is destroyed as what it is, never through this
     // base. The owner's destructor detaches the tree first.
     ~SurfaceRoot();
@@ -3610,7 +3615,7 @@ private:
         // The one-shot wake of the next phase change or cycle frame, armed
         // only while a flash or a cycle runs.
         FrameRequestToken flash_wake{};
-        // Reported by the host (Window::report_full_screen).
+        // Reported by the host (Window::report_native_window_state).
         bool full_screen{};
         WindowCornerPreference corner_preference{WindowCornerPreference::system};
         WindowCornerReport corners{};
@@ -4420,7 +4425,15 @@ private:
     // it closes nest at most maximum_overlay_depth deep.
     std::size_t overlay_close_depth_{};
     bool second_layout_pass_requested_{};
+    // What the host reported (set_occluded) and the native window's state
+    // (set_native_window_state); occluded_ is derived from the two
+    // (apply_occlusion) and written nowhere else, so the window rests while
+    // minimised on every host, whether or not its OS also reports occlusion
+    // (THROW_INVENTORY I.3).
+    bool host_occluded_{};
+    NativeWindowState native_window_state_{NativeWindowState::normal};
     bool occluded_{};
+    void apply_occlusion();
     // The display timing frames are paced to (set_display_timing), and the
     // latest presentation time a poll handed to its frames, which the next
     // never precedes.
