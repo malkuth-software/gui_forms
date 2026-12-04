@@ -105,6 +105,15 @@ public:
 void install_paint_product_maker(const PaintProductMaker* maker) noexcept;
 [[nodiscard]] const PaintProductMaker* installed_paint_product_maker() noexcept;
 
+// Tools only (the kernel lab's corpus capture: paint_profile_workload with
+// GUI_FORMS_FRAME_CORPUS set); the library never sets it. While set, every
+// keeper keeps and hands out nothing (counted as drawn), so shapes,
+// gradients and shadows are written as their own kinds and reach the
+// corpus as such rather than as coverage or pixels. Any thread; read at
+// each write.
+void set_paint_keeping_suspended(bool suspended) noexcept;
+[[nodiscard]] bool paint_keeping_suspended() noexcept;
+
 // The keeper's budget for a window of `client_size` logical units at
 // `scale`: a quarter of its part raster budget (raster_cache_budget_for),
 // at least minimum_kept_product_budget_bytes.
@@ -217,8 +226,8 @@ private:
     [[nodiscard]] std::size_t claim(PaintItemKind kind, std::uint64_t hash, const Landing& landing);
     [[nodiscard]] KeptPaintProduct answer(const Entry& entry, const Landing& landing) const noexcept;
     [[nodiscard]] KeptPaintProduct decide_and_make(std::size_t index, const Landing& landing,
-                                                   std::uint64_t regeneration_units, bool simple,
-                                                   bool axis_aligned, const PaintMap& map);
+                                                   std::uint64_t regeneration_units, bool blurred,
+                                                   const PaintMap& map);
     [[nodiscard]] std::size_t make_room(std::size_t bytes, std::size_t spared, bool entry_needed) noexcept;
     void erase(std::size_t index) noexcept;
     [[nodiscard]] PaintProductScratch* scratch();

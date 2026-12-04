@@ -6,7 +6,12 @@
 // the library never sets one) and read by the lab's proofs
 // (gui_forms_tests/lab).
 //
-// Format, version 1 (frame_corpus_version), every number little-endian:
+// Format, version 3 (frame_corpus_version), every number little-endian;
+// a reader reads versions 1 to 3 (version 1 records have no gradient
+// radii, read as zero: the circle of gradient_radius; versions 1 and 2
+// number the kinds with coverage_kept after coverage_mask, kept text and
+// shadows whose coverage only the painter held, read as a coverage_mask
+// with no source, which no kernel takes, the later kinds one lower):
 // - a header: the eight bytes "GFCORPUS", the version (u32), 0 (u32);
 // - then records, each a tag (u8), its body's length in bytes (u32) and
 //   the body, so a reader skips a tag it does not know:
@@ -41,7 +46,8 @@
 
 namespace gui_forms::render::frame {
 
-inline constexpr std::uint32_t frame_corpus_version = 1U;
+inline constexpr std::uint32_t frame_corpus_version = 3U;
+inline constexpr std::uint32_t frame_corpus_oldest_version = 1U;
 
 // Where encoded bytes go: `write` is called with each record (the header
 // first) on the painting thread; it returns false when it could not keep
@@ -132,6 +138,9 @@ struct FrameCorpusRecord final {
     std::vector<Point> points;
     std::vector<std::uint8_t> source;
     std::vector<GradientStop> stops;
+    // A gradient's ramp, sampled from its stops on reading as the writer
+    // samples it (sample_gradient_ramp): the corpus records the stops only.
+    detail::GradientRamp ramp;
 };
 
 enum class FrameCorpusRead : std::uint8_t {

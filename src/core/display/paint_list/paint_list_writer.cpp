@@ -2,8 +2,11 @@
 
 #include "paint_keeper.hpp"
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+
 #include <cmath>
 #include <initializer_list>
+#include <span>
 #include <utility>
 
 // The list writer (paint_list_writer.hpp).
@@ -29,6 +32,46 @@ namespace {
         if (!valid_point(point)) return false;
     }
     return true;
+}
+
+[[nodiscard]] bool valid_extent(const double value) noexcept {
+    return std::isfinite(value) && value >= 0.0 && value <= maximum_paint_extent;
+}
+
+// A pattern's fields (PixelsPayload::tiled): an image pattern needs an
+// image, a tile and a source size with room in them (a tile or source of
+// no area tiles nothing) and a known wrap; a hatch a pattern
+// valid_hatch_pattern admits. Fields of an untiled payload are not read.
+[[nodiscard]] bool valid_pattern(const PixelsPayload& pixels) noexcept {
+    if (!pixels.tiled) return pixels.source != PixelSource::hatch;
+    if (pixels.source == PixelSource::hatch) return valid_hatch_pattern(pixels.hatch);
+    if (pixels.source != PixelSource::image || pixels.image.value == 0U) return false;
+    const Size tile = pixels.tile_size;
+    const Size source = pixels.source_pixel_size;
+    if (!valid_extent(tile.width) || !valid_extent(tile.height) || !valid_extent(source.width) ||
+        !valid_extent(source.height)) {
+        return false;
+    }
+    if (!(tile.width > 0.0) || !(tile.height > 0.0) || !(source.width > 0.0) || !(source.height > 0.0)) {
+        return false;
+    }
+    const bool known_wrap = pixels.wrap == ImagePatternWrap::tile || pixels.wrap == ImagePatternWrap::mirror ||
+                            pixels.wrap == ImagePatternWrap::clamp;
+    return known_wrap;
+}
+
+// A radial or focal gradient's radii: both zero takes the circle of
+// `radius` (filled in by emit_gradient), else both positive and finite.
+// Other kinds do not read them.
+[[nodiscard]] bool valid_radii(const GradientPayload& gradient) noexcept {
+    const bool elliptical = gradient.gradient == PaintGradientKind::radial ||
+                            gradient.gradient == PaintGradientKind::focal;
+    if (!elliptical) return true;
+    const Size radii = gradient.radii;
+    if (radii.width == 0.0 && radii.height == 0.0) return valid_extent(gradient.radius);
+    const bool valid = valid_extent(radii.width) && valid_extent(radii.height) && radii.width > 0.0 &&
+                       radii.height > 0.0;
+    return valid;
 }
 
 // The kinds a recorded call's item is drawn by that call
@@ -181,10 +224,12 @@ bool PaintListWriter::emit_fill(const PaintPlacement& placement, const Rect rect
 }
 
 bool PaintListWriter::emit_pixels(const PaintPlacement& placement, PixelsPayload pixels, const bool solid) {
-    if (!valid_paint_rect(pixels.source_region) || !std::isfinite(pixels.opacity)) {
+    if (!valid_paint_rect(pixels.source_region) || !std::isfinite(pixels.opacity) || !valid_pattern(pixels)) {
         drop();
         return false;
     }
+    // A hatch is drawn whole: its opacity is its colours' alphas.
+    if (pixels.source == PixelSource::hatch) pixels.opacity = 1.0;
     const std::uint32_t payload = table_index(list_.pixels_);
     const bool full = pixels.opacity >= 1.0;
     if (append(PaintItemKind::pixels, placement, pixels.destination, payload, solid, full) == no_paint_index) {
@@ -195,7 +240,7 @@ bool PaintListWriter::emit_pixels(const PaintPlacement& placement, PixelsPayload
 }
 
 bool PaintListWriter::emit_coverage(const PaintPlacement& placement, const Rect bounds, CoveragePayload coverage) {
-    if (!valid_point(coverage.origin)) {
+    if (!valid_point(coverage.origin) || !coverage.mask) {
         drop();
         return false;
     }
@@ -249,16 +294,27 @@ bool PaintListWriter::emit_shape(const PaintPlacement& placement, const Rect bou
 
 bool PaintListWriter::emit_gradient(const PaintPlacement& placement, const Rect bounds, GradientPayload gradient) {
     bool valid = valid_geometry(gradient.geometry) && valid_point(gradient.start) && valid_point(gradient.end) &&
-                 std::isfinite(gradient.radius) && std::isfinite(gradient.focal_radius) &&
+                 std::isfinite(gradient.radius) && std::isfinite(gradient.focal_radius) && valid_radii(gradient) &&
                  valid_gradient_stops(std::span<const GradientStop>(gradient.stops.data(), gradient.stops.size()));
     if (!valid) {
         drop();
         return false;
     }
+    // A radial or focal written as a circle carries its radii from here on:
+    // Generate, the keeper and the compare read only `radii`.
+    const bool elliptical = gradient.gradient == PaintGradientKind::radial ||
+                            gradient.gradient == PaintGradientKind::focal;
+    if (elliptical && gradient.radii.width == 0.0 && gradient.radii.height == 0.0) {
+        gradient.radii = Size{gradient.radius, gradient.radius};
+    }
     if (keeper_ != nullptr) {
         const KeptPaintProduct kept = (*keeper_).keep_gradient(placement, bounds, gradient);
         if (kept.kept()) return emit_kept(placement, kept, Color{});
     }
+    // Sampled once here, read at every draw (Generate's gradient kernel).
+    GradientRamp ramp{};
+    sample_gradient_ramp(std::span<const GradientStop>(gradient.stops.data(), gradient.stops.size()), ramp);
+    gradient.ramp = gui_forms::detail::make_library_shared<const GradientRamp>(std::move(ramp));
     bool solid = !gradient.stops.empty();
     for (const GradientStop& stop : gradient.stops) {
         if (stop.color.alpha != 255U) solid = false;
@@ -354,18 +410,6 @@ bool PaintListWriter::end_clip_shape() {
     return end_scope(PaintItemKind::begin_clip_shape, PaintItemKind::end_clip_shape);
 }
 
-bool PaintListWriter::emit_legacy(const PaintPlacement& placement, const Rect extent, LegacyPayload legacy) {
-    if (legacy.end < legacy.first || (legacy.state_clipped && !valid_paint_rect(legacy.state_clip)) ||
-        !valid_point(legacy.state_offset)) {
-        drop();
-        return false;
-    }
-    const std::uint32_t payload = table_index(list_.legacy_);
-    if (append(PaintItemKind::legacy, placement, extent, payload, false, false) == no_paint_index) return false;
-    list_.legacy_.push_back(legacy);
-    return true;
-}
-
 bool PaintListWriter::append_copy(const PaintList& source, const PaintItem& item) {
     if (item.kind == PaintItemKind::end_group) return end_group();
     if (item.kind == PaintItemKind::end_clip_shape) return end_clip_shape();
@@ -416,10 +460,6 @@ bool PaintListWriter::append_copy(const PaintList& source, const PaintItem& item
         copy.payload = table_index(list_.clip_shapes_);
         list_.clip_shapes_.push_back(source.clip_shape(item));
         break;
-    case PaintItemKind::legacy:
-        copy.payload = table_index(list_.legacy_);
-        list_.legacy_.push_back(source.legacy(item));
-        break;
     case PaintItemKind::live:
         copy.payload = table_index(list_.live_);
         list_.live_.push_back(source.live(item));
@@ -455,7 +495,7 @@ void PaintListWriter::own_snapshot_payloads(
         const bool mapped = pixels.command != no_paint_index && pixels.command < command_rasters.size();
         if (mapped && command_rasters[pixels.command]) pixels.part_raster = command_rasters[pixels.command];
     }
-    for (CoveragePayload& coverage : list_.coverage_) coverage.retained.reset();
+    for (GlyphsPayload& glyphs : list_.glyphs_) glyphs.retained.reset();
 }
 
 bool PaintListWriter::emit_live(const PaintPlacement& placement, LivePayload live) {

@@ -79,7 +79,7 @@ struct DisplaySnapshotResult final {
 
 // Draws `snapshot` into `painter` (the splash baker's worker raster) through
 // its paint list, as a frame draws a chunk's items (Painter::draw_frame:
-// the painter's kernels, Generate's default, legacy ranges replayed), so
+// the painter's kernels, Generate's default, calls replayed), so
 // that items with no command behind them are drawn too; a snapshot whose
 // list is empty is replayed from its commands. Answers the commands
 // replayed. The painter stands at the snapshot's origin.

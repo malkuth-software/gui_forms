@@ -51,7 +51,7 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
 
 // Where a run of paint items starting at `first` ends when it is its
 // chunk's whole list in order (items 0 to size - 1 under one scope), each
-// item drawn by a recorded call or a legacy range; `first` otherwise.
+// item drawn by the recorded call it came from; `first` otherwise.
 [[nodiscard]] std::size_t whole_list_run_end(const FrameBatch& batch, const std::size_t first,
                                              const detail::PaintList& list) noexcept {
     const std::size_t count = list.size();
@@ -60,10 +60,7 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
         const FrameBatchItem& item = batch.items[first + offset];
         if (item.paint_index != offset) return first;
         if (offset > 0U && !same_paint_scope(batch.items[first + offset - 1U], item)) return first;
-        const detail::PaintItem& paint = list.item(offset);
-        if (paint.kind != detail::PaintItemKind::legacy && source_command(list, offset) == detail::no_paint_index) {
-            return first;
-        }
+        if (source_command(list, offset) == detail::no_paint_index) return first;
     }
     const std::size_t end = first + count;
     if (end < batch.items.size() && same_paint_scope(batch.items[end - 1U], batch.items[end])) return first;
@@ -72,60 +69,50 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
 
 // The recorded call a mapped item came from: the list's source command
 // (an item the recorder wrote from one call outside every transform
-// group), else a kept text's or kept shadow's call, whose coverage the
-// painter holds in the call's cache; no_paint_index for a producer's item.
+// group), else a pixels item's call; no_paint_index for a producer's item.
 [[nodiscard]] std::uint32_t source_command(const detail::PaintList& list, const std::size_t index) noexcept {
     const std::uint32_t source = list.source_command(index);
     if (source != detail::no_paint_index) return source;
     const detail::PaintItem& item = list.item(index);
-    if (item.kind == detail::PaintItemKind::coverage) return list.coverage(item).command;
     if (item.kind == detail::PaintItemKind::pixels) return list.pixels(item).command;
     return detail::no_paint_index;
 }
 
-// An item drawn by its recorded call: replayed alone as a one-command
-// legacy range in the state the item was written under (the recorder names
-// a call only for items outside transform groups, so the map is the
-// picture's scale and the translation in force). False for an item with no
-// call behind it.
+// An item drawn by its recorded call: replayed alone (replay_source_call)
+// in the state the item was written under. The recorder names a call only
+// for items outside transform groups, so the map is the picture's scale
+// and the translation in force; a call with no recorded state takes it
+// from the item's map and clip. False for an
+// item with no call behind it.
 [[nodiscard]] bool replay_source_command(Painter& painter, const detail::DisplayChunk& chunk,
                                          const detail::PaintList& list, const std::size_t index,
                                          const double picture_scale, std::uint64_t& replayed, bool& stale) {
     const detail::PaintItem& item = list.item(index);
     const std::uint32_t command = source_command(list, index);
     if (command == detail::no_paint_index || command >= chunk.commands().size()) return false;
-    // The state the recorder followed to the call, exactly as a legacy range
-    // carries it.
-    const detail::PaintSourceCall* const call = list.source_call(index);
-    if (call != nullptr) {
-        detail::LegacyPayload legacy{};
-        legacy.first = command;
-        legacy.end = command + 1U;
-        legacy.state_offset = (*call).offset;
-        legacy.state_clipped = (*call).clipped;
-        legacy.state_clip = (*call).clip;
-        replayed += detail::replay_legacy_commands(chunk, legacy, painter, stale);
+    // The state the recorder followed to the call.
+    const detail::PaintSourceCall* const recorded = list.source_call(index);
+    if (recorded != nullptr) {
+        replayed += detail::replay_source_call(chunk, *recorded, painter, stale);
         return true;
     }
     if (!(picture_scale > 0.0) || !item.map.axis_aligned()) return false;
     const double inverse = 1.0 / picture_scale;
-    detail::LegacyPayload legacy{};
-    legacy.first = command;
-    legacy.end = command + 1U;
-    legacy.state_offset = Point{item.map.e * inverse, item.map.f * inverse};
-    legacy.state_clipped =
-        item.clip.width < detail::maximum_paint_extent && item.clip.height < detail::maximum_paint_extent;
-    if (legacy.state_clipped) {
-        // In the translated coordinates, as replay_legacy_commands issues it.
-        legacy.state_clip = Rect{item.clip.x * inverse - legacy.state_offset.x, item.clip.y * inverse - legacy.state_offset.y,
-                                 item.clip.width * inverse, item.clip.height * inverse};
+    detail::PaintSourceCall call{};
+    call.command = command;
+    call.offset = Point{item.map.e * inverse, item.map.f * inverse};
+    call.clipped = item.clip.width < detail::maximum_paint_extent && item.clip.height < detail::maximum_paint_extent;
+    if (call.clipped) {
+        // In the translated coordinates, as replay_source_call issues it.
+        call.clip = Rect{item.clip.x * inverse - call.offset.x, item.clip.y * inverse - call.offset.y,
+                         item.clip.width * inverse, item.clip.height * inverse};
     }
-    replayed += detail::replay_legacy_commands(chunk, legacy, painter, stale);
+    replayed += detail::replay_source_call(chunk, call, painter, stale);
     return true;
 }
 
 // Item `index` of `chunk`'s list drawn by the default, the painter at the
-// chunk's origin: a legacy range replayed; an item mapped from one
+// chunk's origin: an item mapped from one
 // recorded call drawn by that call, as the painter drew it before the
 // list (this default is the route of every painter without kernels for
 // the kind, and of a raster's items its kernels do not take, and the
@@ -135,20 +122,11 @@ void draw_list_item(Painter& painter, const detail::DisplayChunk& chunk, const s
                     const double picture_scale, const FrameBatch& batch, std::uint64_t& replayed, bool& stale) {
     const detail::PaintList& list = chunk.paint_list();
     const detail::PaintItem& paint = list.item(index);
-    if (paint.kind == detail::PaintItemKind::legacy) {
-        const std::uint64_t commands = detail::replay_legacy_commands(chunk, list.legacy(paint), painter, stale);
-        replayed += commands;
-        if (batch.generated != nullptr) {
-            ++(*batch.generated).legacy_items;
-            (*batch.generated).legacy_commands += commands;
-        }
-        return;
-    }
     const bool by_call = list.source_command(index) != detail::no_paint_index;
     const std::uint64_t replayed_before = replayed;
     bool drawn_by_call =
         by_call && replay_source_command(painter, chunk, list, index, picture_scale, replayed, stale);
-    bool drawn = drawn_by_call || detail::generate_paint_item(painter, list, paint, picture_scale);
+    bool drawn = drawn_by_call || detail::generate_paint_item(painter, list, paint, picture_scale, stale);
     if (!drawn) {
         drawn_by_call = replay_source_command(painter, chunk, list, index, picture_scale, replayed, stale);
         drawn = drawn_by_call;
@@ -168,16 +146,29 @@ void draw_list_item(Painter& painter, const detail::DisplayChunk& chunk, const s
     return !chunk.paint_list().splices().empty();
 }
 
-// A window chunk the window wrote as items with no recorder (drawing
-// sub-plan 9: the backplane, the veil, the band): its list, item by item,
-// in the window's coordinates at the batch's scale.
-void draw_window_items(Painter& painter, const detail::DisplayChunk& chunk, const FrameBatch& batch) {
+// A window chunk drawn from its list, item by item, in the window's
+// coordinates at the batch's scale: the list the window wrote as items with
+// no recorder (drawing sub-plan 9: the backplane, the veil, the band), or
+// the one the recorder wrote from a window piece it recorded as commands
+// (RecordingPainter::finish). Each item is drawn from its payload: these
+// are the window's pieces, not a control's calls, so the payload comes
+// before the call. An item its payload cannot draw falls back to its
+// recorded call (counted by call); one with neither is dropped.
+void draw_window_list(Painter& painter, const detail::DisplayChunk& chunk, const FrameBatch& batch,
+                      std::uint64_t& replayed, bool& stale) {
     const detail::PaintList& list = chunk.paint_list();
     for (std::size_t index = 0U; index < list.size(); ++index) {
         const detail::PaintItem& paint = list.item(index);
-        const bool drawn = paint.kind != detail::PaintItemKind::legacy &&
-                           detail::generate_paint_item(painter, list, paint, batch.scale);
-        if (!drawn && batch.generated != nullptr) ++(*batch.generated).dropped;
+        if (detail::generate_paint_item(painter, list, paint, batch.scale, stale)) continue;
+        const std::uint64_t replayed_before = replayed;
+        const bool drawn_by_call = replay_source_command(painter, chunk, list, index, batch.scale, replayed, stale);
+        if (batch.generated == nullptr) continue;
+        if (drawn_by_call) {
+            ++(*batch.generated).by_call_items;
+            (*batch.generated).by_call_commands += replayed - replayed_before;
+        } else {
+            ++(*batch.generated).dropped;
+        }
     }
 }
 
@@ -227,8 +218,8 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
                     const std::uint64_t commands = detail::replay_display_chunk_drawn(*item.chunk, *this, stale);
                     replayed += commands;
                     close_chunk_scope(*this, item);
-                    // Every item of the run is drawn by its call (or its
-                    // legacy range): counted as drawn by call.
+                    // Every item of the run is drawn by its call: counted
+                    // as drawn by call.
                     if (batch.generated != nullptr) {
                         (*batch.generated).by_call_items += run_end - index;
                         (*batch.generated).by_call_commands += commands;
@@ -260,8 +251,11 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
         }
         case FrameBatchItemKind::window_chunk:
             if (item.chunk == nullptr) break;
-            if ((*item.chunk).commands().empty()) {
-                draw_window_items(*this, *item.chunk, batch);
+            // Its list when it has one, whether the window wrote it as items
+            // or recorded the piece and the recorder wrote it; its commands
+            // replayed whole only when no list was written.
+            if (!(*item.chunk).paint_list().empty() || (*item.chunk).commands().empty()) {
+                draw_window_list(*this, *item.chunk, batch, replayed, stale);
                 break;
             }
             {

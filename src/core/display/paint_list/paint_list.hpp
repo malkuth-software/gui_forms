@@ -44,6 +44,10 @@ enum class PixelSource : std::uint8_t {
     backplane,
     group_result,
     live_surface,
+    // A hatch (`hatch`, paint_marks.hpp HatchPattern): no raster, an 8 by
+    // 8 tile of `fore` and `back` squares the painter repeats with nearest
+    // sampling (Painter::fill_hatch). Always `tiled`.
+    hatch,
 };
 
 // pixels: premultiplied BGRA drawn into `destination` (in the item's own
@@ -70,6 +74,19 @@ struct PixelsPayload final {
     ImageId image{};
     std::uint64_t image_revision{};
     std::shared_ptr<LiveSurface> live_surface{};
+    // A pattern filling `destination` (Painter::fill_image_pattern and
+    // Painter::fill_hatch) rather than one picture stretched over it. With
+    // `image`: the first tile's top-left at `destination`'s, each tile
+    // `tile_size` (logical units, before the map) showing the image's
+    // `source_pixel_size` pixels, `wrap` saying what lies beyond the first
+    // tile; `source_region` and `sampling` are not read. With source
+    // `hatch`: `hatch` alone is read (its own cell and anchor place it);
+    // `opacity` is 1.
+    bool tiled{};
+    Size tile_size{};
+    Size source_pixel_size{};
+    ImagePatternWrap wrap{ImagePatternWrap::tile};
+    HatchPattern hatch{};
     // Mapped from a recorded call (sub-plan 4): the picture's command it
     // came from, and that command's renderer cache, where the painter keeps
     // what drawing the raster through the item's map takes
@@ -79,7 +96,8 @@ struct PixelsPayload final {
     std::shared_ptr<RetainedDrawCache> retained{};
 };
 
-// Kept 8-bit coverage: what kept text and kept shadow masks hand over.
+// Kept 8-bit coverage: a producer's mask, or a kept product (a kept shape's
+// or a kept shadow's, paint_keeper.hpp).
 struct CoverageMask final {
     int width{};
     int height{};
@@ -88,28 +106,12 @@ struct CoverageMask final {
     std::vector<std::uint8_t> coverage;
 };
 
-// Where a coverage item's mask comes from.
-enum class CoverageSource : std::uint8_t {
-    // `mask`, made by its producer.
-    mask,
-    // Kept text and kept shadows (sub-plan 4): the coverage the painter
-    // keeps in the recorded command's renderer cache (`retained`, made by
-    // Painter::prepare_commands for that command); while the cache holds
-    // none, the command (`command`) is drawn as recorded.
-    kept_text,
-    kept_shadow,
-};
-
 // coverage: a mask placed with its top-left at `origin` (the item's own
-// coordinates), drawn in a colour. For kept text `origin` is the run's
-// baseline origin, for a kept shadow its rectangle's top-left.
+// coordinates), drawn in a colour.
 struct CoveragePayload final {
     Point origin{};
     Color color{};
     std::shared_ptr<const CoverageMask> mask{};
-    CoverageSource source{CoverageSource::mask};
-    std::uint32_t command{no_paint_index};
-    std::shared_ptr<RetainedDrawCache> retained{};
 };
 
 // The outline a shape, gradient, clip shape or shadow follows.
@@ -143,6 +145,20 @@ struct ShapePayload final {
     StrokeStyle stroke{};
 };
 
+// A gradient's stops sampled in linear light, as the painter's shader
+// expands them (interpolate_linear_light, BLENDING_RULE.md section 3): the
+// stops' offsets, and each span between two stops sampled
+// stx_skia::gradient::ramp_steps + 1 times evenly across it, a
+// premultiplied BGRA8 word each (stx_skia::gradient::Ramp's layout).
+struct GradientRamp final {
+    std::vector<float> offsets;
+    std::vector<std::uint32_t> samples;
+};
+
+// The ramp of `stops` into `ramp` (resized): empty for stops that are not
+// valid_gradient_stops. Allocates.
+void sample_gradient_ramp(std::span<const GradientStop> stops, GradientRamp& ramp);
+
 enum class PaintGradientKind : std::uint8_t {
     linear,
     radial,
@@ -158,11 +174,23 @@ struct GradientPayload final {
     // `end` (focal); conic: centre in `start`.
     Point start{};
     Point end{};
-    // radial and focal: the radius; conic: the start angle in degrees.
+    // conic: the start angle in degrees. radial and focal: the circular
+    // radius, read only through `radii` (the writer fills an empty `radii`
+    // from it).
     double radius{};
+    // radial and focal: the ellipse's radii, `width` across and `height`
+    // down, about `start` (Painter::fill_radial_gradient's `radii`). Both
+    // zero: the circle of `radius` (PaintListWriter::emit_gradient sets
+    // them so before the item is stored); else both positive.
+    Size radii{};
     double focal_radius{};
     GradientSpreadMode spread{GradientSpreadMode::pad};
     std::vector<GradientStop> stops;
+    // The stops' ramp, sampled once when the item is written
+    // (PaintListWriter::emit_gradient; a kept product, DRAWING_PLAN.md),
+    // which Generate's gradient kernel reads. Null on a payload not written
+    // as an item (a kept one's, the keeper's entry).
+    std::shared_ptr<const GradientRamp> ramp{};
 };
 
 // shadow: an outer or inset blur of a rounded rectangle.
@@ -187,6 +215,14 @@ struct GlyphsPayload final {
     TextOrientation orientation{TextOrientation::horizontal};
     double degrees{};
     std::shared_ptr<const PreparedTextStorage> prepared{};
+    // Kept text (sub-plan 4): a level run outside any transform group, with
+    // the recorded command's renderer cache, where the painter keeps the
+    // run's shaping and coverage (made by Painter::prepare_commands before
+    // the frame is drawn). Generate's glyph kernel blends that coverage when
+    // it was made at the frame's scale and phase; otherwise, or while the
+    // cache holds none, the run is drawn by its call. Null for any other
+    // run.
+    std::shared_ptr<RetainedDrawCache> retained{};
 };
 
 // begin_group: items composited together with an effect.
@@ -222,27 +258,10 @@ struct ClipShapePayload final {
     std::shared_ptr<const ClipShapeCoverage> coverage{};
 };
 
-// legacy: the picture's recorded commands [first, end), drawn by today's
-// painter from the resolved state at `first`, in the picture's logical
-// coordinates: replay_legacy_commands saves, translates by `state_offset`,
-// clips to `state_clip` (in the translated coordinates) when
-// `state_clipped`, replays the range, restores whatever saves the range
-// left open, and restores. The recorder's ranges never restore below the
-// depth they start at, and never start inside a paint group or transform
-// group (those stay whole in one range). A range under a begin_clip_shape
-// item (PaintItem::clip_shape) is drawn inside that clip's scope: the range
-// does not hold the shaped clip's own call.
-struct LegacyPayload final {
-    std::uint32_t first{};
-    std::uint32_t end{};
-    Point state_offset{};
-    bool state_clipped{};
-    Rect state_clip{};
-};
-
 // live: a live surface placed over `destination` (the item's own
-// coordinates) at `opacity`. Held for its box and plane only: the plan
-// never draws it.
+// coordinates) at `opacity`, drawn where the batch reaches it from the
+// newest frame (Painter::draw_live_surface, through acquire_latest only:
+// generate_paint_item).
 struct LivePayload final {
     std::shared_ptr<LiveSurface> surface{};
     Rect destination{};
@@ -250,9 +269,9 @@ struct LivePayload final {
 };
 
 // The recorded call an item was mapped from and the state the recorder
-// followed to it, as a legacy range carries it (LegacyPayload): the
-// translation summed in logical coordinates, and the rectangle clip in the
-// translated coordinates when there is one.
+// followed to it: the translation summed in logical coordinates, and the
+// rectangle clip in the translated coordinates when there is one
+// (replay_source_call replays the call in that state).
 struct PaintSourceCall final {
     std::uint32_t command{no_paint_index};
     Point offset{};
@@ -307,9 +326,6 @@ public:
     [[nodiscard]] const ClipShapePayload& clip_shape(const PaintItem& item) const noexcept {
         return clip_shapes_[item.payload];
     }
-    [[nodiscard]] const LegacyPayload& legacy(const PaintItem& item) const noexcept {
-        return legacy_[item.payload];
-    }
     [[nodiscard]] const LivePayload& live(const PaintItem& item) const noexcept { return live_[item.payload]; }
 
     // The recorded command the item at `index` was mapped from, when the
@@ -318,8 +334,7 @@ public:
     // (PaintListWriter::set_source_command): a painter with no kernel for
     // the item draws it by that call, as recorded (Painter::draw_frame's
     // default). no_paint_index for a producer's item, a fill (written in
-    // device space), a scope, a legacy range, or one of several items of
-    // one call.
+    // device space), a scope, or one of several items of one call.
     [[nodiscard]] std::uint32_t source_command(std::size_t index) const noexcept {
         const PaintSourceCall* const call = source_call(index);
         return call != nullptr ? (*call).command : no_paint_index;
@@ -342,6 +357,15 @@ public:
     // Items the writer dropped for bad geometry (not finite, beyond the size
     // limits) or a scope end with no begin, since the last clear.
     [[nodiscard]] std::size_t dropped() const noexcept { return dropped_; }
+    // Recorded calls the recorder left out with no item because the painter
+    // draws nothing for them (RecordedListCounts::dropped_calls), as
+    // RecordingPainter::finish noted them after writing the list; zero for
+    // a list no recorder wrote.
+    [[nodiscard]] std::size_t dropped_calls() const noexcept { return dropped_calls_; }
+    // Notes the recorder's count of calls left out (RecordingPainter::finish,
+    // once, after write_recorded_paint_list wrote the list); clear() zeroes
+    // it.
+    void note_dropped_calls(std::size_t count) noexcept { dropped_calls_ = count; }
     // Whether every scope begun was ended (PaintListWriter::finish).
     [[nodiscard]] bool closed() const noexcept { return closed_; }
 
@@ -366,10 +390,10 @@ private:
     std::vector<GlyphsPayload> glyphs_;
     std::vector<GroupPayload> groups_;
     std::vector<ClipShapePayload> clip_shapes_;
-    std::vector<LegacyPayload> legacy_;
     std::vector<LivePayload> live_;
     std::array<std::size_t, paint_item_kind_count> kind_counts_{};
     std::size_t dropped_{};
+    std::size_t dropped_calls_{};
     bool closed_{true};
 };
 

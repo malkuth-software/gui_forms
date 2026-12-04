@@ -9,9 +9,9 @@
 // Two ways in:
 // - Into the picture a recorder is writing: the recorder hands out its
 //   writer and its resolved placement (DirectPaintTarget, from
-//   RecordingPainter::direct_target, which first ends the legacy run
-//   pending at its current command, so that the item follows in drawing
-//   order what was recorded before it). The window gates it
+//   RecordingPainter::direct_target; the item is placed before the next
+//   recorded command, so that it follows in drawing order what was
+//   recorded before it). The window gates it
 //   (SurfaceRoot::engine_direct_target): never while a specification runs
 //   (a specification keeps commands only), never into a backplane-plane
 //   picture (the backplane image's replay, SurfaceRoot::

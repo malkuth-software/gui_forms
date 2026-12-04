@@ -3,8 +3,7 @@
 // The item (drawing plan, sub-plan 1): what Production yields to
 // Generation. A picture's list (paint_list.hpp) holds its items in drawing
 // order, each a fixed-size record with no owning member; what an item
-// draws (a colour, a raster, coverage, a shape, a range of recorded
-// commands) is in the list's side table of its kind, at `payload`.
+// draws (a colour, a raster, coverage, a shape) is in the list's side table of its kind, at `payload`.
 //
 // Words as TERMS.md separates them:
 // - solid: every pixel of the item's content has full alpha;
@@ -47,16 +46,14 @@ enum class PaintItemKind : std::uint8_t {
     end_group,
     begin_clip_shape,
     end_clip_shape,
-    // Bridge: a range of the picture's recorded commands, drawn by today's
-    // painter.
-    legacy,
-    // Placeholder: a live surface's box and plane, known to the window's
-    // plan and never drawn through it (a chunk drawing a live surface is a
-    // whole picture, its draw_live_surface drawn from the newest frame
-    // where the batch reaches it). The item has no covers when written:
-    // what the newest frame covers is asked at Gather
-    // (Painter::live_surface_cover).
-    live,
+    // Value 11 was the legacy kind (a range of recorded commands), removed
+    // with LEGACY_INVENTORY R1. It stays unused, so the values after it,
+    // which FrameDrawCounts::items_by_kind indexes publicly, do not move.
+    // A live surface, drawn where the batch reaches it from the newest
+    // frame (Painter::draw_live_surface, acquire_latest only). The item
+    // has no covers when written: what the newest frame covers is asked at
+    // Gather every frame (Painter::live_surface_cover), never kept.
+    live = 12,
     count,
 };
 
@@ -125,7 +122,7 @@ struct PaintItem final {
     std::uint32_t clip_shape{no_paint_index};
     // A begin item: its end; an end item: its begin; else no_paint_index.
     std::uint32_t partner{no_paint_index};
-    PaintItemKind kind{PaintItemKind::legacy};
+    PaintItemKind kind{PaintItemKind::fill};
     PaintPlane plane{PaintPlane::control};
     std::uint8_t flags{};
 

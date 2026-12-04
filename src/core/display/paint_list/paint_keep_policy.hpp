@@ -22,6 +22,10 @@
 // - the raster budget: the keeper's bytes left (paint_keeper.hpp, a share
 //   of the window's part raster budget, engine_part_table.hpp).
 //
+// A blurred shadow is kept on its first write, whatever its size: its blur
+// is a costly product, and costly things are kept (DRAWING_PLAN.md), so a
+// frame only blends it (Generate's coverage kernel) and never blurs.
+//
 // Never kept: rectangles, simple rounded rectangles and lines (their
 // coverage is cheaper to generate than a kept product is to blend), any
 // item under a map that turns or skews, and anything past the budget.
@@ -92,6 +96,8 @@ struct PaintKeepInputs final {
     // A map that keeps rectangles rectangles (scale and translation): a
     // product is kept only under one.
     bool axis_aligned{true};
+    // A shadow with a blur: kept at once (above).
+    bool blurred{};
     // The device pixels of the item's box (its product's size).
     std::uint64_t device_pixels{};
     // Regeneration cost, in effort units, of one draw.
