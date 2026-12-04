@@ -739,8 +739,8 @@ private:
 
     // Markers as SkiaRaster::draw_markers draws them: each marker with a
     // finite centre, in order, its fill then its edge, so a later marker
-    // covers an earlier one whole. A circle is a rounded rectangle of
-    // radius half its size; the other filled shapes their outline
+    // covers an earlier one whole. A circle is its oval as a path of four
+    // quarter arcs; the other filled shapes their outline
     // (marker_outline) as a closed path; the stroked shapes (cross, plus,
     // asterisk) their lines (marker_lines) as one stroked path. A
     // transparent fill or edge, or a zero edge width, writes nothing of
@@ -767,9 +767,20 @@ private:
             const Rect bounds{center.x - reach, center.y - reach, reach + reach, reach + reach};
             PaintGeometry geometry{};
             if (style.shape == MarkerShape::circle) {
-                geometry.outline = PaintOutline::rounded_rect;
-                geometry.rect = Rect{center.x - half, center.y - half, style.size, style.size};
-                geometry.radii = uniform_radii(half);
+                // The circle as the raster's oval path: four quarter arcs
+                // clockwise from its right point (SkPathBuilder::addOval).
+                // Not a rounded rectangle: the painter snaps a rounded
+                // rectangle's stroke ring to whole pixels
+                // (stroke_rounded_rect_corners), which moves a marker's
+                // edge by up to half a pixel; a path is drawn where it lies,
+                // by the painter's default and by the path kernels.
+                geometry.outline = PaintOutline::path;
+                for (std::size_t quarter = 0U; quarter < 4U; ++quarter) {
+                    corner_arc(geometry.verbs, geometry.points, center, half, 90.0 * static_cast<double>(quarter));
+                }
+                geometry.verbs.push_back(PaintPathVerb::close);
+                geometry.fill_rule = PolygonFillRule::nonzero;
+                geometry.rect = bounds;
             } else if (stroked_shape) {
                 const std::size_t count = marker_lines(style.shape, center, style.size, lines);
                 geometry.outline = PaintOutline::path;
