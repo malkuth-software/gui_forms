@@ -263,8 +263,7 @@ enum class FrameBatchItemKind : std::uint8_t {
 // - A paint item (the window's plan, drawing plan sub-plan 2) draws item
 //   `paint_index` of the chunk's paint list, placed and clipped as a chunk
 //   item is; `level` is its level in the plan (items of one level do not
-//   overlap). A legacy item replays its range of the chunk's commands from
-//   its resolved state. Consecutive paint items of one chunk under the
+//   overlap). Consecutive paint items of one chunk under the
 //   same frame and clip share one save and clip (a group or shaped clip
 //   the list opens closes within the run).
 inline constexpr std::uint32_t no_frame_batch_effect = 0xffffffffU;
@@ -287,10 +286,11 @@ struct GUI_FORMS_API FrameBatchItem final {
 // What Generate did with a frame batch's paint items (drawing plan,
 // sub-plans 10 and 12), added to by Painter::draw_frame when the batch
 // lends it (FrameBatch::generated): the runs (a run is consecutive items of
-// one kind in one level), the legacy items and the commands inside them,
-// the runs sent to worker threads, and the items not drawn because the
+// one kind in one level), legacy_items and legacy_commands (always zero
+// since the legacy kind was removed; kept for the public layout), the runs
+// sent to worker threads, and the items not drawn because the
 // painter has no way to draw their kind (a coverage mask, a material
-// raster, a live placeholder in the default). Then the routes the items
+// raster with no raster). Then the routes the items
 // took (the kernel lab's counters, and two of the three LEGACY_INVENTORY
 // section 4.5 asks for; the third, a frame that took the transaction, is
 // FrameDrawCounts::through_transaction): the items a raster's kernels
@@ -759,9 +759,8 @@ public:
     // none); each group's begin as save, clip_rect(clip) and begin_group
     // (begin_group alone when not clipped); each end as end_group and
     // restore (end_group alone); each run of paint items of one chunk under
-    // one save, translate and clip_rect as a chunk item (a legacy item's
-    // commands replayed from its resolved state, any other kind drawn by
-    // the painter's own calls in the chunk's coordinates). Items of one
+    // one save, translate and clip_rect as a chunk item (each kind drawn
+    // by the painter's own calls in the chunk's coordinates). Items of one
     // level of the plan may be drawn in any order among themselves.
     // The items are borrowed for the call; the chunks they name are
     // immutable until it returns.

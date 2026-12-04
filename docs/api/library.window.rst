@@ -1148,7 +1148,7 @@ Related types
 
    .. cpp:member:: std::array<std::uint64_t, 16> items_by_kind
 
-      The items Gather handed to Generate, by kind (the index is the private PaintItemKind's value: fill 0, pixels 1, coverage 2, shape 3, gradient 4, shadow 5, glyphs 6, the four scope kinds 7 to 10, legacy 11, live 12); a whole picture counts as one legacy item (and in whole_items).
+      The items Gather handed to Generate, by kind (the index is the private PaintItemKind's value: fill 0, pixels 1, coverage 2, shape 3, gradient 4, shadow 5, glyphs 6, the four scope kinds 7 to 10, live 12). Index 11, the removed legacy kind, and 13 to 15 stay zero.
 
    .. cpp:member:: std::uint64_t plan_items
 
@@ -1164,21 +1164,21 @@ Related types
 
    .. cpp:member:: std::uint64_t runs
 
-      Runs Generate drew (consecutive items of one kind and level; a whole picture is one), the legacy items and the commands inside them (a whole picture's included).
+      Runs Generate drew (consecutive items of one kind and level).
 
    .. cpp:member:: std::uint64_t legacy_items
+
+      Always zero (LEGACY_INVENTORY R1 removed the legacy kind, its command ranges and the whole pictures a frame replayed); kept so the public layout does not change: the legacy items and their commands, and the whole pictures and their commands.
 
    .. cpp:member:: std::uint64_t legacy_commands
 
    .. cpp:member:: std::uint64_t whole_items
 
-      Of those, the whole pictures: a control's chunk replayed whole because it had commands and no list, or because Gather could not place its entry again from the chunk it holds (SurfaceRoot:: draw_planned's last resort), and their commands. Zero once every painter call has a kind (LEGACY_INVENTORY R1's gate, with legacy_items, items_by_kind's legacy and window_chunk_commands).
-
    .. cpp:member:: std::uint64_t whole_commands
 
    .. cpp:member:: std::uint64_t dropped_calls
 
-      Recorded calls the recorder left out of the lists of the pictures in the window's plan, with no item and no legacy range, because the painter draws nothing for them (refused input: an invalid path, too few points, an empty batch, an invalid pattern or style). Counted once per picture as placed, over every plane; nothing is drawn for them, by the list or by replay.
+      Recorded calls the recorder left out of the lists of the pictures in the window's plan, with no item, because the painter draws nothing for them (refused input: an invalid path, too few points, an empty batch, an invalid pattern or style; a transform group whose map is not valid; a call with no kind). Counted once per picture as placed, over every plane; nothing is drawn for them, by the list or by replay.
 
    .. cpp:member:: std::uint64_t hidden_items
 

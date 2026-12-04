@@ -39,7 +39,6 @@ void PaintList::clear() noexcept {
     glyphs_.clear();
     groups_.clear();
     clip_shapes_.clear();
-    legacy_.clear();
     live_.clear();
     kind_counts_.fill(0U);
     dropped_ = 0U;

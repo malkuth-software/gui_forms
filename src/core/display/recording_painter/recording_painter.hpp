@@ -228,8 +228,7 @@ public:
     // Where an emitter may write a finished product straight to this
     // picture's list (drawing sub-plan 9, direct_emission.hpp): the side
     // list's writer and the placement in force, the items to be placed at
-    // finish after every command recorded so far (the legacy run pending
-    // here ends before them). No writer inside a paint group or a transform
+    // finish after every command recorded so far. No writer inside a paint group or a transform
     // group, under a shaped clip, or under a clip whose extent is unknown:
     // no item can be placed there in drawing order.
     [[nodiscard]] DirectPaintTarget direct_target();

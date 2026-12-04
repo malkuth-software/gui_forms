@@ -7558,10 +7558,10 @@ void SurfaceRoot::plan_pictures_of(const std::size_t list, const std::size_t beg
             into.push_back(picture);
             continue;
         }
-        // A control: its whole picture or its list's items, within its clip
-        // and visual bounds. A control with no current chunk is one whole
-        // item still, so that Gather reaches it and draw_entry repairs its
-        // hole.
+        // A control: its list's items, within its clip and visual bounds.
+        // A control with no chunk for the entry's plane is one hole item,
+        // so that Gather reaches it and draw_planned's hole check repairs
+        // it.
         picture.kind = detail::PlanPictureKind::picture;
         const Rect clip = Rect::intersection(entry.clip, entry.visual);
         Rect drawn = clip;
@@ -7575,22 +7575,8 @@ void SurfaceRoot::plan_pictures_of(const std::size_t list, const std::size_t beg
             if (chunk.extent().has_value()) drawn = Rect::intersection(drawn, frame_to_outer(entry.frame, *chunk.extent()));
             picture.generation = chunk.generation();
             picture.list = &chunk.paint_list();
-            // The chunk's cover, under draw_cover_start's rules but for no
-            // particular rectangle: a current chunk, a seamed cover only on
-            // device pixels, within the placed bounds and the clip.
-            const Rect arranged = (*control).committed_arranged_bounds();
-            const Rect logical{0.0, 0.0, arranged.width, arranged.height};
-            const bool current = chunk.logical_bounds() == logical &&
-                                 detail::ControlTreeAccess::root_recorded_frame_scale(*control) == entry.frame.scale &&
-                                 !has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::paint);
-            if (current && chunk.opaque_cover()) {
-                const Rect window_cover = frame_to_outer(entry.frame, *chunk.opaque_cover());
-                const bool aligned = !chunk.opaque_cover_seamed() || device_aligned_rect(window_cover, scale_);
-                const Rect placed{entry.frame.origin.x, entry.frame.origin.y, arranged.width * entry.frame.scale,
-                                  arranged.height * entry.frame.scale};
-                const Rect covered = Rect::intersection(Rect::intersection(window_cover, placed), entry.clip);
-                if (aligned && !covered.empty()) picture.covers = device_rect(covered, scale_);
-            }
+        } else {
+            picture.missing = control != nullptr;
         }
         picture.box = device_rect(drawn, scale_);
         into.push_back(picture);
@@ -7879,23 +7865,9 @@ void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control,
         touch_paint();
         return;
     }
-    // A whole item is a picture with no list: nothing to draw with no
-    // commands either; with commands, the last resort, which the counters
-    // show (FrameDrawCounts::whole_items; zero once every call has a kind):
-    // the chunk replayed whole, as the walk draws it.
-    if (first.whole()) {
-        if (shown.commands().empty()) return;
-        const std::size_t items_before = frame_items_.size();
-        batch_chunk(chunk, entry.frame, drawn, frame_to_inner(entry.frame, drawn), &control);
-        if (frame_items_.size() > items_before) {
-            ++frame_whole_items_;
-            frame_whole_commands_ += shown.commands().size();
-            ++frame_kinds_[static_cast<std::size_t>(detail::PaintItemKind::legacy)];
-            ++frame_gathered_;
-            frame_levels_ = std::max<std::uint64_t>(frame_levels_, static_cast<std::uint64_t>(first.level) + 1U);
-        }
-        return;
-    }
+    // A hole item draws nothing: it was placed for a control holding no
+    // chunk, and one that holds a chunk now was placed from another (above).
+    if (first.hole()) return;
     // The run's items as paint items.
     const Rect device = device_rect(drawn, scale_);
     const Rect local = frame_to_inner(entry.frame, drawn);

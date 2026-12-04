@@ -49,9 +49,9 @@ protected:
 private:
     [[nodiscard]] std::string metrics_text() const;
     // The window's last frame as Gather and Generate drew it (drawing plan,
-    // sub-plan 12; Window::frame_draw_counts): items, runs, legacy items and
-    // their commands, hidden items and their area, levels, runs on workers,
-    // dropped items. Drawn under the counters, read when the card paints.
+    // sub-plan 12; Window::frame_draw_counts): items, runs, calls the
+    // recorder left out, the routes, hidden items and their area, levels,
+    // runs on workers, dropped items. Drawn under the counters, read when the card paints.
     [[nodiscard]] std::string frame_text() const;
     // The counters as the card last painted them, and its accessible value.
     // Hosts keep a published tree until the window's semantic generation

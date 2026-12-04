@@ -246,27 +246,6 @@ struct ClipShapePayload final {
     std::shared_ptr<const ClipShapeCoverage> coverage{};
 };
 
-// legacy: the picture's recorded commands [first, end), drawn by today's
-// painter from the resolved state at `first`, in the picture's logical
-// coordinates: replay_legacy_commands saves, translates by `state_offset`,
-// clips to `state_clip` (in the translated coordinates) when
-// `state_clipped`, replays the range, restores whatever saves the range
-// left open, and restores. The recorder's ranges never restore below the
-// depth they start at. A range may start inside a paint group (between a
-// begin_group item and its end_group): it is replayed while that group is
-// open, so what it draws composites with the group's other items; only a
-// transform group holding a call with no kind stays whole in one range. A
-// range under a begin_clip_shape item (PaintItem::clip_shape) is drawn
-// inside that clip's scope: the range does not hold the shaped clip's own
-// call.
-struct LegacyPayload final {
-    std::uint32_t first{};
-    std::uint32_t end{};
-    Point state_offset{};
-    bool state_clipped{};
-    Rect state_clip{};
-};
-
 // live: a live surface placed over `destination` (the item's own
 // coordinates) at `opacity`, drawn where the batch reaches it from the
 // newest frame (Painter::draw_live_surface, through acquire_latest only:
@@ -278,9 +257,9 @@ struct LivePayload final {
 };
 
 // The recorded call an item was mapped from and the state the recorder
-// followed to it, as a legacy range carries it (LegacyPayload): the
-// translation summed in logical coordinates, and the rectangle clip in the
-// translated coordinates when there is one.
+// followed to it: the translation summed in logical coordinates, and the
+// rectangle clip in the translated coordinates when there is one
+// (replay_source_call replays the call in that state).
 struct PaintSourceCall final {
     std::uint32_t command{no_paint_index};
     Point offset{};
@@ -335,9 +314,6 @@ public:
     [[nodiscard]] const ClipShapePayload& clip_shape(const PaintItem& item) const noexcept {
         return clip_shapes_[item.payload];
     }
-    [[nodiscard]] const LegacyPayload& legacy(const PaintItem& item) const noexcept {
-        return legacy_[item.payload];
-    }
     [[nodiscard]] const LivePayload& live(const PaintItem& item) const noexcept { return live_[item.payload]; }
 
     // The recorded command the item at `index` was mapped from, when the
@@ -346,8 +322,7 @@ public:
     // (PaintListWriter::set_source_command): a painter with no kernel for
     // the item draws it by that call, as recorded (Painter::draw_frame's
     // default). no_paint_index for a producer's item, a fill (written in
-    // device space), a scope, a legacy range, or one of several items of
-    // one call.
+    // device space), a scope, or one of several items of one call.
     [[nodiscard]] std::uint32_t source_command(std::size_t index) const noexcept {
         const PaintSourceCall* const call = source_call(index);
         return call != nullptr ? (*call).command : no_paint_index;
@@ -403,7 +378,6 @@ private:
     std::vector<GlyphsPayload> glyphs_;
     std::vector<GroupPayload> groups_;
     std::vector<ClipShapePayload> clip_shapes_;
-    std::vector<LegacyPayload> legacy_;
     std::vector<LivePayload> live_;
     std::array<std::size_t, paint_item_kind_count> kind_counts_{};
     std::size_t dropped_{};

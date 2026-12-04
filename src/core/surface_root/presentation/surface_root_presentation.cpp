@@ -544,8 +544,6 @@ void SurfaceRoot::begin_frame_batch() noexcept {
     frame_kinds_.fill(0U);
     frame_gather_touched_ = 0U;
     frame_gathered_ = 0U;
-    frame_whole_items_ = 0U;
-    frame_whole_commands_ = 0U;
     frame_hidden_ = 0U;
     frame_hidden_area_ = 0.0;
     frame_levels_ = 0U;
@@ -659,7 +657,7 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
     // prepared again. Serial, before the draw: draws then only read.
     for (std::size_t index = begin; index < end; ++index) {
         // A paint item's chunk is prepared whole, as a chunk item at the
-        // same placement (its legacy ranges replay those commands).
+        // same placement (an item drawn by its call replays that command).
         FrameBatchItem item = frame_items_[index];
         if (item.kind == FrameBatchItemKind::paint_item) item.kind = FrameBatchItemKind::chunk;
         const bool chunk_item = item.kind == FrameBatchItemKind::chunk || item.kind == FrameBatchItemKind::window_chunk;
@@ -1738,11 +1736,10 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         drawn.plan_items_placed = frame_plan_placed_;
         drawn.gather_touched = frame_gather_touched_;
         drawn.gathered_items = frame_gathered_;
-        drawn.runs = frame_generated_.runs + frame_whole_items_;
-        drawn.legacy_items = frame_generated_.legacy_items + frame_whole_items_;
-        drawn.legacy_commands = frame_generated_.legacy_commands + frame_whole_commands_;
-        drawn.whole_items = frame_whole_items_;
-        drawn.whole_commands = frame_whole_commands_;
+        // legacy_items, legacy_commands, whole_items and whole_commands
+        // stay zero: no item replays a range of commands, and no picture
+        // is replayed whole.
+        drawn.runs = frame_generated_.runs;
         drawn.hidden_items = frame_hidden_;
         drawn.hidden_area = frame_hidden_area_;
         drawn.levels = frame_levels_;

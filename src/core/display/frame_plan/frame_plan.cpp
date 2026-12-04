@@ -119,24 +119,21 @@ void FramePlanList::place(const PlanPicture& picture, const std::uint32_t entry,
     case PlanPictureKind::picture:
         break;
     }
-    if (picture.list == nullptr || (*picture.list).empty()) {
-        // The whole picture: one legacy item over all its commands.
+    if (picture.missing) {
+        // A control with no chunk: one item that draws nothing and covers
+        // nothing, which Gather reaches so that the draw's hole check runs.
         PlanItem item{};
         item.entry = entry;
         item.plane = plane;
-        item.kind = PaintItemKind::legacy;
+        item.kind = PaintItemKind::fill;
         item.box = picture.box;
-        std::uint8_t flags = static_cast<std::uint8_t>(PlanItemFlag::whole);
-        const Rect covers = pixel_aligned_inside(Rect::intersection(picture.covers, picture.box));
-        if (!covers.empty()) {
-            item.covers = covers;
-            flags = static_cast<std::uint8_t>(flags | static_cast<std::uint8_t>(PlanItemFlag::has_covers));
-        }
-        item.flags = flags;
-        item.order = static_cast<std::uint32_t>(PaintItemKind::legacy) << 24U;
+        item.flags = static_cast<std::uint8_t>(PlanItemFlag::hole);
+        item.order = static_cast<std::uint32_t>(item.kind) << 24U;
         into.push_back(item);
         return;
     }
+    // A picture draws its list's items and nothing else.
+    if (picture.list == nullptr) return;
     const PaintList& list = *picture.list;
     for (std::size_t index = 0U; index < list.size(); ++index) {
         const PaintItem& paint = list.item(index);

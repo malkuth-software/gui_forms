@@ -403,18 +403,6 @@ bool PaintListWriter::end_clip_shape() {
     return end_scope(PaintItemKind::begin_clip_shape, PaintItemKind::end_clip_shape);
 }
 
-bool PaintListWriter::emit_legacy(const PaintPlacement& placement, const Rect extent, LegacyPayload legacy) {
-    if (legacy.end < legacy.first || (legacy.state_clipped && !valid_paint_rect(legacy.state_clip)) ||
-        !valid_point(legacy.state_offset)) {
-        drop();
-        return false;
-    }
-    const std::uint32_t payload = table_index(list_.legacy_);
-    if (append(PaintItemKind::legacy, placement, extent, payload, false, false) == no_paint_index) return false;
-    list_.legacy_.push_back(legacy);
-    return true;
-}
-
 bool PaintListWriter::append_copy(const PaintList& source, const PaintItem& item) {
     if (item.kind == PaintItemKind::end_group) return end_group();
     if (item.kind == PaintItemKind::end_clip_shape) return end_clip_shape();
@@ -464,10 +452,6 @@ bool PaintListWriter::append_copy(const PaintList& source, const PaintItem& item
     case PaintItemKind::begin_clip_shape:
         copy.payload = table_index(list_.clip_shapes_);
         list_.clip_shapes_.push_back(source.clip_shape(item));
-        break;
-    case PaintItemKind::legacy:
-        copy.payload = table_index(list_.legacy_);
-        list_.legacy_.push_back(source.legacy(item));
         break;
     case PaintItemKind::live:
         copy.payload = table_index(list_.live_);

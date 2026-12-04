@@ -4,10 +4,12 @@
 #include "paint_list_writer.hpp"
 
 #include "../extent/display_extent.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "../../text/composite/clip_mask.hpp"
 #include "../../types/paint_marks/grid_lines.hpp"
 #include "../../types/painter/painter_support.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/control/control/control.hpp"
 
 #include <algorithm>
 #include <array>
@@ -40,17 +42,6 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
 [[nodiscard]] Rect device_rect(const Rect rect, const double scale) noexcept {
     const Rect scaled{rect.x * scale, rect.y * scale, rect.width * scale, rect.height * scale};
     return scaled;
-}
-
-[[nodiscard]] Rect joined(const Rect first, const Rect second) noexcept {
-    if (first.empty()) return second;
-    if (second.empty()) return first;
-    const double left = std::fmin(first.x, second.x);
-    const double top = std::fmin(first.y, second.y);
-    const double right = std::fmax(first.right(), second.right());
-    const double bottom = std::fmax(first.bottom(), second.bottom());
-    const Rect both{left, top, right - left, bottom - top};
-    return both;
 }
 
 // The rectangle two points span (zero wide or tall when they line up).
@@ -133,9 +124,10 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
 }
 
 // Whether a drawing command's call has a kind of its own (sub-plans 4 and
-// 7; a live surface the placeholder kind). Only a material kept as a call
-// (a part raster with a material and no raster, which the window's
-// deferring recorders make) stays legacy.
+// 7; a live surface its live kind). Only a material kept as a call (a part
+// raster with a material and no raster, which only a deferring recorder
+// makes, and no deferring recorder is finished into a list) has none: the
+// walk drops it (drop_kindless).
 [[nodiscard]] bool has_kind(const DisplayCommand& command) noexcept {
     switch (command.operation) {
     case DisplayOperation::fill_rect:
@@ -162,7 +154,7 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     case DisplayOperation::draw_prepared_text: return true;
     // A part raster with no raster and no material draws nothing: mapped,
     // and dropped. With a material and no raster it is a material kept as
-    // a call (deferred), which stays legacy.
+    // a call (deferred), which has no kind.
     case DisplayOperation::draw_part_raster: return command.part_raster != nullptr || !command.surface_material;
     case DisplayOperation::fill_checker:
     case DisplayOperation::fill_grid_pattern:
@@ -202,12 +194,10 @@ struct DrawState final {
 // group (which nest like saves, as display_extent's walk has them).
 struct WalkLevel final {
     DrawState state{};
-    // An unmapped transform group or a shaped clip without an item is open
-    // at or around this level: nothing here is mapped.
-    bool opaque{};
-    // A scope whose item the writer dropped (bad geometry, counted there)
-    // is open at or around this level: nothing here draws, as the painter
-    // draws nothing for it.
+    // A scope whose item the writer dropped (bad geometry, counted there),
+    // or a transform group whose map is not valid (counted as a dropped
+    // call), is open at or around this level: nothing here draws, as the
+    // painter draws nothing for it.
     bool dropped{};
     // This level is a paint group with its begin_group item: its
     // end_group item is written when the level ends.
@@ -238,19 +228,6 @@ struct OpenClip final {
     bool built{};
 };
 
-// An open legacy range.
-struct OpenRange final {
-    bool open{};
-    std::uint32_t first{};
-    // The walk's depth where it opened (WalkLevel count).
-    std::size_t depth{};
-    LegacyPayload legacy{};
-    // What it draws, in device space, and whether something in it has a
-    // reach this walk does not follow.
-    Rect box{};
-    bool uncertain{};
-};
-
 class RecordedListWalk final {
 public:
     RecordedListWalk(const DisplayCommandList& commands, const std::optional<Rect> extent, const double scale,
@@ -268,7 +245,6 @@ public:
     // Writes the list; answers what the walk counted.
     RecordedListCounts run() {
         walk();
-        close_range(commands_.size());
         splice(commands_.size());
         // Clips still open at the end (the recorder balances its saves, so
         // none should be) end with the picture.
@@ -325,11 +301,6 @@ private:
                 // The recorder refuses an end with no begin: none at the
                 // top level.
                 if (levels_.size() <= 1U) continue;
-                // A range never restores below the depth it opened at, nor
-                // past the end of a clip shape item.
-                if (range_.open && (levels_.size() - 1U < range_.depth || level.clip_shapes > 0U)) {
-                    close_range(index);
-                }
                 end_clip_shapes(level.clip_shapes);
                 if (level.group) static_cast<void>(writer_.end_group());
                 levels_.pop_back();
@@ -341,7 +312,7 @@ private:
                 // Under a map that turns or skews, a clip shape item of the
                 // rectangle (held for the rest of the level); else, or in a
                 // level with no items, a rectangle clip.
-                if (level.opaque || level.dropped) {
+                if (level.dropped) {
                     clip_bounds(command.rect, level.state);
                 } else {
                     clip_state_to(command.rect, level.state, level.clip_shapes);
@@ -353,8 +324,8 @@ private:
                 if (level.dropped) continue;
                 // A path clip with an invalid path clips everything away
                 // (Painter::clip_path: an empty rectangle clip) for the
-                // rest of its level; a range replays the call itself.
-                if (command.operation == DisplayOperation::clip_path && !level.opaque && !marks_path_valid(command)) {
+                // rest of its level.
+                if (command.operation == DisplayOperation::clip_path && !marks_path_valid(command)) {
                     level.state.clip = Rect{};
                     level.state.clipped = true;
                     continue;
@@ -362,55 +333,45 @@ private:
                 // A shaped clip holds for the rest of its level. One whose
                 // item the writer refuses (bad geometry, counted there)
                 // clips by its bounds as a rectangle.
-                if (!level.opaque) {
-                    if (open_clip_shape(index, command, level.state)) {
-                        ++levels_.back().clip_shapes;
-                    } else {
-                        clip_bounds(command.rect, levels_.back().state);
-                    }
-                    continue;
+                if (open_clip_shape(command, level.state)) {
+                    ++levels_.back().clip_shapes;
+                } else {
+                    clip_bounds(command.rect, levels_.back().state);
                 }
-                note_uncertain(index);
                 continue;
             case DisplayOperation::begin_transform:
-                if (!level.opaque && !level.dropped) {
-                    const std::size_t end = transform_end(index);
-                    if (end < commands_.size() && mappable_transform(index, end)) {
-                        close_range(index);
-                        WalkLevel inner{};
-                        inner.state = content_state(command, level.state, inner.clip_shapes);
-                        levels_.push_back(inner);
-                        continue;
-                    }
-                }
-                open_unmapped_level(index);
-                continue;
-            case DisplayOperation::begin_group:
-                if (!level.opaque && !level.dropped) {
-                    open_group(index, command);
+                // Its content carries the group's map (content_state); a map
+                // that is not valid draws nothing, as the painter draws
+                // nothing inside it.
+                if (!level.dropped && valid_paint_transform(recorded_transform(command))) {
+                    WalkLevel inner{};
+                    inner.state = content_state(command, level.state, inner.clip_shapes);
+                    levels_.push_back(inner);
                     continue;
                 }
-                open_unmapped_level(index);
+                open_dropped_level();
+                continue;
+            case DisplayOperation::begin_group:
+                if (!level.dropped) {
+                    open_group(command);
+                    continue;
+                }
+                open_dropped_level();
                 continue;
             default: break;
             }
             if (levels_.back().dropped) continue;
-            if (levels_.back().opaque) {
-                note_uncertain(index);
-                continue;
-            }
             draw(index, command, levels_.back().state);
         }
     }
 
-    // A paint group outside every opaque scope: its begin_group item, and a
+    // A paint group: its begin_group item, and a
     // level whose content is clipped to the group's bounds, as the painter
     // clips a group's own commands (SkiaRaster::begin_group); the level
     // writes the end_group item when it ends. A group the writer drops
     // draws nothing.
-    void open_group(const std::size_t index, const DisplayCommand& command) {
+    void open_group(const DisplayCommand& command) {
         const DrawState state = levels_.back().state;
-        close_range(index);
         WalkLevel inner{};
         inner.state = state;
         if (!writer_.begin_group(placement_of(state), recorded_group(command))) {
@@ -423,16 +384,17 @@ private:
         levels_.push_back(inner);
     }
 
-    // A scope with no item of its own (a transform group that is not
-    // mapped, or anything inside a scope the writer dropped): a level like
-    // the one around it, opaque unless nothing in it draws.
-    void open_unmapped_level(const std::size_t index) {
+    // A scope that draws nothing (a transform group whose map is not
+    // valid, or any scope inside one or inside a scope the writer dropped):
+    // a level like the one around it in which nothing draws. The first such
+    // scope is counted as a dropped call; its content is not counted again.
+    void open_dropped_level() {
         WalkLevel inner = levels_.back();
         inner.clip_shapes = 0U;
         inner.group = false;
         if (!inner.dropped) {
-            note_uncertain(index);
-            inner.opaque = true;
+            ++dropped_calls_;
+            inner.dropped = true;
         }
         levels_.push_back(inner);
     }
@@ -463,53 +425,8 @@ private:
         clip_bounds(rect, state);
     }
 
-    // The index of the end_transform that closes the transform
-    // group begun at `begin`, or the list's size.
-    [[nodiscard]] std::size_t transform_end(const std::size_t begin) const noexcept {
-        std::size_t depth = 0U;
-        for (std::size_t index = begin + 1U; index < commands_.size(); ++index) {
-            const DisplayOperation operation = commands_[index].operation;
-            if (operation == DisplayOperation::begin_transform) ++depth;
-            if (operation != DisplayOperation::end_transform) continue;
-            if (depth == 0U) return index;
-            --depth;
-        }
-        return commands_.size();
-    }
-
-    // Whether the transform group begun at `begin` and ended at `end` can be
-    // written as items whole (no legacy range can open inside it, since a
-    // range's replay cannot open the group): valid maps, which may turn or
-    // skew (a rectangle clip under such a map becomes a clip shape item),
-    // and every drawing with a kind. Paint groups and shaped clips inside
-    // are items like the rest.
-    [[nodiscard]] bool mappable_transform(const std::size_t begin, const std::size_t end) const {
-        if (!valid_paint_transform(recorded_transform(commands_[begin]))) return false;
-        for (std::size_t index = begin + 1U; index < end && index < commands_.size(); ++index) {
-            const DisplayCommand& command = commands_[index];
-            switch (command.operation) {
-            case DisplayOperation::begin_transform:
-                if (!valid_paint_transform(recorded_transform(command))) return false;
-                continue;
-            case DisplayOperation::end_transform:
-            case DisplayOperation::begin_group:
-            case DisplayOperation::end_group:
-            case DisplayOperation::clip_rect:
-            case DisplayOperation::save:
-            case DisplayOperation::restore:
-            case DisplayOperation::translate:
-            case DisplayOperation::clip_rounded_rect:
-            case DisplayOperation::clip_rounded_rect_corners:
-            case DisplayOperation::clip_path: continue;
-            default: break;
-            }
-            if (!has_kind(command)) return false;
-        }
-        return true;
-    }
-
-    // A drawing command outside every opaque scope: written as items when
-    // its call has a kind, else kept in a legacy range.
+    // A drawing command: written as items when its call has a kind, else
+    // dropped (drop_kindless).
     void draw(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         // Outside a transform group an item's map is the picture's scale and
         // the translation in force, so a painter with no kernel for it can
@@ -517,7 +434,8 @@ private:
         if (!state.transformed) {
             PaintSourceCall call{};
             call.command = static_cast<std::uint32_t>(index);
-            // As a legacy range carries it (open_range).
+            // The translation, then the clip in the translated coordinates,
+            // as replaying the one call issues them.
             call.offset = state.offset;
             call.clipped = state.clipped;
             if (state.clipped) {
@@ -528,12 +446,25 @@ private:
         }
         const bool kinded = map_command(index, command, state);
         static_cast<void>(writer_.end_source_command());
-        if (kinded) return;
-        // Inside a mapped transform group every call has a kind
-        // (mappable_transform), so none comes here.
-        if (state.transformed) return;
-        open_range(index, state);
-        note_reach(command, state);
+        if (!kinded) drop_kindless(command);
+    }
+
+    // A call with no kind: a material kept as a call, which only a deferring
+    // recorder makes and none is finished into a list (the window's pieces
+    // bake or paint their layers; a specification with deferred materials
+    // is presented, not finished). Finding one is a defect: under published
+    // checking the process ends here; otherwise it draws nothing, counted
+    // as a dropped call. Any other call with no kind (an operation outside
+    // the enumeration, batched marks with no marks) draws nothing too.
+    void drop_kindless(const DisplayCommand& command) {
+        const bool kept_material = command.operation == DisplayOperation::draw_part_raster &&
+                                   !command.part_raster && command.surface_material;
+        if (kept_material && published_checking()) {
+            fail_fast("paint_list.material_kept_as_call",
+                      "published checking: a recorded list met a material kept as a call (a deferring recorder "
+                      "was finished into a list); it would draw nothing");
+        }
+        ++dropped_calls_;
     }
 
     // Where an item of a command in `state` is drawn: the picture's scale
@@ -553,27 +484,24 @@ private:
         return Rect::intersection(placement.map.bounds_of(rect), placement.clip);
     }
 
-    // Ends the open range before the items of the command at `index`.
-    void begin_items(const std::size_t index) { close_range(index); }
-
     // Writes `command` as items when its call has a kind; answers whether it
     // has one (its items written, or none: a call the painter draws nothing
     // for, or items the writer refused for bad geometry, each counted).
     bool map_command(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         if (!has_kind(command)) return false;
         switch (command.operation) {
-        case DisplayOperation::fill_rect: return map_fill_rect(index, command, state);
+        case DisplayOperation::fill_rect: return map_fill_rect(command, state);
         case DisplayOperation::fill_rects:
-        case DisplayOperation::fill_rects_each: return map_fill_rects(index, command, state);
-        case DisplayOperation::fill_checker: return map_checker(index, command, state);
-        case DisplayOperation::fill_grid_pattern: return map_grid(index, command, state);
-        case DisplayOperation::fill_band: return map_band(index, command, state);
-        case DisplayOperation::stroke_segments: return map_segments(index, command, state);
-        case DisplayOperation::draw_markers: return map_markers(index, command, state);
-        case DisplayOperation::draw_live_surface: return map_live(index, command, state);
+        case DisplayOperation::fill_rects_each: return map_fill_rects(command, state);
+        case DisplayOperation::fill_checker: return map_checker(command, state);
+        case DisplayOperation::fill_grid_pattern: return map_grid(command, state);
+        case DisplayOperation::fill_band: return map_band(command, state);
+        case DisplayOperation::stroke_segments: return map_segments(command, state);
+        case DisplayOperation::draw_markers: return map_markers(command, state);
+        case DisplayOperation::draw_live_surface: return map_live(command, state);
         case DisplayOperation::fill_image_pattern: return map_image_pattern(index, command, state);
         case DisplayOperation::fill_hatch: return map_hatch(index, command, state);
-        case DisplayOperation::draw_prepared_text: return map_prepared_text(index, command, state);
+        case DisplayOperation::draw_prepared_text: return map_prepared_text(command, state);
         case DisplayOperation::draw_part_raster:
         case DisplayOperation::draw_part_raster_scaled: return map_part_raster(index, command, state);
         case DisplayOperation::draw_image:
@@ -587,8 +515,8 @@ private:
         case DisplayOperation::fill_radial_gradient:
         case DisplayOperation::fill_radial_gradient_spread:
         case DisplayOperation::fill_focal_radial_gradient:
-        case DisplayOperation::fill_conic_gradient: return map_gradient(index, command, state);
-        default: return map_shape(index, command, state);
+        case DisplayOperation::fill_conic_gradient: return map_gradient(command, state);
+        default: return map_shape(command, state);
         }
     }
 
@@ -623,9 +551,8 @@ private:
     }
 
     // fill_rect: a fill when aligned in device pixels, else a rect shape.
-    bool map_fill_rect(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    bool map_fill_rect(const DisplayCommand& command, const DrawState& state) {
         if (!command.rect.finite() || command.rect.empty()) return drop_call();
-        begin_items(index);
         if (emit_aligned_fill(command.rect, command.color, state)) return true;
         return mapped(emit_rect_shape(command.rect, command.color, state));
     }
@@ -633,11 +560,10 @@ private:
     // A batch of fills, in order: each rectangle a fill or a rect shape (one
     // the writer refuses for bad geometry left out, counted there). The
     // painter skips an empty or non-finite rectangle; so does this.
-    bool map_fill_rects(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    bool map_fill_rects(const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
         const bool each = command.operation == DisplayOperation::fill_rects_each;
         if (marks.rects.empty() || (each && marks.colors.size() != marks.rects.size())) return drop_call();
-        begin_items(index);
         for (std::size_t at = 0U; at < marks.rects.size(); ++at) {
             const Rect rect = marks.rects[at];
             if (!rect.finite() || rect.empty()) continue;
@@ -651,7 +577,7 @@ private:
     // default): the rectangle in `first`, then each `second` cell cut to
     // the rectangle, row by row; one fill of the two colours' average when
     // the cells are under a unit or more than maximum_checker_cells.
-    bool map_checker(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    bool map_checker(const DisplayCommand& command, const DrawState& state) {
         const Rect rect = command.rect;
         const CheckerPattern& pattern = (*command.marks).checker;
         const bool anchored = std::isfinite(pattern.anchor.x) && std::isfinite(pattern.anchor.y);
@@ -663,7 +589,6 @@ private:
         const double first_row = std::floor((rect.y - pattern.anchor.y) / pattern.cell);
         const double last_row = std::ceil((rect.bottom() - pattern.anchor.y) / pattern.cell);
         const double cells = (last_column - first_column) * (last_row - first_row);
-        begin_items(index);
         if (pattern.cell < 1.0 || !std::isfinite(cells) || cells > static_cast<double>(maximum_checker_cells)) {
             emit_rect_fill(rect, interpolate(pattern.first, pattern.second, 0.5), state);
             return true;
@@ -688,14 +613,13 @@ private:
     // A grid as Painter::fill_grid_pattern draws it (SkiaRaster keeps the
     // default): under the rectangle as a clip, the minor lines' fills, then
     // the major lines', columns before rows in each pass.
-    bool map_grid(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    bool map_grid(const DisplayCommand& command, const DrawState& state) {
         const Rect rect = command.rect;
         const GridPattern& pattern = (*command.marks).grid;
         if (rect.empty() || !rect.finite() || !valid_grid_pattern(pattern)) return drop_call();
         const double half = pattern.line_width * 0.5;
         const GridLineRange columns = grid_line_range(rect.x, rect.right(), pattern.origin.x, pattern.spacing, half);
         const GridLineRange rows = grid_line_range(rect.y, rect.bottom(), pattern.origin.y, pattern.spacing, half);
-        begin_items(index);
         DrawState inside = state;
         std::uint32_t clip_shapes = 0U;
         clip_state_to(rect, inside, clip_shapes);
@@ -720,7 +644,7 @@ private:
     // A band as SkiaRaster::fill_band draws it: one path from the first
     // upper point along the upper points, back along the lower points
     // reversed, closed, filled non-zero.
-    bool map_band(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    bool map_band(const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
         const std::vector<Point>& upper = marks.points;
         const std::vector<Point>& lower = marks.lower_points;
@@ -749,7 +673,6 @@ private:
         geometry.fill_rule = PolygonFillRule::nonzero;
         geometry.rect = bounds;
         shape.color = command.color;
-        begin_items(index);
         return mapped(writer_.emit_shape(placement_of(state), bounds, std::move(shape)));
     }
 
@@ -757,7 +680,7 @@ private:
     // a contour of its own for each segment with finite ends (so caps end
     // each and dashes start again on each), in the style without a trim
     // (the call strokes every segment whole).
-    bool map_segments(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    bool map_segments(const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
         if (!valid_stroke_style(marks.stroke)) return drop_call();
         ShapePayload shape{};
@@ -785,7 +708,6 @@ private:
         shape.stroke = marks.stroke;
         shape.stroke.trim = StrokeTrim{};
         shape.color = marks.stroke.color;
-        begin_items(index);
         return mapped(writer_.emit_shape(placement_of(state), bounds, std::move(shape)));
     }
 
@@ -797,7 +719,7 @@ private:
     // asterisk) their lines (marker_lines) as one stroked path. A
     // transparent fill or edge, or a zero edge width, writes nothing of
     // that part.
-    bool map_markers(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    bool map_markers(const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
         const MarkerStyle& style = marks.marker;
         if (marks.points.empty() || !valid_marker_style(style)) return drop_call();
@@ -805,7 +727,6 @@ private:
                                    style.shape == MarkerShape::asterisk;
         const bool draw_fill = !stroked_shape && style.fill.alpha != 0U;
         const bool draw_edge = style.edge.alpha != 0U && style.edge_width > 0.0;
-        begin_items(index);
         if (!draw_fill && !draw_edge) return true;
         const double half = style.size * 0.5;
         const double reach = half + style.edge_width + 1.0;
@@ -867,13 +788,12 @@ private:
     // opacity), whose newest frame the painter draws where the batch
     // reaches it and whose cover is asked at Gather. A call with no
     // surface draws nothing (SkiaRaster::draw_live_surface).
-    bool map_live(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    bool map_live(const DisplayCommand& command, const DrawState& state) {
         if (!command.live_surface) return drop_call();
         LivePayload live{};
         live.surface = command.live_surface;
         live.destination = command.rect;
         live.opacity = command.scalar;
-        begin_items(index);
         return mapped(writer_.emit_live(placement_of(state), std::move(live)));
     }
 
@@ -894,7 +814,6 @@ private:
         pixels.source_pixel_size = Size{command.first.x, command.first.y};
         pixels.wrap = command.image_pattern_wrap;
         pixels.command = static_cast<std::uint32_t>(index);
-        begin_items(index);
         return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), false));
     }
 
@@ -912,7 +831,6 @@ private:
         pixels.hatch = pattern;
         pixels.command = static_cast<std::uint32_t>(index);
         const bool solid = pattern.fore.alpha == 255U && pattern.back.alpha == 255U;
-        begin_items(index);
         return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), solid));
     }
 
@@ -921,7 +839,7 @@ private:
     // the layout's own authority, which the recorder checked when it
     // recorded the call). Its reach is not followed: its box is the clip in
     // force within the picture's extent (reach_or_clip).
-    bool map_prepared_text(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    bool map_prepared_text(const DisplayCommand& command, const DrawState& state) {
         if (!command.prepared_text) return drop_call();
         Rect bounds{};
         if (!reach_or_clip(command, state, bounds)) return drop_call();
@@ -930,7 +848,6 @@ private:
         glyphs.rect = bounds;
         glyphs.color = command.color;
         glyphs.prepared = command.prepared_text;
-        begin_items(index);
         return mapped(writer_.emit_glyphs(placement_of(state), bounds, std::move(glyphs)));
     }
 
@@ -958,7 +875,6 @@ private:
         pixels.command = static_cast<std::uint32_t>(index);
         pixels.retained = command.retained_cache;
         const bool solid = (*command.part_raster).opaque();
-        begin_items(index);
         return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), solid));
     }
 
@@ -977,7 +893,6 @@ private:
             if (!valid_paint_rect(pixels.source_region)) return drop_call();
         }
         if (command.operation == DisplayOperation::draw_image_region_sampled) pixels.sampling = command.image_sampling;
-        begin_items(index);
         return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), false));
     }
 
@@ -989,7 +904,6 @@ private:
         if (!reach_or_clip(command, state, bounds)) return drop_call();
         const bool kept = command.retained_cache != nullptr && command.text_degrees == 0.0 &&
                           command.text_orientation == TextOrientation::horizontal && !state.transformed;
-        begin_items(index);
         if (kept) {
             CoveragePayload coverage{};
             coverage.origin = command.first;
@@ -1015,7 +929,6 @@ private:
     bool map_shadow(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         Rect bounds{};
         if (!reach_or_clip(command, state, bounds)) return drop_call();
-        begin_items(index);
         if (command.retained_cache != nullptr && !state.transformed) {
             CoveragePayload coverage{};
             coverage.origin = Point{command.rect.x, command.rect.y};
@@ -1039,7 +952,7 @@ private:
     // Gradients: linear (padded or spread), radial and focal with their
     // ellipse's radii, and conic, kept or not (a kept gradient's cache is
     // the painter's own).
-    bool map_gradient(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    bool map_gradient(const DisplayCommand& command, const DrawState& state) {
         if (!command.rect.finite()) return drop_call();
         GradientPayload gradient{};
         gradient.geometry.outline = PaintOutline::rect;
@@ -1075,13 +988,12 @@ private:
             gradient.radius = command.scalar;
             break;
         }
-        begin_items(index);
         return mapped(writer_.emit_gradient(placement_of(state), command.rect, std::move(gradient)));
     }
 
     // Shapes: strokes of rectangles, rounded rectangles (one radius or per
     // corner, filled or stroked), lines, paths, polygons and polylines.
-    bool map_shape(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    bool map_shape(const DisplayCommand& command, const DrawState& state) {
         if (degenerate_shape(command)) return drop_call();
         Rect bounds{};
         if (!reach_or_clip(command, state, bounds)) return drop_call();
@@ -1157,7 +1069,6 @@ private:
         }
         default: return false;
         }
-        begin_items(index);
         return mapped(writer_.emit_shape(placement_of(state), bounds, std::move(shape)));
     }
 
@@ -1181,10 +1092,10 @@ private:
         return true;
     }
 
-    // A shaped clip outside every opaque scope: a begin_clip_shape item, its
+    // A shaped clip: a begin_clip_shape item, its
     // coverage built now, ended with its level. False when no item was
     // written (a non-finite rectangle, or one the writer refused).
-    bool open_clip_shape(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    bool open_clip_shape(const DisplayCommand& command, const DrawState& state) {
         PaintGeometry geometry{};
         geometry.rect = command.rect;
         PolygonFillRule rule = PolygonFillRule::nonzero;
@@ -1209,7 +1120,6 @@ private:
         }
         }
         if (!command.rect.finite()) return false;
-        close_range(index);
         return begin_clip_item(std::move(geometry), rule, state);
     }
 
@@ -1417,54 +1327,8 @@ private:
         return bounds.finite();
     }
 
-    // Opens a range at `index` unless one is open; `state` is the state in
-    // force there.
-    void open_range(const std::size_t index, const DrawState& state) {
-        if (range_.open) return;
-        range_ = OpenRange{};
-        range_.open = true;
-        range_.first = static_cast<std::uint32_t>(index);
-        range_.depth = levels_.size();
-        // As replay_legacy_commands issues it: the translation, then the
-        // clip in the translated coordinates.
-        range_.legacy.state_offset = state.offset;
-        range_.legacy.state_clipped = state.clipped;
-        if (state.clipped) {
-            range_.legacy.state_clip =
-                Rect{state.clip.x - state.offset.x, state.clip.y - state.offset.y, state.clip.width, state.clip.height};
-        }
-    }
-
-    // A command whose reach is not followed here (a scope, a state call, or
-    // anything inside an opaque scope): it joins the open range, or opens
-    // one, and the range's box becomes the picture's.
-    void note_uncertain(const std::size_t index) {
-        if (!range_.open) {
-            DrawState state{};
-            if (!levels_.empty()) state = levels_.back().state;
-            open_range(index, state);
-        }
-        range_.uncertain = true;
-    }
-
-    // A drawing command kept in the open range: its placed reach joins the
-    // range's box.
-    void note_reach(const DisplayCommand& command, const DrawState& state) {
-        Rect bounds{};
-        if (!item_bounds(command, bounds)) {
-            if (state.clipped) {
-                range_.box = joined(range_.box, placement_of(state).clip);
-            } else {
-                range_.uncertain = true;
-            }
-            return;
-        }
-        if (bounds.empty()) return;
-        range_.box = joined(range_.box, visible_device_rect(bounds, state));
-    }
-
-    // The side items written before command `index` (RecordedSplice): the
-    // open range ends there and they follow it, copied in order. The
+    // The side items written before command `index` (RecordedSplice),
+    // copied in order. The
     // recorder hands out no side writer inside a group, a transform or a
     // shaped clip, so none lies inside a scope this walk opened.
     void splice(const std::size_t index) {
@@ -1472,7 +1336,6 @@ private:
             const RecordedSplice& placed = splices_[next_splice_];
             ++next_splice_;
             if (side_ == nullptr) continue;
-            close_range(index);
             const std::span<const PaintItem> items = (*side_).items();
             const std::size_t end = std::min<std::size_t>(placed.end, items.size());
             const std::uint32_t first = static_cast<std::uint32_t>(writer_.list().size());
@@ -1481,18 +1344,6 @@ private:
             }
             writer_.note_splice(static_cast<std::uint32_t>(index), first);
         }
-    }
-
-    // Ends the open range before `end`: one legacy item for its commands.
-    void close_range(const std::size_t end) {
-        if (!range_.open) return;
-        range_.open = false;
-        if (end <= range_.first) return;
-        LegacyPayload legacy = range_.legacy;
-        legacy.first = range_.first;
-        legacy.end = static_cast<std::uint32_t>(end);
-        const Rect box = range_.uncertain ? picture_box_ : Rect::intersection(range_.box, picture_box_);
-        static_cast<void>(writer_.emit_legacy(PaintPlacement{}, box, legacy));
     }
 
     const DisplayCommandList& commands_;
@@ -1505,7 +1356,6 @@ private:
     Rect picture_box_{};
     std::vector<WalkLevel> levels_;
     std::vector<OpenClip> clips_;
-    OpenRange range_{};
     std::size_t dropped_calls_{};
     std::vector<PaintPathVerb> path_verbs_;
     std::vector<Point> path_points_;

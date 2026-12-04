@@ -599,7 +599,6 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
         return true;
     case PaintItemKind::coverage:
         return draw_coverage(painter, list, item, picture_scale);
-    case PaintItemKind::legacy:
     case PaintItemKind::count:
         return false;
     default:
