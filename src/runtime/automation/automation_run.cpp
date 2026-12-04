@@ -652,7 +652,8 @@ void AutomationRun::stdio_ended() noexcept {
     // session ends and control returns to the user; the program stays up
     // for the command folder and the socket. A connection on either that
     // is live keeps its session: only the stdio client's work is dropped.
-    if (connections_.load() > 0) {
+    // A client attaching counts as live from its accept (AttachSessionGate).
+    if (session_gate_.stdio_end_outcome() == StdioEndOutcome::drop_model_work) {
         core_.drop_model_work();
         return;
     }
@@ -801,7 +802,36 @@ AttachProgram AutomationRun::attach_program() {
     return program;
 }
 
+namespace {
+
+// Releases a connection begin_attached counted when the attach returns
+// without serving (a refusal, or an exception through it). Dismissed once
+// the attach completed. Owner: begin_attached's frame.
+class AttachRefusal final {
+public:
+    explicit AttachRefusal(AutomationRun& run) noexcept : run_(run) {}
+    AttachRefusal(const AttachRefusal&) = delete;
+    AttachRefusal& operator=(const AttachRefusal&) = delete;
+    AttachRefusal(AttachRefusal&&) = delete;
+    AttachRefusal& operator=(AttachRefusal&&) = delete;
+    ~AttachRefusal() {
+        if (!dismissed_) run_.attach_refused();
+    }
+    void dismiss() noexcept { dismissed_ = true; }
+
+private:
+    AutomationRun& run_;
+    bool dismissed_{};
+};
+
+} // namespace
+
 bool AutomationRun::begin_attached(const AttachClient& client, const CallStop* stop, std::string& refusal) {
+    // Live from here, before its session begins: a stdio end the UI thread
+    // runs while it attaches drops the stdio client's work and leaves the
+    // session to it (AttachSessionGate). A refusal below releases it.
+    session_gate_.attaching();
+    AttachRefusal release(*this);
     // A client that connects as soon as the socket appears waits for the
     // first window, as standard input's does (serving starts after the
     // first window's ready callback); the server's stop ends the wait.
@@ -823,8 +853,19 @@ bool AutomationRun::begin_attached(const AttachClient& client, const CallStop* s
         refusal = std::string("the program could not take the connection: ") + failure.what();
         return false;
     }
-    connections_.fetch_add(1);
+    release.dismiss();
     return true;
+}
+
+void AutomationRun::attach_refused() noexcept {
+    // The last live client was refused after standard input ended: the
+    // stdio end's rule, deferred while it attached, ends the session now.
+    if (!session_gate_.refused()) return;
+    try {
+        post_stdio_ended();
+    } catch (...) {
+        // The window closed meanwhile: no session is left to end.
+    }
 }
 
 bool AutomationRun::serve_attached(McpTransport& transport, std::string& error) {
@@ -858,7 +899,7 @@ void AutomationRun::end_attached(const McpTransport* transport) noexcept {
             break;
         }
     }
-    if (connections_.fetch_sub(1) != 1) return;
+    if (!session_gate_.ended()) return;
     const WindowDispatcher dispatcher = home_dispatcher();
     if (!dispatcher.window_alive()) return;
     try {

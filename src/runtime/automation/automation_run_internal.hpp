@@ -6,6 +6,7 @@
 // See automation_run.hpp.
 
 #include "attach_endpoint.hpp"
+#include "attach_session_gate.hpp"
 #include "automation_run.hpp"
 
 #include "../../controls/automation/console/console_log.hpp"
@@ -134,6 +135,9 @@ public:
     // last, a question scope a call left open closes; control stays as it
     // is (release_control, the idle limit, or the user taking it back).
     void end_attached(const McpTransport* transport) noexcept;
+    // A connection begin_attached counted was refused: released, and the
+    // stdio end's rule applied when it was the last live client.
+    void attach_refused() noexcept;
     // The help a console answers for `topic` (automation_help.hpp): empty,
     // the overview with the commands and the program's note; a dotted path,
     // `tools`, a tool's name, or a documentation topic.
@@ -165,7 +169,10 @@ public:
     [[nodiscard]] std::string launch_mode() const;
     // The stdio client named itself, or its input ended (mcp_transport.cpp).
     void stdio_client_seen() noexcept { stdio_client_seen_.store(true); }
-    void stdio_input_ended() noexcept { stdio_ended_.store(true); }
+    void stdio_input_ended() noexcept {
+        stdio_ended_.store(true);
+        session_gate_.note_stdio_ended();
+    }
 
     // ---- the UI thread ----
 
@@ -244,8 +251,11 @@ private:
     std::vector<PendingJoin> pending_{};
     std::atomic<bool> stdio_client_seen_{false};
     std::atomic<bool> stdio_ended_{false};
-    // Connections begun and not yet ended (begin_attached, end_attached).
-    std::atomic<std::int32_t> connections_{0};
+    // Connections accepted and not yet refused or ended (begin_attached,
+    // end_attached), and whether standard input ended: a client counts as
+    // live from its accept, so a stdio end never ends the session it is
+    // attaching to.
+    AttachSessionGate session_gate_{};
     // Under mutex_: the attached connections' transports while they serve,
     // for sync_tools.
     std::vector<McpTransport*> attached_transports_{};
