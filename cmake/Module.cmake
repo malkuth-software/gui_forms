@@ -53,6 +53,14 @@ target_sources(gui_forms_module
         BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/modules"
         FILES "${CMAKE_CURRENT_SOURCE_DIR}/modules/gui_forms.cppm")
 target_link_libraries(gui_forms_module PUBLIC gui_forms_controls)
+# The installed interface unit includes "gui_forms/gui_forms.hpp" in its global
+# module fragment. The consumer's scan and BMI compile read only the module
+# target's own exported include directories (IMPORTED_CXX_MODULES_INCLUDE_
+# DIRECTORIES), not those gui_forms_controls carries: without these the
+# Linux module consumer's scan failed with 'gui_forms/gui_forms.hpp' not found.
+target_include_directories(gui_forms_module PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_compile_features(gui_forms_module PUBLIC cxx_std_20)
 set_target_properties(gui_forms_module PROPERTIES EXPORT_NAME Module CXX_SCAN_FOR_MODULES ON)
 add_library(GUIForms::Module ALIAS gui_forms_module)
