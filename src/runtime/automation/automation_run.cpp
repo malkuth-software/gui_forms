@@ -3,6 +3,7 @@
 
 #include "../../core/application/application_state.hpp"
 #include "../../core/host/session/session_directory.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/allocation/library_memory/program_allocator.hpp"
 #include "gui_forms/automation/marks/automation_marks.hpp"
@@ -861,11 +862,9 @@ void AutomationRun::attach_refused() noexcept {
     // The last live client was refused after standard input ended: the
     // stdio end's rule, deferred while it attached, ends the session now.
     if (!session_gate_.refused()) return;
-    try {
-        post_stdio_ended();
-    } catch (...) {
-        // The window closed meanwhile: no session is left to end.
-    }
+    // post_stdio_ended posts to a live window and returns when there is
+    // none; what it throws (an allocation) is a defect, stopped at the gate.
+    gui_forms::detail::call_failing_fast("automation.attach_refused", &AutomationRun::post_stdio_ended, *this);
 }
 
 bool AutomationRun::serve_attached(McpTransport& transport, std::string& error) {
