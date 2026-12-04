@@ -2,8 +2,11 @@
 
 #include "paint_keeper.hpp"
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+
 #include <cmath>
 #include <initializer_list>
+#include <span>
 #include <utility>
 
 // The list writer (paint_list_writer.hpp).
@@ -308,6 +311,10 @@ bool PaintListWriter::emit_gradient(const PaintPlacement& placement, const Rect 
         const KeptPaintProduct kept = (*keeper_).keep_gradient(placement, bounds, gradient);
         if (kept.kept()) return emit_kept(placement, kept, Color{});
     }
+    // Sampled once here, read at every draw (Generate's gradient kernel).
+    GradientRamp ramp{};
+    sample_gradient_ramp(std::span<const GradientStop>(gradient.stops.data(), gradient.stops.size()), ramp);
+    gradient.ramp = gui_forms::detail::make_library_shared<const GradientRamp>(std::move(ramp));
     bool solid = !gradient.stops.empty();
     for (const GradientStop& stop : gradient.stops) {
         if (stop.color.alpha != 255U) solid = false;

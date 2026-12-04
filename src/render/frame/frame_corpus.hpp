@@ -135,6 +135,9 @@ struct FrameCorpusRecord final {
     std::vector<Point> points;
     std::vector<std::uint8_t> source;
     std::vector<GradientStop> stops;
+    // A gradient's ramp, sampled from its stops on reading as the writer
+    // samples it (sample_gradient_ramp): the corpus records the stops only.
+    detail::GradientRamp ramp;
 };
 
 enum class FrameCorpusRead : std::uint8_t {

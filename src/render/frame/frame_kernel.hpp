@@ -125,6 +125,11 @@ struct FrameKernelInput final {
     double focal_radius{};
     GradientSpreadMode spread{GradientSpreadMode::pad};
     std::span<const GradientStop> stops{};
+    // The stops' ramp, sampled when the item was written (GradientRamp,
+    // paint_list.hpp): the stops' offsets and each span's samples. Empty
+    // when the payload has none (the kernel then does not take it).
+    std::span<const float> ramp_offsets{};
+    std::span<const std::uint32_t> ramp_samples{};
 
     // shadow: `rect` and `radii` are its rounded rectangle, `colour` its
     // colour.

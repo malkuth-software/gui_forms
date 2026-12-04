@@ -382,6 +382,9 @@ void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
     input.points = std::span<const Point>(record.points.data(), record.points.size());
     input.source = std::span<const std::uint8_t>(record.source.data(), record.source.size());
     input.stops = std::span<const GradientStop>(record.stops.data(), record.stops.size());
+    detail::sample_gradient_ramp(input.stops, record.ramp);
+    input.ramp_offsets = std::span<const float>(record.ramp.offsets.data(), record.ramp.offsets.size());
+    input.ramp_samples = std::span<const std::uint32_t>(record.ramp.samples.data(), record.ramp.samples.size());
     return true;
 }
 

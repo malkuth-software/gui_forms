@@ -160,6 +160,20 @@ struct ShapePayload final {
     StrokeStyle stroke{};
 };
 
+// A gradient's stops sampled in linear light, as the painter's shader
+// expands them (interpolate_linear_light, BLENDING_RULE.md section 3): the
+// stops' offsets, and each span between two stops sampled
+// stx_skia::gradient::ramp_steps + 1 times evenly across it, a
+// premultiplied BGRA8 word each (stx_skia::gradient::Ramp's layout).
+struct GradientRamp final {
+    std::vector<float> offsets;
+    std::vector<std::uint32_t> samples;
+};
+
+// The ramp of `stops` into `ramp` (resized): empty for stops that are not
+// valid_gradient_stops. Allocates.
+void sample_gradient_ramp(std::span<const GradientStop> stops, GradientRamp& ramp);
+
 enum class PaintGradientKind : std::uint8_t {
     linear,
     radial,
@@ -187,6 +201,11 @@ struct GradientPayload final {
     double focal_radius{};
     GradientSpreadMode spread{GradientSpreadMode::pad};
     std::vector<GradientStop> stops;
+    // The stops' ramp, sampled once when the item is written
+    // (PaintListWriter::emit_gradient; a kept product, DRAWING_PLAN.md),
+    // which Generate's gradient kernel reads. Null on a payload not written
+    // as an item (a kept one's, the keeper's entry).
+    std::shared_ptr<const GradientRamp> ramp{};
 };
 
 // shadow: an outer or inset blur of a rounded rectangle.

@@ -6,7 +6,6 @@
 #include "../../core/display/chunk/display_chunk.hpp"
 #include "../skia/raster/skia_paint_path.hpp"
 #include "gui_forms/engine/part_raster/part_raster.hpp"
-#include "gui_forms/types/linear_light/linear_light.hpp"
 
 #include "stx_skia/blit_kernels.hpp"
 #include "stx_skia/draw_kernels.hpp"
@@ -552,34 +551,6 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     return input.gradient_radii;
 }
 
-[[nodiscard]] std::uint32_t ramp_word(const Color colour) noexcept {
-    return stx_skia::blit::premultiplied_word(straight(colour));
-}
-
-// The ramp of valid `stops` (valid_gradient_stops: 2 to
-// maximum_gradient_stops) into the scratch: each span sampled
-// gradient::ramp_steps times in linear light (interpolate_linear_light,
-// BLENDING_RULE.md section 3), as the painter's shader expands them.
-[[nodiscard]] stx_skia::gradient::Ramp gradient_ramp(const std::span<const GradientStop> stops,
-                                                     FrameKernelScratch& scratch) noexcept {
-    namespace gradient = stx_skia::gradient;
-    for (std::size_t index = 0U; index < stops.size(); ++index) {
-        scratch.offsets[index] = static_cast<float>(stops[index].offset);
-    }
-    std::size_t sample = 0U;
-    for (std::size_t span = 0U; span + 1U < stops.size(); ++span) {
-        for (std::uint32_t step = 0U; step <= gradient::ramp_steps; ++step) {
-            const std::uint32_t weight =
-                linear_light_weight(static_cast<double>(step) / static_cast<double>(gradient::ramp_steps));
-            scratch.samples[sample] = ramp_word(interpolate_linear_light(stops[span].color, stops[span + 1U].color, weight));
-            ++sample;
-        }
-    }
-    const gradient::Ramp ramp{std::span<const float>(scratch.offsets.data(), stops.size()),
-                              std::span<const std::uint32_t>(scratch.samples.data(), sample)};
-    return ramp;
-}
-
 // The field taking a device pixel's centre into the gradient's own space,
 // the item's map x' = a x + e, y' = d y + f undone first.
 [[nodiscard]] stx_skia::gradient::Field gradient_field(const FrameKernelInput& input, const Size radii) noexcept {
@@ -648,6 +619,11 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 [[nodiscard]] bool gradient_takes(const FrameKernelInput& input) noexcept {
     if (!(input.map_a > 0.0) || !(input.map_d > 0.0) || !input.rect.finite() || input.rect.empty() ||
         !input.verbs.empty() || !valid_gradient_stops(input.stops)) {
+        return false;
+    }
+    // The ramp sampled when the item was written, whole.
+    if (input.ramp_offsets.size() != input.stops.size() ||
+        input.ramp_samples.size() != stx_skia::gradient::ramp_sample_count(input.stops.size())) {
         return false;
     }
     const Size radii = gradient_radii(input);
@@ -868,7 +844,7 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
     }
     gradient::GradientRow row{};
     row.field = gradient_field(input, radii);
-    row.ramp = gradient_ramp(input.stops, scratch);
+    row.ramp = gradient::Ramp{input.ramp_offsets, input.ramp_samples};
     row.area = area;
     row.coverage = coverage;
     const blit::BlitStatus status = gradient::fill_gradient(target, blit::clip_of_pixels(*clip),
@@ -1044,6 +1020,11 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
         input.focal_radius = gradient.focal_radius;
         input.spread = gradient.spread;
         input.stops = std::span<const GradientStop>(gradient.stops.data(), gradient.stops.size());
+        if (gradient.ramp) {
+            const detail::GradientRamp& ramp = *gradient.ramp;
+            input.ramp_offsets = std::span<const float>(ramp.offsets.data(), ramp.offsets.size());
+            input.ramp_samples = std::span<const std::uint32_t>(ramp.samples.data(), ramp.samples.size());
+        }
         break;
     }
     case detail::PaintItemKind::shadow: {
