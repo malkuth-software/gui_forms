@@ -1747,7 +1747,22 @@ DamageRegion SurfaceRoot::take_damage() {
         plane = {};
     }
     acknowledge_paint_wake_if_damage_drained();
+    present_unchanged_revision();
     return result;
+}
+
+void SurfaceRoot::present_unchanged_revision() noexcept {
+    // The marks since the last presented frame changed nothing any paint
+    // would draw (descriptions equal to the ones shown collect no region,
+    // E-3): the front the host holds is the current content. It is reported
+    // rendered and presented with nothing drawn, so that a host or a check
+    // waiting for the content revision to be presented, or comparing its
+    // front's revision with it, completes. Only with nothing owed, no
+    // damage, no pass running and the last render already presented.
+    if (in_paint_ || content_revision_ == rendered_revision_ || rendered_revision_ != presented_revision_) return;
+    if (paint_pending()) return;
+    rendered_revision_ = content_revision_;
+    presented_revision_ = content_revision_;
 }
 
 DamageRegion SurfaceRoot::take_damage(PaintPlane plane) {
@@ -1763,6 +1778,7 @@ DamageRegion SurfaceRoot::take_damage(PaintPlane plane) {
     DamageRegion result = std::move(plane_damage_[index]);
     plane_damage_[index] = {};
     acknowledge_paint_wake_if_damage_drained();
+    present_unchanged_revision();
     return result;
 }
 

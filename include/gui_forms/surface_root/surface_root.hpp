@@ -3028,6 +3028,11 @@ private:
     // take_damage, and at the start of a paint pass when no take_damage
     // opened the frame (frame_open_); never for a capture.
     void advance_frame_bits();
+    // At the end of take_damage: a content revision whose marks changed
+    // nothing drawn (nothing owed, no damage) is reported rendered and
+    // presented, when the last render already was, so that revision
+    // handshakes complete without a paint.
+    void present_unchanged_revision() noexcept;
     void note_resolve_owed(const Control& control) noexcept;
     // Whether `control` hides itself (its own visible is false, or its
     // parent collapsed it).
