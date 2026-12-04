@@ -47,6 +47,29 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
     }
 }
 
+[[nodiscard]] std::uint32_t source_command(const detail::PaintList& list, std::size_t index) noexcept;
+
+// Where a run of paint items starting at `first` ends when it is its
+// chunk's whole list in order (items 0 to size - 1 under one scope), each
+// item drawn by a recorded call or a legacy range; `first` otherwise.
+[[nodiscard]] std::size_t whole_list_run_end(const FrameBatch& batch, const std::size_t first,
+                                             const detail::PaintList& list) noexcept {
+    const std::size_t count = list.size();
+    if (count == 0U || first + count > batch.items.size()) return first;
+    for (std::size_t offset = 0U; offset < count; ++offset) {
+        const FrameBatchItem& item = batch.items[first + offset];
+        if (item.paint_index != offset) return first;
+        if (offset > 0U && !same_paint_scope(batch.items[first + offset - 1U], item)) return first;
+        const detail::PaintItem& paint = list.item(offset);
+        if (paint.kind != detail::PaintItemKind::legacy && source_command(list, offset) == detail::no_paint_index) {
+            return first;
+        }
+    }
+    const std::size_t end = first + count;
+    if (end < batch.items.size() && same_paint_scope(batch.items[end - 1U], batch.items[end])) return first;
+    return end;
+}
+
 // The recorded call a mapped item came from: the list's source command
 // (an item the recorder wrote from one call outside every transform
 // group), else a kept text's or kept shadow's call, whose coverage the
@@ -134,6 +157,23 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
             // A run of one chunk's items under one frame and clip opens its
             // scope at its first item and closes it after its last.
             const bool opens = index == 0U || !same_paint_scope(batch.items[index - 1U], item);
+            // A run that is the chunk's whole list, every item drawn by the
+            // call it came from, is the chunk's own command stream: replayed
+            // as the chunk, so the painter sees the control's calls with the
+            // state calls between them where the control made them (as the
+            // transaction's replay issues them), not each call in a save of
+            // its own.
+            if (opens) {
+                const std::size_t run_end = whole_list_run_end(batch, index, list);
+                if (run_end != index) {
+                    open_chunk_scope(*this, item);
+                    replayed += detail::replay_display_chunk_drawn(*item.chunk, *this, stale);
+                    close_chunk_scope(*this, item);
+                    if (stale && index < batch.stale.size()) batch.stale[index] = 1U;
+                    index = run_end - 1U;
+                    continue;
+                }
+            }
             const bool closes = index + 1U == batch.items.size() || !same_paint_scope(item, batch.items[index + 1U]);
             if (opens) open_chunk_scope(*this, item);
             if (item.paint_index < list.size()) {
