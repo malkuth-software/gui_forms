@@ -552,12 +552,31 @@ public:
                                                      SkSpan<const float>(offsets.data(), count), spread);
         if (!ramp_prepared) return false;
         const SkPoint start = sk_point(gradient.start);
-        const SkPoint end = sk_point(gradient.end);
+        SkPoint end = sk_point(gradient.end);
+        // A radial or focal ellipse is the circle of its across radius
+        // stretched down about the centre by height / width: the ramp is
+        // generated for that circle through the device map with the stretch
+        // folded in (scale_y times it, and translate_y moved so the centre
+        // stays put), and the focus taken back by the stretch. The outline
+        // keeps the item's own map.
+        kernels::DeviceMap ramp_device = *device;
+        const bool elliptical = gradient.gradient == detail::PaintGradientKind::radial ||
+                                gradient.gradient == detail::PaintGradientKind::focal;
+        float circle_radius = 0.0F;
+        if (elliptical) {
+            if (!(gradient.radii.width > 0.0) || !(gradient.radii.height > 0.0)) return false;
+            const double stretch = gradient.radii.height / gradient.radii.width;
+            ramp_device.scale_y = static_cast<float>(map.d * stretch);
+            ramp_device.translate_y = static_cast<float>(map.d * gradient.start.y * (1.0 - stretch) + map.f);
+            const double focus_y = gradient.start.y + (gradient.end.y - gradient.start.y) / stretch;
+            end = SkPoint::Make(static_cast<float>(gradient.end.x), static_cast<float>(focus_y));
+            circle_radius = static_cast<float>(gradient.radii.width);
+        }
         kernels::GradientGeometry geometry{kernels::LinearGradient{start, end}};
         switch (gradient.gradient) {
         case detail::PaintGradientKind::linear: break;
         case detail::PaintGradientKind::radial:
-            geometry = kernels::RadialGradient{start, static_cast<float>(gradient.radius)};
+            geometry = kernels::RadialGradient{start, circle_radius};
             break;
         case detail::PaintGradientKind::conic: {
             // The payload holds the conic's start angle in `radius`.
@@ -568,13 +587,13 @@ public:
         case detail::PaintGradientKind::focal:
             // The generator's focal gradient starts at a point.
             if (gradient.focal_radius != 0.0) return false;
-            geometry = kernels::FocalGradient{end, start, static_cast<float>(gradient.radius)};
+            geometry = kernels::FocalGradient{end, start, circle_radius};
             break;
         default: return false;
         }
         work.pixels.reserve(area_pixels(*area));
         const kernels::GeneratorStatus ramped =
-            kernels::gradient_pixels(*device, geometry, work.ramp, *area, work.pixels);
+            kernels::gradient_pixels(ramp_device, geometry, work.ramp, *area, work.pixels);
         if (!written_or_nothing(ramped)) return false;
         if (ramped == kernels::GeneratorStatus::nothing) return true;
         // Within the outline: the ramp times its coverage.
