@@ -1294,8 +1294,20 @@ void SurfaceRoot::note_opaque_cover(const Control& control, const Painter& paint
     if (specifying_parts_ != nullptr) note_specified_cover(local);
 }
 
+void SurfaceRoot::open_frame() {
+    if (frame_open_) return;
+    advance_frame_bits();
+    frame_generation_floor_ = display_generation_;
+    frame_open_ = true;
+}
+
 stxlib::Optional<PaintReceipt> SurfaceRoot::paint(Painter& painter,
                                           Rect requested_damage) {
+    // A paint no take_damage began begins its own frame before it prepares:
+    // opened later (in the pass), the frame would move what this
+    // preparation's routines owed to the next frame back to this one, and
+    // the pass's own preparation would run them again.
+    open_frame();
     // Prepared again first: marks may arrive between take_damage and paint
     // (macOS and Windows schedule the paint). What this run collects
     // outside the rectangles stays damage for the next frame.
@@ -1317,6 +1329,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint(Painter& painter,
 
 stxlib::Optional<PaintReceipt> SurfaceRoot::paint(Painter& painter,
                                           std::span<const Rect> requested_damage) {
+    open_frame();
     prepare_frame();
     if (!requested_damage.empty()) {
         return paint_timed(painter, requested_damage, true);
@@ -1398,12 +1411,9 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles(
 stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& painter, std::span<const Rect> rectangles,
                                                                    bool explicit_request) {
     // A paint no take_damage began begins its own frame (a host that only
-    // paints): what was owed to it is owed now.
-    if (!frame_open_) {
-        advance_frame_bits();
-        frame_generation_floor_ = display_generation_;
-    }
-    frame_open_ = true;
+    // paints): what was owed to it is owed now. paint opened it already;
+    // this holds for any other caller of the pass.
+    open_frame();
     prepare_frame();
 
     if (!(*root_).is_alive()) {

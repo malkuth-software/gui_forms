@@ -3132,6 +3132,12 @@ private:
     // take_damage, and at the start of a paint pass when no take_damage
     // opened the frame (frame_open_); never for a capture.
     void advance_frame_bits();
+    // Opens the host frame when none is open (frame_open_): advances the
+    // frame bits and sets the reuse floor. Called by paint before its first
+    // preparation, so that a paint with no take_damage before it prepares
+    // inside its own frame once, and a mark a routine makes while that
+    // preparation describes stays owed to the next frame.
+    void open_frame();
     // At the end of take_damage: a content revision whose marks changed
     // nothing drawn (nothing owed, no damage) is reported rendered and
     // presented, when the last render already was, so that revision
