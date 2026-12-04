@@ -312,7 +312,11 @@ void ImageAtlas::damage_users(std::uint32_t slot, bool whole) {
         entry.area = Rect{};
         if (!control || !(*control).is_alive()) continue;
         if (whole) {
-            (*control).invalidate(Dirty::paint);
+            // The slot's pixels go to another image under the same atlas
+            // image id: the user's commands may not change, so the whole
+            // client area is the explicit region (a localized mark), which
+            // also owes its description.
+            (*control).invalidate((*control).client_rectangle());
         } else {
             (*control).invalidate(area);
         }
