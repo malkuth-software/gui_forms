@@ -1,0 +1,202 @@
+#pragma once
+
+// Retained products (K-2): what a draw of a recorded command needs that is
+// costly to make, made ahead of the draw by SkiaRaster's preparing painter
+// (SkiaRaster::prepare_commands) and kept in the command's RetainedDrawCache.
+//
+// Ownership and lifetime: the recording owns each memo through its cache;
+// a memo lives until the preparer replaces it or the command's recording is
+// released. Each product is held in stx_skia's prepared form where the
+// drawing kernels take one (stx_skia/draw_kernels.hpp: PreparedShader, a
+// coverage mask for mask_blit), so that one product serves both the
+// SkiaRaster canvas path and the frame executor (src/render/frame/).
+//
+// Writes: the preparer alone writes a memo, and only between draws, on the
+// painting thread. Reads: a draw reads a memo through the const accessors
+// below and never writes it. A memo absent, or made for another key (the
+// *_matches functions), means the draw proceeds as it would without one and
+// keeps nothing, so that drawing may run on several threads over const
+// commands.
+
+#include "gui_forms/types/painter/painter.hpp"
+#include "../../text/glyph_run/glyph_run_raster.hpp"
+#include "../../text/shaping/text_shape_engine.hpp"
+
+#include "include/core/SkImage.h"
+#include "include/core/SkMatrix.h"
+#include "include/core/SkRefCnt.h"
+#include "include/core/SkScalar.h"
+#include "stx_skia/draw_kernels.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <string_view>
+
+namespace gui_forms::render {
+
+// Blurred coverage of one retained draw_box_shadow command (a rounded,
+// blurred shadow under a scale and translation). Its geometry is fixed by
+// the command; the product depends only on the device scale and the subpixel
+// phase of the shadow's device origin, not on its position.
+// `mask` is an alpha mask whose pixel (0, 0) lies at floor(device origin) -
+// margin, blitted in the shadow's colour (stx_skia::kernels::mask_blit, or
+// the canvas's shader-mask draw).
+struct ShadowMaskMemo final : public RetainedDrawMemo {
+public:
+    SkScalar scale_x{};
+    SkScalar scale_y{};
+    SkScalar phase_x{};
+    SkScalar phase_y{};
+    std::int32_t margin{};
+    sk_sp<SkImage> mask;
+};
+
+// Whether `memo` was made for a shadow whose device matrix scales by
+// `matrix`'s scales and whose device origin has the phase given.
+[[nodiscard]] inline bool shadow_memo_matches(const ShadowMaskMemo& memo, const SkMatrix& matrix,
+                                              const SkScalar phase_x, const SkScalar phase_y) noexcept {
+    const bool matches = memo.scale_x == matrix.getScaleX() && memo.scale_y == matrix.getScaleY() &&
+                         memo.phase_x == phase_x && memo.phase_y == phase_y;
+    return matches;
+}
+
+// The prepared form of one retained gradient fill: its stops expanded to
+// linear light and the Skia shader over them, held in the kernels' prepared
+// shader (its paints per edge kind). Kept with the stops, geometry and
+// spread it was made from, compared by value at each draw. A radial shader is
+// made at unit radius about the origin (the fill places it by the canvas), so
+// its key is its stops and spread alone; a linear one's also holds its two
+// points.
+struct GradientShaderMemo final : public RetainedDrawMemo {
+public:
+    bool radial{};
+    std::array<GradientStop, maximum_gradient_stops> stops{};
+    std::size_t stop_count{};
+    Point start{};
+    Point end{};
+    GradientSpreadMode spread{GradientSpreadMode::pad};
+    stx_skia::kernels::PreparedShader shader;
+};
+
+// Whether `memo` was made from these stops, points (linear) and spread.
+[[nodiscard]] inline bool gradient_memo_matches(const GradientShaderMemo& memo, const bool radial,
+                                                const Point start, const Point end,
+                                                const std::span<const GradientStop> stops,
+                                                const GradientSpreadMode spread) noexcept {
+    if (memo.radial != radial || memo.spread != spread || memo.stop_count != stops.size() ||
+        !memo.shader.prepared()) {
+        return false;
+    }
+    if (!radial && !(memo.start == start && memo.end == end)) return false;
+    for (std::size_t index = 0U; index < stops.size(); ++index) {
+        if (!(memo.stops[index] == stops[index])) return false;
+    }
+    return true;
+}
+
+// The blurred coverage of one retained inset shadow with a rounded hole: its
+// complement drawn with its blur, unclipped, into an alpha mask covering the
+// device bounds of its rounded clip (rounded out, and a pixel more), under
+// the draw's matrix moved by whole pixels. Drawn under the shadow's rounded
+// clip (antialiased, as draw_inset_box_shadow clips) by a mask blit in its
+// colour. Kept with the geometry it was made from, the device scale and the
+// subpixel phase of the rectangle's device origin; pixel (0, 0) lies at
+// floor(device origin).
+struct InsetShadowMemo final : public RetainedDrawMemo {
+public:
+    Size size{};
+    double corner_radius{};
+    Point offset{};
+    double blur_radius{};
+    double spread{};
+    SkScalar scale_x{};
+    SkScalar scale_y{};
+    SkScalar phase_x{};
+    SkScalar phase_y{};
+    sk_sp<SkImage> mask;
+};
+
+[[nodiscard]] inline bool inset_memo_matches(const InsetShadowMemo& memo, const Rect rect,
+                                             const double corner_radius, const Point offset,
+                                             const double blur_radius, const double spread, const SkMatrix& matrix,
+                                             const SkScalar phase_x, const SkScalar phase_y) noexcept {
+    const bool matches = memo.mask && memo.size == Size{rect.width, rect.height} &&
+                         memo.corner_radius == corner_radius && memo.offset == offset &&
+                         memo.blur_radius == blur_radius && memo.spread == spread &&
+                         memo.scale_x == matrix.getScaleX() && memo.scale_y == matrix.getScaleY() &&
+                         memo.phase_x == phase_x && memo.phase_y == phase_y;
+    return matches;
+}
+
+// Shaping of one retained draw_text_utf8 command. Text and font are fixed by
+// the command; the result also depends on which faces the engine holds.
+struct ShapedTextMemo final : public RetainedDrawMemo {
+public:
+    std::weak_ptr<const bool> engine;
+    std::size_t face_count{};
+    FontSpec font{};
+    std::size_t text_bytes{};
+    // The text's hash beside its length (N58): a cache handed a different
+    // text of the same length is made again rather than drawing the old one.
+    std::size_t text_hash{};
+    text::ShapedText shaped;
+    // ADR-004 coverage of the whole shaped run (no window) at one device
+    // scale and phase; the glyph face's profile it was made under is in the
+    // coverage (GlyphRunCoverage::profile_version). Empty when none was
+    // made (a run too large to cover whole draws as it would without one).
+    double coverage_scale{};
+    std::int32_t coverage_phase{};
+    text::GlyphRunCoverage coverage;
+    // An alpha image borrowing coverage.pixels, for a draw that cannot
+    // composite (Skia blends it, as draw_shaped_text's image); declared
+    // after `coverage` so that it is released first. Null when coverage is
+    // empty.
+    sk_sp<SkImage> coverage_image;
+};
+
+// Whether `memo` holds the shaping of `text` in `font` by the engine whose
+// identity is `engine`, holding `face_count` faces.
+[[nodiscard]] inline bool shaping_current(const ShapedTextMemo& memo, const std::shared_ptr<const bool>& engine,
+                                          const std::size_t face_count, const FontSpec font,
+                                          const std::string_view text, const std::size_t text_hash) {
+    const bool current = memo.engine.lock() == engine && memo.face_count == face_count && memo.font == font &&
+                         memo.text_bytes == text.size() && memo.text_hash == text_hash;
+    return current;
+}
+
+// Whether kept run coverage made at `kept_scale` and `kept_phase` serves a
+// draw at `device_scale` and `phase_x`: it holds the whole run (one cut to a
+// window may lack glyphs this draw shows) and was made under the glyph
+// face's current profile (face_profile_version).
+[[nodiscard]] inline bool run_coverage_fits(const text::GlyphRunCoverage& kept, const double kept_scale,
+                                            const std::int32_t kept_phase, const double device_scale,
+                                            const std::int32_t phase_x) noexcept {
+    const bool fits = kept_scale == device_scale && kept_phase == phase_x && !kept.pixels.empty() &&
+                      kept.outside_glyphs == 0U && kept.profile_version == text::face_profile_version;
+    return fits;
+}
+
+// The const accessors: the memo of each kind a cache holds, or null when it
+// holds none or one of another kind. They read only; the pointer lives as
+// long as the cache's memo is not replaced (by the preparer, between draws).
+[[nodiscard]] inline const ShadowMaskMemo* shadow_mask_memo(const RetainedDrawCache& cache) noexcept {
+    const ShadowMaskMemo* const memo = dynamic_cast<const ShadowMaskMemo*>(cache.memo.get());
+    return memo;
+}
+[[nodiscard]] inline const GradientShaderMemo* gradient_shader_memo(const RetainedDrawCache& cache) noexcept {
+    const GradientShaderMemo* const memo = dynamic_cast<const GradientShaderMemo*>(cache.memo.get());
+    return memo;
+}
+[[nodiscard]] inline const InsetShadowMemo* inset_shadow_memo(const RetainedDrawCache& cache) noexcept {
+    const InsetShadowMemo* const memo = dynamic_cast<const InsetShadowMemo*>(cache.memo.get());
+    return memo;
+}
+[[nodiscard]] inline const ShapedTextMemo* shaped_text_memo(const RetainedDrawCache& cache) noexcept {
+    const ShapedTextMemo* const memo = dynamic_cast<const ShapedTextMemo*>(cache.memo.get());
+    return memo;
+}
+
+} // namespace gui_forms::render
