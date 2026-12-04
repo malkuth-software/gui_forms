@@ -22,6 +22,7 @@
 #include "../../image/png_writer.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
+#include "../model_sign/model_sign_state.hpp"
 #include "../overlay/overlay_attachment.hpp"
 
 #include <algorithm>
