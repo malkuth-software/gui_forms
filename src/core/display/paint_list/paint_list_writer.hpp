@@ -82,6 +82,15 @@ public:
     // (its own coordinates).
     bool emit_legacy(const PaintPlacement& placement, Rect extent, LegacyPayload legacy);
 
+    // Copy: `item` of `source` (another list) appended here as it was
+    // written there, its payload copied, its box, clip, map and flags kept;
+    // it then lies under this list's innermost open clip shape (losing
+    // replaces and covers when there is one), and a scope's begin and end
+    // pair up here. The recorder places the items an emitter wrote straight
+    // to its side list (RecordingPainter::direct_target) this way. False
+    // when an end has no begin here.
+    bool append_copy(const PaintList& source, const PaintItem& item);
+
     // Ends every scope still open (each counted as dropped) and records
     // whether the list was closed. Answers whether it was.
     bool finish();

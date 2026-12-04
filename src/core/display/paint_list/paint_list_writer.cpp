@@ -258,6 +258,74 @@ bool PaintListWriter::emit_legacy(const PaintPlacement& placement, const Rect ex
     return true;
 }
 
+bool PaintListWriter::append_copy(const PaintList& source, const PaintItem& item) {
+    if (item.kind == PaintItemKind::end_group) return end_group();
+    if (item.kind == PaintItemKind::end_clip_shape) return end_clip_shape();
+    PaintItem copy = item;
+    copy.plane = plane_;
+    copy.partner = no_paint_index;
+    copy.clip_shape = innermost_clip_shape();
+    if (copy.clip_shape != no_paint_index) {
+        const std::uint8_t lost = static_cast<std::uint8_t>(static_cast<std::uint8_t>(PaintItemFlag::replaces) |
+                                                            static_cast<std::uint8_t>(PaintItemFlag::has_covers));
+        copy.flags = static_cast<std::uint8_t>(copy.flags & static_cast<std::uint8_t>(~lost));
+        copy.covers = Rect{};
+    }
+    switch (item.kind) {
+    case PaintItemKind::fill:
+        copy.payload = table_index(list_.fills_);
+        list_.fills_.push_back(source.fill(item));
+        break;
+    case PaintItemKind::pixels:
+        copy.payload = table_index(list_.pixels_);
+        list_.pixels_.push_back(source.pixels(item));
+        break;
+    case PaintItemKind::coverage:
+        copy.payload = table_index(list_.coverage_);
+        list_.coverage_.push_back(source.coverage(item));
+        break;
+    case PaintItemKind::shape:
+        copy.payload = table_index(list_.shapes_);
+        list_.shapes_.push_back(source.shape(item));
+        break;
+    case PaintItemKind::gradient:
+        copy.payload = table_index(list_.gradients_);
+        list_.gradients_.push_back(source.gradient(item));
+        break;
+    case PaintItemKind::shadow:
+        copy.payload = table_index(list_.shadows_);
+        list_.shadows_.push_back(source.shadow(item));
+        break;
+    case PaintItemKind::glyphs:
+        copy.payload = table_index(list_.glyphs_);
+        list_.glyphs_.push_back(source.glyphs(item));
+        break;
+    case PaintItemKind::begin_group:
+        copy.payload = table_index(list_.groups_);
+        list_.groups_.push_back(source.group(item));
+        break;
+    case PaintItemKind::begin_clip_shape:
+        copy.payload = table_index(list_.clip_shapes_);
+        list_.clip_shapes_.push_back(source.clip_shape(item));
+        break;
+    case PaintItemKind::legacy:
+        copy.payload = table_index(list_.legacy_);
+        list_.legacy_.push_back(source.legacy(item));
+        break;
+    default:
+        drop();
+        return false;
+    }
+    const std::uint32_t index = static_cast<std::uint32_t>(list_.items_.size());
+    list_.items_.push_back(copy);
+    ++list_.kind_counts_[static_cast<std::size_t>(copy.kind)];
+    if (copy.kind == PaintItemKind::begin_group || copy.kind == PaintItemKind::begin_clip_shape) {
+        scopes_.push_back(OpenScope{index, copy.kind});
+        list_.closed_ = false;
+    }
+    return true;
+}
+
 bool PaintListWriter::finish() {
     const bool was_closed = scopes_.empty();
     while (!scopes_.empty()) {
