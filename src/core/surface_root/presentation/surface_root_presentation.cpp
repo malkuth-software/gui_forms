@@ -766,12 +766,17 @@ bool SurfaceRoot::paint_pending() const noexcept {
         return true;
     }
     // Work the frame's engines owe (E-3): a description or a presentation
-    // still owed after a settle.
-    if (segment_.frame_bits_pending(detail::tracker::FrameBit::describe_owed) ||
-        segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed) ||
-        segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next) || !next_frame_damage_.empty()) {
+    // still owed after a settle. The reference path (retained presenting
+    // off) runs no describe engine: it records what its walk reaches, and a
+    // bit left on a control the walk never reaches (outside the client
+    // area, hidden) owes it nothing.
+    if (detail::retained_presenting() &&
+        (segment_.frame_bits_pending(detail::tracker::FrameBit::describe_owed) ||
+         segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed) ||
+         segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next))) {
         return true;
     }
+    if (!next_frame_damage_.empty()) return true;
     const bool damaged = has_plane_damage();
     return damaged;
 }
