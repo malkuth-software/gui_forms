@@ -1764,9 +1764,10 @@ protected:
     // class derived from it (an application's, whose routines may read
     // anything) does not follow unless it declares so itself. It is a type
     // constant, sampled when a surface first indexes the control. Off by
-    // default. The declarations are kept per type, in one table for the
-    // process, not in each control (structure refactor S2).
-    void follow_framework_states(const std::type_info& declaring_type) noexcept;
+    // default.
+    void follow_framework_states(const std::type_info& declaring_type) noexcept {
+        following_type_ = &declaring_type;
+    }
     // Declares that this type's visual_outsets depend on the window: its
     // client size, and this control's place in it (stage C, 2.2). The root
     // then marks the control's paint when the client size changes and
@@ -1777,11 +1778,8 @@ protected:
     // follows the framework's states but whose look on an enablement change
     // is not a function of its states alone (Button restarts its danger
     // glow) has every enablement change marked paint. Call it from the
-    // constructor; a type constant (TypeConstants::follows_enablement). It
-    // is kept for the class whose constructor calls it (typeid(*this) there),
-    // so a class derived from that one which follows the framework's states
-    // declines for itself too.
-    void decline_enablement_following() noexcept;
+    // constructor; a type constant (TypeConstants::follows_enablement).
+    void decline_enablement_following() noexcept { enablement_declined_ = true; }
     // Declares that this type's paint routine reads each part's rectangle
     // and states from its part declaration (parts(), drawn_bounds(),
     // drawn_state_set()) and keys every part it draws (stage C, 2.10). Under
@@ -1789,7 +1787,9 @@ protected:
     // compared with the declaration, and an unkeyed one fails. Call it from
     // the constructor with the declaring class's own type, as
     // follow_framework_states. A type constant; off by default.
-    void paint_declared_parts(const std::type_info& declaring_type) noexcept;
+    void paint_declared_parts(const std::type_info& declaring_type) noexcept {
+        declared_parts_type_ = &declaring_type;
+    }
     // State-only mark (stage C, 2.6): this control's published states
     // changed (its anatomy_states answer) and nothing else its routines
     // read did. Recorded on the control's pending touch and decided once at
@@ -1810,7 +1810,9 @@ protected:
     // comes with it. Detached, or with retained presenting or item pieces
     // off, it is invalidate(Dirty::paint).
     void mark_items_moved();
-    void outsets_follow_window(const std::type_info& declaring_type) noexcept;
+    void outsets_follow_window(const std::type_info& declaring_type) noexcept {
+        window_outsets_type_ = &declaring_type;
+    }
     // The window frame from committed geometry (stage C, 2.2): this
     // control's frame in its window as the last finished layout placed it,
     // never forcing the layout read barrier (window_frame does). For an
@@ -2403,9 +2405,21 @@ private:
     void check_not_presenting(std::string_view hook) const noexcept;
     [[nodiscard]] Insets published_visual_outsets() const noexcept;
     [[nodiscard]] Rect published_child_viewport() const noexcept;
+    // The type outsets_follow_window named, or null; sampled, as
+    // following_type_, into tracker::TypeConstants::outsets_follow_window.
+    const std::type_info* window_outsets_type_{};
+    // decline_enablement_following was called.
+    bool enablement_declined_{};
+    // The type paint_declared_parts named, or null (sampled into
+    // tracker::TypeConstants::paints_declared_parts).
+    const std::type_info* declared_parts_type_{};
     // invalidate_subtree's work, with the subtree mark's states-only kind
     // (stage C, 2.6: written(enabled) marks enablement).
     void invalidate_subtree_marked(Dirty dirty, detail::tracker::StateOnlyMark states_only);
+    // The type follow_framework_states named, or null; the control follows
+    // when it is the control's own dynamic type (sampled into
+    // tracker::TypeConstants::follows_framework_states).
+    const std::type_info* following_type_{};
     // The facts in the header of the segment that indexes this control, or
     // null while none does.
     [[nodiscard]] const detail::tracker::SurfaceFacts* surface_facts() const noexcept;
