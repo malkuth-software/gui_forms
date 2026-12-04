@@ -114,10 +114,9 @@ struct FrameKernelInput final {
     // scale is the picture's, and it is drawn at its own size).
     bool one_to_one{};
 
-    // gradient (recorded for the lab; no kernel yet): `gradient_radius` is
-    // a conic's start angle in degrees, or a radial's circle when
-    // `gradient_radii` (the ellipse, width across and height down) is both
-    // zero.
+    // gradient: `gradient_radius` is a conic's start angle in degrees, or
+    // a radial's circle when `gradient_radii` (the ellipse, width across
+    // and height down) is both zero.
     detail::PaintGradientKind gradient{detail::PaintGradientKind::linear};
     Point gradient_start{};
     Point gradient_end{};

@@ -44,12 +44,11 @@ enum class FrameRouteKind : std::uint8_t {
     line,
     path_fill,
     path_stroke,
-    // The drawing kinds with no generator that computes the painter's
-    // function: a gradient (the painter expands its stops to linear light
-    // in Skia's shader; stx_skia's ramps interpolate the stops as given),
-    // a shadow (the painter blurs through Skia's mask filter; stx_skia's
-    // blur_coverage is SVG's three boxes) and glyphs (rasterised by the
-    // painter's text engine).
+    // A gradient (stx_skia's gradient fill from a ramp sampled in linear
+    // light, as the painter's shader expands the stops), a shadow
+    // (stx_skia's box shadows, the routes of Skia's blur mask filter) and
+    // glyphs (rasterised by the painter's text engine; no kernel until the
+    // payload carries prepared coverage).
     gradient,
     shadow,
     glyphs,
@@ -79,7 +78,7 @@ inline constexpr std::array<bool, frame_route_kind_count> frame_kernel_written{
     true,  // line
     true,  // path_fill
     true,  // path_stroke
-    false, // gradient
+    true,  // gradient
     false, // shadow
     false, // glyphs
 };
