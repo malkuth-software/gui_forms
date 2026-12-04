@@ -11,12 +11,14 @@ namespace gui_forms::detail {
 // root's drain turns an owner back into its control, by one named downcast.
 //
 // It has no state, no virtual functions and adds nothing to Control's size:
-// it is an empty base. Copying and destroying are the derived class's.
+// it is an empty base. Copying, moving and destroying are the derived class's.
 class GUI_FORMS_API DispatchOwner {
 protected:
     DispatchOwner() = default;
     DispatchOwner(const DispatchOwner&) = default;
     DispatchOwner& operator=(const DispatchOwner&) = default;
+    DispatchOwner(DispatchOwner&&) = default;
+    DispatchOwner& operator=(DispatchOwner&&) = default;
     ~DispatchOwner() = default;
 };
 

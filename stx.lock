@@ -49,11 +49,12 @@
 # the guarded copy, one behaviour with and without exceptions) and the
 # integrator's exception-flag check fix d9d4826.
 #
-# ac2564a is stx claude/stx-draw-kernels: stx_skia's draw kernels (blit,
+# 90446d5f is stx claude/stx-draw-kernels ac2564a merged with stx main (stx_conv
+# removed, rtf2md, stxc-read-paths): stx_skia's draw kernels (blit,
 # generator, gradient, shadow and glyph kernels, the box shadow coverage
 # made once to be kept) that Generate's frame route draws through, with
 # STXlib ff5d61f (STXlib's own math.h on every target, the Loop::retire
 # lifetime fix).
 [stx]
 repository = "malkuth-software/stx"
-commit = "ac2564a37d403afce8ac910a6371e995aba5caa2"
+commit = "90446d5f112b1b146cf85956f63ec2ea63c55f5d"
