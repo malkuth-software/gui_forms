@@ -2216,6 +2216,25 @@ public:
             report_application_active_to_run(wparam != FALSE);
             break;
         case WM_SIZE:
+            // A minimised client area is not a size: the window is occluded,
+            // and the model's size, the raster and every kept chunk stay as
+            // they are (invalidation study C1). Restoring unoccludes it; a
+            // restore to the same size changes nothing in the model, and the
+            // present copies the kept raster.
+            if (wparam == SIZE_MINIMIZED) {
+                if (!minimized_) {
+                    minimized_ = true;
+                    static_cast<void>(dispatch(HostOcclusionEvent{true}));
+                }
+                report_frame_to_run();
+                report_window_state();
+                return 0;
+            }
+            if (minimized_) {
+                minimized_ = false;
+                static_cast<void>(dispatch(HostOcclusionEvent{false}));
+                if (hwnd_ == nullptr) return 0;
+            }
             manipulation_.resize(LOWORD(lparam), HIWORD(lparam));
             // Inside the native size/move loop the sizes arriving between two
             // frames are coalesced: the newest is laid out when the next frame
@@ -2831,6 +2850,8 @@ private:
     }
 
     void resize() {
+        // A minimised window keeps its size (WM_SIZE, SIZE_MINIMIZED).
+        if (minimized_ || IsIconic(hwnd_)) return;
         RECT client{};
         GetClientRect(hwnd_, &client);
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
@@ -4645,6 +4666,8 @@ private:
     PTP_WAIT modal_live_clock_{};
     // A WM_SIZE inside the size/move loop not yet laid out (WM_SIZE).
     bool resize_pending_{};
+    // The window is minimised and reported occluded (WM_SIZE).
+    bool minimized_{};
     // The last native window state the session accepted
     // (report_window_state); none before the first.
     detail::WindowsWindowState reported_window_state_{};
