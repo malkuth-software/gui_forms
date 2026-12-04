@@ -499,7 +499,8 @@ bool spans_with_pixels(const DisplayCommand& first, const DisplayCommand& second
 
 } // namespace
 
-bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, const Rect region, Painter& measurer, std::vector<DisplayExtentLevel>& levels,
+bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, const Rect region,
+                  const Rect visible, Painter& measurer, std::vector<DisplayExtentLevel>& levels,
                   std::vector<PlacedCommand>& first_outside, std::vector<PlacedCommand>& second_outside) {
     const std::array<const DisplayCommandList*, 2> lists{{&first, &second}};
     const std::array<std::vector<PlacedCommand>*, 2> outs{{&first_outside, &second_outside}};
@@ -512,8 +513,10 @@ bool same_outside(const DisplayCommandList& first, const DisplayCommandList& sec
         for (std::size_t index = 0U; index < commands.size(); ++index) {
             if (step_state(commands[index], levels)) continue;
             bool bounded = true;
-            const Rect placed = visible_reach(
+            const Rect reach = visible_reach(
                 commands[index], placed_reach(commands[index], levels.back(), measurer, bounded, TextReach::line_box));
+            // What lies past the area the chunk can show is never drawn.
+            const Rect placed = bounded ? Rect::intersection(reach, visible) : reach;
             if (bounded && (placed.empty() || region.contains(placed))) continue;
             out.push_back(PlacedCommand{index, placed, bounded});
         }

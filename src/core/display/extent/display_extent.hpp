@@ -75,10 +75,13 @@ struct PlacedCommand final {
 // commands landing at the same places; a pixel source (an image, a part
 // raster, a live surface) at the same place whose pixels changed and whose
 // place meets the region counts as inside. Published checking's test of a
-// localized mark: the change it stated lies inside its rectangles. The
-// three vectors are the caller's storage.
+// localized mark: the change it stated lies inside its rectangles. A
+// command's reach is first cut to `visible`, the area the chunk can show
+// (the control's bounds grown by its visual outsets): a raster's margin past
+// it is never drawn, so it is neither inside nor outside. The three vectors
+// are the caller's storage.
 [[nodiscard]] bool same_outside(const DisplayCommandList& first, const DisplayCommandList& second, Rect region,
-                                Painter& measurer, std::vector<DisplayExtentLevel>& levels,
+                                Rect visible, Painter& measurer, std::vector<DisplayExtentLevel>& levels,
                                 std::vector<PlacedCommand>& first_outside, std::vector<PlacedCommand>& second_outside);
 
 // Whether two command lists draw the same: the same operations with the

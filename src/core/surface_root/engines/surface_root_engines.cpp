@@ -286,8 +286,14 @@ void SurfaceRoot::check_localized_claim(const Control& control, const detail::Di
     std::vector<detail::DisplayExtentLevel> levels{};
     std::vector<detail::PlacedCommand> before{};
     std::vector<detail::PlacedCommand> after{};
+    // The area the chunk can show: its bounds grown by the control's visual
+    // outsets (what is drawn past them is clipped away).
+    const Rect bounds = current.logical_bounds();
+    const Insets outsets = detail::ControlTreeAccess::effective_visual_outsets(control);
+    const Rect visible{bounds.x - outsets.left, bounds.y - outsets.top, bounds.width + outsets.left + outsets.right,
+                       bounds.height + outsets.top + outsets.bottom};
     const bool same =
-        detail::same_outside(previous.commands(), current.commands(), area, measurer, levels, before, after);
+        detail::same_outside(previous.commands(), current.commands(), area, visible, measurer, levels, before, after);
     measurer.reset(nullptr, DeviceScale{});
     if (same) return;
     // The message names what the next build needs to find the writer: the
