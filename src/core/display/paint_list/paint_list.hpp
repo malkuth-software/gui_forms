@@ -44,6 +44,10 @@ enum class PixelSource : std::uint8_t {
     backplane,
     group_result,
     live_surface,
+    // A hatch (`hatch`, paint_marks.hpp HatchPattern): no raster, an 8 by
+    // 8 tile of `fore` and `back` squares the painter repeats with nearest
+    // sampling (Painter::fill_hatch). Always `tiled`.
+    hatch,
 };
 
 // pixels: premultiplied BGRA drawn into `destination` (in the item's own
@@ -70,6 +74,19 @@ struct PixelsPayload final {
     ImageId image{};
     std::uint64_t image_revision{};
     std::shared_ptr<LiveSurface> live_surface{};
+    // A pattern filling `destination` (Painter::fill_image_pattern and
+    // Painter::fill_hatch) rather than one picture stretched over it. With
+    // `image`: the first tile's top-left at `destination`'s, each tile
+    // `tile_size` (logical units, before the map) showing the image's
+    // `source_pixel_size` pixels, `wrap` saying what lies beyond the first
+    // tile; `source_region` and `sampling` are not read. With source
+    // `hatch`: `hatch` alone is read (its own cell and anchor place it);
+    // `opacity` is 1.
+    bool tiled{};
+    Size tile_size{};
+    Size source_pixel_size{};
+    ImagePatternWrap wrap{ImagePatternWrap::tile};
+    HatchPattern hatch{};
     // Mapped from a recorded call (sub-plan 4): the picture's command it
     // came from, and that command's renderer cache, where the painter keeps
     // what drawing the raster through the item's map takes
@@ -158,8 +175,15 @@ struct GradientPayload final {
     // `end` (focal); conic: centre in `start`.
     Point start{};
     Point end{};
-    // radial and focal: the radius; conic: the start angle in degrees.
+    // conic: the start angle in degrees. radial and focal: the circular
+    // radius, read only through `radii` (the writer fills an empty `radii`
+    // from it).
     double radius{};
+    // radial and focal: the ellipse's radii, `width` across and `height`
+    // down, about `start` (Painter::fill_radial_gradient's `radii`). Both
+    // zero: the circle of `radius` (PaintListWriter::emit_gradient sets
+    // them so before the item is stored); else both positive.
+    Size radii{};
     double focal_radius{};
     GradientSpreadMode spread{GradientSpreadMode::pad};
     std::vector<GradientStop> stops;
