@@ -12,6 +12,7 @@
 #include "../settings/xsettings_watch.hpp"
 #include "../../../host/linux/application/linux_input_rules.hpp"
 #include "../../../host/touch/touch_contact_rules.hpp"
+#include "gui_forms/types/extent/extent.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 #include "gui_forms/host/windowing/desktop_coordinates.hpp"
 #include "gui_forms/host/windowing/first_frame_show.hpp"
@@ -616,10 +617,15 @@ public:
   bool frame_capture_completed{};
   bool frame_capture_saved{};
   bool cursor_set{};
+  // The host's own full-screen request (toggle_full_screen); the window's
+  // state is read from the server (report_window_state).
   bool fallback_fullscreen{};
-  // The full-screen state the session last accepted (report_window_state).
-  bool window_state_reported{};
-  bool reported_full_screen{};
+  // The fallback toggle's own unmap and map, awaited so they are not
+  // reported as occlusion.
+  enum class FallbackRemap : std::uint8_t { none, awaiting_unmap, awaiting_map };
+  FallbackRemap fallback_remap{FallbackRemap::none};
+  // The window state the session last accepted (report_window_state).
+  std::optional<NativeWindowState> reported_window_state;
   Rect restored_frame;
   std::array<bool, 256> pressed_keys{};
   CursorKind current_cursor{CursorKind::arrow};

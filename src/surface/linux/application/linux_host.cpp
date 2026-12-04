@@ -1467,12 +1467,21 @@ void NativeWindow::report_compositor_state() {
   compositor_generation = next;
   static_cast<void>(dispatch(HostCompositorEvent{state}));
 }
+// The state is read whole from the server each time (THROW_INVENTORY W7,
+// I.3): minimized while _NET_WM_STATE_HIDDEN, full_screen in the window
+// manager's full screen or the host's fallback, maximized while the window
+// manager holds the size, else normal.
 void NativeWindow::report_window_state() {
-  const bool full_screen = fallback_fullscreen || window_state_full_screen(*this);
-  if (window_state_reported && reported_full_screen == full_screen) return;
-  if (!dispatch(HostWindowStateEvent{full_screen}).accepted()) return;
-  window_state_reported = true;
-  reported_full_screen = full_screen;
+  NativeWindowState state = NativeWindowState::normal;
+  if (window_state_hidden(*this))
+    state = NativeWindowState::minimized;
+  else if (fallback_fullscreen || window_state_full_screen(*this))
+    state = NativeWindowState::full_screen;
+  else if (window_state_fixed(*this))
+    state = NativeWindowState::maximized;
+  if (reported_window_state == state) return;
+  if (!dispatch(HostWindowStateEvent{state}).accepted()) return;
+  reported_window_state = state;
 }
 void NativeWindow::attach() {
   (*entry.model).set_dispatch_wake_handler(Wake{runtime.wake_channel});
@@ -1581,6 +1590,10 @@ void NativeWindow::action(ActionKind kind) {
                           static_cast<double>(device_width), static_cast<double>(device_height)};
       }
       fallback_fullscreen = !fallback_fullscreen;
+      // The unmap and map below are the host's own reparent, not a change
+      // the user sees: their UnmapNotify and MapNotify are one transition,
+      // not occlusion (THROW_INVENTORY W7). An unmapped window sends none.
+      fallback_remap = visible ? FallbackRemap::awaiting_unmap : FallbackRemap::none;
       XUnmapWindow(runtime.display, xid);
       XSetWindowAttributes attributes{};
       attributes.override_redirect = fallback_fullscreen ? True : False;
@@ -1821,13 +1834,21 @@ void NativeWindow::event(XEvent &event) {
   if (event.type == ConfigureNotify) {
     device_width = event.xconfigure.width;
     device_height = event.xconfigure.height;
+    // The scale first: a move onto a monitor of another scale re-rasters
+    // there, and the logical size below is the device size over the scale
+    // the window has now, not the one it had (THROW_INVENTORY S5). The
+    // monitor's refresh rate is read again at the next update.
+    nominal_rate_read = false;
+    apply_scale(scale_here());
+    if (closed)
+      return;
     // The model's size covers at most what can be presented (16384 device
     // pixels a side, present_raster_rectangles), so a window resized to the
     // X maximum, or a synthetic event, does not make a raster that is never
     // shown; a resize the session refuses leaves the size as it was
-    // (A-gf-host-01-F11).
-    const int presented_width = std::clamp(device_width, 1, 16384);
-    const int presented_height = std::clamp(device_height, 1, 16384);
+    // (A-gf-host-01-F11). A zero side is reported as 0, as on every host.
+    const int presented_width = std::clamp(device_width, 0, 16384);
+    const int presented_height = std::clamp(device_height, 0, 16384);
     const Size resized{static_cast<double>(presented_width) / scale,
                        static_cast<double>(presented_height) / scale};
     if (resized != size) {
@@ -1838,12 +1859,6 @@ void NativeWindow::event(XEvent &event) {
         damage.add({0, 0, size.width, size.height});
       }
     }
-    // A move onto a monitor of another scale re-rasters there, and the
-    // monitor's refresh rate is read again at the next update.
-    nominal_rate_read = false;
-    apply_scale(scale_here());
-    if (closed)
-      return;
     // Moves arrive here too: ICCCM 4.1.5 has a reparenting window manager
     // send a synthetic ConfigureNotify when it moves the frame.
     report_moved_to_model();
@@ -1854,6 +1869,16 @@ void NativeWindow::event(XEvent &event) {
     return;
   }
   if (event.type == MapNotify || event.type == UnmapNotify) {
+    // The fallback full screen's own unmap and map (toggle_full_screen):
+    // the window stays visible to the model.
+    if (event.type == UnmapNotify && fallback_remap == FallbackRemap::awaiting_unmap) {
+      fallback_remap = FallbackRemap::awaiting_map;
+      return;
+    }
+    if (event.type == MapNotify && fallback_remap == FallbackRemap::awaiting_map) {
+      fallback_remap = FallbackRemap::none;
+      return;
+    }
     visible = event.type == MapNotify;
     // The first map sets the position later moves compare against. Without
     // a window manager (Xvfb) a mapped window gets no ConfigureNotify until
@@ -2688,7 +2713,10 @@ void Runtime::step(int maximum_wait) {
     end_session();
     return;
   }
-  bool dispatched = run_woken_work();
+  // Woken work (window actions, accessibility dispatch) and the windows'
+  // service (posted work, timers, layout and paint) run application code:
+  // each goes through the fail-fast boundary, as an X event does.
+  bool dispatched = gui_forms::detail::call_failing_fast("linux.run_woken_work", &Runtime::run_woken_work, *this);
   // A bounded turn (audit N68): events left over stay queued, and the
   // check at the end returns without waiting so the next turn takes them.
   const std::chrono::steady_clock::time_point turn_start = std::chrono::steady_clock::now();
@@ -2708,7 +2736,8 @@ void Runtime::step(int maximum_wait) {
     if (std::chrono::steady_clock::now() - turn_start >= turn_time_limit)
       break;
   }
-  const RunWait serviced = service_windows(maximum_wait);
+  const RunWait serviced =
+      gui_forms::detail::call_failing_fast("linux.service_windows", &Runtime::service_windows, *this, maximum_wait);
   if (!serviced.active)
     return;
   // Closing callbacks can enqueue more work; the pipe keeps that work visible.
@@ -2998,10 +3027,14 @@ double NativeWindow::scale_here() const {
   return here;
 }
 void NativeWindow::apply_scale(double next) {
-  if (closed || !std::isfinite(next) || next <= 0.0 || next == scale)
+  if (closed || !gui_forms::detail::PositiveFiniteScale::of(next) || next == scale)
+    return;
+  // The window keeps a scale only once the session took it: a refused one
+  // (a closed session phase) leaves host and model at the old one
+  // (THROW_INVENTORY S5).
+  if (!dispatch(HostScaleEvent{next}).accepted())
     return;
   scale = next;
-  static_cast<void>(dispatch(HostScaleEvent{scale}));
   if (closed)
     return;
   // Pixel distances follow the scale.
@@ -3014,10 +3047,8 @@ void NativeWindow::apply_scale(double next) {
     // The window manager holds the device size: the logical size changes.
     const Size resized{static_cast<double>(device_width) / scale,
                        static_cast<double>(device_height) / scale};
-    if (resized != size) {
+    if (resized != size && dispatch(HostResizeEvent{resized}).accepted())
       size = resized;
-      static_cast<void>(dispatch(HostResizeEvent{size}));
-    }
   } else {
     // The logical size stays; the device size follows. Until the server's
     // ConfigureNotify, the device size is the one asked for.
