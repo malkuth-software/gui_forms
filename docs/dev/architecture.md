@@ -124,21 +124,92 @@ live with the control.
   specification. It reads its look from the resolved product
   (`gui_forms::product`), never from the theme.
 - **The surface root** runs the frame as one sequence (`prepare_frame`):
-  the settle, the resolve engine, layout, the describe engine, collect;
-  the host's `take_damage` runs it, and `paint` then only draws. Each
-  engine walks a bitset of its segment by index (`describe_owed`,
-  `describe_deferred`, `describe_next`, `resolve_owed`, `present_owed`),
-  and whether a control is shown is two bits written where they are known
-  (`hidden`, `out_of_view`), so no tree is walked to find the work. The
-  describe engine records each chunk from its specification and paints
-  the parts through the theme's engine
-  ([Who walks the parts](parts-walkers.md)). The resolve engine makes a
-  control's kept look current ahead of its description; a style mark that
-  settles during layout is resolved by the description that follows.
-  Collect places an old chunk where the control is now: a move's region is
-  the arrange's.
+  the settle, the resolve engine, layout and the kept draw order, the
+  describe engine, the present engine and collect. The host's
+  `take_damage` runs it; `paint` runs it again and then draws. Each engine
+  walks a bitset of its segment by index, so no tree is walked to find the
+  work. The describe engine records each chunk from its specification and
+  paints the parts through the theme's engine
+  ([Who walks the parts](parts-walkers.md)). The draw scans the kept draw
+  order into the frame batch and hands it to the host painter in one call.
 - **The resolver** comes last: it renews the product from the theme and the
   tree, and nothing below it calls it.
+
+### The frame's structure
+
+**Who owns which state.** One owner each:
+
+| State | Owner | Written | Read |
+|---|---|---|---|
+| The segment's bitsets: `describe_owed`, `describe_deferred`, `describe_next`, `resolve_owed`, `present_owed`; `hidden`, `out_of_view` | the surface root, in the window's segment | the settle, layout, the draw order's build, the engines | the engines, by index |
+| A control's record: published facts, specification (parts slot), display chunk, presenter slot | the control's tracker record | the settle (facts), the describe and present engines (specification, chunk) | the engines, the draw, inspection |
+| The kept draw order: per paint plane a hot row array (kind, box grown out a pixel, skip) and a cold array (frame, visual bounds, clip, outsets, reach, slot) | the surface root | its build after layout (whole, or one subtree rewritten in place) | the draw's scan (hot rows only until an entry is drawn), collect, the cover search |
+| The frame batch: items, the chunks they hold, effects, rectangles | the surface root, reused frame to frame | the draw's scan | the host painter during `draw_frame` |
+| A chunk's commands and its state chain table | the chunk | its recording | replay, extent, equality, the sweep, the executor |
+| Kept products (memos) in a command's `RetainedDrawCache` | the command | the painter's `prepare_commands` only | the painter's draws, through a const pointer |
+| The executor's plan and workspace (`FrameScratch`) | the Skia raster | the plan pass | the draw pass; the workspace alone is mutable while drawing |
+| `stx_skia`'s prepared objects (clip, shader, stroke, blur, image) | their caller | their prepare functions, which make every object and the only resource-cache lookups | the kernels, const |
+
+**Which code may run when.**
+
+- Settle and layout run the control's sampling and layout functions.
+- Describe runs one control's paint routines at a time. While it describes
+  one control nothing of another control runs; a mark made then is owed to
+  the next frame.
+- Present, collect and draw run no function of any control. While drawing,
+  no theme engine runs and no cache is looked up: everything a command
+  draws was produced at describe and travels with it.
+- `prepare_commands` runs after a chunk is recorded, on the window's
+  thread; it is the only writer of a kept product.
+
+**One clip model.** A command's clip is its state chain's `clip_rect`
+rectangles, in recorded order, plus the shaped clips of the scopes it lies
+in. The draw item's `clip` bounds a chunk in window coordinates. The Skia
+raster's executor resolves each command's clip once, into a device
+rectangle or a prepared clip built from the same clip calls the canvas
+would receive, in their order; its integer compositor reads the same clip
+for text, part rasters and group images.
+
+<!-- verify against code at the join -->
+**Kernels beneath.** The executor calls `stx_skia`'s drawing kernels
+(`stx_skia/draw_kernels.hpp`): each takes the target pixels, a device map
+(scale and translation), a resolved clip and plain arguments, runs the
+canvas's quick reject and the same draw core and blitters the canvas would,
+and holds no state. Kernels may run from several threads on disjoint device
+rectangles of one target.
+
+<!-- verify against code at the join -->
+**Hidden-item skipping.** Before drawing, a sweep over the batch from last
+to first keeps a bounded set of opaque device rectangles per group scope
+and marks a command hidden when its reach lies wholly inside one found
+after it. Hidden commands are not drawn. Nothing is trimmed.
+
+<!-- verify against code at the join -->
+**Disjoint sets.** After the sweep, the executor partitions the remaining
+items into sets whose reaches, within the region, touch no other set's
+(connected components over boxes, order kept inside each). Sets run on
+STXlib's thread pool, each worker with its own workspace, writing disjoint
+pixels of the one surface. A frame of one set, or under a threshold of
+work, runs on the calling thread. A group runs inside one set.
+
+**The reference adapter.** The raster's ordinary calls through the default
+`draw_frame` are the exact reference. A frame goes to it when any of these
+holds: a live surface on the root; the blend study counts the frame;
+presenting is immediate; a prepared-text transaction is in force; the
+raster is not at its frame base state; the surface is larger than 8191
+pixels on a side; a device map is not a scale and translation; a command is
+of a kind the executor does not implement, or lacks its kept product; a
+composite lies under a scaling transform. The list is one function
+(`frame_executor_eligible`); a frame is never split between the two.
+
+**Test switches.**
+
+| Switch | Proves |
+|---|---|
+| `GUI_FORMS_PUBLISHED_CHECKING=1` | Every published sample, remembered variant, kept resolution, localized claim and part entry equals a fresh answer; no control is drawn without a current description. |
+| `GUI_FORMS_IMMEDIATE_PRESENTING` | The retained frame issues the calls and pixels of the reference path, which runs routines as its walk reaches them. |
+| `detail::set_item_pieces(false)` | Kept rows draw what drawing them again draws. |
+| `GUI_FORMS_PARTIAL_PAINT_CHECK=1` (tests) | The collected region covers every pixel a frame changed: a whole repaint into a scratch raster equals the partial paint. |
 
 The thread rule is checked at the handover points:
 `manifests/handover_points.toml` lists the public entries that call
