@@ -52,6 +52,27 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     return both;
 }
 
+// The rectangle two points span (zero wide or tall when they line up).
+[[nodiscard]] Rect span_of(const Point first, const Point second) noexcept {
+    const double left = std::fmin(first.x, second.x);
+    const double top = std::fmin(first.y, second.y);
+    const Rect span{left, top, std::fmax(first.x, second.x) - left, std::fmax(first.y, second.y) - top};
+    return span;
+}
+
+// The union of two spans, either of which may be zero wide or tall (joined
+// treats those as nothing).
+[[nodiscard]] Rect joined_spans(const Rect first, const Rect second) noexcept {
+    const double left = std::fmin(first.x, second.x);
+    const double top = std::fmin(first.y, second.y);
+    const double right = std::fmax(first.right(), second.right());
+    const double bottom = std::fmax(first.bottom(), second.bottom());
+    const Rect both{left, top, right - left, bottom - top};
+    return both;
+}
+
+[[nodiscard]] bool finite_point(const Point point) noexcept { return std::isfinite(point.x) && std::isfinite(point.y); }
+
 [[nodiscard]] bool whole(const double value) noexcept { return std::isfinite(value) && std::nearbyint(value) == value; }
 
 // Whether every edge of `rect` lies on a device pixel's edge.
@@ -116,8 +137,7 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
 }
 
 // Whether a drawing command's call has a kind of its own (sub-plans 4 and
-// 7). The rest stays legacy: hatches, bands, segments and markers (no
-// kind), live surfaces and prepared text (drawn by today's painter), image
+// 7). The rest stays legacy: hatches and markers (no kind), live surfaces and prepared text (drawn by today's painter), image
 // patterns, a material kept as a call, and an elliptical radial gradient.
 [[nodiscard]] bool has_kind(const DisplayCommand& command) noexcept {
     switch (command.operation) {
@@ -143,7 +163,9 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     case DisplayOperation::fill_focal_radial_gradient: return circular(command);
     case DisplayOperation::draw_part_raster: return command.part_raster != nullptr;
     case DisplayOperation::fill_checker:
-    case DisplayOperation::fill_grid_pattern: return command.marks != nullptr;
+    case DisplayOperation::fill_grid_pattern:
+    case DisplayOperation::fill_band:
+    case DisplayOperation::stroke_segments: return command.marks != nullptr;
     case DisplayOperation::fill_path:
     case DisplayOperation::stroke_path: return marks_path_valid(command);
     case DisplayOperation::fill_polygon:
@@ -545,6 +567,8 @@ private:
         case DisplayOperation::fill_rects_each: return map_fill_rects(index, command, state);
         case DisplayOperation::fill_checker: return map_checker(index, command, state);
         case DisplayOperation::fill_grid_pattern: return map_grid(index, command, state);
+        case DisplayOperation::fill_band: return map_band(index, command, state);
+        case DisplayOperation::stroke_segments: return map_segments(index, command, state);
         case DisplayOperation::draw_part_raster:
         case DisplayOperation::draw_part_raster_scaled: return map_part_raster(index, command, state);
         case DisplayOperation::draw_image:
@@ -687,6 +711,78 @@ private:
         }
         end_clip_shapes(clip_shapes);
         return true;
+    }
+
+    // A band as SkiaRaster::fill_band draws it: one path from the first
+    // upper point along the upper points, back along the lower points
+    // reversed, closed, filled non-zero.
+    bool map_band(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+        const DisplayMarks& marks = *command.marks;
+        const std::vector<Point>& upper = marks.points;
+        const std::vector<Point>& lower = marks.lower_points;
+        if (upper.size() < 2U || upper.size() != lower.size()) return false;
+        for (std::size_t at = 0U; at < upper.size(); ++at) {
+            if (!finite_point(upper[at]) || !finite_point(lower[at])) return false;
+        }
+        Rect bounds{};
+        if (!item_bounds(command, bounds)) return false;
+        ShapePayload shape{};
+        PaintGeometry& geometry = shape.geometry;
+        geometry.outline = PaintOutline::path;
+        geometry.points.reserve(upper.size() + lower.size());
+        geometry.verbs.reserve(upper.size() + lower.size() + 1U);
+        geometry.verbs.push_back(PaintPathVerb::move_to);
+        geometry.points.push_back(upper[0U]);
+        for (std::size_t at = 1U; at < upper.size(); ++at) {
+            geometry.verbs.push_back(PaintPathVerb::line_to);
+            geometry.points.push_back(upper[at]);
+        }
+        for (std::size_t at = lower.size(); at > 0U; --at) {
+            geometry.verbs.push_back(PaintPathVerb::line_to);
+            geometry.points.push_back(lower[at - 1U]);
+        }
+        geometry.verbs.push_back(PaintPathVerb::close);
+        geometry.fill_rule = PolygonFillRule::nonzero;
+        geometry.rect = bounds;
+        shape.color = command.color;
+        begin_items(index);
+        return emit_or_keep(index, state, writer_.emit_shape(placement_of(state), bounds, std::move(shape)), command);
+    }
+
+    // Segments as SkiaRaster::stroke_segments draws them: one stroked path,
+    // a contour of its own for each segment with finite ends (so caps end
+    // each and dashes start again on each), in the style without a trim
+    // (the call strokes every segment whole).
+    bool map_segments(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+        const DisplayMarks& marks = *command.marks;
+        if (!valid_stroke_style(marks.stroke)) return false;
+        ShapePayload shape{};
+        PaintGeometry& geometry = shape.geometry;
+        geometry.outline = PaintOutline::path;
+        geometry.points.reserve(marks.segments.size() * 2U);
+        geometry.verbs.reserve(marks.segments.size() * 2U);
+        Rect ends{};
+        bool any = false;
+        for (const PaintSegment& segment : marks.segments) {
+            if (!finite_point(segment.from) || !finite_point(segment.to)) continue;
+            geometry.verbs.push_back(PaintPathVerb::move_to);
+            geometry.points.push_back(segment.from);
+            geometry.verbs.push_back(PaintPathVerb::line_to);
+            geometry.points.push_back(segment.to);
+            const Rect span = span_of(segment.from, segment.to);
+            ends = any ? joined_spans(ends, span) : span;
+            any = true;
+        }
+        if (!any) return false;
+        const double reach = marks.stroke.width * 0.5 + 1.0;
+        const Rect bounds{ends.x - reach, ends.y - reach, ends.width + reach + reach, ends.height + reach + reach};
+        geometry.rect = bounds;
+        shape.stroked = true;
+        shape.stroke = marks.stroke;
+        shape.stroke.trim = StrokeTrim{};
+        shape.color = marks.stroke.color;
+        begin_items(index);
+        return emit_or_keep(index, state, writer_.emit_shape(placement_of(state), bounds, std::move(shape)), command);
     }
 
     // Part rasters, plain or scaled, and materials baked to a raster.
