@@ -265,6 +265,28 @@ void Painter::prepare_commands(const FrameBatchItem&, double) {
     // Deliberately inert: a painter that keeps no products has none to make.
 }
 
+void Painter::fill_retained_linear_gradient(const Rect rect, const Point start, const Point end,
+                                            const std::span<const GradientStop> stops,
+                                            const GradientSpreadMode spread,
+                                            const std::shared_ptr<RetainedDrawCache>&) {
+    if (spread == GradientSpreadMode::pad) {
+        fill_linear_gradient(rect, start, end, stops);
+        return;
+    }
+    fill_linear_gradient_spread(rect, start, end, stops, spread);
+}
+
+void Painter::fill_retained_radial_gradient(const Rect rect, const Point center, const Size radii,
+                                            const std::span<const GradientStop> stops,
+                                            const GradientSpreadMode spread,
+                                            const std::shared_ptr<RetainedDrawCache>&) {
+    if (spread == GradientSpreadMode::pad) {
+        fill_radial_gradient(rect, center, radii, stops);
+        return;
+    }
+    fill_radial_gradient_spread(rect, center, radii, stops, spread);
+}
+
 void Painter::draw_glyph_runs(const Point origin, const GlyphRunsView& view, const FontSpec font,
                               const Color color) {
     draw_text_utf8(origin, view.text, font, color);

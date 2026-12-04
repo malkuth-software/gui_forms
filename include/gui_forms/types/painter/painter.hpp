@@ -734,6 +734,18 @@ public:
     // nothing. The chunk is read only; its commands' caches are written.
     // The default does nothing.
     virtual void prepare_commands(const FrameBatchItem& item, double device_scale);
+    // Replays of retained gradient fills (fill_linear_gradient_spread,
+    // fill_radial_gradient_spread, and the padded calls): a painter may keep
+    // the gradient's prepared form (its expanded stops and shader) in the
+    // command's cache, made by prepare_commands. The defaults draw as
+    // fill_linear_gradient or fill_radial_gradient when `spread` is pad, and
+    // as the spread calls otherwise, leaving the cache untouched.
+    virtual void fill_retained_linear_gradient(Rect rect, Point start, Point end,
+                                               std::span<const GradientStop> stops, GradientSpreadMode spread,
+                                               const std::shared_ptr<RetainedDrawCache>& cache);
+    virtual void fill_retained_radial_gradient(Rect rect, Point center, Size radii,
+                                               std::span<const GradientStop> stops, GradientSpreadMode spread,
+                                               const std::shared_ptr<RetainedDrawCache>& cache);
 };
 
 } // namespace gui_forms

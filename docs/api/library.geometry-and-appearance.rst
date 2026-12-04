@@ -6115,6 +6115,12 @@ Types
 
       Makes, ahead of drawing, the costly products a painter keeps with a chunk's retained commands (in their RetainedDrawCache): ``item`` is a frame batch's chunk item (the chunk and the frame that places it, as draw_frame will draw it) and ``device_scale`` the device pixels per logical unit of the frame it will be drawn in, so that each product is made for the scale and subpixel phase it is drawn at. The window calls it when a chunk is recorded, and again before a kept chunk is drawn at another placement than the one it was prepared for. Draws never make or replace a product: a command whose product is absent, or made for another placement, draws as it would without one and keeps nothing. The chunk is read only; its commands' caches are written. The default does nothing.
 
+   .. cpp:function:: virtual void fill_retained_linear_gradient(Rect rect, Point start, Point end, std::span<const GradientStop> stops, GradientSpreadMode spread, const std::shared_ptr<RetainedDrawCache>& cache)
+
+      Replays of retained gradient fills (fill_linear_gradient_spread, fill_radial_gradient_spread, and the padded calls): a painter may keep the gradient's prepared form (its expanded stops and shader) in the command's cache, made by prepare_commands. The defaults draw as fill_linear_gradient or fill_radial_gradient when ``spread`` is pad, and as the spread calls otherwise, leaving the cache untouched.
+
+   .. cpp:function:: virtual void fill_retained_radial_gradient(Rect rect, Point center, Size radii, std::span<const GradientStop> stops, GradientSpreadMode spread, const std::shared_ptr<RetainedDrawCache>& cache)
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: PaintGroup final

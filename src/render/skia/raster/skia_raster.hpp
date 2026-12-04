@@ -143,6 +143,14 @@ public:
         Rect rect, Point center, Size radii,
         std::span<const GradientStop> stops,
         GradientSpreadMode spread) override;
+    // The kept shader where the cache holds one made for these stops,
+    // geometry and spread (prepare_commands); else as the calls above.
+    void fill_retained_linear_gradient(Rect rect, Point start, Point end, std::span<const GradientStop> stops,
+                                       GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void fill_retained_radial_gradient(Rect rect, Point center, Size radii, std::span<const GradientStop> stops,
+                                       GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override;
     void draw_box_shadow(Rect rect, double corner_radius, Point offset,
                          double blur_radius, double spread,
                          Color color) override;

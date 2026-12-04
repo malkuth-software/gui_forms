@@ -46,6 +46,7 @@
 #include "include/core/SkRegion.h"
 #include "include/core/SkRRect.h"
 #include "include/core/SkStream.h"
+#include "include/core/SkShader.h"
 #include "include/core/SkSurface.h"
 #include "include/effects/SkDashPathEffect.h"
 #include "include/effects/SkShaderMaskFilter.h"
@@ -300,6 +301,30 @@ SkPaint make_paint(Color color) {
     paint.setColor(to_sk_color(color));
     paint.setAntiAlias(true);
     return paint;
+}
+
+// The shader fill_linear_gradient_spread fills with: `stops` (valid) expanded
+// to linear light, between the two points, spread as given. Null where
+// stx_skia refuses the geometry (points that overflow float, for example).
+sk_sp<SkShader> linear_gradient_shader(const Point start, const Point end, const std::span<const GradientStop> stops,
+                                       const GradientSpreadMode spread) {
+    const SkGradientData data = to_sk_gradient(stops);
+    const SkPoint points[2]{{static_cast<SkScalar>(start.x), static_cast<SkScalar>(start.y)},
+                            {static_cast<SkScalar>(end.x), static_cast<SkScalar>(end.y)}};
+    SkGradientShaderResult made = SkShaders::LinearGradient(points, make_sk_gradient(data, spread));
+    if (made.rejection != SkGradientRejection::kNone) return nullptr;
+    sk_sp<SkShader> shader = std::move(made.shader);
+    return shader;
+}
+
+// The shader fill_radial_gradient_spread fills with, at unit radius about
+// the origin; null where stx_skia refuses it.
+sk_sp<SkShader> radial_gradient_shader(const std::span<const GradientStop> stops, const GradientSpreadMode spread) {
+    const SkGradientData data = to_sk_gradient(stops);
+    SkGradientShaderResult made = SkShaders::RadialGradient({0.0F, 0.0F}, 1.0F, make_sk_gradient(data, spread));
+    if (made.rejection != SkGradientRejection::kNone) return nullptr;
+    sk_sp<SkShader> shader = std::move(made.shader);
+    return shader;
 }
 
 // Edge snapping (owner decision L-Q8, detail::snap_device_edge) under the
@@ -745,6 +770,35 @@ std::unique_ptr<ShadowMaskMemo> make_shadow_memo(const SkMatrix& matrix, const S
     return made;
 }
 
+// The prepared form of one retained gradient fill: its stops expanded to
+// linear light and the Skia shader over them. Kept with the stops, geometry
+// and spread it was made from, compared by value at each draw. A radial
+// shader is made at unit radius about the origin (the fill places it by the
+// canvas), so its key is its stops and spread alone; a linear one's also
+// holds its two points.
+struct GradientShaderMemo final : public RetainedDrawMemo {
+public:
+    bool radial{};
+    std::array<GradientStop, maximum_gradient_stops> stops{};
+    std::size_t stop_count{};
+    Point start{};
+    Point end{};
+    GradientSpreadMode spread{GradientSpreadMode::pad};
+    sk_sp<SkShader> shader;
+};
+
+// Whether `memo` was made from these stops, points (linear) and spread.
+[[nodiscard]] bool gradient_memo_matches(const GradientShaderMemo& memo, const bool radial, const Point start,
+                                         const Point end, const std::span<const GradientStop> stops,
+                                         const GradientSpreadMode spread) noexcept {
+    if (memo.radial != radial || memo.spread != spread || memo.stop_count != stops.size() || !memo.shader) return false;
+    if (!radial && !(memo.start == start && memo.end == end)) return false;
+    for (std::size_t index = 0U; index < stops.size(); ++index) {
+        if (!(memo.stops[index] == stops[index])) return false;
+    }
+    return true;
+}
+
 // Shaping of one retained draw_text_utf8 command. Text and font are fixed by
 // the command; the result also depends on which faces the engine holds.
 struct ShapedTextMemo final : public RetainedDrawMemo {
@@ -1175,6 +1229,12 @@ public:
     // it was when no product is kept.
     void prepare_text(const SkMatrix& matrix, Point origin, std::string_view text, FontSpec font,
                       RetainedDrawCache& cache);
+    void prepare_gradient(bool radial, Rect rect, Point start, Point end, std::span<const GradientStop> stops,
+                          GradientSpreadMode spread, RetainedDrawCache& cache);
+    // The two gradient draws after their checks, with the shader made or
+    // kept: the snapped box (linear), the clipped unit-circle fill (radial).
+    void fill_linear_shader(SkCanvas& target, Rect rect, sk_sp<SkShader> shader);
+    void fill_radial_shader(SkCanvas& target, Rect rect, Point center, Size radii, sk_sp<SkShader> shader);
     void prepare_box_shadow(const SkMatrix& matrix, Rect rect, double corner_radius, Point offset, double blur_radius,
                             double spread, Color color, RetainedDrawCache& cache);
 
@@ -1418,6 +1478,19 @@ public:
                                  const Color, const std::shared_ptr<RetainedDrawCache>& cache) override {
         if (!cache || !drawing()) return;
         owner_.prepare_text(matrix(), origin, text, font, *cache);
+    }
+
+    void fill_retained_linear_gradient(const Rect rect, const Point start, const Point end,
+                                       const std::span<const GradientStop> stops, const GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !drawing()) return;
+        owner_.prepare_gradient(false, rect, start, end, stops, spread, *cache);
+    }
+    void fill_retained_radial_gradient(const Rect rect, const Point, const Size radii,
+                                       const std::span<const GradientStop> stops, const GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !drawing() || !(radii.width > 0.0) || !(radii.height > 0.0)) return;
+        owner_.prepare_gradient(true, rect, Point{}, Point{}, stops, spread, *cache);
     }
 
     // Everything else draws nothing here.
@@ -2328,21 +2401,41 @@ void SkiaRaster::fill_linear_gradient_spread(
          spread != GradientSpreadMode::reflect)) {
         return;
     }
-    const SkGradientData data = to_sk_gradient(stops);
-    const SkPoint points[2]{{static_cast<SkScalar>(start.x),
-                             static_cast<SkScalar>(start.y)},
-                            {static_cast<SkScalar>(end.x),
-                             static_cast<SkScalar>(end.y)}};
     // The painter contract draws nothing for geometry stx_skia refuses (points
     // that overflow float, for example), as for the invalid input checked above.
-    SkGradientShaderResult made = SkShaders::LinearGradient(
-        points, make_sk_gradient(data, spread));
-    if (made.rejection != SkGradientRejection::kNone) return;
+    sk_sp<SkShader> shader = linear_gradient_shader(start, end, stops, spread);
+    if (!shader) return;
+    (*impl_).fill_linear_shader(*canvas, rect, std::move(shader));
+}
+
+void SkiaRaster::Impl::fill_linear_shader(SkCanvas& target, const Rect rect, sk_sp<SkShader> shader) {
     SkPaint paint;
     paint.setAntiAlias(true);
-    paint.setShader(std::move(made.shader));
-    const SkRect box = snapped_box((*impl_).snap_transform_of(*canvas), rect, paint);
-    (*canvas).drawRect(box, paint);
+    paint.setShader(std::move(shader));
+    const SkRect box = snapped_box(snap_transform_of(target), rect, paint);
+    target.drawRect(box, paint);
+}
+
+void SkiaRaster::fill_retained_linear_gradient(const Rect rect, const Point start, const Point end,
+                                               const std::span<const GradientStop> stops,
+                                               const GradientSpreadMode spread,
+                                               const std::shared_ptr<RetainedDrawCache>& cache) {
+    SkCanvas* const canvas = (*impl_).canvas();
+    const bool known_spread = spread == GradientSpreadMode::pad || spread == GradientSpreadMode::repeat ||
+                              spread == GradientSpreadMode::reflect;
+    if (canvas == nullptr || rect.empty() || !valid_gradient_stops(stops) || !known_spread) return;
+    // The memo is read, never written, here: one absent or made for other
+    // stops, points or spread draws as fill_linear_gradient_spread (stops
+    // expanded and a shader made for this draw) and keeps nothing;
+    // prepare_commands makes it.
+    const GradientShaderMemo* const memo =
+        cache ? dynamic_cast<const GradientShaderMemo*>((*cache).memo.get()) : nullptr;
+    if (memo == nullptr || !gradient_memo_matches(*memo, false, start, end, stops, spread)) {
+        if (cache) (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        fill_linear_gradient_spread(rect, start, end, stops, spread);
+        return;
+    }
+    (*impl_).fill_linear_shader(*canvas, rect, (*memo).shader);
 }
 
 void SkiaRaster::fill_radial_gradient(
@@ -2361,28 +2454,79 @@ void SkiaRaster::fill_radial_gradient_spread(
         radii.height <= 0.0 || !valid_gradient_stops(stops) || !known_spread) {
         return;
     }
-    const SkGradientData data = to_sk_gradient(stops);
-    SkGradientShaderResult made = SkShaders::RadialGradient(
-        {0.0F, 0.0F}, 1.0F, make_sk_gradient(data, spread));
-    if (made.rejection != SkGradientRejection::kNone) return;
+    sk_sp<SkShader> shader = radial_gradient_shader(stops, spread);
+    if (!shader) return;
+    (*impl_).fill_radial_shader(*canvas, rect, center, radii, std::move(shader));
+}
+
+void SkiaRaster::Impl::fill_radial_shader(SkCanvas& target, const Rect rect, const Point center, const Size radii,
+                                          sk_sp<SkShader> shader) {
     SkPaint paint;
     paint.setAntiAlias(true);
-    paint.setShader(std::move(made.shader));
-    (*canvas).save();
+    paint.setShader(std::move(shader));
+    target.save();
     SkRect box = to_sk_rect(rect);
-    const bool snapped = snapped_local_rect((*impl_).snap_transform_of(*canvas), rect, box);
-    (*canvas).clipRect(box, SkClipOp::kIntersect, !snapped);
-    (*canvas).translate(static_cast<SkScalar>(center.x),
-                      static_cast<SkScalar>(center.y));
-    (*canvas).scale(static_cast<SkScalar>(radii.width),
-                  static_cast<SkScalar>(radii.height));
-    (*canvas).drawRect(SkRect::MakeLTRB(
+    const bool snapped = snapped_local_rect(snap_transform_of(target), rect, box);
+    target.clipRect(box, SkClipOp::kIntersect, !snapped);
+    target.translate(static_cast<SkScalar>(center.x),
+                     static_cast<SkScalar>(center.y));
+    target.scale(static_cast<SkScalar>(radii.width),
+                 static_cast<SkScalar>(radii.height));
+    target.drawRect(SkRect::MakeLTRB(
         static_cast<SkScalar>((rect.x - center.x) / radii.width),
         static_cast<SkScalar>((rect.y - center.y) / radii.height),
         static_cast<SkScalar>((rect.x + rect.width - center.x) / radii.width),
         static_cast<SkScalar>((rect.y + rect.height - center.y) / radii.height)),
         paint);
-    (*canvas).restore();
+    target.restore();
+}
+
+void SkiaRaster::fill_retained_radial_gradient(const Rect rect, const Point center, const Size radii,
+                                               const std::span<const GradientStop> stops,
+                                               const GradientSpreadMode spread,
+                                               const std::shared_ptr<RetainedDrawCache>& cache) {
+    SkCanvas* const canvas = (*impl_).canvas();
+    const bool known_spread = spread == GradientSpreadMode::pad || spread == GradientSpreadMode::repeat ||
+                              spread == GradientSpreadMode::reflect;
+    if (canvas == nullptr || rect.empty() || radii.width <= 0.0 || radii.height <= 0.0 ||
+        !valid_gradient_stops(stops) || !known_spread) {
+        return;
+    }
+    // The memo is read, never written, here: one absent or made for other
+    // stops or spread draws as fill_radial_gradient_spread and keeps
+    // nothing; prepare_commands makes it.
+    const GradientShaderMemo* const memo =
+        cache ? dynamic_cast<const GradientShaderMemo*>((*cache).memo.get()) : nullptr;
+    if (memo == nullptr || !gradient_memo_matches(*memo, true, Point{}, Point{}, stops, spread)) {
+        if (cache) (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        fill_radial_gradient_spread(rect, center, radii, stops, spread);
+        return;
+    }
+    (*impl_).fill_radial_shader(*canvas, rect, center, radii, (*memo).shader);
+}
+
+void SkiaRaster::Impl::prepare_gradient(const bool radial, const Rect rect, const Point start, const Point end,
+                                        const std::span<const GradientStop> stops, const GradientSpreadMode spread,
+                                        RetainedDrawCache& cache) {
+    const bool known_spread = spread == GradientSpreadMode::pad || spread == GradientSpreadMode::repeat ||
+                              spread == GradientSpreadMode::reflect;
+    if (rect.empty() || !valid_gradient_stops(stops) || !known_spread) return;
+    const Point first = radial ? Point{} : start;
+    const Point second = radial ? Point{} : end;
+    const GradientShaderMemo* const kept = dynamic_cast<const GradientShaderMemo*>(cache.memo.get());
+    if (kept != nullptr && gradient_memo_matches(*kept, radial, first, second, stops, spread)) return;
+    sk_sp<SkShader> shader = radial ? radial_gradient_shader(stops, spread)
+                                    : linear_gradient_shader(start, end, stops, spread);
+    if (!shader) return;
+    std::unique_ptr<GradientShaderMemo> made = std::make_unique<GradientShaderMemo>();
+    (*made).radial = radial;
+    std::copy(stops.begin(), stops.end(), (*made).stops.begin());
+    (*made).stop_count = stops.size();
+    (*made).start = first;
+    (*made).end = second;
+    (*made).spread = spread;
+    (*made).shader = std::move(shader);
+    cache.memo = std::move(made);
 }
 
 void SkiaRaster::draw_box_shadow(Rect rect, double corner_radius, Point offset,
