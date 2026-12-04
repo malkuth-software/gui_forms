@@ -631,8 +631,8 @@ private:
     }
 
     // A batch of fills, in order: each rectangle a fill or a rect shape (one
-    // the writer refuses for bad geometry left out, counted there). The painter skips an empty or
-    // non-finite rectangle; so does this.
+    // the writer refuses for bad geometry left out, counted there). The
+    // painter skips an empty or non-finite rectangle; so does this.
     bool map_fill_rects(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         const DisplayMarks& marks = *command.marks;
         const bool each = command.operation == DisplayOperation::fill_rects_each;
