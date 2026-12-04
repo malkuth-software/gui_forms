@@ -20,6 +20,9 @@
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../display/chunk/display_chunk.hpp"
+#include "../../display/paint_list/direct_emission.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
 #include "../../failure/fail_fast.hpp"
 
@@ -30,6 +33,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <memory>
 #include <optional>
 #include <stxlib/optional.hpp>
 #include <span>
@@ -253,11 +257,57 @@ Color mixed_colour(Color from, Color to, double share) noexcept {
     return colour;
 }
 
+// A stroke of the band's outline (or of its rounded centre line) as a
+// shape item: its geometry from the path, its bounds the path's grown by
+// the stroke's width (round joins and caps reach half of it).
+void emit_band_stroke(detail::PaintListWriter& writer, const detail::PaintPlacement& placement, PaintPathView path,
+                      const StrokeStyle& style) {
+    detail::ShapePayload shape{};
+    shape.geometry.outline = detail::PaintOutline::path;
+    shape.geometry.verbs.assign(path.verbs.begin(), path.verbs.end());
+    shape.geometry.points.assign(path.points.begin(), path.points.end());
+    const Rect outline = paint_path_bounds(path);
+    shape.geometry.rect = outline;
+    shape.stroked = true;
+    shape.stroke = style;
+    const Rect bounds{outline.x - style.width, outline.y - style.width, outline.width + 2.0 * style.width,
+                      outline.height + 2.0 * style.width};
+    static_cast<void>(writer.emit_shape(placement, bounds, std::move(shape)));
+}
+
 Color with_alpha_share(Color colour, double share) noexcept {
     const double alpha = std::clamp(static_cast<double>(colour.alpha) * share, 0.0, 255.0);
     Color shaded = colour;
     shaded.alpha = static_cast<std::uint8_t>(std::lround(alpha));
     return shaded;
+}
+
+// The band's pattern as items: paint_band_pattern's strokes, in its order,
+// from the band's rest and lit colours, whether it moves and its phase.
+void write_band_pattern(detail::PaintListWriter& writer, const detail::PaintPlacement& placement, PaintPathView outline,
+                        double width, Color rest, Color lit, bool moving, double motion_phase) {
+    StrokeStyle base{};
+    base.width = width;
+    base.join = StrokeJoin::round;
+    if (!moving) {
+        base.color = mixed_colour(rest, lit, band_still_tint);
+        if (base.color.alpha != 0U) emit_band_stroke(writer, placement, outline, base);
+        return;
+    }
+    if (rest.alpha != 0U) {
+        base.color = rest;
+        emit_band_stroke(writer, placement, outline, base);
+    }
+    constexpr std::array<double, 3> lengths{1.0, 2.0 / 3.0, 1.0 / 3.0};
+    constexpr std::array<double, 3> shares{0.35, 0.6, 1.0};
+    StrokeStyle glint = base;
+    glint.cap = StrokeCap::round;
+    for (std::size_t layer = 0U; layer < lengths.size(); ++layer) {
+        const double length = band_glint_fraction * lengths[layer];
+        glint.color = with_alpha_share(lit, shares[layer]);
+        glint.trim = StrokeTrim{0.0, length, motion_phase - length};
+        emit_band_stroke(writer, placement, outline, glint);
+    }
 }
 
 } // namespace
@@ -531,6 +581,67 @@ void SurfaceRoot::paint_band(Painter& candidate, std::span<const Rect> painted) 
         }
         candidate.restore();
     }
+}
+
+// The band as items (drawing sub-plan 9): what paint_band draws, written to
+// a window chunk's list with no recorder: its strips as fills, its rounded
+// stroke and its pattern as stroked shapes. A textured band paints a
+// material through the recorder: null, and emit_band records it.
+std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::band_items_chunk(const std::span<const Rect> painted) {
+    const Insets& widths = band_.reserved;
+    if (band_.textured) return std::shared_ptr<const detail::DisplayChunk>{};
+    const bool coloured = band_.drawn.alpha != 0U;
+    const double scale = window_recording_scale();
+    const Rect client{0.0, 0.0, client_size_.width, client_size_.height};
+    detail::PaintList list;
+    if (any_edge(widths) && coloured) {
+        detail::PaintListWriter writer(list, PaintPlane::overlay);
+        const double width = widths.left;
+        const double half = width * 0.5;
+        const Rect line{client.x + half, client.y + half, std::max(client.width - width, 0.0),
+                        std::max(client.height - width, 0.0)};
+        const PaintCornerRadii radii = band_centre_radii(band_.corners, width, Size{line.width, line.height});
+        const bool stroked = uniform_edges(widths);
+        const bool patterned = stroked && moving_state(band_.drawn_state);
+        const bool rounded = stroked && any_radius(radii);
+        BandOutline outline{};
+        if (patterned) fill_band_outline(line, radii, outline);
+        const std::array<Rect, 4> strips = band_strips(client_size_, widths);
+        const Rect content = content_rect();
+        for (const Rect& rectangle : painted) {
+            if (content.contains(rectangle)) continue;
+            const detail::PaintPlacement placement = detail::picture_placement(scale, Point{}, true, rectangle);
+            if (patterned) {
+                write_band_pattern(writer, placement, outline.view(), width, band_.rest, band_.lit, band_.moving,
+                                   band_.motion_phase);
+            } else if (rounded) {
+                // One stroke along the window's rounded outline, as
+                // stroke_rounded_rect_corners draws it.
+                detail::ShapePayload shape{};
+                shape.geometry.outline = detail::PaintOutline::rounded_rect;
+                shape.geometry.rect = line;
+                shape.geometry.radii = radii;
+                shape.stroked = true;
+                shape.stroke.color = band_.drawn;
+                shape.stroke.width = width;
+                const Rect bounds{line.x - width, line.y - width, line.width + 2.0 * width, line.height + 2.0 * width};
+                static_cast<void>(writer.emit_shape(placement, bounds, std::move(shape)));
+            } else {
+                for (const Rect& strip : strips) {
+                    const Rect touched = Rect::intersection(strip, rectangle);
+                    if (touched.empty()) continue;
+                    static_cast<void>(writer.emit_fill(placement, strip, band_.drawn));
+                }
+            }
+        }
+        static_cast<void>(writer.finish());
+    }
+    const std::optional<Rect> extent = detail::paint_list_logical_extent(list, scale);
+    std::shared_ptr<detail::DisplayChunk> chunk = gui_forms::detail::make_library_shared<detail::DisplayChunk>(
+        display_generation_, PaintPlane::overlay, client, detail::DisplayCommandList{}, std::nullopt, false, extent,
+        0U, false, false, detail::DisplayStateLinks{}, chunks_folded());
+    (*chunk).writable_paint_list() = std::move(list);
+    return chunk;
 }
 
 void SurfaceRoot::paint_band_pattern(Painter& candidate, PaintPathView outline, double width) {

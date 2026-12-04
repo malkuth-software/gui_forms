@@ -570,7 +570,9 @@ void SurfaceRoot::batch_chunk(const std::shared_ptr<const detail::DisplayChunk>&
 }
 
 void SurfaceRoot::batch_window_chunk(const std::shared_ptr<const detail::DisplayChunk>& chunk) {
-    if (!chunk || (*chunk).commands().empty()) return;
+    // A chunk whose list the window wrote itself (drawing sub-plan 9) has
+    // items and no commands.
+    if (!chunk || ((*chunk).commands().empty() && (*chunk).paint_list().empty())) return;
     FrameBatchItem item{};
     item.kind = FrameBatchItemKind::window_chunk;
     item.chunk = chunk.get();
@@ -705,6 +707,18 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
             return;
         }
     }
+    // Drawing sub-plan 9: a baked backplane is written as a pixels item,
+    // with no recorder; one that does not bake is recorded as before.
+    std::shared_ptr<const detail::DisplayChunk> written = backplane_items_chunk(rectangle, backplane, starts_clear);
+    if (written) {
+        BackplaneChunk kept{};
+        kept.rectangle = rectangle;
+        kept.chunk = std::move(written);
+        if (backplane_chunks_.size() >= 8U) backplane_chunks_.erase(backplane_chunks_.begin());
+        backplane_chunks_.push_back(kept);
+        batch_window_chunk(kept.chunk);
+        return;
+    }
     // Materials kept as calls, so that the painter draws them as it drew
     // them before the batch (draw_baked_surface_material without a raster
     // is draw_surface_material).
@@ -752,6 +766,12 @@ void SurfaceRoot::emit_veil(Painter* const direct, const std::span<const Rect> p
     }
     // Recorded each frame it draws: its inputs (the rectangles) change.
     if (!model_sign_ || !(*model_sign_).veil_shown || presentation_settings_.high_contrast) return;
+    // Drawing sub-plan 9: written as items, with no recorder.
+    std::shared_ptr<const detail::DisplayChunk> written = veil_items_chunk(painted);
+    if (written) {
+        batch_window_chunk(written);
+        return;
+    }
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
     recorder.set_folding(chunks_folded());
     recorder.set_deferring_materials(true);
@@ -771,6 +791,13 @@ void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> p
     const Insets& widths = band_.reserved;
     const bool reserved = widths.left > 0.0 || widths.top > 0.0 || widths.right > 0.0 || widths.bottom > 0.0;
     if (!reserved) return;
+    // Drawing sub-plan 9: written as items, with no recorder, unless the
+    // band is textured (its material is painted through the recorder).
+    std::shared_ptr<const detail::DisplayChunk> written = band_items_chunk(painted);
+    if (written) {
+        batch_window_chunk(written);
+        return;
+    }
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
     recorder.set_folding(chunks_folded());
     recorder.set_deferring_materials(true);
@@ -983,33 +1010,33 @@ void SurfaceRoot::paint_backplane_rectangle(Painter& candidate, const Rect recta
     candidate.restore();
 }
 
-void SurfaceRoot::paint_backplane_material(Painter& candidate, const Rect window_bounds,
-                                           const SurfaceMaterial& backplane) {
+bool SurfaceRoot::bake_backplane(const Rect window_bounds, const SurfaceMaterial& backplane) {
     const bool bakes = !window_bounds.empty() && valid_surface_material(backplane) && backplane.finish == 0.0 &&
                        detail::material_painting(backplane) == detail::MaterialPainting::kernel;
-    if (!bakes) {
-        paint_surface_material(candidate, window_bounds, backplane);
-        return;
-    }
+    if (!bakes) return false;
     const std::optional<SurfaceMaterial> stripped = detail::material_as_painted(backplane);
     const SurfaceMaterial& material = stripped ? *stripped : backplane;
     const Size size{window_bounds.width, window_bounds.height};
     const bool kept = backplane_baked_raster_ && *backplane_baked_material_ == material &&
                       backplane_baked_size_ == size && (*backplane_baked_raster_).scale() == DeviceScale{scale_};
-    if (!kept) {
-        backplane_baked_raster_.reset();
-        backplane_baked_material_.reset();
-        const double outset = detail::material_raster_outset(material);
-        std::shared_ptr<const PartRaster> raster =
-            detail::bake_material_raster(material, size, DeviceScale{scale_}, outset);
-        if (!raster) {
-            paint_surface_material(candidate, window_bounds, backplane);
-            return;
-        }
-        backplane_baked_raster_ = std::move(raster);
-        backplane_baked_material_ = gui_forms::detail::make_library_shared<const SurfaceMaterial>(material);
-        backplane_baked_size_ = size;
-        backplane_baked_outset_ = outset;
+    if (kept) return true;
+    backplane_baked_raster_.reset();
+    backplane_baked_material_.reset();
+    const double outset = detail::material_raster_outset(material);
+    std::shared_ptr<const PartRaster> raster = detail::bake_material_raster(material, size, DeviceScale{scale_}, outset);
+    if (!raster) return false;
+    backplane_baked_raster_ = std::move(raster);
+    backplane_baked_material_ = gui_forms::detail::make_library_shared<const SurfaceMaterial>(material);
+    backplane_baked_size_ = size;
+    backplane_baked_outset_ = outset;
+    return true;
+}
+
+void SurfaceRoot::paint_backplane_material(Painter& candidate, const Rect window_bounds,
+                                           const SurfaceMaterial& backplane) {
+    if (!bake_backplane(window_bounds, backplane)) {
+        paint_surface_material(candidate, window_bounds, backplane);
+        return;
     }
     candidate.draw_baked_surface_material(window_bounds, backplane_baked_material_, backplane_baked_raster_,
                                           backplane_baked_outset_);

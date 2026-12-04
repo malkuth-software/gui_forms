@@ -70,6 +70,20 @@ struct DirectPaintTarget final {
 // scale.
 [[nodiscard]] Size part_raster_logical_size(const PartRaster& raster) noexcept;
 
+// A painter's group as a group item's payload: its bounds, opacity,
+// composite, isolation and effect, with the effect's reach
+// (paint_group_effect_reach; 0 for no effect or an invalid one, which a
+// painter ignores).
+[[nodiscard]] GroupPayload paint_group_payload(const PaintGroup& group);
+
+// Everything a shadow item can touch in its own coordinates: an outer
+// shadow's rectangle moved by its offset and grown by its spread and its
+// blur's reach (one and a half blur radii: three standard deviations of a
+// blur whose radius is two); an inset shadow's rectangle. The recorder and
+// the presenter give the writer and the keeper the same bounds for the same
+// shadow, so a kept product is found again.
+[[nodiscard]] Rect shadow_item_bounds(const ShadowPayload& shadow) noexcept;
+
 // A part raster as a pixels item drawn in place, its top-left at `origin`
 // (the item's own coordinates), at `opacity`: solid when its recorded
 // opacity says every pixel is opaque. False when the writer dropped it.

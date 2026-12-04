@@ -6137,6 +6137,9 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
     ++recording_serial_;
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{recording_scale});
     recorder.set_folding(chunks_folded());
+    // Written through the window's keeper (drawing sub-plan 11); a
+    // transient recording (a capture at another scale) keeps nothing.
+    if (!transient) recorder.set_paint_keeper(&paint_keeper());
     if (!transient) recorder.inherit_caches(detail::ControlTreeAccess::root_display_chunk(*control));
     // Opaque fills over the whole control cover what lies beneath,
     // unless its theme declares it clear (automatic covers).

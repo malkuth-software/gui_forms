@@ -1095,6 +1095,52 @@ bool overlay_placement(const SurfaceMaterial* const material, const Rect box, co
     return !lit.empty();
 }
 
+// Drawing sub-plan 9: where a raster the engine finished (a part's bake, a
+// finish tile, a material block) is written straight to the picture being
+// recorded as a pixels item, with no painter call and no recorded command;
+// no writer when it must be drawn through `painter` (another painter, a
+// specification running, a backplane-plane picture).
+detail::DirectPaintTarget part_item_target(SurfaceRoot* window, const Control& control, const Painter& painter) {
+    if (window == nullptr) return detail::DirectPaintTarget{};
+    const detail::DirectPaintTarget target = detail::SurfaceEngineAccess::direct_target(*window, control, painter);
+    return target;
+}
+
+// One raster in place at `origin`, as an item when `target` takes one, else
+// through the painter. A raster drawn through the painter records a command
+// after the target's run was closed, so the target is fetched again for the
+// rasters after it.
+void draw_raster_or_item(Painter& painter, SurfaceRoot* window, const Control& control,
+                         detail::DirectPaintTarget& target, const std::shared_ptr<const PartRaster>& raster,
+                         const Point origin) {
+    const bool written = target.open() && detail::emit_part_raster(*target.writer, target.placement,
+                                                                   detail::PixelSource::part_raster, raster, origin, 1.0);
+    if (written) return;
+    painter.draw_part_raster(raster, origin, 1.0);
+    if (target.open()) target = part_item_target(window, control, painter);
+}
+
+// A cross-fade as items: the old face at 1 - fade and the new one added at
+// fade in a plus group, both stretched over `bounds`, inside one isolated
+// group at the part's opacity, as draw_part_face draws it through the
+// painter. False, with nothing written, when the outer group is refused
+// (its bounds or opacity are not valid); an inner refusal still closes the
+// outer group, so the list stays balanced.
+bool write_fade_items(detail::PaintListWriter& writer, const detail::PaintPlacement& placement, const PaintGroup& whole,
+                      const PaintGroup& added, const std::shared_ptr<const PartRaster>& old_face,
+                      const std::shared_ptr<const PartRaster>& new_face, const Rect bounds, const double fade) {
+    if (!writer.begin_group(placement, detail::paint_group_payload(whole))) return false;
+    static_cast<void>(detail::emit_part_raster_scaled(writer, placement, detail::PixelSource::part_raster, old_face,
+                                                      bounds, 1.0 - fade));
+    if (writer.begin_group(placement, detail::paint_group_payload(added))) {
+        static_cast<void>(detail::emit_part_raster_scaled(writer, placement, detail::PixelSource::part_raster,
+                                                          new_face, bounds, 1.0));
+        static_cast<void>(writer.end_group());
+    }
+    static_cast<void>(writer.end_group());
+    return true;
+}
+
 } // namespace
 
 bool ThemeEngine::paint_material_blocks(Painter& painter, const Control& control,
@@ -1159,11 +1205,14 @@ bool ThemeEngine::paint_material_blocks(Painter& painter, const Control& control
     const std::size_t rows = static_cast<std::size_t>(row_span);
     painter.save();
     painter.clip_rect(area);
+    // The blocks as items where the picture takes them (sub-plan 9), the
+    // clip just set in their placement.
+    detail::DirectPaintTarget target = part_item_target(window, control, painter);
     for (std::size_t row = 0U; row < rows; ++row) {
         const double y = top + static_cast<double>(row) * side - outsets.top;
         for (std::size_t column = 0U; column < columns; ++column) {
             const double x = left + static_cast<double>(column) * side - outsets.left;
-            painter.draw_part_raster(drawn.raster, Point{x, y}, 1.0);
+            draw_raster_or_item(painter, window, control, target, drawn.raster, Point{x, y});
         }
     }
     painter.restore();
@@ -1237,6 +1286,10 @@ bool ThemeEngine::paint_finish_tiles(Painter& painter, const Control& control, c
     bool complete = true;
     painter.save();
     painter.clip_rect(area);
+    // The tiles as items where the picture takes them (sub-plan 9): each is
+    // solid when its recorded opacity says so, and replaces what lies under
+    // it where it covers whole pixels.
+    detail::DirectPaintTarget target = part_item_target(window, control, painter);
     for (std::int64_t row = 0; row < rows; ++row) {
         key.row = row_start + row;
         const double y = anchor_y + static_cast<double>(key.row) * side;
@@ -1251,7 +1304,7 @@ bool ThemeEngine::paint_finish_tiles(Painter& painter, const Control& control, c
             // In order, rows down and columns across: each tile's apron
             // covers the edge of the tile before it with the same pixels.
             const double x = anchor_x + static_cast<double>(key.column) * side;
-            painter.draw_part_raster(tile, Point{x - apron, y - apron}, 1.0);
+            draw_raster_or_item(painter, window, control, target, tile, Point{x - apron, y - apron});
         }
     }
     painter.restore();
@@ -1934,6 +1987,11 @@ void ThemeEngine::bake_part(const PartPaint& part, PartPaintRun& run) const {
         run.outcome = PartPaintRun::Outcome::built_in;
         return;
     }
+    // Drawing sub-plan 9: the raster is drawn as a pixels item where the
+    // picture takes one (draw_part_face). Whether it is solid is its
+    // recorded opacity alone: a glass part's raster holds the backplane
+    // image it borrowed (borrow_part_backplane) and is solid only when that
+    // made every pixel opaque.
     // A face that changed from one discrete state to another cross-fades
     // (form a); its old face is noted once per paint.
     if (run.placed.absent() && run.kept != nullptr) {
@@ -2068,6 +2126,13 @@ void ThemeEngine::draw_part_face(Painter& painter, const Control& control, const
         added.bounds = bounds;
         added.opacity = fade;
         added.composite = PaintGroupComposite::plus;
+        // As items where the picture takes them (sub-plans 8 and 9): the two
+        // groups and the two faces, with no painter call.
+        const detail::DirectPaintTarget target = part_item_target(run.window, control, painter);
+        if (target.open() && write_fade_items(*target.writer, target.placement, whole, added, run.fading_from, raster,
+                                              bounds, fade)) {
+            return;
+        }
         painter.begin_group(whole);
         if (run.stretched) {
             painter.draw_part_raster_scaled(run.fading_from, stretched_to, 1.0 - fade);
@@ -2082,11 +2147,24 @@ void ThemeEngine::draw_part_face(Painter& painter, const Control& control, const
         }
         painter.end_group();
         painter.end_group();
-    } else if (run.stretched) {
+        return;
+    }
+    // The face as a pixels item where the picture takes one (sub-plan 9).
+    const detail::DirectPaintTarget target = part_item_target(run.window, control, painter);
+    const Point origin{run.shown.bounds.x - outsets.left, run.shown.bounds.y - outsets.top};
+    if (target.open()) {
+        const bool written =
+            run.stretched ? detail::emit_part_raster_scaled(*target.writer, target.placement,
+                                                            detail::PixelSource::part_raster, raster, stretched_to,
+                                                            run.opacity)
+                          : detail::emit_part_raster(*target.writer, target.placement, detail::PixelSource::part_raster,
+                                                     raster, origin, run.opacity);
+        if (written) return;
+    }
+    if (run.stretched) {
         painter.draw_part_raster_scaled(raster, stretched_to, run.opacity);
     } else {
-        painter.draw_part_raster(raster, Point{run.shown.bounds.x - outsets.left, run.shown.bounds.y - outsets.top},
-                                 run.opacity);
+        painter.draw_part_raster(raster, origin, run.opacity);
     }
 }
 

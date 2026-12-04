@@ -8,6 +8,8 @@
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 
 #include "../../control/control/control_tree_access.hpp"
+#include "../../display/paint_list/direct_emission.hpp"
+#include "../../display/paint_list/paint_keeper.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
 #include "../../display/replay/replay_display_chunk.hpp"
 #include "../../tracker/parts/specified_parts.hpp"
@@ -344,6 +346,9 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     const double recording_scale = scale() * frame_scale;
     detail::RecordingPainter& recorder = engine_recorders().specifying;
     recorder.reset(text_metrics_provider_, DeviceScale{recording_scale});
+    // A specification that hands its commands to the chunk hands its list
+    // too: written through the window's keeper (drawing sub-plan 11).
+    recorder.set_paint_keeper(&paint_keeper());
     // The root's form (chunks_folded), noted on the specification.
     recorder.set_folding(chunks_folded());
     if (expects_plain) recorder.inherit_caches(detail::ControlTreeAccess::root_display_chunk(control));
@@ -597,6 +602,58 @@ bool SurfaceRoot::settle_states(Control& control, const detail::tracker::StateOn
     return false;
 }
 
+namespace {
+
+// A recorded shadow as a shadow item's payload, when the command is one
+// (draw_box_shadow or draw_inset_box_shadow, every corner at its radius).
+bool shadow_payload_of(const detail::DisplayCommand& command, detail::ShadowPayload& shadow) noexcept {
+    const bool outer = command.operation == detail::DisplayOperation::draw_box_shadow;
+    const bool inset = command.operation == detail::DisplayOperation::draw_inset_box_shadow;
+    if (!outer && !inset) return false;
+    shadow.rect = command.rect;
+    const double radius = command.scalar;
+    shadow.radii = PaintCornerRadii{radius, radius, radius, radius};
+    shadow.offset = command.first;
+    shadow.blur = command.secondary_scalar;
+    shadow.spread = command.tertiary_scalar;
+    shadow.color = command.color;
+    shadow.inset = inset;
+    return true;
+}
+
+// The presenter's kept coverage (drawing sub-plan 9): a recorded shadow
+// whose coverage the window's keeper holds, at the scale and phase the
+// presenter now draws it, is written straight to the picture as a coverage
+// item, with no painter call and no recorded command. The presenter is
+// first brought to the command's state, so the placement is the one the
+// command would draw under. False, writing nothing, for any other command,
+// a shadow with no kept coverage, or a picture that takes no items here
+// (SurfaceRoot::engine_direct_target); the command is then replayed.
+bool write_kept_coverage(SurfaceRoot& root, const Control& control, detail::RecordingPainter& presenter,
+                         detail::FoldedReplay<Painter>& replay, const detail::DisplayCommand& command) {
+    detail::ShadowPayload shadow{};
+    if (!shadow_payload_of(command, shadow)) return false;
+    replay.state_for(command);
+    const detail::DirectPaintTarget target = detail::SurfaceEngineAccess::direct_target(root, control, presenter);
+    if (!target.open()) return false;
+    detail::PaintKeeper& keeper = detail::SurfaceEngineAccess::paint_keeper(root);
+    const Rect bounds = detail::shadow_item_bounds(shadow);
+    if (!keeper.holds_shadow(target.placement, bounds, shadow)) return false;
+    const detail::KeptPaintProduct kept = keeper.keep_shadow(target.placement, bounds, shadow);
+    if (kept.form != detail::KeptPaintProduct::Form::coverage) return false;
+    // The coverage is in device pixels: an identity map, the clip in force.
+    detail::PaintPlacement device{};
+    device.clip = target.placement.clip;
+    detail::CoveragePayload coverage{};
+    coverage.origin = Point{kept.device_bounds.x, kept.device_bounds.y};
+    coverage.color = shadow.color;
+    coverage.mask = kept.mask;
+    const bool written = (*target.writer).emit_coverage(device, kept.device_bounds, std::move(coverage));
+    return written;
+}
+
+} // namespace
+
 std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specification(
     const Control& control, const detail::tracker::SpecifiedParts& specification, const double frame_scale,
     const PaintPlane plane, const Rect logical_bounds, const std::uint64_t generation) {
@@ -613,6 +670,8 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
     ++recording_serial_;
     detail::RecordingPainter& presenter = engine_recorders().presenting;
     presenter.reset(text_metrics_provider_, DeviceScale{recording_scale});
+    // What it writes goes through the window's keeper (drawing sub-plan 11).
+    presenter.set_paint_keeper(&paint_keeper());
     // The specification's form is the root's (chunks_folded).
     presenter.set_folding(specification.folded());
     presenter.inherit_caches(detail::ControlTreeAccess::root_display_chunk(control));
@@ -673,10 +732,16 @@ void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const det
     detail::FoldedReplay<Painter> replay(presenter, block.links());
     std::size_t next = 0U;
     const std::size_t entries = block.entry_count();
+    // The control presented: kept coverage goes to its picture directly.
+    const Control* const presented = recording_control_;
     for (std::size_t index = 0U; index < entries; ++index) {
         const detail::tracker::SpecifiedEntry& entry = block.entry(index);
         const std::size_t until = std::min(entry.command_index, commands.size());
-        for (; next < until; ++next) detail::replay_specified_folded(commands[next], replay, presenter);
+        for (; next < until; ++next) {
+            const bool kept = presented != nullptr &&
+                              write_kept_coverage(*this, *presented, presenter, replay, commands[next]);
+            if (!kept) detail::replay_specified_folded(commands[next], replay, presenter);
+        }
         detail::DisplayCommand placed{};
         placed.state_chain = entry.state_chain;
         replay.state_for(placed);
@@ -711,7 +776,11 @@ void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const det
         const PartPaint part = block.part_at(index);
         paint_part(presenter, *subject, part);
     }
-    for (; next < commands.size(); ++next) detail::replay_specified_folded(commands[next], replay, presenter);
+    for (; next < commands.size(); ++next) {
+        const bool kept =
+            presented != nullptr && write_kept_coverage(*this, *presented, presenter, replay, commands[next]);
+        if (!kept) detail::replay_specified_folded(commands[next], replay, presenter);
+    }
     replay.finish();
 }
 

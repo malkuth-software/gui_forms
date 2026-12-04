@@ -1,5 +1,8 @@
 #include "direct_emission.hpp"
 
+#include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
+
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -34,6 +37,28 @@ std::optional<Rect> paint_list_logical_extent(const PaintList& list, const doubl
     const double inverse = 1.0 / recording_scale;
     const Rect logical{reached.x * inverse, reached.y * inverse, reached.width * inverse, reached.height * inverse};
     return logical;
+}
+
+GroupPayload paint_group_payload(const PaintGroup& group) {
+    GroupPayload payload{};
+    payload.bounds = group.bounds;
+    payload.opacity = group.opacity;
+    payload.composite = group.composite;
+    payload.isolated = group.isolated;
+    const bool effective = group.effect && valid_paint_group_effect(*group.effect);
+    if (effective) {
+        payload.effect = group.effect;
+        payload.reach = paint_group_effect_reach(*group.effect);
+    }
+    return payload;
+}
+
+Rect shadow_item_bounds(const ShadowPayload& shadow) noexcept {
+    if (shadow.inset) return shadow.rect;
+    const double reach = std::max(0.0, shadow.spread) + 1.5 * std::max(0.0, shadow.blur);
+    const Rect bounds{shadow.rect.x + shadow.offset.x - reach, shadow.rect.y + shadow.offset.y - reach,
+                      shadow.rect.width + 2.0 * reach, shadow.rect.height + 2.0 * reach};
+    return bounds;
 }
 
 Size part_raster_logical_size(const PartRaster& raster) noexcept {
