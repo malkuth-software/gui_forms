@@ -105,6 +105,15 @@ public:
 void install_paint_product_maker(const PaintProductMaker* maker) noexcept;
 [[nodiscard]] const PaintProductMaker* installed_paint_product_maker() noexcept;
 
+// Tools only (the kernel lab's corpus capture: paint_profile_workload with
+// GUI_FORMS_FRAME_CORPUS set); the library never sets it. While set, every
+// keeper keeps and hands out nothing (counted as drawn), so shapes,
+// gradients and shadows are written as their own kinds and reach the
+// corpus as such rather than as coverage or pixels. Any thread; read at
+// each write.
+void set_paint_keeping_suspended(bool suspended) noexcept;
+[[nodiscard]] bool paint_keeping_suspended() noexcept;
+
 // The keeper's budget for a window of `client_size` logical units at
 // `scale`: a quarter of its part raster budget (raster_cache_budget_for),
 // at least minimum_kept_product_budget_bytes.

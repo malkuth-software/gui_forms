@@ -23,6 +23,7 @@ constexpr std::size_t no_entry = std::numeric_limits<std::size_t>::max();
 // The installed maker: written once by the renderer, read by every window's
 // keeper when it is made.
 std::atomic<const PaintProductMaker*> installed_maker{nullptr};
+std::atomic<bool> keeping_suspended{false};
 
 // FNV-1a over 64-bit words.
 class KeepHash final {
@@ -89,6 +90,14 @@ void install_paint_product_maker(const PaintProductMaker* const maker) noexcept 
 const PaintProductMaker* installed_paint_product_maker() noexcept {
     const PaintProductMaker* const maker = installed_maker.load(std::memory_order_acquire);
     return maker;
+}
+
+void set_paint_keeping_suspended(const bool suspended) noexcept {
+    keeping_suspended.store(suspended, std::memory_order_release);
+}
+
+bool paint_keeping_suspended() noexcept {
+    return keeping_suspended.load(std::memory_order_acquire);
 }
 
 std::size_t kept_product_budget_for(const Size client_size, const double scale) noexcept {
@@ -359,6 +368,10 @@ KeptPaintProduct PaintKeeper::decide_and_make(const std::size_t index, const Lan
 KeptPaintProduct PaintKeeper::keep_shape(const PaintPlacement& placement, const Rect bounds, const ShapePayload& shape) {
     const KeptPaintProduct none{};
     if (maker_ == nullptr) return none;
+    if (paint_keeping_suspended()) {
+        ++counts_.drawn;
+        return none;
+    }
     const Landing landing = land(placement, bounds);
     if (!landing.valid || simple_shape(shape)) {
         ++counts_.drawn;
@@ -387,6 +400,10 @@ KeptPaintProduct PaintKeeper::keep_gradient(const PaintPlacement& placement, con
                                             const GradientPayload& gradient) {
     const KeptPaintProduct none{};
     if (maker_ == nullptr) return none;
+    if (paint_keeping_suspended()) {
+        ++counts_.drawn;
+        return none;
+    }
     const Landing landing = land(placement, bounds);
     if (!landing.valid) {
         ++counts_.drawn;
@@ -415,6 +432,10 @@ KeptPaintProduct PaintKeeper::keep_shadow(const PaintPlacement& placement, const
                                           const ShadowPayload& shadow) {
     const KeptPaintProduct none{};
     if (maker_ == nullptr) return none;
+    if (paint_keeping_suspended()) {
+        ++counts_.drawn;
+        return none;
+    }
     const Landing landing = land(placement, bounds);
     if (!landing.valid) {
         ++counts_.drawn;
@@ -441,7 +462,7 @@ KeptPaintProduct PaintKeeper::keep_shadow(const PaintPlacement& placement, const
 
 bool PaintKeeper::holds_shape(const PaintPlacement& placement, const Rect bounds, const ShapePayload& shape) const {
     const Landing landing = land(placement, bounds);
-    if (!landing.valid) return false;
+    if (!landing.valid || paint_keeping_suspended()) return false;
     const std::size_t index = find(PaintItemKind::shape, shape_coverage_hash(shape), landing, &shape, nullptr, nullptr);
     const bool held = index != no_entry && entries_[index].mask != nullptr;
     return held;
@@ -450,7 +471,7 @@ bool PaintKeeper::holds_shape(const PaintPlacement& placement, const Rect bounds
 bool PaintKeeper::holds_gradient(const PaintPlacement& placement, const Rect bounds,
                                  const GradientPayload& gradient) const {
     const Landing landing = land(placement, bounds);
-    if (!landing.valid) return false;
+    if (!landing.valid || paint_keeping_suspended()) return false;
     const std::size_t index = find(PaintItemKind::gradient, gradient_hash(gradient), landing, nullptr, &gradient, nullptr);
     const bool held = index != no_entry && entries_[index].raster != nullptr;
     return held;
@@ -458,7 +479,7 @@ bool PaintKeeper::holds_gradient(const PaintPlacement& placement, const Rect bou
 
 bool PaintKeeper::holds_shadow(const PaintPlacement& placement, const Rect bounds, const ShadowPayload& shadow) const {
     const Landing landing = land(placement, bounds);
-    if (!landing.valid) return false;
+    if (!landing.valid || paint_keeping_suspended()) return false;
     const std::size_t index = find(PaintItemKind::shadow, shadow_coverage_hash(shadow), landing, nullptr, nullptr, &shadow);
     const bool held = index != no_entry && entries_[index].mask != nullptr;
     return held;
