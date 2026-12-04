@@ -7680,6 +7680,14 @@ void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<con
     }
     detail::PlanGatherCounts counts{};
     plan.gather(frame_plan.rectangles, frame_plan.selected, counts);
+    // An entry placed from another chunk than the one its control holds
+    // now: its range placed again from the current chunk and the selection
+    // taken again, before anything of the plane is batched (no item drawn
+    // from a list the plan no longer describes, no picture replayed whole).
+    if (refresh_stale_plan_entries(plane_index)) {
+        counts = detail::PlanGatherCounts{};
+        plan.gather(frame_plan.rectangles, frame_plan.selected, counts);
+    }
     hide_under_live_covers(plane_index, counts);
     scanned += counts.touched;
     frame_gather_touched_ += counts.touched;
@@ -7837,33 +7845,49 @@ void SurfaceRoot::hide_under_live_covers(const std::size_t plane_index, detail::
     selected.resize(kept);
 }
 
+bool SurfaceRoot::refresh_stale_plan_entries(const std::size_t plane_index) {
+    detail::FramePlan& frame_plan = *frame_plan_;
+    const detail::FramePlanList& plan = frame_plan.lists[plane_index];
+    const std::vector<detail::DrawEntry>& entries = draw_order_[plane_index];
+    bool noted = false;
+    std::uint32_t last_entry = detail::no_plan_index;
+    for (const std::uint32_t index : frame_plan.selected) {
+        const detail::PlanItem& item = plan.item(index);
+        if (item.window_group() || item.entry == last_entry || item.entry >= entries.size()) continue;
+        last_entry = item.entry;
+        const detail::DrawEntry& entry = entries[item.entry];
+        const Control* const control = draw_entry_control(entry);
+        if (control == nullptr) continue;
+        // What plan_pictures_of would place now: the chunk the control holds
+        // for the entry's plane (its generation and whether it has a list),
+        // or none (a whole item, which the hole check repairs).
+        const std::shared_ptr<const detail::DisplayChunk>& chunk =
+            detail::ControlTreeAccess::root_display_chunk(*control);
+        const bool held = chunk && (*chunk).plane() == entry.plane;
+        const std::uint64_t generation = held ? (*chunk).generation() : 0U;
+        const bool listed = held && !(*chunk).paint_list().empty();
+        const bool stale = generation != plan.entry_generation(item.entry) || listed == item.whole();
+        if (!stale) continue;
+        note_frame_plan_range(plane_index, item.entry, static_cast<std::size_t>(item.entry) + 1U);
+        noted = true;
+    }
+    if (!noted) return false;
+    refresh_frame_plan();
+    return true;
+}
+
 void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control, const Rect window_rectangle,
                                const std::size_t plane_index, const std::span<const std::uint32_t> run,
                                std::uint64_t& painted_controls) {
     const detail::FramePlanList& plan = (*frame_plan_).lists[plane_index];
     const detail::PlanItem& first = plan.item(run[0]);
-    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
-    // A whole picture, or a list placed from another chunk than the one the
-    // control holds now (a change the plan was not told of): the chunk
-    // replayed whole, as the walk draws it.
-    const bool whole = first.whole() || !chunk || (*chunk).generation() != plan.entry_generation(first.entry);
-    if (whole) {
-        const std::size_t items_before = frame_items_.size();
-        draw_entry(entry, control, window_rectangle, painted_controls);
-        if (frame_items_.size() > items_before && chunk) {
-            ++frame_whole_items_;
-            frame_whole_commands_ += (*chunk).commands().size();
-            ++frame_kinds_[static_cast<std::size_t>(detail::PaintItemKind::legacy)];
-            ++frame_gathered_;
-            frame_levels_ = std::max<std::uint64_t>(frame_levels_, static_cast<std::uint64_t>(first.level) + 1U);
-        }
-        return;
-    }
-    // draw_entry's bookkeeping, then the run's items as paint items.
     const Rect arranged = control.committed_arranged_bounds();
     const Rect logical_bounds{0.0, 0.0, arranged.width, arranged.height};
     check_frame_hole(control, entry.frame.scale, logical_bounds, entry.plane);
-    if ((*chunk).plane() != entry.plane) return;
+    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
+    // No chunk for the entry's plane: nothing to draw; the hole check has
+    // owed its description and damaged its bounds for the next frame.
+    if (!chunk || (*chunk).plane() != entry.plane) return;
     const detail::DisplayChunk& shown = *chunk;
     Rect drawn = window_rectangle;
     if (shown.extent().has_value()) drawn = Rect::intersection(drawn, frame_to_outer(entry.frame, *shown.extent()));
@@ -7871,6 +7895,28 @@ void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control,
     ++painted_controls;
     if (shown.info().generation <= frame_generation_floor_) ++frame_chunks_reused_;
     if (drawn.empty()) return;
+    // Gather placed the entry again where its chunk had changed
+    // (refresh_stale_plan_entries), so the plan describes this chunk. A
+    // whole item is then a picture with no list: one that draws nothing
+    // when it has no commands either.
+    const bool placed = shown.generation() == plan.entry_generation(first.entry);
+    if (placed && first.whole() && shown.commands().empty()) return;
+    if (!placed || first.whole()) {
+        // The last resort, which the counters show (FrameDrawCounts::
+        // whole_items; zero once every call has a kind): the chunk replayed
+        // whole, as the walk draws it.
+        const std::size_t items_before = frame_items_.size();
+        batch_chunk(chunk, entry.frame, drawn, frame_to_inner(entry.frame, drawn), &control);
+        if (frame_items_.size() > items_before) {
+            ++frame_whole_items_;
+            frame_whole_commands_ += shown.commands().size();
+            ++frame_kinds_[static_cast<std::size_t>(detail::PaintItemKind::legacy)];
+            ++frame_gathered_;
+            frame_levels_ = std::max<std::uint64_t>(frame_levels_, static_cast<std::uint64_t>(first.level) + 1U);
+        }
+        return;
+    }
+    // The run's items as paint items.
     const Rect device = device_rect(drawn, scale_);
     const Rect local = frame_to_inner(entry.frame, drawn);
     for (const std::uint32_t index : run) {

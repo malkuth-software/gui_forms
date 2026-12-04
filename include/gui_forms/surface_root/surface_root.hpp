@@ -3108,9 +3108,18 @@ private:
                       std::span<const std::uint32_t> starts, std::uint64_t& scanned, std::uint64_t& painted_controls);
     void gather_pass(std::size_t plane_index, std::span<const Rect> rectangles, std::span<const std::uint32_t> starts,
                      std::uint64_t& scanned, std::uint64_t& painted_controls);
+    // Before a plane's selection is batched: every selected control entry
+    // whose plan was placed from another chunk than the one its control
+    // holds now (a re-record the plan was not told of, or a list gained or
+    // lost) has its range noted and the plan refreshed (refresh_frame_plan).
+    // True when it refreshed, and Gather selects again.
+    [[nodiscard]] bool refresh_stale_plan_entries(std::size_t plane_index);
     // One control entry's gathered items (`run`, plan indices of plane
-    // `plane_index`) drawn in one window rectangle: a whole picture as
-    // draw_entry draws it, a list's items as paint items of the batch.
+    // `plane_index`) drawn in one window rectangle as paint items of the
+    // batch. A control with no chunk draws nothing (the hole check repairs
+    // it); a picture with neither list nor commands draws nothing; one with
+    // commands and no list, or a plan Gather could not refresh, is replayed
+    // whole and counted (whole_items), the last resort.
     void draw_planned(const detail::DrawEntry& entry, Control& control, Rect window_rectangle,
                       std::size_t plane_index, std::span<const std::uint32_t> run, std::uint64_t& painted_controls);
     void batch_paint_item(const std::shared_ptr<const detail::DisplayChunk>& chunk, const ScaleFrame& frame, Rect clip,
