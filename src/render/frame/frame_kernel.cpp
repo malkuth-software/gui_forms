@@ -4,11 +4,14 @@
 
 #include "../../core/damage/device_damage/device_damage.hpp"
 #include "../../core/display/chunk/display_chunk.hpp"
+#include "../skia/raster/retained_products.hpp"
 #include "../skia/raster/skia_paint_path.hpp"
+#include "../text/glyph_run/glyph_run_raster.hpp"
 #include "gui_forms/engine/part_raster/part_raster.hpp"
 
 #include "stx_skia/blit_kernels.hpp"
 #include "stx_skia/draw_kernels.hpp"
+#include "stx_skia/glyph_kernels.hpp"
 #include "stx_skia/gradient_kernels.hpp"
 #include "stx_skia/shadow_kernels.hpp"
 
@@ -26,9 +29,11 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <numbers>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <vector>
 
 // One kernel draw of Generate (frame_kernel.hpp).
@@ -254,6 +259,7 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     case FrameRouteKind::path_stroke:
         return input.stroke.color.alpha == 0U;
     case FrameRouteKind::shadow:
+    case FrameRouteKind::glyphs:
         return input.colour.alpha == 0U;
     default:
         return false;
@@ -350,6 +356,18 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     row.colour = straight(input.colour);
     const stx_skia::blit::BlitStatus status =
         stx_skia::blit::blend_coverage(target, clip, std::span<const stx_skia::blit::CoverageRow>(&row, 1U));
+    return status == stx_skia::blit::BlitStatus::success;
+}
+
+// glyphs: kept text's run coverage (frame_kernel_input found it current),
+// one piece blended in the run's colour, as the painter's composite_run
+// blends it (composite_text_coverage).
+[[nodiscard]] bool draw_glyphs(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
+                               const stx_skia::blit::BlitClip& clip) {
+    const stx_skia::glyph::CoveragePiece piece{input.source,           input.source_width, input.source_height,
+                                               input.source_row_bytes, input.left,         input.top};
+    const stx_skia::blit::BlitStatus status = stx_skia::glyph::blend_run(
+        target, clip, std::span<const stx_skia::glyph::CoveragePiece>(&piece, 1U), straight(input.colour), {});
     return status == stx_skia::blit::BlitStatus::success;
 }
 
@@ -921,7 +939,7 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
         return in_place ? FrameRouteKind::pixels_in_place : FrameRouteKind::pixels_other;
     }
     case detail::PaintItemKind::coverage:
-        return list.coverage(paint).mask ? FrameRouteKind::coverage_mask : FrameRouteKind::coverage_kept;
+        return FrameRouteKind::coverage_mask;
     case detail::PaintItemKind::shape: {
         const detail::ShapePayload& shape = list.shape(paint);
         switch (shape.geometry.outline) {
@@ -941,6 +959,48 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
     case detail::PaintItemKind::glyphs: return FrameRouteKind::glyphs;
     default: return std::nullopt;
     }
+}
+
+// Kept text's coverage (GlyphsPayload::retained): the run coverage the
+// painter keeps in the cache (ShapedTextMemo, made by prepare_commands
+// before the frame), when it holds this text in this font and was made at
+// the draw's scale and phase (run_coverage_fits, the painter's own test in
+// draw_retained_text_utf8), placed where the painter places it: the run's
+// device origin as the canvas maps it (in float), its whole pixel plus the
+// coverage's offset. The source stays empty otherwise, and the run is the
+// painter's.
+void kept_text_coverage(const detail::GlyphsPayload& glyphs, FrameKernelInput& input) noexcept {
+    if (!glyphs.retained || glyphs.prepared || glyphs.degrees != 0.0 ||
+        glyphs.orientation != TextOrientation::horizontal) {
+        return;
+    }
+    if (!(input.map_a > 0.0) || input.map_a != input.map_d || !std::isfinite(input.map_e) ||
+        !std::isfinite(input.map_f)) {
+        return;
+    }
+    const ShapedTextMemo* const memo = shaped_text_memo(*glyphs.retained);
+    if (memo == nullptr) return;
+    const std::string_view text(glyphs.text);
+    const bool current = !(*memo).engine.expired() && (*memo).font == glyphs.font &&
+                         (*memo).text_bytes == text.size() &&
+                         (*memo).text_hash == std::hash<std::string_view>{}(text);
+    if (!current) return;
+    const float scale = static_cast<float>(input.map_a);
+    const float device_x = static_cast<float>(glyphs.origin.x) * scale + static_cast<float>(input.map_e);
+    const float device_y = static_cast<float>(glyphs.origin.y) * scale + static_cast<float>(input.map_f);
+    const text::GlyphRunOrigin placement =
+        text::glyph_run_origin(static_cast<double>(device_x), static_cast<double>(device_y));
+    const text::GlyphRunCoverage& coverage = (*memo).coverage;
+    if (!run_coverage_fits(coverage, (*memo).coverage_scale, (*memo).coverage_phase, static_cast<double>(scale),
+                           placement.phase_x)) {
+        return;
+    }
+    input.source = std::span<const std::uint8_t>(coverage.pixels.data(), coverage.pixels.size());
+    input.source_width = coverage.width;
+    input.source_height = coverage.height;
+    input.source_row_bytes = coverage.width;
+    input.left = placement.pixel_x + coverage.left;
+    input.top = placement.pixel_y + coverage.top;
 }
 
 // The payload's share of the input, by kind.
@@ -1043,6 +1103,7 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
         input.colour = glyphs.color;
         input.from = glyphs.origin;
         input.rect = glyphs.rect;
+        kept_text_coverage(glyphs, input);
         break;
     }
     default:
@@ -1120,6 +1181,16 @@ bool frame_kernel_takes(const FrameKernelInput& input) noexcept {
         return gradient_takes(input);
     case FrameRouteKind::shadow:
         return shadow_takes(input);
+    case FrameRouteKind::glyphs: {
+        // Kept text whose coverage was found current (kept_text_coverage);
+        // any other run is the painter's.
+        if (input.source.empty() || input.source_width == 0U || input.source_height == 0U ||
+            input.source_row_bytes < input.source_width) {
+            return false;
+        }
+        const std::size_t needed = input.source_row_bytes * static_cast<std::size_t>(input.source_height);
+        return input.source.size() >= needed;
+    }
     default:
         return false;
     }
@@ -1161,6 +1232,7 @@ bool draw_frame_kernel_input(const FrameKernelInput& input, const FrameTarget& f
     case FrameRouteKind::coverage_mask: return draw_mask(input, target, *clip);
     case FrameRouteKind::gradient: return draw_gradient(input, frame_target, target, band_top, band_bottom, scratch);
     case FrameRouteKind::shadow: return draw_shadow(input, frame_target, target, band_top, band_bottom, scratch);
+    case FrameRouteKind::glyphs: return draw_glyphs(input, target, *clip);
     default: break;
     }
     const std::optional<SkIRect> area = coverage_area(input, frame_target, band_top, band_bottom);

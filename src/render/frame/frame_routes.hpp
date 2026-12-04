@@ -31,10 +31,9 @@ enum class FrameRouteKind : std::uint8_t {
     // pixels; any other raster (stretched, a material, an image).
     pixels_in_place,
     pixels_other,
-    // coverage: a mask the item carries (a kept shadow's among them); kept
-    // text, whose coverage only the painter's renderer cache holds.
+    // coverage: a mask the item carries (a kept shape's or shadow's among
+    // them).
     coverage_mask,
-    coverage_kept,
     // shape: filled or stroked rectangles, rounded rectangles, lines and
     // paths.
     rect_fill,
@@ -47,8 +46,9 @@ enum class FrameRouteKind : std::uint8_t {
     // A gradient (stx_skia's gradient fill from a ramp sampled in linear
     // light, as the painter's shader expands the stops), a shadow
     // (stx_skia's box shadows, the routes of Skia's blur mask filter) and
-    // glyphs (rasterised by the painter's text engine; no kernel until the
-    // payload carries prepared coverage).
+    // glyphs (kept text's run coverage, kept by the painter, blended by
+    // stx_skia's glyph run blend; any other run is rasterised by the
+    // painter's text engine, frame_kernel_takes).
     gradient,
     shadow,
     glyphs,
@@ -70,7 +70,6 @@ inline constexpr std::array<bool, frame_route_kind_count> frame_kernel_written{
     true,  // pixels_in_place
     false, // pixels_other
     true,  // coverage_mask
-    false, // coverage_kept
     true,  // rect_fill
     true,  // rounded_rect_fill
     true,  // rect_stroke
@@ -80,7 +79,7 @@ inline constexpr std::array<bool, frame_route_kind_count> frame_kernel_written{
     true,  // path_stroke
     true,  // gradient
     true,  // shadow
-    false, // glyphs
+    true,  // glyphs
 };
 
 // The routes. Every kind a kernel draws is sent to it (item 4 of the
@@ -92,7 +91,6 @@ inline constexpr std::array<FrameRoute, frame_route_kind_count> frame_routes{
     FrameRoute::kernel,  // pixels_in_place
     FrameRoute::painter, // pixels_other
     FrameRoute::kernel,  // coverage_mask
-    FrameRoute::painter, // coverage_kept
     FrameRoute::kernel,  // rect_fill
     FrameRoute::kernel,  // rounded_rect_fill
     FrameRoute::kernel,  // rect_stroke
@@ -102,7 +100,7 @@ inline constexpr std::array<FrameRoute, frame_route_kind_count> frame_routes{
     FrameRoute::kernel,  // path_stroke
     FrameRoute::kernel,  // gradient
     FrameRoute::kernel,  // shadow
-    FrameRoute::painter, // glyphs
+    FrameRoute::kernel,  // glyphs
 };
 
 [[nodiscard]] constexpr bool frame_routes_written() noexcept {
@@ -127,7 +125,6 @@ static_assert(frame_routes_written(), "a kind is routed to a kernel Generate doe
     case FrameRouteKind::pixels_in_place: return "pixels_in_place";
     case FrameRouteKind::pixels_other: return "pixels_other";
     case FrameRouteKind::coverage_mask: return "coverage_mask";
-    case FrameRouteKind::coverage_kept: return "coverage_kept";
     case FrameRouteKind::rect_fill: return "rect_fill";
     case FrameRouteKind::rounded_rect_fill: return "rounded_rect_fill";
     case FrameRouteKind::rect_stroke: return "rect_stroke";

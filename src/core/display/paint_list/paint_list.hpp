@@ -106,27 +106,12 @@ struct CoverageMask final {
     std::vector<std::uint8_t> coverage;
 };
 
-// Where a coverage item's mask comes from.
-enum class CoverageSource : std::uint8_t {
-    // `mask`, made by its producer.
-    mask,
-    // Kept text (sub-plan 4): the coverage the painter keeps in the
-    // recorded command's renderer cache (`retained`, made by
-    // Painter::prepare_commands for that command); while the cache holds
-    // none, the command (`command`) is drawn as recorded.
-    kept_text,
-};
-
 // coverage: a mask placed with its top-left at `origin` (the item's own
-// coordinates), drawn in a colour. For kept text `origin` is the run's
-// baseline origin.
+// coordinates), drawn in a colour.
 struct CoveragePayload final {
     Point origin{};
     Color color{};
     std::shared_ptr<const CoverageMask> mask{};
-    CoverageSource source{CoverageSource::mask};
-    std::uint32_t command{no_paint_index};
-    std::shared_ptr<RetainedDrawCache> retained{};
 };
 
 // The outline a shape, gradient, clip shape or shadow follows.
@@ -230,6 +215,14 @@ struct GlyphsPayload final {
     TextOrientation orientation{TextOrientation::horizontal};
     double degrees{};
     std::shared_ptr<const PreparedTextStorage> prepared{};
+    // Kept text (sub-plan 4): a level run outside any transform group, with
+    // the recorded command's renderer cache, where the painter keeps the
+    // run's shaping and coverage (made by Painter::prepare_commands before
+    // the frame is drawn). Generate's glyph kernel blends that coverage when
+    // it was made at the frame's scale and phase; otherwise, or while the
+    // cache holds none, the run is drawn by its call. Null for any other
+    // run.
+    std::shared_ptr<RetainedDrawCache> retained{};
 };
 
 // begin_group: items composited together with an effect.

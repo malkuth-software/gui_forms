@@ -65,7 +65,8 @@ public:
     // Premultiplied pixels. `solid`: every source pixel has full alpha (a
     // raster's recorded opacity, a producer's promise).
     bool emit_pixels(const PaintPlacement& placement, PixelsPayload pixels, bool solid);
-    // Kept coverage in a colour, `bounds` the mask's placed rectangle.
+    // Kept coverage in a colour, `bounds` the mask's placed rectangle; a
+    // payload with no mask is dropped.
     bool emit_coverage(const PaintPlacement& placement, Rect bounds, CoveragePayload coverage);
 
     // Drawing. `bounds` is everything the item can touch in its own

@@ -240,7 +240,7 @@ bool PaintListWriter::emit_pixels(const PaintPlacement& placement, PixelsPayload
 }
 
 bool PaintListWriter::emit_coverage(const PaintPlacement& placement, const Rect bounds, CoveragePayload coverage) {
-    if (!valid_point(coverage.origin)) {
+    if (!valid_point(coverage.origin) || !coverage.mask) {
         drop();
         return false;
     }
@@ -495,7 +495,7 @@ void PaintListWriter::own_snapshot_payloads(
         const bool mapped = pixels.command != no_paint_index && pixels.command < command_rasters.size();
         if (mapped && command_rasters[pixels.command]) pixels.part_raster = command_rasters[pixels.command];
     }
-    for (CoveragePayload& coverage : list_.coverage_) coverage.retained.reset();
+    for (GlyphsPayload& glyphs : list_.glyphs_) glyphs.retained.reset();
 }
 
 bool PaintListWriter::emit_live(const PaintPlacement& placement, LivePayload live) {

@@ -507,7 +507,7 @@ private:
         case DisplayOperation::draw_image:
         case DisplayOperation::draw_image_region:
         case DisplayOperation::draw_image_region_sampled: return map_image(index, command, state);
-        case DisplayOperation::draw_text_utf8: return map_text(index, command, state);
+        case DisplayOperation::draw_text_utf8: return map_text(command, state);
         case DisplayOperation::draw_box_shadow:
         case DisplayOperation::draw_inset_box_shadow: return map_shadow(command, state);
         case DisplayOperation::fill_linear_gradient:
@@ -896,23 +896,14 @@ private:
         return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), false));
     }
 
-    // Text: kept text (a horizontal run with its renderer cache, outside
-    // any transform group) as coverage; any other run, turned or rotated
-    // included, as glyphs.
-    bool map_text(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    // Text as glyphs, turned or rotated included. Kept text (a level run
+    // with its renderer cache, outside any transform group) carries the
+    // cache, whose coverage Generate's glyph kernel blends.
+    bool map_text(const DisplayCommand& command, const DrawState& state) {
         Rect bounds{};
         if (!reach_or_clip(command, state, bounds)) return drop_call();
         const bool kept = command.retained_cache != nullptr && command.text_degrees == 0.0 &&
                           command.text_orientation == TextOrientation::horizontal && !state.transformed;
-        if (kept) {
-            CoveragePayload coverage{};
-            coverage.origin = command.first;
-            coverage.color = command.color;
-            coverage.source = CoverageSource::kept_text;
-            coverage.command = static_cast<std::uint32_t>(index);
-            coverage.retained = command.retained_cache;
-            return mapped(writer_.emit_coverage(placement_of(state), bounds, std::move(coverage)));
-        }
         GlyphsPayload glyphs{};
         glyphs.origin = command.first;
         glyphs.rect = bounds;
@@ -921,6 +912,7 @@ private:
         glyphs.color = command.color;
         glyphs.orientation = command.text_orientation;
         glyphs.degrees = command.text_degrees;
+        if (kept) glyphs.retained = command.retained_cache;
         return mapped(writer_.emit_glyphs(placement_of(state), bounds, std::move(glyphs)));
     }
 

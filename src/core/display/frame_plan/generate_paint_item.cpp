@@ -232,6 +232,9 @@ void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& s
             painter.draw_rotated_text_utf8(glyphs.origin, text, glyphs.font, glyphs.color, glyphs.degrees);
         } else if (glyphs.orientation != TextOrientation::horizontal) {
             painter.draw_turned_text_utf8(glyphs.origin, text, glyphs.font, glyphs.color, glyphs.orientation);
+        } else if (glyphs.retained) {
+            // Kept text: the painter's shaping and coverage in its cache.
+            painter.draw_retained_text_utf8(glyphs.origin, text, glyphs.font, glyphs.color, glyphs.retained);
         } else {
             painter.draw_text_utf8(glyphs.origin, text, glyphs.font, glyphs.color);
         }
@@ -489,9 +492,7 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
 
 // A coverage item with its mask (a producer's or the keeper's), under a map
 // that keeps rectangles: the mask in its colour, stretched over its placed
-// rectangle. False for one with no mask (kept text, whose coverage the
-// painter keeps in the command's cache: the caller draws its command) or
-// any other map.
+// rectangle. False under any other map.
 [[nodiscard]] bool draw_coverage(Painter& painter, const PaintList& list, const PaintItem& item,
                                  const double picture_scale) {
     const CoveragePayload& coverage = list.coverage(item);

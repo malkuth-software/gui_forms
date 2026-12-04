@@ -283,11 +283,22 @@ void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
     stroke.trim.offset = cursor.f64();
 }
 
+// A kind as numbered in corpus `version`, numbered as now: versions 1 and 2
+// had coverage_kept (5) after coverage_mask, read as coverage_mask (its
+// records carry no source, so no kernel takes them); the kinds after it
+// move down one.
+[[nodiscard]] std::uint8_t current_kind(const std::uint8_t kind, const std::uint32_t version) noexcept {
+    constexpr std::uint8_t old_coverage_kept = 5U;
+    if (version >= 3U || kind < old_coverage_kept) return kind;
+    if (kind == old_coverage_kept) return static_cast<std::uint8_t>(FrameRouteKind::coverage_mask);
+    return static_cast<std::uint8_t>(kind - 1U);
+}
+
 // Decodes an item record of corpus `version` (1 has no gradient radii).
 [[nodiscard]] bool decode_item(Cursor& cursor, const std::uint32_t version, FrameCorpusRecord& record) {
     FrameKernelInput& input = record.input;
     input = FrameKernelInput{};
-    const std::uint8_t kind = cursor.u8();
+    const std::uint8_t kind = current_kind(cursor.u8(), version);
     const std::uint8_t route = cursor.u8();
     record.kernel_takes = cursor.flag();
     const std::uint8_t plane = cursor.u8();

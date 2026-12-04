@@ -80,7 +80,8 @@ struct FrameKernelInput final {
     Rect box{};
     Rect clip{};
     // A fill's, a shape's (a stroke's from `stroke`), a mask's, a
-    // shadow's or glyphs' colour.
+    // shadow's or glyphs' colour. glyphs: `from` is the run's baseline
+    // origin and `rect` what it can touch, in own coordinates.
     Color colour{};
 
     // Shapes, gradients and shadows, in own coordinates: the rectangle (a
@@ -94,9 +95,10 @@ struct FrameKernelInput final {
     PolygonFillRule fill_rule{PolygonFillRule::nonzero};
     StrokeStyle stroke{};
 
-    // pixels_in_place (premultiplied BGRA8) and coverage_mask (8-bit
-    // coverage): the source's bytes, its size and row stride, and the
-    // device pixel its top-left lands on.
+    // pixels_in_place (premultiplied BGRA8), coverage_mask and glyphs (8-bit
+    // coverage; for glyphs, kept text's run coverage when current, else
+    // empty): the source's bytes, its size and row stride, and the device
+    // pixel its top-left lands on.
     std::span<const std::uint8_t> source{};
     std::uint32_t source_width{};
     std::uint32_t source_height{};
