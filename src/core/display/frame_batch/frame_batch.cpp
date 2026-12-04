@@ -148,7 +148,7 @@ void draw_list_item(Painter& painter, const detail::DisplayChunk& chunk, const s
     const std::uint64_t replayed_before = replayed;
     bool drawn_by_call =
         by_call && replay_source_command(painter, chunk, list, index, picture_scale, replayed, stale);
-    bool drawn = drawn_by_call || detail::generate_paint_item(painter, list, paint, picture_scale);
+    bool drawn = drawn_by_call || detail::generate_paint_item(painter, list, paint, picture_scale, stale);
     if (!drawn) {
         drawn_by_call = replay_source_command(painter, chunk, list, index, picture_scale, replayed, stale);
         drawn = drawn_by_call;
@@ -168,16 +168,40 @@ void draw_list_item(Painter& painter, const detail::DisplayChunk& chunk, const s
     return !chunk.paint_list().splices().empty();
 }
 
-// A window chunk the window wrote as items with no recorder (drawing
-// sub-plan 9: the backplane, the veil, the band): its list, item by item,
-// in the window's coordinates at the batch's scale.
-void draw_window_items(Painter& painter, const detail::DisplayChunk& chunk, const FrameBatch& batch) {
+// A window chunk drawn from its list, item by item, in the window's
+// coordinates at the batch's scale: the list the window wrote as items with
+// no recorder (drawing sub-plan 9: the backplane, the veil, the band), or
+// the one the recorder wrote from a window piece it recorded as commands
+// (RecordingPainter::finish). Each item is drawn from its payload: these
+// are the window's pieces, not a control's calls, so the payload comes
+// before the call. A legacy range is replayed (and counted legacy and as a
+// window chunk's commands); an item its payload cannot draw falls back to
+// its recorded call (counted by call); one with neither is dropped.
+void draw_window_list(Painter& painter, const detail::DisplayChunk& chunk, const FrameBatch& batch,
+                      std::uint64_t& replayed, bool& stale) {
     const detail::PaintList& list = chunk.paint_list();
     for (std::size_t index = 0U; index < list.size(); ++index) {
         const detail::PaintItem& paint = list.item(index);
-        const bool drawn = paint.kind != detail::PaintItemKind::legacy &&
-                           detail::generate_paint_item(painter, list, paint, batch.scale);
-        if (!drawn && batch.generated != nullptr) ++(*batch.generated).dropped;
+        if (paint.kind == detail::PaintItemKind::legacy) {
+            const std::uint64_t commands = detail::replay_legacy_commands(chunk, list.legacy(paint), painter, stale);
+            replayed += commands;
+            if (batch.generated != nullptr) {
+                ++(*batch.generated).legacy_items;
+                (*batch.generated).legacy_commands += commands;
+                (*batch.generated).window_chunk_commands += commands;
+            }
+            continue;
+        }
+        if (detail::generate_paint_item(painter, list, paint, batch.scale, stale)) continue;
+        const std::uint64_t replayed_before = replayed;
+        const bool drawn_by_call = replay_source_command(painter, chunk, list, index, batch.scale, replayed, stale);
+        if (batch.generated == nullptr) continue;
+        if (drawn_by_call) {
+            ++(*batch.generated).by_call_items;
+            (*batch.generated).by_call_commands += replayed - replayed_before;
+        } else {
+            ++(*batch.generated).dropped;
+        }
     }
 }
 
@@ -260,8 +284,11 @@ std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
         }
         case FrameBatchItemKind::window_chunk:
             if (item.chunk == nullptr) break;
-            if ((*item.chunk).commands().empty()) {
-                draw_window_items(*this, *item.chunk, batch);
+            // Its list when it has one, whether the window wrote it as items
+            // or recorded the piece and the recorder wrote it; its commands
+            // replayed whole only when no list was written.
+            if (!(*item.chunk).paint_list().empty() || (*item.chunk).commands().empty()) {
+                draw_window_list(*this, *item.chunk, batch, replayed, stale);
                 break;
             }
             {
