@@ -1,0 +1,273 @@
+#include "paint_list_writer.hpp"
+
+#include <cmath>
+#include <initializer_list>
+#include <utility>
+
+// The list writer (paint_list_writer.hpp).
+
+namespace gui_forms::detail {
+namespace {
+
+[[nodiscard]] bool valid_coordinate(const double value) noexcept {
+    return std::isfinite(value) && std::fabs(value) <= maximum_paint_coordinate;
+}
+
+[[nodiscard]] bool valid_point(const Point point) noexcept {
+    return valid_coordinate(point.x) && valid_coordinate(point.y);
+}
+
+[[nodiscard]] bool valid_geometry(const PaintGeometry& geometry) noexcept {
+    if (!valid_paint_rect(geometry.rect) || !valid_point(geometry.from) || !valid_point(geometry.to)) return false;
+    const PaintCornerRadii& radii = geometry.radii;
+    for (const double radius : {radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left}) {
+        if (!std::isfinite(radius) || radius < 0.0 || radius > maximum_paint_extent) return false;
+    }
+    for (const Point& point : geometry.points) {
+        if (!valid_point(point)) return false;
+    }
+    return true;
+}
+
+template <typename Payload>
+[[nodiscard]] std::uint32_t table_index(const std::vector<Payload>& table) noexcept {
+    return static_cast<std::uint32_t>(table.size());
+}
+
+} // namespace
+
+bool valid_paint_rect(const Rect rect) noexcept {
+    return valid_coordinate(rect.x) && valid_coordinate(rect.y) && std::isfinite(rect.width) &&
+           std::isfinite(rect.height) && rect.width >= 0.0 && rect.height >= 0.0 &&
+           rect.width <= maximum_paint_extent && rect.height <= maximum_paint_extent;
+}
+
+Rect pixel_aligned_inside(const Rect rect) noexcept {
+    const double left = std::ceil(rect.x);
+    const double top = std::ceil(rect.y);
+    const double right = std::floor(rect.right());
+    const double bottom = std::floor(rect.bottom());
+    if (!(right > left) || !(bottom > top)) return Rect{};
+    const Rect inside{left, top, right - left, bottom - top};
+    return inside;
+}
+
+PaintListWriter::PaintListWriter(PaintList& list, const PaintPlane plane) : list_(list), plane_(plane) {
+    list_.clear();
+}
+
+std::uint32_t PaintListWriter::innermost_clip_shape() const noexcept {
+    for (std::size_t index = scopes_.size(); index > 0U; --index) {
+        if (scopes_[index - 1U].kind == PaintItemKind::begin_clip_shape) return scopes_[index - 1U].begin;
+    }
+    return no_paint_index;
+}
+
+std::uint32_t PaintListWriter::append(const PaintItemKind kind, const PaintPlacement& placement, const Rect bounds,
+                                      const std::uint32_t payload, const bool solid,
+                                      const bool replaces_when_solid) {
+    if (!placement.map.finite() || !valid_paint_rect(bounds) || !valid_paint_rect(placement.clip)) {
+        drop();
+        return no_paint_index;
+    }
+    const Rect mapped = placement.map.bounds_of(bounds);
+    if (!valid_paint_rect(mapped)) {
+        drop();
+        return no_paint_index;
+    }
+    PaintItem item{};
+    item.kind = kind;
+    item.plane = plane_;
+    item.map = placement.map;
+    item.clip = placement.clip;
+    item.box = Rect::intersection(mapped, placement.clip);
+    item.payload = payload;
+    item.clip_shape = innermost_clip_shape();
+    std::uint8_t flags = 0U;
+    if (solid) flags = static_cast<std::uint8_t>(flags | static_cast<std::uint8_t>(PaintItemFlag::solid));
+    // Replaces: solid, at full opacity and coverage (the caller's word), with
+    // no shaped clip and a map that keeps rectangles rectangles.
+    const bool replaces = solid && replaces_when_solid && item.clip_shape == no_paint_index &&
+                          placement.map.axis_aligned();
+    if (replaces) {
+        flags = static_cast<std::uint8_t>(flags | static_cast<std::uint8_t>(PaintItemFlag::replaces));
+        const Rect covers = pixel_aligned_inside(item.box);
+        if (!covers.empty()) {
+            item.covers = covers;
+            flags = static_cast<std::uint8_t>(flags | static_cast<std::uint8_t>(PaintItemFlag::has_covers));
+        }
+    }
+    item.flags = flags;
+    const std::uint32_t index = static_cast<std::uint32_t>(list_.items_.size());
+    list_.items_.push_back(item);
+    ++list_.kind_counts_[static_cast<std::size_t>(kind)];
+    return index;
+}
+
+bool PaintListWriter::emit_fill(const PaintPlacement& placement, const Rect rect, const Color color) {
+    const std::uint32_t payload = table_index(list_.fills_);
+    if (append(PaintItemKind::fill, placement, rect, payload, color.alpha == 255U, true) == no_paint_index) return false;
+    list_.fills_.push_back(FillPayload{color});
+    return true;
+}
+
+bool PaintListWriter::emit_pixels(const PaintPlacement& placement, PixelsPayload pixels, const bool solid) {
+    if (!valid_paint_rect(pixels.source_region) || !std::isfinite(pixels.opacity)) {
+        drop();
+        return false;
+    }
+    const std::uint32_t payload = table_index(list_.pixels_);
+    const bool full = pixels.opacity >= 1.0;
+    if (append(PaintItemKind::pixels, placement, pixels.destination, payload, solid, full) == no_paint_index) {
+        return false;
+    }
+    list_.pixels_.push_back(std::move(pixels));
+    return true;
+}
+
+bool PaintListWriter::emit_coverage(const PaintPlacement& placement, const Rect bounds, CoveragePayload coverage) {
+    if (!valid_point(coverage.origin)) {
+        drop();
+        return false;
+    }
+    const std::uint32_t payload = table_index(list_.coverage_);
+    if (append(PaintItemKind::coverage, placement, bounds, payload, false, false) == no_paint_index) return false;
+    list_.coverage_.push_back(std::move(coverage));
+    return true;
+}
+
+bool PaintListWriter::emit_shape(const PaintPlacement& placement, const Rect bounds, ShapePayload shape) {
+    if (!valid_geometry(shape.geometry) || !std::isfinite(shape.stroke.width)) {
+        drop();
+        return false;
+    }
+    const std::uint32_t payload = table_index(list_.shapes_);
+    const bool solid = shape.stroked ? shape.stroke.color.alpha == 255U : shape.color.alpha == 255U;
+    if (append(PaintItemKind::shape, placement, bounds, payload, solid, false) == no_paint_index) return false;
+    list_.shapes_.push_back(std::move(shape));
+    return true;
+}
+
+bool PaintListWriter::emit_gradient(const PaintPlacement& placement, const Rect bounds, GradientPayload gradient) {
+    bool valid = valid_geometry(gradient.geometry) && valid_point(gradient.start) && valid_point(gradient.end) &&
+                 std::isfinite(gradient.radius) && std::isfinite(gradient.focal_radius) &&
+                 valid_gradient_stops(std::span<const GradientStop>(gradient.stops.data(), gradient.stops.size()));
+    if (!valid) {
+        drop();
+        return false;
+    }
+    bool solid = !gradient.stops.empty();
+    for (const GradientStop& stop : gradient.stops) {
+        if (stop.color.alpha != 255U) solid = false;
+    }
+    const std::uint32_t payload = table_index(list_.gradients_);
+    if (append(PaintItemKind::gradient, placement, bounds, payload, solid, false) == no_paint_index) return false;
+    list_.gradients_.push_back(std::move(gradient));
+    return true;
+}
+
+bool PaintListWriter::emit_shadow(const PaintPlacement& placement, const Rect bounds, ShadowPayload shadow) {
+    if (!valid_paint_rect(shadow.rect) || !valid_point(shadow.offset) || !std::isfinite(shadow.blur) ||
+        !std::isfinite(shadow.spread) || shadow.blur < 0.0) {
+        drop();
+        return false;
+    }
+    const std::uint32_t payload = table_index(list_.shadows_);
+    if (append(PaintItemKind::shadow, placement, bounds, payload, false, false) == no_paint_index) return false;
+    list_.shadows_.push_back(std::move(shadow));
+    return true;
+}
+
+bool PaintListWriter::emit_glyphs(const PaintPlacement& placement, const Rect bounds, GlyphsPayload glyphs) {
+    if (!valid_paint_rect(glyphs.rect) || !std::isfinite(glyphs.degrees)) {
+        drop();
+        return false;
+    }
+    const std::uint32_t payload = table_index(list_.glyphs_);
+    if (append(PaintItemKind::glyphs, placement, bounds, payload, false, false) == no_paint_index) return false;
+    list_.glyphs_.push_back(std::move(glyphs));
+    return true;
+}
+
+bool PaintListWriter::begin_group(const PaintPlacement& placement, GroupPayload group) {
+    if (!std::isfinite(group.opacity) || !std::isfinite(group.reach) || group.reach < 0.0) {
+        drop();
+        return false;
+    }
+    const Rect reached{group.bounds.x - group.reach, group.bounds.y - group.reach,
+                       group.bounds.width + 2.0 * group.reach, group.bounds.height + 2.0 * group.reach};
+    const std::uint32_t payload = table_index(list_.groups_);
+    const std::uint32_t index = append(PaintItemKind::begin_group, placement, reached, payload, false, false);
+    if (index == no_paint_index) return false;
+    list_.groups_.push_back(std::move(group));
+    scopes_.push_back(OpenScope{index, PaintItemKind::begin_group});
+    list_.closed_ = false;
+    return true;
+}
+
+bool PaintListWriter::begin_clip_shape(const PaintPlacement& placement, ClipShapePayload clip) {
+    if (!valid_geometry(clip.geometry)) {
+        drop();
+        return false;
+    }
+    const std::uint32_t payload = table_index(list_.clip_shapes_);
+    const std::uint32_t index =
+        append(PaintItemKind::begin_clip_shape, placement, clip.geometry.rect, payload, false, false);
+    if (index == no_paint_index) return false;
+    list_.clip_shapes_.push_back(std::move(clip));
+    scopes_.push_back(OpenScope{index, PaintItemKind::begin_clip_shape});
+    list_.closed_ = false;
+    return true;
+}
+
+bool PaintListWriter::end_scope(const PaintItemKind begin_kind, const PaintItemKind end_kind) {
+    if (scopes_.empty() || scopes_.back().kind != begin_kind) {
+        drop();
+        return false;
+    }
+    const std::uint32_t begin = scopes_.back().begin;
+    scopes_.pop_back();
+    PaintItem item{};
+    item.kind = end_kind;
+    item.plane = plane_;
+    item.partner = begin;
+    item.clip_shape = innermost_clip_shape();
+    const std::uint32_t index = static_cast<std::uint32_t>(list_.items_.size());
+    list_.items_.push_back(item);
+    list_.items_[begin].partner = index;
+    ++list_.kind_counts_[static_cast<std::size_t>(end_kind)];
+    if (scopes_.empty()) list_.closed_ = true;
+    return true;
+}
+
+bool PaintListWriter::end_group() { return end_scope(PaintItemKind::begin_group, PaintItemKind::end_group); }
+
+bool PaintListWriter::end_clip_shape() {
+    return end_scope(PaintItemKind::begin_clip_shape, PaintItemKind::end_clip_shape);
+}
+
+bool PaintListWriter::emit_legacy(const PaintPlacement& placement, const Rect extent, LegacyPayload legacy) {
+    if (legacy.end < legacy.first || (legacy.state_clipped && !valid_paint_rect(legacy.state_clip)) ||
+        !valid_point(legacy.state_offset)) {
+        drop();
+        return false;
+    }
+    const std::uint32_t payload = table_index(list_.legacy_);
+    if (append(PaintItemKind::legacy, placement, extent, payload, false, false) == no_paint_index) return false;
+    list_.legacy_.push_back(legacy);
+    return true;
+}
+
+bool PaintListWriter::finish() {
+    const bool was_closed = scopes_.empty();
+    while (!scopes_.empty()) {
+        const PaintItemKind kind = scopes_.back().kind;
+        drop();
+        static_cast<void>(end_scope(kind, kind == PaintItemKind::begin_group ? PaintItemKind::end_group
+                                                                             : PaintItemKind::end_clip_shape));
+    }
+    list_.closed_ = was_closed;
+    return was_closed;
+}
+
+} // namespace gui_forms::detail

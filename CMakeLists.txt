@@ -928,6 +928,8 @@ add_library(gui_forms_core STATIC
     src/core/host/windowing/first_frame_show.cpp
     src/core/feedback/semantic_feedback/semantic_feedback.cpp
     src/core/display/chunk/display_chunk.cpp
+    src/core/display/paint_list/paint_list.cpp
+    src/core/display/paint_list/paint_list_writer.cpp
     src/core/display/extent/display_extent.cpp
     src/core/display/recording_painter/recording_painter.cpp
     src/core/display/group_effect/group_effect.cpp

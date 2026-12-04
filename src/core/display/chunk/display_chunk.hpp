@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../command/display_command.hpp"
+#include "../paint_list/paint_list.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -120,6 +121,12 @@ public:
     // prepared text (whose authority is checked when it is described).
     [[nodiscard]] bool draws_live_surface() const noexcept { return draws_live_surface_; }
     [[nodiscard]] bool draws_prepared_text() const noexcept { return draws_prepared_text_; }
+    // Its list of items (drawing plan, sub-plan 1), beside its commands:
+    // written by the chunk's maker before the chunk is shared
+    // (writable_paint_list), read-only after.
+    [[nodiscard]] const PaintList& paint_list() const& noexcept { return paint_list_; }
+    const PaintList& paint_list() const&& = delete;
+    [[nodiscard]] PaintList& writable_paint_list() & noexcept { return paint_list_; }
 
 private:
     std::uint64_t generation_{};
@@ -135,6 +142,7 @@ private:
     bool draws_live_surface_{};
     bool draws_prepared_text_{};
     bool folded_{true};
+    PaintList paint_list_;
     // Where it was last prepared (prepared_for); mutable: the chunk is
     // shared read-only, and only the window writes these, between frames.
     mutable bool prepared_{};

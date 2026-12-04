@@ -1,0 +1,257 @@
+#pragma once
+
+// A picture's list (drawing plan, sub-plan 1): its items in drawing order
+// and the side tables that own what they draw. Owned by its picture
+// (DisplayChunk::paint_list), written when the picture is described or
+// presented again, and reused then: clear() keeps every table's storage.
+// Written only through PaintListWriter (paint_list_writer.hpp); read by the
+// window's plan and the frame's Gather and Generate.
+
+#include "paint_item.hpp"
+
+#include "../command/display_command.hpp"
+#include "gui_forms/types/paint_marks/paint_marks.hpp"
+#include "gui_forms/types/paint_path/paint_path.hpp"
+#include "gui_forms/types/paint_types/paint_types.hpp"
+#include "gui_forms/types/painter/painter.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace gui_forms {
+class LiveSurface;
+struct PaintGroupEffect;
+} // namespace gui_forms
+
+namespace gui_forms::detail {
+struct PreparedTextStorage;
+
+// fill: one colour over a pixel-aligned rectangle (the item's box).
+struct FillPayload final {
+    Color color{};
+};
+
+// Where a pixels item's premultiplied BGRA comes from.
+enum class PixelSource : std::uint8_t {
+    part_raster,
+    material,
+    image,
+    backplane,
+    group_result,
+    live_surface,
+};
+
+// pixels: premultiplied BGRA drawn into `destination` (in the item's own
+// coordinates, before its map) with an opacity.
+struct PixelsPayload final {
+    PixelSource source{PixelSource::part_raster};
+    Rect destination{};
+    // The part of the source drawn (empty: all of it).
+    Rect source_region{};
+    double opacity{1.0};
+    ImageSampling sampling{ImageSampling::linear};
+    std::shared_ptr<const PartRaster> part_raster{};
+    std::shared_ptr<const SurfaceMaterial> material{};
+    ImageId image{};
+    std::uint64_t image_revision{};
+    std::shared_ptr<LiveSurface> live_surface{};
+};
+
+// Kept 8-bit coverage: what kept text and kept shadow masks hand over.
+struct CoverageMask final {
+    int width{};
+    int height{};
+    // Bytes from one row to the next (at least width).
+    int stride{};
+    std::vector<std::uint8_t> coverage;
+};
+
+// coverage: a mask placed with its top-left at `origin` (the item's own
+// coordinates), drawn in a colour.
+struct CoveragePayload final {
+    Point origin{};
+    Color color{};
+    std::shared_ptr<const CoverageMask> mask{};
+};
+
+// The outline a shape, gradient, clip shape or shadow follows.
+enum class PaintOutline : std::uint8_t {
+    rect,
+    rounded_rect,
+    line,
+    path,
+};
+
+struct PaintGeometry final {
+    PaintOutline outline{PaintOutline::rect};
+    // rect and rounded_rect: the rectangle; path: its bounds.
+    Rect rect{};
+    PaintCornerRadii radii{};
+    // line: its ends.
+    Point from{};
+    Point to{};
+    // path: its verbs and points, kept with the payload.
+    std::vector<PaintPathVerb> verbs;
+    std::vector<Point> points;
+    PolygonFillRule fill_rule{PolygonFillRule::nonzero};
+};
+
+// shape: a fill or a stroke of an outline.
+struct ShapePayload final {
+    PaintGeometry geometry{};
+    bool stroked{};
+    // A fill's colour (a stroke's is its style's).
+    Color color{};
+    StrokeStyle stroke{};
+};
+
+enum class PaintGradientKind : std::uint8_t {
+    linear,
+    radial,
+    conic,
+    focal,
+};
+
+// gradient: an outline filled from a ramp.
+struct GradientPayload final {
+    PaintGeometry geometry{};
+    PaintGradientKind gradient{PaintGradientKind::linear};
+    // linear: start and end; radial and focal: centre in `start`, focus in
+    // `end` (focal); conic: centre in `start`.
+    Point start{};
+    Point end{};
+    // radial and focal: the radius; conic: the start angle in degrees.
+    double radius{};
+    double focal_radius{};
+    GradientSpreadMode spread{GradientSpreadMode::pad};
+    std::vector<GradientStop> stops;
+};
+
+// shadow: an outer or inset blur of a rounded rectangle.
+struct ShadowPayload final {
+    Rect rect{};
+    PaintCornerRadii radii{};
+    Point offset{};
+    double blur{};
+    double spread{};
+    Color color{};
+    bool inset{};
+};
+
+// glyphs: text not yet rasterised.
+struct GlyphsPayload final {
+    Rect rect{};
+    std::string text;
+    FontSpec font{};
+    Color color{};
+    TextOrientation orientation{TextOrientation::horizontal};
+    double degrees{};
+    std::shared_ptr<const PreparedTextStorage> prepared{};
+};
+
+// begin_group: items composited together with an effect.
+struct GroupPayload final {
+    Rect bounds{};
+    double opacity{1.0};
+    PaintGroupComposite composite{PaintGroupComposite::source_over};
+    bool isolated{};
+    std::shared_ptr<const PaintGroupEffect> effect{};
+    // How far the effect reaches beyond the bounds (in the box already).
+    double reach{};
+};
+
+// begin_clip_shape: a rounded or path clip around the items to its end.
+struct ClipShapePayload final {
+    PaintGeometry geometry{};
+};
+
+// legacy: the picture's recorded commands [first, end), drawn by today's
+// painter from the resolved state at `first` (its translation and its
+// rectangle clip, DisplayCommand::state_offset and state_clip).
+struct LegacyPayload final {
+    std::uint32_t first{};
+    std::uint32_t end{};
+    Point state_offset{};
+    bool state_clipped{};
+    Rect state_clip{};
+};
+
+class PaintList final {
+public:
+    PaintList() = default;
+    PaintList(const PaintList&) = delete;
+    PaintList& operator=(const PaintList&) = delete;
+    PaintList(PaintList&&) noexcept = default;
+    PaintList& operator=(PaintList&&) noexcept = default;
+    ~PaintList() = default;
+
+    [[nodiscard]] std::span<const PaintItem> items() const noexcept {
+        return std::span<const PaintItem>(items_.data(), items_.size());
+    }
+    [[nodiscard]] std::size_t size() const noexcept { return items_.size(); }
+    [[nodiscard]] bool empty() const noexcept { return items_.empty(); }
+    [[nodiscard]] const PaintItem& item(std::size_t index) const noexcept { return items_[index]; }
+
+    // An item's payload, by the item (its kind must be the table's; an end
+    // item has none).
+    [[nodiscard]] const FillPayload& fill(const PaintItem& item) const noexcept { return fills_[item.payload]; }
+    [[nodiscard]] const PixelsPayload& pixels(const PaintItem& item) const noexcept { return pixels_[item.payload]; }
+    [[nodiscard]] const CoveragePayload& coverage(const PaintItem& item) const noexcept {
+        return coverage_[item.payload];
+    }
+    [[nodiscard]] const ShapePayload& shape(const PaintItem& item) const noexcept { return shapes_[item.payload]; }
+    [[nodiscard]] const GradientPayload& gradient(const PaintItem& item) const noexcept {
+        return gradients_[item.payload];
+    }
+    [[nodiscard]] const ShadowPayload& shadow(const PaintItem& item) const noexcept {
+        return shadows_[item.payload];
+    }
+    [[nodiscard]] const GlyphsPayload& glyphs(const PaintItem& item) const noexcept {
+        return glyphs_[item.payload];
+    }
+    [[nodiscard]] const GroupPayload& group(const PaintItem& item) const noexcept { return groups_[item.payload]; }
+    [[nodiscard]] const ClipShapePayload& clip_shape(const PaintItem& item) const noexcept {
+        return clip_shapes_[item.payload];
+    }
+    [[nodiscard]] const LegacyPayload& legacy(const PaintItem& item) const noexcept {
+        return legacy_[item.payload];
+    }
+
+    // How many items of `kind` the list holds.
+    [[nodiscard]] std::size_t count_of(PaintItemKind kind) const noexcept {
+        return kind_counts_[static_cast<std::size_t>(kind)];
+    }
+    // Items the writer dropped for bad geometry (not finite, beyond the size
+    // limits) or a scope end with no begin, since the last clear.
+    [[nodiscard]] std::size_t dropped() const noexcept { return dropped_; }
+    // Whether every scope begun was ended (PaintListWriter::finish).
+    [[nodiscard]] bool closed() const noexcept { return closed_; }
+
+    // Empties the list for rewriting; the tables keep their storage.
+    void clear() noexcept;
+
+private:
+    friend class PaintListWriter;
+
+    std::vector<PaintItem> items_;
+    std::vector<FillPayload> fills_;
+    std::vector<PixelsPayload> pixels_;
+    std::vector<CoveragePayload> coverage_;
+    std::vector<ShapePayload> shapes_;
+    std::vector<GradientPayload> gradients_;
+    std::vector<ShadowPayload> shadows_;
+    std::vector<GlyphsPayload> glyphs_;
+    std::vector<GroupPayload> groups_;
+    std::vector<ClipShapePayload> clip_shapes_;
+    std::vector<LegacyPayload> legacy_;
+    std::array<std::size_t, paint_item_kind_count> kind_counts_{};
+    std::size_t dropped_{};
+    bool closed_{true};
+};
+
+} // namespace gui_forms::detail

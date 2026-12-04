@@ -1,0 +1,111 @@
+#pragma once
+
+// The list writer (drawing plan, sub-plan 1): one call per kind, each
+// appending one item to a picture's list in drawing order. Every call takes
+// plain arguments with the map and the rectangle clip already resolved
+// (PaintPlacement); the writer keeps only the scopes open (groups and
+// shaped clips), so that each item names the shaped clip it lies under and
+// each end its begin.
+//
+// Validation, once per item: every coordinate finite and within
+// maximum_paint_coordinate, every extent within maximum_paint_extent, the
+// map finite. An invalid item is dropped and counted (PaintList::dropped);
+// the call answers false. A scope end with no begin is dropped likewise.
+//
+// solid, replaces and covers (paint_item.hpp) are set here from what the
+// call is given: a fill's alpha, a raster's recorded opacity (`solid`), an
+// opacity, the map, the shaped clip around. Only fill and pixels items
+// replace or cover in this sub-plan; the drawing kinds are left to blend.
+//
+// Producers: the recorder maps painter calls onto it; internal emitters
+// (the theme engine, the presenter, the window) call it directly where they
+// hold a finished product. Root thread, while the picture is written.
+
+#include "paint_list.hpp"
+
+#include <span>
+#include <string_view>
+
+namespace gui_forms::detail {
+
+// The largest coordinate and extent an item may have, in its picture's
+// device space: beyond them geometry is treated as bad.
+inline constexpr double maximum_paint_coordinate = 16777216.0;
+inline constexpr double maximum_paint_extent = 16777216.0;
+
+// Where an item is drawn: its map and its rectangle clip, resolved by the
+// caller (the clip in the picture's device space, after the map).
+struct PaintPlacement final {
+    PaintMap map{};
+    Rect clip{-maximum_paint_coordinate, -maximum_paint_coordinate, 2.0 * maximum_paint_coordinate,
+              2.0 * maximum_paint_coordinate};
+};
+
+class PaintListWriter final {
+public:
+    // Writes into `list`, cleared first, items of `plane`.
+    PaintListWriter(PaintList& list, PaintPlane plane);
+    PaintListWriter(const PaintListWriter&) = delete;
+    PaintListWriter& operator=(const PaintListWriter&) = delete;
+    PaintListWriter(PaintListWriter&&) = delete;
+    PaintListWriter& operator=(PaintListWriter&&) = delete;
+    ~PaintListWriter() = default;
+
+    // Straight through.
+    // One colour over `rect` (the item's coordinates).
+    bool emit_fill(const PaintPlacement& placement, Rect rect, Color color);
+    // Premultiplied pixels. `solid`: every source pixel has full alpha (a
+    // raster's recorded opacity, a producer's promise).
+    bool emit_pixels(const PaintPlacement& placement, PixelsPayload pixels, bool solid);
+    // Kept coverage in a colour, `bounds` the mask's placed rectangle.
+    bool emit_coverage(const PaintPlacement& placement, Rect bounds, CoveragePayload coverage);
+
+    // Drawing. `bounds` is everything the item can touch in its own
+    // coordinates (a stroke's half width, a shadow's blur included).
+    bool emit_shape(const PaintPlacement& placement, Rect bounds, ShapePayload shape);
+    bool emit_gradient(const PaintPlacement& placement, Rect bounds, GradientPayload gradient);
+    bool emit_shadow(const PaintPlacement& placement, Rect bounds, ShadowPayload shadow);
+    bool emit_glyphs(const PaintPlacement& placement, Rect bounds, GlyphsPayload glyphs);
+
+    // Structure. A group's box is its bounds grown by its effect's reach.
+    bool begin_group(const PaintPlacement& placement, GroupPayload group);
+    bool end_group();
+    bool begin_clip_shape(const PaintPlacement& placement, ClipShapePayload clip);
+    bool end_clip_shape();
+
+    // Bridge: the picture's commands [first, end), drawing within `extent`
+    // (its own coordinates).
+    bool emit_legacy(const PaintPlacement& placement, Rect extent, LegacyPayload legacy);
+
+    // Ends every scope still open (each counted as dropped) and records
+    // whether the list was closed. Answers whether it was.
+    bool finish();
+
+    [[nodiscard]] const PaintList& list() const noexcept { return list_; }
+
+private:
+    struct OpenScope final {
+        std::uint32_t begin{};
+        PaintItemKind kind{};
+    };
+
+    // Validates and appends; answers the new item's index, or no_paint_index
+    // when dropped.
+    std::uint32_t append(PaintItemKind kind, const PaintPlacement& placement, Rect bounds, std::uint32_t payload,
+                         bool solid, bool replaces_when_solid);
+    bool end_scope(PaintItemKind begin_kind, PaintItemKind end_kind);
+    [[nodiscard]] std::uint32_t innermost_clip_shape() const noexcept;
+    void drop() noexcept { ++list_.dropped_; }
+
+    PaintList& list_;
+    PaintPlane plane_;
+    std::vector<OpenScope> scopes_;
+};
+
+// Whether `rect` is finite and within the size limits.
+[[nodiscard]] bool valid_paint_rect(Rect rect) noexcept;
+// The largest rectangle with whole-number edges inside `rect` (empty when
+// none).
+[[nodiscard]] Rect pixel_aligned_inside(Rect rect) noexcept;
+
+} // namespace gui_forms::detail
