@@ -170,27 +170,22 @@ rectangle or a prepared clip built from the same clip calls the canvas
 would receive, in their order; its integer compositor reads the same clip
 for text, part rasters and group images.
 
-<!-- verify against code at the join -->
-**Kernels beneath.** The executor calls `stx_skia`'s drawing kernels
-(`stx_skia/draw_kernels.hpp`): each takes the target pixels, a device map
-(scale and translation), a resolved clip and plain arguments, runs the
+**Kernels beneath.** `stx_skia`'s drawing kernels
+(`stx_skia/draw_kernels.hpp`, on the stx branch this line builds against)
+each take the target pixels, a device map (scale and translation), a clip
+(a device rectangle or a prepared clip) and plain arguments, run the
 canvas's quick reject and the same draw core and blitters the canvas would,
-and holds no state. Kernels may run from several threads on disjoint device
-rectangles of one target.
+and hold no state of their own. Several threads may run them on one target
+when their clips are disjoint device rectangles. In this tree the kept
+products use the header's prepared objects (shaders, blurs); no frame
+executor draws through the kernels yet.
 
-<!-- verify against code at the join -->
-**Hidden-item skipping.** Before drawing, a sweep over the batch from last
-to first keeps a bounded set of opaque device rectangles per group scope
-and marks a command hidden when its reach lies wholly inside one found
-after it. Hidden commands are not drawn. Nothing is trimmed.
-
-<!-- verify against code at the join -->
-**Disjoint sets.** After the sweep, the executor partitions the remaining
-items into sets whose reaches, within the region, touch no other set's
-(connected components over boxes, order kept inside each). Sets run on
-STXlib's thread pool, each worker with its own workspace, writing disjoint
-pixels of the one surface. A frame of one set, or under a threshold of
-work, runs on the calling thread. A group runs inside one set.
+**Hidden-item skipping.** `draw_frame`'s default, when the window lends
+the sweep its storage (a root that records folded), sweeps the batch from
+last to first (`detail::sweep_hidden_commands`). It keeps up to sixteen
+opaque device rectangles per group scope and marks a command hidden when
+its reach lies wholly inside one found after it. Hidden commands are not
+drawn. Nothing is trimmed, and nothing is hidden across a group scope.
 
 **The reference adapter.** The raster's ordinary calls through the default
 `draw_frame` are the exact reference. A frame goes to it when any of these

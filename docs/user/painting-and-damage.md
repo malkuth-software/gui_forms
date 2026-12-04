@@ -90,10 +90,11 @@ The rules below say what each case does within that sequence.
   one frame-wide recording replayed with the occluder search. The blend
   study's frames take the same path.
 
-<!-- verify against code at the join -->
 The window holds every chunk the batch names until `draw_frame` returns.
-Before the batch is drawn, a sweep from the last item to the first marks the
-commands a later opaque rectangle hides whole; they are not drawn.
+On a root that records without a live surface, `draw_frame`'s default first
+sweeps the batch from the last item to the first and marks the commands a
+later opaque rectangle hides whole; they are not drawn, and nothing is
+trimmed.
 
 ### Specifying and presenting
 
