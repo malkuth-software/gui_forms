@@ -275,16 +275,19 @@ KeptPaintProduct PaintKeeper::answer(const Entry& entry, const Landing& landing)
 }
 
 KeptPaintProduct PaintKeeper::decide_and_make(const std::size_t index, const Landing& landing,
-                                              const std::uint64_t regeneration_units, const bool simple,
-                                              const bool axis_aligned, const PaintMap& map) {
+                                              const std::uint64_t regeneration_units, const bool blurred,
+                                              const PaintMap& map) {
     const KeptPaintProduct none{};
     Entry& candidate = entries_[index];
     const bool pixels = candidate.kind == PaintItemKind::gradient;
     const std::size_t product_bytes = checked_area_bytes(landing.box.width, landing.box.height, pixels ? 4U : 1U);
     PaintKeepInputs inputs{};
     inputs.kind = candidate.kind;
-    inputs.simple_outline = simple;
-    inputs.axis_aligned = axis_aligned;
+    // land() admits only maps that keep rectangles; simple shapes were
+    // turned away before (keep_shape).
+    inputs.simple_outline = false;
+    inputs.axis_aligned = true;
+    inputs.blurred = blurred;
     inputs.device_pixels = static_cast<std::uint64_t>(landing.box.width) * static_cast<std::uint64_t>(landing.box.height);
     inputs.regeneration_units = regeneration_units;
     inputs.times_written = candidate.times_written;
@@ -376,7 +379,7 @@ KeptPaintProduct PaintKeeper::keep_shape(const PaintPlacement& placement, const 
     }
     const std::uint64_t pixels = static_cast<std::uint64_t>(landing.box.width) * landing.box.height;
     const std::uint64_t units = shape_regeneration_units(shape, pixels, landing.box.height);
-    const KeptPaintProduct product = decide_and_make(index, landing, units, false, true, placement.map);
+    const KeptPaintProduct product = decide_and_make(index, landing, units, false, placement.map);
     return product;
 }
 
@@ -404,7 +407,7 @@ KeptPaintProduct PaintKeeper::keep_gradient(const PaintPlacement& placement, con
     }
     const std::uint64_t pixels = static_cast<std::uint64_t>(landing.box.width) * landing.box.height;
     const std::uint64_t units = gradient_regeneration_units(gradient, pixels, landing.box.height);
-    const KeptPaintProduct product = decide_and_make(index, landing, units, false, true, placement.map);
+    const KeptPaintProduct product = decide_and_make(index, landing, units, false, placement.map);
     return product;
 }
 
@@ -432,7 +435,7 @@ KeptPaintProduct PaintKeeper::keep_shadow(const PaintPlacement& placement, const
     }
     const std::uint64_t pixels = static_cast<std::uint64_t>(landing.box.width) * landing.box.height;
     const std::uint64_t units = shadow_regeneration_units(shadow, pixels);
-    const KeptPaintProduct product = decide_and_make(index, landing, units, false, true, placement.map);
+    const KeptPaintProduct product = decide_and_make(index, landing, units, shadow.blur > 0.0, placement.map);
     return product;
 }
 

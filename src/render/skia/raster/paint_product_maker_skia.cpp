@@ -2,13 +2,17 @@
 
 #include "skia_paint_path.hpp"
 
+#include "../../frame/frame_shadow.hpp"
+
 #include "gui_forms/types/linear_light/linear_light_stops.hpp"
 
 #include "stx_skia/blit_kernels.hpp"
 #include "stx_skia/draw_kernels.hpp"
 #include "stx_skia/generator_kernels.hpp"
+#include "stx_skia/shadow_kernels.hpp"
 
 #include "include/core/SkColor.h"
+#include "include/core/SkMatrix.h"
 #include "include/core/SkPath.h"
 #include "include/core/SkPathBuilder.h"
 #include "include/core/SkRRect.h"
@@ -33,8 +37,9 @@
 // stx_skia/generator_kernels.hpp, namespace stx_skia::kernels):
 // rrect_coverage, drrect_coverage, stroke_rrect_coverage, line_coverage,
 // path_coverage, stroke_coverage with PreparedStrokeOutline,
-// gradient_pixels with PreparedRamp, apply_coverage, blur_coverage and
-// blur_margin. Each generator writes its scratch's view over a device area;
+// gradient_pixels with PreparedRamp and apply_coverage; a shadow's coverage
+// on stx_skia's shadow kernels (stx_skia/shadow_kernels.hpp), its shapes as
+// Generate draws them (frame_shadow.hpp). Each generator writes its scratch's view over a device area;
 // the maker copies that view into the keeper's product at the product's
 // box. The generators never grow their scratch: it is reserved here for the
 // product's area and the path's points before each call, and once more on
@@ -51,7 +56,7 @@ class SkiaProductScratch final : public detail::PaintProductScratch {
 public:
     kernels::CoverageScratch coverage{};
     kernels::CoverageScratch outline{};
-    kernels::BlurScratch blur{};
+    stx_skia::shadow::ShadowScratch shadow{};
     kernels::PixelScratch pixels{};
     kernels::PreparedRamp ramp{};
     PaintPath trimmed{};
@@ -208,21 +213,6 @@ public:
 private:
     kernels::DeviceMap map_;
     SkRRect rrect_;
-    SkIRect area_;
-};
-
-class RingFill final {
-public:
-    RingFill(const kernels::DeviceMap& map, const SkRRect& outer, const SkRRect& inner, const SkIRect& area) noexcept
-        : map_(map), outer_(outer), inner_(inner), area_(area) {}
-    kernels::GeneratorStatus operator()(kernels::CoverageScratch& scratch) const {
-        return kernels::drrect_coverage(map_, outer_, inner_, area_, scratch);
-    }
-
-private:
-    kernels::DeviceMap map_;
-    SkRRect outer_;
-    SkRRect inner_;
     SkIRect area_;
 };
 
@@ -420,106 +410,44 @@ public:
         return true;
     }
 
+    // A blurred shadow's coverage through stx_skia's shadow kernels, its
+    // shapes as Generate's shadow kernel draws them (frame_shadow.hpp): the
+    // kept product blends the bytes the draw would. An unblurred shadow, a
+    // map that does not scale both axes up, is not made (the item stays a
+    // shadow).
     [[nodiscard]] bool shadow_coverage(const detail::ShadowPayload& shadow, const detail::PaintMap& map,
                                        const detail::PaintDeviceBox& box, detail::PaintProductScratch& scratch,
                                        detail::CoverageMask& mask) const override {
+        namespace shadow_kernels = stx_skia::shadow;
         SkiaProductScratch& work = static_cast<SkiaProductScratch&>(scratch);
-        const std::optional<kernels::DeviceMap> device = device_map_of(map);
-        if (!device || map.a == 0.0 || map.d == 0.0) return false;
-        // The blur's standard deviation in device pixels: half the blur
-        // radius, scaled (SkiaRaster's box shadows take sigma so).
-        const float sigma = static_cast<float>(shadow.blur * 0.5 * std::fabs(map.a));
-        std::int64_t margin = 0;
-        if (sigma > 0.0F) {
-            const std::optional<std::int32_t> reach = kernels::blur_margin(sigma);
-            if (!reach) return false;
-            margin = *reach;
-        }
-        // The source covers the box grown by the blur's margin, so that the
-        // blur reads every pixel that reaches the box.
-        const std::optional<SkIRect> source_area = area_of(box, margin);
-        const std::optional<SkIRect> box_area = area_of(box, 0);
-        if (!source_area || !box_area) return false;
+        if (map.b != 0.0 || map.c != 0.0 || !(map.a > 0.0) || !(map.d > 0.0) || !(shadow.blur > 0.0)) return false;
+        const std::optional<SkIRect> area = area_of(box, 0);
+        if (!area) return false;
+        const SkMatrix matrix =
+            SkMatrix::MakeAll(static_cast<float>(map.a), 0.0F, static_cast<float>(map.e), 0.0F,
+                              static_cast<float>(map.d), static_cast<float>(map.f), 0.0F, 0.0F, 1.0F);
+        const frame::ShadowGeometry geometry{shadow.rect, shadow.radii, shadow.offset,
+                                             shadow.blur, shadow.spread, shadow.inset};
+        const frame::DeviceShadow device =
+            frame::device_shadow(geometry, matrix, map.a, map.d, stx_skia::blit::StraightColour{});
+        if (device.form == frame::DeviceShadowForm::none) return true;
+        if (device.form == frame::DeviceShadowForm::invalid) return false;
         const std::span<std::uint8_t> out(mask.coverage.data(), mask.coverage.size());
-        const std::size_t out_row = static_cast<std::size_t>(mask.stride);
-        const double spread = shadow.spread;
-        const PaintCornerRadii& radii = shadow.radii;
-        kernels::GeneratorStatus status = kernels::GeneratorStatus::invalid;
-        if (!shadow.inset) {
-            const Rect cast{shadow.rect.x + shadow.offset.x - spread, shadow.rect.y + shadow.offset.y - spread,
-                            shadow.rect.width + 2.0 * spread, shadow.rect.height + 2.0 * spread};
-            if (!(cast.width > 0.0) || !(cast.height > 0.0)) return true;
-            const PaintCornerRadii grown{std::max(0.0, radii.top_left + spread), std::max(0.0, radii.top_right + spread),
-                                         std::max(0.0, radii.bottom_right + spread),
-                                         std::max(0.0, radii.bottom_left + spread)};
-            const RRectFill fill(*device, sk_rrect(cast, grown), *source_area);
-            status = generate_reserved(work.coverage, *source_area, 0U, fill);
-        } else {
-            // Inset: the ring between the source area, in the shadow's own
-            // coordinates and a pixel larger, and the hole (the rectangle
-            // moved by the offset, shrunk by the spread), blurred, then cut
-            // by the outline.
-            const double left = (static_cast<double>((*source_area).left()) - 1.0 - map.e) / map.a;
-            const double top = (static_cast<double>((*source_area).top()) - 1.0 - map.f) / map.d;
-            const double right = (static_cast<double>((*source_area).right()) + 1.0 - map.e) / map.a;
-            const double bottom = (static_cast<double>((*source_area).bottom()) + 1.0 - map.f) / map.d;
-            const Rect outer{std::min(left, right), std::min(top, bottom), std::fabs(right - left),
-                             std::fabs(bottom - top)};
-            // The hole held inside the outer rectangle (drrect_coverage's
-            // rule); a hole moved wholly out leaves the whole area covered.
-            const Rect moved{shadow.rect.x + shadow.offset.x + spread, shadow.rect.y + shadow.offset.y + spread,
-                             shadow.rect.width - 2.0 * spread, shadow.rect.height - 2.0 * spread};
-            const double hole_left = std::max(moved.x, outer.x + 0.5);
-            const double hole_top = std::max(moved.y, outer.y + 0.5);
-            const double hole_right = std::min(moved.right(), outer.right() - 0.5);
-            const double hole_bottom = std::min(moved.bottom(), outer.bottom() - 0.5);
-            const Rect hole{hole_left, hole_top, hole_right - hole_left, hole_bottom - hole_top};
-            const SkRRect outer_rrect = sk_rrect(outer, PaintCornerRadii{});
-            if (hole.width > 0.0 && hole.height > 0.0) {
-                const PaintCornerRadii shrunk{std::max(0.0, radii.top_left - spread),
-                                              std::max(0.0, radii.top_right - spread),
-                                              std::max(0.0, radii.bottom_right - spread),
-                                              std::max(0.0, radii.bottom_left - spread)};
-                const RingFill ring(*device, outer_rrect, sk_rrect(hole, shrunk), *source_area);
-                status = generate_reserved(work.coverage, *source_area, 0U, ring);
-            } else {
-                const RRectFill covered(*device, outer_rrect, *source_area);
-                status = generate_reserved(work.coverage, *source_area, 0U, covered);
+        const std::size_t row_bytes = static_cast<std::size_t>(mask.stride);
+        // A call that needs more scratch says how much; the inset's second
+        // mask may ask again.
+        for (int attempt = 0; attempt < 4; ++attempt) {
+            const shadow_kernels::ShadowStatus status =
+                device.form == frame::DeviceShadowForm::outer
+                    ? shadow_kernels::outer_shadow_coverage(*area, device.outer, out, row_bytes, work.shadow)
+                    : shadow_kernels::inset_shadow_coverage(*area, device.inset, out, row_bytes, work.shadow);
+            if (status == shadow_kernels::ShadowStatus::drawn || status == shadow_kernels::ShadowStatus::nothing) {
+                return true;
             }
+            if (status != shadow_kernels::ShadowStatus::scratch_too_small) return false;
+            work.shadow.reserve(work.shadow.needed_pixels(), work.shadow.needed_side());
         }
-        if (!written_or_nothing(status)) return false;
-        if (status == kernels::GeneratorStatus::nothing) return true;
-        if (margin > 0) {
-            const std::size_t grown_width = static_cast<std::size_t>((*source_area).width()) +
-                                            2U * static_cast<std::size_t>(margin);
-            const std::size_t grown_height = static_cast<std::size_t>((*source_area).height()) +
-                                             2U * static_cast<std::size_t>(margin);
-            const std::size_t longest = std::max(grown_width, grown_height);
-            work.blur.reserve(grown_width * grown_height, static_cast<std::int32_t>(longest));
-            const kernels::GeneratorStatus blurred = kernels::blur_coverage(work.coverage.view(), sigma, work.blur);
-            if (!written_or_nothing(blurred)) return false;
-            if (blurred == kernels::GeneratorStatus::written) {
-                copy_generated(generated_of(work.blur.view()), box, 1U, out, out_row);
-            }
-        } else {
-            copy_generated(generated_of(work.coverage.view()), box, 1U, out, out_row);
-        }
-        if (!shadow.inset) return true;
-        // Cut by the outline: the rectangle with its radii.
-        const RRectFill cut(*device, sk_rrect(shadow.rect, radii), *box_area);
-        const kernels::GeneratorStatus outlined = generate_reserved(work.outline, *box_area, 0U, cut);
-        if (!written_or_nothing(outlined)) return false;
-        const std::size_t count = mask.coverage.size();
-        work.product.assign(count, 0U);
-        const std::span<std::uint8_t> outline(work.product.data(), count);
-        if (outlined == kernels::GeneratorStatus::written) {
-            copy_generated(generated_of(work.outline.view()), box, 1U, outline, out_row);
-        }
-        for (std::size_t index = 0U; index < count; ++index) {
-            const std::uint32_t product = static_cast<std::uint32_t>(out[index]) * outline[index];
-            out[index] = static_cast<std::uint8_t>(stx_skia::blit::rounded_quotient_by_255(product));
-        }
-        return true;
+        return false;
     }
 
     [[nodiscard]] bool gradient_pixels(const detail::GradientPayload& gradient, const detail::PaintMap& map,

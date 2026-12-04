@@ -70,7 +70,7 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
 
 // The recorded call a mapped item came from: the list's source command
 // (an item the recorder wrote from one call outside every transform
-// group), else a kept text's or kept shadow's call, whose coverage the
+// group), else a kept text's call, whose coverage the
 // painter holds in the call's cache; no_paint_index for a producer's item.
 [[nodiscard]] std::uint32_t source_command(const detail::PaintList& list, const std::size_t index) noexcept {
     const std::uint32_t source = list.source_command(index);
@@ -84,7 +84,7 @@ void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
 // An item drawn by its recorded call: replayed alone (replay_source_call)
 // in the state the item was written under. The recorder names a call only
 // for items outside transform groups, so the map is the picture's scale
-// and the translation in force; a kept text's or kept shadow's call with
+// and the translation in force; a kept text's call with
 // no recorded state takes it from the item's map and clip. False for an
 // item with no call behind it.
 [[nodiscard]] bool replay_source_command(Painter& painter, const detail::DisplayChunk& chunk,

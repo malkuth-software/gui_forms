@@ -5,7 +5,7 @@
 // drawing order.
 // - Every call with a kind becomes items of its own: aligned fills, part
 //   rasters, baked materials, images, image patterns and hatches (tiled
-//   pixels), kept text and kept shadows (sub-plan 4: fill, pixels,
+//   pixels), kept text (sub-plan 4: fill, pixels,
 //   coverage); shapes (marks, bands, segments, markers, checkers and grids
 //   as the painter draws them), gradients (radial and focal with their
 //   ellipse's radii), shadows, glyphs and prepared text (sub-plan 7); a

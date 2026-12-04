@@ -96,7 +96,8 @@ struct PixelsPayload final {
     std::shared_ptr<RetainedDrawCache> retained{};
 };
 
-// Kept 8-bit coverage: what kept text and kept shadow masks hand over.
+// Kept 8-bit coverage: a producer's mask, or a kept product (a kept shape's
+// or a kept shadow's, paint_keeper.hpp).
 struct CoverageMask final {
     int width{};
     int height{};
@@ -109,17 +110,16 @@ struct CoverageMask final {
 enum class CoverageSource : std::uint8_t {
     // `mask`, made by its producer.
     mask,
-    // Kept text and kept shadows (sub-plan 4): the coverage the painter
-    // keeps in the recorded command's renderer cache (`retained`, made by
+    // Kept text (sub-plan 4): the coverage the painter keeps in the
+    // recorded command's renderer cache (`retained`, made by
     // Painter::prepare_commands for that command); while the cache holds
     // none, the command (`command`) is drawn as recorded.
     kept_text,
-    kept_shadow,
 };
 
 // coverage: a mask placed with its top-left at `origin` (the item's own
 // coordinates), drawn in a colour. For kept text `origin` is the run's
-// baseline origin, for a kept shadow its rectangle's top-left.
+// baseline origin.
 struct CoveragePayload final {
     Point origin{};
     Color color{};

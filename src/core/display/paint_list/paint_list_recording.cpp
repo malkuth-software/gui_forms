@@ -509,7 +509,7 @@ private:
         case DisplayOperation::draw_image_region_sampled: return map_image(index, command, state);
         case DisplayOperation::draw_text_utf8: return map_text(index, command, state);
         case DisplayOperation::draw_box_shadow:
-        case DisplayOperation::draw_inset_box_shadow: return map_shadow(index, command, state);
+        case DisplayOperation::draw_inset_box_shadow: return map_shadow(command, state);
         case DisplayOperation::fill_linear_gradient:
         case DisplayOperation::fill_linear_gradient_spread:
         case DisplayOperation::fill_radial_gradient:
@@ -924,20 +924,11 @@ private:
         return mapped(writer_.emit_glyphs(placement_of(state), bounds, std::move(glyphs)));
     }
 
-    // Box shadows, outer and inset: kept ones (with their renderer cache,
-    // outside any transform group) as coverage, the rest as shadows.
-    bool map_shadow(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
+    // Box shadows, outer and inset, as shadows: the keeper keeps a blurred
+    // one's coverage when the list is written (paint_keep_policy.hpp).
+    bool map_shadow(const DisplayCommand& command, const DrawState& state) {
         Rect bounds{};
         if (!reach_or_clip(command, state, bounds)) return drop_call();
-        if (command.retained_cache != nullptr && !state.transformed) {
-            CoveragePayload coverage{};
-            coverage.origin = Point{command.rect.x, command.rect.y};
-            coverage.color = command.color;
-            coverage.source = CoverageSource::kept_shadow;
-            coverage.command = static_cast<std::uint32_t>(index);
-            coverage.retained = command.retained_cache;
-            return mapped(writer_.emit_coverage(placement_of(state), bounds, std::move(coverage)));
-        }
         ShadowPayload shadow{};
         shadow.rect = command.rect;
         shadow.radii = uniform_radii(command.scalar);

@@ -217,8 +217,8 @@ private:
     [[nodiscard]] std::size_t claim(PaintItemKind kind, std::uint64_t hash, const Landing& landing);
     [[nodiscard]] KeptPaintProduct answer(const Entry& entry, const Landing& landing) const noexcept;
     [[nodiscard]] KeptPaintProduct decide_and_make(std::size_t index, const Landing& landing,
-                                                   std::uint64_t regeneration_units, bool simple,
-                                                   bool axis_aligned, const PaintMap& map);
+                                                   std::uint64_t regeneration_units, bool blurred,
+                                                   const PaintMap& map);
     [[nodiscard]] std::size_t make_room(std::size_t bytes, std::size_t spared, bool entry_needed) noexcept;
     void erase(std::size_t index) noexcept;
     [[nodiscard]] PaintProductScratch* scratch();

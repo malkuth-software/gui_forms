@@ -489,9 +489,9 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
 
 // A coverage item with its mask (a producer's or the keeper's), under a map
 // that keeps rectangles: the mask in its colour, stretched over its placed
-// rectangle. False for one with no mask (kept text and kept shadows, whose
-// coverage the painter keeps in the command's cache: the caller draws
-// their command) or any other map.
+// rectangle. False for one with no mask (kept text, whose coverage the
+// painter keeps in the command's cache: the caller draws its command) or
+// any other map.
 [[nodiscard]] bool draw_coverage(Painter& painter, const PaintList& list, const PaintItem& item,
                                  const double picture_scale) {
     const CoveragePayload& coverage = list.coverage(item);

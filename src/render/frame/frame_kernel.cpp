@@ -1,5 +1,6 @@
 #include "frame_kernel.hpp"
 #include "frame_kernel_scratch.hpp"
+#include "frame_shadow.hpp"
 
 #include "../../core/damage/device_damage/device_damage.hpp"
 #include "../../core/display/chunk/display_chunk.hpp"
@@ -877,23 +878,6 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
 
 // ---- shadows ------------------------------------------------------------
 
-// A rounded rectangle in own coordinates, each corner `grow` larger (held at
-// zero) and at most half the shorter side (to_sk_rrect's hold).
-[[nodiscard]] SkRRect shadow_rrect(const Rect rect, const PaintCornerRadii& radii, const double grow) noexcept {
-    const double limit = std::max(0.0, std::min(rect.width, rect.height) * 0.5);
-    const std::array<double, 4> written = corner_array(radii);
-    std::array<SkVector, 4> held{};
-    for (std::size_t index = 0U; index < held.size(); ++index) {
-        const float radius = static_cast<float>(std::clamp(written[index] + grow, 0.0, limit));
-        held[index] = SkVector::Make(radius, radius);
-    }
-    SkRRect result;
-    result.setRectRadii(SkRect::MakeXYWH(static_cast<float>(rect.x), static_cast<float>(rect.y),
-                                         static_cast<float>(rect.width), static_cast<float>(rect.height)),
-                        held.data());
-    return result;
-}
-
 // Whether the shadow kernel takes the item: a map that scales both axes up,
 // a finite rectangle that is not empty, a positive finite blur (an
 // unblurred shadow stays with the painter), a finite offset and spread.
@@ -903,56 +887,28 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
            std::isfinite(input.shadow_offset.x) && std::isfinite(input.shadow_offset.y);
 }
 
-// One shadow kernel call: the outer or inset shadow of the item.
+// One shadow kernel call: the outer or inset shadow of the item, its shapes
+// as frame_shadow.hpp makes them (and the keeper's maker keeps them).
 [[nodiscard]] stx_skia::shadow::ShadowStatus shadow_call(const FrameKernelInput& input,
                                                          const stx_skia::blit::BlitTarget& target,
                                                          const stx_skia::blit::BlitClip& clip,
                                                          const SkIRect& clip_bounds, const SkMatrix& matrix,
                                                          stx_skia::shadow::ShadowScratch& scratch) {
     namespace shadow = stx_skia::shadow;
-    const float sigma = static_cast<float>(input.shadow_blur * 0.5);
-    const stx_skia::blit::StraightColour colour = straight(input.colour);
-    const Rect rect = input.rect;
-    const double spread = input.shadow_spread;
-    const Point offset = input.shadow_offset;
-    if (!input.inset) {
-        const Rect grown{rect.x + offset.x - spread, rect.y + offset.y - spread, rect.width + spread * 2.0,
-                         rect.height + spread * 2.0};
-        if (grown.empty()) return shadow::ShadowStatus::nothing;
-        const std::optional<SkRRect> device = shadow_rrect(grown, input.radii, spread).transform(matrix);
-        if (!device.has_value()) return shadow::ShadowStatus::invalid;
-        return shadow::draw_outer_shadow(target, clip, clip_bounds, shadow::OuterShadow{*device, sigma, colour},
-                                         scratch);
+    const ShadowGeometry geometry{input.rect,        input.radii,         input.shadow_offset,
+                                  input.shadow_blur, input.shadow_spread, input.inset};
+    const DeviceShadow device = device_shadow(geometry, matrix, input.map_a, input.map_d, straight(input.colour));
+    switch (device.form) {
+    case DeviceShadowForm::none: return shadow::ShadowStatus::nothing;
+    case DeviceShadowForm::outer: return shadow::draw_outer_shadow(target, clip, clip_bounds, device.outer, scratch);
+    case DeviceShadowForm::inset: return shadow::draw_inset_shadow(target, clip, clip_bounds, device.inset, scratch);
+    default: return shadow::ShadowStatus::invalid;
     }
-    const Rect hole{rect.x + offset.x + spread, rect.y + offset.y + spread, rect.width - spread * 2.0,
-                    rect.height - spread * 2.0};
-    // The outer rectangle need only lie beyond everything the blur carries
-    // into the clip: the hole and the blur's margin (the painter's reach,
-    // max(w, h) + |offset| + |spread| + 3 blur + 1, is far wider; its edges
-    // never show either way, and a narrower one keeps the nine-patch small).
-    const double margin =
-        static_cast<double>(shadow::box_blur_margin(sigma) + 2) / std::min(input.map_a, input.map_d);
-    const double reach = std::abs(offset.x) + std::abs(offset.y) + std::abs(spread) + margin + 1.0;
-    const SkRect outside = SkRect::MakeXYWH(static_cast<float>(rect.x - reach), static_cast<float>(rect.y - reach),
-                                            static_cast<float>(rect.width + reach * 2.0),
-                                            static_cast<float>(rect.height + reach * 2.0));
-    const std::optional<SkRRect> device_clip = shadow_rrect(rect, input.radii, 0.0).transform(matrix);
-    std::optional<SkRRect> device_hole = SkRRect{};
-    if (!hole.empty()) device_hole = shadow_rrect(hole, input.radii, -spread).transform(matrix);
-    if (!device_clip.has_value() || !device_hole.has_value()) return shadow::ShadowStatus::invalid;
-    return shadow::draw_inset_shadow(
-        target, clip, clip_bounds, shadow::InsetShadow{*device_clip, *device_hole, matrix.mapRect(outside), sigma, colour},
-        scratch);
 }
 
-// shadow: the painter's draw_box_shadow and draw_inset_box_shadow (Skia's
-// blur mask filter of sigma blur / 2 device pixels whatever the scale).
-// Outer: the rectangle moved by the offset and grown by the spread, its
-// corners grown by it, blurred. Inset: under the rectangle's antialiased
-// rounded clip, the even-odd complement of the hole (moved by the offset,
-// shrunk by the spread, its corners shrunk by it), blurred. The payload's
-// four radii are drawn (the painter takes the top-left one for all four, a
-// defect the kernel lab records).
+// shadow: the painter's draw_box_shadow and draw_inset_box_shadow
+// (device_shadow, frame_shadow.hpp, says how). A shadow the keeper keeps
+// reaches Generate as a coverage item instead, and is only blended.
 [[nodiscard]] bool draw_shadow(const FrameKernelInput& input, const FrameTarget& frame_target,
                                const stx_skia::blit::BlitTarget& target, const double band_top,
                                const double band_bottom, FrameKernelScratch& scratch) {

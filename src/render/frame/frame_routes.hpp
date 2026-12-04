@@ -31,8 +31,8 @@ enum class FrameRouteKind : std::uint8_t {
     // pixels; any other raster (stretched, a material, an image).
     pixels_in_place,
     pixels_other,
-    // coverage: a mask the item carries; kept text or a kept shadow, whose
-    // coverage only the painter's renderer cache holds.
+    // coverage: a mask the item carries (a kept shadow's among them); kept
+    // text, whose coverage only the painter's renderer cache holds.
     coverage_mask,
     coverage_kept,
     // shape: filled or stroked rectangles, rounded rectangles, lines and
