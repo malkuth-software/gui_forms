@@ -22,7 +22,12 @@ So this check reports, in those files:
   on purpose (cmake/GUIFormsConfig.cmake.in: the installed plugin, named
   from ${PACKAGE_PREFIX_DIR}, with a root from the consumer's own tree).
   GUI.Forms' own checks (the cast pass, the literal pass on its programs)
-  run in its build only and never reach a consumer.
+  run in its build only and never reach a consumer;
+- every --ld-path with an absolute path: the linker of the machine that
+  built the SDK (gui_forms_tests#12: the pinned ld64.lld under gui_forms
+  CI's workspace, which gui_forms_tests' runner does not have). The
+  installed toolchain file names the linker it finds on the consumer's
+  machine (--ld-path=${GUI_FORMS_LLD}, through the pinned_lld.py beside it).
 
 ci_build.py runs it after installing the SDK, and test_cache.py after
 installing the test cache's prefix.
@@ -45,6 +50,10 @@ ALLOWED_CONFIG_PLUGIN: re.Pattern[str] = re.compile(
     r'-fplugin(?:-arg-gui_forms_localizable-root)?=\$\{_gui_forms_(?:plugin|root)\}')
 
 PLUGIN: re.Pattern[str] = re.compile(r'-fplugin[\w-]*(?:=[^\s"\';>)]*)?')
+
+# A linker named by absolute path (POSIX or a Windows drive); a CMake
+# variable (--ld-path=${GUI_FORMS_LLD}) is the consumer's own.
+LINKER_PATH: re.Pattern[str] = re.compile(r'--ld-path=(?:/|[A-Za-z]:[\\/])[^\s"\';)]*')
 
 MASK: str = '<prefix>'
 
@@ -93,7 +102,7 @@ def scanned_files(prefix: Path) -> list[Path]:
 
 
 def check_prefix(prefix: Path, build_dir: Path, source_dir: Path) -> list[Finding]:
-    """Every build-tree path, source-tree path and stray -fplugin under `prefix`."""
+    """Every build-tree path, source-tree path, stray -fplugin and linker path under `prefix`."""
     prefix_pattern: re.Pattern[str] | None = path_pattern(spellings(prefix))
     trees: list[tuple[str, re.Pattern[str] | None]] = [
         ('build directory', path_pattern(spellings(build_dir))),
@@ -117,6 +126,8 @@ def check_prefix(prefix: Path, build_dir: Path, source_dir: Path) -> list[Findin
                 if path.name == CONFIG_FILE and ALLOWED_CONFIG_PLUGIN.fullmatch(match.group(0)):
                     continue
                 findings.append(Finding(path, number, f'loads a Clang plugin ({match.group(0)})', line))
+            for match in LINKER_PATH.finditer(masked):
+                findings.append(Finding(path, number, f'names a linker by path ({match.group(0)})', line))
     return findings
 
 
@@ -137,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
         for finding in findings:
             print('  ' + finding.render(prefix), file=sys.stderr)
         return 1
-    print(f'installed prefix checked: {len(scanned_files(prefix))} files, no build-tree path or plugin', flush=True)
+    print(f'installed prefix checked: {len(scanned_files(prefix))} files, no build-tree path, plugin or linker path', flush=True)
     return 0
 
 
