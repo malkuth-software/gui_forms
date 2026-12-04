@@ -7448,8 +7448,9 @@ void SurfaceRoot::note_frame_plan_range(const std::size_t list, const std::size_
     range.end = static_cast<std::uint32_t>(end);
     try {
         (*frame_plan_).ranges.push_back(range);
-    } catch (...) {
-        // Out of memory: placed whole instead.
+    } catch (const std::exception&) {
+        // No room for the range (std::bad_alloc or std::length_error): the
+        // plan is placed whole instead, a result the next gather reads.
         (*frame_plan_).whole = true;
         (*frame_plan_).ranges.clear();
     }

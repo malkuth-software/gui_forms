@@ -35,6 +35,21 @@
 namespace gui_forms {
 namespace {
 
+// Holds SurfaceRoot::presenting_variant_ up for one presenting mark and puts
+// it down when the scope ends, however it ends.
+class VariantPresenting final {
+public:
+    explicit VariantPresenting(bool& flag) noexcept : flag_(flag) { flag_ = true; }
+    ~VariantPresenting() { flag_ = false; }
+    VariantPresenting(const VariantPresenting&) = delete;
+    VariantPresenting& operator=(const VariantPresenting&) = delete;
+    VariantPresenting(VariantPresenting&&) = delete;
+    VariantPresenting& operator=(VariantPresenting&&) = delete;
+
+private:
+    bool& flag_;
+};
+
 // Whether GUI_FORMS_IMMEDIATE_PRESENTING was set when the library's statics
 // were made: retained presenting is on otherwise. A high-integrity build
 // reads no environment variable.
@@ -198,8 +213,10 @@ void SurfaceRoot::note_specified_cover(const Rect local) const noexcept {
     const std::size_t place = (*recording_painter_).command_count();
     try {
         static_cast<void>((*specifying_parts_).append_cover(local, place));
-    } catch (const std::bad_alloc&) {
-        // No entry: the recording from the entries simply has no cover there.
+    } catch (const std::exception&) {
+        // No room for the entry (std::bad_alloc, or a list past its
+        // max_size, std::length_error): the recording from the entries
+        // simply has no cover there.
     }
 }
 
@@ -577,14 +594,10 @@ bool SurfaceRoot::settle_states(Control& control, const detail::tracker::StateOn
         refresh_presented_effect(control);
         // A variant made current collects its region only where its chunk
         // draws differently from the shown one (invalidation study C2).
-        presenting_variant_ = true;
-        try {
-            mark_present_again(control, Rect{});
-        } catch (...) {
-            presenting_variant_ = false;
-            throw;
-        }
-        presenting_variant_ = false;
+        // Cleared however mark_present_again leaves (a throw passes on to the
+        // frame's edge with the flag down).
+        const VariantPresenting presenting(presenting_variant_);
+        mark_present_again(control, Rect{});
         return true;
     }
     // The routine runs, once: the current specification is remembered
@@ -828,7 +841,9 @@ bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept
     bool appended = false;
     try {
         appended = (*table).append_piece(keep_piece_, keep_origin_, recorder.command_count());
-    } catch (const std::bad_alloc&) {
+    } catch (const std::exception&) {
+        // No room for the piece (std::bad_alloc or std::length_error): the
+        // row is drawn, not kept.
         appended = false;
     }
     if (!appended) return false;
@@ -855,8 +870,8 @@ void SurfaceRoot::specification_close_item_piece(const Painter& painter) noexcep
     if (content.painted_at_once()) table.note_painted_at_once();
     try {
         static_cast<void>(table.append_piece(open_piece_, open_piece_origin_, recorder.command_count()));
-    } catch (const std::bad_alloc&) {
-        // The row is lost to this specification: presenting again from it
+    } catch (const std::exception&) {
+        // No room for the piece (std::bad_alloc or std::length_error). The row is lost to this specification: presenting again from it
         // is refused, so the next paint mark specifies it whole.
         table.note_painted_at_once();
     }

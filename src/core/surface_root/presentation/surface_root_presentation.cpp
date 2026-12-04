@@ -1252,8 +1252,10 @@ void SurfaceRoot::recording_report_cover(const Control& control, const Painter& 
         detail::tracker::PresenterRecords* records = nullptr;
         try {
             records = &detail::tracker::ensure_presenter_records(segment_, control.surface_slot());
-        } catch (const std::bad_alloc&) {
-            // No room to remember it: the warning is advice; painting goes on.
+        } catch (const std::exception&) {
+            // No records for the slot (std::bad_alloc, or the segment's
+            // std::logic_error for a slot it cannot hold): the warning is
+            // advice; painting goes on.
             return;
         }
         if (!(*records).take_clear_face_warning()) detail::ControlTreeAccess::write_clear_face_warning(control);

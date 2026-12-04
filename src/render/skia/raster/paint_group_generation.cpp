@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <exception>
 #include <new>
 #include <span>
 
@@ -63,7 +64,8 @@ public:
         const std::size_t bytes = static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4U;
         try {
             if (pixels.size() < bytes) pixels.resize(bytes);
-        } catch (const std::bad_alloc&) {
+        } catch (const std::exception&) {
+            // std::bad_alloc, or std::length_error past max_size: not held.
             return false;
         }
         std::fill(pixels.begin(), pixels.begin() + static_cast<std::ptrdiff_t>(bytes), std::uint8_t{0U});

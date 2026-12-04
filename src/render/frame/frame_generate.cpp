@@ -18,6 +18,7 @@
 #include <limits>
 #include <memory>
 #include <span>
+#include <stdexcept>
 
 // Generate on the CPU raster (frame_generate.hpp).
 
@@ -55,20 +56,33 @@ namespace {
 // input_of_ for an item no kernel draws.
 constexpr std::size_t frame_no_input = std::numeric_limits<std::size_t>::max();
 
-// A worker's share of a level, on whichever thread the pool gives it.
+// What became of one task's item.
+enum class TaskOutcome : std::uint8_t {
+    drawn,
+    // The kernel did not take it as placed.
+    not_drawn,
+    // Its scratch could not be held (a std exception from its growth).
+    failed,
+};
+
+// A worker's share of a level, on whichever thread the pool gives it: the
+// pool's task entry, a declared thread edge (tools/exception_edges.toml).
+// Its outcome is a result: an item not drawn is counted in `dropped`
+// (FrameGenerateCounts::dropped), and the frame goes on.
 void run_worker(void* const context) noexcept {
     FrameWorker& worker = *static_cast<FrameWorker*>(context);
     for (std::size_t index = worker.first; index < worker.end; index += worker.stride) {
         const FrameTask& task = worker.tasks[index];
-        bool drawn = false;
+        TaskOutcome outcome = TaskOutcome::not_drawn;
         try {
-            drawn = draw_frame_kernel_input(worker.inputs[task.input], *worker.target, task.band_top,
-                                            task.band_bottom, worker.scratch);
+            if (draw_frame_kernel_input(worker.inputs[task.input], *worker.target, task.band_top, task.band_bottom,
+                                        worker.scratch)) {
+                outcome = TaskOutcome::drawn;
+            }
         } catch (...) {
-            // Out of memory reserving scratch: the item is not drawn.
-            drawn = false;
+            outcome = TaskOutcome::failed;
         }
-        if (!drawn) ++worker.dropped;
+        if (outcome != TaskOutcome::drawn) ++worker.dropped;
     }
 }
 
@@ -158,8 +172,10 @@ AtomicThreadPool* FrameGenerator::pool() {
     if (threads < 2U) return nullptr;
     try {
         pool_ = std::make_unique<AtomicThreadPool>(threads);
-    } catch (...) {
-        // No pool: every level runs on the calling thread.
+    } catch (const std::runtime_error&) {
+        // The system refused the pool's threads (AtomicThreadPool reports
+        // stxlib's failure so): every level runs on the calling thread. Out
+        // of memory passes on to the frame's edge.
         pool_.reset();
     }
     return pool_.get();
@@ -345,14 +361,10 @@ std::uint64_t FrameGenerator::draw_captured(const FrameBatch& batch, const Frame
         if (route == FrameRoute::kernel && takes) {
             // The item's own route: the area as it was, then the kernel.
             write_area(target, area, before_);
-            bool drawn = false;
-            try {
-                drawn = draw_frame_kernel_input(input, target, 0.0, static_cast<double>(target.height),
-                                                worker(0U).scratch);
-            } catch (...) {
-                // Out of memory reserving scratch: the item is not drawn.
-                drawn = false;
-            }
+            // A capture runs in tests and tools only: out of memory here
+            // passes on to the frame's edge.
+            const bool drawn =
+                draw_frame_kernel_input(input, target, 0.0, static_cast<double>(target.height), worker(0U).scratch);
             if (batch.generated != nullptr) {
                 ++(*batch.generated).kernel_items;
                 if (!drawn) ++(*batch.generated).dropped;
