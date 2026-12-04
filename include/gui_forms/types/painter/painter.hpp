@@ -284,13 +284,6 @@ struct GUI_FORMS_API FrameBatchItem final {
     Rect bounds{};
 };
 
-// A whole frame's drawing (Painter::draw_frame): the items in drawing order,
-// the group effects they name by index, the rectangles the frame paints and
-// the device scale, all borrowed for the call. `stale` (one byte per item,
-// zero on entry) is written by the call: 1 where a chunk item's prepared
-// text was stale and drew nothing (the window then owes its control a
-// description). Plain, owning nothing; the window that builds it owns every
-// array and every chunk it names until the call returns.
 // What Generate did with a frame batch's paint items (drawing plan,
 // sub-plans 10 and 12), added to by Painter::draw_frame when the batch
 // lends it (FrameBatch::generated): the runs (a run is consecutive items of
@@ -306,6 +299,13 @@ struct GUI_FORMS_API FrameGenerateCounts final {
     std::uint64_t dropped{};
 };
 
+// A whole frame's drawing (Painter::draw_frame): the items in drawing order,
+// the group effects they name by index, the rectangles the frame paints and
+// the device scale, all borrowed for the call. `stale` (one byte per item,
+// zero on entry) is written by the call: 1 where a chunk item's prepared
+// text was stale and drew nothing (the window then owes its control a
+// description). Plain, owning nothing; the window that builds it owns every
+// array and every chunk it names until the call returns.
 struct GUI_FORMS_API FrameBatch final {
     std::span<const FrameBatchItem> items{};
     std::span<const std::shared_ptr<const PaintGroupEffect>> effects{};

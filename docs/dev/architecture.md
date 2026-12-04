@@ -145,7 +145,7 @@ live with the control.
 | A control's record: published facts, specification (parts slot), display chunk, presenter slot | the control's tracker record | the settle (facts), the describe and present engines (specification, chunk) | the engines, the draw, inspection |
 | The kept draw order: per paint plane a hot row array (kind, box grown out a pixel, skip) and a cold array (frame, visual bounds, clip, outsets, reach, slot) | the surface root | its build after layout (whole, or one subtree rewritten in place) | the draw's scan (hot rows only until an entry is drawn), collect, the cover search |
 | The frame batch: items, the chunks they hold, effects, rectangles | the surface root, reused frame to frame | the draw's scan | the host painter during `draw_frame` |
-| A chunk's commands and its state chain table | the chunk | its recording | replay, extent, equality, the sweep, the executor |
+| A chunk's commands and its state chain table | the chunk | its recording | replay, extent, equality, the plan, the executor |
 | Kept products (memos) in a command's `RetainedDrawCache` | the command | the painter's `prepare_commands` only | the painter's draws, through a const pointer |
 | The executor's plan and workspace (`FrameScratch`) | the Skia raster | the plan pass | the draw pass; the workspace alone is mutable while drawing |
 | `stx_skia`'s prepared objects (clip, shader, stroke, blur, image) | their caller | their prepare functions, which make every object and the only resource-cache lookups | the kernels, const |
@@ -180,12 +180,32 @@ when their clips are disjoint device rectangles. In this tree the kept
 products use the header's prepared objects (shaders, blurs); no frame
 executor draws through the kernels yet.
 
-**Hidden-item skipping.** `draw_frame`'s default, when the window lends
-the sweep its storage (a root that records folded), sweeps the batch from
-last to first (`detail::sweep_hidden_commands`). It keeps up to sixteen
-opaque device rectangles per group scope and marks a command hidden when
-its reach lies wholly inside one found after it. Hidden commands are not
-drawn. Nothing is trimmed, and nothing is hidden across a group scope.
+**The window's plan and hidden items.** Beside the kept draw order the
+window keeps its plan (`detail::FramePlan`, `src/core/display/frame_plan/`):
+per paint plane a flat list of plan items, one per paint item of each
+entry's paint list, or one legacy item for an entry whose list is empty,
+placed in device pixels on a grid of 64-pixel cells. The draw order's
+triggers (a whole rebuild, a subtree rewritten, a chunk changed) mark the
+entries placed again; the settle then links each group's ends, fills the
+grid and computes each item's level (items of one level reach no common
+whole device pixel), its order key within the level, and its hidden mark:
+an item whose box lies inside the covers of a later item in the same
+innermost group is hidden. A frame that does not take the transaction
+gathers: it reads only the plan's grid cells under the paint's rectangles,
+skips and counts the hidden items, and hands the rest to the painter as
+paint items (`FrameBatchItemKind::paint_item`). Group effects and legacy
+items stay on the window's thread, in batch order. Overlays, captures at
+another scale and live-surface roots keep the draw order's walk; glass
+replays the backplane subtree without the hidden marks. The counts are in
+`FrameDrawCounts` and on the diagnostics card.
+
+**Generate on the CPU raster.** The Skia raster's `draw_frame` draws a
+batch's paint items with `stx_skia`'s blit and generator kernels
+(`src/render/frame/frame_generate.cpp`): solid fills, part rasters at one
+raster pixel per device pixel, kept coverage and filled rounded rectangles,
+level by level. A level of at least 256K device pixels runs on the thread
+pool, one scratch per worker; a store or copy item of more than 128K pixels
+is cut into bands of rows. Everything else goes through the default.
 
 **The reference adapter.** The raster's ordinary calls through the default
 `draw_frame` are the exact reference. A frame goes to it when any of these
