@@ -94,6 +94,10 @@ enum class DisplayOperation : std::uint8_t {
     // `second`, dx in `scalar` and dy in `secondary_scalar`.
     begin_transform = 45,
     end_transform = 46,
+    // The end of a shaped clip's scope (K-1): clip_rounded_rect,
+    // clip_rounded_rect_corners and clip_path each open one, closed here,
+    // where the restore that popped the save they were issued under was.
+    end_clip = 47,
 };
 
 // The payload of a batched mark or pattern command: the caller's spans,
@@ -135,8 +139,30 @@ struct DisplayMarks final {
     PaintPathView path() const&& = delete;
 };
 
+// The state a command is drawn in (K-1, the folded form). The recorder
+// records no save, restore, translate or clip_rect: it folds them into
+// every command it records after them, as the effective translation and
+// the effective rectangular clip, both in the chunk's coordinates (inside a
+// transform scope, its content coordinates). What cannot fold is a scope,
+// recorded as a begin and an end: begin_group and end_group,
+// begin_transform and end_transform, and a shaped clip (clip_rounded_rect,
+// clip_rounded_rect_corners, clip_path) and its end_clip; a begin holds the
+// index of its end (`scope_end`). Replay (FoldedReplay) brings the painter
+// to each command's state, issuing state calls only where it changes.
+// - `state_offset`: the translations in force, summed.
+// - `state_clip`, when `state_clipped`: the rectangle clips in force,
+//   intersected (the scope's own clips outside it are its begin's).
+// - `clip_cannot_cut`: the command's reach (display_command_reach) lies
+//   inside the clip, so the clip changes none of its pixels and replay may
+//   draw it unclipped (never set on a scope's begin or end, a live surface,
+//   or a command whose reach is not known).
 struct DisplayCommand final {
     DisplayOperation operation{};
+    Point state_offset{};
+    Rect state_clip{};
+    bool state_clipped{};
+    bool clip_cannot_cut{};
+    std::uint32_t scope_end{};
     Point first{};
     Point second{};
     Rect rect{};

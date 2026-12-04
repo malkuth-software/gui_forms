@@ -257,7 +257,10 @@ const SpecifiedParts* SpecifiedParts::variant(const std::size_t index) const noe
 namespace {
 
 bool same_command(const DisplayCommand& left, const DisplayCommand& right) noexcept {
-    const bool same = left.operation == right.operation && left.first == right.first &&
+    const bool same = left.operation == right.operation && left.state_offset == right.state_offset &&
+                      left.state_clipped == right.state_clipped &&
+                      (!left.state_clipped || left.state_clip == right.state_clip) &&
+                      left.clip_cannot_cut == right.clip_cannot_cut && left.first == right.first &&
                       left.second == right.second && left.rect == right.rect && left.color == right.color &&
                       left.image == right.image && left.scalar == right.scalar &&
                       left.secondary_scalar == right.secondary_scalar && left.tertiary_scalar == right.tertiary_scalar &&
@@ -282,6 +285,10 @@ bool SpecifiedParts::same_specification(const SpecifiedParts& other) const noexc
             return false;
         }
         if (left.piece != right.piece || !(left.piece_origin == right.piece_origin)) return false;
+        if (!(left.state_offset == right.state_offset) || left.state_clipped != right.state_clipped ||
+            (left.state_clipped && !(left.state_clip == right.state_clip))) {
+            return false;
+        }
         const PartPaint& a = left.part;
         const PartPaint& b = right.part;
         const bool same_fields = a.role == b.role && a.bounds == b.bounds && a.states == b.states &&

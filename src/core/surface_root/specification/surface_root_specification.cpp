@@ -188,6 +188,10 @@ bool SurfaceRoot::store_specified_part(const Painter& painter, const Control& co
     const detail::tracker::Slot subject = detail::ControlTreeAccess::link_slot(control);
     const std::size_t place = (*recording_painter_).command_count();
     const bool stored = (*specifying_parts_).append_part(part, subject, place);
+    if (stored) {
+        const detail::RecordingPainter::FoldedState state = (*recording_painter_).folded_state();
+        (*specifying_parts_).note_last_entry_state(state.offset, state.clip, state.clipped);
+    }
     return stored;
 }
 
@@ -195,7 +199,10 @@ void SurfaceRoot::note_specified_cover(const Rect local) const noexcept {
     if (specifying_parts_ == nullptr || recording_painter_ == nullptr) return;
     const std::size_t place = (*recording_painter_).command_count();
     try {
-        static_cast<void>((*specifying_parts_).append_cover(local, place));
+        if ((*specifying_parts_).append_cover(local, place)) {
+            const detail::RecordingPainter::FoldedState state = (*recording_painter_).folded_state();
+            (*specifying_parts_).note_last_entry_state(state.offset, state.clip, state.clipped);
+        }
     } catch (const std::bad_alloc&) {
         // No entry: the recording from the entries simply has no cover there.
     }
@@ -640,13 +647,23 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
 // recursion-bound: 2; stack 160 bytes per level
 void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const detail::tracker::SpecifiedParts& block,
                                   const detail::tracker::SpecifiedParts& table, const bool moved_piece) {
+    // The block's commands are folded (K-1): one replay brings the
+    // presenter to each command's state, and to each entry's, so that a
+    // part is painted, a cover marked and a piece replayed in the state it
+    // was specified in; the presenter folds again what it receives.
     const detail::DisplayCommandList& commands = block.commands();
+    detail::FoldedReplay<Painter> replay(presenter);
     std::size_t next = 0U;
     const std::size_t entries = block.entry_count();
     for (std::size_t index = 0U; index < entries; ++index) {
         const detail::tracker::SpecifiedEntry& entry = block.entry(index);
         const std::size_t until = std::min(entry.command_index, commands.size());
-        for (; next < until; ++next) detail::replay_specified_command(commands[next], presenter);
+        for (; next < until; ++next) detail::replay_specified_folded(commands[next], replay, presenter);
+        detail::DisplayCommand placed{};
+        placed.state_offset = entry.state_offset;
+        placed.state_clip = entry.state_clip;
+        placed.state_clipped = entry.state_clipped;
+        replay.state_for(placed);
         if (entry.kind == detail::tracker::SpecifiedKind::cover) {
             // A piece at another place than it was specified reports no
             // cover (stage C, 2.9).
@@ -664,6 +681,8 @@ void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const det
                 present_entries(presenter, content, table, false);
                 continue;
             }
+            // At its new origin: its own state (relative to the entry's)
+            // moved by the difference, the state around it not.
             presenter.save();
             presenter.translate(delta);
             present_entries(presenter, content, table, true);
@@ -676,7 +695,8 @@ void SurfaceRoot::present_entries(detail::RecordingPainter& presenter, const det
         const PartPaint part = block.part_at(index);
         paint_part(presenter, *subject, part);
     }
-    for (; next < commands.size(); ++next) detail::replay_specified_command(commands[next], presenter);
+    for (; next < commands.size(); ++next) detail::replay_specified_folded(commands[next], replay, presenter);
+    replay.finish();
 }
 
 bool SurfaceRoot::specification_open_item_piece(const Painter& painter, const PartItemIdentity& identity, const Rect row,
@@ -725,6 +745,10 @@ bool SurfaceRoot::specification_open_item_piece(const Painter& painter, const Pa
     recorder.release_commands(table.commands());
     content.begin();
     recorder.adopt_commands(content.commands());
+    // The piece's commands carry their state relative to where it opens
+    // (K-1): its entry keeps that state, so that a kept piece moved to a
+    // new origin moves only its own (present_entries).
+    recorder.begin_relative_state();
     piece_table_ = &table;
     open_piece_ = piece;
     open_piece_origin_ = placed;
@@ -757,6 +781,8 @@ bool SurfaceRoot::specification_keep_item_piece(const Painter& painter) noexcept
         appended = false;
     }
     if (!appended) return false;
+    const detail::RecordingPainter::FoldedState state = recorder.folded_state();
+    (*table).note_last_entry_state(state.offset, state.clip, state.clipped);
     (*table).use_piece(keep_piece_);
     return true;
 }
@@ -773,13 +799,17 @@ void SurfaceRoot::specification_close_item_piece(const Painter& painter) noexcep
     detail::RecordingPainter& recorder = *recording_painter_;
     detail::tracker::SpecifiedParts& table = *held;
     detail::tracker::SpecifiedParts& content = table.piece_content(open_piece_);
+    recorder.end_relative_state();
     recorder.release_commands(content.commands());
     content.finish();
     recorder.resume_commands(table.commands());
     specifying_parts_ = &table;
     if (content.painted_at_once()) table.note_painted_at_once();
     try {
-        static_cast<void>(table.append_piece(open_piece_, open_piece_origin_, recorder.command_count()));
+        if (table.append_piece(open_piece_, open_piece_origin_, recorder.command_count())) {
+            const detail::RecordingPainter::FoldedState state = recorder.folded_state();
+            table.note_last_entry_state(state.offset, state.clip, state.clipped);
+        }
     } catch (const std::bad_alloc&) {
         // The row is lost to this specification: presenting again from it
         // is refused, so the next paint mark specifies it whole.

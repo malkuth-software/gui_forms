@@ -82,6 +82,12 @@ struct SpecifiedEntry final {
     // replayed at, in the recording control's coordinates.
     std::uint32_t piece{};
     Point piece_origin{};
+    // The folded state in force where the entry was stored (K-1,
+    // RecordingPainter::folded_state): its part is presented, its cover
+    // marked and its piece replayed under it.
+    Point state_offset{};
+    Rect state_clip{};
+    bool state_clipped{};
 };
 
 class SpecifiedParts final {
@@ -113,6 +119,14 @@ public:
     [[nodiscard]] bool append_part(const PartPaint& part, Slot subject, std::size_t command_index);
     // Appends a cover of `rect`; false past the bound, as append_part.
     [[nodiscard]] bool append_cover(Rect rect, std::size_t command_index);
+    // The folded state the last entry appended was stored under (K-1).
+    void note_last_entry_state(Point offset, Rect clip, bool clipped) noexcept {
+        if (entries_.empty()) return;
+        SpecifiedEntry& last = entries_.back();
+        last.state_offset = offset;
+        last.state_clip = clip;
+        last.state_clipped = clipped;
+    }
 
     [[nodiscard]] std::size_t entry_count() const noexcept { return entries_.size(); }
     [[nodiscard]] const SpecifiedEntry& entry(std::size_t index) const noexcept { return entries_[index]; }

@@ -118,26 +118,58 @@ bool state_operation(const DisplayOperation operation) noexcept {
     case DisplayOperation::end_group:
     case DisplayOperation::begin_transform:
     case DisplayOperation::end_transform:
+    case DisplayOperation::end_clip:
         return true;
     default:
         return false;
     }
 }
 
-// `area` (current coordinates) placed into the chunk's coordinates and cut
-// by the level's clip; inside a transform group, the group's mapped bounds.
-Rect placed_area(const DisplayExtentLevel& level, const Rect area) noexcept {
+// The clip a command lies under in the chunk's coordinates: its own folded
+// rectangle clip (K-1) cut by the open scopes' (a group's bounds, a shaped
+// clip's rectangle). False when nothing clips it.
+bool command_clip(const DisplayExtentLevel& level, const DisplayCommand& command, Rect& clip) noexcept {
+    if (command.state_clipped && level.clipped) {
+        clip = Rect::intersection(command.state_clip, level.clip);
+        return true;
+    }
+    if (command.state_clipped) {
+        clip = command.state_clip;
+        return true;
+    }
+    if (level.clipped) {
+        clip = level.clip;
+        return true;
+    }
+    return false;
+}
+
+// `area` (the command's own coordinates) placed into the chunk's by its
+// folded translation and cut by its clip; inside a transform group, the
+// group's mapped bounds.
+Rect placed_area(const DisplayExtentLevel& level, const DisplayCommand& command, const Rect area) noexcept {
     if (level.transformed) return level.transform_bounds;
-    Rect placed{area.x + level.offset.x, area.y + level.offset.y, area.width, area.height};
-    if (level.clipped) placed = Rect::intersection(placed, level.clip);
+    Rect placed{area.x + command.state_offset.x, area.y + command.state_offset.y, area.width, area.height};
+    Rect clip{};
+    if (command_clip(level, command, clip)) placed = Rect::intersection(placed, clip);
     return placed;
 }
 
-void clip_level(DisplayExtentLevel& level, const Rect rect) noexcept {
-    if (level.transformed) return;
-    const Rect placed{rect.x + level.offset.x, rect.y + level.offset.y, rect.width, rect.height};
-    level.clip = level.clipped ? Rect::intersection(level.clip, placed) : placed;
-    level.clipped = true;
+// A scope's level: the enclosing one cut by the begin's own clip and by
+// `rect` (its bounds or shaped clip, placed by the begin's translation).
+DisplayExtentLevel scope_level(const DisplayExtentLevel& outer, const DisplayCommand& begin, const Rect rect,
+                               const bool cuts) noexcept {
+    DisplayExtentLevel inner = outer;
+    if (inner.transformed) return inner;
+    Rect clip{};
+    inner.clipped = command_clip(outer, begin, clip);
+    inner.clip = clip;
+    if (cuts) {
+        const Rect placed{rect.x + begin.state_offset.x, rect.y + begin.state_offset.y, rect.width, rect.height};
+        inner.clip = inner.clipped ? Rect::intersection(inner.clip, placed) : placed;
+        inner.clipped = true;
+    }
+    return inner;
 }
 
 // The bounds of `rect` under the transform group's map, in the coordinates
@@ -160,7 +192,7 @@ Rect mapped_bounds(const DisplayCommand& command, const DisplayExtentLevel& leve
         mapped = joined(mapped, Rect{to.x, to.y, 0.0, 0.0});
     }
     // Resampled at the edges: a pixel's margin.
-    return placed_area(level, grown(mapped, 1.0));
+    return placed_area(level, command, grown(mapped, 1.0));
 }
 
 } // namespace
@@ -241,16 +273,24 @@ Rect display_command_reach(const DisplayCommand& command, Painter& measurer, boo
 
 namespace {
 
-// The walk's state command `command` applied to `levels`; false for a
+// The walk's scope command `command` applied to `levels` (the folded form,
+// K-1: the four state calls are folded into the commands); false for a
 // drawing command, which the caller places.
 bool step_state(const DisplayCommand& command, std::vector<DisplayExtentLevel>& levels) {
     switch (command.operation) {
-    case DisplayOperation::save:
     case DisplayOperation::begin_group: {
-        const DisplayExtentLevel copy = levels.back();
-        levels.push_back(copy);
         // A group composites within its bounds.
-        if (command.operation == DisplayOperation::begin_group) clip_level(levels.back(), command.rect);
+        const DisplayExtentLevel inner = scope_level(levels.back(), command, command.rect, true);
+        levels.push_back(inner);
+        return true;
+    }
+    case DisplayOperation::clip_rounded_rect:
+    case DisplayOperation::clip_rounded_rect_corners:
+    case DisplayOperation::clip_path: {
+        // An invalid path's bounds are empty: it is taken as no clip.
+        const bool cuts = command.operation != DisplayOperation::clip_path || !command.rect.empty();
+        const DisplayExtentLevel inner = scope_level(levels.back(), command, command.rect, cuts);
+        levels.push_back(inner);
         return true;
     }
     case DisplayOperation::begin_transform: {
@@ -261,47 +301,42 @@ bool step_state(const DisplayCommand& command, std::vector<DisplayExtentLevel>& 
         levels.push_back(inner);
         return true;
     }
-    case DisplayOperation::restore:
     case DisplayOperation::end_group:
     case DisplayOperation::end_transform:
+    case DisplayOperation::end_clip:
         if (levels.size() > 1U) levels.pop_back();
         return true;
+    case DisplayOperation::save:
+    case DisplayOperation::restore:
     case DisplayOperation::translate:
-        levels.back().offset = Point{levels.back().offset.x + command.first.x, levels.back().offset.y + command.first.y};
-        return true;
     case DisplayOperation::clip_rect:
-    case DisplayOperation::clip_rounded_rect:
-    case DisplayOperation::clip_rounded_rect_corners:
-        clip_level(levels.back(), command.rect);
-        return true;
-    case DisplayOperation::clip_path:
-        // An invalid path's bounds are empty: it is taken as no clip.
-        if (!command.rect.empty()) clip_level(levels.back(), command.rect);
+        // Not recorded in the folded form.
         return true;
     default:
         return false;
     }
 }
 
-// Where drawing command `command` lands in the chunk's coordinates under
-// the level in force: its reach placed and cut, the clip or the transform
-// group's bounds for an unknown reach; `bounded` false when nothing bounds
-// it.
+// Where drawing command `command` lands in the chunk's coordinates: its
+// reach placed and cut, its clip or the transform group's bounds for an
+// unknown reach; `bounded` false when nothing bounds it.
 Rect placed_reach(const DisplayCommand& command, const DisplayExtentLevel& level, Painter& measurer,
                   bool& bounded) {
     bounded = true;
     bool known = true;
     Rect reach = display_command_reach(command, measurer, known);
     if (!known) {
-        if (!level.clipped && !level.transformed) {
+        if (level.transformed) return level.transform_bounds;
+        Rect clip{};
+        if (!command_clip(level, command, clip)) {
             bounded = false;
             return Rect{};
         }
-        return level.transformed ? level.transform_bounds : level.clip;
+        return clip;
     }
     if (reach.empty()) return Rect{};
     if (command.operation == DisplayOperation::draw_text_utf8) reach = grown(reach, command.font.size * 0.5);
-    return placed_area(level, reach);
+    return placed_area(level, command, reach);
 }
 
 } // namespace
@@ -391,7 +426,11 @@ bool same_prepared_text(const std::shared_ptr<const PreparedTextStorage>& first,
 }
 
 bool same_command(const DisplayCommand& first, const DisplayCommand& second) noexcept {
-    const bool same = first.operation == second.operation && first.first == second.first &&
+    const bool same = first.operation == second.operation && first.state_offset == second.state_offset &&
+                      first.state_clipped == second.state_clipped &&
+                      (!first.state_clipped || first.state_clip == second.state_clip) &&
+                      first.clip_cannot_cut == second.clip_cannot_cut && first.scope_end == second.scope_end &&
+                      first.first == second.first &&
                       first.second == second.second && first.rect == second.rect && first.color == second.color &&
                       first.font == second.font && first.image == second.image &&
                       first.live_surface == second.live_surface && first.scalar == second.scalar &&

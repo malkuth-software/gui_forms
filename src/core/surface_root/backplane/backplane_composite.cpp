@@ -108,54 +108,63 @@ Rect translated(Rect rect, Point offset) noexcept {
 
 std::uint64_t composite_backplane_chunk(const DisplayChunk& chunk, Point origin, Rect clip,
                                         const BackplaneRegion& region, const PartRasterView& image) noexcept {
+    // Per open scope (the folded form, K-1): where the scope's coordinates
+    // lie in the window (`offset`), the clip and opacity in force, whether a
+    // transform other than a translation is open. Each command adds its own
+    // folded translation and rectangle clip to its level's.
     std::array<CompositeState, maximum_composite_depth> saved{};
     std::size_t depth = 0U;
-    CompositeState state{origin, clip, 1.0};
+    CompositeState level{origin, clip, 1.0};
     std::uint64_t skipped = 0U;
     const DisplayCommandList& commands = chunk.commands();
     for (std::size_t index = 0U; index < commands.size(); ++index) {
         const DisplayCommand& command = commands[index];
+        // The command's own state on its level's.
+        CompositeState state = level;
+        state.offset = Point{level.offset.x + command.state_offset.x, level.offset.y + command.state_offset.y};
+        if (command.state_clipped) state.clip = Rect::intersection(level.clip, translated(command.state_clip, level.offset));
         switch (command.operation) {
-        case DisplayOperation::save:
         case DisplayOperation::begin_group:
         case DisplayOperation::begin_transform:
+        case DisplayOperation::clip_rounded_rect:
+        case DisplayOperation::clip_rounded_rect_corners:
+        case DisplayOperation::clip_path:
             if (depth == saved.size()) {
                 // Too deep to follow: what remains is skipped.
                 const std::uint64_t remaining = static_cast<std::uint64_t>(commands.size() - index);
                 skipped = skipped + remaining;
                 return skipped;
             }
-            saved[depth] = state;
+            saved[depth] = level;
             depth = depth + 1U;
-            if (command.operation == DisplayOperation::begin_group) state.opacity = state.opacity * command.scalar;
+            level = state;
+            // A group's coordinates are its parent's; its opacity applies.
+            level.offset = saved[depth - 1U].offset;
+            if (command.operation == DisplayOperation::begin_group) level.opacity = level.opacity * command.scalar;
             if (command.operation == DisplayOperation::begin_transform) {
                 // The map's linear part in `first` and `second`.
                 const bool translation = command.first == Point{1.0, 0.0} && command.second == Point{0.0, 1.0};
                 if (!translation) {
-                    state.transformed = true;
+                    level.transformed = true;
                 } else {
-                    state.offset = Point{state.offset.x + command.scalar, state.offset.y + command.secondary_scalar};
-                    state.clip = Rect::intersection(state.clip, translated(command.rect, state.offset));
+                    level.offset = Point{state.offset.x + command.scalar, state.offset.y + command.secondary_scalar};
+                    level.clip = Rect::intersection(level.clip, translated(command.rect, level.offset));
                 }
             }
-            break;
-        case DisplayOperation::restore:
-        case DisplayOperation::end_group:
-        case DisplayOperation::end_transform:
-            if (depth > 0U) {
-                depth = depth - 1U;
-                state = saved[depth];
+            if (command.operation != DisplayOperation::begin_group &&
+                command.operation != DisplayOperation::begin_transform) {
+                // A shaped clip, followed by its bounds (a path clip's
+                // `rect`).
+                level.clip = Rect::intersection(level.clip, translated(command.rect, state.offset));
             }
             break;
-        case DisplayOperation::translate:
-            state.offset = Point{state.offset.x + command.first.x, state.offset.y + command.first.y};
-            break;
-        case DisplayOperation::clip_rect:
-        case DisplayOperation::clip_rounded_rect:
-        case DisplayOperation::clip_rounded_rect_corners:
-        case DisplayOperation::clip_path:
-            // Followed by its bounds (a path clip's `rect`).
-            state.clip = Rect::intersection(state.clip, translated(command.rect, state.offset));
+        case DisplayOperation::end_group:
+        case DisplayOperation::end_transform:
+        case DisplayOperation::end_clip:
+            if (depth > 0U) {
+                depth = depth - 1U;
+                level = saved[depth];
+            }
             break;
         case DisplayOperation::draw_part_raster: {
             if (!command.part_raster) break;

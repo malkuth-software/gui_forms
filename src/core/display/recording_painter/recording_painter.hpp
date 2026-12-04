@@ -196,6 +196,25 @@ public:
     // the engine knows where a part it draws lands).
     [[nodiscard]] Point origin() const noexcept { return state_.origin; }
 
+    // The folded state in force (K-1, DisplayCommand::state_offset and
+    // state_clip): what the next command recorded will carry. A
+    // specification's entry keeps it, so that its part is presented under
+    // the state it was specified in.
+    struct FoldedState final {
+        Point offset{};
+        Rect clip{};
+        bool clipped{};
+    };
+    [[nodiscard]] FoldedState folded_state() const noexcept { return state_.fold; }
+    // An item piece's commands are folded relative to the state in force
+    // where the piece opens (its entry keeps that state), so that a piece
+    // kept at a new origin moves its own translations and clips, not the
+    // ones around it: begin_relative_state starts such a stretch (the
+    // folded state begins as none), end_relative_state ends it. Stretches
+    // do not nest (item pieces do not).
+    void begin_relative_state() noexcept;
+    void end_relative_state() noexcept;
+
     // Records that the commands so far leave `rect` opaque, whatever lay
     // beneath: an opaque solid fill of it was just drawn. The chunk keeps
     // it (DisplayChunk::opaque_cover) only if the fill was drawn untranslated
@@ -296,6 +315,14 @@ private:
         OpenScope kind{OpenScope::group};
         std::uint64_t save_depth{};
         Point origin{};
+        // The begin's index in the command list (recorded scopes).
+        std::size_t begin{};
+    };
+    // A shaped clip's scope open: the save depth it was issued at (the
+    // restore leaving that depth ends it) and its begin's index.
+    struct ShapedScope final {
+        std::uint64_t save_depth{};
+        std::size_t begin{};
     };
     // The clips in force as one rectangle in the recording control's
     // coordinates (inside_clips): whether any is set, whether one is of an
@@ -307,6 +334,23 @@ private:
     };
     // Narrows the clip state by `rect`, in the current coordinates.
     void note_clip(Rect rect) noexcept;
+    // Writes the folded state in force into every command recorded since
+    // the last state change (K-1): called before each change and at the
+    // end, so that each command carries the state it was recorded in.
+    void stamp_pending() noexcept;
+    // Whether the folded clip in force cannot cut `command` (its reach,
+    // placed, lies inside it); false where the reach is not known or the
+    // command is a scope's begin or end or a live surface.
+    [[nodiscard]] bool clip_cannot_cut(const DisplayCommand& command) noexcept;
+    // Opens a scope's begin just recorded (the last command), counting it
+    // against maximum_folded_scope_depth.
+    void open_recorded_scope();
+    // Records the end of every shaped clip opened at the save depth in
+    // force after command `after` (a restore, a group's or a transform's
+    // end, finish), innermost first, each named by its begin.
+    void close_shaped_clips(std::size_t after);
+    // The end command `operation` recorded for the scope begun at `begin`.
+    void record_scope_end(DisplayOperation operation, std::size_t begin);
 
     // Everything one recording owns but its storage (E-3): value-
     // initialised whole when a recording begins (begin), so that a field
@@ -353,10 +397,21 @@ private:
         // (set_deferring_materials).
         bool deferring_materials{};
         std::size_t deferred_materials{};
-        // Counted as the calls are recorded, for the chunk (DisplayChunk::
-        // state_commands, draws_live_surface, draws_prepared_text): the
-        // state calls (save, restore, translate, the clips), and whether a
-        // live surface or a prepared text was drawn.
+        // The folded state in force (K-1): the translations and rectangle
+        // clips since the recording began (inside a transform group or an
+        // item piece, since it began), and the first command not yet
+        // stamped with it; the scopes open (groups, transforms, shaped
+        // clips).
+        FoldedState fold{};
+        std::size_t stamped{};
+        std::size_t open_scopes{};
+        // The folded state where the open relative stretch began
+        // (begin_relative_state), when `relative_open`.
+        FoldedState relative_saved{};
+        bool relative_open{};
+        // For the chunk (DisplayChunk::state_commands, draws_live_surface,
+        // draws_prepared_text): the state calls a replay issues (counted at
+        // finish), and whether a live surface or a prepared text was drawn.
         std::size_t state_commands{};
         bool live_surface_drawn{};
         bool prepared_text_drawn{};
@@ -378,6 +433,11 @@ private:
         // The origin and the clip state at each save in force.
         std::vector<Point> saved_origins{};
         std::vector<ClipState> saved_clips{};
+        // The folded state at each save and at each open transform group.
+        std::vector<FoldedState> saved_folds{};
+        std::vector<FoldedState> transform_folds{};
+        // The shaped clips' scopes open, innermost last.
+        std::vector<ShapedScope> shaped_scopes{};
 
         void clear() noexcept {
             previous_text.clear();
@@ -388,6 +448,9 @@ private:
             open_groups.clear();
             saved_origins.clear();
             saved_clips.clear();
+            saved_folds.clear();
+            transform_folds.clear();
+            shaped_scopes.clear();
         }
     };
     // Begins a recording: the state value-initialised with `text_metrics`

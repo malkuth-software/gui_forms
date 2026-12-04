@@ -25,12 +25,12 @@ class Painter;
 
 namespace gui_forms::detail {
 
-// One level of the extent walk: the translation in force (the chunk's
-// coordinates of the current origin), the clip in force in the chunk's
+// One scope level of the extent walk (the folded form, K-1: each command
+// carries its own translation and rectangle clip): the clip the open
+// scopes add (a group's bounds, a shaped clip's rectangle) in the chunk's
 // coordinates, and, inside a transform group, the group's bounds mapped
 // into the chunk's coordinates, which bound everything drawn inside it.
 struct DisplayExtentLevel final {
-    Point offset{};
     bool clipped{};
     Rect clip{};
     bool transformed{};
@@ -50,7 +50,8 @@ struct DisplayExtentLevel final {
 [[nodiscard]] Rect display_command_reach(const DisplayCommand& command, Painter& measurer, bool& known);
 
 // The extent of `commands`: the union of every drawing command's reach,
-// placed by the translations in force and cut by the clips in force, in the
+// placed by its folded translation and cut by its clip and the open
+// scopes', in the
 // commands' own coordinates (a chunk's). Empty when nothing is drawn; none
 // when a drawing whose area is not known lies under no clip (the extent is
 // then the whole plane). A text run's reach is grown by half its font size

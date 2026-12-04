@@ -3,10 +3,12 @@
 #include "../../text/prepared/prepared_storage.hpp"
 #include "../../engine/primitives/material/material_raster.hpp"
 #include "../../theme/theme/material_layers.hpp"
+#include "../replay/replay_display_chunk.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <memory>
 #include <new>
 
@@ -116,15 +118,96 @@ PreparedTextPaintResult RecordingPainter::draw_prepared_text(const PreparedTextL
     return result;
 }
 
-void RecordingPainter::save() {
+bool RecordingPainter::clip_cannot_cut(const DisplayCommand& command) noexcept {
+    const DisplayOperation operation = command.operation;
+    if (!state_.fold.clipped || display_scope_begin(operation) || display_scope_end(operation) ||
+        operation == DisplayOperation::draw_live_surface) {
+        return false;
+    }
+    try {
+        bool known = true;
+        Rect reach = display_command_reach(command, *this, known);
+        if (!known) return false;
+        if (reach.empty()) return true;
+        // A text run's glyphs may rise or fall past its measured box, as
+        // its extent allows (display_commands_extent).
+        if (operation == DisplayOperation::draw_text_utf8) {
+            const double rise = command.font.size * 0.5;
+            reach = Rect{reach.x - rise, reach.y - rise, reach.width + rise + rise, reach.height + rise + rise};
+        }
+        const Rect placed{reach.x + state_.fold.offset.x, reach.y + state_.fold.offset.y, reach.width, reach.height};
+        const bool inside = state_.fold.clip.contains(placed);
+        return inside;
+    } catch (const std::exception&) {
+        // A measurement that failed leaves the clip applied.
+        return false;
+    }
+}
+
+void RecordingPainter::stamp_pending() noexcept {
+    for (std::size_t index = state_.stamped; index < commands_.size(); ++index) {
+        DisplayCommand& command = commands_[index];
+        command.state_offset = state_.fold.offset;
+        command.state_clipped = state_.fold.clipped;
+        command.state_clip = state_.fold.clipped ? state_.fold.clip : Rect{};
+        command.clip_cannot_cut = clip_cannot_cut(command);
+    }
+    state_.stamped = commands_.size();
+}
+
+void RecordingPainter::open_recorded_scope() {
+    stamp_pending();
+    ++state_.open_scopes;
+    if (state_.open_scopes >= maximum_folded_scope_depth) {
+        throw std::logic_error("GUI.Forms display chunk opens more scopes than a replay follows");
+    }
+}
+
+void RecordingPainter::record_scope_end(const DisplayOperation operation, const std::size_t begin) {
     DisplayCommand command;
-    command.operation = DisplayOperation::save;
-    ++state_.state_commands;
+    command.operation = operation;
+    command.state_offset = state_.fold.offset;
+    command.state_clipped = state_.fold.clipped;
+    command.state_clip = state_.fold.clipped ? state_.fold.clip : Rect{};
+    commands_.push_back(std::move(command));
+    state_.stamped = commands_.size();
+    if (begin < commands_.size()) commands_[begin].scope_end = static_cast<std::uint32_t>(commands_.size() - 1U);
+    if (state_.open_scopes > 0U) --state_.open_scopes;
+}
+
+void RecordingPainter::close_shaped_clips(const std::size_t after) {
+    while (!buffers_.shaped_scopes.empty()) {
+        const ShapedScope open = buffers_.shaped_scopes.back();
+        if (open.save_depth != state_.save_depth || open.begin < after) return;
+        buffers_.shaped_scopes.pop_back();
+        record_scope_end(DisplayOperation::end_clip, open.begin);
+    }
+}
+
+void RecordingPainter::begin_relative_state() noexcept {
+    stamp_pending();
+    if (state_.relative_open) return;
+    state_.relative_saved = state_.fold;
+    state_.relative_open = true;
+    state_.fold = FoldedState{};
+}
+
+void RecordingPainter::end_relative_state() noexcept {
+    stamp_pending();
+    if (!state_.relative_open) return;
+    state_.fold = state_.relative_saved;
+    state_.relative_open = false;
+}
+
+void RecordingPainter::save() {
+    // Folded (K-1): no command; the state the save keeps.
+    stamp_pending();
     buffers_.saved_origins.reserve(buffers_.saved_origins.size() + 1U);
     buffers_.saved_clips.reserve(buffers_.saved_clips.size() + 1U);
-    commands_.push_back(std::move(command));
+    buffers_.saved_folds.reserve(buffers_.saved_folds.size() + 1U);
     buffers_.saved_origins.push_back(state_.origin);
     buffers_.saved_clips.push_back(state_.clip);
+    buffers_.saved_folds.push_back(state_.fold);
     ++state_.save_depth;
 }
 
@@ -132,15 +215,16 @@ void RecordingPainter::restore() {
     if (state_.save_depth == 0U) {
         throw std::logic_error("GUI.Forms display chunk restored without a matching save");
     }
-    DisplayCommand command;
-    command.operation = DisplayOperation::restore;
-    ++state_.state_commands;
-    commands_.push_back(std::move(command));
+    stamp_pending();
+    // The shaped clips issued at this depth end here.
+    close_shaped_clips(0U);
     --state_.save_depth;
     state_.origin = buffers_.saved_origins.back();
     buffers_.saved_origins.pop_back();
     state_.clip = buffers_.saved_clips.back();
     buffers_.saved_clips.pop_back();
+    state_.fold = buffers_.saved_folds.back();
+    buffers_.saved_folds.pop_back();
 }
 
 void RecordingPainter::note_clip(const Rect rect) noexcept {
@@ -166,50 +250,56 @@ bool RecordingPainter::inside_clips(const Rect rect) const noexcept {
 }
 
 void RecordingPainter::resume_commands(DisplayCommandList& storage) noexcept {
+    stamp_pending();
     commands_.swap(storage);
     storage.clear();
+    state_.stamped = commands_.size();
 }
 
 void RecordingPainter::translate(Point offset) {
-    DisplayCommand command;
-    command.operation = DisplayOperation::translate;
-    ++state_.state_commands;
-    command.first = offset;
-    commands_.push_back(std::move(command));
+    // Folded (K-1): every later command carries the sum.
+    stamp_pending();
     state_.origin = Point{state_.origin.x + offset.x, state_.origin.y + offset.y};
+    state_.fold.offset = Point{state_.fold.offset.x + offset.x, state_.fold.offset.y + offset.y};
 }
 
 void RecordingPainter::clip_rect(Rect rect) {
     if (state_.save_depth == 0U) state_.clipped = true;
     note_clip(rect);
-    DisplayCommand command;
-    command.operation = DisplayOperation::clip_rect;
-    ++state_.state_commands;
-    command.rect = rect;
-    commands_.push_back(std::move(command));
+    // Folded (K-1): every later command carries the intersection.
+    stamp_pending();
+    const Rect placed{rect.x + state_.fold.offset.x, rect.y + state_.fold.offset.y, rect.width, rect.height};
+    state_.fold.clip = state_.fold.clipped ? Rect::intersection(state_.fold.clip, placed) : placed;
+    state_.fold.clipped = true;
 }
 
 void RecordingPainter::clip_rounded_rect(Rect rect, double radius) {
     if (state_.save_depth == 0U) state_.clipped = true;
     note_clip(rect);
+    stamp_pending();
+    // A shaped clip's scope (K-1), ended by the restore that leaves this
+    // save depth.
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rounded_rect;
-    ++state_.state_commands;
     command.rect = rect;
     command.scalar = radius;
     commands_.push_back(std::move(command));
+    open_recorded_scope();
+    buffers_.shaped_scopes.push_back(ShapedScope{state_.save_depth, commands_.size() - 1U});
 }
 
 void RecordingPainter::clip_rounded_rect_corners(Rect rect, PaintCornerRadii radii) {
     if (state_.save_depth == 0U) state_.clipped = true;
     note_clip(rect);
+    stamp_pending();
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rounded_rect_corners;
-    ++state_.state_commands;
     command.rect = rect;
     command.first = Point{radii.top_left, radii.top_right};
     command.second = Point{radii.bottom_right, radii.bottom_left};
     commands_.push_back(std::move(command));
+    open_recorded_scope();
+    buffers_.shaped_scopes.push_back(ShapedScope{state_.save_depth, commands_.size() - 1U});
 }
 
 void RecordingPainter::fill_rect(Rect rect, Color color) {
@@ -449,9 +539,9 @@ void RecordingPainter::fill_path(PaintPathView path, Color color, PolygonFillRul
 
 void RecordingPainter::clip_path(PaintPathView path, PolygonFillRule rule) {
     if (state_.save_depth == 0U) state_.clipped = true;
+    stamp_pending();
     std::shared_ptr<DisplayMarks> marks;
     DisplayCommand command = marks_command(DisplayOperation::clip_path, marks);
-    ++state_.state_commands;
     (*marks).path_verbs.assign(path.verbs.begin(), path.verbs.end());
     (*marks).points.assign(path.points.begin(), path.points.end());
     (*marks).fill_rule = rule;
@@ -461,6 +551,8 @@ void RecordingPainter::clip_path(PaintPathView path, PolygonFillRule rule) {
     note_clip(command.rect);
     command.marks = std::move(marks);
     commands_.push_back(std::move(command));
+    open_recorded_scope();
+    buffers_.shaped_scopes.push_back(ShapedScope{state_.save_depth, commands_.size() - 1U});
 }
 
 void RecordingPainter::stroke_path(PaintPathView path, const StrokeStyle& style) {
@@ -747,8 +839,10 @@ void RecordingPainter::draw_part_raster(const std::shared_ptr<const PartRaster>&
 
 void RecordingPainter::adopt_commands(DisplayCommandList& storage) noexcept {
     // The lent list's commands end; its capacity becomes this recording's.
+    stamp_pending();
     storage.clear();
     commands_.swap(storage);
+    state_.stamped = commands_.size();
 }
 
 void RecordingPainter::require_prepared_text() const {
@@ -756,8 +850,11 @@ void RecordingPainter::require_prepared_text() const {
 }
 
 void RecordingPainter::release_commands(DisplayCommandList& storage) noexcept {
+    // What it holds carries its state before it goes.
+    stamp_pending();
     storage.swap(commands_);
     commands_.clear();
+    state_.stamped = 0U;
 }
 
 void RecordingPainter::draw_surface_material(Rect bounds, const SurfaceMaterial& authored) {
@@ -909,6 +1006,7 @@ void RecordingPainter::begin_group(const PaintGroup& group) {
         state_.group_refusals = state_.group_refusals + 1U;
         return;
     }
+    stamp_pending();
     DisplayCommand command;
     command.operation = DisplayOperation::begin_group;
     command.rect = group.bounds;
@@ -918,6 +1016,8 @@ void RecordingPainter::begin_group(const PaintGroup& group) {
     command.group_effect = group.effect;
     buffers_.open_groups.reserve(buffers_.open_groups.size() + 1U);
     commands_.push_back(std::move(command));
+    open_recorded_scope();
+    opened.begin = commands_.size() - 1U;
     buffers_.open_groups.push_back(opened);
     state_.group_depth = state_.group_depth + 1U;
 }
@@ -938,9 +1038,10 @@ void RecordingPainter::end_group() {
         restore();
         return;
     }
-    DisplayCommand command;
-    command.operation = DisplayOperation::end_group;
-    commands_.push_back(std::move(command));
+    stamp_pending();
+    // A shaped clip issued inside the group at its own depth ends with it.
+    close_shaped_clips(closing.begin);
+    record_scope_end(DisplayOperation::end_group, closing.begin);
     state_.group_depth = state_.group_depth - 1U;
 }
 
@@ -961,6 +1062,7 @@ void RecordingPainter::begin_transform(const PaintTransformGroup& group) {
         state_.transform_refusals = state_.transform_refusals + 1U;
         return;
     }
+    stamp_pending();
     DisplayCommand command;
     command.operation = DisplayOperation::begin_transform;
     command.rect = group.bounds;
@@ -971,8 +1073,14 @@ void RecordingPainter::begin_transform(const PaintTransformGroup& group) {
     opened.kind = OpenScope::transform;
     opened.save_depth = state_.save_depth;
     buffers_.open_groups.reserve(buffers_.open_groups.size() + 1U);
+    buffers_.transform_folds.reserve(buffers_.transform_folds.size() + 1U);
     commands_.push_back(std::move(command));
+    open_recorded_scope();
+    opened.begin = commands_.size() - 1U;
     buffers_.open_groups.push_back(opened);
+    // Inside, the content coordinates: the folded state begins as none.
+    buffers_.transform_folds.push_back(state_.fold);
+    state_.fold = FoldedState{};
     state_.transform_depth = state_.transform_depth + 1U;
     state_.origin = Point{state_.origin.x + group.transform.dx, state_.origin.y + group.transform.dy};
 }
@@ -994,9 +1102,13 @@ void RecordingPainter::end_transform() {
         restore();
         return;
     }
-    DisplayCommand command;
-    command.operation = DisplayOperation::end_transform;
-    commands_.push_back(std::move(command));
+    stamp_pending();
+    close_shaped_clips(closing.begin);
+    if (!buffers_.transform_folds.empty()) {
+        state_.fold = buffers_.transform_folds.back();
+        buffers_.transform_folds.pop_back();
+    }
+    record_scope_end(DisplayOperation::end_transform, closing.begin);
     state_.transform_depth = state_.transform_depth - 1U;
     state_.origin = closing.origin;
 }
@@ -1010,6 +1122,11 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     if (!buffers_.open_groups.empty()) {
         throw std::logic_error("GUI.Forms display chunk leaves a paint group open");
     }
+    // Every command carries its state; shaped clips left open at the top
+    // level end with the chunk.
+    stamp_pending();
+    close_shaped_clips(0U);
+    state_.state_commands = static_cast<std::size_t>(folded_state_calls(commands_));
     std::optional<Rect> cover = state_.opaque_cover;
     bool seamed = false;
     const bool explicit_holds = cover && (*cover).contains(logical_bounds);

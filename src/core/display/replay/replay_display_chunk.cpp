@@ -1,6 +1,7 @@
 #include "replay_display_chunk.hpp"
 #include "../../text/prepared/prepared_storage.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -236,6 +237,9 @@ void replay_command(const DisplayCommand& command, Painter& painter) {
     case DisplayOperation::end_transform:
         painter.end_transform();
         return;
+    case DisplayOperation::end_clip:
+        // Closed by the folded replay's restore (FoldedReplay::close_scope).
+        return;
     case DisplayOperation::draw_image_region:
         painter.draw_image_region(
             command.image,
@@ -281,6 +285,69 @@ bool replay_prepared_text_drawn(const DisplayCommand& command, Painter& painter)
 
 } // namespace
 
+bool display_scope_begin(const DisplayOperation operation) noexcept {
+    const bool begins = operation == DisplayOperation::begin_group || operation == DisplayOperation::begin_transform ||
+                        operation == DisplayOperation::clip_rounded_rect ||
+                        operation == DisplayOperation::clip_rounded_rect_corners ||
+                        operation == DisplayOperation::clip_path;
+    return begins;
+}
+
+bool display_scope_end(const DisplayOperation operation) noexcept {
+    const bool ends = operation == DisplayOperation::end_group || operation == DisplayOperation::end_transform ||
+                      operation == DisplayOperation::end_clip;
+    return ends;
+}
+
+namespace {
+
+// A target that draws nothing: folded_state_calls counts through it.
+struct UncountedTarget final {
+    void save() noexcept {}
+    void restore() noexcept {}
+    void translate(Point) noexcept {}
+    void clip_rect(Rect) noexcept {}
+};
+
+// One command of the folded form through `replay`: a scope's begin opened
+// (a shaped clip saved under), its end closed, a drawing command brought to
+// its state, then `draw` replays it (null: only the state is followed).
+// Returns false where a prepared text drawn tolerantly was stale.
+template <typename Target>
+bool replay_folded_command(const DisplayCommand& command, FoldedReplay<Target>& replay, Painter* const draw,
+                           const bool tolerant) {
+    const DisplayOperation operation = command.operation;
+    if (display_scope_begin(operation)) {
+        const bool shaped = operation != DisplayOperation::begin_group && operation != DisplayOperation::begin_transform;
+        replay.open_scope(command, operation == DisplayOperation::begin_transform, shaped);
+        if (shaped) replay.save_for_shaped_clip();
+        if (draw != nullptr) replay_command(command, *draw);
+        return true;
+    }
+    if (display_scope_end(operation)) {
+        replay.close_scope();
+        if (draw != nullptr && operation != DisplayOperation::end_clip) replay_command(command, *draw);
+        return true;
+    }
+    replay.state_for(command);
+    if (draw == nullptr) return true;
+    if (tolerant && operation == DisplayOperation::draw_prepared_text) return replay_prepared_text_drawn(command, *draw);
+    replay_command(command, *draw);
+    return true;
+}
+
+} // namespace
+
+std::uint64_t folded_state_calls(const DisplayCommandList& commands) noexcept {
+    UncountedTarget target{};
+    FoldedReplay<UncountedTarget> replay(target);
+    for (const DisplayCommand& command : commands) {
+        static_cast<void>(replay_folded_command(command, replay, nullptr, false));
+    }
+    replay.finish();
+    return replay.state_calls();
+}
+
 bool display_chunk_prepared_text_stale(const DisplayChunk& chunk) {
     if (!chunk.draws_prepared_text()) return false;
     for (const DisplayCommand& command : chunk.commands()) {
@@ -294,36 +361,33 @@ bool display_chunk_prepared_text_stale(const DisplayChunk& chunk) {
 
 std::uint64_t replay_display_chunk_drawn(const DisplayChunk& chunk, Painter& painter, bool& stale) {
     stale = false;
-    if (!chunk.draws_prepared_text()) return replay_display_chunk(chunk, painter);
+    FoldedReplay<Painter> replay(painter);
+    const bool tolerant = chunk.draws_prepared_text();
     for (const DisplayCommand& command : chunk.commands()) {
-        if (command.operation != DisplayOperation::draw_prepared_text) {
-            replay_command(command, painter);
-            continue;
-        }
-        if (!replay_prepared_text_drawn(command, painter)) stale = true;
+        if (!replay_folded_command(command, replay, &painter, tolerant)) stale = true;
     }
+    replay.finish();
     return chunk.commands().size();
 }
 
 std::uint64_t replay_display_chunk(const DisplayChunk& chunk, Painter& painter) {
+    FoldedReplay<Painter> replay(painter);
     for (const DisplayCommand& command : chunk.commands()) {
-        replay_command(command, painter);
+        static_cast<void>(replay_folded_command(command, replay, &painter, false));
     }
+    replay.finish();
     return chunk.commands().size();
 }
 
-// Whether a command changes only the painter's state (what a replay of the
-// saves open at an occluder must reproduce without drawing). Paint groups
-// and transform groups are excluded: none is open at an occluder, and a
-// closed one leaves no state behind. Also the blend study's counter's
-// (count_display_blend.cpp).
-bool display_state_only(const DisplayOperation operation) noexcept {
-    const bool state = operation == DisplayOperation::save || operation == DisplayOperation::restore ||
-                       operation == DisplayOperation::translate || operation == DisplayOperation::clip_rect ||
-                       operation == DisplayOperation::clip_rounded_rect ||
-                       operation == DisplayOperation::clip_rounded_rect_corners ||
-                       operation == DisplayOperation::clip_path;
-    return state;
+std::uint64_t replay_folded_commands(const DisplayCommandList& commands, const std::size_t begin, const std::size_t end,
+                                     Painter& painter) {
+    FoldedReplay<Painter> replay(painter);
+    const std::size_t last = std::min(end, commands.size());
+    for (std::size_t index = begin; index < last; ++index) {
+        static_cast<void>(replay_folded_command(commands[index], replay, &painter, false));
+    }
+    replay.finish();
+    return last > begin ? last - begin : 0U;
 }
 
 Rect display_chunk_hidden_rect(const DisplayChunk& chunk, Painter& painter, const Rect clip) {
@@ -331,8 +395,7 @@ Rect display_chunk_hidden_rect(const DisplayChunk& chunk, Painter& painter, cons
     if (!occluder || (*occluder).command == 0U || clip.empty()) return Rect{};
     const DisplayOccluder& found = *occluder;
     const DisplayCommand& surface = chunk.commands()[found.command];
-    // Asked in the chunk's coordinates: the translations between differ
-    // from them only by `offset`.
+    // Asked in the chunk's coordinates: the surface's own translation.
     const Rect destination{surface.rect.x + found.offset.x, surface.rect.y + found.offset.y, surface.rect.width,
                            surface.rect.height};
     Rect cover = painter.opaque_live_surface_cover(surface.live_surface, destination, surface.scalar);
@@ -358,28 +421,19 @@ std::uint64_t replay_display_chunk_occluded(const DisplayChunk& chunk, Painter& 
     const DisplayOccluder& found = *chunk.occluder();
     const DisplayCommandList& commands = chunk.commands();
     // The clip less the hidden rectangle: in each band, everything before
-    // the surface is replayed, and the saves still open there are closed.
+    // the surface (no scope is open there: the occluder lies outside every
+    // one), each command in its own state.
     const std::array<Rect, 4> bands = display_occlusion_bands(clip, hidden);
     std::uint64_t replayed = 0U;
-    std::size_t index = 0U;
     for (const Rect band : bands) {
         if (band.empty()) continue;
         painter.save();
         painter.clip_rect(band);
-        for (index = 0U; index < found.command; ++index) replay_command(commands[index], painter);
-        for (index = 0U; index < found.open_saves; ++index) painter.restore();
+        replayed += replay_folded_commands(commands, 0U, found.command, painter);
         painter.restore();
-        replayed += found.command;
     }
-    // The state the surface is drawn in, without drawing what it hides;
-    // then the surface and everything after it.
-    for (index = found.group_start; index < found.command; ++index) {
-        if (!display_state_only(commands[index].operation)) continue;
-        replay_command(commands[index], painter);
-        ++replayed;
-    }
-    for (index = found.command; index < commands.size(); ++index) replay_command(commands[index], painter);
-    replayed += commands.size() - found.command;
+    // Then the surface and everything after it, each in its own state.
+    replayed += replay_folded_commands(commands, found.command, commands.size(), painter);
     return replayed;
 }
 
@@ -404,6 +458,24 @@ void replay_specified_command(const DisplayCommand& command, Painter& painter) {
         return;
     }
     replay_command(command, painter);
+}
+
+void replay_specified_folded(const DisplayCommand& command, FoldedReplay<Painter>& replay, Painter& painter) {
+    const DisplayOperation operation = command.operation;
+    if (display_scope_begin(operation)) {
+        const bool shaped = operation != DisplayOperation::begin_group && operation != DisplayOperation::begin_transform;
+        replay.open_scope(command, operation == DisplayOperation::begin_transform, shaped);
+        if (shaped) replay.save_for_shaped_clip();
+        replay_command(command, painter);
+        return;
+    }
+    if (display_scope_end(operation)) {
+        replay.close_scope();
+        if (operation != DisplayOperation::end_clip) replay_command(command, painter);
+        return;
+    }
+    replay.state_for(command);
+    replay_specified_command(command, painter);
 }
 
 } // namespace gui_forms::detail
