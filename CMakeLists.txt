@@ -1905,10 +1905,11 @@ if(GUI_FORMS_ENABLE_SKIA)
         src/render/skia/raster/skia_raster.cpp
         src/render/skia/raster/skia_splash_bake.cpp
         # Generate's kernels and pool (drawing plan, sub-plan 10), its
-        # per-kind routes and kernel draws (frame_routes.hpp,
-        # frame_kernel.hpp).
+        # per-kind routes and kernel draws, and the kernel lab's corpus
+        # (frame_routes.hpp, frame_kernel.hpp, frame_corpus.hpp).
         src/render/frame/frame_generate.cpp
         src/render/frame/frame_kernel.cpp
+        src/render/frame/frame_corpus.cpp
         src/render/skia/raster/paint_group_generation.cpp
         src/render/skia/raster/paint_product_maker_skia.cpp
         # OffscreenRaster's renderer half (capture/offscreen_raster); its

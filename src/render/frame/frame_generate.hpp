@@ -21,6 +21,9 @@
 //   the pool, one task per worker with its own scratch, reused across
 //   frames; a large store or copy item is cut into bands of rows, one task
 //   each. A smaller level runs on the calling thread.
+// - While a corpus capture is set (frame_corpus.hpp; tests and tools
+//   only), the batch is drawn item by item in batch order instead, each
+//   item's old route captured before its route draws it.
 //
 // Owner: the raster (SkiaRaster's Impl), on its painting thread. The batch,
 // its chunks and the target are borrowed for one draw.
@@ -36,6 +39,8 @@
 #include <vector>
 
 namespace gui_forms::render::frame {
+
+class FrameCorpusWriter;
 
 // Below this many device pixels a level stays on the calling thread.
 inline constexpr std::uint64_t minimum_parallel_frame_pixels = 256U * 1024U;
@@ -69,6 +74,8 @@ private:
     void draw_segment(const FrameBatch& batch, std::size_t begin, std::size_t end, const FrameTarget& target);
     void run_level(const FrameTarget& target, std::size_t begin, std::size_t end, std::uint64_t pixels,
                    FrameGenerateCounts* counts);
+    std::uint64_t draw_captured(const FrameBatch& batch, const FrameTarget& target, Painter& painter,
+                                FrameCorpusWriter& corpus);
     [[nodiscard]] AtomicThreadPool* pool();
     [[nodiscard]] FrameWorker& worker(std::size_t slot);
 
@@ -83,6 +90,9 @@ private:
     std::vector<std::uint8_t> takes_{};
     std::vector<std::size_t> input_of_{};
     std::vector<FrameKernelInput> inputs_{};
+    // The capture's two copies of an item's area, reused.
+    std::vector<std::uint8_t> before_{};
+    std::vector<std::uint8_t> after_{};
 };
 
 // Whether the kernels draw `item` (a paint item of a batch at

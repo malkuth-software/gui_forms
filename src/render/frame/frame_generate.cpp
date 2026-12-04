@@ -1,8 +1,11 @@
 #include "frame_generate.hpp"
 
+#include "frame_corpus.hpp"
+
 #include "../../core/display/chunk/display_chunk.hpp"
 #include "../../core/display/paint_list/paint_list.hpp"
 
+#include <stxlib/clocks.hpp>
 #include <stxlib/threads.hpp>
 
 #include <algorithm>
@@ -10,6 +13,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <memory>
 #include <span>
@@ -103,6 +107,34 @@ std::uint64_t draw_default(Painter& painter, const FrameBatch& batch, const std:
     return painter.Painter::draw_frame(part);
 }
 
+// The rows of `area` (within the target) copied out of the target, or back.
+void read_area(const FrameTarget& target, const FramePixelRect area, std::vector<std::uint8_t>& pixels) {
+    pixels.clear();
+    if (area.empty()) return;
+    const std::size_t row_bytes = static_cast<std::size_t>(area.right - area.left) * 4U;
+    pixels.resize(row_bytes * static_cast<std::size_t>(area.bottom - area.top));
+    for (std::int64_t row = area.top; row < area.bottom; ++row) {
+        const std::uint8_t* const from = target.pixels + static_cast<std::size_t>(row) * target.row_bytes +
+                                         static_cast<std::size_t>(area.left) * 4U;
+        std::memcpy(pixels.data() + static_cast<std::size_t>(row - area.top) * row_bytes, from, row_bytes);
+    }
+}
+
+void write_area(const FrameTarget& target, const FramePixelRect area, const std::vector<std::uint8_t>& pixels) {
+    if (area.empty()) return;
+    const std::size_t row_bytes = static_cast<std::size_t>(area.right - area.left) * 4U;
+    if (pixels.size() != row_bytes * static_cast<std::size_t>(area.bottom - area.top)) return;
+    for (std::int64_t row = area.top; row < area.bottom; ++row) {
+        std::uint8_t* const to = target.pixels + static_cast<std::size_t>(row) * target.row_bytes +
+                                 static_cast<std::size_t>(area.left) * 4U;
+        std::memcpy(to, pixels.data() + static_cast<std::size_t>(row - area.top) * row_bytes, row_bytes);
+    }
+}
+
+[[nodiscard]] std::uint64_t elapsed_nanoseconds(const std::int64_t started, const std::int64_t finished) noexcept {
+    return finished > started ? static_cast<std::uint64_t>(finished - started) : 0U;
+}
+
 } // namespace
 
 bool frame_kernel_item(const FrameBatchItem& item, const double device_scale) noexcept {
@@ -154,6 +186,8 @@ void FrameGenerator::classify(const FrameBatch& batch) {
 }
 
 std::uint64_t FrameGenerator::draw(const FrameBatch& batch, const FrameTarget& target, Painter& painter) {
+    FrameCorpusWriter* const corpus = frame_corpus_capture();
+    if (corpus != nullptr && (*corpus).good()) return draw_captured(batch, target, painter, *corpus);
     classify(batch);
     std::uint64_t replayed = 0U;
     const std::size_t count = batch.items.size();
@@ -267,6 +301,76 @@ void FrameGenerator::run_level(const FrameTarget& target, const std::size_t begi
     (*counts).runs += runs;
     if (slots > 1U) (*counts).runs_to_workers += runs;
     for (std::size_t slot = 0U; slot < slots; ++slot) (*counts).dropped += (*workers_[slot]).dropped;
+}
+
+// The capture (frame_corpus.hpp): batch order, one item at a time; a scope
+// at the batch's level drawn whole by the default.
+std::uint64_t FrameGenerator::draw_captured(const FrameBatch& batch, const FrameTarget& target, Painter& painter,
+                                            FrameCorpusWriter& corpus) {
+    std::uint64_t replayed = 0U;
+    const std::size_t count = batch.items.size();
+    corpus.begin_frame(target.width, target.height, batch.scale, target.opaque);
+    FrameKernelInput input{};
+    std::size_t index = 0U;
+    while (index < count) {
+        const FrameBatchItem& item = batch.items[index];
+        if (scope_begin(item)) {
+            std::size_t end = index;
+            std::size_t depth = 0U;
+            while (end < count) {
+                if (scope_begin(batch.items[end])) ++depth;
+                if (scope_end(batch.items[end]) && depth > 0U) --depth;
+                ++end;
+                if (depth == 0U) break;
+            }
+            replayed += draw_default(painter, batch, index, end);
+            index = end;
+            continue;
+        }
+        if (!frame_kernel_input(item, batch.scale, input)) {
+            replayed += draw_default(painter, batch, index, index + 1U);
+            ++index;
+            continue;
+        }
+        const FramePixelRect area = frame_kernel_area(input, target);
+        read_area(target, area, before_);
+        const std::int64_t started = stxlib::IntervalTime::now().count_nanoseconds();
+        const std::uint64_t commands = draw_default(painter, batch, index, index + 1U);
+        const std::int64_t finished = stxlib::IntervalTime::now().count_nanoseconds();
+        replayed += commands;
+        read_area(target, area, after_);
+        const FrameRoute route = frame_route(input.kind);
+        const bool takes = frame_kernel_takes(input);
+        if (route == FrameRoute::kernel && takes) {
+            // The item's own route: the area as it was, then the kernel.
+            write_area(target, area, before_);
+            bool drawn = false;
+            try {
+                drawn = draw_frame_kernel_input(input, target, 0.0, static_cast<double>(target.height),
+                                                worker(0U).scratch);
+            } catch (...) {
+                // Out of memory reserving scratch: the item is not drawn.
+                drawn = false;
+            }
+            if (batch.generated != nullptr) {
+                ++(*batch.generated).kernel_items;
+                if (!drawn) ++(*batch.generated).dropped;
+            }
+        }
+        FrameCorpusItem record{};
+        record.input = &input;
+        record.route = route;
+        record.kernel_takes = takes;
+        record.level = item.level;
+        record.area = area;
+        record.before = std::span<const std::uint8_t>(before_.data(), before_.size());
+        record.after = std::span<const std::uint8_t>(after_.data(), after_.size());
+        record.old_route_nanoseconds = elapsed_nanoseconds(started, finished);
+        record.old_route_commands = commands;
+        corpus.write_item(record);
+        ++index;
+    }
+    return replayed;
 }
 
 } // namespace gui_forms::render::frame
