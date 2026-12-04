@@ -2122,6 +2122,15 @@ PreparedTextStatus SkiaRaster::begin_prepared_frame(const Size logical_size,
     const double scale, DamageRegion& damage) {
     if (!(*impl_).prepared_frame.on_executor()) return PreparedTextStatus::wrong_executor;
     const PreparedTextStatus status = (*impl_).prepared_frame.begin(logical_size, scale, damage);
+    return enter_prepared_frame(status, logical_size, scale, damage);
+}
+PreparedTextStatus SkiaRaster::begin_prepared_frame(const detail::RasterExtent& extent, DamageRegion& damage) {
+    if (!(*impl_).prepared_frame.on_executor()) return PreparedTextStatus::wrong_executor;
+    const PreparedTextStatus status = (*impl_).prepared_frame.begin(extent, damage);
+    return enter_prepared_frame(status, extent.logical().size(), extent.scale().value(), damage);
+}
+PreparedTextStatus SkiaRaster::enter_prepared_frame(const PreparedTextStatus status, const Size logical_size,
+                                                    const double scale, DamageRegion& damage) {
     if (status == PreparedTextStatus::success) {
         // Select the route only after admission. Failed initial geometry and
         // allocation preserve any ordinary surface; it has no prepared receipt.
@@ -2149,6 +2158,10 @@ double SkiaRaster::prepared_front_scale() const noexcept {
 }
 bool SkiaRaster::prepared_front_matches(const Size logical_size, const double scale) const noexcept {
     const bool result = (*impl_).prepared_frame.matches(logical_size, scale);
+    return result;
+}
+bool SkiaRaster::prepared_front_matches(const detail::RasterExtent& extent) const noexcept {
+    const bool result = (*impl_).prepared_frame.matches(extent);
     return result;
 }
 PreparedTextPaintResult SkiaRaster::draw_prepared_text(const PreparedTextLayout& layout,

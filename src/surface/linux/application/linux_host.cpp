@@ -671,7 +671,7 @@ bool update_prepared_window(NativeWindow& window) {
   // presented front.
   const bool images_ready = raster.synchronize_images((*window.entry.model).image_resources());
   if (images_ready) {
-    const PreparedTextStatus begun = raster.begin_prepared_frame(window.size(), window.scale(), window.damage);
+    const PreparedTextStatus begun = raster.begin_prepared_frame(window.extent, window.damage);
     if (begun == PreparedTextStatus::success) {
       stxlib::Optional<PaintReceipt> receipt{};
       try {
@@ -703,7 +703,7 @@ bool update_prepared_window(NativeWindow& window) {
     // that exact front is still the current, presented model surface.
     const PaintLeaseSnapshot lease = (*window.entry.model).paint_lease_snapshot();
     if (lease.surface_epoch == front.surface_epoch && lease.content_revision == front.rendered_revision &&
-        lease.presented_revision == front.rendered_revision && raster.prepared_front_matches(window.size(), window.scale())) window.damage.clear();
+        lease.presented_revision == front.rendered_revision && raster.prepared_front_matches(window.extent)) window.damage.clear();
   }
   return window.damage.empty();
 }

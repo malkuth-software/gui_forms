@@ -277,10 +277,10 @@ src/render/skia/executor/skia_executor.cpp BitmapUnlock::~BitmapUnlock 1
 src/render/skia/executor/skia_executor.cpp SkiaExecutor::decode_png 1
 src/render/skia/executor/skia_executor.cpp SkiaExecutor::encode_png 1
 src/render/skia/executor/skia_executor.cpp SkiaExecutor::execute 1
-src/render/skia/raster/prepared_skia_frame.cpp PreparedSkiaFrame::begin 1
+src/render/skia/raster/prepared_skia_frame.cpp PreparedSkiaFrame::begin_pixels 1
 src/render/skia/raster/prepared_skia_frame.cpp PreparedSkiaFrame::draw 1
 src/render/skia/raster/prepared_skia_frame.cpp PreparedSkiaFrame::make_mask_image 1
-src/render/skia/raster/skia_raster.cpp SkiaRaster::begin_prepared_frame 1
+src/render/skia/raster/skia_raster.cpp SkiaRaster::enter_prepared_frame 1
 src/render/text/prepared_window_session.cpp PreparedWindowSession::start 1
 src/render/text/prepared_window_session.cpp PreparedWindowSession::work 1
 src/render/text/prepared_window_shape.cpp PreparedWindowShaper::initialize 1
