@@ -873,6 +873,14 @@ bool RecordingPainter::refuses_image(ImageId image) noexcept {
     return true;
 }
 
+std::uint64_t RecordingPainter::image_revision_of(const ImageId image) const noexcept {
+    if (state_.images == nullptr || image.value == 0U) return 0U;
+    const stxlib::Optional<ImageResourceView> found = (*state_.images).find(image);
+    const ImageResourceView* const view = found.value();
+    const std::uint64_t revision = view == nullptr ? 0U : (*view).content_hash;
+    return revision;
+}
+
 std::unique_ptr<ShapingWorkspace> RecordingPainter::create_shaping_workspace() {
     if (state_.text_metrics == nullptr) return nullptr;
     std::unique_ptr<ShapingWorkspace> workspace = (*state_.text_metrics).create_shaping_workspace();
@@ -892,6 +900,7 @@ void RecordingPainter::draw_image(ImageId image, Rect destination, double opacit
     command.operation = DisplayOperation::draw_image;
     command.rect = destination;
     command.image = image;
+    command.image_revision = image_revision_of(image);
     command.scalar = opacity;
     commands_.push_back(std::move(command));
 }
@@ -1042,6 +1051,7 @@ void RecordingPainter::draw_image_region(ImageId image, Rect source,
     command.second = {source.width, source.height};
     command.rect = destination;
     command.image = image;
+    command.image_revision = image_revision_of(image);
     command.scalar = opacity;
     commands_.push_back(std::move(command));
 }
@@ -1056,6 +1066,7 @@ void RecordingPainter::draw_image_region_sampled(
     command.second = {source.width, source.height};
     command.rect = destination;
     command.image = image;
+    command.image_revision = image_revision_of(image);
     command.image_sampling = sampling;
     command.scalar = opacity;
     commands_.push_back(std::move(command));
@@ -1071,6 +1082,7 @@ void RecordingPainter::fill_image_pattern(
     command.second = {logical_tile_size.width, logical_tile_size.height};
     command.rect = destination;
     command.image = image;
+    command.image_revision = image_revision_of(image);
     command.scalar = opacity;
     command.image_pattern_wrap = wrap;
     commands_.push_back(std::move(command));

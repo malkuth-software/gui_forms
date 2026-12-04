@@ -2239,12 +2239,6 @@ private:
     // (Control::commit_inline_restyles).
     static void commit_inline_restyles(std::vector<detail::InlineRestyle>& restyles);
     void repaint_for_image_replacement();
-    // A scoped image replacement's mark on `consumer` (replace_png,
-    // replace_bgra32_premultiplied, update_bgra32_premultiplied with a
-    // consumer): its semantics, and its client area as a localized paint
-    // mark, the explicit region of pixels changed under an unchanged
-    // command.
-    void mark_image_consumer(Control& consumer);
     void repaint_for_image_removal();
     // Resource content every control may show changed: a new light-plane
     // directory (ApplicationResources::set_light_plane_directory: a bake's

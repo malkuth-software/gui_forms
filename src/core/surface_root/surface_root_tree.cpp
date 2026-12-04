@@ -698,17 +698,6 @@ void SurfaceRoot::repaint_for_image_removal() {
     mark_subtree_dirty(*root_, Dirty::paint | Dirty::semantics);
 }
 
-void SurfaceRoot::mark_image_consumer(Control& consumer) {
-    // The image's pixels changed under the same ImageId: the consumer's
-    // commands are the same, so its description would collect nothing
-    // (draws_same_as). Its client area is the explicit region, as a
-    // localized mark's rectangle is (placed at the settle, in its place
-    // then); the mark also owes its description, which then collects
-    // nothing more.
-    mark_dirty(consumer, Dirty::semantics);
-    mark_paint_dirty(consumer, consumer.client_rectangle());
-}
-
 ImageLoadResult SurfaceRoot::replace_bgra32_premultiplied(
     ImageId image, std::uint32_t width, std::uint32_t height,
     std::uint64_t row_bytes, std::span<const std::byte> pixels,
@@ -721,7 +710,9 @@ ImageLoadResult SurfaceRoot::replace_bgra32_premultiplied(
     ImageLoadResult result = (*resources_).registry().replace_bgra32_premultiplied(
         image, width, height, row_bytes, pixels);
     note_image_refusal("replace_bgra32_premultiplied", image, result);
-    if (result) mark_image_consumer(consumer);
+    if (result) {
+        mark_dirty(consumer, Dirty::paint | Dirty::semantics);
+    }
     return result;
 }
 
@@ -737,7 +728,9 @@ ImageLoadResult SurfaceRoot::update_bgra32_premultiplied(
     ImageLoadResult result = (*resources_).registry().update_bgra32_premultiplied(
         image, width, height, row_bytes, pixels);
     note_image_refusal("update_bgra32_premultiplied", image, result);
-    if (result) mark_image_consumer(consumer);
+    if (result) {
+        mark_dirty(consumer, Dirty::paint | Dirty::semantics);
+    }
     return result;
 }
 
@@ -770,7 +763,9 @@ ImageLoadResult SurfaceRoot::replace_png(ImageId image,
     }
     ImageLoadResult result = (*resources_).registry().replace_png(image, encoded);
     note_image_refusal("replace_png", image, result);
-    if (result) mark_image_consumer(consumer);
+    if (result) {
+        mark_dirty(consumer, Dirty::paint | Dirty::semantics);
+    }
     return result;
 }
 

@@ -304,6 +304,9 @@ private:
     // Whether a draw of `image` is refused (refuse_stale_images), counting
     // it when it is.
     [[nodiscard]] bool refuses_image(ImageId image) noexcept;
+    // `image`'s revision in the recorder's registry (DisplayCommand::
+    // image_revision), or zero with none or for an image it does not hold.
+    [[nodiscard]] std::uint64_t image_revision_of(ImageId image) const noexcept;
     [[nodiscard]] std::shared_ptr<RetainedDrawCache> inherited_cache(
         const DisplayCommand& recorded, const std::vector<std::size_t>& previous_indices,
         std::size_t& ordinal) const;

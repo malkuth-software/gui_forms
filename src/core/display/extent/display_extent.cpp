@@ -552,6 +552,7 @@ bool same_command(const DisplayCommand& first, const DisplayCommand& second, con
                       first.first == second.first &&
                       first.second == second.second && first.rect == second.rect && first.color == second.color &&
                       first.font == second.font && first.image == second.image &&
+                      first.image_revision == second.image_revision &&
                       first.live_surface == second.live_surface && first.scalar == second.scalar &&
                       first.secondary_scalar == second.secondary_scalar &&
                       first.tertiary_scalar == second.tertiary_scalar && first.gradient_stops == second.gradient_stops &&

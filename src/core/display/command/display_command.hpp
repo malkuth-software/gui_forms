@@ -200,6 +200,13 @@ struct DisplayCommand final {
     Color color{};
     FontSpec font{};
     ImageId image{};
+    // The image's revision in the registry when the command was recorded
+    // (ImageResourceView::content_hash, which every change of its pixels
+    // advances), for an image-bearing command: a command recorded again
+    // after the image changed under the same ImageId differs from the old
+    // one (same_display_commands), so collect takes its region. Zero when
+    // the recorder has no registry.
+    std::uint64_t image_revision{};
     std::shared_ptr<LiveSurface> live_surface;
     double scalar{};
     double secondary_scalar{};

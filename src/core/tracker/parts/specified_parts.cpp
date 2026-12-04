@@ -265,7 +265,8 @@ bool same_command(const DisplayCommand& left, const DisplayCommand& right) noexc
     const bool same = left.operation == right.operation && left.state_chain == right.state_chain &&
                       left.clip_cannot_cut == right.clip_cannot_cut && left.first == right.first &&
                       left.second == right.second && left.rect == right.rect && left.color == right.color &&
-                      left.image == right.image && left.scalar == right.scalar &&
+                      left.image == right.image && left.image_revision == right.image_revision &&
+                      left.scalar == right.scalar &&
                       left.secondary_scalar == right.secondary_scalar && left.tertiary_scalar == right.tertiary_scalar &&
                       left.text == right.text && left.text_degrees == right.text_degrees &&
                       left.text_orientation == right.text_orientation && left.part_raster == right.part_raster &&
