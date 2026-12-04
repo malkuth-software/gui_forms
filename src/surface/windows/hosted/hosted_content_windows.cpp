@@ -870,10 +870,6 @@ void WindowsHostedProgram::run(ContentContext& context) {
                 configured_generation = request.generation;
                 send_configure(request);
             }
-        } else if (now >= start_deadline) {
-            child_.kill_and_wait();
-            throw std::runtime_error("hosted program sent no hello within " +
-                                     std::to_string(options_.start_timeout.count()) + " ms");
         }
         if ((*channel).finished()) {
             end_after_disconnect();
@@ -902,13 +898,21 @@ void WindowsHostedProgram::run(ContentContext& context) {
         if (!exited_at && child_.poll().ended) exited_at = std::chrono::steady_clock::now();
         chunk.clear();
         static_cast<void>((*channel).take(chunk));
-        if (chunk.empty()) continue;
-        messages.feed(chunk);
-        for (;;) {
-            const HostedReadResult result = messages.next(message);
-            if (result == HostedReadResult::need_more) break;
-            if (result != HostedReadResult::message) fail_protocol(std::string(hosted_read_result_name(result)));
-            handle(message, sink, mapping.bytes());
+        if (!chunk.empty()) {
+            messages.feed(chunk);
+            for (;;) {
+                const HostedReadResult result = messages.next(message);
+                if (result == HostedReadResult::need_more) break;
+                if (result != HostedReadResult::message) fail_protocol(std::string(hosted_read_result_name(result)));
+                handle(message, sink, mapping.bytes());
+            }
+        }
+        // The start timeout is judged after the take, never before it: a
+        // hello that arrived as the wait gave up is read, not refused.
+        if (!started_ && std::chrono::steady_clock::now() >= start_deadline) {
+            child_.kill_and_wait();
+            throw std::runtime_error("hosted program sent no hello within " +
+                                     std::to_string(options_.start_timeout.count()) + " ms");
         }
     }
 }
