@@ -292,10 +292,11 @@ struct GUI_FORMS_API FrameBatchItem final {
 // painter has no way to draw their kind (a coverage mask, a material
 // raster, a live placeholder in the default). Then the routes the items
 // took (the kernel lab's counters, and two of the three LEGACY_INVENTORY
-// section 4.5 asks for): the items a raster's kernels drew, the items the
-// default drew by replaying the recorded call they came from and the
-// commands those replays issued, and the commands of window chunks the
-// default replayed as recorded.
+// section 4.5 asks for; the third, a frame that took the transaction, is
+// FrameDrawCounts::through_transaction): the items a raster's kernels
+// drew, the items the default drew by replaying the recorded call they
+// came from and the commands those replays issued, and the commands of
+// window chunks the default replayed as recorded.
 struct GUI_FORMS_API FrameGenerateCounts final {
     std::uint64_t runs{};
     std::uint64_t legacy_items{};

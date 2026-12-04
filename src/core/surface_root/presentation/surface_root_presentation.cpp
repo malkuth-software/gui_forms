@@ -1735,6 +1735,8 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         drawn.runs = frame_generated_.runs + frame_whole_items_;
         drawn.legacy_items = frame_generated_.legacy_items + frame_whole_items_;
         drawn.legacy_commands = frame_generated_.legacy_commands + frame_whole_commands_;
+        drawn.whole_items = frame_whole_items_;
+        drawn.whole_commands = frame_whole_commands_;
         drawn.hidden_items = frame_hidden_;
         drawn.hidden_area = frame_hidden_area_;
         drawn.levels = frame_levels_;

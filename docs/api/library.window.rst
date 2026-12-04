@@ -1148,7 +1148,7 @@ Related types
 
    .. cpp:member:: std::array<std::uint64_t, 16> items_by_kind
 
-      The items Gather handed to Generate, by kind (the index is the private PaintItemKind's value: fill 0, pixels 1, coverage 2, shape 3, gradient 4, shadow 5, glyphs 6, the four scope kinds 7 to 10, legacy 11, live 12); a whole picture counts as one legacy item.
+      The items Gather handed to Generate, by kind (the index is the private PaintItemKind's value: fill 0, pixels 1, coverage 2, shape 3, gradient 4, shadow 5, glyphs 6, the four scope kinds 7 to 10, legacy 11, live 12); a whole picture counts as one legacy item (and in whole_items).
 
    .. cpp:member:: std::uint64_t plan_items
 
@@ -1164,11 +1164,17 @@ Related types
 
    .. cpp:member:: std::uint64_t runs
 
-      Runs Generate drew (consecutive items of one kind and level; a whole picture is one), the legacy items and the commands inside them.
+      Runs Generate drew (consecutive items of one kind and level; a whole picture is one), the legacy items and the commands inside them (a whole picture's included).
 
    .. cpp:member:: std::uint64_t legacy_items
 
    .. cpp:member:: std::uint64_t legacy_commands
+
+   .. cpp:member:: std::uint64_t whole_items
+
+      Of those, the whole pictures: a control's chunk replayed whole because it had commands and no list, or because Gather could not place its entry again from the chunk it holds (SurfaceRoot:: draw_planned's last resort), and their commands. Zero once every painter call has a kind (LEGACY_INVENTORY R1's gate, with legacy_items, items_by_kind's legacy and window_chunk_commands).
+
+   .. cpp:member:: std::uint64_t whole_commands
 
    .. cpp:member:: std::uint64_t hidden_items
 

@@ -572,7 +572,8 @@ struct GUI_FORMS_API FrameDrawCounts final {
     // The items Gather handed to Generate, by kind (the index is the
     // private PaintItemKind's value: fill 0, pixels 1, coverage 2, shape 3,
     // gradient 4, shadow 5, glyphs 6, the four scope kinds 7 to 10, legacy
-    // 11, live 12); a whole picture counts as one legacy item.
+    // 11, live 12); a whole picture counts as one legacy item (and in
+    // whole_items).
     std::array<std::uint64_t, 16> items_by_kind{};
     // The plan's items over every plane, and those placed again since the
     // pass before (a picture recorded again, a subtree moved, a build).
@@ -583,10 +584,19 @@ struct GUI_FORMS_API FrameDrawCounts final {
     std::uint64_t gather_touched{};
     std::uint64_t gathered_items{};
     // Runs Generate drew (consecutive items of one kind and level; a whole
-    // picture is one), the legacy items and the commands inside them.
+    // picture is one), the legacy items and the commands inside them (a
+    // whole picture's included).
     std::uint64_t runs{};
     std::uint64_t legacy_items{};
     std::uint64_t legacy_commands{};
+    // Of those, the whole pictures: a control's chunk replayed whole
+    // because it had commands and no list, or because Gather could not
+    // place its entry again from the chunk it holds (SurfaceRoot::
+    // draw_planned's last resort), and their commands. Zero once every
+    // painter call has a kind (LEGACY_INVENTORY R1's gate, with
+    // legacy_items, items_by_kind's legacy and window_chunk_commands).
+    std::uint64_t whole_items{};
+    std::uint64_t whole_commands{};
     // Items Gather met under the region and did not hand on because a later
     // item covers them, and their area in device pixels.
     std::uint64_t hidden_items{};
