@@ -3,6 +3,7 @@
 #include "../chunk/display_chunk.hpp"
 
 #include <array>
+#include <span>
 #include <cstddef>
 #include <cstdint>
 
@@ -221,6 +222,13 @@ private:
 // description. A chunk with no prepared text replays as
 // replay_display_chunk does (the choice is made once per chunk).
 [[nodiscard]] std::uint64_t replay_display_chunk_drawn(const DisplayChunk& chunk, Painter& painter, bool& stale);
+// As replay_display_chunk_drawn, leaving out every drawing command whose
+// byte in `skipped` (one per command, from the chunk's first) is 1: a
+// command a later opaque item hides whole (K-4). A skipped command issues
+// no state call either. Folded chunks only: an unfolded one (never swept)
+// replays whole.
+[[nodiscard]] std::uint64_t replay_display_chunk_skipping(const DisplayChunk& chunk, Painter& painter, bool& stale,
+                                                          std::span<const std::uint8_t> skipped);
 // Whether a prepared text `chunk` draws is stale now (its authority no
 // longer current), checked when the chunk is made by a description; false
 // at once for a chunk that draws none.

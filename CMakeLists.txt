@@ -932,6 +932,7 @@ add_library(gui_forms_core STATIC
     src/core/display/recording_painter/recording_painter.cpp
     src/core/display/group_effect/group_effect.cpp
     src/core/display/frame_batch/frame_batch.cpp
+    src/core/display/frame_batch/frame_sweep.cpp
     src/core/display/replay/replay_display_chunk.cpp
     src/core/display/snapshot/display_snapshot.cpp
     src/core/display/snapshot/splash_baker.cpp

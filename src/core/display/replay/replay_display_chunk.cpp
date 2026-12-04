@@ -388,6 +388,23 @@ std::uint64_t replay_display_chunk_drawn(const DisplayChunk& chunk, Painter& pai
     return chunk.commands().size();
 }
 
+std::uint64_t replay_display_chunk_skipping(const DisplayChunk& chunk, Painter& painter, bool& stale,
+                                            const std::span<const std::uint8_t> skipped) {
+    stale = false;
+    const bool tolerant = chunk.draws_prepared_text();
+    const DisplayCommandList& commands = chunk.commands();
+    if (!chunk.folded() || skipped.size() < commands.size()) return replay_display_chunk_drawn(chunk, painter, stale);
+    FoldedReplay<Painter> replay(painter, chunk.links());
+    std::uint64_t replayed = 0U;
+    for (std::size_t index = 0U; index < commands.size(); ++index) {
+        if (skipped[index] != 0U) continue;
+        if (!replay_folded_command(commands[index], replay, &painter, tolerant)) stale = true;
+        ++replayed;
+    }
+    replay.finish();
+    return replayed;
+}
+
 std::uint64_t replay_display_chunk(const DisplayChunk& chunk, Painter& painter) {
     if (!chunk.folded()) {
         bool stale = false;

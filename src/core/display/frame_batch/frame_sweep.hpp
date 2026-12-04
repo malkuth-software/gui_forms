@@ -44,18 +44,6 @@ struct SweepBox final {
     std::int64_t bottom{};
 };
 
-// The sweep's reused storage: the opaque rectangles of the scopes open
-// (each scope's begin at its index in `scope_starts`, at most
-// maximum_sweep_opaque each).
-struct FrameSweepScratch final {
-    std::vector<SweepBox> opaque;
-    std::vector<std::size_t> scope_starts;
-};
-
-// The most opaque rectangles one scope keeps; past it a new one replaces the
-// smallest when it is larger.
-inline constexpr std::size_t maximum_sweep_opaque = 16U;
-
 // What the sweep skipped: the commands, and their reaches' area in device
 // pixels.
 struct FrameSweepCounts final {
@@ -63,13 +51,32 @@ struct FrameSweepCounts final {
     std::uint64_t pixels_skipped{};
 };
 
-// Sweeps `batch` (FrameBatch::scale its device scale). On return `first`
-// holds, per item, the index in `skipped` of its chunk's first command (a
-// group's item has none), and `skipped` one byte per command of each chunk
-// item in order, 1 where the command is hidden whole. `measurer` measures
-// text reaches and answers image_draw_opacity. Both vectors are cleared
-// first, their capacity kept.
-FrameSweepCounts sweep_hidden_commands(const FrameBatch& batch, Painter& measurer, std::vector<std::size_t>& first,
-                                       std::vector<std::uint8_t>& skipped, FrameSweepScratch& scratch);
+// The sweep's storage and answer, owned by the window and reused frame to
+// frame (FrameBatch::sweep borrows it for a call): per item, the index in
+// `skipped` of its chunk's first command (a group's item has none); one
+// byte per command of each chunk item, in order, 1 where the command is
+// hidden whole; the opaque rectangles of the scopes open (each scope's
+// first at its index in `scope_starts`, at most maximum_sweep_opaque each);
+// and the counts of the last sweep.
+struct FrameSweepScratch final {
+    std::vector<std::size_t> first;
+    std::vector<std::uint8_t> skipped;
+    std::vector<SweepBox> opaque;
+    std::vector<std::size_t> scope_starts;
+    FrameSweepCounts counts{};
+};
+
+// The most opaque rectangles one scope keeps; past it a new one replaces the
+// smallest when it is larger.
+inline constexpr std::size_t maximum_sweep_opaque = 16U;
+
+// Sweeps `batch` (FrameBatch::scale its device scale) into `scratch`.
+// `measurer` measures text reaches and answers image_draw_opacity. A batch
+// holding a chunk in the unfolded form (a root with a live surface, K-1b)
+// is not swept: nothing is skipped.
+FrameSweepCounts sweep_hidden_commands(const FrameBatch& batch, Painter& measurer, FrameSweepScratch& scratch);
+
+// Releases scratch the window made (SurfaceRoot::frame_sweep_).
+GUI_FORMS_API void destroy_frame_sweep(FrameSweepScratch* scratch) noexcept;
 
 } // namespace gui_forms::detail

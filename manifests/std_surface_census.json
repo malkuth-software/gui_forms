@@ -34,7 +34,7 @@
       "headers": 0
     },
     "unique_ptr": {
-      "occurrences": 160,
+      "occurrences": 161,
       "headers": 78
     },
     "make_unique": {

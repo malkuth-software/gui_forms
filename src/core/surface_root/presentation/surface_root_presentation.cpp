@@ -16,6 +16,7 @@
 #include "../../display/chunk/display_chunk.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
 #include "../../display/replay/replay_display_chunk.hpp"
+#include "../../display/frame_batch/frame_sweep.hpp"
 #include "../../engine/primitives/material/material_raster.hpp"
 #include "../../image/png_scale.hpp"
 #include "../../image/png_writer.hpp"
@@ -540,6 +541,8 @@ void SurfaceRoot::begin_frame_batch() noexcept {
     frame_flushed_ = 0U;
     frame_batch_commands_ = 0U;
     frame_batch_items_ = 0U;
+    frame_sweep_commands_ = 0U;
+    frame_sweep_pixels_ = 0U;
 }
 
 void SurfaceRoot::end_frame_batch() noexcept {
@@ -622,8 +625,22 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
     batch.rectangles = std::span<const Rect>(painted_rectangles_);
     batch.scale = transient_recording_scale_ > 0.0 ? transient_recording_scale_ : scale_;
     batch.stale = std::span<std::uint8_t>(frame_stale_);
+    // The sweep (K-4) on a root that records folded only: a root with a
+    // live surface keeps its path, and its chunks are not swept.
+    if (chunks_folded()) {
+        if (!frame_sweep_) {
+            std::unique_ptr<detail::FrameSweepScratch> made = std::make_unique<detail::FrameSweepScratch>();
+            frame_sweep_.reset(made.release());
+        }
+        (*frame_sweep_).counts = detail::FrameSweepCounts{};
+        batch.sweep = frame_sweep_.get();
+    }
     frame_flushed_ = end;
     frame_batch_commands_ += painter.draw_frame(batch);
+    if (batch.sweep != nullptr) {
+        frame_sweep_commands_ += (*frame_sweep_).counts.commands_skipped;
+        frame_sweep_pixels_ += (*frame_sweep_).counts.pixels_skipped;
+    }
     frame_batch_items_ += end - begin;
     // The state calls the default issues around the items, and the chunks'
     // own (D-0's count, as the walk counted them before the batch).
@@ -1534,6 +1551,8 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         }
         drawn.items = frame_batch_items_;
         drawn.batch_bytes = frame_batch_items_ * sizeof(FrameBatchItem);
+        drawn.commands_skipped = frame_sweep_commands_;
+        drawn.pixels_skipped = frame_sweep_pixels_;
         end_frame_batch();
         // A backend painter may enter a native callback while replaying. A
         // resize, scale transition, or owner retirement at that boundary

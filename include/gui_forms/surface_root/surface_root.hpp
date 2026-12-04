@@ -94,6 +94,8 @@ class DisplayChunk;
 // engine_recorders.hpp), made at first use and destroyed by this function.
 struct EngineRecorders;
 GUI_FORMS_API void destroy_engine_recorders(EngineRecorders* recorders) noexcept;
+struct FrameSweepScratch;
+GUI_FORMS_API void destroy_frame_sweep(FrameSweepScratch* scratch) noexcept;
 // What an entry of the kept draw order is (DrawEntry).
 enum class DrawEntryKind : std::uint8_t {
     control,
@@ -550,6 +552,10 @@ struct GUI_FORMS_API FrameDrawCounts final {
     // item's fixed size).
     std::uint64_t items{};
     std::uint64_t batch_bytes{};
+    // What the sweep skipped as hidden whole by a later opaque item (K-4):
+    // the commands, and their reaches' area in device pixels.
+    std::uint64_t commands_skipped{};
+    std::uint64_t pixels_skipped{};
 };
 
 // What Window::capture_window draws (owner request 2026-11-09, the product
@@ -4127,6 +4133,9 @@ private:
     // count, in the current pass (FrameDrawCounts::commands, items).
     std::uint64_t frame_batch_commands_{};
     std::uint64_t frame_batch_items_{};
+    // What the sweep skipped in the current pass (K-4).
+    std::uint64_t frame_sweep_commands_{};
+    std::uint64_t frame_sweep_pixels_{};
     // The backplane's window chunks, one per painted rectangle recently
     // drawn, re-recorded only when the rectangle or the key changes (the
     // material, the client size, the recording scale, starting clear).
@@ -4164,6 +4173,10 @@ private:
     std::vector<std::uint32_t> engine_indices_{};
     std::unique_ptr<detail::EngineRecorders, void (*)(detail::EngineRecorders*) noexcept> engine_recorders_{
         nullptr, &detail::destroy_engine_recorders};
+    // The sweep's storage the frame batch lends draw_frame (K-4,
+    // FrameBatch::sweep), made at the first batch and reused.
+    std::unique_ptr<detail::FrameSweepScratch, void (*)(detail::FrameSweepScratch*) noexcept> frame_sweep_{
+        nullptr, &detail::destroy_frame_sweep};
     // What the engines did in the last prepare_frame, for the counters:
     // controls described (routines run), presented again, and visited by
     // the describe loop (described, deferred or skipped).
