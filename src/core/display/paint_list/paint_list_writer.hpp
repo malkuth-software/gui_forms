@@ -81,6 +81,9 @@ public:
     // Bridge: the picture's commands [first, end), drawing within `extent`
     // (its own coordinates).
     bool emit_legacy(const PaintPlacement& placement, Rect extent, LegacyPayload legacy);
+    // Placeholder: a live surface over live.destination. Never solid, never
+    // replacing, no covers: the newest frame's cover is asked at Gather.
+    bool emit_live(const PaintPlacement& placement, LivePayload live);
 
     // Copy: `item` of `source` (another list) appended here as it was
     // written there, its payload copied, its box, clip, map and flags kept;

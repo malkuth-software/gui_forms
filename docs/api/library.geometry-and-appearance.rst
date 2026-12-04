@@ -222,6 +222,8 @@ Types
      - A whole frame's drawing (Painter::draw_frame): the items in drawing order, the group effects they name by index, the rectangles the frame paints and the device scale, all borrowed for the call.
    * - :cpp:class:`FrameBatchItem <gui_forms::FrameBatchItem>`
      -  
+   * - :cpp:class:`FrameGenerateCounts <gui_forms::FrameGenerateCounts>`
+     - What Generate did with a frame batch's paint items (drawing plan, sub-plans 10 and 12), added to by Painter::draw_frame when the batch lends it (FrameBatch::generated): the runs (a run is consecutive items of one kind in one level), the legacy items and the commands inside them, the runs sent to worker threads, and the items not drawn because the painter has no way to draw their kind (a coverage mask, a material raster, a live placeholder in the default).
    * - :cpp:class:`GlossColours <gui_forms::GlossColours>`
      - The colours of a gloss material, top to bottom.
    * - :cpp:class:`GradientStop <gui_forms::GradientStop>`
@@ -3525,7 +3527,7 @@ Types
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
 
-   A whole frame's drawing (Painter::draw_frame): the items in drawing order, the group effects they name by index, the rectangles the frame paints and the device scale, all borrowed for the call. ``stale`` (one byte per item, zero on entry) is written by the call: 1 where a chunk item's prepared text was stale and drew nothing (the window then owes its control a description). Plain, owning nothing; the window that builds it owns every array and every chunk it names until the call returns. ``sweep``, when the window lends it, is the storage of the sweep that skips what a later opaque item hides whole (K-4, detail::sweep_hidden_commands): draw_frame's default sweeps the batch into it before drawing and skips what it marks; a painter that executes the batch itself may call the same sweep. Null: nothing is skipped.
+   A whole frame's drawing (Painter::draw_frame): the items in drawing order, the group effects they name by index, the rectangles the frame paints and the device scale, all borrowed for the call. ``stale`` (one byte per item, zero on entry) is written by the call: 1 where a chunk item's prepared text was stale and drew nothing (the window then owes its control a description). Plain, owning nothing; the window that builds it owns every array and every chunk it names until the call returns.
 
    .. cpp:member:: std::span<const FrameBatchItem> items
 
@@ -3539,7 +3541,9 @@ Types
 
    .. cpp:member:: std::span<std::uint8_t> stale
 
-   .. cpp:member:: detail::FrameSweepScratch* sweep
+   .. cpp:member:: FrameGenerateCounts* generated
+
+      Borrowed for the call; null counts nothing.
 
 .. cpp:namespace:: gui_forms
 
@@ -3565,6 +3569,12 @@ Types
 
       Default: ``{no_frame_batch_effect}``.
 
+   .. cpp:member:: std::uint32_t paint_index
+
+      Default: ``{0xffffffffU}``.
+
+   .. cpp:member:: std::uint32_t level
+
    .. cpp:member:: const detail::DisplayChunk* chunk
 
    .. cpp:member:: ScaleFrame frame
@@ -3574,6 +3584,24 @@ Types
    .. cpp:member:: Rect local_clip
 
    .. cpp:member:: Rect bounds
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: FrameGenerateCounts final
+
+   ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
+
+   What Generate did with a frame batch's paint items (drawing plan, sub-plans 10 and 12), added to by Painter::draw_frame when the batch lends it (FrameBatch::generated): the runs (a run is consecutive items of one kind in one level), the legacy items and the commands inside them, the runs sent to worker threads, and the items not drawn because the painter has no way to draw their kind (a coverage mask, a material raster, a live placeholder in the default).
+
+   .. cpp:member:: std::uint64_t runs
+
+   .. cpp:member:: std::uint64_t legacy_items
+
+   .. cpp:member:: std::uint64_t legacy_commands
+
+   .. cpp:member:: std::uint64_t runs_to_workers
+
+   .. cpp:member:: std::uint64_t dropped
 
 .. cpp:namespace:: gui_forms
 
@@ -6111,7 +6139,7 @@ Types
 
    .. cpp:function:: virtual std::uint64_t draw_frame(const FrameBatch& batch)
 
-      Draws a whole frame (FrameBatch), in its items' order, and returns the display commands replayed. The window hands every frame to this one call; nothing else of the frame reaches the painter. A painter may execute the batch as it chooses, provided the pixels are those of the default: each chunk item under save, translate(origin) and clip_rect(local_clip), then restore (under begin_transform and end_transform at a scale other than 1); each window chunk replayed as it is; each group's begin as save, clip_rect(clip) and begin_group (begin_group alone when not clipped); each end as end_group and restore (end_group alone). The items are borrowed for the call; the chunks they name are immutable until it returns.
+      Draws a whole frame (FrameBatch), in its items' order, and returns the display commands replayed. The window hands every frame to this one call; nothing else of the frame reaches the painter. A painter may execute the batch as it chooses, provided the pixels are those of the default: each chunk item under save, translate(origin) and clip_rect(local_clip), then restore (under begin_transform and end_transform at a scale other than 1); each window chunk replayed as it is; each group's begin as save, clip_rect(clip) and begin_group (begin_group alone when not clipped); each end as end_group and restore (end_group alone); each run of paint items of one chunk under one save, translate and clip_rect as a chunk item (a legacy item's commands replayed from its resolved state, any other kind drawn by the painter's own calls in the chunk's coordinates). Items of one level of the plan may be drawn in any order among themselves. The items are borrowed for the call; the chunks they name are immutable until it returns.
 
    .. cpp:function:: virtual bool prepare_commands(const FrameBatchItem& item, double device_scale)
 
@@ -10122,6 +10150,8 @@ Enumerations
 
    .. cpp:enumerator:: group_end
 
+   .. cpp:enumerator:: paint_item
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: GlintPreset
@@ -14083,7 +14113,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::uint32_t no_frame_batch_effect
 
-   One item of a frame batch (the draw engine, D-3): fixed size, owning nothing. Items lie in drawing order. - A chunk item draws a control's display chunk: ``chunk``, borrowed for the call (the window holds it until draw_frame returns), placed by ``frame`` (its origin and scale in the batch's coordinates) and drawn within ``clip`` (the batch's coordinates), which is ``local_clip`` in the chunk's own coordinates as the window computed it. - A window chunk item draws what the window draws itself (the backplane, the model veil, the band): ``chunk``, recorded in the batch's coordinates with its own clips, replayed as it is. - A group's begin opens a paint group: ``bounds``, ``composite``, ``isolated`` and FrameBatch::effects[``effect``] (none when ``effect`` is no_frame_batch_effect), composited within ``clip`` when ``clipped``. ``skip`` is the index one past its end. Its end closes it. Value: ``0xffffffffU``.
+   One item of a frame batch (the draw engine, D-3): fixed size, owning nothing. Items lie in drawing order. - A chunk item draws a control's display chunk: ``chunk``, borrowed for the call (the window holds it until draw_frame returns), placed by ``frame`` (its origin and scale in the batch's coordinates) and drawn within ``clip`` (the batch's coordinates), which is ``local_clip`` in the chunk's own coordinates as the window computed it. - A window chunk item draws what the window draws itself (the backplane, the model veil, the band): ``chunk``, recorded in the batch's coordinates with its own clips, replayed as it is. - A group's begin opens a paint group: ``bounds``, ``composite``, ``isolated`` and FrameBatch::effects[``effect``] (none when ``effect`` is no_frame_batch_effect), composited within ``clip`` when ``clipped``. ``skip`` is the index one past its end. Its end closes it. - A paint item (the window's plan, drawing plan sub-plan 2) draws item ``paint_index`` of the chunk's paint list, placed and clipped as a chunk item is; ``level`` is its level in the plan (items of one level do not overlap). A legacy item replays its range of the chunk's commands from its resolved state. Consecutive paint items of one chunk under the same frame and clip share one save and clip (a group or shaped clip the list opens closes within the run). Value: ``0xffffffffU``.
 
 .. cpp:namespace:: gui_forms
 

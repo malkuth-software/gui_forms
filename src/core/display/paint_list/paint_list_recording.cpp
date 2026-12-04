@@ -181,7 +181,7 @@ struct DrawState final {
     Rect clip{};
 };
 
-// One level of the unfolded walk: a save, or a paint group or transform
+// One level of the walk: a save, or a paint group or transform
 // group (which nest like saves, as display_extent's walk has them).
 struct WalkLevel final {
     DrawState state{};
@@ -192,27 +192,17 @@ struct WalkLevel final {
     std::uint32_t clip_shapes{};
 };
 
-// A mapped transform group of the folded walk: the map and clip its
-// content is drawn under, its end, and the clip shapes it opened.
-struct WalkFrame final {
-    DrawState state{};
-    std::size_t end{};
-    std::uint32_t clip_shapes{};
-};
-
-// An open shaped clip item: its coverage (null when not built), and in the
-// folded walk the index of its end.
+// An open shaped clip item: its coverage (null when not built).
 struct OpenClip final {
     std::shared_ptr<const ClipShapeCoverage> coverage{};
     bool built{};
-    std::size_t end{};
 };
 
 // An open legacy range.
 struct OpenRange final {
     bool open{};
     std::uint32_t first{};
-    // The unfolded walk's depth where it opened (WalkLevel count).
+    // The walk's depth where it opened (WalkLevel count).
     std::size_t depth{};
     LegacyPayload legacy{};
     // What it draws, in device space, and whether something in it has a
@@ -223,9 +213,9 @@ struct OpenRange final {
 
 class RecordedListWalk final {
 public:
-    RecordedListWalk(const DisplayCommandList& commands, const bool folded, const std::optional<Rect> extent,
-                     const double scale, Painter& measurer, PaintListWriter& writer)
-        : commands_(commands), folded_(folded), scale_(scale), measurer_(measurer), writer_(writer) {
+    RecordedListWalk(const DisplayCommandList& commands, const std::optional<Rect> extent, const double scale,
+                     Painter& measurer, PaintListWriter& writer)
+        : commands_(commands), scale_(scale), measurer_(measurer), writer_(writer) {
         picture_box_ = extent ? Rect::intersection(device_rect(*extent, scale_), whole_paint_plane) : whole_paint_plane;
     }
     RecordedListWalk(const RecordedListWalk&) = delete;
@@ -235,109 +225,14 @@ public:
     ~RecordedListWalk() = default;
 
     void run() {
-        if (folded_) {
-            walk_folded();
-        } else {
-            walk_unfolded();
-        }
+        walk();
         close_range(commands_.size());
-        // Clips still open at the end (the recorder closes every one; a
-        // folded clip's end past the list is not) end with the picture.
+        // Clips still open at the end (the recorder balances its saves, so
+        // none should be) end with the picture.
         end_clip_shapes(static_cast<std::uint32_t>(clips_.size()));
     }
 
 private:
-    // The folded form: each drawing command carries its state, in the
-    // content coordinates of the transform group around it; a scope's
-    // begin names its end (DisplayCommand::scope_end).
-    void walk_folded() {
-        frames_.clear();
-        bool opaque = false;
-        std::size_t opaque_end = 0U;
-        for (std::size_t index = 0U; index < commands_.size(); ++index) {
-            const DisplayCommand& command = commands_[index];
-            if (opaque && index <= opaque_end) {
-                note_uncertain(index);
-                continue;
-            }
-            opaque = false;
-            const DisplayOperation operation = command.operation;
-            const DrawState state = folded_state(command);
-            switch (operation) {
-            case DisplayOperation::clip_rounded_rect:
-            case DisplayOperation::clip_rounded_rect_corners:
-            case DisplayOperation::clip_path: {
-                const std::size_t end = command.scope_end > index ? command.scope_end : commands_.size();
-                if (open_clip_shape(index, command, state, end)) continue;
-                break;
-            }
-            case DisplayOperation::begin_transform: {
-                const std::size_t end = command.scope_end > index ? command.scope_end : commands_.size();
-                if (end < commands_.size() && open_folded_transform(index, command, state, end)) continue;
-                break;
-            }
-            case DisplayOperation::end_clip:
-                if (!clips_.empty() && clips_.back().end == index) {
-                    close_range(index);
-                    end_clip_shapes(1U);
-                    continue;
-                }
-                note_uncertain(index);
-                continue;
-            case DisplayOperation::end_transform:
-                if (!frames_.empty() && frames_.back().end == index) {
-                    close_range(index);
-                    end_clip_shapes(frames_.back().clip_shapes);
-                    frames_.pop_back();
-                    continue;
-                }
-                note_uncertain(index);
-                continue;
-            default: break;
-            }
-            if (scope_begin(operation)) {
-                // Paint groups (the producers' items), transform groups that
-                // cannot be mapped, and shaped clips without an item stay
-                // whole in a legacy range.
-                note_uncertain(index);
-                opaque = true;
-                opaque_end = command.scope_end > index ? command.scope_end : commands_.size();
-                continue;
-            }
-            if (scope_end(operation) || state_call(operation)) {
-                note_uncertain(index);
-                continue;
-            }
-            draw(index, command, state);
-        }
-    }
-
-    // A folded command's state under the mapped transform group around it.
-    [[nodiscard]] DrawState folded_state(const DisplayCommand& command) const noexcept {
-        DrawState state = frames_.empty() ? DrawState{} : frames_.back().state;
-        state.offset = command.state_offset;
-        if (command.state_clipped) {
-            const Rect clip = state.map.bounds_of(command.state_clip);
-            state.clip = state.clipped ? Rect::intersection(state.clip, clip) : clip;
-            state.clipped = true;
-        }
-        return state;
-    }
-
-    // A transform group of the folded form: mapped when everything inside
-    // it can be (mappable_transform), its content's items then carrying its
-    // map. Answers whether it was.
-    bool open_folded_transform(const std::size_t index, const DisplayCommand& command, const DrawState& state,
-                               const std::size_t end) {
-        if (!mappable_transform(index, end)) return false;
-        close_range(index);
-        WalkFrame frame{};
-        frame.end = end;
-        frame.state = content_state(command, state, frame.clip_shapes);
-        frames_.push_back(frame);
-        return true;
-    }
-
     // The state a transform group's content starts in: its map after the
     // state at its begin, and its bounds as a clip (a rectangle clip under a
     // map that keeps rectangles, else a clip shape item counted in
@@ -357,15 +252,14 @@ private:
         PaintGeometry geometry{};
         geometry.outline = PaintOutline::rect;
         geometry.rect = command.rect;
-        if (begin_clip_item(std::move(geometry), PolygonFillRule::nonzero, content, commands_.size())) {
+        if (begin_clip_item(std::move(geometry), PolygonFillRule::nonzero, content)) {
             ++clip_shapes;
         }
         return content;
     }
 
-    // The unfolded form: the state calls are commands, followed here level
-    // by level.
-    void walk_unfolded() {
+    // The walk: the state calls are commands, followed here level by level.
+    void walk() {
         levels_.clear();
         levels_.push_back(WalkLevel{});
         for (std::size_t index = 0U; index < commands_.size(); ++index) {
@@ -407,7 +301,7 @@ private:
             case DisplayOperation::clip_rounded_rect_corners:
             case DisplayOperation::clip_path:
                 // A shaped clip holds for the rest of its level.
-                if (!level.opaque && open_clip_shape(index, command, level.state, commands_.size())) {
+                if (!level.opaque && open_clip_shape(index, command, level.state)) {
                     ++levels_.back().clip_shapes;
                     continue;
                 }
@@ -416,7 +310,7 @@ private:
                 continue;
             case DisplayOperation::begin_transform:
                 if (!level.opaque) {
-                    const std::size_t end = unfolded_transform_end(index);
+                    const std::size_t end = transform_end(index);
                     if (end < commands_.size() && mappable_transform(index, end)) {
                         close_range(index);
                         WalkLevel inner{};
@@ -444,9 +338,9 @@ private:
         }
     }
 
-    // The index of the end_transform that closes the unfolded transform
+    // The index of the end_transform that closes the transform
     // group begun at `begin`, or the list's size.
-    [[nodiscard]] std::size_t unfolded_transform_end(const std::size_t begin) const noexcept {
+    [[nodiscard]] std::size_t transform_end(const std::size_t begin) const noexcept {
         std::size_t depth = 0U;
         for (std::size_t index = begin + 1U; index < commands_.size(); ++index) {
             const DisplayOperation operation = commands_[index].operation;
@@ -500,28 +394,12 @@ private:
             case DisplayOperation::restore:
             case DisplayOperation::translate:
             case DisplayOperation::clip_rounded_rect:
-            case DisplayOperation::clip_rounded_rect_corners:
-            case DisplayOperation::end_clip: continue;
+            case DisplayOperation::clip_rounded_rect_corners: continue;
             default: break;
             }
             if (!has_kind(command)) return false;
-            if (folded_ && command.state_clipped && !linear.back().axis_aligned()) return false;
         }
         return true;
-    }
-
-    [[nodiscard]] static bool scope_begin(const DisplayOperation operation) noexcept {
-        return operation == DisplayOperation::begin_group || operation == DisplayOperation::begin_transform ||
-               operation == DisplayOperation::clip_rounded_rect ||
-               operation == DisplayOperation::clip_rounded_rect_corners || operation == DisplayOperation::clip_path;
-    }
-    [[nodiscard]] static bool scope_end(const DisplayOperation operation) noexcept {
-        return operation == DisplayOperation::end_group || operation == DisplayOperation::end_transform ||
-               operation == DisplayOperation::end_clip;
-    }
-    [[nodiscard]] static bool state_call(const DisplayOperation operation) noexcept {
-        return operation == DisplayOperation::save || operation == DisplayOperation::restore ||
-               operation == DisplayOperation::translate || operation == DisplayOperation::clip_rect;
     }
 
     // A drawing command outside every opaque scope: written as items when
@@ -851,10 +729,9 @@ private:
     }
 
     // A shaped clip outside every opaque scope: a begin_clip_shape item, its
-    // coverage built now, ended with its level (unfolded) or at `end`
-    // (folded). False for a path clip without its path, which stays legacy.
-    bool open_clip_shape(const std::size_t index, const DisplayCommand& command, const DrawState& state,
-                         const std::size_t end) {
+    // coverage built now, ended with its level. False for a path clip
+    // without its path, which stays legacy.
+    bool open_clip_shape(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
         PaintGeometry geometry{};
         geometry.rect = command.rect;
         PolygonFillRule rule = PolygonFillRule::nonzero;
@@ -880,15 +757,13 @@ private:
         }
         if (!command.rect.finite()) return false;
         close_range(index);
-        return begin_clip_item(std::move(geometry), rule, state, end);
+        return begin_clip_item(std::move(geometry), rule, state);
     }
 
     // Writes a begin_clip_shape item for `geometry` in `state` and opens it.
-    bool begin_clip_item(PaintGeometry geometry, const PolygonFillRule rule, const DrawState& state,
-                         const std::size_t end) {
+    bool begin_clip_item(PaintGeometry geometry, const PolygonFillRule rule, const DrawState& state) {
         const PaintPlacement placement = placement_of(state);
         OpenClip open{};
-        open.end = end;
         open.coverage = build_coverage(geometry, rule, placement);
         open.built = open.coverage != nullptr;
         ClipShapePayload clip{};
@@ -1077,9 +952,14 @@ private:
         range_.open = true;
         range_.first = static_cast<std::uint32_t>(index);
         range_.depth = levels_.size();
+        // As replay_legacy_commands issues it: the translation, then the
+        // clip in the translated coordinates.
         range_.legacy.state_offset = state.offset;
         range_.legacy.state_clipped = state.clipped;
-        range_.legacy.state_clip = state.clipped ? state.clip : Rect{};
+        if (state.clipped) {
+            range_.legacy.state_clip =
+                Rect{state.clip.x - state.offset.x, state.clip.y - state.offset.y, state.clip.width, state.clip.height};
+        }
     }
 
     // A command whose reach is not followed here (a scope, a state call, or
@@ -1088,11 +968,7 @@ private:
     void note_uncertain(const std::size_t index) {
         if (!range_.open) {
             DrawState state{};
-            if (folded_) {
-                state = folded_state(commands_[index]);
-            } else if (!levels_.empty()) {
-                state = levels_.back().state;
-            }
+            if (!levels_.empty()) state = levels_.back().state;
             open_range(index, state);
         }
         range_.uncertain = true;
@@ -1127,13 +1003,11 @@ private:
     }
 
     const DisplayCommandList& commands_;
-    bool folded_{};
     double scale_{1.0};
     Painter& measurer_;
     PaintListWriter& writer_;
     Rect picture_box_{};
     std::vector<WalkLevel> levels_;
-    std::vector<WalkFrame> frames_;
     std::vector<OpenClip> clips_;
     OpenRange range_{};
     mutable std::vector<PaintMap> scan_maps_;
@@ -1146,13 +1020,13 @@ private:
 
 } // namespace
 
-void write_recorded_paint_list(const DisplayCommandList& commands, const bool folded, const PaintPlane plane,
+void write_recorded_paint_list(const DisplayCommandList& commands, const PaintPlane plane,
                                const std::optional<Rect> extent, const double device_scale, Painter& measurer,
                                PaintList& list) {
     PaintListWriter writer(list, plane);
     if (!commands.empty()) {
         const double scale = std::isfinite(device_scale) && device_scale > 0.0 ? device_scale : 1.0;
-        RecordedListWalk walk(commands, folded, extent, scale, measurer, writer);
+        RecordedListWalk walk(commands, extent, scale, measurer, writer);
         walk.run();
     }
     static_cast<void>(writer.finish());

@@ -1129,6 +1129,7 @@
     _ZGVZN9gui_forms19FolderBrowserDialog*;
     _ZGVZN9gui_forms19FontFallbackRequest*;
     _ZGVZN9gui_forms19FontVerticalMetrics*;
+    _ZGVZN9gui_forms19FrameGenerateCounts*;
     _ZGVZN9gui_forms19GridAvailableExtent*;
     _ZGVZN9gui_forms19GridLayoutWorkspace*;
     _ZGVZN9gui_forms19HostActivationEvent*;
@@ -1728,6 +1729,7 @@
     _ZGVZN9gui_forms6detail7tracker13GrantedValues*;
     _ZGVZN9gui_forms6detail7tracker13RecordStorage*;
     _ZGVZN9gui_forms6detail7tracker13TypeConstants*;
+    _ZGVZN9gui_forms6detail7tracker15ActivityReading*;
     _ZGVZN9gui_forms6detail7tracker17LayoutGenerations*;
     _ZGVZN9gui_forms6detail7tracker3Own*;
     _ZGVZN9gui_forms6detail7tracker4Link*;
@@ -1735,7 +1737,6 @@
     _ZGVZN9gui_forms6detail7tracker6Placed*;
     _ZGVZN9gui_forms6detail7tracker7Granted*;
     _ZGVZN9gui_forms6detail7tracker7Segment*;
-    _ZGVZN9gui_forms6detail7tracker8Authored*;
     _ZGVZN9gui_forms6detail7tracker9OwnedSlot*;
     _ZGVZN9gui_forms6detail8GateSite*;
     _ZGVZN9gui_forms6detail9DrawEntry*;
@@ -2970,6 +2971,7 @@
     _ZGVZNK9gui_forms19FolderBrowserDialog*;
     _ZGVZNK9gui_forms19FontFallbackRequest*;
     _ZGVZNK9gui_forms19FontVerticalMetrics*;
+    _ZGVZNK9gui_forms19FrameGenerateCounts*;
     _ZGVZNK9gui_forms19GridAvailableExtent*;
     _ZGVZNK9gui_forms19GridLayoutWorkspace*;
     _ZGVZNK9gui_forms19HostActivationEvent*;
@@ -3569,6 +3571,7 @@
     _ZGVZNK9gui_forms6detail7tracker13GrantedValues*;
     _ZGVZNK9gui_forms6detail7tracker13RecordStorage*;
     _ZGVZNK9gui_forms6detail7tracker13TypeConstants*;
+    _ZGVZNK9gui_forms6detail7tracker15ActivityReading*;
     _ZGVZNK9gui_forms6detail7tracker17LayoutGenerations*;
     _ZGVZNK9gui_forms6detail7tracker3Own*;
     _ZGVZNK9gui_forms6detail7tracker4Link*;
@@ -3576,7 +3579,6 @@
     _ZGVZNK9gui_forms6detail7tracker6Placed*;
     _ZGVZNK9gui_forms6detail7tracker7Granted*;
     _ZGVZNK9gui_forms6detail7tracker7Segment*;
-    _ZGVZNK9gui_forms6detail7tracker8Authored*;
     _ZGVZNK9gui_forms6detail7tracker9OwnedSlot*;
     _ZGVZNK9gui_forms6detail8GateSite*;
     _ZGVZNK9gui_forms6detail9DrawEntry*;
@@ -5481,6 +5483,7 @@
     _ZN9gui_forms19FolderBrowserDialog*;
     _ZN9gui_forms19FontFallbackRequest*;
     _ZN9gui_forms19FontVerticalMetrics*;
+    _ZN9gui_forms19FrameGenerateCounts*;
     _ZN9gui_forms19GridAvailableExtent*;
     _ZN9gui_forms19GridLayoutWorkspace*;
     _ZN9gui_forms19HostActivationEvent*;
@@ -7170,6 +7173,8 @@
     _ZN9gui_forms6detail18WindowHelpFallback*;
     _ZN9gui_forms6detail18copy_record_framesB*;
     _ZN9gui_forms6detail18copy_record_framesE*;
+    _ZN9gui_forms6detail18destroy_frame_planB*;
+    _ZN9gui_forms6detail18destroy_frame_planE*;
     _ZN9gui_forms6detail18failure_statisticsB*;
     _ZN9gui_forms6detail18failure_statisticsE*;
     _ZN9gui_forms6detail18published_checkingB*;
@@ -7181,8 +7186,6 @@
     _ZN9gui_forms6detail18write_code_addressB*;
     _ZN9gui_forms6detail18write_code_addressE*;
     _ZN9gui_forms6detail19NestedEmissionScope*;
-    _ZN9gui_forms6detail19destroy_frame_sweepB*;
-    _ZN9gui_forms6detail19destroy_frame_sweepE*;
     _ZN9gui_forms6detail19retained_presentingB*;
     _ZN9gui_forms6detail19retained_presentingE*;
     _ZN9gui_forms6detail20ControlStorageAccess*;
@@ -7272,6 +7275,7 @@
     _ZN9gui_forms6detail7tracker13TypeConstants*;
     _ZN9gui_forms6detail7tracker13dirty_reachesB*;
     _ZN9gui_forms6detail7tracker13dirty_reachesE*;
+    _ZN9gui_forms6detail7tracker15ActivityReading*;
     _ZN9gui_forms6detail7tracker17LayoutGenerations*;
     _ZN9gui_forms6detail7tracker3Own*;
     _ZN9gui_forms6detail7tracker4Link*;
@@ -7279,7 +7283,6 @@
     _ZN9gui_forms6detail7tracker6Placed*;
     _ZN9gui_forms6detail7tracker7Granted*;
     _ZN9gui_forms6detail7tracker7Segment*;
-    _ZN9gui_forms6detail7tracker8Authored*;
     _ZN9gui_forms6detail7tracker9OwnedSlot*;
     _ZN9gui_forms6detail8GateSite*;
     _ZN9gui_forms6detail9DrawEntry*;
@@ -8666,6 +8669,7 @@
     _ZNK[RO]9gui_forms19FolderBrowserDialog*;
     _ZNK[RO]9gui_forms19FontFallbackRequest*;
     _ZNK[RO]9gui_forms19FontVerticalMetrics*;
+    _ZNK[RO]9gui_forms19FrameGenerateCounts*;
     _ZNK[RO]9gui_forms19GridAvailableExtent*;
     _ZNK[RO]9gui_forms19GridLayoutWorkspace*;
     _ZNK[RO]9gui_forms19HostActivationEvent*;
@@ -9265,6 +9269,7 @@
     _ZNK[RO]9gui_forms6detail7tracker13GrantedValues*;
     _ZNK[RO]9gui_forms6detail7tracker13RecordStorage*;
     _ZNK[RO]9gui_forms6detail7tracker13TypeConstants*;
+    _ZNK[RO]9gui_forms6detail7tracker15ActivityReading*;
     _ZNK[RO]9gui_forms6detail7tracker17LayoutGenerations*;
     _ZNK[RO]9gui_forms6detail7tracker3Own*;
     _ZNK[RO]9gui_forms6detail7tracker4Link*;
@@ -9272,7 +9277,6 @@
     _ZNK[RO]9gui_forms6detail7tracker6Placed*;
     _ZNK[RO]9gui_forms6detail7tracker7Granted*;
     _ZNK[RO]9gui_forms6detail7tracker7Segment*;
-    _ZNK[RO]9gui_forms6detail7tracker8Authored*;
     _ZNK[RO]9gui_forms6detail7tracker9OwnedSlot*;
     _ZNK[RO]9gui_forms6detail8GateSite*;
     _ZNK[RO]9gui_forms6detail9DrawEntry*;
@@ -10507,6 +10511,7 @@
     _ZN[KRO]9gui_forms19FolderBrowserDialog*;
     _ZN[KRO]9gui_forms19FontFallbackRequest*;
     _ZN[KRO]9gui_forms19FontVerticalMetrics*;
+    _ZN[KRO]9gui_forms19FrameGenerateCounts*;
     _ZN[KRO]9gui_forms19GridAvailableExtent*;
     _ZN[KRO]9gui_forms19GridLayoutWorkspace*;
     _ZN[KRO]9gui_forms19HostActivationEvent*;
@@ -11106,6 +11111,7 @@
     _ZN[KRO]9gui_forms6detail7tracker13GrantedValues*;
     _ZN[KRO]9gui_forms6detail7tracker13RecordStorage*;
     _ZN[KRO]9gui_forms6detail7tracker13TypeConstants*;
+    _ZN[KRO]9gui_forms6detail7tracker15ActivityReading*;
     _ZN[KRO]9gui_forms6detail7tracker17LayoutGenerations*;
     _ZN[KRO]9gui_forms6detail7tracker3Own*;
     _ZN[KRO]9gui_forms6detail7tracker4Link*;
@@ -11113,7 +11119,6 @@
     _ZN[KRO]9gui_forms6detail7tracker6Placed*;
     _ZN[KRO]9gui_forms6detail7tracker7Granted*;
     _ZN[KRO]9gui_forms6detail7tracker7Segment*;
-    _ZN[KRO]9gui_forms6detail7tracker8Authored*;
     _ZN[KRO]9gui_forms6detail7tracker9OwnedSlot*;
     _ZN[KRO]9gui_forms6detail8GateSite*;
     _ZN[KRO]9gui_forms6detail9DrawEntry*;
@@ -12348,6 +12353,7 @@
     _ZT[VIST]N9gui_forms19FolderBrowserDialog*E;
     _ZT[VIST]N9gui_forms19FontFallbackRequest*E;
     _ZT[VIST]N9gui_forms19FontVerticalMetrics*E;
+    _ZT[VIST]N9gui_forms19FrameGenerateCounts*E;
     _ZT[VIST]N9gui_forms19GridAvailableExtent*E;
     _ZT[VIST]N9gui_forms19GridLayoutWorkspace*E;
     _ZT[VIST]N9gui_forms19HostActivationEvent*E;
@@ -12947,6 +12953,7 @@
     _ZT[VIST]N9gui_forms6detail7tracker13GrantedValues*E;
     _ZT[VIST]N9gui_forms6detail7tracker13RecordStorage*E;
     _ZT[VIST]N9gui_forms6detail7tracker13TypeConstants*E;
+    _ZT[VIST]N9gui_forms6detail7tracker15ActivityReading*E;
     _ZT[VIST]N9gui_forms6detail7tracker17LayoutGenerations*E;
     _ZT[VIST]N9gui_forms6detail7tracker3Own*E;
     _ZT[VIST]N9gui_forms6detail7tracker4Link*E;
@@ -12954,7 +12961,6 @@
     _ZT[VIST]N9gui_forms6detail7tracker6Placed*E;
     _ZT[VIST]N9gui_forms6detail7tracker7Granted*E;
     _ZT[VIST]N9gui_forms6detail7tracker7Segment*E;
-    _ZT[VIST]N9gui_forms6detail7tracker8Authored*E;
     _ZT[VIST]N9gui_forms6detail7tracker9OwnedSlot*E;
     _ZT[VIST]N9gui_forms6detail8GateSite*E;
     _ZT[VIST]N9gui_forms6detail9DrawEntry*E;
@@ -14189,6 +14195,7 @@
     _ZT[hvc]*9gui_forms19FolderBrowserDialog*;
     _ZT[hvc]*9gui_forms19FontFallbackRequest*;
     _ZT[hvc]*9gui_forms19FontVerticalMetrics*;
+    _ZT[hvc]*9gui_forms19FrameGenerateCounts*;
     _ZT[hvc]*9gui_forms19GridAvailableExtent*;
     _ZT[hvc]*9gui_forms19GridLayoutWorkspace*;
     _ZT[hvc]*9gui_forms19HostActivationEvent*;
@@ -14788,6 +14795,7 @@
     _ZT[hvc]*9gui_forms6detail7tracker13GrantedValues*;
     _ZT[hvc]*9gui_forms6detail7tracker13RecordStorage*;
     _ZT[hvc]*9gui_forms6detail7tracker13TypeConstants*;
+    _ZT[hvc]*9gui_forms6detail7tracker15ActivityReading*;
     _ZT[hvc]*9gui_forms6detail7tracker17LayoutGenerations*;
     _ZT[hvc]*9gui_forms6detail7tracker3Own*;
     _ZT[hvc]*9gui_forms6detail7tracker4Link*;
@@ -14795,7 +14803,6 @@
     _ZT[hvc]*9gui_forms6detail7tracker6Placed*;
     _ZT[hvc]*9gui_forms6detail7tracker7Granted*;
     _ZT[hvc]*9gui_forms6detail7tracker7Segment*;
-    _ZT[hvc]*9gui_forms6detail7tracker8Authored*;
     _ZT[hvc]*9gui_forms6detail7tracker9OwnedSlot*;
     _ZT[hvc]*9gui_forms6detail8GateSite*;
     _ZT[hvc]*9gui_forms6detail9DrawEntry*;
@@ -16030,6 +16037,7 @@
     _ZZN9gui_forms19FolderBrowserDialog*;
     _ZZN9gui_forms19FontFallbackRequest*;
     _ZZN9gui_forms19FontVerticalMetrics*;
+    _ZZN9gui_forms19FrameGenerateCounts*;
     _ZZN9gui_forms19GridAvailableExtent*;
     _ZZN9gui_forms19GridLayoutWorkspace*;
     _ZZN9gui_forms19HostActivationEvent*;
@@ -16629,6 +16637,7 @@
     _ZZN9gui_forms6detail7tracker13GrantedValues*;
     _ZZN9gui_forms6detail7tracker13RecordStorage*;
     _ZZN9gui_forms6detail7tracker13TypeConstants*;
+    _ZZN9gui_forms6detail7tracker15ActivityReading*;
     _ZZN9gui_forms6detail7tracker17LayoutGenerations*;
     _ZZN9gui_forms6detail7tracker3Own*;
     _ZZN9gui_forms6detail7tracker4Link*;
@@ -16636,7 +16645,6 @@
     _ZZN9gui_forms6detail7tracker6Placed*;
     _ZZN9gui_forms6detail7tracker7Granted*;
     _ZZN9gui_forms6detail7tracker7Segment*;
-    _ZZN9gui_forms6detail7tracker8Authored*;
     _ZZN9gui_forms6detail7tracker9OwnedSlot*;
     _ZZN9gui_forms6detail8GateSite*;
     _ZZN9gui_forms6detail9DrawEntry*;
@@ -17871,6 +17879,7 @@
     _ZZNK9gui_forms19FolderBrowserDialog*;
     _ZZNK9gui_forms19FontFallbackRequest*;
     _ZZNK9gui_forms19FontVerticalMetrics*;
+    _ZZNK9gui_forms19FrameGenerateCounts*;
     _ZZNK9gui_forms19GridAvailableExtent*;
     _ZZNK9gui_forms19GridLayoutWorkspace*;
     _ZZNK9gui_forms19HostActivationEvent*;
@@ -18470,6 +18479,7 @@
     _ZZNK9gui_forms6detail7tracker13GrantedValues*;
     _ZZNK9gui_forms6detail7tracker13RecordStorage*;
     _ZZNK9gui_forms6detail7tracker13TypeConstants*;
+    _ZZNK9gui_forms6detail7tracker15ActivityReading*;
     _ZZNK9gui_forms6detail7tracker17LayoutGenerations*;
     _ZZNK9gui_forms6detail7tracker3Own*;
     _ZZNK9gui_forms6detail7tracker4Link*;
@@ -18477,7 +18487,6 @@
     _ZZNK9gui_forms6detail7tracker6Placed*;
     _ZZNK9gui_forms6detail7tracker7Granted*;
     _ZZNK9gui_forms6detail7tracker7Segment*;
-    _ZZNK9gui_forms6detail7tracker8Authored*;
     _ZZNK9gui_forms6detail7tracker9OwnedSlot*;
     _ZZNK9gui_forms6detail8GateSite*;
     _ZZNK9gui_forms6detail9DrawEntry*;

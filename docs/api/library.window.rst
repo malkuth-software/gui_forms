@@ -1142,11 +1142,49 @@ Related types
 
    .. cpp:member:: std::uint64_t batch_bytes
 
-   .. cpp:member:: std::uint64_t commands_skipped
+   .. cpp:member:: bool through_plan
 
-      What the sweep skipped as hidden whole by a later opaque item (K-4): the commands, and their reaches' area in device pixels.
+      The window's plan, Gather and Generate (drawing plan, sub-plans 2, 5, 10 and 12). ``through_plan``: the root's planes were gathered from the plan (every frame of a window with no live surface, at the window's own scale); a frame that takes the transaction keeps today's walk and counts none of what follows.
 
-   .. cpp:member:: std::uint64_t pixels_skipped
+   .. cpp:member:: std::array<std::uint64_t, 16> items_by_kind
+
+      The items Gather handed to Generate, by kind (the index is the private PaintItemKind's value: fill 0, pixels 1, coverage 2, shape 3, gradient 4, shadow 5, glyphs 6, the four scope kinds 7 to 10, legacy 11, live 12); a whole picture counts as one legacy item.
+
+   .. cpp:member:: std::uint64_t plan_items
+
+      The plan's items over every plane, and those placed again since the pass before (a picture recorded again, a subtree moved, a build).
+
+   .. cpp:member:: std::uint64_t plan_items_placed
+
+   .. cpp:member:: std::uint64_t gather_touched
+
+      The items Gather read from the plan's grid (a hover reads only the cells under its region), and those it handed on.
+
+   .. cpp:member:: std::uint64_t gathered_items
+
+   .. cpp:member:: std::uint64_t runs
+
+      Runs Generate drew (consecutive items of one kind and level; a whole picture is one), the legacy items and the commands inside them.
+
+   .. cpp:member:: std::uint64_t legacy_items
+
+   .. cpp:member:: std::uint64_t legacy_commands
+
+   .. cpp:member:: std::uint64_t hidden_items
+
+      Items Gather met under the region and did not hand on because a later item covers them, and their area in device pixels.
+
+   .. cpp:member:: double hidden_area
+
+   .. cpp:member:: std::uint64_t levels
+
+      One more than the highest level among the items handed on.
+
+   .. cpp:member:: std::uint64_t runs_to_workers
+
+      Runs Generate sent to worker threads, and items it could not draw.
+
+   .. cpp:member:: std::uint64_t dropped_items
 
 .. cpp:namespace:: gui_forms
 

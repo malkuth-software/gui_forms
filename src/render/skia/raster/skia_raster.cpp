@@ -1,4 +1,5 @@
 #include "skia_raster.hpp"
+#include "../../frame/frame_generate.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/engine/part_raster/part_raster.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
@@ -1266,6 +1267,9 @@ public:
     // Transform groups: those open and drawn, those open and refused (all
     // inside the drawn ones, since a refused group refuses what it holds),
     // and the refusals counted.
+    // Generate's kernels and pool (draw_frame), made at the first batch
+    // holding a paint item.
+    std::unique_ptr<frame::FrameGenerator> frame_generator{};
     std::size_t transform_depth{};
     std::size_t refused_transforms_open{};
     std::uint64_t transform_refusals{};
@@ -1927,6 +1931,43 @@ void SkiaRaster::clear_transparent() {
     SkCanvas* const canvas = (*impl_).canvas();
     if (canvas == nullptr) return;
     (*canvas).clear(SK_ColorTRANSPARENT);
+}
+
+std::uint64_t SkiaRaster::draw_frame(const FrameBatch& batch) {
+    bool planned = false;
+    for (const FrameBatchItem& item : batch.items) {
+        if (item.kind == FrameBatchItemKind::paint_item) {
+            planned = true;
+            break;
+        }
+    }
+    Impl& impl = *impl_;
+    if (!planned || impl.group_depth != 0U || impl.transform_depth != 0U || impl.refused_transforms_open != 0U) {
+        return Painter::draw_frame(batch);
+    }
+    // The frame's own surface, never an open group's layer (as scroll_copy).
+    SkCanvas* canvas = nullptr;
+    bool prepared = false;
+#if defined(GUI_FORMS_PREPARED_TEXT)
+    prepared = impl.prepared_mode;
+    if (prepared) canvas = impl.prepared_frame.canvas();
+#endif
+    if (!prepared && impl.surface) canvas = (*impl.surface).getCanvas();
+    if (canvas == nullptr) return Painter::draw_frame(batch);
+    const std::optional<SkPixmap> peeked = (*canvas).peekPixels();
+    if (!peeked || (*peeked).colorType() != kBGRA_8888_SkColorType || (*peeked).width() <= 0 ||
+        (*peeked).height() <= 0) {
+        return Painter::draw_frame(batch);
+    }
+    const SkPixmap& pixels = *peeked;
+    frame::FrameTarget target{};
+    target.pixels = static_cast<std::uint8_t*>(pixels.writable_addr());
+    target.row_bytes = pixels.rowBytes();
+    target.width = static_cast<std::uint32_t>(pixels.width());
+    target.height = static_cast<std::uint32_t>(pixels.height());
+    target.opaque = pixels.alphaType() == kOpaque_SkAlphaType;
+    if (!impl.frame_generator) impl.frame_generator = std::make_unique<frame::FrameGenerator>();
+    return (*impl.frame_generator).draw(batch, target, *this);
 }
 
 bool SkiaRaster::scroll_copy(const Rect clip, const Point offset) {

@@ -935,7 +935,8 @@ add_library(gui_forms_core STATIC
     src/core/display/recording_painter/recording_painter.cpp
     src/core/display/group_effect/group_effect.cpp
     src/core/display/frame_batch/frame_batch.cpp
-    src/core/display/frame_batch/frame_sweep.cpp
+    src/core/display/frame_plan/frame_plan.cpp
+    src/core/display/frame_plan/generate_paint_item.cpp
     src/core/display/replay/replay_display_chunk.cpp
     src/core/display/snapshot/display_snapshot.cpp
     src/core/display/snapshot/splash_baker.cpp
@@ -1891,6 +1892,8 @@ if(GUI_FORMS_ENABLE_SKIA)
     add_library(gui_forms_skia STATIC
         src/render/skia/raster/skia_raster.cpp
         src/render/skia/raster/skia_splash_bake.cpp
+        # Generate's kernels and pool (drawing plan, sub-plan 10).
+        src/render/frame/frame_generate.cpp
         # OffscreenRaster's renderer half (capture/offscreen_raster); its
         # font lookup half is src/runtime/offscreen, in the application.
         src/render/skia/offscreen/offscreen_raster.cpp

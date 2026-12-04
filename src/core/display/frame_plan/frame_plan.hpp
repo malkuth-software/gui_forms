@@ -1,0 +1,287 @@
+#pragma once
+
+// The window's plan (drawing plan, sub-plans 2 and 5): every shown
+// picture's list placed in drawing order, one list per plane of the root's
+// tree, with window device boxes. Kept beside the kept draw order
+// (SurfaceRoot::draw_order_) and brought up to date by the same triggers:
+// a draw order built whole builds the plan whole; a subtree's range
+// rewritten in place rewrites the same range of entries here; a picture
+// recorded again rewrites its entry's items. The frame is Gather (select
+// the plan's items under the painted rectangles, skipping hidden ones)
+// then Generate (Painter::draw_frame on the frame batch Gather fills).
+//
+// One plan item per placed paint item; a picture whose list is empty is
+// one item over all its commands (`whole`: replayed as today's replay
+// replays the chunk). A group of the draw order (a control's content
+// effect) is a begin and an end item of its own (`window_group`). Per item,
+// kept when anything changed (settle):
+// - level: one more than the highest level among the earlier items whose
+//   box it overlaps (0 for an item overlapping none);
+// - hidden: its box lies wholly inside the covers of a later item of the
+//   same innermost group (so outside any group that item is not in, and
+//   with no group's composite between the two);
+// - order: within a level, by kind, then by colour or source, so that
+//   Generate runs alike items together.
+// Overlap is found through a grid of cells over the plan's boxes, built at
+// each settle; an item reaching more than wide_plan_cells cells is kept in
+// one list every query reads.
+//
+// Coordinates: window device pixels (window logical units times the
+// window's scale). A picture's device space is its chunk's own coordinates
+// times the device scale it is placed at; it is placed by its device
+// origin (PlanPicture::origin).
+//
+// Owner: the surface root (SurfaceRoot::frame_plan_), on the root thread.
+// The lists it borrows (PlanPicture::list) are read only during the call
+// that places them: an item keeps its picture's index, never a pointer.
+
+#include "../paint_list/paint_list.hpp"
+
+#include "gui_forms/display/types/display_types.hpp"
+#include "gui_forms/types/geometry/geometry.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+namespace gui_forms::detail {
+
+inline constexpr std::uint32_t no_plan_index = 0xffffffffU;
+// The grid's cell side in device pixels, and the most cells it holds (a
+// larger plan takes larger cells).
+inline constexpr double plan_cell_size = 64.0;
+inline constexpr std::size_t maximum_plan_cells = 65536U;
+// An item reaching more cells than this is kept in the wide list.
+inline constexpr std::size_t wide_plan_cells = 256U;
+// The deepest groups the plan nests (window groups and pictures' groups and
+// shaped clips together); a deeper begin is placed outside every group.
+inline constexpr std::size_t maximum_plan_group_depth = 64U;
+
+enum class PlanItemFlag : std::uint8_t {
+    hidden = 1U << 0U,
+    has_covers = 1U << 1U,
+    // The whole picture as one legacy item (its list is empty).
+    whole = 1U << 2U,
+    // A begin or an end of the draw order's group (a control's content
+    // effect), not of a picture's list.
+    window_group = 1U << 3U,
+};
+
+struct PlanItem final {
+    // What the item may draw, in window device pixels, after its clip; an
+    // end takes its begin's box.
+    Rect box{};
+    // Where it replaces every pixel (has_covers), pixel aligned.
+    Rect covers{};
+    // The draw order entry it belongs to (its index in its plane's list).
+    std::uint32_t entry{no_plan_index};
+    // The item's index in its picture's list; no_paint_index for a whole
+    // picture and a window group.
+    std::uint32_t paint_index{no_paint_index};
+    // A begin: its end; an end: its begin.
+    std::uint32_t partner{no_plan_index};
+    // The begin of the innermost group or shaped clip it lies in.
+    std::uint32_t group{no_plan_index};
+    std::uint32_t level{};
+    // The key Generate orders a level's items by: kind in the top byte,
+    // colour or source below.
+    std::uint32_t order{};
+    PaintItemKind kind{PaintItemKind::legacy};
+    PaintPlane plane{PaintPlane::control};
+    std::uint8_t flags{};
+
+    [[nodiscard]] constexpr bool hidden() const noexcept {
+        return (flags & static_cast<std::uint8_t>(PlanItemFlag::hidden)) != 0U;
+    }
+    [[nodiscard]] constexpr bool has_covers() const noexcept {
+        return (flags & static_cast<std::uint8_t>(PlanItemFlag::has_covers)) != 0U;
+    }
+    [[nodiscard]] constexpr bool whole() const noexcept {
+        return (flags & static_cast<std::uint8_t>(PlanItemFlag::whole)) != 0U;
+    }
+    [[nodiscard]] constexpr bool window_group() const noexcept {
+        return (flags & static_cast<std::uint8_t>(PlanItemFlag::window_group)) != 0U;
+    }
+};
+
+// Whether `kind` opens or closes a scope (a group or a shaped clip).
+[[nodiscard]] constexpr bool plan_scope_begin(const PaintItemKind kind) noexcept {
+    return kind == PaintItemKind::begin_group || kind == PaintItemKind::begin_clip_shape;
+}
+[[nodiscard]] constexpr bool plan_scope_end(const PaintItemKind kind) noexcept {
+    return kind == PaintItemKind::end_group || kind == PaintItemKind::end_clip_shape;
+}
+
+// What one draw order entry places (SurfaceRoot::plan_picture_of).
+enum class PlanPictureKind : std::uint8_t {
+    // Nothing: no item.
+    none,
+    // A control's picture: its list's items, or one whole item.
+    picture,
+    group_begin,
+    group_end,
+};
+
+struct PlanPicture final {
+    PlanPictureKind kind{PlanPictureKind::none};
+    // A picture's list, borrowed for the call; null or empty places one
+    // whole item.
+    const PaintList* list{};
+    // Device: a whole picture's box (what it may draw: its extent within
+    // its clip), or a group begin's box (its owner's, grown by the reach).
+    Rect box{};
+    // Device: the picture's clip (its entry's clip within its visual
+    // bounds); a list's items are cut to it.
+    Rect clip{};
+    // Device: a whole picture's cover (its chunk's opaque cover, current
+    // and pixel aligned), empty for none.
+    Rect covers{};
+    // Device: where the picture's device origin lies in the window.
+    Point origin{};
+    // Device: a group begin's reach beyond its owner's box.
+    double reach{};
+    // The chunk's generation (DisplayChunk::generation), so that Gather can
+    // tell a plan placed from another chunk.
+    std::uint64_t generation{};
+};
+
+// What one Gather met (FrameDrawCounts): the items it read from the grid,
+// the hidden ones among those under the region and their box area in
+// device pixels.
+struct PlanGatherCounts final {
+    std::uint64_t touched{};
+    std::uint64_t hidden{};
+    double hidden_area{};
+};
+
+// One plane's placed items.
+class FramePlanList final {
+public:
+    FramePlanList() = default;
+    FramePlanList(const FramePlanList&) = delete;
+    FramePlanList& operator=(const FramePlanList&) = delete;
+    FramePlanList(FramePlanList&&) noexcept = default;
+    FramePlanList& operator=(FramePlanList&&) noexcept = default;
+    ~FramePlanList() = default;
+
+    // Places every entry of the plane's list, one picture each, in order.
+    void rebuild(std::span<const PlanPicture> pictures, PaintPlane plane);
+    // Places entries [first, first + pictures.size()) again; false, changing
+    // nothing, when they are not all entries of the plan (the caller builds
+    // whole).
+    [[nodiscard]] bool replace(std::size_t first, std::span<const PlanPicture> pictures, PaintPlane plane);
+    // Brings groups, levels, hidden marks, order and the grid up to date
+    // after a rebuild or a replace; nothing when nothing changed.
+    void settle();
+    [[nodiscard]] bool settled() const noexcept { return settled_; }
+
+    // Gather: into `selected`, ascending, the items whose box meets one of
+    // `rectangles` (device) and that are not hidden, with every group and
+    // shaped clip around a selected item (begin and end). Counts what it
+    // read. The list must be settled.
+    void gather(std::span<const Rect> rectangles, std::vector<std::uint32_t>& selected, PlanGatherCounts& counts);
+
+    [[nodiscard]] std::span<const PlanItem> items() const noexcept {
+        return std::span<const PlanItem>(items_.data(), items_.size());
+    }
+    [[nodiscard]] const PlanItem& item(std::size_t index) const noexcept { return items_[index]; }
+    [[nodiscard]] std::size_t entry_count() const noexcept {
+        return entry_first_.empty() ? 0U : entry_first_.size() - 1U;
+    }
+    // Entry `entry`'s items, [entry_first, entry_end).
+    [[nodiscard]] std::uint32_t entry_first(std::size_t entry) const noexcept { return entry_first_[entry]; }
+    [[nodiscard]] std::uint32_t entry_end(std::size_t entry) const noexcept { return entry_first_[entry + 1U]; }
+    [[nodiscard]] std::uint64_t entry_generation(std::size_t entry) const noexcept {
+        return entry_generation_[entry];
+    }
+    // Whether the list holds a window group (Gather then runs one
+    // rectangle at a time, as the draw order's scan does), and the widest
+    // group's reach beyond its owner's box (device), which every Gather
+    // rectangle is grown by.
+    [[nodiscard]] bool has_window_groups() const noexcept { return window_groups_; }
+    [[nodiscard]] double maximum_reach() const noexcept { return maximum_reach_; }
+    [[nodiscard]] std::size_t hidden_count() const noexcept { return hidden_; }
+    // One more than the highest level.
+    [[nodiscard]] std::uint32_t level_count() const noexcept { return levels_; }
+    // The items placed again since the last call (rebuilds and replaces),
+    // then zeroed.
+    [[nodiscard]] std::uint64_t take_placed() noexcept;
+
+private:
+    void place(const PlanPicture& picture, std::uint32_t entry, PaintPlane plane, std::vector<PlanItem>& into) const;
+    void link_groups();
+    void build_grid();
+    void compute_levels();
+    void compute_hidden();
+    // The grid cells `box` reaches, as [left, right) x [top, bottom); false
+    // when it reaches none.
+    [[nodiscard]] bool cells_of(Rect box, std::int64_t& left, std::int64_t& top, std::int64_t& right,
+                                std::int64_t& bottom) const noexcept;
+    void select(std::uint32_t index, std::vector<std::uint32_t>& selected);
+    // Reads item `index` once per Gather: selects it when its box meets
+    // one of `rectangles` and it is not hidden.
+    void visit(std::uint32_t index, std::span<const Rect> rectangles, std::vector<std::uint32_t>& selected,
+               PlanGatherCounts& counts);
+
+    std::vector<PlanItem> items_;
+    // Per entry, its first item; one more than the entries, the last the
+    // item count.
+    std::vector<std::uint32_t> entry_first_;
+    std::vector<std::uint64_t> entry_generation_;
+    // A replace's new items and each new entry's first among them, reused.
+    std::vector<PlanItem> scratch_;
+    std::vector<std::uint32_t> scratch_first_;
+    // The grid: its origin and cell side, its columns and rows, and each
+    // cell's items ascending ([cell_first_[c], cell_first_[c + 1]) of
+    // cell_items_), beside the wide items.
+    double grid_left_{};
+    double grid_top_{};
+    double cell_{plan_cell_size};
+    std::int64_t columns_{};
+    std::int64_t rows_{};
+    std::vector<std::uint32_t> cell_first_;
+    std::vector<std::uint32_t> cell_items_;
+    std::vector<std::uint32_t> cell_fill_;
+    std::vector<std::uint32_t> wide_;
+    // Gather's marks: an item read (touched_) and selected (chosen_) in the
+    // Gather numbered stamp_.
+    std::vector<std::uint32_t> touched_;
+    std::vector<std::uint32_t> chosen_;
+    std::uint32_t stamp_{};
+    std::array<std::uint32_t, maximum_plan_group_depth> open_{};
+    std::size_t hidden_{};
+    std::uint32_t levels_{};
+    std::uint64_t placed_{};
+    double maximum_reach_{};
+    bool window_groups_{};
+    bool settled_{true};
+};
+
+// A range of one plane's entries to place again.
+struct PlanRange final {
+    std::uint8_t plane{};
+    std::uint32_t begin{};
+    std::uint32_t end{};
+};
+
+// The window's plan: a list per plane, the scale it was placed at and what
+// is owed.
+struct FramePlan final {
+    std::array<FramePlanList, paint_plane_count> lists{};
+    double scale{};
+    // Owed: every list placed whole, or these ranges.
+    bool whole{true};
+    std::vector<PlanRange> ranges;
+    // Scratch, reused: the entries described for placing, and Gather's
+    // device rectangles and selection.
+    std::vector<PlanPicture> pictures;
+    std::vector<Rect> rectangles;
+    std::vector<std::uint32_t> selected;
+};
+
+// The order key of `item` in `list` (PlanItem::order).
+[[nodiscard]] std::uint32_t plan_order_key(const PaintList& list, const PaintItem& item) noexcept;
+
+} // namespace gui_forms::detail

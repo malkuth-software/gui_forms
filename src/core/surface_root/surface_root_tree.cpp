@@ -15,6 +15,7 @@
 #include "../failure/proven_calls.hpp"
 #include "../drag_engine/drag_engine.hpp"
 #include "../display/chunk/display_chunk.hpp"
+#include "../display/frame_plan/frame_plan.hpp"
 #include "../control/control/control_tree_walk.hpp"
 #include "../tracker/parts/specified_parts.hpp"
 #include "../tracker/presenter/presenter_records.hpp"
@@ -6182,7 +6183,6 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
     // A recording begins (the light-plane composites' ordinals).
     ++recording_serial_;
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{recording_scale});
-    recorder.set_folding(chunks_folded());
     if (!transient) recorder.inherit_caches(detail::ControlTreeAccess::root_display_chunk(*control));
     // Opaque fills over the whole control cover what lies beneath,
     // unless its theme declares it clear (automatic covers).
@@ -6508,6 +6508,7 @@ void SurfaceRoot::note_display_chunk_change(Control& control, bool had_chunk) no
     if (has_chunk && !had_chunk) ++display_cache_entries_;
     if (!has_chunk && had_chunk && display_cache_entries_ > 0U) --display_cache_entries_;
     note_live_surface(control);
+    note_frame_plan_picture(control);
 }
 
 void SurfaceRoot::note_gesture_input_change(const Control& control) noexcept {
@@ -6942,6 +6943,11 @@ void SurfaceRoot::refresh_draw_order() {
     if (!draw_order_stale_) return;
     draw_order_stale_ = false;
     draw_geometry_stale_ = false;
+    // The plan is placed whole from the new lists (refresh_frame_plan).
+    if (frame_plan_) {
+        (*frame_plan_).whole = true;
+        (*frame_plan_).ranges.clear();
+    }
     for (std::vector<detail::DrawEntry>& entries : draw_order_) entries.clear();
     for (std::vector<detail::DrawHot>& hot : draw_hot_) hot.clear();
     overlay_draw_order_.clear();
@@ -7089,6 +7095,8 @@ bool SurfaceRoot::rewrite_draw_subtree() {
     }
     compute_draw_boxes(cold, hot, begin, end);
     draw_entries_rewritten_ += written.size();
+    // The plan places the same range again.
+    note_frame_plan_range(list, begin, end);
     // Its ancestors' boxes widened to hold its own (never narrowed: a box
     // may stay larger than it needs, never smaller).
     detail::DrawHot carried = hot[begin];
@@ -7104,6 +7112,8 @@ bool SurfaceRoot::rewrite_draw_subtree() {
             grow_draw_box(grown, cold[level_index - 1U].reach);
             unite_draw_box(hot[level_index - 1U], grown);
             carried = hot[level_index - 1U];
+            // The group's box, which the plan holds, may have grown.
+            note_frame_plan_range(list, level_index - 1U, level_index);
         }
     }
     return true;
@@ -7404,6 +7414,338 @@ void SurfaceRoot::draw_entries(const std::vector<detail::DrawEntry>& entries, co
     }
 }
 
+// The window's plan (drawing plan, sub-plans 2 and 5). ----------------------
+
+namespace detail {
+
+void destroy_frame_plan(FramePlan* const plan) noexcept {
+    delete plan;
+}
+
+} // namespace detail
+
+namespace {
+
+// `rect` in device pixels at `scale`.
+[[nodiscard]] Rect device_rect(const Rect rect, const double scale) noexcept {
+    const Rect device{rect.x * scale, rect.y * scale, rect.width * scale, rect.height * scale};
+    return device;
+}
+
+// A hot row's box as a rectangle (empty for an empty box).
+[[nodiscard]] Rect hot_box(const detail::DrawHot& hot) noexcept {
+    if (!(hot.right > hot.left) || !(hot.bottom > hot.top)) return Rect{};
+    const Rect box{static_cast<double>(hot.left), static_cast<double>(hot.top),
+                   static_cast<double>(hot.right) - static_cast<double>(hot.left),
+                   static_cast<double>(hot.bottom) - static_cast<double>(hot.top)};
+    return box;
+}
+
+} // namespace
+
+void SurfaceRoot::note_frame_plan_range(const std::size_t list, const std::size_t begin,
+                                        const std::size_t end) noexcept {
+    // No plan yet: the first gathering frame places it whole.
+    if (!frame_plan_ || (*frame_plan_).whole || list >= paint_plane_count || begin >= end) return;
+    detail::PlanRange range{};
+    range.plane = static_cast<std::uint8_t>(list);
+    range.begin = static_cast<std::uint32_t>(begin);
+    range.end = static_cast<std::uint32_t>(end);
+    try {
+        (*frame_plan_).ranges.push_back(range);
+    } catch (...) {
+        // Out of memory: placed whole instead.
+        (*frame_plan_).whole = true;
+        (*frame_plan_).ranges.clear();
+    }
+}
+
+void SurfaceRoot::note_frame_plan_picture(const Control& control) noexcept {
+    if (!frame_plan_ || (*frame_plan_).whole) return;
+    std::size_t list = paint_plane_count;
+    const std::uint32_t index = draw_entry_index_of(control, list);
+    if (index == detail::no_draw_entry) return;
+    note_frame_plan_range(list, index, static_cast<std::size_t>(index) + 1U);
+}
+
+void SurfaceRoot::plan_pictures_of(const std::size_t list, const std::size_t begin, const std::size_t end,
+                                   std::vector<detail::PlanPicture>& into) const {
+    into.clear();
+    const std::vector<detail::DrawEntry>& entries = draw_order_[list];
+    const std::vector<detail::DrawHot>& hot = draw_hot_[list];
+    for (std::size_t index = begin; index < end && index < entries.size(); ++index) {
+        const detail::DrawEntry& entry = entries[index];
+        detail::PlanPicture picture{};
+        if (entry.kind == detail::DrawEntryKind::group_begin) {
+            picture.kind = detail::PlanPictureKind::group_begin;
+            picture.box = device_rect(hot_box(hot[index]), scale_);
+            picture.reach = entry.reach * scale_;
+            into.push_back(picture);
+            continue;
+        }
+        if (entry.kind == detail::DrawEntryKind::group_end) {
+            picture.kind = detail::PlanPictureKind::group_end;
+            into.push_back(picture);
+            continue;
+        }
+        // A control: its whole picture or its list's items, within its clip
+        // and visual bounds. A control with no current chunk is one whole
+        // item still, so that Gather reaches it and draw_entry repairs its
+        // hole.
+        picture.kind = detail::PlanPictureKind::picture;
+        const Rect clip = Rect::intersection(entry.clip, entry.visual);
+        Rect drawn = clip;
+        picture.clip = device_rect(clip, scale_);
+        picture.origin = Point{entry.frame.origin.x * scale_, entry.frame.origin.y * scale_};
+        const Control* const control = draw_entry_control(entry);
+        const std::shared_ptr<const detail::DisplayChunk>* const held =
+            control != nullptr ? &detail::ControlTreeAccess::root_display_chunk(*control) : nullptr;
+        if (held != nullptr && *held && (*(*held)).plane() == entry.plane) {
+            const detail::DisplayChunk& chunk = *(*held);
+            if (chunk.extent().has_value()) drawn = Rect::intersection(drawn, frame_to_outer(entry.frame, *chunk.extent()));
+            picture.generation = chunk.generation();
+            picture.list = &chunk.paint_list();
+            // The chunk's cover, under draw_cover_start's rules but for no
+            // particular rectangle: a current chunk, a seamed cover only on
+            // device pixels, within the placed bounds and the clip.
+            const Rect arranged = (*control).committed_arranged_bounds();
+            const Rect logical{0.0, 0.0, arranged.width, arranged.height};
+            const bool current = chunk.logical_bounds() == logical &&
+                                 detail::ControlTreeAccess::root_recorded_frame_scale(*control) == entry.frame.scale &&
+                                 !has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::paint);
+            if (current && chunk.opaque_cover()) {
+                const Rect window_cover = frame_to_outer(entry.frame, *chunk.opaque_cover());
+                const bool aligned = !chunk.opaque_cover_seamed() || device_aligned_rect(window_cover, scale_);
+                const Rect placed{entry.frame.origin.x, entry.frame.origin.y, arranged.width * entry.frame.scale,
+                                  arranged.height * entry.frame.scale};
+                const Rect covered = Rect::intersection(Rect::intersection(window_cover, placed), entry.clip);
+                if (aligned && !covered.empty()) picture.covers = device_rect(covered, scale_);
+            }
+        }
+        picture.box = device_rect(drawn, scale_);
+        into.push_back(picture);
+    }
+}
+
+void SurfaceRoot::refresh_frame_plan() {
+    if (!frame_plan_) {
+        std::unique_ptr<detail::FramePlan> made = std::make_unique<detail::FramePlan>();
+        frame_plan_.reset(made.release());
+    }
+    detail::FramePlan& plan = *frame_plan_;
+    if (plan.scale != scale_) plan.whole = true;
+    if (plan.whole) {
+        for (std::size_t list = 0U; list < paint_plane_count; ++list) {
+            plan_pictures_of(list, 0U, draw_order_[list].size(), plan.pictures);
+            plan.lists[list].rebuild(plan.pictures, static_cast<PaintPlane>(list));
+        }
+        plan.whole = false;
+        plan.scale = scale_;
+    } else {
+        // Each range noted since (a picture recorded again, a subtree
+        // rewritten), in the order noted; overlapping ranges place twice.
+        for (const detail::PlanRange& range : plan.ranges) {
+            const std::size_t list = range.plane;
+            detail::FramePlanList& lists = plan.lists[list];
+            plan_pictures_of(list, range.begin, range.end, plan.pictures);
+            const bool replaced = plan.pictures.size() == static_cast<std::size_t>(range.end - range.begin) &&
+                                  lists.replace(range.begin, plan.pictures, static_cast<PaintPlane>(list));
+            if (!replaced) {
+                plan_pictures_of(list, 0U, draw_order_[list].size(), plan.pictures);
+                lists.rebuild(plan.pictures, static_cast<PaintPlane>(list));
+            }
+        }
+    }
+    plan.ranges.clear();
+    // A list placed from another draw order than the current one (an entry
+    // count that differs) is placed whole.
+    for (std::size_t list = 0U; list < paint_plane_count; ++list) {
+        detail::FramePlanList& lists = plan.lists[list];
+        if (lists.entry_count() != draw_order_[list].size()) {
+            plan_pictures_of(list, 0U, draw_order_[list].size(), plan.pictures);
+            lists.rebuild(plan.pictures, static_cast<PaintPlane>(list));
+        }
+        lists.settle();
+        frame_plan_placed_ += lists.take_placed();
+    }
+}
+
+void SurfaceRoot::gather_plane(const std::size_t plane_index, const std::span<const Rect> rectangles,
+                               const std::span<const std::uint32_t> starts, std::uint64_t& scanned,
+                               std::uint64_t& painted_controls) {
+    if (!frame_plan_ || rectangles.empty()) return;
+    const detail::FramePlanList& plan = (*frame_plan_).lists[plane_index];
+    if (plan.items().empty()) return;
+    if (!plan.has_window_groups()) {
+        gather_pass(plane_index, rectangles, starts, scanned, painted_controls);
+        return;
+    }
+    // With groups: one pass per rectangle, each group compositing within
+    // that rectangle (as draw_entries scans).
+    for (std::size_t rectangle = 0U; rectangle < rectangles.size(); ++rectangle) {
+        if (rectangles[rectangle].empty()) continue;
+        gather_pass(plane_index, rectangles.subspan(rectangle, 1U), starts.subspan(rectangle, 1U), scanned,
+                    painted_controls);
+    }
+}
+
+void SurfaceRoot::gather_pass(const std::size_t plane_index, const std::span<const Rect> rectangles,
+                              const std::span<const std::uint32_t> starts, std::uint64_t& scanned,
+                              std::uint64_t& painted_controls) {
+    detail::FramePlan& frame_plan = *frame_plan_;
+    detail::FramePlanList& plan = frame_plan.lists[plane_index];
+    const std::vector<detail::DrawEntry>& entries = draw_order_[plane_index];
+    const bool grouped = plan.has_window_groups();
+    // Within a group the region grows by its reach: the items are selected
+    // over the rectangles grown by the widest reach, then tested against
+    // each group's region as draw_entries tests them.
+    const double reach = grouped ? plan.maximum_reach() : 0.0;
+    frame_plan.rectangles.clear();
+    for (const Rect& rectangle : rectangles) {
+        const Rect device = device_rect(rectangle, scale_);
+        const Rect grown = device.empty() ? Rect{}
+                                          : Rect{device.x - reach, device.y - reach, device.width + 2.0 * reach,
+                                                 device.height + 2.0 * reach};
+        frame_plan.rectangles.push_back(grown);
+    }
+    detail::PlanGatherCounts counts{};
+    plan.gather(frame_plan.rectangles, frame_plan.selected, counts);
+    scanned += counts.touched;
+    frame_gather_touched_ += counts.touched;
+    frame_hidden_ += counts.hidden;
+    frame_hidden_area_ += counts.hidden_area;
+    const std::vector<std::uint32_t>& selected = frame_plan.selected;
+    DrawRegions regions{};
+    regions.regions[0] = rectangles[0];
+    std::size_t at = 0U;
+    while (at < selected.size()) {
+        const detail::PlanItem& item = plan.item(selected[at]);
+        if (item.entry >= entries.size()) {
+            ++at;
+            continue;
+        }
+        const detail::DrawEntry& entry = entries[item.entry];
+        // Before the rectangle's cover start (one rectangle when grouped; a
+        // cover is never inside a group, so a group lies wholly before it
+        // or not).
+        if (grouped && item.entry < starts[0]) {
+            ++at;
+            continue;
+        }
+        if (item.window_group()) {
+            if (item.kind == detail::PaintItemKind::end_group) {
+                batch_group_end();
+                if (regions.depth > 0U) --regions.depth;
+                ++at;
+                continue;
+            }
+            const Rect region = regions.regions[regions.depth];
+            const Rect grown{region.x - entry.reach, region.y - entry.reach, region.width + 2.0 * entry.reach,
+                             region.height + 2.0 * entry.reach};
+            Control* const owner = draw_entry_control(entry);
+            const std::shared_ptr<const PaintGroupEffect> effect =
+                owner != nullptr ? painted_content_effect(*owner) : std::shared_ptr<const PaintGroupEffect>{};
+            const bool refused = owner == nullptr || !effect ||
+                                 Rect::intersection(item.box, device_rect(region, scale_)).empty() ||
+                                 Rect::intersection(Rect::intersection(grown, entry.clip), entry.group_bounds).empty() ||
+                                 regions.depth + 1U >= regions.regions.size();
+            if (refused) {
+                // The group passed whole, to its end.
+                const std::uint32_t end = item.partner;
+                ++at;
+                while (at < selected.size() && end != detail::no_plan_index && selected[at] <= end) ++at;
+                continue;
+            }
+            PaintGroup group{};
+            group.bounds = entry.group_bounds;
+            group.effect = effect;
+            batch_group_begin(region, group, true);
+            ++regions.depth;
+            regions.regions[regions.depth] = grown;
+            ++at;
+            continue;
+        }
+        // The entry's run: its selected items, consecutive.
+        std::size_t run_end = at + 1U;
+        while (run_end < selected.size() && plan.item(selected[run_end]).entry == item.entry &&
+               !plan.item(selected[run_end]).window_group()) {
+            ++run_end;
+        }
+        const std::span<const std::uint32_t> run(selected.data() + at, run_end - at);
+        Control* const control = draw_entry_control(entry);
+        if (control != nullptr) {
+            if (grouped) {
+                const Rect drawn =
+                    Rect::intersection(Rect::intersection(regions.regions[regions.depth], entry.clip), entry.visual);
+                if (!drawn.empty()) draw_planned(entry, *control, drawn, plane_index, run, painted_controls);
+            } else {
+                for (std::size_t rectangle = 0U; rectangle < rectangles.size(); ++rectangle) {
+                    if (item.entry < starts[rectangle]) continue;
+                    const Rect drawn =
+                        Rect::intersection(Rect::intersection(rectangles[rectangle], entry.clip), entry.visual);
+                    if (drawn.empty()) continue;
+                    draw_planned(entry, *control, drawn, plane_index, run, painted_controls);
+                }
+            }
+            if (transient_recording_scale_ <= 0.0) {
+                detail::ControlTreeAccess::root_last_painted_effect_reach(*control) = entry.reach;
+            }
+        }
+        at = run_end;
+    }
+}
+
+void SurfaceRoot::draw_planned(const detail::DrawEntry& entry, Control& control, const Rect window_rectangle,
+                               const std::size_t plane_index, const std::span<const std::uint32_t> run,
+                               std::uint64_t& painted_controls) {
+    const detail::FramePlanList& plan = (*frame_plan_).lists[plane_index];
+    const detail::PlanItem& first = plan.item(run[0]);
+    const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
+    // A whole picture, or a list placed from another chunk than the one the
+    // control holds now (a change the plan was not told of): the chunk
+    // replayed whole, as the walk draws it.
+    const bool whole = first.whole() || !chunk || (*chunk).generation() != plan.entry_generation(first.entry);
+    if (whole) {
+        const std::size_t items_before = frame_items_.size();
+        draw_entry(entry, control, window_rectangle, painted_controls);
+        if (frame_items_.size() > items_before && chunk) {
+            ++frame_whole_items_;
+            frame_whole_commands_ += (*chunk).commands().size();
+            ++frame_kinds_[static_cast<std::size_t>(detail::PaintItemKind::legacy)];
+            ++frame_gathered_;
+            frame_levels_ = std::max<std::uint64_t>(frame_levels_, static_cast<std::uint64_t>(first.level) + 1U);
+        }
+        return;
+    }
+    // draw_entry's bookkeeping, then the run's items as paint items.
+    const Rect arranged = control.committed_arranged_bounds();
+    const Rect logical_bounds{0.0, 0.0, arranged.width, arranged.height};
+    check_frame_hole(control, entry.frame.scale, logical_bounds, entry.plane);
+    if ((*chunk).plane() != entry.plane) return;
+    const detail::DisplayChunk& shown = *chunk;
+    Rect drawn = window_rectangle;
+    if (shown.extent().has_value()) drawn = Rect::intersection(drawn, frame_to_outer(entry.frame, *shown.extent()));
+    detail::ControlTreeAccess::root_last_painted_visual_outsets(control) = entry.outsets;
+    ++painted_controls;
+    if (shown.info().generation <= frame_generation_floor_) ++frame_chunks_reused_;
+    if (drawn.empty()) return;
+    const Rect device = device_rect(drawn, scale_);
+    const Rect local = frame_to_inner(entry.frame, drawn);
+    for (const std::uint32_t index : run) {
+        const detail::PlanItem& item = plan.item(index);
+        // A scope's begin and end always (Gather selected both); anything
+        // else only where it meets the rectangle.
+        const bool scope = detail::plan_scope_begin(item.kind) || detail::plan_scope_end(item.kind);
+        if (!scope && Rect::intersection(item.box, device).empty()) continue;
+        batch_paint_item(chunk, entry.frame, drawn, local, &control, item.paint_index, item.level);
+        ++frame_kinds_[static_cast<std::size_t>(item.kind)];
+        ++frame_gathered_;
+        frame_levels_ = std::max<std::uint64_t>(frame_levels_, static_cast<std::uint64_t>(item.level) + 1U);
+    }
+}
+
+static_assert(detail::paint_item_kind_count <= 16U, "FrameDrawCounts::items_by_kind holds every kind");
+
 void SurfaceRoot::note_live_surface(Control& control) noexcept {
     if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
     const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(control);
@@ -7413,10 +7755,8 @@ void SurfaceRoot::note_live_surface(Control& control) noexcept {
     segment_.set_live_surface_counted(slot, draws);
     if (draws) {
         ++live_surface_controls_;
-        if (live_surface_controls_ == 1U) chunk_form_changed_ = true;
     } else if (live_surface_controls_ > 0U) {
         --live_surface_controls_;
-        if (live_surface_controls_ == 0U) chunk_form_changed_ = true;
     }
 }
 
@@ -7426,10 +7766,7 @@ void SurfaceRoot::forget_live_surface(Control& control) noexcept {
     const detail::tracker::Slot slot = tracker_link(control).slot;
     if (!segment_.live_surface_counted(slot)) return;
     segment_.set_live_surface_counted(slot, false);
-    if (live_surface_controls_ > 0U) {
-        --live_surface_controls_;
-        if (live_surface_controls_ == 0U) chunk_form_changed_ = true;
-    }
+    if (live_surface_controls_ > 0U) --live_surface_controls_;
 }
 
 Rect SurfaceRoot::chunk_region(const detail::DisplayChunk& chunk, const Rect placed, const ScaleFrame& parent_frame,

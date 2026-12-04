@@ -312,6 +312,10 @@ bool PaintListWriter::append_copy(const PaintList& source, const PaintItem& item
         copy.payload = table_index(list_.legacy_);
         list_.legacy_.push_back(source.legacy(item));
         break;
+    case PaintItemKind::live:
+        copy.payload = table_index(list_.live_);
+        list_.live_.push_back(source.live(item));
+        break;
     default:
         drop();
         return false;
@@ -323,6 +327,19 @@ bool PaintListWriter::append_copy(const PaintList& source, const PaintItem& item
         scopes_.push_back(OpenScope{index, copy.kind});
         list_.closed_ = false;
     }
+    return true;
+}
+
+bool PaintListWriter::emit_live(const PaintPlacement& placement, LivePayload live) {
+    if (!std::isfinite(live.opacity)) {
+        drop();
+        return false;
+    }
+    const std::uint32_t payload = table_index(list_.live_);
+    if (append(PaintItemKind::live, placement, live.destination, payload, false, false) == no_paint_index) {
+        return false;
+    }
+    list_.live_.push_back(std::move(live));
     return true;
 }
 

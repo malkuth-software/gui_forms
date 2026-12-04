@@ -50,6 +50,12 @@ enum class PaintItemKind : std::uint8_t {
     // Bridge: a range of the picture's recorded commands, drawn by today's
     // painter.
     legacy,
+    // Placeholder: a live surface's box and plane, known to the window's
+    // plan and never drawn through it. The surface's frames keep their own
+    // path (the frame transaction and the host's row copy); the item has
+    // no covers when written: what the newest frame covers is asked at
+    // Gather (Painter::opaque_live_surface_cover).
+    live,
     count,
 };
 

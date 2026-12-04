@@ -94,8 +94,12 @@ class DisplayChunk;
 // engine_recorders.hpp), made at first use and destroyed by this function.
 struct EngineRecorders;
 GUI_FORMS_API void destroy_engine_recorders(EngineRecorders* recorders) noexcept;
-struct FrameSweepScratch;
-GUI_FORMS_API void destroy_frame_sweep(FrameSweepScratch* scratch) noexcept;
+// The window's plan (drawing plan, sub-plans 2 and 5;
+// src/core/display/frame_plan), private to the library: owned by the
+// surface root (SurfaceRoot::frame_plan_), destroyed through this.
+struct FramePlan;
+struct PlanPicture;
+GUI_FORMS_API void destroy_frame_plan(FramePlan* plan) noexcept;
 // What an entry of the kept draw order is (DrawEntry).
 enum class DrawEntryKind : std::uint8_t {
     control,
@@ -552,10 +556,39 @@ struct GUI_FORMS_API FrameDrawCounts final {
     // item's fixed size).
     std::uint64_t items{};
     std::uint64_t batch_bytes{};
-    // What the sweep skipped as hidden whole by a later opaque item (K-4):
-    // the commands, and their reaches' area in device pixels.
-    std::uint64_t commands_skipped{};
-    std::uint64_t pixels_skipped{};
+    // The window's plan, Gather and Generate (drawing plan, sub-plans 2, 5,
+    // 10 and 12). `through_plan`: the root's planes were gathered from the
+    // plan (every frame of a window with no live surface, at the window's
+    // own scale); a frame that takes the transaction keeps today's walk and
+    // counts none of what follows.
+    bool through_plan{};
+    // The items Gather handed to Generate, by kind (the index is the
+    // private PaintItemKind's value: fill 0, pixels 1, coverage 2, shape 3,
+    // gradient 4, shadow 5, glyphs 6, the four scope kinds 7 to 10, legacy
+    // 11, live 12); a whole picture counts as one legacy item.
+    std::array<std::uint64_t, 16> items_by_kind{};
+    // The plan's items over every plane, and those placed again since the
+    // pass before (a picture recorded again, a subtree moved, a build).
+    std::uint64_t plan_items{};
+    std::uint64_t plan_items_placed{};
+    // The items Gather read from the plan's grid (a hover reads only the
+    // cells under its region), and those it handed on.
+    std::uint64_t gather_touched{};
+    std::uint64_t gathered_items{};
+    // Runs Generate drew (consecutive items of one kind and level; a whole
+    // picture is one), the legacy items and the commands inside them.
+    std::uint64_t runs{};
+    std::uint64_t legacy_items{};
+    std::uint64_t legacy_commands{};
+    // Items Gather met under the region and did not hand on because a later
+    // item covers them, and their area in device pixels.
+    std::uint64_t hidden_items{};
+    double hidden_area{};
+    // One more than the highest level among the items handed on.
+    std::uint64_t levels{};
+    // Runs Generate sent to worker threads, and items it could not draw.
+    std::uint64_t runs_to_workers{};
+    std::uint64_t dropped_items{};
 };
 
 // What Window::capture_window draws (owner request 2026-11-09, the product
@@ -1809,6 +1842,10 @@ public:
     [[nodiscard]] std::span<const detail::DrawHot> draw_order_hot(PaintPlane plane) const noexcept {
         return std::span<const detail::DrawHot>(draw_hot_[paint_plane_index(plane)]);
     }
+    // The window's plan (drawing plan, sub-plan 2), for inspection and
+    // tests (src/core/display/frame_plan/frame_plan.hpp): null before the
+    // first frame that gathered from it. Current after such a frame.
+    [[nodiscard]] const detail::FramePlan* frame_plan() const noexcept { return frame_plan_.get(); }
     // What the last completed paint pass drew (FrameDrawCounts).
     [[nodiscard]] FrameDrawCounts frame_draw_counts() const noexcept { return frame_draw_; }
     // What the frame's engines did when the frame was last prepared, for
@@ -2978,19 +3015,37 @@ private:
     // attach and detach, through the segment's live-surface bit of the slot.
     void note_live_surface(Control& control) noexcept;
     void forget_live_surface(Control& control) noexcept;
-    // Which form this root's recordings write (K-1b, DisplayChunk::folded).
-    // A root with no control whose current chunk draws a live surface
-    // records folded: each command names its chain of state calls, and
-    // replay issues them only where the state changes. A root with one
-    // records unfolded, the state calls as commands, exactly as before K-1,
-    // so that its frames keep the path the live-surface work settled (the
-    // frame-wide recording, the occluder split, the calls the host receives
-    // and their order). Every recorder of the root follows it: the
-    // specifying and presenting recorders, the reference path's, the
-    // window's own chunks and captures. When the count leaves or reaches
-    // zero, chunk_form_changed_ makes prepare_frame mark the whole root for
-    // painting, so that every control is described again in the new form.
-    [[nodiscard]] bool chunks_folded() const noexcept { return live_surface_controls_ == 0U; }
+    // The window's plan (drawing plan, sub-plans 2 and 5), kept by the draw
+    // order's triggers: a whole build of the draw order places the plan
+    // whole at the next gathering frame; a subtree's range rewritten, or a
+    // control's chunk replaced, places that range of entries again
+    // (note_frame_plan_range, note_frame_plan_picture). refresh_frame_plan
+    // places what is owed, from the current chunks, and settles the lists
+    // (levels, hidden marks, order); plan_pictures_of describes entries
+    // [begin, end) of plane `list` for placing.
+    void note_frame_plan_range(std::size_t list, std::size_t begin, std::size_t end) noexcept;
+    void note_frame_plan_picture(const Control& control) noexcept;
+    void refresh_frame_plan();
+    void plan_pictures_of(std::size_t list, std::size_t begin, std::size_t end,
+                          std::vector<detail::PlanPicture>& into) const;
+    // Gather (drawing plan, sub-plan 2) of plane `plane_index` over
+    // `rectangles` (window coordinates, each starting at its entry in
+    // `starts`, as draw_entries takes them): the plan's items under them,
+    // hidden ones skipped, appended to the frame batch in drawing order,
+    // with the draw order's groups as draw_entries opens them. One pass for
+    // all rectangles when the plane has no group, one per rectangle
+    // otherwise (gather_pass).
+    void gather_plane(std::size_t plane_index, std::span<const Rect> rectangles,
+                      std::span<const std::uint32_t> starts, std::uint64_t& scanned, std::uint64_t& painted_controls);
+    void gather_pass(std::size_t plane_index, std::span<const Rect> rectangles, std::span<const std::uint32_t> starts,
+                     std::uint64_t& scanned, std::uint64_t& painted_controls);
+    // One control entry's gathered items (`run`, plan indices of plane
+    // `plane_index`) drawn in one window rectangle: a whole picture as
+    // draw_entry draws it, a list's items as paint items of the batch.
+    void draw_planned(const detail::DrawEntry& entry, Control& control, Rect window_rectangle,
+                      std::size_t plane_index, std::span<const std::uint32_t> run, std::uint64_t& painted_controls);
+    void batch_paint_item(const std::shared_ptr<const detail::DisplayChunk>& chunk, const ScaleFrame& frame, Rect clip,
+                          Rect local_clip, const Control* owner, std::uint32_t paint_index, std::uint32_t level);
     // The theme's content effect of `control` refreshed
     // (Control::refresh_theme_content_effect); a group gained or lost marks
     // the draw order stale.
@@ -3178,9 +3233,6 @@ private:
     // control's block) at their origins.
     void present_entries(detail::RecordingPainter& presenter, const detail::tracker::SpecifiedParts& block,
                          const detail::tracker::SpecifiedParts& table, bool in_piece);
-    // present_entries for a block recorded unfolded (K-1b), as before K-1.
-    void present_entries_unfolded(detail::RecordingPainter& presenter, const detail::tracker::SpecifiedParts& block,
-                                  const detail::tracker::SpecifiedParts& table, bool moved_piece);
     // The handover (stage C, 2.3): the presenter comes to work through this
     // function. The frame was prepared first (prepare_frame: what is owed
     // described, its regions collected); it settles what arrived since,
@@ -4135,10 +4187,6 @@ private:
     // surface (note_live_surface): none, and no frame takes the
     // transaction for one.
     std::uint64_t live_surface_controls_{};
-    // The form changed since the last frame (chunks_folded).
-    bool chunk_form_changed_{};
-    // The form the kept backplane chunks were recorded in.
-    bool backplane_chunk_folded_{true};
     // The frame batch (D-3). Owner: this root, reused across frames and
     // cleared by begin_frame_batch. Index for index with frame_items_: the
     // chunk each item draws, held until end_frame_batch so that the items'
@@ -4159,9 +4207,6 @@ private:
     // count, in the current pass (FrameDrawCounts::commands, items).
     std::uint64_t frame_batch_commands_{};
     std::uint64_t frame_batch_items_{};
-    // What the sweep skipped in the current pass (K-4).
-    std::uint64_t frame_sweep_commands_{};
-    std::uint64_t frame_sweep_pixels_{};
     // The backplane's window chunks, one per painted rectangle recently
     // drawn, re-recorded only when the rectangle or the key changes (the
     // material, the client size, the recording scale, starting clear).
@@ -4199,10 +4244,25 @@ private:
     std::vector<std::uint32_t> engine_indices_{};
     std::unique_ptr<detail::EngineRecorders, void (*)(detail::EngineRecorders*) noexcept> engine_recorders_{
         nullptr, &detail::destroy_engine_recorders};
-    // The sweep's storage the frame batch lends draw_frame (K-4,
-    // FrameBatch::sweep), made at the first batch and reused.
-    std::unique_ptr<detail::FrameSweepScratch, void (*)(detail::FrameSweepScratch*) noexcept> frame_sweep_{
-        nullptr, &detail::destroy_frame_sweep};
+    // The window's plan (drawing plan, sub-plans 2 and 5), made at the first
+    // frame that gathers from it, kept beside the draw order (its triggers
+    // in note_frame_plan_range) and placed in refresh_frame_plan.
+    std::unique_ptr<detail::FramePlan, void (*)(detail::FramePlan*) noexcept> frame_plan_{
+        nullptr, &detail::destroy_frame_plan};
+    // What the current pass's Gather and Generate did (FrameDrawCounts),
+    // zeroed by begin_frame_batch: Generate's own counts (the batch lends
+    // them to draw_frame), and the plan's side.
+    FrameGenerateCounts frame_generated_{};
+    std::array<std::uint64_t, 16> frame_kinds_{};
+    std::uint64_t frame_plan_placed_{};
+    std::uint64_t frame_gather_touched_{};
+    std::uint64_t frame_gathered_{};
+    std::uint64_t frame_whole_items_{};
+    std::uint64_t frame_whole_commands_{};
+    std::uint64_t frame_hidden_{};
+    double frame_hidden_area_{};
+    std::uint64_t frame_levels_{};
+    bool frame_planned_{};
     // What the engines did in the last prepare_frame, for the counters:
     // controls described (routines run), presented again, and visited by
     // the describe loop (described, deferred or skipped).

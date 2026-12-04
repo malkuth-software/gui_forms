@@ -213,28 +213,30 @@ struct ClipShapePayload final {
 };
 
 // legacy: the picture's recorded commands [first, end), drawn by today's
-// painter from the resolved state at `first` (its translation and its
-// rectangle clip, in the picture's logical coordinates, before the picture
-// is scaled to its device space). The replay contract, by the picture's
-// form (DisplayChunk::folded):
-// - folded: replay_folded_commands over [first, end); each command carries
-//   its own state chain, and the range holds whole scopes (a paint group, a
-//   transform group, or a shaped clip that is not an item of the list);
-//   `state_offset` and `state_clip` are the first command's, for readers;
-// - unfolded: save; clip_rect(state_clip) when `state_clipped`;
-//   translate(state_offset); the commands in order; then as many restores
-//   as the range left saves open; then restore. The range never restores
-//   below the depth it starts at, and never starts inside a scope that is
-//   not an item of the list.
-// A range under a begin_clip_shape item (PaintItem::clip_shape) is drawn
-// through that item's coverage: the range does not hold the shaped clip's
-// own call.
+// painter from the resolved state at `first`, in the picture's logical
+// coordinates: replay_legacy_commands saves, translates by `state_offset`,
+// clips to `state_clip` (in the translated coordinates) when
+// `state_clipped`, replays the range, restores whatever saves the range
+// left open, and restores. The recorder's ranges never restore below the
+// depth they start at, and never start inside a paint group or transform
+// group (those stay whole in one range). A range under a begin_clip_shape
+// item (PaintItem::clip_shape) is drawn inside that clip's scope: the range
+// does not hold the shaped clip's own call.
 struct LegacyPayload final {
     std::uint32_t first{};
     std::uint32_t end{};
     Point state_offset{};
     bool state_clipped{};
     Rect state_clip{};
+};
+
+// live: a live surface placed over `destination` (the item's own
+// coordinates) at `opacity`. Held for its box and plane only: the plan
+// never draws it.
+struct LivePayload final {
+    std::shared_ptr<LiveSurface> surface{};
+    Rect destination{};
+    double opacity{1.0};
 };
 
 class PaintList final {
@@ -277,6 +279,7 @@ public:
     [[nodiscard]] const LegacyPayload& legacy(const PaintItem& item) const noexcept {
         return legacy_[item.payload];
     }
+    [[nodiscard]] const LivePayload& live(const PaintItem& item) const noexcept { return live_[item.payload]; }
 
     // How many items of `kind` the list holds.
     [[nodiscard]] std::size_t count_of(PaintItemKind kind) const noexcept {
@@ -305,6 +308,7 @@ private:
     std::vector<GroupPayload> groups_;
     std::vector<ClipShapePayload> clip_shapes_;
     std::vector<LegacyPayload> legacy_;
+    std::vector<LivePayload> live_;
     std::array<std::size_t, paint_item_kind_count> kind_counts_{};
     std::size_t dropped_{};
     bool closed_{true};

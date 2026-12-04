@@ -4,15 +4,12 @@
 #include "../../engine/primitives/material/material_raster.hpp"
 #include "../../theme/theme/material_layers.hpp"
 #include "../paint_list/paint_list_recording.hpp"
-#include "../replay/replay_display_chunk.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <exception>
 #include <memory>
 #include <new>
-
 #include <stdexcept>
 #include <utility>
 
@@ -175,118 +172,15 @@ PreparedTextPaintResult RecordingPainter::draw_prepared_text(const PreparedTextL
     return result;
 }
 
-bool RecordingPainter::clip_cannot_cut(const DisplayCommand& command) noexcept {
-    const DisplayOperation operation = command.operation;
-    if (!state_.fold.clipped || display_scope_begin(operation) || display_scope_end(operation) ||
-        operation == DisplayOperation::draw_live_surface) {
-        return false;
-    }
-    try {
-        bool known = true;
-        Rect reach = display_command_reach(command, *this, known);
-        if (!known) return false;
-        if (reach.empty()) return true;
-        // A text run's glyphs may rise or fall past its measured box, as
-        // its extent allows (display_commands_extent).
-        if (operation == DisplayOperation::draw_text_utf8) {
-            const double rise = command.font.size * 0.5;
-            reach = Rect{reach.x - rise, reach.y - rise, reach.width + rise + rise, reach.height + rise + rise};
-        }
-        const Rect placed{reach.x + state_.fold.offset.x, reach.y + state_.fold.offset.y, reach.width, reach.height};
-        const bool inside = state_.fold.clip.contains(placed);
-        return inside;
-    } catch (const std::exception&) {
-        // A measurement that failed leaves the clip applied.
-        return false;
-    }
-}
-
-void RecordingPainter::stamp_pending() noexcept {
-    // The unfolded form records its state calls as commands instead.
-    if (!state_.folded) {
-        state_.stamped = commands_.size();
-        return;
-    }
-    for (std::size_t index = state_.stamped; index < commands_.size(); ++index) {
-        DisplayCommand& command = commands_[index];
-        command.state_chain = state_.chain;
-        command.state_offset = state_.fold.offset;
-        command.state_clipped = state_.fold.clipped;
-        command.state_clip = state_.fold.clipped ? state_.fold.clip : Rect{};
-        command.clip_cannot_cut = clip_cannot_cut(command);
-    }
-    state_.stamped = commands_.size();
-}
-
-void RecordingPainter::open_recorded_scope() {
-    stamp_pending();
-    // Unfolded (K-1b): no scope is followed, as before K-1.
-    if (!state_.folded) return;
-    ++state_.open_scopes;
-    if (state_.open_scopes >= maximum_folded_scope_depth) {
-        throw std::logic_error("GUI.Forms display chunk opens more scopes than a replay follows");
-    }
-}
-
-void RecordingPainter::record_scope_end(const DisplayOperation operation, const std::size_t begin) {
-    DisplayCommand command;
-    command.operation = operation;
-    command.state_chain = state_.chain;
-    command.state_offset = state_.fold.offset;
-    command.state_clipped = state_.fold.clipped;
-    command.state_clip = state_.fold.clipped ? state_.fold.clip : Rect{};
-    commands_.push_back(std::move(command));
-    state_.stamped = commands_.size();
-    if (!state_.folded) return;
-    if (begin < commands_.size()) commands_[begin].scope_end = static_cast<std::uint32_t>(commands_.size() - 1U);
-    if (state_.open_scopes > 0U) --state_.open_scopes;
-}
-
-void RecordingPainter::close_shaped_clips(const std::size_t after) {
-    while (!buffers_.shaped_scopes.empty()) {
-        const ShapedScope open = buffers_.shaped_scopes.back();
-        if (open.save_depth != state_.save_depth || open.begin < after) return;
-        buffers_.shaped_scopes.pop_back();
-        record_scope_end(DisplayOperation::end_clip, open.begin);
-    }
-}
-
-void RecordingPainter::begin_relative_state() noexcept {
-    stamp_pending();
-    if (state_.relative_open) return;
-    state_.relative_saved = state_.fold;
-    state_.relative_chain = state_.chain;
-    state_.relative_open = true;
-    state_.fold = FoldedState{};
-    state_.chain = no_state_link;
-}
-
-void RecordingPainter::end_relative_state() noexcept {
-    stamp_pending();
-    if (!state_.relative_open) return;
-    state_.fold = state_.relative_saved;
-    state_.chain = state_.relative_chain;
-    state_.relative_open = false;
-}
-
 void RecordingPainter::save() {
-    stamp_pending();
     buffers_.saved_origins.reserve(buffers_.saved_origins.size() + 1U);
     buffers_.saved_clips.reserve(buffers_.saved_clips.size() + 1U);
-    buffers_.saved_folds.reserve(buffers_.saved_folds.size() + 1U);
-    buffers_.saved_chains.reserve(buffers_.saved_chains.size() + 1U);
-    if (!state_.folded) {
-        // Unfolded (K-1b): recorded as the call, as before K-1.
-        DisplayCommand command;
-        command.operation = DisplayOperation::save;
-        ++state_.state_commands;
-        commands_.push_back(std::move(command));
-    }
-    // Folded (K-1): no command; the state the save keeps.
+    DisplayCommand command;
+    command.operation = DisplayOperation::save;
+    ++state_.state_commands;
+    commands_.push_back(std::move(command));
     buffers_.saved_origins.push_back(state_.origin);
     buffers_.saved_clips.push_back(state_.clip);
-    buffers_.saved_folds.push_back(state_.fold);
-    buffers_.saved_chains.push_back(state_.chain);
     ++state_.save_depth;
 }
 
@@ -294,24 +188,15 @@ void RecordingPainter::restore() {
     if (state_.save_depth == 0U) {
         throw std::logic_error("GUI.Forms display chunk restored without a matching save");
     }
-    stamp_pending();
-    if (!state_.folded) {
-        DisplayCommand command;
-        command.operation = DisplayOperation::restore;
-        ++state_.state_commands;
-        commands_.push_back(std::move(command));
-    }
-    // The shaped clips issued at this depth end here (folded).
-    close_shaped_clips(0U);
+    DisplayCommand command;
+    command.operation = DisplayOperation::restore;
+    ++state_.state_commands;
+    commands_.push_back(std::move(command));
     --state_.save_depth;
     state_.origin = buffers_.saved_origins.back();
     buffers_.saved_origins.pop_back();
     state_.clip = buffers_.saved_clips.back();
     buffers_.saved_clips.pop_back();
-    state_.fold = buffers_.saved_folds.back();
-    buffers_.saved_folds.pop_back();
-    state_.chain = buffers_.saved_chains.back();
-    buffers_.saved_chains.pop_back();
 }
 
 void RecordingPainter::note_clip(const Rect rect) noexcept {
@@ -336,107 +221,51 @@ bool RecordingPainter::inside_clips(const Rect rect) const noexcept {
     return inside;
 }
 
-void RecordingPainter::resume_commands(DisplayCommandList& storage, DisplayStateLinks& links) noexcept {
-    stamp_pending();
+void RecordingPainter::resume_commands(DisplayCommandList& storage) noexcept {
     commands_.swap(storage);
-    links_.swap(links);
     storage.clear();
-    links.clear();
-    state_.stamped = commands_.size();
-}
-
-std::uint32_t RecordingPainter::append_link(const bool is_clip, const Point offset, const Rect rect) {
-    DisplayStateLink link{};
-    link.parent = state_.chain;
-    link.is_clip = is_clip;
-    link.offset = offset;
-    link.rect = rect;
-    link.depth = state_.chain == no_state_link ? 1U : links_[state_.chain].depth + 1U;
-    if (state_.chain != no_state_link) {
-        const DisplayStateLink& parent = links_[state_.chain];
-        link.translate_parent = parent.is_clip ? parent.translate_parent : state_.chain;
-    }
-    link.total_offset = state_.fold.offset;
-    link.total_clip = state_.fold.clip;
-    link.clipped = state_.fold.clipped;
-    links_.push_back(link);
-    return static_cast<std::uint32_t>(links_.size() - 1U);
 }
 
 void RecordingPainter::translate(Point offset) {
-    stamp_pending();
     state_.origin = Point{state_.origin.x + offset.x, state_.origin.y + offset.y};
-    if (!state_.folded) {
-        DisplayCommand command;
-        command.operation = DisplayOperation::translate;
-        ++state_.state_commands;
-        command.first = offset;
-        commands_.push_back(std::move(command));
-        return;
-    }
-    // Folded (K-1b): a link of the chain, its argument kept; the derived
-    // sum beside it.
-    state_.fold.offset = Point{state_.fold.offset.x + offset.x, state_.fold.offset.y + offset.y};
-    state_.chain = append_link(false, offset, Rect{});
+    DisplayCommand command;
+    command.operation = DisplayOperation::translate;
+    ++state_.state_commands;
+    command.first = offset;
+    commands_.push_back(std::move(command));
 }
 
 void RecordingPainter::clip_rect(Rect rect) {
     if (state_.save_depth == 0U) state_.clipped = true;
     note_clip(rect);
-    stamp_pending();
-    if (!state_.folded) {
-        DisplayCommand command;
-        command.operation = DisplayOperation::clip_rect;
-        ++state_.state_commands;
-        command.rect = rect;
-        commands_.push_back(std::move(command));
-        return;
-    }
-    // Folded (K-1b): a link of the chain, its rectangle kept; the derived
-    // intersection beside it.
-    const Rect placed{rect.x + state_.fold.offset.x, rect.y + state_.fold.offset.y, rect.width, rect.height};
-    state_.fold.clip = state_.fold.clipped ? Rect::intersection(state_.fold.clip, placed) : placed;
-    state_.fold.clipped = true;
-    state_.chain = append_link(true, Point{}, rect);
+    DisplayCommand command;
+    command.operation = DisplayOperation::clip_rect;
+    ++state_.state_commands;
+    command.rect = rect;
+    commands_.push_back(std::move(command));
 }
 
 void RecordingPainter::clip_rounded_rect(Rect rect, double radius) {
     if (state_.save_depth == 0U) state_.clipped = true;
     note_clip(rect);
-    stamp_pending();
-    // A shaped clip's scope (K-1), ended by the restore that leaves this
-    // save depth.
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rounded_rect;
     command.rect = rect;
     command.scalar = radius;
+    ++state_.state_commands;
     commands_.push_back(std::move(command));
-    if (!state_.folded) {
-        // Unfolded (K-1b): a state call, as before K-1.
-        ++state_.state_commands;
-        return;
-    }
-    open_recorded_scope();
-    buffers_.shaped_scopes.push_back(ShapedScope{state_.save_depth, commands_.size() - 1U});
 }
 
 void RecordingPainter::clip_rounded_rect_corners(Rect rect, PaintCornerRadii radii) {
     if (state_.save_depth == 0U) state_.clipped = true;
     note_clip(rect);
-    stamp_pending();
     DisplayCommand command;
     command.operation = DisplayOperation::clip_rounded_rect_corners;
     command.rect = rect;
     command.first = Point{radii.top_left, radii.top_right};
     command.second = Point{radii.bottom_right, radii.bottom_left};
+    ++state_.state_commands;
     commands_.push_back(std::move(command));
-    if (!state_.folded) {
-        // Unfolded (K-1b): a state call, as before K-1.
-        ++state_.state_commands;
-        return;
-    }
-    open_recorded_scope();
-    buffers_.shaped_scopes.push_back(ShapedScope{state_.save_depth, commands_.size() - 1U});
 }
 
 void RecordingPainter::fill_rect(Rect rect, Color color) {
@@ -681,7 +510,6 @@ void RecordingPainter::fill_path(PaintPathView path, Color color, PolygonFillRul
 
 void RecordingPainter::clip_path(PaintPathView path, PolygonFillRule rule) {
     if (state_.save_depth == 0U) state_.clipped = true;
-    stamp_pending();
     std::shared_ptr<DisplayMarks> marks;
     DisplayCommand command = marks_command(DisplayOperation::clip_path, marks);
     (*marks).path_verbs.assign(path.verbs.begin(), path.verbs.end());
@@ -692,14 +520,8 @@ void RecordingPainter::clip_path(PaintPathView path, PolygonFillRule rule) {
     command.rect = paint_path_bounds(path);
     note_clip(command.rect);
     command.marks = std::move(marks);
+    ++state_.state_commands;
     commands_.push_back(std::move(command));
-    if (!state_.folded) {
-        // Unfolded (K-1b): a state call, as before K-1.
-        ++state_.state_commands;
-        return;
-    }
-    open_recorded_scope();
-    buffers_.shaped_scopes.push_back(ShapedScope{state_.save_depth, commands_.size() - 1U});
 }
 
 void RecordingPainter::stroke_path(PaintPathView path, const StrokeStyle& style) {
@@ -996,29 +818,19 @@ void RecordingPainter::draw_part_raster(const std::shared_ptr<const PartRaster>&
     commands_.push_back(std::move(command));
 }
 
-void RecordingPainter::adopt_commands(DisplayCommandList& storage, DisplayStateLinks& links) noexcept {
-    // The lent list's commands and chains end; their capacity becomes this
-    // recording's.
-    stamp_pending();
+void RecordingPainter::adopt_commands(DisplayCommandList& storage) noexcept {
+    // The lent list's commands end; its capacity becomes this recording's.
     storage.clear();
-    links.clear();
     commands_.swap(storage);
-    links_.swap(links);
-    state_.stamped = commands_.size();
 }
 
 void RecordingPainter::require_prepared_text() const {
     if (state_.prepared_failure) throw PreparedTextPaintFailure(*state_.prepared_failure);
 }
 
-void RecordingPainter::release_commands(DisplayCommandList& storage, DisplayStateLinks& links) noexcept {
-    // What it holds carries its state before it goes.
-    stamp_pending();
+void RecordingPainter::release_commands(DisplayCommandList& storage) noexcept {
     storage.swap(commands_);
-    links.swap(links_);
     commands_.clear();
-    links_.clear();
-    state_.stamped = 0U;
 }
 
 void RecordingPainter::draw_surface_material(Rect bounds, const SurfaceMaterial& authored) {
@@ -1181,7 +993,6 @@ void RecordingPainter::begin_group(const PaintGroup& group) {
         state_.group_refusals = state_.group_refusals + 1U;
         return;
     }
-    stamp_pending();
     DisplayCommand command;
     command.operation = DisplayOperation::begin_group;
     command.rect = group.bounds;
@@ -1191,8 +1002,6 @@ void RecordingPainter::begin_group(const PaintGroup& group) {
     command.group_effect = group.effect;
     buffers_.open_groups.reserve(buffers_.open_groups.size() + 1U);
     commands_.push_back(std::move(command));
-    open_recorded_scope();
-    opened.begin = commands_.size() - 1U;
     buffers_.open_groups.push_back(opened);
     state_.group_depth = state_.group_depth + 1U;
 }
@@ -1213,10 +1022,9 @@ void RecordingPainter::end_group() {
         restore();
         return;
     }
-    stamp_pending();
-    // A shaped clip issued inside the group at its own depth ends with it.
-    close_shaped_clips(closing.begin);
-    record_scope_end(DisplayOperation::end_group, closing.begin);
+    DisplayCommand command;
+    command.operation = DisplayOperation::end_group;
+    commands_.push_back(std::move(command));
     state_.group_depth = state_.group_depth - 1U;
 }
 
@@ -1237,7 +1045,6 @@ void RecordingPainter::begin_transform(const PaintTransformGroup& group) {
         state_.transform_refusals = state_.transform_refusals + 1U;
         return;
     }
-    stamp_pending();
     DisplayCommand command;
     command.operation = DisplayOperation::begin_transform;
     command.rect = group.bounds;
@@ -1248,16 +1055,8 @@ void RecordingPainter::begin_transform(const PaintTransformGroup& group) {
     opened.kind = OpenScope::transform;
     opened.save_depth = state_.save_depth;
     buffers_.open_groups.reserve(buffers_.open_groups.size() + 1U);
-    buffers_.transform_folds.reserve(buffers_.transform_folds.size() + 1U);
     commands_.push_back(std::move(command));
-    open_recorded_scope();
-    opened.begin = commands_.size() - 1U;
     buffers_.open_groups.push_back(opened);
-    // Inside, the content coordinates: the folded state begins as none.
-    buffers_.transform_folds.push_back(state_.fold);
-    buffers_.transform_chains.push_back(state_.chain);
-    state_.fold = FoldedState{};
-    state_.chain = no_state_link;
     state_.transform_depth = state_.transform_depth + 1U;
     state_.origin = Point{state_.origin.x + group.transform.dx, state_.origin.y + group.transform.dy};
 }
@@ -1279,15 +1078,9 @@ void RecordingPainter::end_transform() {
         restore();
         return;
     }
-    stamp_pending();
-    close_shaped_clips(closing.begin);
-    if (!buffers_.transform_folds.empty()) {
-        state_.fold = buffers_.transform_folds.back();
-        buffers_.transform_folds.pop_back();
-        state_.chain = buffers_.transform_chains.back();
-        buffers_.transform_chains.pop_back();
-    }
-    record_scope_end(DisplayOperation::end_transform, closing.begin);
+    DisplayCommand command;
+    command.operation = DisplayOperation::end_transform;
+    commands_.push_back(std::move(command));
     state_.transform_depth = state_.transform_depth - 1U;
     state_.origin = closing.origin;
 }
@@ -1380,12 +1173,6 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     if (!buffers_.open_groups.empty()) {
         throw std::logic_error("GUI.Forms display chunk leaves a paint group open");
     }
-    // Every command carries its state; shaped clips left open at the top
-    // level end with the chunk.
-    stamp_pending();
-    close_shaped_clips(0U);
-    // Folded: the state calls replay issues; unfolded: those recorded.
-    if (state_.folded) state_.state_commands = static_cast<std::size_t>(folded_state_calls(commands_, links_));
     std::optional<Rect> cover = state_.opaque_cover;
     bool seamed = false;
     const bool explicit_holds = cover && (*cover).contains(logical_bounds);
@@ -1399,22 +1186,20 @@ std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
     }
     // Where it draws (E-2), measured with this recorder's own text metrics.
     const std::optional<Rect> extent =
-        display_commands_extent(commands_, state_.folded, *this, buffers_.extent_levels);
+        display_commands_extent(commands_, *this, buffers_.extent_levels);
     std::shared_ptr<DisplayChunk> chunk = gui_forms::detail::make_library_shared<DisplayChunk>(
         generation, plane, logical_bounds, std::move(commands_), cover, seamed, extent, state_.state_commands,
-        state_.live_surface_drawn, state_.prepared_text_drawn, std::move(links_), state_.folded);
+        state_.live_surface_drawn, state_.prepared_text_drawn);
     // Its paint list (drawing plan, sub-plan 2), written before it is
     // shared and read-only after.
     const double device_scale = state_.raster_scale ? (*state_.raster_scale).value : 1.0;
-    write_recorded_paint_list((*chunk).commands(), (*chunk).folded(), plane, extent, device_scale, *this,
-                              (*chunk).writable_paint_list());
+    write_recorded_paint_list((*chunk).commands(), plane, extent, device_scale, *this, (*chunk).writable_paint_list());
     return chunk;
 }
 
 void RecordingPainter::begin(TextMetricsProvider* const text_metrics,
                              const std::optional<DeviceScale> raster_scale) noexcept {
     commands_.clear();
-    links_.clear();
     buffers_.clear();
     state_ = State{};
     state_.text_metrics = text_metrics;

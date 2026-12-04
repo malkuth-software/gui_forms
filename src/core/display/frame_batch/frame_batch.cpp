@@ -5,56 +5,100 @@
 
 #include "gui_forms/types/painter/painter.hpp"
 
+#include "../frame_plan/generate_paint_item.hpp"
 #include "../replay/replay_display_chunk.hpp"
-#include "frame_sweep.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <span>
 
 namespace gui_forms {
+namespace {
+
+// Two paint items of one chunk under one frame and clip share a scope.
+[[nodiscard]] bool same_paint_scope(const FrameBatchItem& first, const FrameBatchItem& second) noexcept {
+    return first.kind == FrameBatchItemKind::paint_item && second.kind == FrameBatchItemKind::paint_item &&
+           first.chunk == second.chunk && first.frame == second.frame && first.local_clip == second.local_clip;
+}
+
+// The chunk item's placement: save, translate and clip_rect at frame scale
+// 1, a scoped transform clipped to the damage in the chunk's coordinates
+// otherwise. Undone by close_chunk_scope.
+void open_chunk_scope(Painter& painter, const FrameBatchItem& item) {
+    if (item.frame.scale == 1.0) {
+        painter.save();
+        painter.translate(item.frame.origin);
+        painter.clip_rect(item.local_clip);
+        return;
+    }
+    PaintTransformGroup scaled{};
+    scaled.bounds = item.local_clip;
+    scaled.transform =
+        PaintTransform{item.frame.scale, 0.0, 0.0, item.frame.scale, item.frame.origin.x, item.frame.origin.y};
+    painter.begin_transform(scaled);
+}
+
+void close_chunk_scope(Painter& painter, const FrameBatchItem& item) {
+    if (item.frame.scale == 1.0) {
+        painter.restore();
+    } else {
+        painter.end_transform();
+    }
+}
+
+} // namespace
 
 std::uint64_t Painter::draw_frame(const FrameBatch& batch) {
-    // What a later opaque item hides whole is skipped (K-4), when the
-    // window lends the sweep its storage.
-    if (batch.sweep != nullptr) static_cast<void>(detail::sweep_hidden_commands(batch, *this, *batch.sweep));
     std::uint64_t replayed = 0U;
     for (std::size_t index = 0U; index < batch.items.size(); ++index) {
         const FrameBatchItem& item = batch.items[index];
-        // The item's skip bytes, or none.
-        std::span<const std::uint8_t> skipped{};
-        if (batch.sweep != nullptr && index < (*batch.sweep).first.size() && item.chunk != nullptr) {
-            const std::size_t first = (*batch.sweep).first[index];
-            const std::size_t count = (*item.chunk).commands().size();
-            if (first + count <= (*batch.sweep).skipped.size()) {
-                skipped = std::span<const std::uint8_t>((*batch.sweep).skipped).subspan(first, count);
-            }
-        }
         bool stale = false;
         switch (item.kind) {
         case FrameBatchItemKind::chunk:
             if (item.chunk == nullptr) break;
-            if (item.frame.scale == 1.0) {
-                save();
-                translate(item.frame.origin);
-                clip_rect(item.local_clip);
-                replayed += detail::replay_display_chunk_skipping(*item.chunk, *this, stale, skipped);
-                restore();
-            } else {
-                // A scoped transform, clipped to the damage in the chunk's
-                // own coordinates.
-                PaintTransformGroup scaled{};
-                scaled.bounds = item.local_clip;
-                scaled.transform = PaintTransform{item.frame.scale, 0.0, 0.0, item.frame.scale, item.frame.origin.x,
-                                                  item.frame.origin.y};
-                begin_transform(scaled);
-                replayed += detail::replay_display_chunk_skipping(*item.chunk, *this, stale, skipped);
-                end_transform();
-            }
+            open_chunk_scope(*this, item);
+            replayed += detail::replay_display_chunk_drawn(*item.chunk, *this, stale);
+            close_chunk_scope(*this, item);
             break;
+        case FrameBatchItemKind::paint_item: {
+            if (item.chunk == nullptr) break;
+            const detail::PaintList& list = (*item.chunk).paint_list();
+            // A run of one chunk's items under one frame and clip opens its
+            // scope at its first item and closes it after its last.
+            const bool opens = index == 0U || !same_paint_scope(batch.items[index - 1U], item);
+            const bool closes = index + 1U == batch.items.size() || !same_paint_scope(item, batch.items[index + 1U]);
+            if (opens) open_chunk_scope(*this, item);
+            if (item.paint_index < list.size()) {
+                const detail::PaintItem& paint = list.item(item.paint_index);
+                // A run: consecutive items of one kind in one level.
+                bool new_run = opens;
+                if (!new_run) {
+                    const FrameBatchItem& previous = batch.items[index - 1U];
+                    new_run = previous.level != item.level || previous.paint_index >= list.size() ||
+                              list.item(previous.paint_index).kind != paint.kind;
+                }
+                if (paint.kind == detail::PaintItemKind::legacy) {
+                    const std::uint64_t commands =
+                        detail::replay_legacy_commands(*item.chunk, list.legacy(paint), *this, stale);
+                    replayed += commands;
+                    if (batch.generated != nullptr) {
+                        ++(*batch.generated).legacy_items;
+                        (*batch.generated).legacy_commands += commands;
+                    }
+                } else {
+                    const bool drawn =
+                        detail::generate_paint_item(*this, list, paint, batch.scale * item.frame.scale);
+                    if (!drawn && batch.generated != nullptr) ++(*batch.generated).dropped;
+                }
+                if (new_run && batch.generated != nullptr) ++(*batch.generated).runs;
+            } else if (batch.generated != nullptr) {
+                ++(*batch.generated).dropped;
+            }
+            if (closes) close_chunk_scope(*this, item);
+            break;
+        }
         case FrameBatchItemKind::window_chunk:
             if (item.chunk == nullptr) break;
-            replayed += detail::replay_display_chunk_skipping(*item.chunk, *this, stale, skipped);
+            replayed += detail::replay_display_chunk_drawn(*item.chunk, *this, stale);
             break;
         case FrameBatchItemKind::group_begin: {
             if (item.clipped) {

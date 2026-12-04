@@ -38,11 +38,11 @@
 namespace gui_forms::detail {
 
 // Writes `list` (cleared first) for the commands of a finished recording:
-// `folded` its form, `extent` its extent in logical coordinates (none: the
+// `extent` its extent in logical coordinates (none: the
 // whole plane; empty: nothing drawn), `device_scale` the device pixels per
 // logical unit. `measurer` measures text where an item's bounds need it
 // (the recorder's own metrics).
-void write_recorded_paint_list(const DisplayCommandList& commands, bool folded, PaintPlane plane,
+void write_recorded_paint_list(const DisplayCommandList& commands, PaintPlane plane,
                                std::optional<Rect> extent, double device_scale, Painter& measurer,
                                PaintList& list);
 
