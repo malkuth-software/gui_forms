@@ -53,6 +53,9 @@ KeptResolutions& kept_resolutions_of(const Control& control) {
     if (!same || !resolution_keeping()) {
         kept.recipes.clear();
         kept.plans.clear();
+        kept.cleared_reads_activity = false;
+        // Nothing kept: nothing found of the window's activity.
+        tracker::writable_activity_reading(ControlTreeAccess::record(control)).free_at_content_marks = 0U;
         kept.root = root;
         kept.marks = marks;
         kept.inherited = inherited;
@@ -119,20 +122,54 @@ bool same_resolution(const CompiledThemeRules::Resolution& left, const CompiledT
 
 } // namespace
 
+bool same_recipe(const ResolvedControlRecipe& left, const ResolvedControlRecipe& right) noexcept {
+    const bool same = left.recipe() == right.recipe() && left.authored() == right.authored() &&
+                      left.important_text() == right.important_text() &&
+                      left.important_glyph() == right.important_glyph();
+    return same;
+}
+
+bool same_plan(const ThemeEngine::PartPlan& left, const ThemeEngine::PartPlan& right) noexcept {
+    const bool same = left.drawing == right.drawing && left.extent == right.extent && left.scale == right.scale &&
+                      same_resolution(left.resolution, right.resolution) &&
+                      left.content_materials == right.content_materials &&
+                      left.content_materials_authored == right.content_materials_authored;
+    return same;
+}
+
+bool activity_shows(const AnatomyStateSet states) noexcept {
+    const bool covered = states.contains(AnatomyState::hot) || states.contains(AnatomyState::pressed) ||
+                         states.contains(AnatomyState::pending) || states.contains(AnatomyState::invalid);
+    return !covered;
+}
+
+AnatomyStateSet with_activity_flipped(AnatomyStateSet states) noexcept {
+    if (states.contains(AnatomyState::deactivated)) {
+        states.erase(AnatomyState::deactivated);
+    } else {
+        states.insert(AnatomyState::deactivated);
+    }
+    return states;
+}
+
+void publish_activity_reading(const Control& control, const KeptResolutions& kept) noexcept {
+    bool reads = (kept.recipes.empty() && kept.plans.empty()) || kept.cleared_reads_activity;
+    for (const KeptRecipe& entry : kept.recipes) {
+        if (entry.reads_activity || entry.reads_ancestor_states) reads = true;
+    }
+    for (const KeptPlan& entry : kept.plans) {
+        if (entry.reads_activity || entry.reads_ancestor_states) reads = true;
+    }
+    tracker::writable_activity_reading(ControlTreeAccess::record(control)).free_at_content_marks =
+        reads ? 0U : kept.marks;
+}
+
 void check_kept_recipe(const Control& control, const KeptRecipe& entry, const ResolvedControlRecipe& fresh) {
-    const bool same = entry.recipe.recipe() == fresh.recipe() && entry.recipe.authored() == fresh.authored() &&
-                      entry.recipe.important_text() == fresh.important_text() &&
-                      entry.recipe.important_glyph() == fresh.important_glyph();
-    if (!same) kept_differs(control, "recipe", entry.part, entry.control_type);
+    if (!same_recipe(entry.recipe, fresh)) kept_differs(control, "recipe", entry.part, entry.control_type);
 }
 
 void check_kept_plan(const Control& control, const KeptPlan& entry, const ThemeEngine::PartPlan& fresh) {
-    const ThemeEngine::PartPlan& kept = entry.plan;
-    const bool same = kept.drawing == fresh.drawing && kept.extent == fresh.extent && kept.scale == fresh.scale &&
-                      same_resolution(kept.resolution, fresh.resolution) &&
-                      kept.content_materials == fresh.content_materials &&
-                      kept.content_materials_authored == fresh.content_materials_authored;
-    if (!same) kept_differs(control, "plan", entry.part, entry.control_type);
+    if (!same_plan(entry.plan, fresh)) kept_differs(control, "plan", entry.part, entry.control_type);
 }
 
 KeptPlacement kept_placement_of(const Control& control, const CompiledThemeRules& rules) {

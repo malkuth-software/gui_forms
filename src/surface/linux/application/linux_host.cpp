@@ -1872,9 +1872,15 @@ void NativeWindow::event(XEvent &event) {
     return;
   }
   if (event.type == FocusIn || event.type == FocusOut) {
-    // Focus moved by a pointer or keyboard grab is not activation.
-    if (event.xfocus.mode == NotifyNormal ||
-        event.xfocus.mode == NotifyWhileGrabbed)
+    // Focus moved by a pointer or keyboard grab (a window manager's
+    // switcher, a menu grab) is not activation, nor is focus moving
+    // between this window's own subwindows: only a real change of the
+    // window's focus is dispatched (invalidation study C2).
+    const bool real = (event.xfocus.mode == NotifyNormal ||
+                       event.xfocus.mode == NotifyWhileGrabbed) &&
+                      event.xfocus.detail != NotifyInferior;
+    const bool was_focused = focused;
+    if (real)
       focused = event.type == FocusIn;
     if (event.type == FocusOut)
       pressed_keys.fill(false);
@@ -1884,7 +1890,8 @@ void NativeWindow::event(XEvent &event) {
       else
         XUnsetICFocus(input);
     }
-    static_cast<void>(dispatch(HostActivationEvent{event.type == FocusIn}));
+    if (real && focused != was_focused)
+      static_cast<void>(dispatch(HostActivationEvent{focused}));
     return;
   }
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)

@@ -78,6 +78,26 @@ declared_in = "include/gui_forms/tracker/record/record.hpp"
 areas = ["core/control", "core/resolver"]
 reason = "The style marks' type, as style_marks"
 
+# activity: what the resolver found of the window's activity in the
+# control's kept results (invalidation study C2).
+[[name]]
+name = "writable_activity_reading"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/resolver", "core/surface_root"]
+reason = "Written by the resolver as it keeps results; forgotten by the surface root at attach"
+
+[[name]]
+name = "may_read_activity"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/surface_root"]
+reason = "Read by the surface root at the settle of an activation mark"
+
+[[name]]
+name = "ActivityReading"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/resolver", "core/surface_root"]
+reason = "The activity reading's type"
+
 # resolver: the resolver's memo, an owned object the tracker does not know.
 [[name]]
 name = "resolver_slot"

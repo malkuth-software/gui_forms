@@ -29,6 +29,15 @@
 // A control outside a root has no place: its table stands on the process's
 // style epoch.
 //
+// Whether a kept result reads the window's activity (invalidation study C2):
+// each entry made in a resting state (no hover, press, pending or invalid
+// surface) is resolved once more with the deactivated state flipped, and
+// holds whether the two differ (reads_activity). An entry that reads its
+// ancestors' states reads activity through them. publish_activity_reading
+// writes the table's answer into the control's record (tracker::
+// ActivityReading), which the surface root reads at the settle of an
+// activation mark.
+//
 // Ownership: the control's tracker record owns its table, in the record's
 // resolver slot (tracker::resolver_slot), which ends with the control. Only
 // this area makes, reads and converts what the slot holds. The table is
@@ -103,6 +112,8 @@ struct KeptRecipe final {
     bool reads_ancestor_states{};
     std::vector<AnatomyStateSet> ancestor_states;
     ResolvedControlRecipe recipe;
+    // The recipe differs with the window's activity (the header).
+    bool reads_activity{};
 };
 
 struct KeptPlan final {
@@ -122,6 +133,8 @@ struct KeptPlan final {
     bool reads_ancestor_states{};
     std::vector<AnatomyStateSet> ancestor_states;
     ThemeEngine::PartPlan plan{};
+    // The plan differs with the window's activity (the header).
+    bool reads_activity{};
 };
 
 // At most this many entries of each kind; a full table is cleared, not
@@ -141,7 +154,21 @@ public:
     StylePlace place{};
     std::vector<KeptRecipe> recipes;
     std::vector<KeptPlan> plans;
+    // A full table was cleared under these facts while an entry read the
+    // window's activity (publish_activity_reading): what was painted from
+    // it may still show.
+    bool cleared_reads_activity{};
 };
+
+// Clears `entries` of a full table, remembering in `kept` whether one read
+// the window's activity.
+template <typename Entries>
+void clear_full_entries(KeptResolutions& kept, Entries& entries) noexcept {
+    for (const auto& entry : entries) {
+        if (entry.reads_activity || entry.reads_ancestor_states) kept.cleared_reads_activity = true;
+    }
+    entries.clear();
+}
 
 // `control`'s table, made on first use, cleared when what it was filled
 // under has moved.
@@ -156,6 +183,21 @@ public:
 // Dirty::style). Called only under published checking.
 void check_kept_recipe(const Control& control, const KeptRecipe& entry, const ResolvedControlRecipe& fresh);
 void check_kept_plan(const Control& control, const KeptPlan& entry, const ThemeEngine::PartPlan& fresh);
+
+// Whether two recipes or two plans are the same result (what the checks
+// above compare).
+[[nodiscard]] bool same_recipe(const ResolvedControlRecipe& left, const ResolvedControlRecipe& right) noexcept;
+[[nodiscard]] bool same_plan(const ThemeEngine::PartPlan& left, const ThemeEngine::PartPlan& right) noexcept;
+// Whether the window's activity can enter a result resolved under `states`
+// (no hover, press, pending or invalid state shows over it).
+[[nodiscard]] bool activity_shows(AnatomyStateSet states) noexcept;
+// `states` with the deactivated state flipped.
+[[nodiscard]] AnatomyStateSet with_activity_flipped(AnatomyStateSet states) noexcept;
+// Writes into `control`'s record whether its table `kept` (current) reads
+// the window's activity: free only when it holds at least one entry and no
+// entry reads it (KeptRecipe::reads_activity, KeptPlan::reads_activity, or
+// an ancestor-reading entry). Root thread.
+void publish_activity_reading(const Control& control, const KeptResolutions& kept) noexcept;
 
 // Where `control` is shown and stands, for an entry `rules` resolved.
 [[nodiscard]] KeptPlacement kept_placement_of(const Control& control, const CompiledThemeRules& rules);

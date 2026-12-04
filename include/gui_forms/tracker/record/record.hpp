@@ -32,6 +32,10 @@
 //   (Control's own, on the control's thread); read by everyone.
 // - style (style_marks): the control's count of whole-control paint marks
 //   and its style revision. Written by the control; read by the resolver.
+// - activity (activity_reading): whether the resolver found that nothing
+//   it kept for the control reads the window's activity (invalidation
+//   study C2). Written by the resolver; read by the surface root at the
+//   settle of an activation mark; forgotten at attach.
 // - resolver (resolver_slot): one owned, type-erased object, the
 //   resolver's per-control memo. Made, read and written by the resolver
 //   only; destroyed with the record.
@@ -189,6 +193,17 @@ struct GUI_FORMS_API StyleMarks final {
     // The changes of the control's own style facts (classes, inline style,
     // look, theme) and of its parent. Starts at 1, as above.
     std::uint64_t revision{1U};
+};
+
+// What the resolver found of the window's activity in the control's kept
+// results (src/core/resolver/kept_resolutions.hpp). Written by the resolver
+// from const resolution calls; read by the surface root.
+struct GUI_FORMS_API ActivityReading final {
+    // The control's content marks (StyleMarks::content_marks) under which
+    // the resolver kept at least one result and none reads the window's
+    // activity; 0 when it has not found that. Stale, and so answering
+    // "reads", once the content marks move.
+    std::uint64_t free_at_content_marks{};
 };
 
 // The control's layout generations (stage C, 2.1). Written by the control
@@ -400,6 +415,13 @@ using Record = RecordStorage;
 // The resolver's slot. Mutable through a const record: the resolver makes
 // its memo on first use from const resolution calls.
 [[nodiscard]] inline OwnedSlot& resolver_slot(const Record& record) noexcept;
+// What the resolver found of the window's activity. Mutable through a const
+// record: the resolver writes it from const resolution calls.
+[[nodiscard]] inline ActivityReading& writable_activity_reading(const Record& record) noexcept;
+// Whether the control's kept results may read the window's activity: true
+// unless the resolver found, under the control's current content marks,
+// that none does.
+[[nodiscard]] inline bool may_read_activity(const Record& record) noexcept;
 // The parts slot: the control's retained specification (tracker::
 // SpecifiedParts, made by ensure_specified_parts). Mutable through a const
 // record, as the resolver's: the root reaches it from const reads too.
@@ -429,6 +451,8 @@ private:
     friend StyleMarks& style_marks(Record& record) noexcept;
     friend const StyleMarks& style_marks(const Record& record) noexcept;
     friend OwnedSlot& resolver_slot(const Record& record) noexcept;
+    friend ActivityReading& writable_activity_reading(const Record& record) noexcept;
+    friend bool may_read_activity(const Record& record) noexcept;
     friend OwnedSlot& parts_slot(const Record& record) noexcept;
 
     // The sections. Their storage names carry the tracker prefix so that
@@ -443,6 +467,8 @@ private:
     mutable Granted tracker_granted_{};
     LayoutGenerations tracker_layout_{};
     StyleMarks tracker_style_{};
+    // Mutable: written from const resolution calls (writable_activity_reading).
+    mutable ActivityReading tracker_activity_{};
     // Mutable: made on first use from const resolution calls (resolver_slot).
     mutable OwnedSlot tracker_resolver_{};
     // Mutable: made on first use by the specification pass (parts_slot).
@@ -462,6 +488,11 @@ inline const LayoutGenerations& layout_generations(const Record& record) noexcep
 inline StyleMarks& style_marks(Record& record) noexcept { return record.tracker_style_; }
 inline const StyleMarks& style_marks(const Record& record) noexcept { return record.tracker_style_; }
 inline OwnedSlot& resolver_slot(const Record& record) noexcept { return record.tracker_resolver_; }
+inline ActivityReading& writable_activity_reading(const Record& record) noexcept { return record.tracker_activity_; }
+inline bool may_read_activity(const Record& record) noexcept {
+    const std::uint64_t free_at = record.tracker_activity_.free_at_content_marks;
+    return free_at == 0U || free_at != record.tracker_style_.content_marks;
+}
 inline OwnedSlot& parts_slot(const Record& record) noexcept { return record.tracker_parts_; }
 
 } // namespace gui_forms::detail::tracker

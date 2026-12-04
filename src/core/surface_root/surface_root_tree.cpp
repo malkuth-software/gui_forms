@@ -3251,6 +3251,9 @@ void SurfaceRoot::attach_subtree_state(const Control::Ptr& control,
     detail::ControlTreeAccess::placed_plane(*control) = (*control).paint_plane();
     detail::tracker::Link& link = tracker_link(*control);
     link.slot = segment_.assign(detail::ControlTreeAccess::record(*control), (*control).runtime_id().value);
+    // What the resolver found of the window's activity was found under
+    // another root's facts.
+    detail::tracker::writable_activity_reading(detail::ControlTreeAccess::record(*control)).free_at_content_marks = 0U;
     link.segment = &segment_;
     if (detail::ControlTreeAccess::root_display_chunk(*control)) ++display_cache_entries_;
     // A chunk kept across a move counts again here (D-2b): the new slot
@@ -4215,7 +4218,18 @@ void SurfaceRoot::apply_subtree_dirty(Control& control, const Dirty requested_di
     // mark the decision made, and only that one.
     Dirty applied = requested_dirty;
     bool decided = false;
-    if (states_only != detail::tracker::StateOnlyMark::none && !own_paint &&
+    // An activity mark paints only the controls whose kept results may read
+    // the window's activity (invalidation study C2): the resolver records
+    // which do not (tracker::ActivityReading); the others keep their
+    // pictures and take the mark's other kinds.
+    if (states_only == detail::tracker::StateOnlyMark::activity && !own_paint &&
+        has_dirty(requested_dirty, Dirty::paint) &&
+        !detail::tracker::may_read_activity(detail::ControlTreeAccess::record(control))) {
+        applied = without_dirty(requested_dirty, Dirty::paint);
+        // Its published states follow the activity all the same, so that a
+        // descendant's rule reads a current ancestor.
+        detail::ControlTreeAccess::sample_published_states(control);
+    } else if (states_only != detail::tracker::StateOnlyMark::none && !own_paint &&
         has_dirty(requested_dirty, Dirty::paint)) {
         if (settle_states(control, states_only)) {
             applied = without_dirty(requested_dirty, Dirty::paint);

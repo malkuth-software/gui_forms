@@ -311,6 +311,7 @@ void SurfaceRoot::run_present_engine() {
     if (!segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed)) {
         explicit_presentations_.clear();
         whole_presentations_.clear();
+        variant_presentations_.clear();
         return;
     }
     engine_indices_.clear();
@@ -351,17 +352,28 @@ void SurfaceRoot::run_present_engine() {
         ++frame_presented_;
         engine_chunks_rebuilt_ += rebuilt;
         // Asked for with explicit regions only (engine parts' extents,
-        // placed at the settle): nothing more. Else the region is collected
-        // whether or not the commands compare equal: an engine part may draw
-        // new pixels under the same raster.
-        const bool explicit_only = std::find(explicit_presentations_.begin(), explicit_presentations_.end(), slot) !=
-                                   explicit_presentations_.end();
+        // placed at the settle): nothing more. A remembered variant made
+        // current collects only where its chunk draws differently from the
+        // shown one (draws_same_as compares raster digests and image
+        // revisions). Else the region is collected whether or not the
+        // commands compare equal: an engine part may draw new pixels under
+        // the same raster.
+        const bool variant = std::find(variant_presentations_.begin(), variant_presentations_.end(), slot) !=
+                             variant_presentations_.end();
+        const bool whole = std::find(whole_presentations_.begin(), whole_presentations_.end(), slot) !=
+                           whole_presentations_.end();
+        const bool explicit_only = !variant && std::find(explicit_presentations_.begin(),
+                                                         explicit_presentations_.end(), slot) !=
+                                                   explicit_presentations_.end();
         if (!explicit_only) {
-            collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(), true);
+            const bool always = !(variant && !whole);
+            collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(),
+                           always);
         }
     }
     explicit_presentations_.clear();
     whole_presentations_.clear();
+    variant_presentations_.clear();
     engine_indices_.clear();
     engine_recorders().presenting.reset(nullptr, DeviceScale{});
 }

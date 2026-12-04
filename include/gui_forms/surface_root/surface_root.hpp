@@ -3933,6 +3933,13 @@ private:
     // the present engine.
     std::vector<detail::tracker::Slot> explicit_presentations_{};
     std::vector<detail::tracker::Slot> whole_presentations_{};
+    // The controls owing a presentation because a remembered variant was
+    // made current (settle_states): the present engine collects their
+    // region only where the new chunk draws differently from the shown one,
+    // unless also asked for whole. Cleared by the present engine.
+    std::vector<detail::tracker::Slot> variant_presentations_{};
+    // Set while settle_states asks for a variant's presentation.
+    bool presenting_variant_{};
     // The controls whose content regions await a gather (note_content_gather),
     // in note order; a control may appear more than once. gather_slots_ is
     // the gather's swapped-in copy, so a gather that notes again appends to

@@ -123,7 +123,7 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
             return entry.plan;
         }
         const PartPlan made = plan_from_rules(control, part, reads_ancestor_states);
-        if (kept.plans.size() >= detail::maximum_kept_plans) kept.plans.clear();
+        if (kept.plans.size() >= detail::maximum_kept_plans) detail::clear_full_entries(kept, kept.plans);
         detail::KeptPlan entry{};
         entry.resolver = this;
         entry.placement = placement;
@@ -138,7 +138,16 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
         entry.reads_ancestor_states = reads_ancestor_states;
         if (reads_ancestor_states) detail::fill_ancestor_states(control, entry.ancestor_states);
         entry.plan = made;
+        // Whether the window's activity enters this plan (kept_resolutions.hpp).
+        if (detail::activity_shows(part.states)) {
+            PartPaint other_part = part;
+            other_part.states = detail::with_activity_flipped(part.states);
+            bool other_reads = false;
+            const PartPlan other = plan_from_rules(control, other_part, other_reads);
+            entry.reads_activity = !detail::same_plan(made, other);
+        }
         kept.plans.push_back(std::move(entry));
+        detail::publish_activity_reading(control, kept);
         return made;
     } catch (const std::bad_alloc&) {
         const PartPlan unkept = plan_from_rules(control, part, reads_ancestor_states);

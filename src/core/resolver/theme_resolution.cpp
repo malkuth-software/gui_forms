@@ -440,7 +440,7 @@ ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole r
     bool reads_ancestor_states = false;
     ResolvedControlRecipe resolved =
         resolve_from_rules(control, role, context, states, part, control_type, ThemeItem{}, reads_ancestor_states);
-    if (kept.recipes.size() >= detail::maximum_kept_recipes) kept.recipes.clear();
+    if (kept.recipes.size() >= detail::maximum_kept_recipes) detail::clear_full_entries(kept, kept.recipes);
     detail::KeptRecipe entry{this,
                              placement,
                              role,
@@ -452,7 +452,21 @@ ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole r
                              {},
                              resolved};
     if (reads_ancestor_states) detail::fill_ancestor_states(control, entry.ancestor_states);
+    // Whether the window's activity enters this recipe (kept_resolutions.hpp):
+    // resolved once more under the other activity, in a resting state only.
+    if (detail::activity_shows(states) &&
+        (context.surface == ControlSurfaceState::normal || context.surface == ControlSurfaceState::deactivated)) {
+        ControlVisualContext other_context = context;
+        other_context.surface = context.surface == ControlSurfaceState::normal ? ControlSurfaceState::deactivated
+                                                                               : ControlSurfaceState::normal;
+        bool other_reads = false;
+        const ResolvedControlRecipe other = resolve_from_rules(control, role, other_context,
+                                                               detail::with_activity_flipped(states), part,
+                                                               control_type, ThemeItem{}, other_reads);
+        entry.reads_activity = !detail::same_recipe(resolved, other);
+    }
     kept.recipes.push_back(std::move(entry));
+    detail::publish_activity_reading(control, kept);
     return resolved;
 }
 

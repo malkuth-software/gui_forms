@@ -578,7 +578,16 @@ bool SurfaceRoot::settle_states(Control& control, const detail::tracker::StateOn
         // before the presenting mark's damage reads them.
         sample_reports_and_view(control);
         refresh_presented_effect(control);
-        mark_present_again(control, Rect{});
+        // A variant made current collects its region only where its chunk
+        // draws differently from the shown one (invalidation study C2).
+        presenting_variant_ = true;
+        try {
+            mark_present_again(control, Rect{});
+        } catch (...) {
+            presenting_variant_ = false;
+            throw;
+        }
+        presenting_variant_ = false;
         return true;
     }
     // The routine runs, once: the current specification is remembered
@@ -927,7 +936,12 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
         std::find(explicit_presentations_.begin(), explicit_presentations_.end(), slot);
     // Asked for while describing it is folded into a description, which
     // collects its extents.
-    if (!describing_ && area.empty()) {
+    if (!describing_ && area.empty() && presenting_variant_) {
+        if (std::find(variant_presentations_.begin(), variant_presentations_.end(), slot) ==
+            variant_presentations_.end()) {
+            variant_presentations_.push_back(slot);
+        }
+    } else if (!describing_ && area.empty()) {
         if (explicit_entry != explicit_presentations_.end()) explicit_presentations_.erase(explicit_entry);
         if (!whole_asked) whole_presentations_.push_back(slot);
     } else if (!describing_) {
