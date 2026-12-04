@@ -3309,8 +3309,6 @@ void SurfaceRoot::detach_subtree_state(const Control::Ptr& control,
         note_focused_record(nullptr);
     }
     detail::tracker::Link& link = tracker_link(*control);
-    // The presenter's records go with the slot (stage C, 2.7).
-    detail::tracker::release_presenter_records(detail::ControlTreeAccess::record(*control));
     segment_.release(link.slot);
     link.slot = {};
     link.segment = nullptr;
@@ -3346,8 +3344,6 @@ void SurfaceRoot::forget_destroyed_subtree(Control& root) noexcept {
             note_focused_record(nullptr);
         }
         detail::tracker::Link& link = tracker_link(control);
-        // The presenter's records go with the slot (stage C, 2.7).
-        detail::tracker::release_presenter_records(detail::ControlTreeAccess::record(control));
         segment_.release(link.slot);
         link.slot = {};
         link.segment = nullptr;
@@ -3416,8 +3412,6 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
             forget_live_surface(*(*current));
             if (detail::ControlTreeAccess::gesture_input_(*(*current)) && gesture_input_controls_ > 0U) --gesture_input_controls_;
             detail::tracker::Link& link = tracker_link(*(*current));
-            // The presenter's records go with the slot (stage C, 2.7).
-            detail::tracker::release_presenter_records(detail::ControlTreeAccess::record(*(*current)));
             segment_.release(link.slot);
             link.slot = {};
             link.segment = nullptr;

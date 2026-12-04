@@ -39,12 +39,6 @@
 //   retained specification (stage B; src/core/tracker/parts/
 //   specified_parts.hpp). Written by the surface root's specification pass,
 //   read by its presenter; destroyed with the record.
-// - presenter (presenter_slot): one owned, type-erased object, what the
-//   presenter keeps per control (stage C, 2.7; src/core/tracker/presenter/
-//   presenter_records.hpp): its parts' light-plane composites and its
-//   clear-face warning. Written and read by the surface root's presenting
-//   services; released when the control leaves its surface and with the
-//   record.
 //
 // Owner: the control, as its base. Who reaches a record: the control
 // itself, and holders of ControlTreeAccess::record. The segment holds a
@@ -410,9 +404,6 @@ using Record = RecordStorage;
 // SpecifiedParts, made by ensure_specified_parts). Mutable through a const
 // record, as the resolver's: the root reaches it from const reads too.
 [[nodiscard]] inline OwnedSlot& parts_slot(const Record& record) noexcept;
-// The presenter's slot (tracker::PresenterRecords). Mutable through a const
-// record: the presenter reaches it while recording from const reads.
-[[nodiscard]] inline OwnedSlot& presenter_slot(const Record& record) noexcept;
 
 // A control's tracker record. Not copied: a record is its control's.
 class GUI_FORMS_API RecordStorage {
@@ -439,7 +430,6 @@ private:
     friend const StyleMarks& style_marks(const Record& record) noexcept;
     friend OwnedSlot& resolver_slot(const Record& record) noexcept;
     friend OwnedSlot& parts_slot(const Record& record) noexcept;
-    friend OwnedSlot& presenter_slot(const Record& record) noexcept;
 
     // The sections. Their storage names carry the tracker prefix so that
     // no name of a class derived from Control is hidden by them or meets
@@ -457,8 +447,6 @@ private:
     mutable OwnedSlot tracker_resolver_{};
     // Mutable: made on first use by the specification pass (parts_slot).
     mutable OwnedSlot tracker_parts_{};
-    // Mutable: made on first use by the presenter (presenter_slot).
-    mutable OwnedSlot tracker_presenter_{};
 };
 
 inline Link& link_of(Record& record) noexcept { return record.tracker_link_; }
@@ -475,6 +463,5 @@ inline StyleMarks& style_marks(Record& record) noexcept { return record.tracker_
 inline const StyleMarks& style_marks(const Record& record) noexcept { return record.tracker_style_; }
 inline OwnedSlot& resolver_slot(const Record& record) noexcept { return record.tracker_resolver_; }
 inline OwnedSlot& parts_slot(const Record& record) noexcept { return record.tracker_parts_; }
-inline OwnedSlot& presenter_slot(const Record& record) noexcept { return record.tracker_presenter_; }
 
 } // namespace gui_forms::detail::tracker

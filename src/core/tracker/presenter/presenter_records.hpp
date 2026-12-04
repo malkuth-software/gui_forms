@@ -1,19 +1,20 @@
 #pragma once
 
-// The presenter's slot of a control's record (structure refactor stage C,
-// 2.7): what the presenter keeps per control between recordings, written
-// and read by the presenter (the surface root's presenting services) only.
+// What the presenter keeps per control between recordings (structure
+// refactor stage C, 2.7), held sparsely by the control's segment beside its
+// slot (Segment::presenter_object), written and read by the presenter (the
+// surface root's presenting services) only.
 // - The light-plane composites of the control's parts drawn from a bake
 //   (PartPaint::light_planes), one per part name, each kept so that a
 //   recording with nothing changed draws the kept raster again.
 // - Whether the clear-face warning was written for the control (a control
 //   whose theme declares it clear but which painted a full face).
-// Made on first use (ensure_presenter_records), released when the control
-// leaves its surface (release_presenter_records) and with the record.
+// Made on first use (ensure_presenter_records), released with the slot
+// when the control leaves its surface (Segment::release).
 // Threads: the surface root's thread only.
 
 #include "gui_forms/engine/light_planes/light_planes.hpp"
-#include "gui_forms/tracker/record/record.hpp"
+#include "gui_forms/tracker/segment/segment.hpp"
 
 #include <cstdint>
 #include <string>
@@ -50,11 +51,12 @@ private:
     bool clear_face_warned_{};
 };
 
-// The record's presenter records, or null when none was made.
-[[nodiscard]] PresenterRecords* presenter_records_of(const Record& record) noexcept;
-// The record's presenter records, made on first use.
-[[nodiscard]] PresenterRecords& ensure_presenter_records(const Record& record);
-// Releases them: the control left its surface.
-void release_presenter_records(const Record& record) noexcept;
+// The presenter records of `slot` in `segment`, or null when none was made
+// (or the slot is not live).
+[[nodiscard]] PresenterRecords* presenter_records_of(const Segment& segment, Slot slot) noexcept;
+// The presenter records of the live `slot` in `segment`, made on first use.
+// Throws std::bad_alloc when there is no room, and std::logic_error for a
+// slot that is not live.
+[[nodiscard]] PresenterRecords& ensure_presenter_records(Segment& segment, Slot slot);
 
 } // namespace gui_forms::detail::tracker

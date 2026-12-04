@@ -29,6 +29,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
@@ -254,6 +255,12 @@ struct GUI_FORMS_API PendingTouch final {
 // Used only on the surface root's thread.
 class GUI_FORMS_API Segment final {
 public:
+    // Destroys an object of its maker's type; never throws.
+    using ObjectDestroy = void (*)(void* object) noexcept;
+    // One owned object of a type the segment does not know: only its maker
+    // reads it, converting the pointer back (static_cast from void*).
+    using SlotObject = std::unique_ptr<void, ObjectDestroy>;
+
     // A segment of no surface, for tests of the index alone.
     Segment() noexcept = default;
     // The segment of `owner`, which outlives it (the root holds it as a
@@ -358,6 +365,17 @@ public:
     void set_live_surface_counted(Slot slot, bool value) noexcept;
     [[nodiscard]] bool live_surface_counted(Slot slot) const noexcept;
 
+    // What the presenter keeps for a live slot (stage C, 2.7; src/core/
+    // tracker/presenter/presenter_records.hpp), held sparsely: only slots
+    // whose presenter kept something have one. Null for the others and for
+    // a slot that is not live. The slot's release destroys it.
+    [[nodiscard]] void* presenter_object(Slot slot) const noexcept;
+    // Gives a live slot its presenter object, destroying the one it held;
+    // a slot that is not live destroys `object` and keeps nothing. Throws
+    // std::bad_alloc (with `object` destroyed and the slot as it was) when
+    // there is no room for the entry.
+    void adopt_presenter_object(Slot slot, SlotObject object);
+
     // The resize registration of a live slot (ResizeAxes::none for others).
     [[nodiscard]] ResizeAxes resize_response(Slot slot) const noexcept;
     void set_resize_response(Slot slot, ResizeAxes axes) noexcept;
@@ -405,6 +423,9 @@ private:
     std::array<DirtyBitset, shown_bit_count> shown_bits_{};
     // By index: counted among the live-surface drawers (set_live_surface_counted).
     DirtyBitset live_surfaces_{};
+    // Live index to its presenter object (presenter_object); an entry only
+    // for a slot whose presenter kept something, erased at release.
+    std::unordered_map<std::uint32_t, SlotObject> presenter_objects_{};
     // Runtime identity to live index; an entry per live slot, made at
     // assign and erased at release.
     std::unordered_map<std::uint64_t, std::uint32_t> runtime_indices_{};

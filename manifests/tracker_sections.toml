@@ -118,15 +118,21 @@ declared_in = "src/core/tracker/parts/specified_parts.hpp"
 areas = ["core/tracker", "core/surface_root"]
 reason = "The retained specification's type, as specified_parts_of"
 
-# presenter: what the presenter keeps per control (stage C, 2.7). The
-# tracker's presenter block makes and reads it through the slot; the
-# surface root's presenting services reach it through that block's
-# functions.
+# presenter: what the presenter keeps per control (stage C, 2.7), held
+# sparsely by the segment beside the slot. The tracker's presenter block
+# makes and reads it through the segment's presenter object; the surface
+# root's presenting services reach it through that block's functions.
 [[name]]
-name = "presenter_slot"
-declared_in = "include/gui_forms/tracker/record/record.hpp"
+name = "presenter_object"
+declared_in = "include/gui_forms/tracker/segment/segment.hpp"
 areas = ["core/tracker"]
-reason = "Made and read by the tracker's presenter block only"
+reason = "Made and read by the tracker's presenter block only (presenter_records_of)"
+
+[[name]]
+name = "adopt_presenter_object"
+declared_in = "include/gui_forms/tracker/segment/segment.hpp"
+areas = ["core/tracker"]
+reason = "Made by the tracker's presenter block only (ensure_presenter_records)"
 
 [[name]]
 name = "presenter_records_of"
@@ -139,12 +145,6 @@ name = "ensure_presenter_records"
 declared_in = "src/core/tracker/presenter/presenter_records.hpp"
 areas = ["core/tracker", "core/surface_root"]
 reason = "Made on first use by the presenting services"
-
-[[name]]
-name = "release_presenter_records"
-declared_in = "src/core/tracker/presenter/presenter_records.hpp"
-areas = ["core/tracker", "core/surface_root"]
-reason = "Released when the control leaves its surface"
 
 [[name]]
 name = "PresenterRecords"

@@ -1,6 +1,7 @@
 #include "presenter_records.hpp"
 
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -31,22 +32,21 @@ bool PresenterRecords::take_clear_face_warning() noexcept {
     return warned;
 }
 
-PresenterRecords* presenter_records_of(const Record& record) noexcept {
-    PresenterRecords* const held = static_cast<PresenterRecords*>(presenter_slot(record).get());
+PresenterRecords* presenter_records_of(const Segment& segment, const Slot slot) noexcept {
+    PresenterRecords* const held = static_cast<PresenterRecords*>(segment.presenter_object(slot));
     return held;
 }
 
-PresenterRecords& ensure_presenter_records(const Record& record) {
-    PresenterRecords* const held = presenter_records_of(record);
+PresenterRecords& ensure_presenter_records(Segment& segment, const Slot slot) {
+    PresenterRecords* const held = presenter_records_of(segment, slot);
     if (held != nullptr) return *held;
-    std::unique_ptr<PresenterRecords> made = std::make_unique<PresenterRecords>();
-    PresenterRecords& result = *made;
-    presenter_slot(record).adopt(made.release(), &destroy_presenter_records);
+    if (segment.record_at(slot) == nullptr) {
+        throw std::logic_error("GUI.Forms presenter records of a slot that is not live");
+    }
+    Segment::SlotObject made(new PresenterRecords(), &destroy_presenter_records);
+    PresenterRecords& result = *static_cast<PresenterRecords*>(made.get());
+    segment.adopt_presenter_object(slot, std::move(made));
     return result;
-}
-
-void release_presenter_records(const Record& record) noexcept {
-    presenter_slot(record).reset();
 }
 
 } // namespace gui_forms::detail::tracker

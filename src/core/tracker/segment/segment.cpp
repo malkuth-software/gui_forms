@@ -5,7 +5,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <stdexcept>
+#include <unordered_map>
+#include <utility>
 
 namespace gui_forms::detail::tracker {
 namespace {
@@ -113,6 +116,8 @@ void Segment::release(Slot slot) noexcept {
     refresh_frame_kinds();
     for (DirtyBitset& bits : shown_bits_) bits.reset(slot.index);
     live_surfaces_.reset(slot.index);
+    // What the presenter kept goes with the slot (stage C, 2.7).
+    presenter_objects_.erase(slot.index);
     const std::unordered_map<std::uint64_t, std::uint32_t>::const_iterator indexed =
         runtime_indices_.find(runtime_ids_[slot.index]);
     if (indexed != runtime_indices_.end() && (*indexed).second == slot.index) runtime_indices_.erase(indexed);
@@ -309,6 +314,18 @@ bool Segment::live_surface_counted(Slot slot) const noexcept {
     if (!live(slot)) return false;
     const bool counted = live_surfaces_.test(slot.index);
     return counted;
+}
+
+void* Segment::presenter_object(Slot slot) const noexcept {
+    if (!live(slot)) return nullptr;
+    const std::unordered_map<std::uint32_t, SlotObject>::const_iterator found = presenter_objects_.find(slot.index);
+    if (found == presenter_objects_.end()) return nullptr;
+    return (*found).second.get();
+}
+
+void Segment::adopt_presenter_object(Slot slot, SlotObject object) {
+    if (!live(slot)) return;
+    presenter_objects_.insert_or_assign(slot.index, std::move(object));
 }
 
 ResizeAxes Segment::resize_response(Slot slot) const noexcept {

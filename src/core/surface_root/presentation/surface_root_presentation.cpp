@@ -1186,7 +1186,7 @@ void SurfaceRoot::recording_report_cover(const Control& control, const Painter& 
         if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return;
         detail::tracker::PresenterRecords* records = nullptr;
         try {
-            records = &detail::tracker::ensure_presenter_records(detail::ControlTreeAccess::record(control));
+            records = &detail::tracker::ensure_presenter_records(segment_, control.surface_slot());
         } catch (const std::bad_alloc&) {
             // No room to remember it: the warning is advice; painting goes on.
             return;
@@ -1205,7 +1205,7 @@ engine_light::LightPlaneRaster* SurfaceRoot::recording_light_raster(const Contro
                                                                      const std::string_view part) {
     if (!detail::ControlTreeAccess::indexed_by(control, segment_)) return nullptr;
     detail::tracker::PresenterRecords& records =
-        detail::tracker::ensure_presenter_records(detail::ControlTreeAccess::record(control));
+        detail::tracker::ensure_presenter_records(segment_, control.surface_slot());
     // The part's ordinal among the light-plane parts of `control` in this
     // recording (recording_serial_ starts each recording's count).
     if (light_ordinal_serial_ != recording_serial_ || light_ordinal_control_ != &control) {
