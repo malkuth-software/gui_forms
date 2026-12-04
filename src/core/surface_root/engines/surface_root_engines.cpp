@@ -208,7 +208,7 @@ bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot
     } else if (stale) {
         note_describe_owed(control);
     }
-    if (explicit_regions.localized || explicit_regions.scroll_copied) {
+    if (explicit_regions.localized || explicit_regions.scroll_copied || explicit_regions.resized) {
         // The rectangles the caller stated (or the copy's bands) are on the
         // repaint list already. Under published checking the claim is
         // verified: outside the localized rectangles the two chunks draw

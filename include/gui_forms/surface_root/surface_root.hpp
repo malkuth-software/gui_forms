@@ -2869,10 +2869,14 @@ private:
     // that collect adds nothing: every paint mark since the last description
     // was localized (`area`, the union of their rectangles, in the control's
     // coordinates), or the only change was a scroll copy's (its bands
-    // damaged when it was accepted). Set by specify_display_chunk.
+    // damaged when it was accepted), or the only cause was a new committed
+    // size (the arrange damaged the resize: damage_resized's strips for a
+    // control that keeps its pixels, its old and new visual bounds
+    // otherwise). Set by specify_display_chunk.
     struct ExplicitRegions final {
         bool localized{};
         bool scroll_copied{};
+        bool resized{};
         Rect area{};
     };
     [[nodiscard]] bool specify_display_chunk(Control& control, double frame_scale, PaintPlane plane,

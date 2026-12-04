@@ -297,6 +297,11 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         } else if (copied_only && !localized) {
             explicit_regions.scroll_copied = true;
         }
+    } else if (previous != nullptr && no_whole_mark && !localized &&
+               (*previous).logical_bounds() != logical_bounds) {
+        // Owed by its new size alone: the arrange that committed it damaged
+        // the resize (damage_resized), as before the engines.
+        explicit_regions.resized = true;
     }
     // A block holding item pieces is never remembered (stage C, 2.9): its
     // piece table stays with the control.
