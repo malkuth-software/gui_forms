@@ -249,6 +249,17 @@ struct LivePayload final {
     double opacity{1.0};
 };
 
+// The recorded call an item was mapped from and the state the recorder
+// followed to it, as a legacy range carries it (LegacyPayload): the
+// translation summed in logical coordinates, and the rectangle clip in the
+// translated coordinates when there is one.
+struct PaintSourceCall final {
+    std::uint32_t command{no_paint_index};
+    Point offset{};
+    bool clipped{};
+    Rect clip{};
+};
+
 class PaintList final {
 public:
     PaintList() = default;
@@ -291,6 +302,24 @@ public:
     }
     [[nodiscard]] const LivePayload& live(const PaintItem& item) const noexcept { return live_[item.payload]; }
 
+    // The recorded command the item at `index` was mapped from, when the
+    // recorder wrote it from exactly one call outside every transform group
+    // with its map the picture's scale and the translation in force there
+    // (PaintListWriter::set_source_command): a painter with no kernel for
+    // the item draws it by that call, as recorded (Painter::draw_frame's
+    // default). no_paint_index for a producer's item, a fill (written in
+    // device space), a scope, a legacy range, or one of several items of
+    // one call.
+    [[nodiscard]] std::uint32_t source_command(std::size_t index) const noexcept {
+        const PaintSourceCall* const call = source_call(index);
+        return call != nullptr ? (*call).command : no_paint_index;
+    }
+    // The call and the state it was recorded in, or null (source_command).
+    [[nodiscard]] const PaintSourceCall* source_call(std::size_t index) const noexcept {
+        if (index >= sources_.size() || sources_[index] == no_paint_index) return nullptr;
+        return &source_calls_[sources_[index]];
+    }
+
     // How many items of `kind` the list holds.
     [[nodiscard]] std::size_t count_of(PaintItemKind kind) const noexcept {
         return kind_counts_[static_cast<std::size_t>(kind)];
@@ -308,6 +337,10 @@ private:
     friend class PaintListWriter;
 
     std::vector<PaintItem> items_;
+    // Index for index with items_: the index in source_calls_ of the item's
+    // call, or no_paint_index (source_call).
+    std::vector<std::uint32_t> sources_;
+    std::vector<PaintSourceCall> source_calls_;
     std::vector<FillPayload> fills_;
     std::vector<PixelsPayload> pixels_;
     std::vector<CoveragePayload> coverage_;

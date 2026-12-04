@@ -105,6 +105,18 @@ public:
     // index for index with the commands; null keeps the raster it has).
     void own_snapshot_payloads(std::span<const std::shared_ptr<const PartRaster>> command_rasters) noexcept;
 
+    // The recorded command the items written next come from
+    // (PaintList::source_command): set by the recorder before it maps one
+    // call outside every transform group, and ended after it. Only items of
+    // the drawing and straight-through kinds whose map is the picture's
+    // scale and translation take it (pixels, coverage, shape, gradient,
+    // shadow, glyphs; not a fill, which is written in device space, nor a
+    // kept product). end_source_command answers how many items took it; when
+    // more than one did (a batch of rectangles), none keeps it, so that no
+    // item draws the whole call.
+    void set_source_command(const PaintSourceCall& call) noexcept;
+    std::size_t end_source_command() noexcept;
+
     // Ends every scope still open (each counted as dropped) and records
     // whether the list was closed. Answers whether it was.
     bool finish();
@@ -144,6 +156,11 @@ private:
     PaintPlane plane_;
     std::vector<OpenScope> scopes_;
     PaintKeeper* keeper_{};
+    // set_source_command's command, the first item that took it, and how
+    // many did.
+    PaintSourceCall source_{};
+    std::size_t sourced_first_{};
+    std::size_t sourced_{};
 };
 
 // Whether `rect` is finite and within the size limits.

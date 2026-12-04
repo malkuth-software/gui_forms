@@ -412,7 +412,24 @@ private:
     // A drawing command outside every opaque scope: written as items when
     // its call has a kind, else kept in a legacy range.
     void draw(const std::size_t index, const DisplayCommand& command, const DrawState& state) {
-        if (map_command(index, command, state)) return;
+        // Outside a transform group an item's map is the picture's scale and
+        // the translation in force, so a painter with no kernel for it can
+        // draw it by this call (PaintList::source_command).
+        if (!state.transformed) {
+            PaintSourceCall call{};
+            call.command = static_cast<std::uint32_t>(index);
+            // As a legacy range carries it (open_range).
+            call.offset = state.offset;
+            call.clipped = state.clipped;
+            if (state.clipped) {
+                call.clip = Rect{state.clip.x - state.offset.x, state.clip.y - state.offset.y, state.clip.width,
+                                 state.clip.height};
+            }
+            writer_.set_source_command(call);
+        }
+        const bool mapped = map_command(index, command, state);
+        static_cast<void>(writer_.end_source_command());
+        if (mapped) return;
         // Inside a mapped transform group every call has a kind
         // (mappable_transform); one refused here is degenerate (an empty
         // or non-finite rectangle, a reach not known) and no range can

@@ -27,6 +27,8 @@ Rect PaintMap::bounds_of(const Rect rect) const noexcept {
 
 void PaintList::clear() noexcept {
     items_.clear();
+    sources_.clear();
+    source_calls_.clear();
     fills_.clear();
     pixels_.clear();
     coverage_.clear();

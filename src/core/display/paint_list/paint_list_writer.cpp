@@ -31,10 +31,42 @@ namespace {
     return true;
 }
 
+// The kinds a recorded call's item is drawn by that call
+// (PaintListWriter::set_source_command).
+[[nodiscard]] bool sourced_kind(const PaintItemKind kind) noexcept {
+    switch (kind) {
+    case PaintItemKind::pixels:
+    case PaintItemKind::coverage:
+    case PaintItemKind::shape:
+    case PaintItemKind::gradient:
+    case PaintItemKind::shadow:
+    case PaintItemKind::glyphs: return true;
+    default: return false;
+    }
+}
+
 template <typename Payload>
 [[nodiscard]] std::uint32_t table_index(const std::vector<Payload>& table) noexcept {
     return static_cast<std::uint32_t>(table.size());
 }
+
+// Holds the writer's source command at none for one emission, and puts it
+// back after.
+class SourcePause final {
+public:
+    explicit SourcePause(PaintSourceCall& source) noexcept : source_(source), held_(source) {
+        source_ = PaintSourceCall{};
+    }
+    SourcePause(const SourcePause&) = delete;
+    SourcePause& operator=(const SourcePause&) = delete;
+    SourcePause(SourcePause&&) = delete;
+    SourcePause& operator=(SourcePause&&) = delete;
+    ~SourcePause() { source_ = held_; }
+
+private:
+    PaintSourceCall& source_;
+    PaintSourceCall held_;
+};
 
 } // namespace
 
@@ -102,8 +134,37 @@ std::uint32_t PaintListWriter::append(const PaintItemKind kind, const PaintPlace
     item.flags = flags;
     const std::uint32_t index = static_cast<std::uint32_t>(list_.items_.size());
     list_.items_.push_back(item);
+    const bool sourced = source_.command != no_paint_index && sourced_kind(kind);
+    if (sourced) {
+        list_.sources_.push_back(static_cast<std::uint32_t>(list_.source_calls_.size()));
+        list_.source_calls_.push_back(source_);
+    } else {
+        list_.sources_.push_back(no_paint_index);
+    }
+    if (sourced) {
+        if (sourced_ == 0U) sourced_first_ = index;
+        ++sourced_;
+    }
     ++list_.kind_counts_[static_cast<std::size_t>(kind)];
     return index;
+}
+
+void PaintListWriter::set_source_command(const PaintSourceCall& call) noexcept {
+    source_ = call;
+    sourced_ = 0U;
+    sourced_first_ = list_.items_.size();
+}
+
+std::size_t PaintListWriter::end_source_command() noexcept {
+    const std::size_t taken = sourced_;
+    if (taken > 1U) {
+        for (std::size_t index = sourced_first_; index < list_.sources_.size(); ++index) {
+            list_.sources_[index] = no_paint_index;
+        }
+    }
+    source_ = PaintSourceCall{};
+    sourced_ = 0U;
+    return taken;
 }
 
 bool PaintListWriter::emit_fill(const PaintPlacement& placement, const Rect rect, const Color color) {
@@ -140,7 +201,9 @@ bool PaintListWriter::emit_coverage(const PaintPlacement& placement, const Rect 
 
 bool PaintListWriter::emit_kept(const PaintPlacement& placement, const KeptPaintProduct& product, const Color color) {
     // The product is in device pixels already: an identity map, the clip
-    // as given (it is in device space after the map).
+    // as given (it is in device space after the map). Its map is not the
+    // call's, so it is drawn from the product, never by the call.
+    const SourcePause paused(source_);
     PaintPlacement device{};
     device.clip = placement.clip;
     if (product.form == KeptPaintProduct::Form::coverage) {
@@ -272,6 +335,7 @@ bool PaintListWriter::end_scope(const PaintItemKind begin_kind, const PaintItemK
     item.clip_shape = innermost_clip_shape();
     const std::uint32_t index = static_cast<std::uint32_t>(list_.items_.size());
     list_.items_.push_back(item);
+    list_.sources_.push_back(no_paint_index);
     list_.items_[begin].partner = index;
     ++list_.kind_counts_[static_cast<std::size_t>(end_kind)];
     if (scopes_.empty()) list_.closed_ = true;
@@ -360,6 +424,16 @@ bool PaintListWriter::append_copy(const PaintList& source, const PaintItem& item
     }
     const std::uint32_t index = static_cast<std::uint32_t>(list_.items_.size());
     list_.items_.push_back(copy);
+    // The source's call, by its index there (a snapshot copies its
+    // commands index for index; a side list's items have none).
+    const std::size_t at = static_cast<std::size_t>(&item - source.items().data());
+    const PaintSourceCall* const call = at < source.items().size() ? source.source_call(at) : nullptr;
+    if (call != nullptr) {
+        list_.sources_.push_back(static_cast<std::uint32_t>(list_.source_calls_.size()));
+        list_.source_calls_.push_back(*call);
+    } else {
+        list_.sources_.push_back(no_paint_index);
+    }
     ++list_.kind_counts_[static_cast<std::size_t>(copy.kind)];
     if (copy.kind == PaintItemKind::begin_group || copy.kind == PaintItemKind::begin_clip_shape) {
         scopes_.push_back(OpenScope{index, copy.kind});
