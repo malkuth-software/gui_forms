@@ -6195,6 +6195,87 @@ bool SurfaceRoot::record_display_chunk(const Control::Ptr& control, Control* con
 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 512 bytes per level
+void SurfaceRoot::record_ahead_recursive(const Control::Ptr& control, const ScaleFrame& parent_frame,
+                                         Rect window_damage, const PaintPlane plane,
+                                         std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
+    // The controls paint_recursive(control, ..., window_damage, plane) would
+    // reach and record, culled the same way.
+    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) ||
+        !(*control).visible.read() || detail::ControlTreeAccess::granted_layout_collapsed(*control)) {
+        return;
+    }
+    Control* const retained_parent = detail::ControlTreeAccess::parent_(*control).lock().get();
+    const Rect bounds = placed_bounds(*control, parent_frame);
+    const ScaleFrame local_frame = local_frame_at(*control, parent_frame);
+    const Rect arranged = (*control).committed_arranged_bounds();
+    const Insets current_outsets = detail::ControlTreeAccess::effective_visual_outsets(*control);
+    const Rect visual_bounds = visual_bounds_at(bounds, outsets_at_scale(current_outsets, local_frame.scale));
+    const std::shared_ptr<const PaintGroupEffect> content_effect =
+        detail::ControlTreeAccess::placed_plane(*control) == plane ? painted_content_effect(*control) : nullptr;
+    const double effect_reach = content_effect ? paint_group_effect_reach(*content_effect) : 0.0;
+    if (effect_reach > 0.0) {
+        window_damage = Rect{window_damage.x - effect_reach, window_damage.y - effect_reach,
+                             window_damage.width + 2.0 * effect_reach, window_damage.height + 2.0 * effect_reach};
+    }
+    const Rect paint_intersection = Rect::intersection(visual_bounds, window_damage);
+    const Rect child_viewport = frame_to_outer(local_frame, detail::ControlTreeAccess::child_viewport_rectangle(*control));
+    const Rect child_intersection = Rect::intersection(child_viewport, window_damage);
+    if (paint_intersection.empty() && child_intersection.empty()) return;
+    if (detail::ControlTreeAccess::placed_plane(*control) == plane && !paint_intersection.empty() &&
+        !recorded_ahead(*control)) {
+        const Rect logical_bounds{0.0, 0.0, arranged.width, arranged.height};
+        const bool invalidated = has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::paint);
+        const std::shared_ptr<const detail::DisplayChunk>& chunk = detail::ControlTreeAccess::root_display_chunk(*control);
+        const bool stale = !chunk || (*chunk).plane() != plane || (*chunk).logical_bounds() != logical_bounds ||
+                           detail::ControlTreeAccess::root_recorded_frame_scale(*control) != local_frame.scale;
+        if (invalidated || stale) {
+            std::shared_ptr<const detail::DisplayChunk> unused{};
+            if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, false,
+                                      invalidated, unused, consumed_invalidations, chunks_rebuilt)) {
+                return;
+            }
+            const std::vector<const Control*>::iterator at =
+                std::lower_bound(recorded_ahead_.begin(), recorded_ahead_.end(), control.get(), std::less<const Control*>{});
+            recorded_ahead_.insert(at, control.get());
+        }
+    }
+    if (child_intersection.empty()) return;
+    const ScaleFrame origin = children_frame_at(*control, local_frame);
+    std::uint64_t revision = detail::ControlTreeAccess::children_revision_(*control);
+    const std::uint64_t walk_start = revision;
+    for (std::size_t position = 0U; position < detail::ControlTreeAccess::children_(*control).size();) {
+        const Control::Ptr child = detail::ControlTreeAccess::children_(*control)[position];
+        if (child && (*child).is_alive() && detail::ControlTreeAccess::parent_(*child).lock().get() == control.get() &&
+            detail::ControlTreeAccess::indexed_by(*child, segment()) &&
+            detail::ControlTreeAccess::added_at_revision_(*child) <= walk_start) {
+            record_ahead_recursive(child, origin, child_intersection, plane, consumed_invalidations, chunks_rebuilt);
+        }
+        position = next_child_position(*control, child.get(), position, revision);
+    }
+}
+
+void SurfaceRoot::record_ahead(const std::span<const Rect> painted, const bool explicit_request,
+                               std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt) {
+    recorded_ahead_.clear();
+    for (std::size_t index = 0; index < paint_plane_count; ++index) {
+        for (const Rect rectangle : painted) {
+            const Rect plane_bounds = plane_paint_bounds(index, rectangle, explicit_request);
+            if (plane_bounds.empty() || !root_ || !(*root_).is_alive()) continue;
+            record_ahead_recursive(root_, parent_frame_of(*root_), plane_bounds, static_cast<PaintPlane>(index),
+                                   consumed_invalidations, chunks_rebuilt);
+        }
+    }
+}
+
+bool SurfaceRoot::recorded_ahead(const Control& control) const noexcept {
+    const bool found = std::binary_search(recorded_ahead_.begin(), recorded_ahead_.end(), &control,
+                                          std::less<const Control*>{});
+    return found;
+}
+
+// Recurses once per control level: bounded by maximum_control_tree_depth
+// (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 944 bytes per level
 void SurfaceRoot::paint_recursive(const Control::Ptr& control,
                              const ScaleFrame& parent_frame,
@@ -6276,9 +6357,14 @@ void SurfaceRoot::paint_recursive(const Control::Ptr& control,
         const bool replayable = retained_chunk != nullptr && (*retained_chunk).plane() == plane;
         if (records) {
             const bool invalidated = !transient && has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::paint);
-            const bool rebuild = transient || invalidated || !replayable ||
+            // Recorded ahead in this pass (record_ahead): its routines ran
+            // once this frame and are not run again; a mark they made is the
+            // next frame's.
+            const bool ahead = !transient && recorded_ahead(*control);
+            const bool outdated = transient || invalidated || !replayable ||
                                  (*retained_chunk).logical_bounds() != logical_bounds ||
                                  detail::ControlTreeAccess::root_recorded_frame_scale(*control) != local_frame.scale;
+            const bool rebuild = ahead ? !replayable : outdated;
             if (rebuild) {
                 if (!record_display_chunk(control, retained_parent, local_frame, plane, logical_bounds, transient,
                                           invalidated, transient_chunk, consumed_invalidations, chunks_rebuilt)) {

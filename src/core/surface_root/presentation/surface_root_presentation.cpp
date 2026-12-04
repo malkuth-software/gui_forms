@@ -451,6 +451,7 @@ void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
     // Presenting ends with the abandoned pass (stage C, 2.3).
     presenting_ = false;
     paint_checkpointing_ = false;
+    recorded_ahead_.clear();
     for (PaintControlCheckpointList::reverse_iterator checkpoint = paint_checkpoints_.rbegin();
          checkpoint != paint_checkpoints_.rend(); ++checkpoint) {
         const Control::Ptr& control = (*checkpoint).control;
@@ -1385,6 +1386,12 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         // The handover (stage C, 2.3): from its return to the end of this
         // frame no control code runs and no control memory is written.
         settle_for_presenting();
+        // The reference path records ahead what this pass will reach, so
+        // that its covers are decided from this frame's chunks as the
+        // retained path's are (the describe engine ran in prepare_frame).
+        if (!detail::retained_presenting() && transient_recording_scale_ <= 0.0) {
+            record_ahead(painted, explicit_request, consumed_invalidations, chunks_rebuilt);
+        }
         // The opaque cover hint (owner, 2026-10-28). Where a control's
         // current display chunk leaves a whole painted rectangle opaque in a
         // plane that paints all of it, the backplane and the earlier planes
@@ -1518,6 +1525,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     }
 
     // The pass is complete: the checkpoints release their controls.
+    recorded_ahead_.clear();
     paint_checkpoints_.clear();
     paint_checkpointing_ = false;
     in_paint_ = false;

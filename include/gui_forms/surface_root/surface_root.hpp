@@ -3164,6 +3164,19 @@ private:
     [[nodiscard]] std::shared_ptr<const detail::DisplayChunk> present_from_specification(
         const Control& control, const detail::tracker::SpecifiedParts& specification, double frame_scale,
         PaintPlane plane, Rect logical_bounds, std::uint64_t generation);
+    // The reference path (retained presenting off) records ahead, before a
+    // pass decides its covers, every control of the application root that
+    // the pass will reach and that owes a recording, as the describe engine
+    // describes ahead of the retained draw: so that both paths decide their
+    // covers from the frame's own chunks and issue the same calls. Each is
+    // recorded once a frame (recorded_ahead_); paint_recursive then replays
+    // it. Culled as paint_recursive culls; nothing is replayed here.
+    void record_ahead(std::span<const Rect> painted, bool explicit_request, std::uint64_t& consumed_invalidations,
+                      std::uint64_t& chunks_rebuilt);
+    void record_ahead_recursive(const Control::Ptr& control, const ScaleFrame& parent_frame, Rect window_damage,
+                                PaintPlane plane, std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
+    // Whether `control` was recorded ahead in this pass (record_ahead).
+    [[nodiscard]] bool recorded_ahead(const Control& control) const noexcept;
     void paint_recursive(const Control::Ptr& control,
                          const ScaleFrame& parent_frame,
                          Rect window_damage,
@@ -4161,6 +4174,10 @@ private:
     // pass completes or is abandoned; painted_rectangles_ is the pass's
     // merged window-space rectangles.
     PaintControlCheckpointList paint_checkpoints_{};
+    // The controls the reference path recorded ahead in this pass
+    // (record_ahead), sorted by address; cleared when the pass ends or is
+    // abandoned.
+    std::vector<const Control*> recorded_ahead_{};
     bool paint_checkpointing_{};
     std::vector<Rect> painted_rectangles_{};
     bool inline_with_theme_reported_{};
