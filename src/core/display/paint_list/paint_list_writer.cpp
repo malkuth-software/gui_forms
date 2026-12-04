@@ -31,6 +31,46 @@ namespace {
     return true;
 }
 
+[[nodiscard]] bool valid_extent(const double value) noexcept {
+    return std::isfinite(value) && value >= 0.0 && value <= maximum_paint_extent;
+}
+
+// A pattern's fields (PixelsPayload::tiled): an image pattern needs an
+// image, a tile and a source size with room in them (a tile or source of
+// no area tiles nothing) and a known wrap; a hatch a pattern
+// valid_hatch_pattern admits. Fields of an untiled payload are not read.
+[[nodiscard]] bool valid_pattern(const PixelsPayload& pixels) noexcept {
+    if (!pixels.tiled) return pixels.source != PixelSource::hatch;
+    if (pixels.source == PixelSource::hatch) return valid_hatch_pattern(pixels.hatch);
+    if (pixels.source != PixelSource::image || pixels.image.value == 0U) return false;
+    const Size tile = pixels.tile_size;
+    const Size source = pixels.source_pixel_size;
+    if (!valid_extent(tile.width) || !valid_extent(tile.height) || !valid_extent(source.width) ||
+        !valid_extent(source.height)) {
+        return false;
+    }
+    if (!(tile.width > 0.0) || !(tile.height > 0.0) || !(source.width > 0.0) || !(source.height > 0.0)) {
+        return false;
+    }
+    const bool known_wrap = pixels.wrap == ImagePatternWrap::tile || pixels.wrap == ImagePatternWrap::mirror ||
+                            pixels.wrap == ImagePatternWrap::clamp;
+    return known_wrap;
+}
+
+// A radial or focal gradient's radii: both zero takes the circle of
+// `radius` (filled in by emit_gradient), else both positive and finite.
+// Other kinds do not read them.
+[[nodiscard]] bool valid_radii(const GradientPayload& gradient) noexcept {
+    const bool elliptical = gradient.gradient == PaintGradientKind::radial ||
+                            gradient.gradient == PaintGradientKind::focal;
+    if (!elliptical) return true;
+    const Size radii = gradient.radii;
+    if (radii.width == 0.0 && radii.height == 0.0) return valid_extent(gradient.radius);
+    const bool valid = valid_extent(radii.width) && valid_extent(radii.height) && radii.width > 0.0 &&
+                       radii.height > 0.0;
+    return valid;
+}
+
 // The kinds a recorded call's item is drawn by that call
 // (PaintListWriter::set_source_command).
 [[nodiscard]] bool sourced_kind(const PaintItemKind kind) noexcept {
@@ -181,10 +221,12 @@ bool PaintListWriter::emit_fill(const PaintPlacement& placement, const Rect rect
 }
 
 bool PaintListWriter::emit_pixels(const PaintPlacement& placement, PixelsPayload pixels, const bool solid) {
-    if (!valid_paint_rect(pixels.source_region) || !std::isfinite(pixels.opacity)) {
+    if (!valid_paint_rect(pixels.source_region) || !std::isfinite(pixels.opacity) || !valid_pattern(pixels)) {
         drop();
         return false;
     }
+    // A hatch is drawn whole: its opacity is its colours' alphas.
+    if (pixels.source == PixelSource::hatch) pixels.opacity = 1.0;
     const std::uint32_t payload = table_index(list_.pixels_);
     const bool full = pixels.opacity >= 1.0;
     if (append(PaintItemKind::pixels, placement, pixels.destination, payload, solid, full) == no_paint_index) {
@@ -249,11 +291,18 @@ bool PaintListWriter::emit_shape(const PaintPlacement& placement, const Rect bou
 
 bool PaintListWriter::emit_gradient(const PaintPlacement& placement, const Rect bounds, GradientPayload gradient) {
     bool valid = valid_geometry(gradient.geometry) && valid_point(gradient.start) && valid_point(gradient.end) &&
-                 std::isfinite(gradient.radius) && std::isfinite(gradient.focal_radius) &&
+                 std::isfinite(gradient.radius) && std::isfinite(gradient.focal_radius) && valid_radii(gradient) &&
                  valid_gradient_stops(std::span<const GradientStop>(gradient.stops.data(), gradient.stops.size()));
     if (!valid) {
         drop();
         return false;
+    }
+    // A radial or focal written as a circle carries its radii from here on:
+    // Generate, the keeper and the compare read only `radii`.
+    const bool elliptical = gradient.gradient == PaintGradientKind::radial ||
+                            gradient.gradient == PaintGradientKind::focal;
+    if (elliptical && gradient.radii.width == 0.0 && gradient.radii.height == 0.0) {
+        gradient.radii = Size{gradient.radius, gradient.radius};
     }
     if (keeper_ != nullptr) {
         const KeptPaintProduct kept = (*keeper_).keep_gradient(placement, bounds, gradient);
