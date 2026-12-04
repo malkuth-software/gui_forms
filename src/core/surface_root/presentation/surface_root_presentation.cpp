@@ -1679,6 +1679,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
     // during it keeps the window wanting a frame.
     if (lease_settling_revision_ > painted_settling_revision_) painted_settling_revision_ = lease_settling_revision_;
     rendered_revision_ = lease_revision;
+    damage_awaiting_paint_ = false;
 
     // Damage that arrived while callbacks were running belongs to the next
     // revision. Never consume it as though it were part of this lease. A
@@ -1924,6 +1925,8 @@ DamageRegion SurfaceRoot::take_damage() {
     if (result.empty()) {
         apply_frame_end_fills();
         present_unchanged_revision();
+    } else {
+        damage_awaiting_paint_ = true;
     }
     return result;
 }
@@ -1940,6 +1943,13 @@ void SurfaceRoot::present_unchanged_revision() noexcept {
     // waiting for the content revision to be presented, or comparing its
     // front's revision with it, completes. Only with nothing owed, no
     // damage, no pass running and the last render already presented.
+    // Damage an earlier take_damage handed out is owed too, though the
+    // planes no longer hold it: a host polls again (a wake, the display
+    // link) before AppKit draws, and that empty take must not present the
+    // revision, or the paint's receipt is refused as old, the host keeps
+    // its pending damage and repaints it whole in every later frame
+    // (macos_damage_rectangles: presents=0, painted_area the whole view).
+    if (damage_awaiting_paint_) return;
     if (in_paint_pass() || content_revision_ == rendered_revision_ || rendered_revision_ != presented_revision_) return;
     if (paint_pending()) return;
     rendered_revision_ = content_revision_;
@@ -1960,7 +1970,11 @@ DamageRegion SurfaceRoot::take_damage(PaintPlane plane) {
     plane_damage_[index] = {};
     acknowledge_paint_wake_if_damage_drained();
     // As take_damage(): damage taken is presented by its paint's receipt.
-    if (result.empty()) present_unchanged_revision();
+    if (result.empty()) {
+        present_unchanged_revision();
+    } else {
+        damage_awaiting_paint_ = true;
+    }
     return result;
 }
 

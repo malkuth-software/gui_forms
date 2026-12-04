@@ -3183,8 +3183,9 @@ private:
     void open_frame();
     // At the end of take_damage: a content revision whose marks changed
     // nothing drawn (nothing owed, no damage) is reported rendered and
-    // presented, when the last render already was, so that revision
-    // handshakes complete without a paint.
+    // presented, when the last render already was and no damage taken is
+    // still waiting for its paint, so that revision handshakes complete
+    // without a paint.
     void present_unchanged_revision() noexcept;
     // The image atlas fills the frame's routines deferred, written at the
     // frame's end (the paint pass's end, or take_damage's when it returns
@@ -4435,6 +4436,11 @@ private:
     std::uint64_t content_revision_{1U};
     std::uint64_t rendered_revision_{};
     std::uint64_t presented_revision_{};
+    // take_damage handed the host a region no paint pass has rendered yet:
+    // that paint's receipt presents the revision, so present_unchanged_revision
+    // must not (set by a take_damage that returns damage, cleared when a
+    // paint pass renders).
+    bool damage_awaiting_paint_{};
     std::uint64_t surface_epoch_{1U};
     std::uint64_t paint_leases_started_{};
     std::uint64_t paint_leases_completed_{};
