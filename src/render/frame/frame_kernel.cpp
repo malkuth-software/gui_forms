@@ -618,6 +618,7 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
         input.gradient_start = gradient.start;
         input.gradient_end = gradient.end;
         input.gradient_radius = gradient.radius;
+        input.gradient_radii = gradient.radii;
         input.focal_radius = gradient.focal_radius;
         input.spread = gradient.spread;
         input.stops = std::span<const GradientStop>(gradient.stops.data(), gradient.stops.size());
