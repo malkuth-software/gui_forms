@@ -966,6 +966,7 @@ private:
     bool read_position(ComponentRange range, BoxLength& across, BoxLength& down);
     bool read_stops(std::span<const ComponentRange> arguments, MaterialFillKind kind,
                     std::vector<AuthoredGradientStop>& stops);
+    bool read_interpolation(ComponentRange& range, AuthoredGradient& gradient, bool& found);
     bool read_linear_configuration(ComponentRange range, AuthoredGradient& gradient, bool& configured);
     bool read_radial_configuration(ComponentRange range, AuthoredGradient& gradient, bool& configured);
     bool read_conic_configuration(ComponentRange range, AuthoredGradient& gradient, bool& configured);
@@ -1466,6 +1467,41 @@ bool MaterialReader::read_conic_configuration(ComponentRange range, AuthoredGrad
     return read_position(position, gradient.centre_x, gradient.centre_y);
 }
 
+// CSS Color 4's <color-interpolation-method> at the start or the end of a
+// gradient's configuration: `in srgb`, or `in srgb-linear` (linear light,
+// the default), taken out of `range`; `found` says whether one was
+// written. Any other space is refused by name.
+bool MaterialReader::read_interpolation(ComponentRange& range, AuthoredGradient& gradient, bool& found) {
+    found = false;
+    std::vector<std::size_t> words{};
+    for (std::size_t index = range.first; index < range.end; index = next(index)) words.push_back(index);
+    std::size_t at = words.size();
+    if (!words.empty() && keyword(words.front(), "in")) {
+        at = 0U;
+    } else if (words.size() >= 2U && keyword(words[words.size() - 2U], "in")) {
+        at = words.size() - 2U;
+    }
+    if (at == words.size()) return true;
+    if (at + 1U >= words.size()) {
+        return fail(DiagnosticCode::value_syntax, value_.components[words[at]].token, "a colour space after `in`");
+    }
+    const std::size_t space = words[at + 1U];
+    if (keyword(space, "srgb")) {
+        gradient.interpolation = GradientInterpolation::srgb;
+    } else if (keyword(space, "srgb-linear")) {
+        gradient.interpolation = GradientInterpolation::linear_light;
+    } else {
+        return fail(DiagnosticCode::value_wrong_kind, value_.components[space].token, "srgb or srgb-linear");
+    }
+    found = true;
+    if (at == 0U) {
+        range.first = words.size() > 2U ? words[2U] : range.end;
+    } else {
+        range.end = words[at];
+    }
+    return true;
+}
+
 bool MaterialReader::read_gradient(std::size_t index, AuthoredGradient& gradient) {
     const ValueComponent& function = value_.components[index];
     const NamedGradient& named = *gradient_function(function.text);
@@ -1476,11 +1512,20 @@ bool MaterialReader::read_gradient(std::size_t index, AuthoredGradient& gradient
     std::vector<ComponentRange> arguments{};
     split(ComponentRange{index + 1U, function.subtree_end}, arguments);
     bool configured = false;
+    bool interpolated = false;
+    ComponentRange configuration = arguments[0];
+    if (!read_interpolation(configuration, gradient, interpolated)) return false;
     bool read = false;
     switch (named.kind) {
-    case MaterialFillKind::linear_gradient: read = read_linear_configuration(arguments[0], gradient, configured); break;
-    case MaterialFillKind::radial_gradient: read = read_radial_configuration(arguments[0], gradient, configured); break;
-    case MaterialFillKind::conic_gradient: read = read_conic_configuration(arguments[0], gradient, configured); break;
+    case MaterialFillKind::linear_gradient:
+        read = read_linear_configuration(configuration, gradient, configured);
+        break;
+    case MaterialFillKind::radial_gradient:
+        read = read_radial_configuration(configuration, gradient, configured);
+        break;
+    case MaterialFillKind::conic_gradient:
+        read = read_conic_configuration(configuration, gradient, configured);
+        break;
     case MaterialFillKind::solid:
     case MaterialFillKind::image:
     case MaterialFillKind::procedural:
@@ -1490,6 +1535,12 @@ bool MaterialReader::read_gradient(std::size_t index, AuthoredGradient& gradient
     default: break;
     }
     if (!read) return false;
+    if (interpolated && !configured && configuration.first < configuration.end) {
+        // `in srgb red, ...`: the colour space ends its argument.
+        return fail(DiagnosticCode::value_syntax, value_.components[configuration.first].token,
+                    "a comma after the colour space");
+    }
+    configured = configured || interpolated;
     const std::span<const ComponentRange> stop_arguments =
         std::span<const ComponentRange>(arguments).subspan(configured ? 1U : 0U);
     if (stop_arguments.empty()) return fail(DiagnosticCode::value_syntax, function.token, "a colour stop");
