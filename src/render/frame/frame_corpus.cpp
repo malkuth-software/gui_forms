@@ -82,6 +82,17 @@ void put_bytes(std::vector<std::uint8_t>& out, const std::span<const std::uint8_
     out.insert(out.end(), bytes.begin(), bytes.end());
 }
 
+void put_font(std::vector<std::uint8_t>& out, const FontSpec& font) {
+    put_u8(out, static_cast<std::uint8_t>(font.role));
+    put_f64(out, font.size);
+    put_u32(out, font.weight);
+    put_bool(out, font.italic);
+    put_f64(out, font.letter_spacing);
+    put_u32(out, font.family.value);
+    put_u32(out, font.stack.value);
+    put_u32(out, font.language.tag);
+}
+
 void put_stroke(std::vector<std::uint8_t>& out, const StrokeStyle& stroke) {
     put_colour(out, stroke.color);
     put_f64(out, stroke.width);
@@ -166,6 +177,48 @@ void encode_item(std::vector<std::uint8_t>& out, const FrameCorpusItem& item) {
     put_bytes(out, item.after);
     put_u64(out, item.old_route_nanoseconds);
     put_u64(out, item.old_route_commands);
+    // Version 5: the rest of a turned map, the shaped clip's coverage, the
+    // pixels' source and sizes, and a glyph run's state and run.
+    put_f64(out, input.map_b);
+    put_f64(out, input.map_c);
+    put_i64(out, input.clip_left);
+    put_i64(out, input.clip_top);
+    put_u32(out, input.clip_width);
+    put_u32(out, input.clip_height);
+    put_u64(out, static_cast<std::uint64_t>(input.clip_coverage.size()));
+    for (const std::uint16_t entry : input.clip_coverage) {
+        put_u8(out, static_cast<std::uint8_t>(entry));
+        put_u8(out, static_cast<std::uint8_t>(entry >> 8U));
+    }
+    put_u8(out, static_cast<std::uint8_t>(input.pixel_source));
+    put_bool(out, input.tiled);
+    put_f64(out, input.own_size.width);
+    put_f64(out, input.own_size.height);
+    put_u32(out, input.shown_width);
+    put_u32(out, input.shown_height);
+    put_u8(out, static_cast<std::uint8_t>(input.text_state));
+    put_u32(out, static_cast<std::uint32_t>(input.text.size()));
+    out.insert(out.end(), input.text.begin(), input.text.end());
+    put_font(out, input.font);
+    put_f64(out, input.text_degrees);
+    put_u8(out, static_cast<std::uint8_t>(input.orientation));
+    // The shaped clip's outline and its map.
+    put_bool(out, input.clip_geometry);
+    put_bool(out, input.clip_nested);
+    put_bool(out, input.unprepared);
+    put_u8(out, static_cast<std::uint8_t>(input.clip_outline));
+    put_rect(out, input.clip_rect);
+    put_f64(out, input.clip_radii.top_left);
+    put_f64(out, input.clip_radii.top_right);
+    put_f64(out, input.clip_radii.bottom_right);
+    put_f64(out, input.clip_radii.bottom_left);
+    put_u8(out, static_cast<std::uint8_t>(input.clip_fill_rule));
+    put_u32(out, static_cast<std::uint32_t>(input.clip_verbs.size()));
+    for (const PaintPathVerb verb : input.clip_verbs) put_u8(out, static_cast<std::uint8_t>(verb));
+    put_u32(out, static_cast<std::uint32_t>(input.clip_points.size()));
+    for (const Point point : input.clip_points) put_point(out, point);
+    const detail::PaintMap& map = input.clip_map;
+    for (const double value : {map.a, map.b, map.c, map.d, map.e, map.f}) put_f64(out, value);
 }
 
 // ---- decoding -------------------------------------------------------------
@@ -261,6 +314,92 @@ struct Cursor final {
     return static_cast<std::size_t>(value) < count;
 }
 
+void decode_font(Cursor& cursor, FontSpec& font) {
+    font = FontSpec{};
+    const std::uint8_t role = cursor.u8();
+    if (!below(role, 3U)) cursor.good = false;
+    font.role = static_cast<FontRole>(role);
+    font.size = cursor.f64();
+    const std::uint32_t weight = cursor.u32();
+    font.italic = cursor.flag();
+    font.letter_spacing = cursor.f64();
+    const std::uint32_t family = cursor.u32();
+    const std::uint32_t stack = cursor.u32();
+    font.language.tag = cursor.u32();
+    if (weight > 0xFFFFU || family > 0xFFFFU || stack > 0xFFFFU) cursor.good = false;
+    font.weight = static_cast<std::uint16_t>(weight);
+    font.family.value = static_cast<std::uint16_t>(family);
+    font.stack.value = static_cast<std::uint16_t>(stack);
+}
+
+// Version 5's fields (encode_item's last block).
+[[nodiscard]] bool decode_version_5(Cursor& cursor, FrameCorpusRecord& record) {
+    FrameKernelInput& input = record.input;
+    input.map_b = cursor.f64();
+    input.map_c = cursor.f64();
+    input.clip_left = cursor.i64();
+    input.clip_top = cursor.i64();
+    input.clip_width = cursor.u32();
+    input.clip_height = cursor.u32();
+    const std::uint64_t entries = cursor.u64();
+    if (!cursor.good || entries > (cursor.bytes.size() - cursor.at) / 2U) return false;
+    record.clip_coverage.resize(static_cast<std::size_t>(entries));
+    for (std::uint16_t& entry : record.clip_coverage) {
+        const std::uint32_t low = cursor.u8();
+        const std::uint32_t high = cursor.u8();
+        entry = static_cast<std::uint16_t>(low | (high << 8U));
+    }
+    const std::uint8_t source = cursor.u8();
+    if (!below(source, static_cast<std::size_t>(detail::PixelSource::hatch) + 1U)) return false;
+    input.pixel_source = static_cast<detail::PixelSource>(source);
+    input.tiled = cursor.flag();
+    input.own_size.width = cursor.f64();
+    input.own_size.height = cursor.f64();
+    input.shown_width = cursor.u32();
+    input.shown_height = cursor.u32();
+    const std::uint8_t state = cursor.u8();
+    if (!below(state, frame_text_state_count)) return false;
+    input.text_state = static_cast<FrameTextState>(state);
+    const std::uint32_t text = cursor.u32();
+    if (!cursor.good || text > cursor.bytes.size() - cursor.at) return false;
+    record.text.assign(reinterpret_cast<const char*>(cursor.bytes.data() + cursor.at), text);
+    cursor.at += text;
+    decode_font(cursor, input.font);
+    input.text_degrees = cursor.f64();
+    const std::uint8_t orientation = cursor.u8();
+    if (!below(orientation, 3U)) return false;
+    input.orientation = static_cast<TextOrientation>(orientation);
+    input.clip_geometry = cursor.flag();
+    input.clip_nested = cursor.flag();
+    input.unprepared = cursor.flag();
+    const std::uint8_t outline = cursor.u8();
+    if (!below(outline, static_cast<std::size_t>(detail::PaintOutline::path) + 1U)) return false;
+    input.clip_outline = static_cast<detail::PaintOutline>(outline);
+    input.clip_rect = cursor.rect();
+    input.clip_radii.top_left = cursor.f64();
+    input.clip_radii.top_right = cursor.f64();
+    input.clip_radii.bottom_right = cursor.f64();
+    input.clip_radii.bottom_left = cursor.f64();
+    const std::uint8_t rule = cursor.u8();
+    if (!below(rule, 2U)) return false;
+    input.clip_fill_rule = static_cast<PolygonFillRule>(rule);
+    const std::uint32_t verbs = cursor.u32();
+    if (!cursor.good || verbs > cursor.bytes.size() - cursor.at) return false;
+    record.clip_verbs.resize(verbs);
+    for (PaintPathVerb& verb : record.clip_verbs) {
+        const std::uint8_t value = cursor.u8();
+        if (!below(value, static_cast<std::size_t>(PaintPathVerb::close) + 1U)) return false;
+        verb = static_cast<PaintPathVerb>(value);
+    }
+    const std::uint32_t points = cursor.u32();
+    if (!cursor.good || points > (cursor.bytes.size() - cursor.at) / 16U) return false;
+    record.clip_points.resize(points);
+    for (Point& point : record.clip_points) point = cursor.point();
+    detail::PaintMap& map = input.clip_map;
+    for (double* const value : {&map.a, &map.b, &map.c, &map.d, &map.e, &map.f}) *value = cursor.f64();
+    return cursor.good;
+}
+
 void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
     stroke = StrokeStyle{};
     stroke.color = cursor.colour();
@@ -321,6 +460,9 @@ void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
         const double inverse = 1.0 / frame_scale;
         input.transformed = !input.axis_aligned || input.map_a * inverse != 1.0 || input.map_d * inverse != 1.0;
     }
+    // Not recorded: a map other than the frame's device scale (a material
+    // lies in no transform group, so its map is its picture's scale).
+    input.scaled_frame = frame_scale > 0.0 && (input.map_a != frame_scale || input.map_d != frame_scale);
     input.map_e = cursor.f64();
     input.map_f = cursor.f64();
     input.box = cursor.rect();
@@ -389,6 +531,15 @@ void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
     record.old_route_nanoseconds = cursor.u64();
     record.old_route_commands = cursor.u64();
     if (!cursor.good) return false;
+    record.clip_coverage.clear();
+    record.text.clear();
+    if (version >= 5U) {
+        if (!decode_version_5(cursor, record)) return false;
+    } else if (input.kind == FrameRouteKind::glyphs) {
+        // Before 5 a run's state was not recorded: kept coverage the
+        // record carries was current, else the run was the painter's.
+        input.text_state = record.source.empty() ? FrameTextState::not_kept : FrameTextState::current;
+    }
     // The area's pixels, both copies whole.
     if (record.area.empty() && (!record.before.empty() || !record.after.empty())) return false;
     if (!record.area.empty()) {
@@ -403,6 +554,10 @@ void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
     input.points = std::span<const Point>(record.points.data(), record.points.size());
     input.source = std::span<const std::uint8_t>(record.source.data(), record.source.size());
     input.stops = std::span<const GradientStop>(record.stops.data(), record.stops.size());
+    input.clip_coverage = std::span<const std::uint16_t>(record.clip_coverage.data(), record.clip_coverage.size());
+    input.clip_verbs = std::span<const PaintPathVerb>(record.clip_verbs.data(), record.clip_verbs.size());
+    input.clip_points = std::span<const Point>(record.clip_points.data(), record.clip_points.size());
+    input.text = std::string_view(record.text);
     detail::sample_gradient_ramp(input.stops, record.ramp);
     input.ramp_offsets = std::span<const float>(record.ramp.offsets.data(), record.ramp.offsets.size());
     input.ramp_samples = std::span<const std::uint32_t>(record.ramp.samples.data(), record.ramp.samples.size());

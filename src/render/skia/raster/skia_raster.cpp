@@ -1288,6 +1288,9 @@ public:
     // reused; it draws nothing and fills the memos of the retained calls it
     // receives.
     class Preparer;
+    // A registered image's pixels for the frame route
+    // (frame::FrameGenerator::set_image_source; `context` is the Impl).
+    static bool frame_image(const void* context, ImageId image, frame::FrameImagePixels& pixels);
     std::unique_ptr<Preparer> preparer;
     // The preparer, begun for a frame at `device_scale`.
     [[nodiscard]] Preparer& begin_preparing(double device_scale);
@@ -2032,8 +2035,27 @@ std::uint64_t SkiaRaster::draw_frame(const FrameBatch& batch) {
     }
     target.clipped = true;
     target.clip_rects = std::span<const Rect>(impl.frame_clip_rects.data(), impl.frame_clip_rects.size());
-    if (!impl.frame_generator) impl.frame_generator = std::make_unique<frame::FrameGenerator>();
+    if (!impl.frame_generator) {
+        impl.frame_generator = std::make_unique<frame::FrameGenerator>();
+        (*impl.frame_generator).set_image_source(&Impl::frame_image, &impl);
+    }
     return (*impl.frame_generator).draw(batch, target, *this);
+}
+
+bool SkiaRaster::Impl::frame_image(const void* const context, const ImageId image, frame::FrameImagePixels& pixels) {
+    const Impl& impl = *static_cast<const Impl*>(context);
+    const ImageMap::const_iterator found = impl.images.find(image.value);
+    if (found == impl.images.end() || !(*found).second.image) return false;
+    const std::optional<SkPixmap> peeked = (*(*found).second.image).peekPixels();
+    if (!peeked || (*peeked).colorType() != kBGRA_8888_SkColorType || (*peeked).alphaType() != kPremul_SkAlphaType) {
+        return false;
+    }
+    const SkPixmap& view = *peeked;
+    pixels.pixels = std::span<const std::uint8_t>(static_cast<const std::uint8_t*>(view.addr()), view.computeByteSize());
+    pixels.width = static_cast<std::uint32_t>(view.width());
+    pixels.height = static_cast<std::uint32_t>(view.height());
+    pixels.row_bytes = view.rowBytes();
+    return true;
 }
 
 bool SkiaRaster::scroll_copy(const Rect clip, const Point offset) {

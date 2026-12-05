@@ -5,7 +5,8 @@
 // level by level, the level's runs on the thread pool.
 //
 // - A kernel segment is a stretch of the batch's paint items, at the
-//   batch's level (no group of the batch or of a picture open), each of a
+//   batch's level (no group of the batch or of a picture open; a shaped
+//   clip may be, its coverage then drawn under), each of a
 //   kind whose route is its kernel (frame_routes.hpp, the one table of
 //   routes) and placed as that kernel draws it (frame_kernel_takes):
 //   fills, part rasters at one raster pixel per device pixel, kept
@@ -13,7 +14,9 @@
 //   rectangles, lines, filled and stroked paths (frame_kernel.hpp).
 //   Everything else, the kinds routed to the painter and
 //   every group effect, is drawn by Painter::draw_frame's default on the
-//   calling thread, in batch order between the segments.
+//   calling thread, in batch order between the segments; inside a shaped
+//   clip, under the clips around it (their begin items, the items, their
+//   end items: a shaped clip is a save, a clip and a restore).
 // - Within a segment the items are taken level by level (items of one
 //   level reach no common device pixel), each level's items by their order
 //   key, and cut into runs (consecutive items of one kind). A level whose
@@ -36,6 +39,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace gui_forms::render::frame {
@@ -52,6 +56,19 @@ inline constexpr std::size_t maximum_frame_tasks = 8U;
 struct FrameWorker;
 struct FrameTask;
 
+// A registered image's pixels (premultiplied BGRA8), borrowed from the
+// painter that registered it for the frame (FrameGenerator::set_image_source).
+struct FrameImagePixels final {
+    std::span<const std::uint8_t> pixels{};
+    std::uint32_t width{};
+    std::uint32_t height{};
+    std::size_t row_bytes{};
+};
+
+// Gives `image`'s pixels from the painter's registry (`context`), or false
+// where it has none readable.
+using FrameImageSource = bool (*)(const void* context, ImageId image, FrameImagePixels& pixels);
+
 class FrameGenerator final {
 public:
     FrameGenerator();
@@ -67,7 +84,17 @@ public:
     // group or transform open) and draw into `target`.
     std::uint64_t draw(const FrameBatch& batch, const FrameTarget& target, Painter& painter);
 
+    // Where a pixels item's image is read from (the painter's registry): an
+    // image drawn one to one (its pixels on whole device pixels, one per
+    // pixel) is then a blit from them. None: no kernel takes an image.
+    void set_image_source(FrameImageSource source, const void* context) noexcept;
+
 private:
+    // An image pixels item's source, read from the image source, where it
+    // is drawn one to one (FrameKernelInput::image).
+    void resolve_image(FrameKernelInput& input) const noexcept;
+    FrameImageSource image_source_{};
+    const void* image_context_{};
     // Which items the kernels draw (takes_) and their inputs (inputs_,
     // input_of_ by batch index), for one draw.
     void classify(const FrameBatch& batch);
@@ -78,6 +105,26 @@ private:
                    FrameGenerateCounts* counts);
     std::uint64_t draw_captured(const FrameBatch& batch, const FrameTarget& target, Painter& painter,
                                 FrameCorpusWriter& corpus);
+    // The capture of batch item `index`: drawn by the old route (inside
+    // the shaped clips open around it when `scoped`), captured, then drawn
+    // by its route; the commands the old route replayed.
+    std::uint64_t capture_item(const FrameBatch& batch, std::size_t index, const FrameTarget& target, Painter& painter,
+                               FrameCorpusWriter& corpus, bool scoped);
+    // The capture of the shaped clip scope [begin, end): each item inside
+    // it captured, a group inside it drawn whole under its clips.
+    std::uint64_t capture_clip_scope(const FrameBatch& batch, std::size_t begin, std::size_t end,
+                                     const FrameTarget& target, Painter& painter, FrameCorpusWriter& corpus);
+    // Whether batch items [begin, end) hold one a kernel draws.
+    [[nodiscard]] bool holds_kernel_item(std::size_t begin, std::size_t end) const noexcept;
+    // The shaped clip scope [begin, end) at the batch's level: its kernel
+    // items drawn by their kernels (under the clip's coverage), the rest
+    // and any group inside it by the default under the clips around them.
+    std::uint64_t draw_clip_scope(const FrameBatch& batch, std::size_t begin, std::size_t end,
+                                  const FrameTarget& target, Painter& painter);
+    // Batch items [first, last) drawn by the default inside the shaped
+    // clips open around them (open_clips_): the clips' begin items, the
+    // items, the clips' end items.
+    std::uint64_t draw_scoped(Painter& painter, const FrameBatch& batch, std::size_t first, std::size_t last);
     [[nodiscard]] AtomicThreadPool* pool();
     [[nodiscard]] FrameWorker& worker(std::size_t slot);
 
@@ -95,6 +142,14 @@ private:
     // The capture's two copies of an item's area, reused.
     std::vector<std::uint8_t> before_{};
     std::vector<std::uint8_t> after_{};
+    // Inside a shaped clip scope (drawn or captured): the batch indices of
+    // the clips open around an item, outermost first, and of each one's end
+    // item (scope_none where its scope is not closed); the sub-batch
+    // draw_scoped draws and its stale flags. Reused.
+    std::vector<std::size_t> open_clips_{};
+    std::vector<std::size_t> open_clip_ends_{};
+    std::vector<FrameBatchItem> scoped_items_{};
+    std::vector<std::uint8_t> scoped_stale_{};
 };
 
 // Whether the kernels draw `item` (a paint item of a batch at

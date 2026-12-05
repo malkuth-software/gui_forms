@@ -6,15 +6,18 @@
 // the library never sets one) and read by the lab's proofs
 // (gui_forms_tests/lab).
 //
-// Format, version 4 (frame_corpus_version), every number little-endian;
-// a reader reads versions 1 to 4 (version 1 records have no gradient
+// Format, version 5 (frame_corpus_version), every number little-endian;
+// a reader reads versions 1 to 5 (version 1 records have no gradient
 // radii, read as zero: the circle of gradient_radius; versions 1 and 2
 // number the kinds with coverage_kept after coverage_mask, kept text and
 // shadows whose coverage only the painter held, read as a coverage_mask
 // with no source, which no kernel takes, the later kinds one lower;
 // versions 1 to 3 have no transform flag, read as whether the item's map
 // over its frame's device scale is more than a translation, coverage
-// never):
+// never; versions 1 to 4 have none of version 5's fields, read as an
+// axis-aligned map, no shaped clip coverage or outline, a part raster's
+// source with no own size, and a glyph run whose state is current where the record
+// carries its coverage and not kept otherwise, with no text):
 // - a header: the eight bytes "GFCORPUS", the version (u32), 0 (u32);
 // - then records, each a tag (u8), its body's length in bytes (u32) and
 //   the body, so a reader skips a tag it does not know:
@@ -34,8 +37,14 @@
 // route kind at the batch's level is drawn by the old route between two
 // reads of its area, then, where its route is the kernel, the area is put
 // back and the kernel draws it, so the frame's pixels are the routes'.
-// Items inside a group or shaped clip are drawn with their scope and not
-// captured. The capture runs on the painting thread only.
+// Items inside a shaped clip are captured one at a time too, each drawn by
+// the old route under the clip scopes around it (their begin items, the
+// item, their end items: the same pixels, since a shaped clip is a save,
+// a clip and a restore), with the innermost clip's coverage and outline in
+// the record.
+// Items inside a group (whose effect composites its content together) are
+// drawn with their group and not captured. The capture runs on the
+// painting thread only.
 
 #include "frame_kernel.hpp"
 #include "frame_routes.hpp"
@@ -49,7 +58,7 @@
 
 namespace gui_forms::render::frame {
 
-inline constexpr std::uint32_t frame_corpus_version = 4U;
+inline constexpr std::uint32_t frame_corpus_version = 5U;
 inline constexpr std::uint32_t frame_corpus_oldest_version = 1U;
 
 // Where encoded bytes go: `write` is called with each record (the header
@@ -141,6 +150,10 @@ struct FrameCorpusRecord final {
     std::vector<Point> points;
     std::vector<std::uint8_t> source;
     std::vector<GradientStop> stops;
+    std::vector<std::uint16_t> clip_coverage;
+    std::vector<PaintPathVerb> clip_verbs;
+    std::vector<Point> clip_points;
+    std::string text;
     // A gradient's ramp, sampled from its stops on reading as the writer
     // samples it (sample_gradient_ramp): the corpus records the stops only.
     detail::GradientRamp ramp;

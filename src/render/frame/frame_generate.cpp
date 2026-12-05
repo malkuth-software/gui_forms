@@ -113,6 +113,32 @@ struct TaskBefore final {
     return kind == detail::PaintItemKind::end_group || kind == detail::PaintItemKind::end_clip_shape;
 }
 
+// Whether `item` opens a shaped clip (a begin_clip_shape paint item).
+[[nodiscard]] bool clip_scope_begin(const FrameBatchItem& item) noexcept {
+    if (item.kind != FrameBatchItemKind::paint_item || item.chunk == nullptr) return false;
+    const detail::PaintList& list = (*item.chunk).paint_list();
+    if (item.paint_index >= list.size()) return false;
+    return list.item(item.paint_index).kind == detail::PaintItemKind::begin_clip_shape;
+}
+
+// The batch index past the scope that opens at `begin`: past its end item,
+// or the batch's end when it is not closed.
+[[nodiscard]] std::size_t scope_after(const FrameBatch& batch, const std::size_t begin) noexcept {
+    const std::size_t count = batch.items.size();
+    std::size_t end = begin;
+    std::size_t depth = 0U;
+    while (end < count) {
+        if (scope_begin(batch.items[end])) ++depth;
+        if (scope_end(batch.items[end]) && depth > 0U) --depth;
+        ++end;
+        if (depth == 0U) break;
+    }
+    return end;
+}
+
+// open_clip_ends_ for a scope with no end item.
+constexpr std::size_t scope_none = std::numeric_limits<std::size_t>::max();
+
 // Items [begin, end) of `batch` drawn by the painter's default; the
 // commands it replayed.
 std::uint64_t draw_default(Painter& painter, const FrameBatch& batch, const std::size_t begin, const std::size_t end) {
@@ -146,6 +172,11 @@ void write_area(const FrameTarget& target, const FramePixelRect area, const std:
     }
 }
 
+// Whether a device edge lies on a whole pixel.
+[[nodiscard]] bool whole_device_edge(const double value) noexcept {
+    return std::isfinite(value) && std::fabs(value - std::round(value)) <= 1.0e-9;
+}
+
 [[nodiscard]] std::uint64_t elapsed_nanoseconds(const std::int64_t started, const std::int64_t finished) noexcept {
     return finished > started ? static_cast<std::uint64_t>(finished - started) : 0U;
 }
@@ -160,6 +191,42 @@ bool frame_kernel_item(const FrameBatchItem& item, const double device_scale) no
 
 FrameGenerator::FrameGenerator() = default;
 FrameGenerator::~FrameGenerator() = default;
+
+void FrameGenerator::set_image_source(const FrameImageSource source, const void* const context) noexcept {
+    image_source_ = source;
+    image_context_ = context;
+}
+
+void FrameGenerator::resolve_image(FrameKernelInput& input) const noexcept {
+    const bool image = (input.kind == FrameRouteKind::pixels_other || input.kind == FrameRouteKind::pixels_in_place) &&
+                       input.image.value != 0U && input.source.empty() && input.axis_aligned && !input.transformed;
+    if (!image || image_source_ == nullptr) return;
+    FrameImagePixels pixels{};
+    if (!image_source_(image_context_, input.image, pixels) || pixels.pixels.empty()) return;
+    // Skia's drawImageRect of it, linear: one to one where its rectangle's
+    // device edges are whole pixels its own size apart (each pixel's centre
+    // then samples one image pixel whole).
+    const double left = input.rect.x * input.map_a + input.map_e;
+    const double top = input.rect.y * input.map_d + input.map_f;
+    const double right = (input.rect.x + input.rect.width) * input.map_a + input.map_e;
+    const double bottom = (input.rect.y + input.rect.height) * input.map_d + input.map_f;
+    if (!whole_device_edge(left) || !whole_device_edge(top) || !whole_device_edge(right) ||
+        !whole_device_edge(bottom)) {
+        return;
+    }
+    if (std::llround(right - left) != static_cast<long long>(pixels.width) ||
+        std::llround(bottom - top) != static_cast<long long>(pixels.height)) {
+        return;
+    }
+    input.source = pixels.pixels;
+    input.source_width = pixels.width;
+    input.source_height = pixels.height;
+    input.source_row_bytes = pixels.row_bytes;
+    input.left = std::llround(left);
+    input.top = std::llround(top);
+    input.own_size = Size{input.rect.width, input.rect.height};
+    input.one_to_one = true;
+}
 
 AtomicThreadPool* FrameGenerator::pool() {
     if (pool_tried_) return pool_.get();
@@ -195,6 +262,7 @@ void FrameGenerator::classify(const FrameBatch& batch) {
     FrameKernelInput input{};
     for (std::size_t index = 0U; index < count; ++index) {
         if (!frame_kernel_input(batch.items[index], batch.scale, input)) continue;
+        resolve_image(input);
         if (frame_route(input.kind) != FrameRoute::kernel || !frame_kernel_takes(input)) continue;
         takes_[index] = 1U;
         input_of_[index] = inputs_.size();
@@ -211,16 +279,29 @@ std::uint64_t FrameGenerator::draw(const FrameBatch& batch, const FrameTarget& t
     std::size_t index = 0U;
     std::size_t depth = 0U;
     while (index < count) {
-        // What the default draws: anything inside a scope, and every item
-        // the kernels do not draw, up to the next kernel item at the
+        // What the default draws: anything inside a scope (but a shaped
+        // clip at the batch's level that holds a kernel item), and every
+        // item the kernels do not draw, up to the next kernel item at the
         // batch's level.
         const std::size_t start = index;
+        std::size_t clip_end = index;
         while (index < count && !(depth == 0U && takes_[index] != 0U)) {
+            if (depth == 0U && clip_scope_begin(batch.items[index])) {
+                clip_end = scope_after(batch, index);
+                if (holds_kernel_item(index, clip_end)) break;
+            }
             if (scope_begin(batch.items[index])) ++depth;
             if (scope_end(batch.items[index]) && depth > 0U) --depth;
             ++index;
         }
         if (index > start) replayed += draw_default(painter, batch, start, index);
+        if (index < count && depth == 0U && takes_[index] == 0U) {
+            // A shaped clip holding kernel items: those drawn by their
+            // kernels under its coverage, the rest by the default under it.
+            replayed += draw_clip_scope(batch, index, clip_end, target, painter);
+            index = clip_end;
+            continue;
+        }
         // The kernel items that follow, within one plane: a segment's tasks
         // are ordered by level, and levels are counted per plane's list (an
         // item of a later plane at a lower level is still drawn after).
@@ -339,84 +420,208 @@ void FrameGenerator::run_level(const FrameTarget& target, const std::size_t begi
     for (std::size_t slot = 0U; slot < slots; ++slot) (*counts).dropped += (*workers_[slot]).dropped;
 }
 
-// The capture (frame_corpus.hpp): batch order, one item at a time; a scope
-// at the batch's level drawn whole by the default.
+// The capture (frame_corpus.hpp): batch order, one item at a time; a
+// shaped clip scope at the batch's level item by item under its clips, any
+// other scope drawn whole by the default.
 std::uint64_t FrameGenerator::draw_captured(const FrameBatch& batch, const FrameTarget& target, Painter& painter,
                                             FrameCorpusWriter& corpus) {
     std::uint64_t replayed = 0U;
     const std::size_t count = batch.items.size();
     corpus.begin_frame(target.width, target.height, batch.scale, target.opaque);
-    FrameKernelInput input{};
     std::size_t index = 0U;
     while (index < count) {
         const FrameBatchItem& item = batch.items[index];
         if (scope_begin(item)) {
-            std::size_t end = index;
-            std::size_t depth = 0U;
-            while (end < count) {
-                if (scope_begin(batch.items[end])) ++depth;
-                if (scope_end(batch.items[end]) && depth > 0U) --depth;
-                ++end;
-                if (depth == 0U) break;
+            const std::size_t end = scope_after(batch, index);
+            if (clip_scope_begin(item)) {
+                replayed += capture_clip_scope(batch, index, end, target, painter, corpus);
+            } else {
+                replayed += draw_default(painter, batch, index, end);
             }
-            replayed += draw_default(painter, batch, index, end);
             index = end;
             continue;
         }
-        if (!frame_kernel_input(item, batch.scale, input)) {
-            replayed += draw_default(painter, batch, index, index + 1U);
-            ++index;
-            continue;
-        }
-        const FramePixelRect area = frame_kernel_area(input, target);
-        read_area(target, area, before_);
-        const std::int64_t started = stxlib::IntervalTime::now().count_nanoseconds();
-        const std::uint64_t commands = draw_default(painter, batch, index, index + 1U);
-        const std::int64_t finished = stxlib::IntervalTime::now().count_nanoseconds();
-        replayed += commands;
-        read_area(target, area, after_);
-        const FrameRoute route = frame_route(input.kind);
-        const bool takes = frame_kernel_takes(input);
-        if (route == FrameRoute::kernel && takes) {
-            // The item's own route: the area as it was, then the kernel.
-            write_area(target, area, before_);
-            // A capture runs in tests and tools only: out of memory here
-            // passes on to the frame's edge.
-            bool drawn = true;
-            if (!target.clipped) {
-                drawn = draw_frame_kernel_input(input, target, 0.0, static_cast<double>(target.height),
-                                                worker(0U).scratch);
-            } else {
-                // Once per clip rectangle it meets, as draw_segment.
-                for (const Rect rect : target.clip_rects) {
-                    FrameKernelInput piece = input;
-                    piece.clip = Rect::intersection(input.clip, rect);
-                    if (frame_kernel_area(piece, target).empty()) continue;
-                    if (!draw_frame_kernel_input(piece, target, 0.0, static_cast<double>(target.height),
-                                                 worker(0U).scratch)) {
-                        drawn = false;
-                    }
-                }
-            }
-            if (batch.generated != nullptr) {
-                ++(*batch.generated).kernel_items;
-                if (!drawn) ++(*batch.generated).dropped;
-            }
-        }
-        FrameCorpusItem record{};
-        record.input = &input;
-        record.route = route;
-        record.kernel_takes = takes;
-        record.level = item.level;
-        record.area = area;
-        record.before = std::span<const std::uint8_t>(before_.data(), before_.size());
-        record.after = std::span<const std::uint8_t>(after_.data(), after_.size());
-        record.old_route_nanoseconds = elapsed_nanoseconds(started, finished);
-        record.old_route_commands = commands;
-        corpus.write_item(record);
+        replayed += capture_item(batch, index, target, painter, corpus, false);
         ++index;
     }
     return replayed;
+}
+
+std::uint64_t FrameGenerator::capture_clip_scope(const FrameBatch& batch, const std::size_t begin,
+                                                 const std::size_t end, const FrameTarget& target, Painter& painter,
+                                                 FrameCorpusWriter& corpus) {
+    std::uint64_t replayed = 0U;
+    open_clips_.clear();
+    open_clip_ends_.clear();
+    std::size_t index = begin;
+    while (index < end) {
+        const FrameBatchItem& item = batch.items[index];
+        if (clip_scope_begin(item)) {
+            const std::size_t after = scope_after(batch, index);
+            const std::size_t closing = after - 1U;
+            const bool closed = closing > index && scope_end(batch.items[closing]);
+            open_clips_.push_back(index);
+            open_clip_ends_.push_back(closed ? closing : scope_none);
+            ++index;
+            continue;
+        }
+        if (scope_end(item)) {
+            if (!open_clips_.empty()) {
+                open_clips_.pop_back();
+                open_clip_ends_.pop_back();
+            }
+            ++index;
+            continue;
+        }
+        if (scope_begin(item)) {
+            // A group: its effect composites its content together, so it is
+            // drawn whole, under the clips around it, and not captured.
+            const std::size_t after = scope_after(batch, index);
+            replayed += draw_scoped(painter, batch, index, after);
+            index = after;
+            continue;
+        }
+        replayed += capture_item(batch, index, target, painter, corpus, true);
+        ++index;
+    }
+    return replayed;
+}
+
+bool FrameGenerator::holds_kernel_item(const std::size_t begin, const std::size_t end) const noexcept {
+    for (std::size_t index = begin; index < end; ++index) {
+        if (takes_[index] != 0U) return true;
+    }
+    return false;
+}
+
+std::uint64_t FrameGenerator::draw_clip_scope(const FrameBatch& batch, const std::size_t begin, const std::size_t end,
+                                              const FrameTarget& target, Painter& painter) {
+    std::uint64_t replayed = 0U;
+    open_clips_.clear();
+    open_clip_ends_.clear();
+    std::size_t index = begin;
+    while (index < end) {
+        const FrameBatchItem& item = batch.items[index];
+        if (clip_scope_begin(item)) {
+            const std::size_t after = scope_after(batch, index);
+            const std::size_t closing = after - 1U;
+            const bool closed = closing > index && scope_end(batch.items[closing]);
+            open_clips_.push_back(index);
+            open_clip_ends_.push_back(closed ? closing : scope_none);
+            ++index;
+            continue;
+        }
+        if (scope_end(item)) {
+            if (!open_clips_.empty()) {
+                open_clips_.pop_back();
+                open_clip_ends_.pop_back();
+            }
+            ++index;
+            continue;
+        }
+        if (scope_begin(item)) {
+            // A group, drawn whole under the clips around it.
+            const std::size_t after = scope_after(batch, index);
+            replayed += draw_scoped(painter, batch, index, after);
+            index = after;
+            continue;
+        }
+        if (takes_[index] != 0U) {
+            // Kernel items of one plane, within one nesting of clips.
+            const std::size_t kernels = index;
+            const PaintPlane plane = inputs_[input_of_[index]].plane;
+            while (index < end && takes_[index] != 0U && inputs_[input_of_[index]].plane == plane) ++index;
+            draw_segment(batch, kernels, index, target);
+            continue;
+        }
+        // The default's items, within one nesting of clips.
+        const std::size_t start = index;
+        while (index < end && takes_[index] == 0U && !scope_begin(batch.items[index]) &&
+               !scope_end(batch.items[index])) {
+            ++index;
+        }
+        replayed += draw_scoped(painter, batch, start, index);
+    }
+    return replayed;
+}
+
+std::uint64_t FrameGenerator::draw_scoped(Painter& painter, const FrameBatch& batch, const std::size_t first,
+                                          const std::size_t last) {
+    scoped_items_.clear();
+    for (const std::size_t open : open_clips_) scoped_items_.push_back(batch.items[open]);
+    for (std::size_t index = first; index < last; ++index) scoped_items_.push_back(batch.items[index]);
+    for (std::size_t open = open_clip_ends_.size(); open > 0U; --open) {
+        const std::size_t closing = open_clip_ends_[open - 1U];
+        if (closing != scope_none) scoped_items_.push_back(batch.items[closing]);
+    }
+    scoped_stale_.assign(scoped_items_.size(), 0U);
+    FrameBatch part = batch;
+    part.items = std::span<const FrameBatchItem>(scoped_items_.data(), scoped_items_.size());
+    part.stale = std::span<std::uint8_t>(scoped_stale_.data(), scoped_stale_.size());
+    const std::uint64_t replayed = painter.Painter::draw_frame(part);
+    // The drawn items' stale flags, back to the batch's.
+    for (std::size_t index = first; index < last; ++index) {
+        const std::uint8_t stale = scoped_stale_[open_clips_.size() + (index - first)];
+        if (stale != 0U && index < batch.stale.size()) batch.stale[index] = 1U;
+    }
+    return replayed;
+}
+
+std::uint64_t FrameGenerator::capture_item(const FrameBatch& batch, const std::size_t index, const FrameTarget& target,
+                                           Painter& painter, FrameCorpusWriter& corpus, const bool scoped) {
+    const FrameBatchItem& item = batch.items[index];
+    FrameKernelInput input{};
+    if (!frame_kernel_input(item, batch.scale, input)) {
+        if (scoped) return draw_scoped(painter, batch, index, index + 1U);
+        return draw_default(painter, batch, index, index + 1U);
+    }
+    resolve_image(input);
+    const FramePixelRect area = frame_kernel_area(input, target);
+    read_area(target, area, before_);
+    const std::int64_t started = stxlib::IntervalTime::now().count_nanoseconds();
+    const std::uint64_t commands =
+        scoped ? draw_scoped(painter, batch, index, index + 1U) : draw_default(painter, batch, index, index + 1U);
+    const std::int64_t finished = stxlib::IntervalTime::now().count_nanoseconds();
+    read_area(target, area, after_);
+    const FrameRoute route = frame_route(input.kind);
+    const bool takes = frame_kernel_takes(input);
+    if (route == FrameRoute::kernel && takes) {
+        // The item's own route: the area as it was, then the kernel.
+        write_area(target, area, before_);
+        // A capture runs in tests and tools only: out of memory here
+        // passes on to the frame's edge.
+        bool drawn = true;
+        if (!target.clipped) {
+            drawn = draw_frame_kernel_input(input, target, 0.0, static_cast<double>(target.height), worker(0U).scratch);
+        } else {
+            // Once per clip rectangle it meets, as draw_segment.
+            for (const Rect rect : target.clip_rects) {
+                FrameKernelInput piece = input;
+                piece.clip = Rect::intersection(input.clip, rect);
+                if (frame_kernel_area(piece, target).empty()) continue;
+                if (!draw_frame_kernel_input(piece, target, 0.0, static_cast<double>(target.height),
+                                             worker(0U).scratch)) {
+                    drawn = false;
+                }
+            }
+        }
+        if (batch.generated != nullptr) {
+            ++(*batch.generated).kernel_items;
+            if (!drawn) ++(*batch.generated).dropped;
+        }
+    }
+    FrameCorpusItem record{};
+    record.input = &input;
+    record.route = route;
+    record.kernel_takes = takes;
+    record.level = item.level;
+    record.area = area;
+    record.before = std::span<const std::uint8_t>(before_.data(), before_.size());
+    record.after = std::span<const std::uint8_t>(after_.data(), after_.size());
+    record.old_route_nanoseconds = elapsed_nanoseconds(started, finished);
+    record.old_route_commands = commands;
+    corpus.write_item(record);
+    return commands;
 }
 
 } // namespace gui_forms::render::frame
