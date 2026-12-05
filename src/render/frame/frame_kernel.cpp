@@ -172,11 +172,14 @@ namespace {
 // composite_part_raster read), not to the snapped pixels of its canvas
 // clip. Inside a transform group (FrameKernelInput::transformed) the
 // composites give way to Skia's draws, whose clip is snapped: there it is
-// the blit clip.
+// the blit clip. So too for a raster in a scaled picture, which the painter
+// draws under the frame's scaling group (a material's bake, by Skia's
+// drawImage there).
 [[nodiscard]] std::optional<stx_skia::blit::BlitClip> composite_clip(const FrameKernelInput& input,
                                                                     const FrameTarget& target, const double band_top,
                                                                     const double band_bottom) {
-    if (input.transformed) return blit_clip(input, target, band_top, band_bottom);
+    const bool raster = input.kind == FrameRouteKind::pixels_in_place || input.kind == FrameRouteKind::pixels_other;
+    if (input.transformed || (raster && input.scaled_frame)) return blit_clip(input, target, band_top, band_bottom);
     double left = std::max(input.clip.x, 0.0);
     double top = std::max({input.clip.y, band_top, 0.0});
     double right = std::min(input.clip.right(), static_cast<double>(target.width));

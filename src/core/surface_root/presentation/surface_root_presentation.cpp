@@ -108,6 +108,8 @@ stxlib::Optional<ControlSnapshot> SurfaceRoot::snapshot_control(const Control::P
     const Size logical{bounds.width, bounds.height};
     const std::unique_ptr<PaintFramebuffer> framebuffer = create_framebuffer(logical, scale);
     if (!framebuffer) return stxlib::Optional<ControlSnapshot>::none();
+    // Its painter is new: the chunks are prepared again for it.
+    preparing_capture_ = true;
     // Record: the subtree's planes, each in order, into one command list in
     // the subtree's own coordinates, its materials baked at the snapshot's
     // scale.
@@ -206,6 +208,8 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
     if (window_bounds.empty() || !window_bounds.finite()) return std::nullopt;
     const std::unique_ptr<PaintFramebuffer> framebuffer = create_framebuffer(logical, scale);
     if (!framebuffer) return std::nullopt;
+    // Its painter is new: the chunks are prepared again for it.
+    preparing_capture_ = true;
     // What the frame owes is described first, its regions collected (E-3).
     prepare_frame();
     // Painting from here to the return, as paint is for its pass.
@@ -368,6 +372,8 @@ std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& co
     const Size logical{area.width, area.height};
     const std::unique_ptr<PaintFramebuffer> framebuffer = create_framebuffer(logical, scale);
     if (!framebuffer) return std::nullopt;
+    // Its painter is new: the chunks are prepared again for it.
+    preparing_capture_ = true;
     // What the frame owes is described first, its regions collected (E-3).
     prepare_frame();
     // Painting from here to the return, as paint is for its pass.
@@ -706,6 +712,11 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
     // chunk already prepared for this scale and subpixel phase is not
     // prepared again. Serial, before the draw: draws then only read.
     const FrameTime preparing = FrameClock::now();
+    if (&painter != preparing_painter_ || preparing_capture_) {
+        preparing_painter_ = &painter;
+        preparing_epoch_ = detail::next_preparation_epoch();
+        preparing_capture_ = false;
+    }
     for (std::size_t index = begin; index < end; ++index) {
         // A paint item's chunk is prepared whole, as a chunk item at the
         // same placement (an item drawn by its call replays that command).
@@ -713,9 +724,9 @@ void SurfaceRoot::flush_frame_batch(Painter& painter) {
         if (item.kind == FrameBatchItemKind::paint_item) item.kind = FrameBatchItemKind::chunk;
         const bool chunk_item = item.kind == FrameBatchItemKind::chunk || item.kind == FrameBatchItemKind::window_chunk;
         if (!chunk_item || item.chunk == nullptr) continue;
-        if ((*item.chunk).prepared_for(item.frame, batch.scale)) continue;
+        if ((*item.chunk).prepared_for(item.frame, batch.scale, preparing_epoch_)) continue;
         if (painter.prepare_commands(item, batch.scale)) {
-            (*item.chunk).note_prepared(item.frame, batch.scale);
+            (*item.chunk).note_prepared(item.frame, batch.scale, preparing_epoch_);
             ++frame_chunks_prepared_;
         }
     }

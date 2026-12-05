@@ -21,6 +21,10 @@ namespace gui_forms::detail {
 // frame (SurfaceRoot::live_surface_window_cover,
 // Painter::live_surface_cover), because a producer states its promise per
 // frame.
+// A new painter preparation epoch (DisplayChunk::prepared_for), never 0
+// and never handed out twice in the process.
+[[nodiscard]] std::uint64_t next_preparation_epoch() noexcept;
+
 struct LiveSurfacePlacement final {
     // The draw_live_surface command.
     std::size_t command{};
@@ -56,20 +60,26 @@ public:
     }
     const DisplayCommandList& commands() const&& = delete;
     // Where a painter that keeps products last prepared this chunk (K-2,
-    // Painter::prepare_commands): the frame's device scale, the item's frame
-    // scale and the fractional device position of its origin; none before.
-    // Written only by the window, on the painting thread, before a frame is
-    // drawn (never while drawing). An exact compare: a near miss prepares
-    // again.
-    [[nodiscard]] bool prepared_for(const ScaleFrame& frame, double device_scale) const noexcept {
+    // Painter::prepare_commands): the painter (its preparation epoch, one
+    // per painter the window prepares with: a capture's framebuffer painter
+    // is another painter, whose products, a run's shaping among them, the
+    // window's own painter cannot read), the frame's device scale, the
+    // item's frame scale and the fractional device position of its origin;
+    // none before. Written only by the window, on the painting thread,
+    // before a frame is drawn (never while drawing). An exact compare: a
+    // near miss prepares again.
+    [[nodiscard]] bool prepared_for(const ScaleFrame& frame, double device_scale,
+                                    const std::uint64_t painter_epoch) const noexcept {
         const double fraction_x = frame.origin.x * device_scale - std::floor(frame.origin.x * device_scale);
         const double fraction_y = frame.origin.y * device_scale - std::floor(frame.origin.y * device_scale);
-        const bool same = prepared_ && prepared_scale_ == device_scale && prepared_frame_scale_ == frame.scale &&
-                          prepared_fraction_x_ == fraction_x && prepared_fraction_y_ == fraction_y;
+        const bool same = prepared_ && prepared_painter_ == painter_epoch && prepared_scale_ == device_scale &&
+                          prepared_frame_scale_ == frame.scale && prepared_fraction_x_ == fraction_x &&
+                          prepared_fraction_y_ == fraction_y;
         return same;
     }
-    void note_prepared(const ScaleFrame& frame, double device_scale) const noexcept {
+    void note_prepared(const ScaleFrame& frame, double device_scale, const std::uint64_t painter_epoch) const noexcept {
         prepared_ = true;
+        prepared_painter_ = painter_epoch;
         prepared_scale_ = device_scale;
         prepared_frame_scale_ = frame.scale;
         prepared_fraction_x_ = frame.origin.x * device_scale - std::floor(frame.origin.x * device_scale);
@@ -133,6 +143,7 @@ private:
     // Where it was last prepared (prepared_for); mutable: the chunk is
     // shared read-only, and only the window writes these, between frames.
     mutable bool prepared_{};
+    mutable std::uint64_t prepared_painter_{};
     mutable double prepared_scale_{};
     mutable double prepared_frame_scale_{};
     mutable double prepared_fraction_x_{};

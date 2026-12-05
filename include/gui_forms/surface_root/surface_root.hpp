@@ -4319,6 +4319,14 @@ private:
     // The chunks the frame's batches prepared, and the time
     // (FrameDrawCounts::chunks_prepared, prepare_nanoseconds).
     std::uint64_t frame_chunks_prepared_{};
+    // The painter the chunks were last prepared with and its preparation
+    // epoch (DisplayChunk::prepared_for): a new epoch for another painter,
+    // and for each capture's framebuffer painter (`preparing_capture_`, set
+    // where a capture makes its framebuffer: a new one may sit where the
+    // last one was freed). Epochs count up across windows from 1.
+    const Painter* preparing_painter_{};
+    std::uint64_t preparing_epoch_{};
+    bool preparing_capture_{};
     std::uint64_t frame_prepare_nanoseconds_{};
     // The host painter of the paint pass under way, which Gather asks
     // whether a live surface's newest frame covers
