@@ -320,8 +320,33 @@ using gui_forms::host::macos::MacPresentedFrame;
     // as it stands, and this draw prepares and paints nothing. A resize, a
     // scale change, a reallocated backing or a discarded candidate fails the
     // predicate and repaints.
-    const bool copyOnly = gui_forms::detail::copy_only_draw(
-        reuse, !_pendingDamage.empty() || copiesPending, !_pendingLivePresentations.empty());
+    // A draw the overlay's fade asked for presents the overlay again over
+    // the front: it paints nothing, so it neither costs a paint nor records
+    // the outlines it fades as fresh exposes.
+    bool withinFade = !_overlayFadeAreas.empty() && !occludedCopy;
+    for (NSInteger index = 0; index < drawnCount && withinFade; ++index) {
+        const NSRect rect = drawnRects[index];
+        const GFRect dirty{rect.origin.x, rect.origin.y, rect.size.width, rect.size.height};
+        withinFade = gui_forms::detail::inside_overlay_fade(
+            dirty, std::span<const GFRect>(_overlayFadeAreas.data(), _overlayFadeAreas.size()));
+    }
+    if (drawnCount == 0) {
+        withinFade = withinFade &&
+                     gui_forms::detail::inside_overlay_fade(
+                         nativeDamage, std::span<const GFRect>(_overlayFadeAreas.data(), _overlayFadeAreas.size()));
+    }
+    const bool damagePending = !_pendingDamage.empty() || copiesPending;
+    const bool livePending = !_pendingLivePresentations.empty();
+    const bool copyOnly = gui_forms::detail::copy_only_draw(reuse, damagePending, livePending) ||
+                          gui_forms::detail::overlay_fade_draw(reuse, damagePending, livePending, withinFade);
+    // A fade draw that must paint after all (the front is not held) still
+    // records no outline of its own: the window is told which areas the
+    // fade asked for.
+    if (withinFade && !copyOnly) {
+        for (const GFRect area : _overlayFadeAreas) (*_model).note_overlay_redraw(area);
+    }
+    // Once the ticks have stopped, the last tick's areas have been drawn.
+    if (_overlayTimer == nil) _overlayFadeAreas.clear();
     if (copyOnly) _uncoveredDamage.clear();
     if (reusableRaster && !copyOnly) {
         // Paint the gathered set, not AppKit's coalesced request: outside the
@@ -1013,15 +1038,20 @@ using gui_forms::host::macos::MacPresentedFrame;
         (*overlay).fill_regions(scale, static_cast<std::uint32_t>(std::ceil(width)),
                                 static_cast<std::uint32_t>(std::ceil(height)), _overlayRegions);
     }
+    // The areas asked for are kept, so that the draws they cause present
+    // the overlay again and paint nothing (decideDrawReuse:).
+    _overlayFadeAreas.clear();
     for (const gui_forms::DevicePixelRect& region : _overlayRegions) {
-        [self setNeedsDisplayInRect:NSMakeRect(region.left / scale, region.top / scale,
-                                               (region.right - region.left) / scale,
-                                               (region.bottom - region.top) / scale)];
+        const NSRect area = NSMakeRect(region.left / scale, region.top / scale, (region.right - region.left) / scale,
+                                       (region.bottom - region.top) / scale);
+        _overlayFadeAreas.push_back(GFRect{area.origin.x, area.origin.y, area.size.width, area.size.height});
+        [self setNeedsDisplayInRect:area];
     }
     for (const gui_forms::DevicePixelRect& region : _overlayDrawn) {
-        [self setNeedsDisplayInRect:NSMakeRect(region.left / scale, region.top / scale,
-                                               (region.right - region.left) / scale,
-                                               (region.bottom - region.top) / scale)];
+        const NSRect area = NSMakeRect(region.left / scale, region.top / scale, (region.right - region.left) / scale,
+                                       (region.bottom - region.top) / scale);
+        _overlayFadeAreas.push_back(GFRect{area.origin.x, area.origin.y, area.size.width, area.size.height});
+        [self setNeedsDisplayInRect:area];
     }
     _overlayDrawn.swap(_overlayRegions);
     // With no outline left nothing fades: the areas drawn at the last tick

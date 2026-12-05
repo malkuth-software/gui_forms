@@ -70,9 +70,28 @@ std::shared_ptr<LiveSurface> LiveSurface::create(
     return std::shared_ptr<LiveSurface>(new LiveSurface(std::move(state)));
 }
 
+namespace {
+
+// Whether two descriptions configure the same surface: every field equal.
+bool same_description(const LiveSurfaceDescription& left, const LiveSurfaceDescription& right) noexcept {
+    const bool same = left.width == right.width && left.height == right.height &&
+                      left.pixel_format == right.pixel_format && left.buffer_count == right.buffer_count &&
+                      left.opaque == right.opaque && left.origin == right.origin && left.pacing == right.pacing;
+    return same;
+}
+
+} // namespace
+
 bool LiveSurface::reconfigure(LiveSurfaceDescription description) {
     if (!state_ || !detail::valid_live_surface_description(description)) {
         return false;
+    }
+    // The description the surface already has: nothing to replace. The
+    // buffers, their frames, the generation and the epoch stay as they are,
+    // and no wake is called.
+    {
+        const stxlib::ScopedLock lock((*state_).mutex);
+        if (same_description((*state_).description, description)) return true;
     }
     std::vector<std::shared_ptr<detail::LiveSurfaceBuffer>> replacement(
         description.buffer_count);

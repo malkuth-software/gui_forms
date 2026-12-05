@@ -7,6 +7,8 @@
 
 #include <array>
 #include <chrono>
+#include <string>
+#include <string_view>
 
 namespace gui_forms {
 namespace {
@@ -111,6 +113,43 @@ void add_selected_gold(ThemeRuleSheet& sheet, std::string_view control_type, std
     sheet.rules.push_back(std::move(gold));
 }
 
+// A clear material: a transparent background and fill layer and
+// transparent borders on all four edges, over whatever plate the part's
+// family recipe draws in its states.
+void add_clear_material(ThemeRule& rule) {
+    const Color clear = Color::rgba(255, 255, 255, 0);
+    MaterialDeclaration colour{};
+    colour.field = MaterialField::background_colour;
+    colour.colour = clear;
+    rule.materials.push_back(colour);
+    MaterialDeclaration layers{};
+    layers.field = MaterialField::fills;
+    layers.fills.push_back(MaterialFillLayer::solid(clear));
+    rule.materials.push_back(layers);
+    const std::array<MaterialField, 4> edges{MaterialField::border_top_colour, MaterialField::border_right_colour,
+                                             MaterialField::border_bottom_colour, MaterialField::border_left_colour};
+    for (const MaterialField edge : edges) {
+        MaterialDeclaration line{};
+        line.field = edge;
+        line.colour = clear;
+        rule.materials.push_back(line);
+    }
+}
+
+// A gallery item's selection layer (`item_selection`, painted over its
+// face in the item's states, family `selection`) is clear in every state:
+// the face shows them, the rise while hot, the dent while pressed and the
+// gold while selected (add_selected_gold). Without this rule the layer took
+// the selection family's plates, the hover gradient and the selected plate
+// (#CFE2FA in a #6384B2 border in the stock floor), over the face, so a
+// selected item never showed its gold. A theme's rule for the part stands
+// over this one, as over every built-in rule.
+void add_clear_layer(ThemeRuleSheet& sheet, std::string_view control_type, std::string_view part) {
+    ThemeRule layer = built_in_rule("clear_layer:" + std::string(part), control_type, part);
+    add_clear_material(layer);
+    sheet.rules.push_back(std::move(layer));
+}
+
 // A ribbon part that takes the dithered button (RB decision 23: the large
 // elements that conventionally show a hover square): the rise, a dent while
 // pressed (the primitive reads `pressed`) and the gold bulge while checked.
@@ -158,6 +197,7 @@ ThemeRuleSheet make_built_in_rules() {
     // rise cannot be the face itself).
     add_dithered_rise(sheet, "ribbon_gallery", "item_face");
     add_selected_gold(sheet, "ribbon_gallery", "item_face", AnatomyState::selected);
+    add_clear_layer(sheet, "ribbon_gallery", "item_selection");
     add_dithered_rise(sheet, "ribbon", "tab_hover");
     add_menu_item(sheet);
     // The tiles' plates are engine primitives (E8): the pill plate, the gold
