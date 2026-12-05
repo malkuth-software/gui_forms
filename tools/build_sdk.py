@@ -3,7 +3,7 @@
 
 The build entry point of the source SDK (SDK_MANIFEST.json's "build"):
 
-  python3 tools/build_sdk.py --target <platform> --prefix <dir> [--features default|all]
+  python3 tools/build_sdk.py --target <platform> --prefix <dir> [--features default|all] [--revision <commit>]
                              [--jobs N] [--work <dir>]
 
 It runs the target's own preparation (on macOS and Linux, fetching and
@@ -61,6 +61,9 @@ MANIFEST_NAME: str = "SDK_MANIFEST.json"
 # the probes, benchmarks, fuzzers, diagnostics and the Windows transactional
 # DIB experiment, which build programs or change behaviour rather than add
 # a linkable component; and the tests.
+# CMake's own Release flags for clang, which a CMAKE_<LANG>_FLAGS_RELEASE
+# option replaces, so sdk_only_options repeats them.
+RELEASE_FLAGS: str = "-O3 -DNDEBUG"
 FEATURE_SETS: dict[str, tuple[str, ...]] = {
     "default": (),
     "all": ("-DGUI_FORMS_BUILD_TEXT_MASKS=ON", "-DGUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT=ON"),
@@ -122,13 +125,68 @@ def configure_command(target: str, source: Path, toolkit: Path, prefix: Path,
     return command
 
 
+def source_revision(source: Path, given: str = "") -> str:
+    """The 40-hex commit source is: given, else SDK_MANIFEST.json's revision (a source SDK), else the checkout's HEAD.
+
+    Empty when none is known (an exported tree without a manifest); the
+    install then writes no docs/api/REVISION, which the devkit's Pocket
+    Reference needs, so build() says so.
+    """
+    candidates: list[str] = [given]
+    manifest: Path = source / MANIFEST_NAME
+    if manifest.is_file():
+        candidates.append(str(json.loads(manifest.read_text(encoding="utf-8")).get("revision") or ""))
+    head: subprocess.CompletedProcess = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"],
+                                                       capture_output=True, text=True, check=False)
+    if head.returncode == 0:
+        candidates.append(head.stdout.strip())
+    candidate: str
+    for candidate in candidates:
+        if len(candidate) == 40 and all(character in "0123456789abcdef" for character in candidate):
+            return candidate
+    return ""
+
+
+def sdk_only_options(target: str, source: Path, work: Path, revision: str) -> list[str]:
+    """What an SDK's configure adds to CI's (configure_command): the source revision and the path maps.
+
+    GUI_FORMS_SOURCE_REVISION names the commit in docs/api/REVISION (the
+    install falls back to the checkout's HEAD, which an exported tree lacks).
+    On macOS and Linux, -ffile-prefix-map rewrites the source and build
+    directories in __FILE__ and debug paths, so the static libraries carry no
+    build-machine paths into the programs that link them. The maps go in the
+    Release flags, with CMake's own Release flags repeated, not in
+    CMAKE_<LANG>_FLAGS: an option for the latter replaces the toolchain's
+    CMAKE_<LANG>_FLAGS_INIT (cmake/llvm22.cmake's libc++ selection), as
+    tools/profile_cache.py notes. cmake/Stx.cmake forwards the Release flags
+    to the stx package, so its sources, fetched under work, are mapped too.
+    """
+    options: list[str] = []
+    if revision:
+        options.append("-DGUI_FORMS_SOURCE_REVISION=" + revision)
+    host: str = TARGET_HOSTS[target]
+    if host in ("macos", "linux"):
+        maps: str = (f"-ffile-prefix-map={source.as_posix()}=gui_forms "
+                     f"-ffile-prefix-map={work.as_posix()}=gui_forms_build")
+        languages: list[str] = ["C", "CXX", "OBJCXX"] if host == "macos" else ["C", "CXX"]
+        language: str
+        for language in languages:
+            options.append(f"-DCMAKE_{language}_FLAGS_RELEASE={RELEASE_FLAGS} {maps}")
+    return options
+
+
 def build(target: str, prefix: Path, jobs: int, work: Path, features: str = "default",
-          stx_prefix: str = "", stx_package_dir: str = "") -> None:
+          stx_prefix: str = "", stx_package_dir: str = "", revision: str = "") -> None:
     """Prepare, configure, build and install target's SDK with features into prefix, using work for the build trees."""
     work.mkdir(parents=True, exist_ok=True)
     toolkit: Path = work / "gui-forms"
     toolkit_configure.prepare_host(ROOT, not vendored_sources_present(ROOT))
-    toolkit_configure.run(*configure_command(target, ROOT, toolkit, prefix, features, stx_prefix, stx_package_dir))
+    commit: str = source_revision(ROOT, revision)
+    if not commit:
+        print("build_sdk.py: no source revision (not a checkout, no SDK_MANIFEST.json, no --revision): the SDK "
+              "gets no docs/api/REVISION", file=sys.stderr, flush=True)
+    toolkit_configure.run(*configure_command(target, ROOT, toolkit, prefix, features, stx_prefix, stx_package_dir),
+                          *sdk_only_options(target, ROOT, work, commit))
     toolkit_configure.run("cmake", "--build", toolkit, "--parallel", jobs)
     # Windows: the installed DLLs and programs drop their COFF symbol tables
     # (tools/ci_build.py, build_toolkit).
@@ -153,6 +211,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stx-package-dir", default=os.environ.get("GUI_FORMS_STX_PACKAGE_DIR", ""),
                         help="where the stx package is built and reused while its inputs are unchanged "
                              "(default: $GUI_FORMS_STX_PACKAGE_DIR, else the build tree)")
+    parser.add_argument("--revision", default=os.environ.get("GUI_FORMS_SOURCE_REVISION", ""),
+                        help="the 40-hex commit this source is, for docs/api/REVISION, when the tree is not a "
+                             "checkout (default: $GUI_FORMS_SOURCE_REVISION, else SDK_MANIFEST.json, else HEAD)")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     parser.add_argument("--work", type=Path, default=None,
                         help="the build directory (default: .build/sdk-<target> in this tree)")
@@ -166,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
     work: Path = args.work if args.work is not None else ROOT / ".build" / ("sdk-" + args.target)
     try:
         build(args.target, args.prefix.resolve(), args.jobs, work.resolve(), args.features,
-              args.stx_prefix, args.stx_package_dir)
+              args.stx_prefix, args.stx_package_dir, args.revision)
     except subprocess.CalledProcessError as error:
         print(f"build_sdk.py: a step failed: {error}", file=sys.stderr)
         return 1
