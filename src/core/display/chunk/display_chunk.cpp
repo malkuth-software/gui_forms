@@ -2,11 +2,18 @@
 #include "../extent/display_extent.hpp"
 #include "../paint_list/paint_list_compare.hpp"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <utility>
 
 namespace gui_forms::detail {
+
+std::uint64_t next_preparation_epoch() noexcept {
+    static std::atomic<std::uint64_t> next{1U};
+    const std::uint64_t epoch = next.fetch_add(1U, std::memory_order_relaxed);
+    return epoch;
+}
 
 namespace {
 
