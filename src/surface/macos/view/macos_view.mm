@@ -390,6 +390,9 @@ void link_view_categories() noexcept {
 #endif
         const bool fonts_ready = _raster.register_bundled_fonts(bundle_font_set());
         (*_model).set_text_metrics_provider(fonts_ready ? &_raster : nullptr);
+        // The outer band is composed at present time (owner ruling,
+        // 2026-12-04; presentFrame:...), once the painter renders its strips.
+        (*_model).set_band_presented(true);
         (*_model).set_framebuffer_painter(fonts_ready ? &_raster : nullptr);
         (*_model).metrics().set_renderer(
             fonts_ready

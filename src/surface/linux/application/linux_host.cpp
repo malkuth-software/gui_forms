@@ -441,14 +441,71 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
     const std::size_t offset = static_cast<std::size_t>(y) * row_bytes + row_offset;
     std::memcpy(window.overlay_scratch.data() + offset, source + offset, row_length);
   }
-  if (overlay != nullptr) {
-    InvalidationOverlayTarget target{};
-    target.pixels = std::span<std::byte>(window.overlay_scratch);
-    target.width = width;
-    target.height = height;
-    target.row_bytes = row_bytes;
-    (*overlay).compose(target, window.scale(), now, box);
+  InvalidationOverlayTarget target{};
+  target.pixels = std::span<std::byte>(window.overlay_scratch);
+  target.width = width;
+  target.height = height;
+  target.row_bytes = row_bytes;
+  // The outer band beneath the outlines, as every present shows it.
+  if ((*window.entry.model).band_presented()) (*window.entry.model).compose_band(target, window.scale(), box);
+  if (overlay != nullptr) (*overlay).compose(target, window.scale(), now, box);
+  const unsigned char* const composed = reinterpret_cast<const unsigned char*>(window.overlay_scratch.data());
+  return composed;
+}
+
+// The outer band composed at present time (owner ruling, 2026-12-04): when
+// a requested rectangle (device pixels) reaches one of the band's strips,
+// copies each requested rectangle from the raster's `source` pixels into
+// the window's scratch frame and composes the band there. Returns the
+// scratch pixels, or null when no rectangle reaches the band (the raster is
+// presented as it is). The raster is never drawn on. UI thread.
+const unsigned char* compose_presented_band(NativeWindow& window, const std::span<const Rect> requested,
+                                            const unsigned char* source, std::uint32_t width,
+                                            std::uint32_t height, std::size_t row_bytes) {
+  Window& model = *window.entry.model;
+  if (!model.band_presented() || requested.empty()) return nullptr;
+  const std::array<DevicePixelRect, 4> strips = model.band_device_strips(window.scale(), width, height);
+  const std::int32_t frame_width = static_cast<std::int32_t>(width);
+  const std::int32_t frame_height = static_cast<std::int32_t>(height);
+  window.band_boxes.clear();
+  bool meets = false;
+  for (const Rect& rectangle : requested) {
+    if (!rectangle.finite() || rectangle.empty()) continue;
+    DevicePixelRect box{};
+    box.left = std::clamp<std::int32_t>(static_cast<std::int32_t>(std::floor(rectangle.x)), 0, frame_width);
+    box.top = std::clamp<std::int32_t>(static_cast<std::int32_t>(std::floor(rectangle.y)), 0, frame_height);
+    box.right = std::clamp<std::int32_t>(static_cast<std::int32_t>(std::ceil(rectangle.right())), box.left,
+                                         frame_width);
+    box.bottom = std::clamp<std::int32_t>(static_cast<std::int32_t>(std::ceil(rectangle.bottom())), box.top,
+                                          frame_height);
+    if (box.right <= box.left || box.bottom <= box.top) continue;
+    window.band_boxes.push_back(box);
+    for (const DevicePixelRect& strip : strips) {
+      meets = meets || (strip.right > strip.left && strip.bottom > strip.top && box.left < strip.right &&
+                        strip.left < box.right && box.top < strip.bottom && strip.top < box.bottom);
+    }
   }
+  if (!meets) {
+    window.band_boxes.clear();
+    return nullptr;
+  }
+  const std::size_t frame_bytes = row_bytes * static_cast<std::size_t>(height);
+  if (window.overlay_scratch.size() != frame_bytes) window.overlay_scratch.assign(frame_bytes, std::byte{0});
+  InvalidationOverlayTarget target{};
+  target.pixels = std::span<std::byte>(window.overlay_scratch);
+  target.width = width;
+  target.height = height;
+  target.row_bytes = row_bytes;
+  for (const DevicePixelRect& box : window.band_boxes) {
+    const std::size_t row_offset = static_cast<std::size_t>(box.left) * 4U;
+    const std::size_t row_length = static_cast<std::size_t>(box.right - box.left) * 4U;
+    for (std::int32_t y = box.top; y < box.bottom; ++y) {
+      const std::size_t offset = static_cast<std::size_t>(y) * row_bytes + row_offset;
+      std::memcpy(window.overlay_scratch.data() + offset, source + offset, row_length);
+    }
+    model.compose_band(target, window.scale(), box);
+  }
+  window.band_boxes.clear();
   const unsigned char* const composed = reinterpret_cast<const unsigned char*>(window.overlay_scratch.data());
   return composed;
 }
@@ -608,6 +665,7 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
   // this is one relaxed load and a size test.
   std::span<const Rect> rectangles = window.present_device;
   InvalidationOverlay* const overlay = (*window.entry.model).invalidation_overlay();
+  bool overlay_composed = false;
   if (overlay != nullptr || !window.overlay_drawn.empty()) {
     const unsigned char* const composed =
         compose_invalidation_overlay(window, overlay, window.present_device, source, width, height,
@@ -615,7 +673,15 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
     if (composed != nullptr) {
       present.pixels = composed;
       rectangles = window.overlay_present;
+      overlay_composed = true;
     }
+  }
+  // The outer band composed at present time (owner ruling, 2026-12-04),
+  // where the overlay's copy did not compose it already.
+  if (!overlay_composed) {
+    const unsigned char* const composed =
+        compose_presented_band(window, window.present_device, source, width, height, present.row_bytes);
+    if (composed != nullptr) present.pixels = composed;
   }
   // Each rectangle clipped to the window and widened to whole device
   // pixels; rectangles that are not finite or are empty are dropped.
@@ -1385,6 +1451,9 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
                       XNFocusWindow, xid, nullptr);
   register_fonts(raster);
   (*entry.model).set_text_metrics_provider(&raster);
+  // The outer band is composed at present time (owner ruling, 2026-12-04;
+  // present_raster_rectangles), its strips rendered through the raster.
+  (*entry.model).set_band_presented(true);
   (*entry.model).set_framebuffer_painter(&raster);
   (*entry.model)
       .metrics()
@@ -2109,6 +2178,11 @@ void NativeWindow::update() {
   // overlay's share (#69), and that damage is taken with the rest.
   const bool regions_taken = gather_live_frames();
   const DamageRegion fresh = (*entry.model).take_damage();
+  // The outer band composed at present time (owner ruling, 2026-12-04):
+  // the strips it changed in are presented again from the raster, with no
+  // paint; they wait here until a present shows them.
+  const DamageRegion band_changed = (*entry.model).take_band_presentation();
+  for (const Rect rectangle : band_changed.rectangles()) band_owed.add(rectangle);
   // Nothing new from any registered surface and no retained damage: the
   // clock rests until a publication (audit E4). Arming rechecks the
   // generations, so a frame published during this tick still wakes the run.
@@ -2153,6 +2227,20 @@ void NativeWindow::update() {
   if (host_scrolling) host_scrolling = host_scroll_policy;
   if (host_scrolling) screen_moved = screen;
   for (const ScrollCopy &copy : pending_copies) screen.add(copy.clip);
+#if defined(GUI_FORMS_PREPARED_TEXT)
+  const bool band_presentable = visible && !first_show.waiting();
+#else
+  const bool band_presentable = visible && !first_show.waiting() && raster_holds_frame;
+#endif
+  if (screen.empty() && !band_owed.empty() && band_presentable) {
+    // Nothing owed but the band's strips: they are presented again from the
+    // raster with the band composed (the overlay too, while it shows), with
+    // no paint and no report.
+    live_frames.clear();
+    PresentedArea band_copied;
+    if (present_raster_rectangles(*this, band_owed.rectangles(), band_copied)) band_owed.clear();
+    return;
+  }
   if (visible && screen.empty() && invalidation_overlay_fading(*this)) {
     // The invalidation overlay's fade: nothing owed, so the outlines alone
     // are presented again from the raster (a faded one leaves the raster's
@@ -2179,6 +2267,11 @@ void NativeWindow::update() {
   live_frames.clear();
   const bool prepared_presented = update_prepared_window(*this);
   if (prepared_presented && regions_taken) live_region_lost = false;
+  if (prepared_presented && !band_owed.empty()) {
+    // The band's strips outside the painted damage, from the new front.
+    PresentedArea band_copied;
+    if (present_raster_rectangles(*this, band_owed.rectangles(), band_copied)) band_owed.clear();
+  }
   frame_capture_if_due(covers_window && prepared_presented);
   return;
 #else
@@ -2228,6 +2321,12 @@ void NativeWindow::update() {
     for (const Rect clip : applied_copy_clips) damage.add(clip);
     return;
   }
+  // The band's strips still owed join the present (owner ruling,
+  // 2026-12-04): present_raster_rectangles composes the band in them.
+  for (const Rect rectangle : band_owed.rectangles()) {
+    screen.add(rectangle);
+    if (host_scrolling) screen_moved.add(rectangle);
+  }
   // Present: the rectangle set, once.
   PresentedArea copied;
   // Host scroll only where the raster moved every copy: otherwise the
@@ -2241,6 +2340,7 @@ void NativeWindow::update() {
     for (const Rect clip : applied_copy_clips) damage.add(clip);
     return;
   }
+  band_owed.clear();
   const std::uint64_t elapsed = static_cast<std::uint64_t>(
       std::chrono::duration_cast<std::chrono::nanoseconds>(
           std::chrono::steady_clock::now() - started)
@@ -2432,7 +2532,21 @@ void NativeWindow::frame_capture_if_due(bool covers_window) {
   frame_capture_completed = true;
   // The Skia front raster is the framebuffer XPutImage just copied; encode it
   // through the private adapter seam and report through the shared contract.
-  const std::vector<std::byte> encoded = raster.encode_png();
+  // While the outer band is composed at present time (owner ruling,
+  // 2026-12-04), it is composed over a copy, as the present showed it.
+  std::vector<std::byte> encoded;
+  if ((*entry.model).band_presented() && raster.pixels() != nullptr) {
+    gui_forms::image::PngEncodeInput input{};
+    input.width = raster.pixel_width();
+    input.height = raster.pixel_height();
+    input.row_bytes = raster.row_bytes();
+    input.pixels = std::span<const std::byte>(static_cast<const std::byte*>(raster.pixels()), raster.byte_size());
+    input.order = gui_forms::image::PngChannelOrder::bgra;
+    input.alpha = gui_forms::image::PngSourceAlpha::premultiplied;
+    encoded = gui_forms::host::detail::encode_presented_frame(*entry.model, scale(), input);
+  } else {
+    encoded = raster.encode_png();
+  }
   frame_capture_saved = gui_forms::host::detail::complete_frame_capture(
       entry.options.capture_path, encoded, scale());
   close(HostCloseReason::application);

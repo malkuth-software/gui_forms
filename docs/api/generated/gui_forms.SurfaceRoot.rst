@@ -115,6 +115,11 @@ gui_forms::SurfaceRoot
 
       **invalidation_overlay_setting** : ``stxlib::Optional<bool>``, read-only
 
+      **band_presented_requested** : ``bool``, read-only
+
+      **band_presented** : ``bool``
+         Whether the band is composed at present time now and draws anything: the host composes it (compose_band) into every present that reaches band_device_strips. UI thread.
+
       **blend_study_setting** : ``stxlib::Optional<BlendStudyMode>``, read-only
 
       **blend_study_mode** : ``BlendStudyMode``, read-only
@@ -518,6 +523,12 @@ gui_forms::SurfaceRoot
         - Records an area the host presented without a paint of the window's (a live frame, external content), with its cause and source, while the overlay is on; nothing while it is off.
       * - :cpp:func:`note_overlay_redraw <gui_forms::SurfaceRoot::note_overlay_redraw>`
         - Notes an area the host asked to draw only to present the overlay again (its fade: the areas outlines cover now and covered at the last tick), while the overlay is on.
+      * - :cpp:func:`take_band_presentation <gui_forms::SurfaceRoot::take_band_presentation>`
+        - The areas the band changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, with the band composed while band_presented() (without it, once the band draws nothing).
+      * - :cpp:func:`band_device_strips <gui_forms::SurfaceRoot::band_device_strips>`
+        - The band's strips in whole device pixels at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>` in a frame of ``width`` by ``height`` (the corners' reach included where the host rounds the window), apart from one another: the areas a present composes the band in.
+      * - :cpp:func:`compose_band <gui_forms::SurfaceRoot::compose_band>`
+        - Composes the band source-over onto ``target`` (a copy of what the window presents, premultiplied BGRA) at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, inside ``clip`` only.
       * - :cpp:func:`reset_blend_study <gui_forms::SurfaceRoot::reset_blend_study>`
         - Zeroes the frames, the last frame and the sums.
       * - :cpp:func:`release_control_snapshot <gui_forms::SurfaceRoot::release_control_snapshot>`
@@ -873,6 +884,16 @@ gui_forms::SurfaceRoot
       Everything the window overrides, or null when it overrides nothing (no record is allocated until the first override).
 
    .. cpp:function:: stxlib::Optional<bool> invalidation_overlay_setting() const noexcept
+
+   .. cpp:function:: bool band_presented_requested() const noexcept
+
+   .. cpp:function:: bool band_presented() const noexcept
+
+      Whether the band is composed at present time now and draws anything: the host composes it (compose_band) into every present that reaches band_device_strips. UI thread.
+
+   .. cpp:function:: void set_band_presented(bool presented)
+
+      The outer band composed at present time (owner ruling, 2026-12-04): a host that opts in draws the band over a copy of its raster as it presents, the way it draws the invalidation overlay, and the window's paint leaves the band out of the raster. A change of the band alone (a flash's phase, a cycle's or a march's or a sweep's frame, a new colour) then paints nothing: its strips are kept for take_band_presentation and a paint wake asks the host to present them again. In force only while a framebuffer painter is installed (set_framebuffer_painter), which renders the strips. A change of whether it is in force damages the strips once, so the raster gains or loses the band. Window::capture_window draws the band either way. UI thread.
 
    .. cpp:function:: stxlib::Optional<BlendStudyMode> blend_study_setting() const noexcept
 
@@ -1465,6 +1486,18 @@ gui_forms::SurfaceRoot
    .. cpp:function:: void note_overlay_redraw(Rect bounds)
 
       Notes an area the host asked to draw only to present the overlay again (its fade: the areas outlines cover now and covered at the last tick), while the overlay is on. Such a draw is meant to copy, not paint; where it paints anyway, the painted rectangles inside a noted area are not taken for host exposes, so the overlay never records outlines of its own redraws and its fade ends. Kept until the next paint's attribution. Nothing while the overlay is off. UI thread.
+
+   .. cpp:function:: DamageRegion take_band_presentation()
+
+      The areas the band changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, with the band composed while band_presented() (without it, once the band draws nothing). Empty while the band is painted into the raster. UI thread.
+
+   .. cpp:function:: std::array<DevicePixelRect, 4> band_device_strips(double scale, std::uint32_t width, std::uint32_t height) const noexcept
+
+      The band's strips in whole device pixels at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>` in a frame of ``width`` by ``height`` (the corners' reach included where the host rounds the window), apart from one another: the areas a present composes the band in. All empty while band_presented() is false. UI thread.
+
+   .. cpp:function:: void compose_band(const InvalidationOverlayTarget& target, double scale, DevicePixelRect clip)
+
+      Composes the band source-over onto ``target`` (a copy of what the window presents, premultiplied BGRA) at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, inside ``clip`` only. The strips are rendered through the framebuffer painter once a change and kept. Nothing while band_presented() is false. UI thread.
 
    .. cpp:function:: void reset_blend_study() noexcept
 

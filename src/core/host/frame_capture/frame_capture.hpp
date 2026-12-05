@@ -1,9 +1,16 @@
 #pragma once
 
+#include "../../image/png_writer.hpp"
+
 #include <cstddef>
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
+
+namespace gui_forms {
+class SurfaceRoot;
+} // namespace gui_forms
 
 namespace gui_forms::host::detail {
 
@@ -21,6 +28,14 @@ namespace gui_forms::host::detail {
 bool complete_frame_capture(std::string_view path, std::span<const std::byte> encoded_png, double scale);
 
 [[nodiscard]] std::string frame_capture_report_json(bool saved, std::string_view path);
+
+// The frame `input` describes (premultiplied, alpha last), encoded as a
+// PNG. While `window` composes its outer band at present time
+// (SurfaceRoot::band_presented; owner ruling, 2026-12-04) the band is
+// composed at `scale` over a copy of the pixels first, so the file shows
+// what the window showed. Empty when the encoding fails.
+[[nodiscard]] std::vector<std::byte> encode_presented_frame(SurfaceRoot& window, double scale,
+                                                            const image::PngEncodeInput& input);
 #endif
 
 } // namespace gui_forms::host::detail
