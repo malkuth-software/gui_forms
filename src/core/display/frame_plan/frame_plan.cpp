@@ -22,19 +22,16 @@ namespace {
     return !Rect::intersection(first, second).empty();
 }
 
-// Overlap in whole device pixels: two boxes that share a pixel only in
-// part (a fractional edge) still overlap, so that the items of one level
-// never write one pixel (Generate draws a level's items concurrently).
+// A box's whole device pixels. Levels compare these: two boxes that share
+// a pixel only in part (a fractional edge) still overlap, so that the items
+// of one level never write one pixel (Generate draws a level's items
+// concurrently). Settle's level grids hold these boxes too, so two items
+// sharing a pixel always share a cell.
 [[nodiscard]] Rect outward(const Rect rect) noexcept {
     const double left = std::floor(rect.x);
     const double top = std::floor(rect.y);
     const Rect rounded{left, top, std::ceil(rect.right()) - left, std::ceil(rect.bottom()) - top};
     return rounded;
-}
-
-[[nodiscard]] bool pixels_overlap(const Rect first, const Rect second) noexcept {
-    if (first.empty() || second.empty()) return false;
-    return overlaps(outward(first), outward(second));
 }
 
 [[nodiscard]] std::uint32_t colour_key(const Color color) noexcept {
@@ -354,36 +351,185 @@ void FramePlanList::build_grid() {
     }
 }
 
+namespace {
+
+// The level classes of settle's items (FramePlanList::level_class_).
+constexpr std::uint8_t level_none = 0U;
+constexpr std::uint8_t level_small = 1U;
+constexpr std::uint8_t level_large = 2U;
+constexpr std::uint8_t level_wide = 3U;
+
+} // namespace
+
+bool PlanLevelGrid::cells_of(const Rect box, std::int64_t& first_column, std::int64_t& first_row,
+                             std::int64_t& end_column, std::int64_t& end_row) const noexcept {
+    if (box.empty() || columns <= 0 || rows <= 0 || !box.finite()) return false;
+    const double columns_held = static_cast<double>(columns);
+    const double rows_held = static_cast<double>(rows);
+    first_column = static_cast<std::int64_t>(std::clamp(std::floor((box.x - left) / width), 0.0, columns_held));
+    end_column = static_cast<std::int64_t>(std::clamp(std::ceil((box.right() - left) / width), 0.0, columns_held));
+    first_row = static_cast<std::int64_t>(std::clamp(std::floor((box.y - top) / height), 0.0, rows_held));
+    end_row = static_cast<std::int64_t>(std::clamp(std::ceil((box.bottom() - top) / height), 0.0, rows_held));
+    return first_column < end_column && first_row < end_row;
+}
+
+void PlanLevelGrid::cover(const Rect bounds, const double cell_width, const double cell_height,
+                          const std::size_t most) noexcept {
+    left = bounds.x;
+    top = bounds.y;
+    width = cell_width;
+    height = cell_height;
+    double across = std::max(1.0, std::ceil(bounds.width / width));
+    double down = std::max(1.0, std::ceil(bounds.height / height));
+    while (across * down > static_cast<double>(most)) {
+        if (height < width) {
+            height *= 2.0;
+        } else {
+            width *= 2.0;
+        }
+        across = std::max(1.0, std::ceil(bounds.width / width));
+        down = std::max(1.0, std::ceil(bounds.height / height));
+    }
+    columns = static_cast<std::int64_t>(across);
+    rows = static_cast<std::int64_t>(down);
+}
+
+void FramePlanList::fill_level_grid(PlanLevelGrid& grid, const std::uint8_t wanted) {
+    const std::size_t cells = static_cast<std::size_t>(grid.columns * grid.rows);
+    grid.first.assign(cells + 1U, 0U);
+    grid.above.assign(cells, 0U);
+    grid.seen.assign(cells, 0U);
+    // Two passes: count each cell's items, then lay them out ascending.
+    for (std::size_t pass = 0U; pass < 2U; ++pass) {
+        if (pass == 1U) {
+            for (std::size_t cell = 0U; cell < cells; ++cell) grid.first[cell + 1U] += grid.first[cell];
+            grid.items.assign(grid.first[cells], 0U);
+            grid.fill.assign(grid.first.begin(), grid.first.end() - 1);
+        }
+        for (std::size_t index = 0U; index < items_.size(); ++index) {
+            if (level_class_[index] != wanted) continue;
+            std::int64_t left = 0;
+            std::int64_t top = 0;
+            std::int64_t right = 0;
+            std::int64_t bottom = 0;
+            if (!grid.cells_of(outer_[index], left, top, right, bottom)) continue;
+            for (std::int64_t row = top; row < bottom; ++row) {
+                for (std::int64_t column = left; column < right; ++column) {
+                    const std::size_t cell = static_cast<std::size_t>(row * grid.columns + column);
+                    if (pass == 0U) {
+                        ++grid.first[cell + 1U];
+                    } else {
+                        grid.items[grid.fill[cell]] = static_cast<std::uint32_t>(index);
+                        ++grid.fill[cell];
+                    }
+                }
+            }
+        }
+    }
+}
+
+std::uint32_t FramePlanList::level_in(const PlanLevelGrid& grid, const Rect outer, std::uint32_t level) {
+    std::int64_t left = 0;
+    std::int64_t top = 0;
+    std::int64_t right = 0;
+    std::int64_t bottom = 0;
+    if (!grid.cells_of(outer, left, top, right, bottom)) return level;
+    for (std::int64_t row = top; row < bottom; ++row) {
+        for (std::int64_t column = left; column < right; ++column) {
+            const std::size_t cell = static_cast<std::size_t>(row * grid.columns + column);
+            const std::uint32_t above = grid.above[cell];
+            if (level >= above) continue;
+            // Every item a cell lists reaches inside it: a box holding the
+            // cell whole overlaps them all.
+            if (outer.contains(grid.cell_rect(column, row))) {
+                ++settle_checks_;
+                level = above;
+                continue;
+            }
+            // Its earlier items, newest first, until the level is above
+            // every level in the cell.
+            const std::uint32_t first = grid.first[cell];
+            std::uint32_t at = first + grid.seen[cell];
+            while (at > first && level < above) {
+                --at;
+                const std::uint32_t other = grid.items[at];
+                ++settle_checks_;
+                if (items_[other].level + 1U > level && overlaps(outer_[other], outer)) {
+                    level = items_[other].level + 1U;
+                }
+            }
+        }
+    }
+    return level;
+}
+
+void FramePlanList::note_level(PlanLevelGrid& grid, const Rect outer, const std::uint32_t level) {
+    std::int64_t left = 0;
+    std::int64_t top = 0;
+    std::int64_t right = 0;
+    std::int64_t bottom = 0;
+    if (!grid.cells_of(outer, left, top, right, bottom)) return;
+    for (std::int64_t row = top; row < bottom; ++row) {
+        for (std::int64_t column = left; column < right; ++column) {
+            const std::size_t cell = static_cast<std::size_t>(row * grid.columns + column);
+            grid.above[cell] = std::max(grid.above[cell], level + 1U);
+            ++grid.seen[cell];
+        }
+    }
+}
+
 void FramePlanList::compute_levels() {
     levels_ = 0U;
+    settle_checks_ = 0U;
+    // Each item's whole-pixel box (two boxes overlap when these do) and
+    // class: wide as build_grid keeps it, else small or large by the fine
+    // cells it reaches.
+    level_class_.assign(items_.size(), level_none);
+    outer_.assign(items_.size(), Rect{});
+    Rect bounds{};
+    bool any = false;
     for (std::size_t index = 0U; index < items_.size(); ++index) {
         const Rect box = items_[index].box;
-        std::uint32_t level = 0U;
+        if (box.empty() || !box.finite()) continue;
+        outer_[index] = outward(box);
+        bounds = any ? Rect::united(bounds, outer_[index]) : outer_[index];
+        any = true;
+    }
+    if (!any) return;
+    large_.cover(bounds, cell_, cell_, maximum_plan_cells);
+    fine_.cover(bounds, cell_ * 0.25, 1.0, maximum_fine_plan_cells);
+    for (std::size_t index = 0U; index < items_.size(); ++index) {
         std::int64_t left = 0;
         std::int64_t top = 0;
         std::int64_t right = 0;
         std::int64_t bottom = 0;
-        if (cells_of(box, left, top, right, bottom)) {
-            // The earlier items in the cells the box reaches; each cell's
-            // list is ascending, so its scan stops at the item itself.
-            for (std::int64_t row = top; row < bottom; ++row) {
-                for (std::int64_t column = left; column < right; ++column) {
-                    const std::size_t cell = static_cast<std::size_t>(row * columns_ + column);
-                    for (std::uint32_t at = cell_first_[cell]; at < cell_first_[cell + 1U]; ++at) {
-                        const std::uint32_t other = cell_items_[at];
-                        if (other >= index) break;
-                        if (items_[other].level + 1U > level && pixels_overlap(items_[other].box, box)) {
-                            level = items_[other].level + 1U;
-                        }
-                    }
-                }
-            }
+        if (!cells_of(items_[index].box, left, top, right, bottom)) continue;
+        if (static_cast<std::size_t>((right - left) * (bottom - top)) > wide_plan_cells) {
+            level_class_[index] = level_wide;
+            continue;
+        }
+        if (!fine_.cells_of(outer_[index], left, top, right, bottom)) continue;
+        const std::size_t reached = static_cast<std::size_t>((right - left) * (bottom - top));
+        level_class_[index] = reached <= small_plan_cells ? level_small : level_large;
+    }
+    fill_level_grid(fine_, level_small);
+    fill_level_grid(large_, level_large);
+    for (std::size_t index = 0U; index < items_.size(); ++index) {
+        const std::uint8_t kind = level_class_[index];
+        std::uint32_t level = 0U;
+        if (kind != level_none) {
+            const Rect outer = outer_[index];
+            level = level_in(fine_, outer, level);
+            level = level_in(large_, outer, level);
             for (const std::uint32_t other : wide_) {
                 if (other >= index) break;
-                if (items_[other].level + 1U > level && pixels_overlap(items_[other].box, box)) {
+                ++settle_checks_;
+                if (items_[other].level + 1U > level && overlaps(outer_[other], outer)) {
                     level = items_[other].level + 1U;
                 }
             }
+            if (kind == level_small) note_level(fine_, outer, level);
+            if (kind == level_large) note_level(large_, outer, level);
         }
         items_[index].level = level;
         levels_ = std::max(levels_, level + 1U);
@@ -392,12 +538,29 @@ void FramePlanList::compute_levels() {
 
 void FramePlanList::compute_hidden() {
     hidden_ = 0U;
+    // Only an item holding covers hides another: each cell's such items,
+    // ascending, and the wide ones.
+    const std::size_t cells = static_cast<std::size_t>(columns_ * rows_);
+    cover_first_.assign(cells + 1U, 0U);
+    cover_items_.clear();
+    for (std::size_t cell = 0U; cell < cells; ++cell) {
+        for (std::uint32_t at = cell_first_[cell]; at < cell_first_[cell + 1U]; ++at) {
+            const PlanItem& other = items_[cell_items_[at]];
+            if (other.has_covers()) cover_items_.push_back(cell_items_[at]);
+        }
+        cover_first_[cell + 1U] = static_cast<std::uint32_t>(cover_items_.size());
+    }
+    wide_covers_.clear();
+    for (const std::uint32_t other : wide_) {
+        if (items_[other].has_covers()) wide_covers_.push_back(other);
+    }
     for (std::size_t index = 0U; index < items_.size(); ++index) {
         PlanItem& item = items_[index];
         item.flags = static_cast<std::uint8_t>(item.flags & ~static_cast<std::uint8_t>(PlanItemFlag::hidden));
         if (item.box.empty() || plan_scope_begin(item.kind) || plan_scope_end(item.kind)) continue;
         // A cover holding the box holds its top-left corner: only the cell
-        // of that corner (and the wide items) can hold it.
+        // of that corner (and the wide items) can hold it. The later
+        // covers, newest first, down to the item itself.
         std::int64_t left = 0;
         std::int64_t top = 0;
         std::int64_t right = 0;
@@ -407,14 +570,20 @@ void FramePlanList::compute_hidden() {
         bool hidden = false;
         if (cells_of(corner, left, top, right, bottom)) {
             const std::size_t cell = static_cast<std::size_t>(top * columns_ + left);
-            for (std::uint32_t at = cell_first_[cell]; at < cell_first_[cell + 1U] && !hidden; ++at) {
-                const std::uint32_t other = cell_items_[at];
-                if (other > index && hides(items_[other], item)) hidden = true;
+            for (std::uint32_t at = cover_first_[cell + 1U]; at > cover_first_[cell] && !hidden;) {
+                --at;
+                const std::uint32_t other = cover_items_[at];
+                if (other <= index) break;
+                ++settle_checks_;
+                if (hides(items_[other], item)) hidden = true;
             }
         }
-        for (std::size_t at = 0U; at < wide_.size() && !hidden; ++at) {
-            const std::uint32_t other = wide_[at];
-            if (other > index && hides(items_[other], item)) hidden = true;
+        for (std::size_t at = wide_covers_.size(); at > 0U && !hidden;) {
+            --at;
+            const std::uint32_t other = wide_covers_[at];
+            if (other <= index) break;
+            ++settle_checks_;
+            if (hides(items_[other], item)) hidden = true;
         }
         if (!hidden) continue;
         item.flags = static_cast<std::uint8_t>(item.flags | static_cast<std::uint8_t>(PlanItemFlag::hidden));
