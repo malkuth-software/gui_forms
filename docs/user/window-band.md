@@ -49,6 +49,16 @@ The engine's limiter is the one the control border uses:
 
 `Window::band_snapshot()` reports what the band is doing now: the reserved edges, the drawn colour, whether a flash or cycle runs and at what frequency, whether a texture is drawn, and the corners it follows.
 
+### Composed at present time
+
+The macOS, Windows and Linux hosts compose the band when they present, the way they draw the invalidation overlay (`Window::set_band_presented`). The window's paint leaves the band out of the raster. A change of the band alone (a flash's phase, a frame of a cycle, a march or a sweep, a new colour) paints nothing:
+
+- The window keeps the strips it changed in and wakes the host.
+- The host takes them (`take_band_presentation`) and presents them again from its raster, with the band composed over a copy (`compose_band`).
+- Every other present that reaches the strips composes the band the same way.
+
+The strips are rendered through the window's framebuffer painter once per change and kept. With no framebuffer painter, the band is painted into the raster as before. `Window::capture_window` and the hosts' frame captures show the band either way.
+
 ## Corners and the host
 
 `Window::set_corner_preference` asks the host for `system`, `square` or `round` corners. The band follows what the host reports (`band_snapshot().corners`), not the preference. `Window::shaping_report()` says what the attached host lets the band rely on:

@@ -717,6 +717,12 @@ public:
   std::vector<DevicePixelRect> overlay_regions;
   std::vector<DevicePixelRect> overlay_drawn;
   std::vector<Rect> overlay_present;
+  // The outer band composed at present time (owner ruling, 2026-12-04):
+  // the logical areas it changed in that no present has shown yet
+  // (SurfaceRoot::take_band_presentation), and the device boxes a present
+  // composes it in, reused.
+  DamageRegion band_owed;
+  std::vector<DevicePixelRect> band_boxes;
   // Per tick, reused across ticks. Each surface's frame is taken once
   // (`live_frames`, holding its read lease until the tick is composed), with
   // the device pixels and rectangles presented for it. Each fragment of a

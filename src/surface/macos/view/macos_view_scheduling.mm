@@ -136,6 +136,16 @@ void perform_first_show_on_main(void* context) {
         [self setNeedsDisplayInRect:
             NSMakeRect(rect.x, rect.y, rect.width, rect.height)];
     }
+    // The outer band composed at present time (owner ruling, 2026-12-04):
+    // the strips it changed in are drawn again, but join no damage, so the
+    // draw paints nothing and presentFrame:... composes the band over the
+    // raster's copy.
+    const DamageRegion band = (*_model).take_band_presentation();
+    for (GFRect rect : band.rectangles()) {
+        rect = gui_forms::detail::align_damage_outward(rect, scale);
+        [self setNeedsDisplayInRect:
+            NSMakeRect(rect.x, rect.y, rect.width, rect.height)];
+    }
     [self startDisplayLinkIfNeeded];
     [self armWakeTimer];
     // While the first show waits, the window is off screen, where AppKit

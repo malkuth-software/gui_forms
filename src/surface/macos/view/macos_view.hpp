@@ -197,6 +197,9 @@ NS_ASSUME_NONNULL_BEGIN
     // those they covered at the last fade tick, and the fade timer, nil
     // while nothing shows. The timer retains a weak proxy, not the view.
     std::vector<std::byte> _overlayScratch;
+    // The device boxes of the rectangles a present draws, when it composes
+    // in the scratch frame (the overlay, the heat map, the band), reused.
+    std::vector<gui_forms::DevicePixelRect> _presentBoxes;
     std::vector<gui_forms::DevicePixelRect> _overlayRegions;
     std::vector<gui_forms::DevicePixelRect> _overlayDrawn;
     // The logical areas the overlay's last fade tick asked AppKit to draw

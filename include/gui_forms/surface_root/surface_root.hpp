@@ -981,6 +981,43 @@ public:
     // paint's attribution. Nothing while the overlay is off. UI thread.
     void note_overlay_redraw(Rect bounds);
 
+    // The outer band composed at present time (owner ruling, 2026-12-04):
+    // a host that opts in draws the band over a copy of its raster as it
+    // presents, the way it draws the invalidation overlay, and the window's
+    // paint leaves the band out of the raster. A change of the band alone
+    // (a flash's phase, a cycle's or a march's or a sweep's frame, a new
+    // colour) then paints nothing: its strips are kept for
+    // take_band_presentation and a paint wake asks the host to present them
+    // again. In force only while a framebuffer painter is installed
+    // (set_framebuffer_painter), which renders the strips. A change of
+    // whether it is in force damages the strips once, so the raster gains
+    // or loses the band. Window::capture_window draws the band either way.
+    // UI thread.
+    void set_band_presented(bool presented);
+    [[nodiscard]] bool band_presented_requested() const noexcept { return band_presented_requested_; }
+    // Whether the band is composed at present time now and draws anything:
+    // the host composes it (compose_band) into every present that reaches
+    // band_device_strips. UI thread.
+    [[nodiscard]] bool band_presented() const noexcept;
+    // The areas the band changed in since the last call (window logical
+    // units), cleared by the call: the host presents them again from its
+    // raster, with the band composed while band_presented() (without it,
+    // once the band draws nothing). Empty while the band is painted into the
+    // raster. UI thread.
+    [[nodiscard]] DamageRegion take_band_presentation();
+    // The band's strips in whole device pixels at `scale` in a frame of
+    // `width` by `height` (the corners' reach included where the host
+    // rounds the window), apart from one another: the areas a present
+    // composes the band in. All empty while band_presented() is false. UI
+    // thread.
+    [[nodiscard]] std::array<DevicePixelRect, 4> band_device_strips(double scale, std::uint32_t width,
+                                                                    std::uint32_t height) const noexcept;
+    // Composes the band source-over onto `target` (a copy of what the
+    // window presents, premultiplied BGRA) at `scale`, inside `clip` only.
+    // The strips are rendered through the framebuffer painter once a change
+    // and kept. Nothing while band_presented() is false. UI thread.
+    void compose_band(const InvalidationOverlayTarget& target, double scale, DevicePixelRect clip);
+
     // The blend and opaque study (2026-11-16; see blend_study.hpp). The
     // window's own setting: a mode, or none to follow the process switch
     // (set_blend_study_default, read from GUI_FORMS_DEBUG_BLEND at first).
@@ -3712,6 +3749,19 @@ private:
     // same; released when the painter changes.
     std::unique_ptr<PaintFramebuffer> backplane_framebuffer_{};
     double backplane_framebuffer_scale_{};
+    // The band composed at present time (set_band_presented): asked for by
+    // the host; the strips' areas changed since the host last took them;
+    // a count of the band's changes; and the strips rendered for
+    // compose_band, with the generation, scale and device rectangles they
+    // were rendered at. The framebuffers are released when the painter
+    // changes or the band leaves present time.
+    bool band_presented_requested_{};
+    DamageRegion band_presentation_{};
+    std::uint64_t band_generation_{1};
+    std::array<std::unique_ptr<PaintFramebuffer>, 4> band_strip_framebuffers_{};
+    std::array<DevicePixelRect, 4> band_strip_devices_{};
+    std::uint64_t band_strips_generation_{};
+    double band_strips_scale_{};
     // Automatic opaque covers (owner, 2026-12-01: do not paint what is
     // covered): a control's recording turns them on (RecordingPainter::
     // set_automatic_cover) unless its theme declares it clear. A cover is
@@ -4590,6 +4640,18 @@ private:
     // area's edges, in the overlay plane (the band is drawn after it), and
     // asks for a paint.
     void damage_band_strips(Insets widths);
+    // Whether the band is composed at present time (asked for, and a
+    // framebuffer painter installed).
+    [[nodiscard]] bool band_composed_at_present() const noexcept;
+    // The band's strips `widths` wide, widened to the corners' reach where
+    // the host rounds the window (what damage_band_strips damages).
+    [[nodiscard]] std::array<Rect, 4> band_reach_strips(Insets widths) const noexcept;
+    // Damages the strips in the paint and releases the rendered ones: the
+    // band moved into or out of the raster.
+    void repaint_band_strips();
+    // Renders the strips at `devices` and `scale` into their framebuffers
+    // unless they are current; false when the painter gives none.
+    bool render_band_strips(const std::array<DevicePixelRect, 4>& devices, double scale);
     // Whether `position` (client coordinates) lies in the reserved band.
     [[nodiscard]] bool band_contains(Point position) const noexcept;
     // Draws the band over every plane, clipped to each painted rectangle

@@ -70,7 +70,13 @@ bool copy_framebuffer_bgra(PaintFramebuffer& framebuffer, std::vector<std::byte>
 
 void SurfaceRoot::set_framebuffer_painter(Painter* const painter) {
     require_root_thread("set_framebuffer_painter");
+    const bool composed_before = band_composed_at_present();
     framebuffer_painter_ = painter;
+    // The band's rendered strips belong to the previous renderer; a band
+    // that moves into or out of present time is painted again.
+    for (std::unique_ptr<PaintFramebuffer>& strip : band_strip_framebuffers_) strip.reset();
+    band_strips_generation_ = 0U;
+    if (composed_before != band_composed_at_present()) repaint_band_strips();
     // The backplane replay's framebuffer belongs to the previous renderer.
     backplane_framebuffer_.reset();
     backplane_framebuffer_scale_ = 0.0;
@@ -1684,8 +1690,9 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles_in_frame(Painter& p
         }
         // The outer band over every plane, overlays included (owner,
         // 2026-11-08): what lies beneath it in the band shows only where
-        // its colour lets it.
-        emit_band(direct, painted);
+        // its colour lets it. Composed at present time instead (owner
+        // ruling, 2026-12-04), the host draws it over its raster's copy.
+        if (!band_composed_at_present()) emit_band(direct, painted);
         if (transaction_frame) {
             // What the batch still holds, into the recording.
             flush_frame_batch(*candidate);
