@@ -972,6 +972,14 @@ public:
     // (a live frame, external content), with its cause and source, while
     // the overlay is on; nothing while it is off. UI thread.
     void record_presented_area(Rect bounds, InvalidationCause cause, std::string_view source);
+    // Notes an area the host asked to draw only to present the overlay
+    // again (its fade: the areas outlines cover now and covered at the last
+    // tick), while the overlay is on. Such a draw is meant to copy, not
+    // paint; where it paints anyway, the painted rectangles inside a noted
+    // area are not taken for host exposes, so the overlay never records
+    // outlines of its own redraws and its fade ends. Kept until the next
+    // paint's attribution. Nothing while the overlay is off. UI thread.
+    void note_overlay_redraw(Rect bounds);
 
     // The blend and opaque study (2026-11-16; see blend_study.hpp). The
     // window's own setting: a mode, or none to follow the process switch
@@ -3971,6 +3979,9 @@ private:
     stxlib::Optional<bool> invalidation_overlay_setting_{};
     std::uint64_t invalidation_overlay_generation_{};
     std::vector<InvalidationCauseRecord> invalidation_causes_{};
+    // The areas the host asked to draw for the overlay's fade since the
+    // last paint (note_overlay_redraw), at most maximum_invalidation_causes.
+    std::vector<Rect> overlay_redraws_{};
     InvalidationCause damage_cause_{InvalidationCause::control};
     // Borrowed for the scope that set it; the damage reads only its id.
     const Control* damage_source_{};

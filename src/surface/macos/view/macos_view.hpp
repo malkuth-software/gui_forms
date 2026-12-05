@@ -199,6 +199,10 @@ NS_ASSUME_NONNULL_BEGIN
     std::vector<std::byte> _overlayScratch;
     std::vector<gui_forms::DevicePixelRect> _overlayRegions;
     std::vector<gui_forms::DevicePixelRect> _overlayDrawn;
+    // The logical areas the overlay's last fade tick asked AppKit to draw
+    // (answerInvalidationOverlayTick): a draw inside them presents the
+    // overlay again and paints nothing (overlay_fade_draw).
+    std::vector<GFRect> _overlayFadeAreas;
     NSTimer* _Nullable _overlayTimer;
     // The first-frame show gate (gui_forms/host/windowing/first_frame_show.hpp):
     // the window stays off screen until a frame is presented or the ceiling

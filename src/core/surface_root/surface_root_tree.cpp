@@ -4483,6 +4483,7 @@ void SurfaceRoot::sync_invalidation_overlay() {
     } else if (!enabled && invalidation_overlay_ != nullptr) {
         invalidation_overlay_.reset();
         invalidation_causes_.clear();
+        overlay_redraws_.clear();
     }
 }
 
@@ -4532,6 +4533,26 @@ void SurfaceRoot::note_damage_cause(Rect damage, bool presented_whole) {
     invalidation_causes_.push_back(std::move(record));
 }
 
+void SurfaceRoot::note_overlay_redraw(Rect bounds) {
+    if (invalidation_overlay_ == nullptr || bounds.empty() || !bounds.finite()) return;
+    if (overlay_redraws_.size() >= maximum_invalidation_causes) return;
+    overlay_redraws_.push_back(bounds);
+}
+
+namespace {
+
+// Whether `painted` lies inside one of the overlay's redraw areas, each
+// grown by one unit for the host's alignment to whole points.
+bool inside_overlay_redraw(Rect painted, std::span<const Rect> redraws) noexcept {
+    for (const Rect& area : redraws) {
+        const Rect grown{area.x - 1.0, area.y - 1.0, area.width + 2.0, area.height + 2.0};
+        if (Rect::intersection(grown, painted) == painted) return true;
+    }
+    return false;
+}
+
+} // namespace
+
 void SurfaceRoot::attribute_painted_damage(std::span<const Rect> painted) {
     InvalidationOverlay& overlay = *invalidation_overlay_;
     const InvalidationClock::time_point now = InvalidationClock::now();
@@ -4555,9 +4576,15 @@ void SurfaceRoot::attribute_painted_damage(std::span<const Rect> painted) {
                 break;
             }
         }
-        if (!asked) overlay.record(rectangle, InvalidationCause::host_expose, std::string_view{}, now);
+        // An area the host drew only for the overlay's fade is no expose:
+        // recording it would renew the outline it was fading.
+        const std::span<const Rect> redraws(overlay_redraws_.data(), overlay_redraws_.size());
+        if (!asked && !inside_overlay_redraw(rectangle, redraws)) {
+            overlay.record(rectangle, InvalidationCause::host_expose, std::string_view{}, now);
+        }
     }
     invalidation_causes_.clear();
+    overlay_redraws_.clear();
     fill_overlay_counters();
     fill_overlay_overflows();
 }
