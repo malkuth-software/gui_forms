@@ -68,7 +68,9 @@ Every platform builds with LLVM 22.1.8, selected and checked in three places:
 
 `cmake/llvm22.cmake` is passed to both the toolkit and every consumer. It
 selects `clang` and `clang++` from `PATH` for C, C++ and Objective-C++. On
-macOS it also fixes the Xcode SDK (`xcrun --show-sdk-path`), arm64, a 14.0
+macOS it also fixes the SDK to macOS 15 by template_harness's rule (the newest
+`MacOSX15.x.sdk` of the Command Line Tools or the selected Xcode; stops when
+there is none; `HARNESS_MACOS_SDK` names another deliberately), arm64, a 14.0
 deployment target and the matched libc++ runtime in `GUI_FORMS_LLVM_RUNTIME`.
 
 | Platform | Runner | Compiler source |

@@ -42,6 +42,13 @@ class RecordTests(unittest.TestCase):
                                                                  ENVIRONMENT)
         self.assertEqual(record['sdk_version'], '15.2')
 
+    def test_without_sdk_version_the_cache_manifests_sdk_is_recorded(self) -> None:
+        # The SDK the build used (the harness pins macOS 15), not xcrun's newest.
+        manifest: dict[str, object] = dict(cache_manifest('macos-arm64'), sdk_version='15.5')
+        environment: dict[str, str] = {name: value for name, value in ENVIRONMENT.items() if name != 'SDK_VERSION'}
+        record: dict[str, object] = sdk_manifest.platform_record('macos-arm64', manifest, environment)
+        self.assertEqual(record['sdk_version'], '15.5')
+
     def test_a_cache_manifest_of_another_platform_is_refused(self) -> None:
         with self.assertRaisesRegex(sdk_manifest.ManifestError, 'not linux-arm64'):
             sdk_manifest.platform_record('linux-arm64', cache_manifest('linux-x64'), ENVIRONMENT)

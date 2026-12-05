@@ -3068,6 +3068,14 @@ if(APPLE)
     endif()
     install(FILES "${_gf_install_harness}/pinned_lld.py" "${_gf_install_harness}/toolchain.lock"
             DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms/pinned_lld)
+    # And the harness's macOS SDK rule (the macOS 15 SDK), which the installed
+    # llvm22.cmake includes from harness/.
+    if(NOT EXISTS "${_gf_install_harness}/cmake/llvm22-macos-sdk.cmake")
+        message(FATAL_ERROR "The macOS SDK carries template_harness's cmake/llvm22-macos-sdk.cmake, and "
+                            "${_gf_install_harness} lacks it (template_harness claude/macos-sdk-15 or later)")
+    endif()
+    install(FILES "${_gf_install_harness}/cmake/llvm22-macos-sdk.cmake"
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms/harness)
 endif()
 # The SDK carries the stx prefix it was built with whole (libraries, headers,
 # package configs, and the licences and provenance under share/licenses/<package>),

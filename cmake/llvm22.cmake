@@ -158,9 +158,43 @@ if(NOT DEFINED CMAKE_PROJECT_INCLUDE)
 endif()
 
 if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
-    execute_process(COMMAND xcrun --show-sdk-path OUTPUT_VARIABLE _gf_sdk
-                    OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
-    set(CMAKE_OSX_SYSROOT "${_gf_sdk}" CACHE PATH "Selected Xcode SDK")
+    # The macOS SDK is pinned to 15 (owner ruling, 2026-12-04): the newest SDK
+    # (26 on a current Xcode) gives programs the macOS 26 window design. The
+    # rule is template_harness's, not a copy of it: its
+    # harness/cmake/llvm22-macos-sdk.cmake takes the newest MacOSX15.x.sdk in
+    # the Command Line Tools' SDKs folder or the selected Xcode's (xcode-select
+    # -p, which DEVELOPER_DIR overrides) and stops when there is none, never
+    # falling back. HARNESS_MACOS_SDK (cache or environment) names another SDK
+    # folder deliberately. The module is found as pinned_lld.py is: beside this
+    # file in an installed SDK (harness/, copied at install), else in the
+    # template_harness checkout beside this one. The minimum OS stays 14.0.
+    set(_gf_sdk_module "${CMAKE_CURRENT_LIST_DIR}/harness/llvm22-macos-sdk.cmake")
+    if(NOT EXISTS "${_gf_sdk_module}")
+        cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH _gf_sdk_checkout)
+        cmake_path(GET _gf_sdk_checkout PARENT_PATH _gf_sdk_workspace)
+        set(_gf_sdk_module "${_gf_sdk_workspace}/template_harness/harness/cmake/llvm22-macos-sdk.cmake")
+    endif()
+    if(NOT EXISTS "${_gf_sdk_module}")
+        message(FATAL_ERROR "GUI.Forms builds macOS against the macOS 15 SDK by template_harness's rule and found no "
+                            "harness/cmake/llvm22-macos-sdk.cmake: put template_harness beside this checkout at a "
+                            "commit with it (`python3 template_harness/harness/lock.py --lock gui_forms/harness.lock "
+                            "checkout template_harness`)")
+    endif()
+    set(_gf_sdk_override "${HARNESS_MACOS_SDK}")
+    if(NOT _gf_sdk_override AND DEFINED ENV{HARNESS_MACOS_SDK})
+        set(_gf_sdk_override "$ENV{HARNESS_MACOS_SDK}")
+    endif()
+    set(_gf_sdk_folders "/Library/Developer/CommandLineTools/SDKs")
+    execute_process(COMMAND xcode-select -p OUTPUT_VARIABLE _gf_developer
+                    OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE _gf_developer_status)
+    if(_gf_developer_status EQUAL 0 AND _gf_developer)
+        list(APPEND _gf_sdk_folders "${_gf_developer}/Platforms/MacOSX.platform/Developer/SDKs")
+    endif()
+    include("${_gf_sdk_module}")
+    harness_macos_sdk(_gf_sdk "${_gf_sdk_override}" ${_gf_sdk_folders})
+    set(CMAKE_OSX_SYSROOT "${_gf_sdk}" CACHE PATH "macOS SDK (cmake/llvm22.cmake: macOS 15 unless HARNESS_MACOS_SDK)"
+        FORCE)
+    list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES HARNESS_MACOS_SDK)
     set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Supported Apple architecture")
     set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0 CACHE STRING "Minimum supported macOS")
     if(NOT DEFINED ENV{GUI_FORMS_LLVM_RUNTIME})
