@@ -536,6 +536,7 @@
         {"name": "region", "role": "region", "composed_from": null, "states": []},
         {"name": "face", "role": "face", "composed_from": null, "states": []},
         {"name": "icon", "role": "icon", "composed_from": null, "states": []},
+        {"name": "glyph", "role": "glyph", "composed_from": null, "states": []},
         {"name": "label", "role": "label", "composed_from": null, "states": []},
         {"name": "preselect", "role": "preselect", "composed_from": null, "states": []},
         {"name": "focus", "role": "focus", "composed_from": null, "states": []}

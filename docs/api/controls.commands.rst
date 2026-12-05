@@ -134,6 +134,10 @@ Related types
 
    .. cpp:member:: PartGeometry icon
 
+   .. cpp:member:: PartGeometry glyph
+
+      A mark the button's painter draws in place of an image (PartRole::glyph, PartPaint::mark): a derived button such as PlaySuite's command capsule keys it "glyph", so a theme reaches it as ``button::part(glyph)``. It shares the icon's slot.
+
    .. cpp:member:: PartGeometry label
 
    .. cpp:member:: PartGeometry preselect

@@ -104,6 +104,7 @@ Properties beyond every control's: `content_padding` (insets), `font` (font), `i
 | `region` | region |  |  |
 | `face` | face |  |  |
 | `icon` | icon |  |  |
+| `glyph` | glyph |  |  |
 | `label` | label |  |  |
 | `preselect` | preselect |  |  |
 | `focus` | focus |  |  |

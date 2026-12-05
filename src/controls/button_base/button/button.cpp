@@ -67,13 +67,15 @@ void Button::on_activate() {
 
 namespace {
 
-constexpr std::array<PartField<Button::Parts>, 6> button_part_fields{{
+constexpr std::array<PartField<Button::Parts>, 7> button_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Button::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &Button::Parts::face},
     {.declaration = {.name = "icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
      .member = &Button::Parts::icon},
+    {.declaration = {.name = "glyph", .role = PartRole::glyph, .composed_from = {}, .states = {}},
+     .member = &Button::Parts::glyph},
     {.declaration = {.name = "label", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &Button::Parts::label},
     {.declaration = {.name = "preselect", .role = PartRole::preselect, .composed_from = {}, .states = {}},
@@ -96,7 +98,7 @@ constexpr std::array<StateField<Button::States>, 11> button_state_fields{{
     {.state = AnatomyState::closed, .member = &Button::States::closed},
 }};
 
-constexpr std::array<PartDeclaration, 6> button_parts =
+constexpr std::array<PartDeclaration, 7> button_parts =
     part_declarations(button_part_fields);
 constexpr std::array<AnatomyState, 11> button_states =
     state_declarations(button_state_fields);
@@ -150,6 +152,7 @@ Button::Parts Button::button_parts() const {
     record.region = base.region;
     record.face = base.face;
     record.icon = base.icon;
+    record.glyph = base.icon;
     record.label = base.label;
     record.preselect = base.face;
     // The preselect cue is drawn with the focus cue, in the cues' states.
