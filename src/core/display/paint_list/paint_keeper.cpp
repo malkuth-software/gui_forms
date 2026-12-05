@@ -162,7 +162,9 @@ PaintKeeper::PaintKeeper(const std::size_t budget_bytes)
     : PaintKeeper(budget_bytes, installed_paint_product_maker()) {}
 
 PaintKeeper::PaintKeeper(const std::size_t budget_bytes, const PaintProductMaker* const maker)
-    : maker_(maker), budget_(budget_bytes) {}
+    : maker_(maker), budget_(budget_bytes) {
+    buckets_.fill(no_slot);
+}
 
 PaintKeeper::~PaintKeeper() = default;
 
@@ -173,6 +175,11 @@ void PaintKeeper::set_budget(const std::size_t budget_bytes) noexcept {
 
 void PaintKeeper::clear() noexcept {
     entries_.clear();
+    buckets_.fill(no_slot);
+    oldest_ = no_slot;
+    newest_ = no_slot;
+    free_ = no_slot;
+    live_ = 0U;
     bytes_ = 0U;
 }
 
@@ -209,54 +216,104 @@ PaintKeeper::Landing PaintKeeper::land(const PaintPlacement& placement, const Re
 std::size_t PaintKeeper::find(const PaintItemKind kind, const std::uint64_t hash, const Landing& landing,
                               const ShapePayload* const shape, const GradientPayload* const gradient,
                               const ShadowPayload* const shadow) const noexcept {
-    const std::size_t count = entries_.size();
-    for (std::size_t index = 0U; index < count; ++index) {
-        const Entry& entry = entries_[index];
+    std::uint32_t slot = buckets_[static_cast<std::size_t>(hash) & (bucket_count - 1U)];
+    while (slot != no_slot) {
+        const Entry& entry = entries_[slot];
         const bool landed = entry.kind == kind && entry.hash == hash && entry.scale_x == landing.scale_x &&
                             entry.scale_y == landing.scale_y && entry.phase_x == landing.phase_x &&
                             entry.phase_y == landing.phase_y;
-        if (!landed) continue;
-        bool same = false;
-        if (shape != nullptr) same = same_shape_coverage(entry.shape, *shape);
-        if (gradient != nullptr) same = same_gradient_payload(entry.gradient, *gradient);
-        if (shadow != nullptr) same = same_shadow_coverage(entry.shadow, *shadow);
-        if (same) return index;
+        if (landed) {
+            bool same = false;
+            if (shape != nullptr) same = same_shape_coverage(entry.shape, *shape);
+            if (gradient != nullptr) same = same_gradient_payload(entry.gradient, *gradient);
+            if (shadow != nullptr) same = same_shadow_coverage(entry.shadow, *shadow);
+            if (same) return slot;
+        }
+        slot = entry.chain;
     }
     return no_entry;
 }
 
+void PaintKeeper::unlink_order(const std::uint32_t slot) noexcept {
+    Entry& entry = entries_[slot];
+    if (entry.older != no_slot) {
+        entries_[entry.older].newer = entry.newer;
+    } else {
+        oldest_ = entry.newer;
+    }
+    if (entry.newer != no_slot) {
+        entries_[entry.newer].older = entry.older;
+    } else {
+        newest_ = entry.older;
+    }
+    entry.older = no_slot;
+    entry.newer = no_slot;
+}
+
+void PaintKeeper::link_newest(const std::uint32_t slot) noexcept {
+    Entry& entry = entries_[slot];
+    entry.older = newest_;
+    entry.newer = no_slot;
+    if (newest_ != no_slot) {
+        entries_[newest_].newer = slot;
+    } else {
+        oldest_ = slot;
+    }
+    newest_ = slot;
+}
+
+void PaintKeeper::touch(const std::size_t index) noexcept {
+    const std::uint32_t slot = static_cast<std::uint32_t>(index);
+    entries_[index].last_written = ++serial_;
+    if (newest_ == slot) return;
+    unlink_order(slot);
+    link_newest(slot);
+}
+
+// Frees the slot: its products and payloads released, the slot unlinked
+// from the order and its bucket and put on the free chain.
 void PaintKeeper::erase(const std::size_t index) noexcept {
+    const std::uint32_t slot = static_cast<std::uint32_t>(index);
     bytes_ = bytes_ - entries_[index].bytes;
-    entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(index));
+    unlink_order(slot);
+    std::uint32_t* link = &buckets_[static_cast<std::size_t>(entries_[index].hash) & (bucket_count - 1U)];
+    while (*link != slot) link = &entries_[*link].chain;
+    *link = entries_[index].chain;
+    entries_[index] = Entry{};
+    entries_[index].chain = free_;
+    free_ = slot;
+    live_ = live_ - 1U;
     ++counts_.evicted;
 }
 
 // Evicts the least recently written entries, never `spared`, until `bytes`
 // more fit the budget and, when `entry_needed`, one entry more fits the
-// bound. Answers `spared`'s index after the evictions (no_entry when none
-// was spared).
+// bound. Slots do not move: answers `spared` (no_entry when none was
+// spared, or nothing could be evicted for it).
 std::size_t PaintKeeper::make_room(const std::size_t bytes, const std::size_t spared,
                                    const bool entry_needed) noexcept {
-    std::size_t kept_index = spared;
     for (;;) {
         const bool fits = bytes <= budget_ && bytes_ <= budget_ - bytes;
-        const bool counted = !entry_needed || entries_.size() < maximum_keep_entries;
+        const bool counted = !entry_needed || live_ < maximum_keep_entries;
         if (fits && counted) break;
-        std::size_t oldest = no_entry;
-        for (std::size_t index = 0U; index < entries_.size(); ++index) {
-            if (index == kept_index) continue;
-            if (oldest == no_entry || entries_[index].last_written < entries_[oldest].last_written) oldest = index;
-        }
-        if (oldest == no_entry) break;
+        std::uint32_t oldest = oldest_;
+        if (oldest != no_slot && oldest == spared) oldest = entries_[oldest].newer;
+        if (oldest == no_slot) break;
         erase(oldest);
-        if (kept_index != no_entry && oldest < kept_index) kept_index = kept_index - 1U;
     }
-    return kept_index;
+    return spared;
 }
 
 std::size_t PaintKeeper::claim(const PaintItemKind kind, const std::uint64_t hash, const Landing& landing) {
-    if (entries_.size() >= maximum_keep_entries) static_cast<void>(make_room(0U, no_entry, true));
-    Entry entry{};
+    if (live_ >= maximum_keep_entries) static_cast<void>(make_room(0U, no_entry, true));
+    std::uint32_t slot = free_;
+    if (slot != no_slot) {
+        free_ = entries_[slot].chain;
+    } else {
+        entries_.emplace_back();
+        slot = static_cast<std::uint32_t>(entries_.size() - 1U);
+    }
+    Entry& entry = entries_[slot];
     entry.kind = kind;
     entry.hash = hash;
     entry.scale_x = landing.scale_x;
@@ -264,8 +321,13 @@ std::size_t PaintKeeper::claim(const PaintItemKind kind, const std::uint64_t has
     entry.phase_x = landing.phase_x;
     entry.phase_y = landing.phase_y;
     entry.box = landing.box;
-    entries_.push_back(std::move(entry));
-    return entries_.size() - 1U;
+    std::uint32_t& bucket = buckets_[static_cast<std::size_t>(hash) & (bucket_count - 1U)];
+    entry.chain = bucket;
+    bucket = slot;
+    entry.last_written = ++serial_;
+    link_newest(slot);
+    live_ = live_ + 1U;
+    return slot;
 }
 
 KeptPaintProduct PaintKeeper::answer(const Entry& entry, const Landing& landing) const noexcept {
@@ -304,7 +366,7 @@ KeptPaintProduct PaintKeeper::decide_and_make(const std::size_t index, const Lan
     // What the budget holds once older entries are evicted: all of it.
     inputs.budget_left = budget_;
     candidate.times_written = candidate.times_written + 1U;
-    candidate.last_written = ++serial_;
+    touch(index);
     if (decide_paint_keep(inputs) == PaintKeepDecision::draw) {
         ++counts_.drawn;
         return none;
@@ -380,9 +442,9 @@ KeptPaintProduct PaintKeeper::keep_shape(const PaintPlacement& placement, const 
     const std::uint64_t hash = shape_coverage_hash(shape);
     std::size_t index = find(PaintItemKind::shape, hash, landing, &shape, nullptr, nullptr);
     if (index != no_entry && entries_[index].mask) {
+        touch(index);
         Entry& kept = entries_[index];
         kept.times_written = kept.times_written + 1U;
-        kept.last_written = ++serial_;
         ++counts_.reused;
         return answer(kept, landing);
     }
@@ -412,9 +474,9 @@ KeptPaintProduct PaintKeeper::keep_gradient(const PaintPlacement& placement, con
     const std::uint64_t hash = gradient_hash(gradient);
     std::size_t index = find(PaintItemKind::gradient, hash, landing, nullptr, &gradient, nullptr);
     if (index != no_entry && entries_[index].raster) {
+        touch(index);
         Entry& kept = entries_[index];
         kept.times_written = kept.times_written + 1U;
-        kept.last_written = ++serial_;
         ++counts_.reused;
         return answer(kept, landing);
     }
@@ -444,9 +506,9 @@ KeptPaintProduct PaintKeeper::keep_shadow(const PaintPlacement& placement, const
     const std::uint64_t hash = shadow_coverage_hash(shadow);
     std::size_t index = find(PaintItemKind::shadow, hash, landing, nullptr, nullptr, &shadow);
     if (index != no_entry && entries_[index].mask) {
+        touch(index);
         Entry& kept = entries_[index];
         kept.times_written = kept.times_written + 1U;
-        kept.last_written = ++serial_;
         ++counts_.reused;
         return answer(kept, landing);
     }
