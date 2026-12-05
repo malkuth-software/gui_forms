@@ -2,6 +2,7 @@
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 #include "gui_forms/engine/part_table/engine_part_table.hpp"
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/engine/theme_rules/cascade_facts.hpp"
@@ -22,18 +23,23 @@
 #include <string>
 #include <string_view>
 
-// The version the build stamps (CMakeLists.txt, gui_forms_controls); a
-// build that stamps none says so.
-#ifndef GUI_FORMS_VERSION_STRING
-#define GUI_FORMS_VERSION_STRING "unversioned"
-#endif
-#ifndef GUI_FORMS_STX_COMMIT
-#define GUI_FORMS_STX_COMMIT "unknown"
-#endif
-
 namespace gui_forms::automation {
 
 namespace {
+
+// The version and the stx commit the build stamps (CMakeLists.txt,
+// gui_forms_controls, as compile definitions); a build that stamps none
+// says so. Read once into constants: no macro is defined here.
+#ifdef GUI_FORMS_VERSION_STRING
+constexpr std::string_view stamped_version{GUI_FORMS_VERSION_STRING};
+#else
+constexpr std::string_view stamped_version{"unversioned"};
+#endif
+#ifdef GUI_FORMS_STX_COMMIT
+constexpr std::string_view stamped_stx_commit{GUI_FORMS_STX_COMMIT};
+#else
+constexpr std::string_view stamped_stx_commit{"unknown"};
+#endif
 
 // The launch's opt-in (set_automation_diagnostics_opted_in).
 std::atomic<bool> diagnostics_opted_in{false};
@@ -174,8 +180,8 @@ void versions_section(void* context, const InspectRequest& request, std::string&
         text += diagnostics_off;
         return;
     }
-    text += "GUI.Forms " GUI_FORMS_VERSION_STRING "\n";
-    text += "stx " GUI_FORMS_STX_COMMIT " (STXlib pinned with it)\n";
+    text += "GUI.Forms " + std::string(stamped_version) + "\n";
+    text += "stx " + std::string(stamped_stx_commit) + " (STXlib pinned with it)\n";
     text += automation_diagnostics_built_in() ? "build debug\n" : "build release\n";
     if (request.window != nullptr) text += "renderer " + (*request.window).metrics_snapshot().renderer_name + "\n";
 }
@@ -237,7 +243,9 @@ void parts_section(void* context, const InspectRequest& request, std::string& te
     const std::string_view id = control.stable_id().value();
     text += "[" + std::string(id) + "]\n";
     const EnginePartTable& table = (*request.window).engine_parts();
-    const Theme& theme = control.effective_theme();
+    // Provenance is the theme area's own work, not a look: the theme
+    // through the product (product::theme_of).
+    const Theme& theme = product::theme_of(control);
     std::size_t listed = 0U;
     std::size_t left_out = 0U;
     for (std::size_t slot = 0U; slot < table.slot_count(); ++slot) {
