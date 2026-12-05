@@ -34,7 +34,7 @@ constexpr double text_rise = 0.5;
 // list is written; a larger clip leaves its coverage to Generate.
 constexpr std::uint64_t maximum_clip_coverage_pixels = 4U * 1024U * 1024U;
 // The flattening tolerance of a clip's outline, in device pixels.
-constexpr double clip_flattening_tolerance = 0.25;
+constexpr double clip_flattening_tolerance = 0.0625;
 // The most flattened points a clip's outline is given.
 constexpr std::size_t maximum_clip_points = 1U << 20U;
 
