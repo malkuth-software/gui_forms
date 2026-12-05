@@ -27,6 +27,11 @@
 // maximum_keep_entries (products and the history of items not kept), the
 // least recently written dropped first.
 //
+// Entries sit in slots that never move (a freed slot is reused), linked
+// from least to most recently written and chained by hash into buckets,
+// so a write finds its entry and an eviction takes the oldest in constant
+// time, with no scan of the entries.
+//
 // Owner: the window (SurfaceRoot), one per window. Root thread only; the
 // maker's own scratch is the keeper's. No product is made outside a write.
 
@@ -164,7 +169,7 @@ public:
     void set_budget(std::size_t budget_bytes) noexcept;
     [[nodiscard]] std::size_t budget() const noexcept { return budget_; }
     [[nodiscard]] std::size_t bytes() const noexcept { return bytes_; }
-    [[nodiscard]] std::size_t entries() const noexcept { return entries_.size(); }
+    [[nodiscard]] std::size_t entries() const noexcept { return live_; }
     [[nodiscard]] const PaintKeeperCounts& counts() const noexcept { return counts_; }
 
     // A write: what the item written under `placement` over `bounds` (the
@@ -199,6 +204,9 @@ private:
         std::int64_t whole_y{};
         bool valid{};
     };
+    static constexpr std::uint32_t no_slot = 0xFFFFFFFFU;
+    // Buckets: a power of two, at least twice maximum_keep_entries.
+    static constexpr std::size_t bucket_count = 1024U;
     struct Entry final {
         PaintItemKind kind{PaintItemKind::shape};
         std::uint64_t hash{};
@@ -217,6 +225,12 @@ private:
         std::shared_ptr<const CoverageMask> mask{};
         std::shared_ptr<const PartRaster> raster{};
         std::size_t bytes{};
+        // Links (slot numbers, no_slot at the ends): the next older and
+        // newer live entries by last write, and the next slot in the same
+        // bucket (in the free chain while the slot is free).
+        std::uint32_t older{no_slot};
+        std::uint32_t newer{no_slot};
+        std::uint32_t chain{no_slot};
     };
 
     [[nodiscard]] static Landing land(const PaintPlacement& placement, Rect bounds) noexcept;
@@ -230,6 +244,10 @@ private:
                                                    const PaintMap& map);
     [[nodiscard]] std::size_t make_room(std::size_t bytes, std::size_t spared, bool entry_needed) noexcept;
     void erase(std::size_t index) noexcept;
+    // Marks a write of the entry at `index`: newest in the order.
+    void touch(std::size_t index) noexcept;
+    void unlink_order(std::uint32_t slot) noexcept;
+    void link_newest(std::uint32_t slot) noexcept;
     [[nodiscard]] PaintProductScratch* scratch();
 
     const PaintProductMaker* maker_{};
@@ -239,6 +257,11 @@ private:
     std::size_t bytes_{};
     std::uint64_t serial_{};
     PaintKeeperCounts counts_{};
+    std::array<std::uint32_t, bucket_count> buckets_{};
+    std::uint32_t oldest_{no_slot};
+    std::uint32_t newest_{no_slot};
+    std::uint32_t free_{no_slot};
+    std::size_t live_{};
 };
 
 // The hashes the keeper finds entries by (geometry, stops, blur; never a

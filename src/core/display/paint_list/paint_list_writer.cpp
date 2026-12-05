@@ -4,6 +4,7 @@
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <initializer_list>
 #include <span>
@@ -194,6 +195,7 @@ std::uint32_t PaintListWriter::append(const PaintItemKind kind, const PaintPlace
 
 void PaintListWriter::note_splice(const std::uint32_t command, const std::uint32_t first) {
     const std::uint32_t end = static_cast<std::uint32_t>(list_.items_.size());
+    merge_floor_ = end;
     if (end <= first) return;
     list_.splices_.push_back(PaintSplice{command, first, end});
 }
@@ -216,7 +218,65 @@ std::size_t PaintListWriter::end_source_command() noexcept {
     return taken;
 }
 
+namespace {
+
+// Whether two boxes reach no whole pixel in common (each taken outward).
+[[nodiscard]] bool pixels_apart(const Rect first, const Rect second) noexcept {
+    const bool apart = std::ceil(first.right()) <= std::floor(second.x) ||
+                       std::ceil(second.right()) <= std::floor(first.x) ||
+                       std::ceil(first.bottom()) <= std::floor(second.y) ||
+                       std::ceil(second.bottom()) <= std::floor(first.y);
+    return apart;
+}
+
+} // namespace
+
+bool PaintListWriter::merge_fill(const PaintPlacement& placement, const Rect box, const Color color) noexcept {
+    // Only fills are looked back over, so a scope's begin or end stops the
+    // search: a fill is merged only into one in the same scopes.
+    if (box.empty()) return false;
+    const std::uint32_t clip_shape = innermost_clip_shape();
+    const std::size_t end = list_.items_.size();
+    const std::size_t floor = std::max(merge_floor_, end > fill_merge_reach ? end - fill_merge_reach : 0U);
+    for (std::size_t index = end; index > floor; --index) {
+        PaintItem& item = list_.items_[index - 1U];
+        if (item.kind != PaintItemKind::fill) return false;
+        const bool same = list_.fills_[item.payload].color == color && item.map == placement.map &&
+                          item.clip == placement.clip && item.clip_shape == clip_shape && !item.box.empty();
+        if (same) {
+            const Rect& was = item.box;
+            const bool below = was.x == box.x && was.width == box.width && was.bottom() == box.y;
+            const bool beside = was.y == box.y && was.height == box.height && was.right() == box.x;
+            if (below || beside) {
+                const Rect merged = below ? Rect{was.x, was.y, was.width, box.bottom() - was.y}
+                                          : Rect{was.x, was.y, box.right() - was.x, was.height};
+                // The far edge as the new box has it, exactly.
+                if (merged.bottom() != box.bottom() || merged.right() != box.right()) return false;
+                item.box = merged;
+                if (item.replaces()) {
+                    const Rect covers = pixel_aligned_inside(merged);
+                    item.covers = covers;
+                    const std::uint8_t flag = static_cast<std::uint8_t>(PaintItemFlag::has_covers);
+                    item.flags = covers.empty() ? static_cast<std::uint8_t>(item.flags & static_cast<std::uint8_t>(~flag))
+                                                : static_cast<std::uint8_t>(item.flags | flag);
+                }
+                return true;
+            }
+        }
+        // Passed over only when its pixels are apart from the new fill's.
+        if (!pixels_apart(item.box, box)) return false;
+    }
+    return false;
+}
+
 bool PaintListWriter::emit_fill(const PaintPlacement& placement, const Rect rect, const Color color) {
+    const bool placeable = placement.map.finite() && valid_paint_rect(rect) && valid_paint_rect(placement.clip);
+    if (placeable) {
+        const Rect mapped = placement.map.bounds_of(rect);
+        if (valid_paint_rect(mapped) && merge_fill(placement, Rect::intersection(mapped, placement.clip), color)) {
+            return true;
+        }
+    }
     const std::uint32_t payload = table_index(list_.fills_);
     if (append(PaintItemKind::fill, placement, rect, payload, color.alpha == 255U, true) == no_paint_index) return false;
     list_.fills_.push_back(FillPayload{color});
@@ -411,6 +471,8 @@ bool PaintListWriter::end_clip_shape() {
 }
 
 bool PaintListWriter::append_copy(const PaintList& source, const PaintItem& item) {
+    // A copied item is never merged into (merge_fill).
+    merge_floor_ = list_.items_.size() + 1U;
     if (item.kind == PaintItemKind::end_group) return end_group();
     if (item.kind == PaintItemKind::end_clip_shape) return end_clip_shape();
     PaintItem copy = item;

@@ -60,7 +60,14 @@ public:
     ~PaintListWriter() = default;
 
     // Straight through.
-    // One colour over `rect` (the item's coordinates).
+    // One colour over `rect` (the item's coordinates). A fill that continues
+    // a recent fill of the same colour, map, clip and shaped clip (the same
+    // left and right edges with its top on that one's bottom, or the same
+    // top and bottom with its left on that one's right) is merged into it
+    // as it is written, when every item written since is a fill apart from
+    // its pixels: one item for a run of rows or spans (merge_fill), never
+    // per event. The pixels are the same: a fill snaps each edge alone, so
+    // the shared edge snaps once for both.
     bool emit_fill(const PaintPlacement& placement, Rect rect, Color color);
     // Premultiplied pixels. `solid`: every source pixel has full alpha (a
     // raster's recorded opacity, a producer's promise).
@@ -162,6 +169,15 @@ private:
     PaintSourceCall source_{};
     std::size_t sourced_first_{};
     std::size_t sourced_{};
+    // The first item a fill may be merged into: past every splice and
+    // copied item (merge_fill).
+    std::size_t merge_floor_{};
+    // The fills looked back over for one to continue.
+    static constexpr std::size_t fill_merge_reach = 4U;
+
+    // Merges a fill of `color` over `box` (its placed box) into a recent one
+    // it continues (emit_fill); false when there is none.
+    [[nodiscard]] bool merge_fill(const PaintPlacement& placement, Rect box, Color color) noexcept;
 };
 
 // Whether `rect` is finite and within the size limits.
