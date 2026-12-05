@@ -271,6 +271,10 @@ protected:
     [[nodiscard]] stxlib::Optional<Rect> text_input_caret() const override;
 
 private:
+    // Hands the configured surface to `window`'s live-surface path: queues
+    // its presentation, requires the content epoch and sets the pairing
+    // listener (sub_surface_host_pairing.cpp, in the window area).
+    void pair_with_window(Window& window);
     // The sub-surface's key return target for one thread. The host owns it
     // and revokes it when that thread stops; a key posted before then finds
     // it revoked or released and is dropped. Parent thread only.

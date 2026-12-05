@@ -958,6 +958,7 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/dispatcher/surface_root_dispatcher.cpp
     src/core/surface_root/surface_root.cpp
     src/core/surface_root/sub_surface/sub_surface.cpp
+    src/core/surface_root/sub_surface/sub_surface_frame.cpp
     src/core/surface_root/sub_surface/sub_surface_host.cpp
     src/core/surface_root/sub_surface/sub_surface_tool_tips.cpp
     src/core/surface_root/sub_surface/sub_surface_alerts.cpp
@@ -973,6 +974,9 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/typography/window_typography.cpp
     src/core/surface_root/update_scope/update_scope.cpp
     src/core/window/presentation/window_presentation.cpp
+    src/core/window/frame/window_frame.cpp
+    src/core/window/live_surface/sub_surface_host_pairing.cpp
+    src/core/window/tool_tips/tool_tip_wrap_room.cpp
     src/core/surface_root/presentation/surface_root_presentation.cpp
     src/core/surface_root/presentation/surface_root_direct_items.cpp
     src/core/surface_root/specification/surface_root_specification.cpp

@@ -2,7 +2,7 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../failure/fail_fast.hpp"
 #include "model_sign/model_sign_state.hpp"
-#include "native_popup/popup_standby.hpp"
+#include "../window/native_popup/popup_standby.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
 #include "gui_forms/help/help_request/help_request.hpp"
 #include "gui_forms/window.hpp"
@@ -7811,48 +7811,6 @@ void SurfaceRoot::plan_pictures_of(const std::size_t list, const std::size_t beg
     }
 }
 
-void SurfaceRoot::refresh_frame_plan() {
-    if (!frame_plan_) {
-        std::unique_ptr<detail::FramePlan> made = std::make_unique<detail::FramePlan>();
-        frame_plan_.reset(made.release());
-    }
-    detail::FramePlan& plan = *frame_plan_;
-    if (plan.scale != scale_) plan.whole = true;
-    if (plan.whole) {
-        for (std::size_t list = 0U; list < paint_plane_count; ++list) {
-            plan_pictures_of(list, 0U, draw_order_[list].size(), plan.pictures);
-            plan.lists[list].rebuild(plan.pictures, static_cast<PaintPlane>(list));
-        }
-        plan.whole = false;
-        plan.scale = scale_;
-    } else {
-        // Each range noted since (a picture recorded again, a subtree
-        // rewritten), in the order noted; overlapping ranges place twice.
-        for (const detail::PlanRange& range : plan.ranges) {
-            const std::size_t list = range.plane;
-            detail::FramePlanList& lists = plan.lists[list];
-            plan_pictures_of(list, range.begin, range.end, plan.pictures);
-            const bool replaced = plan.pictures.size() == static_cast<std::size_t>(range.end - range.begin) &&
-                                  lists.replace(range.begin, plan.pictures, static_cast<PaintPlane>(list));
-            if (!replaced) {
-                plan_pictures_of(list, 0U, draw_order_[list].size(), plan.pictures);
-                lists.rebuild(plan.pictures, static_cast<PaintPlane>(list));
-            }
-        }
-    }
-    plan.ranges.clear();
-    // A list placed from another draw order than the current one (an entry
-    // count that differs) is placed whole.
-    for (std::size_t list = 0U; list < paint_plane_count; ++list) {
-        detail::FramePlanList& lists = plan.lists[list];
-        if (lists.entry_count() != draw_order_[list].size()) {
-            plan_pictures_of(list, 0U, draw_order_[list].size(), plan.pictures);
-            lists.rebuild(plan.pictures, static_cast<PaintPlane>(list));
-        }
-        lists.settle();
-        frame_plan_placed_ += lists.take_placed();
-    }
-}
 
 void SurfaceRoot::gather_plane(const std::size_t plane_index, const std::span<const Rect> rectangles,
                                const std::span<const std::uint32_t> starts, std::uint64_t& scanned,

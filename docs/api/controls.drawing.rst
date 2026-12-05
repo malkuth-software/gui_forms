@@ -1585,6 +1585,18 @@ Related types
 
       Focus leaves through the host (SubSurfaceInputKind::focus_leave): the sub-surface becomes inactive, keeps its focused control and revokes its keyboard tooltip request. Root thread only.
 
+   .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, Rect requested_damage = {})
+
+      Damage and painting, this root's copy of Window's frame sequence (sub_surface_frame.cpp). Returns an exact presentation receipt only when a complete candidate replay remains current for its surface epoch. Ignoring the result is valid for renderer-neutral inspection; a native host must require it.
+
+   .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, std::span<const Rect> requested_damage)
+
+      Damage-preserving paint (stage DP): one lease and one receipt for a bounded set of rectangles, each painted under its own clip so pixels between them are untouched. Rectangles that overlap or nearly touch are merged first; more than DamageRegion::maximum_rectangles collapse to their bounds. An empty set paints the accumulated damage rectangles rather than their bounding box.
+
+   .. cpp:function:: DamageRegion take_damage()
+
+   .. cpp:function:: DamageRegion take_damage(PaintPlane plane)
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: SubSurfaceConfiguration final

@@ -378,6 +378,24 @@ public:
     // its keyboard tooltip request. Root thread only.
     void leave_focus();
 
+    // Damage and painting, this root's copy of Window's frame sequence
+    // (sub_surface_frame.cpp).
+    // Returns an exact presentation receipt only when a complete candidate
+    // replay remains current for its surface epoch. Ignoring the result is
+    // valid for renderer-neutral inspection; a native host must require it.
+    stxlib::Optional<PaintReceipt> paint(
+        Painter& painter, Rect requested_damage = {});
+    // Damage-preserving paint (stage DP): one lease and one receipt for a
+    // bounded set of rectangles, each painted under its own clip so pixels
+    // between them are untouched. Rectangles that overlap or nearly touch are
+    // merged first; more than DamageRegion::maximum_rectangles collapse to
+    // their bounds. An empty set paints the accumulated damage rectangles
+    // rather than their bounding box.
+    stxlib::Optional<PaintReceipt> paint(
+        Painter& painter, std::span<const Rect> requested_damage);
+    [[nodiscard]] DamageRegion take_damage();
+    [[nodiscard]] DamageRegion take_damage(PaintPlane plane);
+
 private:
     friend class detail::SubSurfaceLoop;
     friend class detail::SubSurfaceToolTipRequester;
@@ -394,6 +412,72 @@ private:
     detail::SubSurfaceToolTipRequester* requester_{};
     // Observes the route SurfaceRoot::alerts_ owns.
     detail::SubSurfaceAlertRequester* alert_requester_{};
+    // The frame sequence's steps: this root's copy of Window's
+    // (sub_surface_frame.cpp), kept until SubSurface folds into ContentSurface.
+    // The backplane readers this frame's descriptions damaged, presented again
+    // in the same frame, after the plane's descriptions, so glass shows the
+    // backplane as drawn (E9-B); `again` runs the engines once more for them.
+    void present_backplane_readers(bool again);
+    stxlib::Optional<PaintReceipt> paint_rectangles_in_frame(Painter& painter, std::span<const Rect> rectangles,
+                                                          bool explicit_request);
+    void refresh_frame_plan();
+    // The frame's planes and overlays drawn from the kept draw order
+    // (retained presenting; the reference path walks the tree instead):
+    // the covers decided per rectangle from the lists, the backplane where
+    // none covers, each plane's list scanned once (draw_entries), the wash,
+    // the veil, then the overlays' segments in order, all into the frame
+    // batch (`direct` as the emit_ calls take it). A capture leaves out the
+    // wash and the veil unless `with_sign`, and the overlays unless
+    // `with_overlays` (WindowCaptureOptions); a frame draws both.
+    void draw_from_order(Painter* direct, std::span<const Rect> painted, bool explicit_request,
+                         const SurfaceMaterial& backplane, bool starts_clear, Rect paint_bounds,
+                         std::uint64_t& scanned, std::uint64_t& painted_controls, bool with_sign,
+                         bool with_overlays);
+    // prepare_frame inside a paint-pass shadow frame (take_damage's).
+    void prepare_frame_in_shadow_frame();
+    // The three engines (E-3). prepare_frame runs, in order: the settle; the
+    // resolve engine over resolve_owed; layout; and, in retained presenting,
+    // the describe engine over describe_owed and the present engine over
+    // present_owed, each collecting its controls' regions. take_damage and
+    // paint run it first. A frame already being prepared, painted or
+    // described returns at once.
+    void prepare_frame();
+    // Each control owing its resolution: its kept resolutions made current
+    // for what its parts are made of now (product::make_current).
+    void run_resolve_engine();
+    // Each control owing its description, in slot order: not shown or being
+    // initialized, it is deferred (describe_deferred); else its routines
+    // specify it (specify_display_chunk, inputs from its record) and collect
+    // takes its region.
+    void run_describe_engine();
+    // Each control owing a presentation from its specification, not shown or
+    // described this frame: recorded again (present_again), its region
+    // collected.
+    void run_present_engine();
+    // Describes one control (E-3): its previous chunk, committed size,
+    // frame scale and plane read from its record, specify_display_chunk,
+    // collect_region. A routine that throws leaves its old chunk, its paint
+    // bit and describe_owed on `slot` (the slot it held before), then the
+    // exception goes on. False when a routine took it from its place. The
+    // describe engine and describe_for_capture both describe through here.
+    [[nodiscard]] bool describe_control(Control& control, detail::tracker::Slot slot, bool invalidated);
+    // Published checking's test of a localized description (E-3 fix): the
+    // old and the new chunk draw the same outside `area` (the union of the
+    // localized rectangles, in the control's coordinates); a difference
+    // fails fast naming the control, whose invalidate(Rect) understated its
+    // change.
+    void check_localized_claim(const Control& control, const detail::DisplayChunk& previous,
+                               const detail::DisplayChunk& current, Rect area);
+    // paint_rectangles timed against the paint budget
+    // (HousekeepingExpectation::paint_within_budget).
+    stxlib::Optional<PaintReceipt> paint_timed(Painter& painter, std::span<const Rect> rectangles,
+                                            bool explicit_request);
+    // One paint pass over `rectangles` (window coordinates, disjoint after
+    // merging). With `explicit_request`, every plane paints each rectangle;
+    // otherwise each plane paints only where it holds damage.
+    stxlib::Optional<PaintReceipt> paint_rectangles(
+        Painter& painter, std::span<const Rect> rectangles,
+        bool explicit_request);
 };
 
 // The parent's side of one sub-surface: owns its thread (owner decision 9,

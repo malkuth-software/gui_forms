@@ -509,12 +509,6 @@ gui_forms::SurfaceRoot
         - The control attached to the window with ``stable_id`` (stage B, B.3: a runtime-loaded form's controls, a rule's target), as find() gives it but with the reason when there is none.
       * - :cpp:func:`create_framebuffer <gui_forms::SurfaceRoot::create_framebuffer>`
         -  
-      * - :cpp:func:`snapshot_control <gui_forms::SurfaceRoot::snapshot_control>`
-        - A picture of a control and its descendants as last laid out: their retained painting is replayed, every paint plane in order, into an offscreen framebuffer of the host's own CPU raster at the given scale, and the pixels are registered as one of the window's images (premultiplied BGRA).
-      * - :cpp:func:`capture_window <gui_forms::SurfaceRoot::capture_window>`
-        - The whole window as it presents itself (owner request 2026-11-09): its backplane (the theme's window material, cleared where a non-opaque backdrop is granted), every paint plane of its content, its in-surface overlays unless ``options`` leaves them out, and its outer band, replayed from the retained display after any pending layout into an offscreen framebuffer of the host's own CPU raster, as snapshot_control does.
-      * - :cpp:func:`capture_control <gui_forms::SurfaceRoot::capture_control>`
-        - One control and its descendants as the window presents them (owner request 2026-11-11, the theme palette): after any pending layout, the backplane (unless ``options`` leaves it out) and every paint plane of the subtree over the control's bounds grown by ``options.margin`` and clipped to the window, replayed into an offscreen framebuffer of the window's CPU raster, as capture_window does; the capture owns its pixels (no image is registered, unlike snapshot_control).
       * - :cpp:func:`invalidation_overlay_enabled <gui_forms::SurfaceRoot::invalidation_overlay_enabled>`
         - Whether the overlay is on now, after the process switch's last change.
       * - :cpp:func:`invalidation_overlay <gui_forms::SurfaceRoot::invalidation_overlay>`
@@ -567,12 +561,8 @@ gui_forms::SurfaceRoot
         - Runs pending measure and arrange passes now, even inside an update scope.
       * - :cpp:func:`flush <gui_forms::SurfaceRoot::flush>`
         - The same as :cpp:func:`perform_layout <gui_forms::SurfaceRoot::perform_layout>`.
-      * - :cpp:func:`paint <gui_forms::SurfaceRoot::paint>`
-        - Paints pending damage with a :cpp:class:`Painter <gui_forms::Painter>`.
       * - :cpp:func:`notify_presented <gui_forms::SurfaceRoot::notify_presented>`
         - Preferred host release.
-      * - :cpp:func:`take_damage <gui_forms::SurfaceRoot::take_damage>`
-        - Runs pending layout, then returns and clears the accumulated damage of every paint plane.
       * - :cpp:func:`take_scroll_copies <gui_forms::SurfaceRoot::take_scroll_copies>`
         - Appends the copies recorded since the last take to ``copies``, in the order recorded, and forgets them.
       * - :cpp:func:`request_scroll_copy <gui_forms::SurfaceRoot::request_scroll_copy>`
@@ -733,8 +723,6 @@ gui_forms::SurfaceRoot
         -  
       * - :cpp:func:`set_theme_override <gui_forms::SurfaceRoot::set_theme_override>`
         - Shows :cpp:func:`theme <gui_forms::SurfaceRoot::theme>` in this window alone, whatever its resources' theme (ApplicationResources::set_theme no longer reaches it); null returns to the resources' theme.
-      * - :cpp:func:`set_framebuffer_painter <gui_forms::SurfaceRoot::set_framebuffer_painter>`
-        - Native host borrows its painter until shutdown; clear before destroying it.
       * - :cpp:func:`set_invalidation_overlay <gui_forms::SurfaceRoot::set_invalidation_overlay>`
         - The invalidation overlay (owner request 2026-11-09; see invalidation_overlay.hpp).
       * - :cpp:func:`set_blend_study <gui_forms::SurfaceRoot::set_blend_study>`
@@ -1451,28 +1439,6 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: std::unique_ptr<PaintFramebuffer> create_framebuffer(Size logical_size, double scale)
 
-   .. cpp:function:: stxlib::Optional<ControlSnapshot> snapshot_control(const Control::Ptr& control, double scale)
-
-      A picture of a control and its descendants as last laid out: their
-      retained painting is replayed, every paint plane in order, into an
-      offscreen framebuffer of the host's own CPU raster at the given scale,
-      and the pixels are registered as one of the window's images
-      (premultiplied BGRA). Areas the subtree does not paint stay
-      transparent. Returns the image, its logical size, scale and pixel size,
-      or none without a framebuffer painter (headless windows), during a
-      paint, for a control of another window or not shown, or a scale outside
-      (0, 8]. It costs one replay of the subtree and one copy of its pixels;
-      the image lives until :cpp:func:`release_control_snapshot <gui_forms::SurfaceRoot::release_control_snapshot>` or the window's end.
-      The docking drag's stamp uses it.
-
-   .. cpp:function:: std::optional<WindowCapture> capture_window(const WindowCaptureOptions& options = {})
-
-      The whole window as it presents itself (owner request 2026-11-09): its backplane (the theme's window material, cleared where a non-opaque backdrop is granted), every paint plane of its content, its in-surface overlays unless ``options`` leaves them out, and its outer band, replayed from the retained display after any pending layout into an offscreen framebuffer of the host's own CPU raster, as snapshot_control does. What the host composites outside the window's pixels (the system backdrop, native frame and shadow) is not drawn. Callable whenever the window is not painting, at any time after the host attached, so a screenshot or a test needs no timer. None, changing nothing, while no framebuffer painter is installed (a headless window, a host whose fonts are not ready), during a paint, for an empty window, for a scale outside (0, 8], or when the framebuffer refuses. Cost: one replay of the window into ceil(width * scale) by ceil(height * scale) pixels and one copy of them; chunks the replay had to rebuild damage the window for its next paint, and at another scale every control is recorded afresh at it, as snapshot_control says. While it records and replays, the window is painting, as in paint: an ImageAtlas fill made by a paint callback is deferred and written when the capture ends (so the capture shows the slot's old pixels and the next paint or capture the new ones), and input dispatched meanwhile is deferred. On the UI thread (std::logic_error elsewhere).
-
-   .. cpp:function:: std::optional<WindowCapture> capture_control(const Control::Ptr& control, const ControlCaptureOptions& options = {})
-
-      One control and its descendants as the window presents them (owner request 2026-11-11, the theme palette): after any pending layout, the backplane (unless ``options`` leaves it out) and every paint plane of the subtree over the control's bounds grown by ``options.margin`` and clipped to the window, replayed into an offscreen framebuffer of the window's CPU raster, as capture_window does; the capture owns its pixels (no image is registered, unlike snapshot_control). The in-surface overlays a control of the subtree owns are drawn over it unless ``options`` leaves them out (exhibit gap E3); siblings, ancestors' own paint and other overlays are not drawn. ``logical_size`` is the area's size. None, changing nothing, while no framebuffer painter is installed (a headless window without an OffscreenAttachment, a host whose fonts are not ready), during a paint, for a control of another window or not shown, for an empty area, for a scale outside (0, 8] or a refused margin, or when the framebuffer refuses. Cost: one replay of the subtree into the area's device pixels and one copy of them; rebuilt chunks and other scales as snapshot_control says. The window is painting while it records and replays, as capture_window says. On the UI thread (std::logic_error elsewhere).
-
    .. cpp:function:: bool invalidation_overlay_enabled() noexcept
 
       Whether the overlay is on now, after the process switch's last change. UI thread.
@@ -1580,16 +1546,6 @@ gui_forms::SurfaceRoot
 
       The same as :cpp:func:`perform_layout <gui_forms::SurfaceRoot::perform_layout>`.
 
-   .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, Rect requested_damage = {})
-
-      Paints pending damage with a :cpp:class:`Painter <gui_forms::Painter>`. Native hosts call it; tests can
-      call it with their own painter.
-
-   .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, std::span<const Rect> requested_damage)
-
-      Paints pending damage with a :cpp:class:`Painter <gui_forms::Painter>`. Native hosts call it; tests can
-      call it with their own painter.
-
    .. cpp:function:: bool notify_presented(PaintReceipt receipt, std::uint64_t duration_nanoseconds = 0U)
 
       Preferred host release. Returns false for a duplicate, out-of-order, or replaced-epoch receipt and never advances the presentation revision in that case.
@@ -1601,16 +1557,6 @@ gui_forms::SurfaceRoot
    .. cpp:function:: void notify_presented(std::uint64_t duration_nanoseconds = 0U)
 
       Synchronous compatibility spelling. It acknowledges the latest complete receipt in the current epoch; asynchronous/native hosts must use the exact-receipt overload above.
-
-   .. cpp:function:: DamageRegion take_damage()
-
-      Runs pending layout, then returns and clears the accumulated damage of
-      every paint plane.
-
-   .. cpp:function:: DamageRegion take_damage(PaintPlane plane)
-
-      Runs pending layout, then returns and clears the accumulated damage of
-      every paint plane.
 
    .. cpp:function:: void take_scroll_copies(std::vector<ScrollCopy>& copies)
 
@@ -1997,10 +1943,6 @@ gui_forms::SurfaceRoot
    .. cpp:function:: void set_theme_override(std::shared_ptr<const Theme> theme)
 
       Shows :cpp:func:`theme <gui_forms::SurfaceRoot::theme>` in this window alone, whatever its resources' theme (ApplicationResources::set_theme no longer reaches it); null returns to the resources' theme. Root thread.
-
-   .. cpp:function:: void set_framebuffer_painter(Painter* painter)
-
-      Native host borrows its painter until shutdown; clear before destroying it. Created framebuffers own their rendering state independently of the host.
 
    .. cpp:function:: void set_invalidation_overlay(stxlib::Optional<bool> enabled)
 

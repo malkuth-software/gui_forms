@@ -1136,7 +1136,14 @@
       "reason": "an inspection walk; the option adds display operations per control"
     },
     {
-      "path": "src/core/surface_root/presentation/surface_root_presentation.cpp",
+      "path": "src/core/surface_root/sub_surface/sub_surface_frame.cpp",
+      "function": "gui_forms::paint_rectangles",
+      "condition": "starts_clear",
+      "decision": "keep",
+      "reason": "a few painted rectangles; a clear start adds a cleared group to each"
+    },
+    {
+      "path": "src/core/window/frame/window_frame.cpp",
       "function": "gui_forms::paint_rectangles",
       "condition": "starts_clear",
       "decision": "keep",

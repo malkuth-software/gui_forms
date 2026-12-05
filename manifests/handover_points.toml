@@ -44,7 +44,7 @@ functions = ["SurfaceRoot::announce_menu_opening", "SurfaceRoot::apply_theme", "
 
 [[point]]
 file = "src/core/surface_root/presentation/surface_root_presentation.cpp"
-functions = ["SurfaceRoot::capture_control", "SurfaceRoot::capture_window", "SurfaceRoot::create_framebuffer", "SurfaceRoot::notify_presented", "SurfaceRoot::paint_rectangles", "SurfaceRoot::release_control_snapshot", "SurfaceRoot::set_blend_study", "SurfaceRoot::set_framebuffer_painter", "SurfaceRoot::set_paint_wake_handler", "SurfaceRoot::set_schedule_wake_handler", "SurfaceRoot::snapshot_control", "SurfaceRoot::take_damage"]
+functions = ["SurfaceRoot::create_framebuffer", "SurfaceRoot::notify_presented", "SurfaceRoot::release_control_snapshot", "SurfaceRoot::set_blend_study", "SurfaceRoot::set_paint_wake_handler", "SurfaceRoot::set_schedule_wake_handler"]
 
 [[point]]
 file = "src/core/surface_root/relative_pointer/window_relative_pointer.cpp"
@@ -113,3 +113,11 @@ functions = ["Window::dismiss_toast", "Window::hide_toast", "Window::show_toast"
 [[point]]
 file = "src/core/window/window.cpp"
 functions = ["Window::set_content_wash"]
+
+[[point]]
+file = "src/core/surface_root/sub_surface/sub_surface_frame.cpp"
+functions = ["SubSurface::paint_rectangles", "SubSurface::take_damage"]
+
+[[point]]
+file = "src/core/window/frame/window_frame.cpp"
+functions = ["Window::capture_control", "Window::capture_window", "Window::paint_rectangles", "Window::set_framebuffer_painter", "Window::snapshot_control", "Window::take_damage"]
