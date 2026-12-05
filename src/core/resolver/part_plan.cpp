@@ -32,7 +32,7 @@
 #pragma clang fp contract(off)
 #endif
 
-// A part's plan for one control (style resolver): the text role and em a
+// A part's plan for one control (style resolver): the text role a
 // control's font resolves to, and ThemeEngine::plan, kept per control
 // (kept_resolutions.hpp), with the cascade it runs. Moved from
 // src/core/engine/theme_engine/theme_engine.cpp, whose painting draws
@@ -67,23 +67,6 @@ TextRole resolved_text_role(const Control& control, FontDeclaration font) {
         parent = above.parent();
     }
     return font.role;
-}
-
-double text_role_em(const Control& control, TextRole role) noexcept {
-    const ThemeTypographyTokens& tokens = control.effective_theme().structure().typography;
-    double size = tokens.control.size;
-    switch (role) {
-    case TextRole::ui: size = tokens.control.size; break;
-    case TextRole::field: size = tokens.field.size; break;
-    case TextRole::caption: size = tokens.caption.size; break;
-    case TextRole::heading: size = tokens.heading.size; break;
-    case TextRole::title: size = tokens.title.size; break;
-    case TextRole::monospace: size = tokens.monospace.size; break;
-    case TextRole::count:
-    default: break; // Not a role: the ui role's size.
-    }
-    const double em = size * control.effective_text_scale();
-    return em;
 }
 
 ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint& part) const noexcept {
