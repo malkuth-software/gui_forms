@@ -65,18 +65,6 @@ bool retained_presenting_from_environment() noexcept {
 
 std::atomic<bool> retained_presenting_flag{retained_presenting_from_environment()};
 
-// Whether GUI_FORMS_NO_ITEM_PIECES was unset when the statics were made.
-bool item_pieces_from_environment() noexcept {
-#if defined(GUI_FORMS_HIGH_INTEGRITY)
-    return true;
-#else
-    const bool off = std::getenv("GUI_FORMS_NO_ITEM_PIECES") != nullptr;
-    return !off;
-#endif
-}
-
-std::atomic<bool> item_pieces_flag{item_pieces_from_environment()};
-
 // The control a record the segment holds belongs to; null for a slot
 // released since.
 [[nodiscard]] const Control* control_in(const detail::tracker::Record* record) noexcept {
@@ -113,15 +101,6 @@ void append_rect(std::array<char, 320>& message, std::size_t& length, const Rect
 
 void detail::set_retained_presenting(bool retained) noexcept {
     retained_presenting_flag.store(retained, std::memory_order_relaxed);
-}
-
-void detail::set_item_pieces(const bool pieces) noexcept {
-    item_pieces_flag.store(pieces, std::memory_order_relaxed);
-}
-
-bool detail::item_pieces() noexcept {
-    const bool pieces = item_pieces_flag.load(std::memory_order_relaxed);
-    return pieces;
 }
 
 bool detail::retained_presenting() noexcept {

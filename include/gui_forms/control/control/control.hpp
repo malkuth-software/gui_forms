@@ -1,6 +1,7 @@
 #pragma once
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/types/published_checking/published_checking.hpp"
 #include "gui_forms/types/runtime_id/runtime_id.hpp"
 #include "gui_forms/tracker/record/record.hpp"
 #include "gui_forms/types/cursor_image/cursor_image.hpp"
@@ -102,15 +103,7 @@ GUI_FORMS_API void set_layout_keeping(bool keeping) noexcept;
 // control's ancestors: for tests that compare kept results with fresh ones.
 GUI_FORMS_API void set_resolution_keeping(bool keeping) noexcept;
 [[nodiscard]] GUI_FORMS_API bool resolution_keeping() noexcept;
-// Whether every read of an answer the framework sampled from a control's
-// virtuals (its type constants, tracker::TypeConstants) also asks the
-// virtual and ends the process, naming the control's type and the
-// question, when the two differ; off by default. For tests: the suite runs
-// once with it on. It is also on when the environment variable
-// GUI_FORMS_PUBLISHED_CHECKING is set at the first query (not in a
-// high-integrity build).
-GUI_FORMS_API void set_published_checking(bool checking) noexcept;
-[[nodiscard]] GUI_FORMS_API bool published_checking() noexcept;
+// set_published_checking and published_checking: gui_forms/types/published_checking.
 // What a control's getter or layout entry needs settled before it reads
 // (structure refactor stage C, 2.4; SurfaceRoot::settle_for_read,
 // reached through SurfaceTreeAccess::settle_for_read): its

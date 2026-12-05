@@ -676,6 +676,8 @@ add_library(gui_forms_core STATIC
     src/core/types/rect/rect.cpp
     src/core/types/string/string.cpp
     src/core/types/linear_light/linear_light.cpp
+    src/core/types/published_checking/published_checking.cpp
+    src/core/types/item_pieces/item_pieces.cpp
     src/core/theme/theme/theme.cpp
     src/core/theme/contrast/theme_contrast.cpp
     src/core/theme/dark_variant/dark_variant.cpp

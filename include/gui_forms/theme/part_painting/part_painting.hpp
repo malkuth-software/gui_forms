@@ -6,6 +6,7 @@
 #include "gui_forms/engine/part_generator/part_generator.hpp"
 #include "gui_forms/engine/types/engine_types.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
+#include "gui_forms/types/item_pieces/item_pieces.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
 
 #include <stxlib/optional.hpp>
@@ -484,15 +485,7 @@ namespace detail {
 [[nodiscard]] GUI_FORMS_API bool specified_part_stored(Painter& painter, const Control& control,
                                                        const PartPaint& part);
 class RecordingServices;
-// Item pieces' reference switch (structure refactor stage C, 2.9): on, a
-// PartItemScope makes its row an item piece of the specification, which a
-// scroll can keep; off, every scope is transparent and rows are specified
-// as stage B specified them. On unless GUI_FORMS_NO_ITEM_PIECES is set when
-// the library's statics are made. The reference test runs each converted
-// list both ways. Set it before any surface paints. Defined with the
-// surface root (surface_root_specification.cpp).
-GUI_FORMS_API void set_item_pieces(bool pieces) noexcept;
-[[nodiscard]] GUI_FORMS_API bool item_pieces() noexcept;
+// set_item_pieces and item_pieces: gui_forms/types/item_pieces.
 // The presenting services of the surface root whose segment indexes
 // `control` (stage C, 2.7; gui_forms/engine/presenting/
 // recording_services.hpp): the cover report, the recording control, the
