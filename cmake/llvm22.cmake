@@ -192,8 +192,16 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     endif()
     include("${_gf_sdk_module}")
     harness_macos_sdk(_gf_sdk "${_gf_sdk_override}" ${_gf_sdk_folders})
-    set(CMAKE_OSX_SYSROOT "${_gf_sdk}" CACHE PATH "macOS SDK (cmake/llvm22.cmake: macOS 15 unless HARNESS_MACOS_SDK)"
-        FORCE)
+    # The harness's pin also drops, from a build tree configured against
+    # another SDK, that SDK's cached library and framework paths (AppKit,
+    # CoreText, OpenGL, liblzma), so they are looked up again. A harness
+    # locked before it had the pin sets the sysroot alone.
+    if(COMMAND harness_macos_sdk_pin)
+        harness_macos_sdk_pin("${_gf_sdk}" "macOS SDK (cmake/llvm22.cmake: macOS 15 unless HARNESS_MACOS_SDK)")
+    else()
+        set(CMAKE_OSX_SYSROOT "${_gf_sdk}" CACHE PATH
+            "macOS SDK (cmake/llvm22.cmake: macOS 15 unless HARNESS_MACOS_SDK)" FORCE)
+    endif()
     list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES HARNESS_MACOS_SDK)
     set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Supported Apple architecture")
     set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0 CACHE STRING "Minimum supported macOS")

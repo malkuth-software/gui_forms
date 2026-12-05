@@ -35,7 +35,11 @@ class ToolchainTests(unittest.TestCase):
         self.assertIn('harness_macos_sdk(_gf_sdk "${_gf_sdk_override}" ${_gf_sdk_folders})', TOOLCHAIN)
         self.assertIn('set(_gf_sdk_override "${HARNESS_MACOS_SDK}")', TOOLCHAIN)
         self.assertIn('set(_gf_sdk_override "$ENV{HARNESS_MACOS_SDK}")', TOOLCHAIN)
-        self.assertRegex(TOOLCHAIN, r'set\(CMAKE_OSX_SYSROOT "\$\{_gf_sdk\}" CACHE PATH "[^"]*"\s+FORCE\)')
+        # The harness's pin when the locked harness has it (it also drops another
+        # SDK's cached paths from an existing build tree), else the sysroot alone.
+        self.assertIn('if(COMMAND harness_macos_sdk_pin)', TOOLCHAIN)
+        self.assertRegex(TOOLCHAIN, r'harness_macos_sdk_pin\("\$\{_gf_sdk\}" "[^"]*"\)')
+        self.assertRegex(TOOLCHAIN, r'set\(CMAKE_OSX_SYSROOT "\$\{_gf_sdk\}" CACHE PATH\s+"[^"]*" FORCE\)')
         self.assertIn('list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES HARNESS_MACOS_SDK)', TOOLCHAIN)
         self.assertNotIn('--show-sdk-path', TOOLCHAIN)
         self.assertIn('set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0 CACHE STRING', TOOLCHAIN)
