@@ -315,6 +315,46 @@ void Window::collect_visible_overlay_rectangles(
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 224 bytes per level
+void Window::collect_painted_subtree(const Control& control, std::vector<Rect>& rectangles) const {
+    if (!control.is_alive() || !detail::ControlTreeAccess::indexed_by(control, segment()) ||
+        !control.visible.read()) {
+        return;
+    }
+    if (detail::ControlTreeAccess::placed_plane(control) != PaintPlane::overlay) {
+        const Rect cover = Rect::intersection(paint_damage_bounds_of(control),
+                                              {0.0, 0.0, client_extent_.width(), client_extent_.height()});
+        if (!cover.empty()) rectangles.push_back(cover);
+    }
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
+        if (child) collect_painted_subtree(*child, rectangles);
+    }
+}
+
+void Window::collect_painted_above(const Control& live, std::vector<Rect>& rectangles) const {
+    // Children paint after their parent, so they are drawn over its surface.
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(live)) {
+        if (child) collect_painted_subtree(*child, rectangles);
+    }
+    // Siblings paint in order: each one after the live control's branch is
+    // drawn over it, at every level up to the root.
+    const Control* branch = &live;
+    for (Control::Ptr parent = live.parent(); parent; parent = (*parent).parent()) {
+        bool after = false;
+        for (const Control::Ptr& sibling : detail::ControlTreeAccess::children_(*parent)) {
+            if (!sibling) continue;
+            if (sibling.get() == branch) {
+                after = true;
+                continue;
+            }
+            if (after) collect_painted_subtree(*sibling, rectangles);
+        }
+        branch = parent.get();
+    }
+}
+
+// Recurses once per control level: bounded by maximum_control_tree_depth
+// (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 224 bytes per level
 void Window::collect_overlay_attachment_cover(const Control& control, const Rect root_cover,
                                               std::vector<Rect>& rectangles) const {
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
@@ -360,8 +400,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
     result.reserve(live_surface_registrations_.size());
 
     // Direct live presentation is a fast path through retained composition,
-    // not an always-on-top plane. Gather overlay ownership once, then subtract
-    // those pixels from each live presentation. Uncovered spectrum/video pixels
+    // not an always-on-top plane. Gather overlay ownership once, and for each
+    // surface what its window paints above it (collect_painted_above), then
+    // subtract those pixels from its presentation. Uncovered spectrum/video pixels
     // therefore keep advancing while a menu or a tooltip is open without
     // allowing the live lane to paint over it (owner ruling D6: only the
     // covered pixels are suspended). The rectangles are kept while nothing
@@ -454,13 +495,36 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         }
         if (!valid || clip.empty()) registration.placed = false;
         if (valid && !clip.empty()) {
-            // Overlays crossing this clip, in tree order. Their pixels belong
-            // to retained painting, which also draws the live frame beneath;
-            // a new generation damages the share of them it changed (below).
+            // What is drawn above the surface in its own planes, kept while
+            // the cover key holds: a control painted after the live control
+            // covers its frame as an overlay does (the copy is no top plane).
+            const bool above_current = registration.above_known &&
+                registration.above_layout_pass == cover_key.layout_pass &&
+                registration.above_semantic_generation == cover_key.semantic_generation &&
+                registration.above_mutation_sequence == cover_key.mutation_sequence &&
+                registration.above_client_size == cover_key.client_size;
+            if (!above_current) {
+                registration.above_covers.clear();
+                collect_painted_above(*control, registration.above_covers);
+                registration.above_layout_pass = cover_key.layout_pass;
+                registration.above_semantic_generation = cover_key.semantic_generation;
+                registration.above_mutation_sequence = cover_key.mutation_sequence;
+                registration.above_client_size = cover_key.client_size;
+                registration.above_known = true;
+            }
+            // Covers crossing this clip: the overlays in tree order, then
+            // what paints above the surface. Their pixels belong to retained
+            // painting, which also draws the live frame beneath; a new
+            // generation damages the share of them it changed (below).
             std::vector<Rect> overlays;
             for (const Rect& overlay : overlay_rectangles) {
                 if (!Rect::intersection(clip, overlay).empty()) {
                     overlays.push_back(overlay);
+                }
+            }
+            for (const Rect& above : registration.above_covers) {
+                if (!Rect::intersection(clip, above).empty()) {
+                    overlays.push_back(above);
                 }
             }
             std::vector<Rect> clips{clip};
