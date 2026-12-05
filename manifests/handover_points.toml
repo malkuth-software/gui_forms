@@ -115,9 +115,9 @@ file = "src/core/window/window.cpp"
 functions = ["Window::set_content_wash"]
 
 [[point]]
-file = "src/core/surface_root/sub_surface/sub_surface_frame.cpp"
-functions = ["SubSurface::paint_rectangles", "SubSurface::take_damage"]
+file = "src/core/window/frame/frame_sequence.cpp"
+functions = ["detail::FrameSequence::capture_control", "detail::FrameSequence::capture_window", "detail::FrameSequence::paint_rectangles", "detail::FrameSequence::snapshot_control", "detail::FrameSequence::take_damage"]
 
 [[point]]
 file = "src/core/window/frame/window_frame.cpp"
-functions = ["Window::capture_control", "Window::capture_window", "Window::paint_rectangles", "Window::set_framebuffer_painter", "Window::snapshot_control", "Window::take_damage"]
+functions = ["Window::set_framebuffer_painter"]

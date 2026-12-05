@@ -2039,6 +2039,328 @@ gui_forms::SurfaceRoot
 
       The owner's teardown of the tree, on the root's thread: stops paint and host wakes, tells the controls everything (popups, accelerators, focus scopes, the motion clock and frame requests go; the tree is detached) while the dispatcher still accepts their posts, then shuts the dispatcher down, cancelling what they posted.
 
+   .. cpp:function:: void require_root_thread(std::string_view operation)
+
+      *Protected.*
+
+      The primitives the derived roots call (layer order, ruling C): Window and SubSurface are not the root's friends; what their own code needs of the root is named here. Their frame code reaches the root through detail::SurfaceFrameAccess instead. std::logic_error naming ``operation``, counted as a wrong-thread rejection, off the root's thread.
+
+   .. cpp:function:: void add_damage_all_planes(Rect damage)
+
+      *Protected.*
+
+   .. cpp:function:: void attach_subtree(const Control::Ptr& control, const Control::WeakPtr& parent)
+
+      *Protected.*
+
+   .. cpp:function:: bool eligible(const Control::Ptr& control) const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: void refresh_band()
+
+      *Protected.*
+
+      Resolves the band against its declaration and appearance, the theme's ``window`` rule, the presentation (high contrast, motion), the scale and full screen. A changed reserved width lays the window out again (the whole client area is damaged and the root marked, as for set_chrome_insets); otherwise a changed drawn colour or corner damages the four strips only. Arms the flash wake while a flash runs and disconnects it otherwise. Root thread; does nothing on a root with no Window.
+
+   .. cpp:function:: void damage_band_strips(Insets widths)
+
+      *Protected.*
+
+      Damages the four strips of a band ``widths`` wide along the client area's edges, in the overlay plane (the band is drawn after it), and asks for a paint.
+
+   .. cpp:function:: detail::ModelSignState& model_sign_state()
+
+      *Protected.*
+
+      The in-use sign's state, made on first use (out of memory throws std::bad_alloc).
+
+   .. cpp:function:: void refresh_backdrop()
+
+      *Protected.*
+
+      Resolves the grant from the request, the compositor state, the declaration and the presentation settings, applies a changed backdrop through the host services, and raises backdrop_changed when it changed.
+
+   .. cpp:function:: void apply_presentation(PresentationSettings settings)
+
+      *Protected.*
+
+      Puts ``settings``, valid, in force (presentation_settings_), with every consequence: remeasure, motion, backdrop, the scheme's theme and presentation_changed.
+
+   .. cpp:function:: KeyBindings& held_key_bindings()
+
+      *Protected.*
+
+      The table the window holds, else the application's it reads; made (one allocation) for a window with neither, which then holds it. Used to seed or share a table.
+
+   .. cpp:function:: void lower_theme_backdrop_chain()
+
+      *Protected.*
+
+      The theme's chain for this window (Theme::window_backdrop_chain), put in force unless the application set its own.
+
+   .. cpp:function:: detail::InteractionState& interaction_state()
+
+      *Protected.*
+
+      The input state, made on first use (a window that sees no input allocates none).
+
+   .. cpp:function:: void gather_veil_surfaces(detail::ModelSignState& sign)
+
+      *Protected.*
+
+      The AI-mode veil (Window::set_model_veil, model_veil.cpp): gathers the control surfaces it stripes; damages them when it shows or hides; and paints its still stripes over the application's planes, clipped to each painted rectangle.
+
+   .. cpp:function:: void damage_veil(const detail::ModelSignState& sign)
+
+      *Protected.*
+
+   .. cpp:function:: Rect paint_damage_bounds_of(const Control& control) const
+
+      *Protected.*
+
+   .. cpp:function:: void touch_paint() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: Rect absolute_bounds_of(const Control& control) const
+
+      *Protected.*
+
+   .. cpp:function:: Rect absolute_child_viewport_of(const Control& control) const
+
+      *Protected.*
+
+      :cpp:func:`control <gui_forms::SurfaceRoot::control>`'s child viewport in window coordinates.
+
+   .. cpp:function:: HostServices*& owned_host_services() noexcept
+
+      *Protected.*
+
+      The root's own state the derived roots read and write with it, one accessor per member (``owned_`` and the member's name). Root thread, as the member's own documentation says.
+
+   .. cpp:function:: HostServices* owned_host_services() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: stxlib::Unique<detail::ModelSignState>& owned_model_sign() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const stxlib::Unique<detail::ModelSignState>& owned_model_sign() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::unique_ptr<detail::ToolTipRoute>& owned_tool_tips() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::unique_ptr<detail::ToolTipRoute>& owned_tool_tips() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: detail::ExtentSize& owned_client_extent() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const detail::ExtentSize& owned_client_extent() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::shared_ptr<ApplicationResources>& owned_resources() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::shared_ptr<ApplicationResources>& owned_resources() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::shared_ptr<detail::WindowLifetime>& owned_lifetime() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::shared_ptr<detail::WindowLifetime>& owned_lifetime() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: WindowBackdropRequest& owned_backdrop_request() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const WindowBackdropRequest& owned_backdrop_request() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: PresentationSettings& owned_presentation_settings() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const PresentationSettings& owned_presentation_settings() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: Control::Ptr& owned_root() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const Control::Ptr& owned_root() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: PresentationSettings& owned_presentation_base() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const PresentationSettings& owned_presentation_base() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::shared_ptr<KeyBindings>& owned_inherited_key_bindings() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::shared_ptr<KeyBindings>& owned_inherited_key_bindings() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: detail::LendingPointer<Window>& owned_presenting_window() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const detail::LendingPointer<Window>& owned_presenting_window() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::shared_ptr<const std::atomic<bool>>& owned_application_tool_tips_shown() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::shared_ptr<const std::atomic<bool>>& owned_application_tool_tips_shown() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: Metrics& owned_metrics() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const Metrics& owned_metrics() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::unique_ptr<detail::AlertRoute>& owned_alerts() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::unique_ptr<detail::AlertRoute>& owned_alerts() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::shared_ptr<const Theme>& owned_theme() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::shared_ptr<const Theme>& owned_theme() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::uint64_t& owned_semantic_generation() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::uint64_t& owned_semantic_generation() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::uint64_t& owned_layout_pass_sequence() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::uint64_t& owned_layout_pass_sequence() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::uint64_t& owned_mutation_sequence() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::uint64_t& owned_mutation_sequence() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: bool& owned_occluded() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const bool& owned_occluded() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: double& owned_content_wash() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const double& owned_content_wash() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::weak_ptr<detail::ApplicationWindowState>& owned_application_window() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::weak_ptr<detail::ApplicationWindowState>& owned_application_window() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: detail::PopupInputForward*& owned_popup_input_forward() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: detail::PopupInputForward* owned_popup_input_forward() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: bool& owned_active() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const bool& owned_active() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: bool& owned_focus_wraps() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const bool& owned_focus_wraps() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: Control::WeakPtr& owned_focused() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const Control::WeakPtr& owned_focused() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: BandRecord& owned_band() noexcept
+
+      *Protected.*
+
+      The owned_ accessors of the two members whose types are declared with them above (as the protected primitives' owned_ accessors).
+
+   .. cpp:function:: const BandRecord& owned_band() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: OverlayList& owned_overlays() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const OverlayList& owned_overlays() const noexcept
+
+      *Protected.*
+
    .. cpp:member:: constexpr std::size_t focus_target_depth
 
       Default: ``8U``.

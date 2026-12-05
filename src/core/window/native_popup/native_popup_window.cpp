@@ -103,11 +103,11 @@ NativePopupToken Window::open_native_popup(const Control::Ptr& owner, const Cont
     }
 
     NativePopupToken token;
-    token.refusal_ = detail::native_popup_refusal(application_window_);
+    token.refusal_ = detail::native_popup_refusal(owned_application_window());
     if (token.refusal_ == NativePopupRefusal::none) {
         native_popup_serial_ = native_popup_serial_ + 1U;
         detail::NativePopupOpening opening{};
-        opening.owner = application_window_;
+        opening.owner = owned_application_window();
         opening.serial = native_popup_serial_;
         opening.content = content;
         opening.bounds = bounds;

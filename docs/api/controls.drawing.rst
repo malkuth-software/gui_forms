@@ -1587,7 +1587,7 @@ Related types
 
    .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, Rect requested_damage = {})
 
-      Damage and painting, this root's copy of Window's frame sequence (sub_surface_frame.cpp). Returns an exact presentation receipt only when a complete candidate replay remains current for its surface epoch. Ignoring the result is valid for renderer-neutral inspection; a native host must require it.
+      Damage and painting: the frame sequence the presenting surfaces share (src/core/window/frame/sub_surface_frame.cpp forwards to it). Returns an exact presentation receipt only when a complete candidate replay remains current for its surface epoch. Ignoring the result is valid for renderer-neutral inspection; a native host must require it.
 
    .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, std::span<const Rect> requested_damage)
 

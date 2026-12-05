@@ -126,7 +126,7 @@ std::shared_ptr<PartRaster> SurfaceRoot::make_backplane_image(const BackplaneReg
     const SurfaceMaterial material = backplane_base(context);
     const std::uint64_t awaits = engine_parts_.unrecorded_awaits();
     engine_parts_.bake_backplane_material(material, client_extent_.size(), region, &image_resources(), image,
-                                          paint_leases_completed_);
+                                          frame_.paint_leases_completed);
     // The backplane drew a ground awaiting a pattern (invalidation study C7).
     if (engine_parts_.unrecorded_awaits() != awaits) backplane_awaits_pattern_ = true;
     if (engine_parts_.patterns_waiting()) arm_engine_idle();

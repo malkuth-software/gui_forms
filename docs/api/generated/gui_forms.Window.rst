@@ -273,7 +273,7 @@ gui_forms::Window
       * - :cpp:func:`set_system_border_colour <gui_forms::Window::set_system_border_colour>`
         - The platform's own window border in ``colour``, or the system's colour for none (HostServices::apply_system_border_colour: Windows 11 colours its border, other hosts have none to colour).
       * - :cpp:func:`set_framebuffer_painter <gui_forms::Window::set_framebuffer_painter>`
-        - The frame sequence, the window's own (moved from SurfaceRoot by the layer order): painting, damage, captures and the three engines.
+        - Painting, damage and the captures: the frame sequence the presenting surfaces share (src/core/window/frame/frame_sequence.hpp), which the window's entry points forward to.
 
    .. seealso::
 
@@ -786,7 +786,7 @@ gui_forms::Window
 
    .. cpp:function:: void set_framebuffer_painter(Painter* painter)
 
-      The frame sequence, the window's own (moved from SurfaceRoot by the layer order): painting, damage, captures and the three engines. Native host borrows its painter until shutdown; clear before destroying it. Created framebuffers own their rendering state independently of the host.
+      Painting, damage and the captures: the frame sequence the presenting surfaces share (src/core/window/frame/frame_sequence.hpp), which the window's entry points forward to. Native host borrows its painter until shutdown; clear before destroying it. Created framebuffers own their rendering state independently of the host.
 
    .. cpp:member:: constexpr std::size_t maximum_popup_windows
 

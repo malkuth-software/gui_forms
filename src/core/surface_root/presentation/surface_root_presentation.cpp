@@ -48,13 +48,13 @@ namespace gui_forms {
 
 SurfaceRoot::CapturePaintLease::CapturePaintLease(SurfaceRoot& root, const double capture_scale) noexcept
     : root_(root) {
-    root_.paint_phase_ = detail::paint_phase_begun(root_.paint_phase_, detail::PaintPhase::capturing);
-    root_.transient_recording_scale_ = capture_scale != root_.scale_ ? capture_scale : 0.0;
+    root_.frame_.paint_phase = detail::paint_phase_begun(root_.frame_.paint_phase, detail::PaintPhase::capturing);
+    root_.frame_.transient_recording_scale = capture_scale != root_.scale_ ? capture_scale : 0.0;
 }
 
 SurfaceRoot::CapturePaintLease::~CapturePaintLease() {
-    root_.paint_phase_ = detail::PaintPhase::idle;
-    root_.transient_recording_scale_ = 0.0;
+    root_.frame_.paint_phase = detail::PaintPhase::idle;
+    root_.frame_.transient_recording_scale = 0.0;
     // Fills an image atlas deferred during the capture, then the input
     // deferred during it, as paint's end does (neither throws).
     if (root_.resources_) (*root_.resources_).apply_deferred_image_fills();
@@ -130,10 +130,10 @@ std::unique_ptr<PaintFramebuffer> SurfaceRoot::create_framebuffer(const Size log
 void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
     // Presenting ends with the abandoned pass (stage C, 2.3); the pass
     // itself ends below, once its checkpoints are restored.
-    paint_phase_ = detail::paint_phase_unpresented(paint_phase_);
-    recorded_ahead_.clear();
-    for (PaintControlCheckpointList::reverse_iterator checkpoint = paint_checkpoints_.rbegin();
-         checkpoint != paint_checkpoints_.rend(); ++checkpoint) {
+    frame_.paint_phase = detail::paint_phase_unpresented(frame_.paint_phase);
+    frame_.recorded_ahead.clear();
+    for (PaintControlCheckpointList::reverse_iterator checkpoint = frame_.paint_checkpoints.rbegin();
+         checkpoint != frame_.paint_checkpoints.rend(); ++checkpoint) {
         const Control::Ptr& control = (*checkpoint).control;
         if (!control || !(*control).is_alive()) continue;
         detail::ControlTreeAccess::root_display_chunk(*control) = (*checkpoint).chunk;
@@ -144,24 +144,24 @@ void SurfaceRoot::abandon_paint(std::uint64_t generation_before) {
         // Its description is owed again (E-1).
         note_describe_owed(*control);
     }
-    for (const PaintControlCheckpoint& checkpoint : paint_checkpoints_) {
+    for (const PaintControlCheckpoint& checkpoint : frame_.paint_checkpoints) {
         if (!checkpoint.control || !(*checkpoint.control).is_alive() ||
             !detail::ControlTreeAccess::indexed_by(*checkpoint.control, segment())) {
             continue;
         }
         refresh_ancestor_summaries(*checkpoint.control);
     }
-    paint_checkpoints_.clear();
+    frame_.paint_checkpoints.clear();
     // The chunks came back wholesale; count them again once.
     recount_display_cache();
-    const std::span<const Rect> painted_rectangles = painted_rectangles_;
+    const std::span<const Rect> painted_rectangles = frame_.painted_rectangles;
     display_generation_ = generation_before;
     for (std::size_t index = 0; index < painted_rectangles.size(); ++index) {
         add_damage_all_planes(painted_rectangles[index]);
     }
-    dirty_after_render_ = true;
-    paint_phase_ = detail::PaintPhase::idle;
-    ++paint_leases_abandoned_;
+    frame_.dirty_after_render = true;
+    frame_.paint_phase = detail::PaintPhase::idle;
+    ++frame_.paint_leases_abandoned;
     // Fills an image atlas deferred during the pass (never throws).
     if (resources_) (*resources_).apply_deferred_image_fills();
     update_display_cache_metrics();
@@ -211,32 +211,32 @@ bool SurfaceRoot::frame_takes_transaction() const noexcept {
 // The frame batch (D-3). -----------------------------------------------------
 
 void SurfaceRoot::begin_frame_batch() noexcept {
-    frame_items_.clear();
-    frame_chunks_.clear();
-    frame_item_slots_.clear();
-    frame_effects_.clear();
-    frame_open_groups_.clear();
-    frame_flushed_ = 0U;
-    frame_batch_commands_ = 0U;
-    frame_batch_items_ = 0U;
-    frame_generated_ = FrameGenerateCounts{};
-    frame_kinds_.fill(0U);
-    frame_gather_touched_ = 0U;
-    frame_gathered_ = 0U;
-    frame_hidden_ = 0U;
-    frame_hidden_area_ = 0.0;
-    frame_levels_ = 0U;
-    frame_planned_ = false;
+    frame_.frame_items.clear();
+    frame_.frame_chunks.clear();
+    frame_.frame_item_slots.clear();
+    frame_.frame_effects.clear();
+    frame_.frame_open_groups.clear();
+    frame_.frame_flushed = 0U;
+    frame_.frame_batch_commands = 0U;
+    frame_.frame_batch_items = 0U;
+    frame_.frame_generated = FrameGenerateCounts{};
+    frame_.frame_kinds.fill(0U);
+    frame_.frame_gather_touched = 0U;
+    frame_.frame_gathered = 0U;
+    frame_.frame_hidden = 0U;
+    frame_.frame_hidden_area = 0.0;
+    frame_.frame_levels = 0U;
+    frame_.frame_planned = false;
 }
 
 void SurfaceRoot::end_frame_batch() noexcept {
     // The items' chunks are released here, not kept to the next frame.
-    frame_items_.clear();
-    frame_chunks_.clear();
-    frame_item_slots_.clear();
-    frame_effects_.clear();
-    frame_open_groups_.clear();
-    frame_flushed_ = 0U;
+    frame_.frame_items.clear();
+    frame_.frame_chunks.clear();
+    frame_.frame_item_slots.clear();
+    frame_.frame_effects.clear();
+    frame_.frame_open_groups.clear();
+    frame_.frame_flushed = 0U;
 }
 
 void SurfaceRoot::batch_chunk(const std::shared_ptr<const detail::DisplayChunk>& chunk, const ScaleFrame& frame,
@@ -247,10 +247,10 @@ void SurfaceRoot::batch_chunk(const std::shared_ptr<const detail::DisplayChunk>&
     item.frame = frame;
     item.clip = clip;
     item.local_clip = local_clip;
-    frame_items_.push_back(item);
-    frame_chunks_.push_back(chunk);
+    frame_.frame_items.push_back(item);
+    frame_.frame_chunks.push_back(chunk);
     const bool indexed = owner != nullptr && detail::ControlTreeAccess::indexed_by(*owner, segment_);
-    frame_item_slots_.push_back(indexed ? detail::ControlTreeAccess::link_slot(*owner) : detail::tracker::Slot{});
+    frame_.frame_item_slots.push_back(indexed ? detail::ControlTreeAccess::link_slot(*owner) : detail::tracker::Slot{});
 }
 
 void SurfaceRoot::batch_paint_item(const std::shared_ptr<const detail::DisplayChunk>& chunk, const ScaleFrame& frame,
@@ -264,10 +264,10 @@ void SurfaceRoot::batch_paint_item(const std::shared_ptr<const detail::DisplayCh
     item.local_clip = local_clip;
     item.paint_index = paint_index;
     item.level = level;
-    frame_items_.push_back(item);
-    frame_chunks_.push_back(chunk);
+    frame_.frame_items.push_back(item);
+    frame_.frame_chunks.push_back(chunk);
     const bool indexed = owner != nullptr && detail::ControlTreeAccess::indexed_by(*owner, segment_);
-    frame_item_slots_.push_back(indexed ? detail::ControlTreeAccess::link_slot(*owner) : detail::tracker::Slot{});
+    frame_.frame_item_slots.push_back(indexed ? detail::ControlTreeAccess::link_slot(*owner) : detail::tracker::Slot{});
 }
 
 void SurfaceRoot::batch_window_chunk(const std::shared_ptr<const detail::DisplayChunk>& chunk) {
@@ -277,9 +277,9 @@ void SurfaceRoot::batch_window_chunk(const std::shared_ptr<const detail::Display
     FrameBatchItem item{};
     item.kind = FrameBatchItemKind::window_chunk;
     item.chunk = chunk.get();
-    frame_items_.push_back(item);
-    frame_chunks_.push_back(chunk);
-    frame_item_slots_.push_back(detail::tracker::Slot{});
+    frame_.frame_items.push_back(item);
+    frame_.frame_chunks.push_back(chunk);
+    frame_.frame_item_slots.push_back(detail::tracker::Slot{});
 }
 
 void SurfaceRoot::batch_group_begin(const Rect clip, const PaintGroup& group, const bool clipped) {
@@ -291,103 +291,103 @@ void SurfaceRoot::batch_group_begin(const Rect clip, const PaintGroup& group, co
     item.clip = clip;
     item.bounds = group.bounds;
     if (group.effect) {
-        item.effect = static_cast<std::uint32_t>(frame_effects_.size());
-        frame_effects_.push_back(group.effect);
+        item.effect = static_cast<std::uint32_t>(frame_.frame_effects.size());
+        frame_.frame_effects.push_back(group.effect);
     }
-    frame_open_groups_.push_back(static_cast<std::uint32_t>(frame_items_.size()));
-    frame_items_.push_back(item);
-    frame_chunks_.push_back(std::shared_ptr<const detail::DisplayChunk>{});
-    frame_item_slots_.push_back(detail::tracker::Slot{});
+    frame_.frame_open_groups.push_back(static_cast<std::uint32_t>(frame_.frame_items.size()));
+    frame_.frame_items.push_back(item);
+    frame_.frame_chunks.push_back(std::shared_ptr<const detail::DisplayChunk>{});
+    frame_.frame_item_slots.push_back(detail::tracker::Slot{});
 }
 
 void SurfaceRoot::batch_group_end() {
     FrameBatchItem item{};
     item.kind = FrameBatchItemKind::group_end;
-    if (!frame_open_groups_.empty()) {
+    if (!frame_.frame_open_groups.empty()) {
         // The end carries its begin's clipped (whether to restore), and the
         // begin learns where its group ends.
-        const std::uint32_t begin = frame_open_groups_.back();
-        frame_open_groups_.pop_back();
-        item.clipped = frame_items_[begin].clipped;
-        frame_items_[begin].skip = static_cast<std::uint32_t>(frame_items_.size() + 1U);
+        const std::uint32_t begin = frame_.frame_open_groups.back();
+        frame_.frame_open_groups.pop_back();
+        item.clipped = frame_.frame_items[begin].clipped;
+        frame_.frame_items[begin].skip = static_cast<std::uint32_t>(frame_.frame_items.size() + 1U);
     }
-    item.skip = static_cast<std::uint32_t>(frame_items_.size() + 1U);
-    frame_items_.push_back(item);
-    frame_chunks_.push_back(std::shared_ptr<const detail::DisplayChunk>{});
-    frame_item_slots_.push_back(detail::tracker::Slot{});
+    item.skip = static_cast<std::uint32_t>(frame_.frame_items.size() + 1U);
+    frame_.frame_items.push_back(item);
+    frame_.frame_chunks.push_back(std::shared_ptr<const detail::DisplayChunk>{});
+    frame_.frame_item_slots.push_back(detail::tracker::Slot{});
 }
 
 void SurfaceRoot::flush_frame_batch(Painter& painter) {
-    const std::size_t begin = frame_flushed_;
-    const std::size_t end = frame_items_.size();
+    const std::size_t begin = frame_.frame_flushed;
+    const std::size_t end = frame_.frame_items.size();
     if (begin >= end) return;
-    frame_stale_.assign(end - begin, 0U);
+    frame_.frame_stale.assign(end - begin, 0U);
     FrameBatch batch{};
-    batch.items = std::span<const FrameBatchItem>(frame_items_).subspan(begin, end - begin);
-    batch.effects = std::span<const std::shared_ptr<const PaintGroupEffect>>(frame_effects_);
-    batch.rectangles = std::span<const Rect>(painted_rectangles_);
-    batch.scale = transient_recording_scale_ > 0.0 ? transient_recording_scale_ : scale_;
-    batch.stale = std::span<std::uint8_t>(frame_stale_);
-    batch.generated = &frame_generated_;
-    frame_flushed_ = end;
+    batch.items = std::span<const FrameBatchItem>(frame_.frame_items).subspan(begin, end - begin);
+    batch.effects = std::span<const std::shared_ptr<const PaintGroupEffect>>(frame_.frame_effects);
+    batch.rectangles = std::span<const Rect>(frame_.painted_rectangles);
+    batch.scale = frame_.transient_recording_scale > 0.0 ? frame_.transient_recording_scale : scale_;
+    batch.stale = std::span<std::uint8_t>(frame_.frame_stale);
+    batch.generated = &frame_.frame_generated;
+    frame_.frame_flushed = end;
     // K-2: each chunk's products made for where it is drawn, before the
     // draw (Painter::prepare_commands), by a painter that keeps them; a
     // chunk already prepared for this scale and subpixel phase is not
     // prepared again. Serial, before the draw: draws then only read.
     const FrameTime preparing = FrameClock::now();
-    if (&painter != preparing_painter_ || preparing_capture_) {
-        preparing_painter_ = &painter;
-        preparing_epoch_ = detail::next_preparation_epoch();
-        preparing_capture_ = false;
+    if (&painter != frame_.preparing_painter || frame_.preparing_capture) {
+        frame_.preparing_painter = &painter;
+        frame_.preparing_epoch = detail::next_preparation_epoch();
+        frame_.preparing_capture = false;
     }
     for (std::size_t index = begin; index < end; ++index) {
         // A paint item's chunk is prepared whole, as a chunk item at the
         // same placement (an item drawn by its call replays that command).
-        FrameBatchItem item = frame_items_[index];
+        FrameBatchItem item = frame_.frame_items[index];
         if (item.kind == FrameBatchItemKind::paint_item) item.kind = FrameBatchItemKind::chunk;
         const bool chunk_item = item.kind == FrameBatchItemKind::chunk || item.kind == FrameBatchItemKind::window_chunk;
         if (!chunk_item || item.chunk == nullptr) continue;
-        if ((*item.chunk).prepared_for(item.frame, batch.scale, preparing_epoch_)) continue;
+        if ((*item.chunk).prepared_for(item.frame, batch.scale, frame_.preparing_epoch)) continue;
         if (painter.prepare_commands(item, batch.scale)) {
-            (*item.chunk).note_prepared(item.frame, batch.scale, preparing_epoch_);
-            ++frame_chunks_prepared_;
+            (*item.chunk).note_prepared(item.frame, batch.scale, frame_.preparing_epoch);
+            ++frame_.frame_chunks_prepared;
         }
     }
-    frame_prepare_nanoseconds_ += static_cast<std::uint64_t>(
+    frame_.frame_prepare_nanoseconds += static_cast<std::uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(FrameClock::now() - preparing).count());
-    frame_batch_commands_ += painter.draw_frame(batch);
-    frame_batch_items_ += end - begin;
+    frame_.frame_batch_commands += painter.draw_frame(batch);
+    frame_.frame_batch_items += end - begin;
     // The state calls the default issues around the items, and the chunks'
     // own (D-0's count, as the walk counted them before the batch).
     for (std::size_t index = begin; index < end; ++index) {
-        const FrameBatchItem& item = frame_items_[index];
+        const FrameBatchItem& item = frame_.frame_items[index];
         if (item.kind == FrameBatchItemKind::chunk && item.chunk != nullptr) {
-            frame_state_calls_ += (item.frame.scale == 1.0 ? 4U : 0U) + (*item.chunk).state_commands();
+            frame_.frame_state_calls += (item.frame.scale == 1.0 ? 4U : 0U) + (*item.chunk).state_commands();
         } else if (item.kind == FrameBatchItemKind::window_chunk && item.chunk != nullptr) {
-            frame_state_calls_ += (*item.chunk).state_commands();
+            frame_.frame_state_calls += (*item.chunk).state_commands();
         } else if (item.kind == FrameBatchItemKind::group_begin && item.clipped) {
-            frame_state_calls_ += 3U;
+            frame_.frame_state_calls += 3U;
         } else if (item.kind == FrameBatchItemKind::paint_item && item.frame.scale == 1.0) {
             // A run of one chunk's paint items shares one save, translate,
             // clip and restore.
-            const FrameBatchItem* const previous = index > begin ? &frame_items_[index - 1U] : nullptr;
+            const FrameBatchItem* const previous = index > begin ? &frame_.frame_items[index - 1U] : nullptr;
             const bool opens = previous == nullptr || (*previous).kind != FrameBatchItemKind::paint_item ||
                                (*previous).chunk != item.chunk || (*previous).frame != item.frame ||
                                !((*previous).local_clip == item.local_clip);
-            if (opens) frame_state_calls_ += 4U;
+            if (opens) frame_.frame_state_calls += 4U;
         }
     }
     // A stale prepared text drew nothing: its control is owed a
     // description (after the call: the painter runs no control code).
-    for (std::size_t offset = 0U; offset < frame_stale_.size(); ++offset) {
-        if (frame_stale_[offset] == 0U) continue;
-        detail::tracker::Record* const record = segment_.record_at(frame_item_slots_[begin + offset]);
+    for (std::size_t offset = 0U; offset < frame_.frame_stale.size(); ++offset) {
+        if (frame_.frame_stale[offset] == 0U) continue;
+        detail::tracker::Record* const record = segment_.record_at(frame_.frame_item_slots[begin + offset]);
         if (record != nullptr) note_stale_prepared_text(detail::ControlTreeAccess::control_of(*record));
     }
 }
 
 double SurfaceRoot::window_recording_scale() const noexcept {
-    const double scale = transient_recording_scale_ > 0.0 ? transient_recording_scale_ : scale_;
+    const double scale = frame_.transient_recording_scale > 0.0 ? frame_.transient_recording_scale : scale_;
     return scale;
 }
 
@@ -400,17 +400,17 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
     }
     // The kept chunks hold while the key holds; one per rectangle.
     const double scale = window_recording_scale();
-    const bool same_key = backplane_chunk_material_.has_value() && *backplane_chunk_material_ == backplane &&
-                          backplane_chunk_size_ == client_extent_.size() && backplane_chunk_scale_ == scale &&
-                          backplane_chunk_clear_ == starts_clear;
+    const bool same_key = frame_.backplane_chunk_material.has_value() && *frame_.backplane_chunk_material == backplane &&
+                          frame_.backplane_chunk_size == client_extent_.size() && frame_.backplane_chunk_scale == scale &&
+                          frame_.backplane_chunk_clear == starts_clear;
     if (!same_key) {
-        backplane_chunks_.clear();
-        backplane_chunk_material_ = backplane;
-        backplane_chunk_size_ = client_extent_.size();
-        backplane_chunk_scale_ = scale;
-        backplane_chunk_clear_ = starts_clear;
+        frame_.backplane_chunks.clear();
+        frame_.backplane_chunk_material = backplane;
+        frame_.backplane_chunk_size = client_extent_.size();
+        frame_.backplane_chunk_scale = scale;
+        frame_.backplane_chunk_clear = starts_clear;
     }
-    for (const BackplaneChunk& kept : backplane_chunks_) {
+    for (const detail::FrameState::BackplaneChunk& kept : frame_.backplane_chunks) {
         if (kept.rectangle == rectangle) {
             batch_window_chunk(kept.chunk);
             return;
@@ -420,11 +420,11 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
     // with no recorder; one that does not bake is recorded as before.
     std::shared_ptr<const detail::DisplayChunk> written = backplane_items_chunk(rectangle, backplane, starts_clear);
     if (written) {
-        BackplaneChunk kept{};
+        detail::FrameState::BackplaneChunk kept{};
         kept.rectangle = rectangle;
         kept.chunk = std::move(written);
-        if (backplane_chunks_.size() >= 8U) backplane_chunks_.erase(backplane_chunks_.begin());
-        backplane_chunks_.push_back(kept);
+        if (frame_.backplane_chunks.size() >= 8U) frame_.backplane_chunks.erase(frame_.backplane_chunks.begin());
+        frame_.backplane_chunks.push_back(kept);
         batch_window_chunk(kept.chunk);
         return;
     }
@@ -434,15 +434,15 @@ void SurfaceRoot::emit_backplane(Painter* const direct, const Rect rectangle, co
     // baked over the same box at the same scale (inherit_caches): the
     // material spans the window, so every rectangle shares one raster.
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{scale});
-    if (!backplane_chunks_.empty()) recorder.inherit_caches(backplane_chunks_.back().chunk);
+    if (!frame_.backplane_chunks.empty()) recorder.inherit_caches(frame_.backplane_chunks.back().chunk);
     paint_backplane_rectangle(recorder, rectangle, backplane, starts_clear);
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    BackplaneChunk made{};
+    detail::FrameState::BackplaneChunk made{};
     made.rectangle = rectangle;
     made.chunk = recorder.finish(display_generation_, PaintPlane::backplane, window_bounds);
     // A few rectangles kept: a frame's damage seldom has more.
-    if (backplane_chunks_.size() >= 8U) backplane_chunks_.erase(backplane_chunks_.begin());
-    backplane_chunks_.push_back(made);
+    if (frame_.backplane_chunks.size() >= 8U) frame_.backplane_chunks.erase(frame_.backplane_chunks.begin());
+    frame_.backplane_chunks.push_back(made);
     batch_window_chunk(made.chunk);
 }
 
@@ -479,18 +479,18 @@ void SurfaceRoot::emit_veil(Painter* const direct, const std::span<const Rect> p
     // Drawing sub-plan 9: written as items, with no recorder.
     std::shared_ptr<const detail::DisplayChunk> written = veil_items_chunk(painted);
     if (written) {
-        veil_recorded_.reset();
+        frame_.veil_recorded.reset();
         batch_window_chunk(written);
         return;
     }
     // Recorded, materials baked by the recorder (LEGACY_INVENTORY R1), the
     // last recording's rasters taken again where they match.
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
-    if (veil_recorded_) recorder.inherit_caches(veil_recorded_);
+    if (frame_.veil_recorded) recorder.inherit_caches(frame_.veil_recorded);
     paint_model_veil(recorder, painted);
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    veil_recorded_ = recorder.finish(display_generation_, PaintPlane::overlay, window_bounds);
-    batch_window_chunk(veil_recorded_);
+    frame_.veil_recorded = recorder.finish(display_generation_, PaintPlane::overlay, window_bounds);
+    batch_window_chunk(frame_.veil_recorded);
 }
 
 void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> painted) {
@@ -508,7 +508,7 @@ void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> p
     // band is textured (its material is painted through the recorder).
     std::shared_ptr<const detail::DisplayChunk> written = band_items_chunk(painted);
     if (written) {
-        band_recorded_.reset();
+        frame_.band_recorded.reset();
         batch_window_chunk(written);
         return;
     }
@@ -517,11 +517,11 @@ void SurfaceRoot::emit_band(Painter* const direct, const std::span<const Rect> p
     // so the last recording's raster is taken again when the material, its
     // box and the scale match (inherit_caches): one bake, not one a frame.
     detail::RecordingPainter recorder(text_metrics_provider_, DeviceScale{window_recording_scale()});
-    if (band_recorded_) recorder.inherit_caches(band_recorded_);
+    if (frame_.band_recorded) recorder.inherit_caches(frame_.band_recorded);
     paint_band(recorder, painted);
     const Rect window_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    band_recorded_ = recorder.finish(display_generation_, PaintPlane::overlay, window_bounds);
-    batch_window_chunk(band_recorded_);
+    frame_.band_recorded = recorder.finish(display_generation_, PaintPlane::overlay, window_bounds);
+    batch_window_chunk(frame_.band_recorded);
 }
 
 bool SurfaceRoot::has_plane_damage() const noexcept {
@@ -532,7 +532,7 @@ bool SurfaceRoot::has_plane_damage() const noexcept {
 }
 
 bool SurfaceRoot::paint_pending() const noexcept {
-    if (dirty_after_render_) return true;
+    if (frame_.dirty_after_render) return true;
     if (segment_.pending(detail::tracker::DirtyKind::paint) ||
         segment_.pending(detail::tracker::DirtyKind::states) || !pending_local_damage_.empty() ||
         !pending_content_gathers_.empty()) {
@@ -549,15 +549,15 @@ bool SurfaceRoot::paint_pending() const noexcept {
          segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next))) {
         return true;
     }
-    if (!next_frame_damage_.empty()) return true;
+    if (!frame_.next_frame_damage.empty()) return true;
     const bool damaged = has_plane_damage();
     return damaged;
 }
 
 
 void SurfaceRoot::note_inline_with_theme(const Control& control) {
-    if (inline_with_theme_reported_) return;
-    inline_with_theme_reported_ = true;
+    if (frame_.inline_with_theme_reported) return;
+    frame_.inline_with_theme_reported = true;
     theme_language::ThemeDiagnostic warning{};
     warning.code = theme_language::DiagnosticCode::inline_with_theme;
     warning.file = "inline:" + std::string(control.stable_id().value());
@@ -587,20 +587,20 @@ stxlib::Optional<PartRecordHandle> SurfaceRoot::note_engine_part(const Control& 
     if (acquired.created || !((*record).states == states)) (*record).state_entered = motion_clock_.now();
     (*record).states = states;
     // The paint in progress, counted as the paints completed before it.
-    (*record).last_painted = paint_leases_completed_;
+    (*record).last_painted = frame_.paint_leases_completed;
     const stxlib::Optional<PartRecordHandle> result = stxlib::Optional<PartRecordHandle>::of(acquired.handle);
     return result;
 }
 
 PartRasterResult SurfaceRoot::engine_part_raster(PartRecordHandle handle, const PartRasterRequest& request) {
-    const PartRasterResult result = engine_parts_.raster_for(handle, request, paint_leases_completed_);
+    const PartRasterResult result = engine_parts_.raster_for(handle, request, frame_.paint_leases_completed);
     // A procedural pattern it asked for is generated in an idle frame (E10).
     if (engine_parts_.patterns_waiting()) arm_engine_idle();
     return result;
 }
 
 std::shared_ptr<const PartRaster> SurfaceRoot::engine_finish_tile(PartRecordHandle waiter, const FinishTileKey& key) {
-    std::shared_ptr<const PartRaster> tile = engine_parts_.finish_tile(key, waiter, paint_leases_completed_);
+    std::shared_ptr<const PartRaster> tile = engine_parts_.finish_tile(key, waiter, frame_.paint_leases_completed);
     // A tile not held is painted in an idle frame.
     if (engine_parts_.finish_tiles_waiting()) arm_engine_idle();
     return tile;
@@ -628,7 +628,7 @@ void SurfaceRoot::arm_engine_idle() {
 
 PartRasterResult SurfaceRoot::engine_unkeyed_raster(const PartRasterRequest& request) {
     const std::uint64_t awaits = engine_parts_.unrecorded_awaits();
-    const PartRasterResult result = engine_parts_.raster_without_record(request, paint_leases_completed_);
+    const PartRasterResult result = engine_parts_.raster_without_record(request, frame_.paint_leases_completed);
     // Who drew a ground awaiting a pattern (invalidation study C7): the
     // control being recorded, repainted alone when the pattern is made.
     if (engine_parts_.unrecorded_awaits() != awaits) note_pattern_drawer(recording_control_);
@@ -842,10 +842,10 @@ void SurfaceRoot::note_opaque_cover(const Control& control, const Painter& paint
 }
 
 void SurfaceRoot::open_frame() {
-    if (frame_open_) return;
+    if (frame_.frame_open) return;
     advance_frame_bits();
-    frame_generation_floor_ = display_generation_;
-    frame_open_ = true;
+    frame_.frame_generation_floor = display_generation_;
+    frame_.frame_open = true;
 }
 
 
@@ -860,9 +860,9 @@ void SurfaceRoot::settle_for_presenting() {
     // presenting off), record as the walk paints: no handover. In retained
     // presenting the engines described what is owed before the pass
     // (prepare_frame).
-    if (transient_recording_scale_ > 0.0 || !detail::retained_presenting()) return;
+    if (frame_.transient_recording_scale > 0.0 || !detail::retained_presenting()) return;
     if (detail::published_checking()) check_presenting_validity();
-    paint_phase_ = detail::paint_phase_presented(paint_phase_);
+    frame_.paint_phase = detail::paint_phase_presented(frame_.paint_phase);
 }
 
 
@@ -908,16 +908,16 @@ bool SurfaceRoot::notify_presented(PaintReceipt receipt,
     // The copy happened whether or not the receipt is newer (a tick that only
     // presents live frames repeats the presented revision).
     metrics_.record_screen_copy(presented.copy_nanoseconds);
-    const bool current_epoch = receipt.surface_epoch == surface_epoch_;
+    const bool current_epoch = receipt.surface_epoch == frame_.surface_epoch;
     const bool complete_revision = receipt.rendered_revision != 0U &&
-        receipt.rendered_revision <= rendered_revision_;
-    const bool monotonic = receipt.rendered_revision > presented_revision_;
+        receipt.rendered_revision <= frame_.rendered_revision;
+    const bool monotonic = receipt.rendered_revision > frame_.presented_revision;
     if (!current_epoch || !complete_revision || !monotonic) {
-        ++presentation_receipts_rejected_;
+        ++frame_.presentation_receipts_rejected;
         return false;
     }
-    presented_revision_ = receipt.rendered_revision;
-    ++presentation_receipts_accepted_;
+    frame_.presented_revision = receipt.rendered_revision;
+    ++frame_.presentation_receipts_accepted;
     metrics_.record_present(duration_nanoseconds, presented.device_pixels,
                             presented.rectangles);
     return true;
@@ -925,7 +925,7 @@ bool SurfaceRoot::notify_presented(PaintReceipt receipt,
 
 void SurfaceRoot::notify_presented(std::uint64_t duration_nanoseconds) {
     static_cast<void>(notify_presented(
-        PaintReceipt{rendered_revision_, surface_epoch_}, duration_nanoseconds));
+        PaintReceipt{frame_.rendered_revision, frame_.surface_epoch}, duration_nanoseconds));
 }
 
 std::string PresentationAvailability::to_json() const {
@@ -949,13 +949,13 @@ std::string PresentationAvailability::to_json() const {
 }
 
 PaintLeaseSnapshot SurfaceRoot::paint_lease_snapshot() const noexcept {
-    return {paint_lease_state(), content_revision_, rendered_revision_,
-            presented_revision_, surface_epoch_, paint_leases_started_,
-            paint_leases_completed_, paint_leases_abandoned_,
-            reentrant_paint_requests_deferred_, paint_wakes_queued_,
-            paint_wakes_coalesced_, presentation_receipts_accepted_,
-            presentation_receipts_rejected_, paint_wake_pending_,
-            dirty_after_render_};
+    return {paint_lease_state(), frame_.content_revision, frame_.rendered_revision,
+            frame_.presented_revision, frame_.surface_epoch, frame_.paint_leases_started,
+            frame_.paint_leases_completed, frame_.paint_leases_abandoned,
+            frame_.reentrant_paint_requests_deferred, frame_.paint_wakes_queued,
+            frame_.paint_wakes_coalesced, frame_.presentation_receipts_accepted,
+            frame_.presentation_receipts_rejected, paint_wake_pending_,
+            frame_.dirty_after_render};
 }
 
 void SurfaceRoot::set_schedule_wake_handler(std::function<void()> wake) {
@@ -994,11 +994,11 @@ void SurfaceRoot::present_unchanged_revision() noexcept {
     // revision, or the paint's receipt is refused as old, the host keeps
     // its pending damage and repaints it whole in every later frame
     // (macos_damage_rectangles: presents=0, painted_area the whole view).
-    if (damage_awaiting_paint_) return;
-    if (in_paint_pass() || content_revision_ == rendered_revision_ || rendered_revision_ != presented_revision_) return;
+    if (frame_.damage_awaiting_paint) return;
+    if (in_paint_pass() || frame_.content_revision == frame_.rendered_revision || frame_.rendered_revision != frame_.presented_revision) return;
     if (paint_pending()) return;
-    rendered_revision_ = content_revision_;
-    presented_revision_ = content_revision_;
+    frame_.rendered_revision = frame_.content_revision;
+    frame_.presented_revision = frame_.content_revision;
 }
 
 

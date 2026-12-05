@@ -50,11 +50,11 @@ void destroy_engine_recorders(EngineRecorders* const recorders) noexcept {
 
 
 detail::EngineRecorders& SurfaceRoot::engine_recorders() {
-    if (!engine_recorders_) {
+    if (!frame_.engine_recorders) {
         std::unique_ptr<detail::EngineRecorders> made = std::make_unique<detail::EngineRecorders>();
-        engine_recorders_.reset(made.release());
+        frame_.engine_recorders.reset(made.release());
     }
-    return *engine_recorders_;
+    return *frame_.engine_recorders;
 }
 
 

@@ -143,8 +143,8 @@ void Window::notice_framebuffer_available() {
 void Window::notify_live_presented(std::uint64_t duration_nanoseconds,
                                    PresentedArea presented) {
     require_root_thread("live surface presentation report");
-    metrics_.record_screen_copy(presented.copy_nanoseconds);
-    metrics_.record_live_present(duration_nanoseconds, presented.device_pixels,
+    owned_metrics().record_screen_copy(presented.copy_nanoseconds);
+    owned_metrics().record_live_present(duration_nanoseconds, presented.device_pixels,
                                  presented.rectangles);
 }
 
@@ -305,7 +305,7 @@ void Window::collect_visible_overlay_rectangles(
     if (detail::ControlTreeAccess::placed_plane(*control) == PaintPlane::overlay) {
         const Rect bounds = Rect::intersection(
             absolute_bounds_of(*control),
-            {0.0, 0.0, client_extent_.width(), client_extent_.height()});
+            {0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
         if (!bounds.empty()) rectangles.push_back(bounds);
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(*control)) {
@@ -323,7 +323,7 @@ void Window::collect_painted_subtree(const Control& control, std::vector<Rect>& 
     }
     if (detail::ControlTreeAccess::placed_plane(control) != PaintPlane::overlay) {
         const Rect cover = Rect::intersection(paint_damage_bounds_of(control),
-                                              {0.0, 0.0, client_extent_.width(), client_extent_.height()});
+                                              {0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
         if (!cover.empty()) rectangles.push_back(cover);
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
@@ -361,7 +361,7 @@ void Window::collect_overlay_attachment_cover(const Control& control, const Rect
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
         if (!child || !(*child).is_alive() || !detail::ControlTreeAccess::indexed_by(*child, segment()) || !(*child).visible.read()) continue;
         const Rect cover = Rect::intersection(paint_damage_bounds_of(*child),
-                                              {0.0, 0.0, client_extent_.width(), client_extent_.height()});
+                                              {0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
         if (!cover.empty() && !root_cover.contains(cover)) rectangles.push_back(cover);
         collect_overlay_attachment_cover(*child, root_cover, rectangles);
     }
@@ -409,16 +409,16 @@ Window::take_live_surface_presentations(const bool include_unchanged,
     // covered pixels are suspended). The rectangles are kept while nothing
     // they depend on changed (audit C8).
     OverlayCoverKey cover_key{};
-    cover_key.layout_pass = layout_pass_sequence_;
-    cover_key.semantic_generation = semantic_generation_;
-    cover_key.mutation_sequence = mutation_sequence_;
-    cover_key.overlay_count = overlays_.size();
-    cover_key.client_size = client_extent_.size();
+    cover_key.layout_pass = owned_layout_pass_sequence();
+    cover_key.semantic_generation = owned_semantic_generation();
+    cover_key.mutation_sequence = owned_mutation_sequence();
+    cover_key.overlay_count = owned_overlays().size();
+    cover_key.client_size = owned_client_extent().size();
     cover_key.valid = true;
     if (!(cover_key == overlay_cover_key_)) {
         overlay_cover_rectangles_.clear();
-        collect_visible_overlay_rectangles(root_, overlay_cover_rectangles_);
-        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+        collect_visible_overlay_rectangles(owned_root(), overlay_cover_rectangles_);
+        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : owned_overlays()) {
             if (!overlay) continue;
             const Control::Ptr overlay_root = (*overlay).overlay();
             if (!overlay_root || !(*overlay_root).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay_root, segment()) ||
@@ -426,7 +426,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                 continue;
             }
             const Rect root_cover = Rect::intersection(paint_damage_bounds_of(*overlay_root),
-                                                       {0.0, 0.0, client_extent_.width(), client_extent_.height()});
+                                                       {0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
             if (!root_cover.empty()) overlay_cover_rectangles_.push_back(root_cover);
             collect_overlay_attachment_cover(*overlay_root, root_cover, overlay_cover_rectangles_);
             collect_visible_overlay_rectangles(overlay_root, overlay_cover_rectangles_);
@@ -454,7 +454,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         // Hidden/covered generations must not cause an endless idle rearm.
         registration.observed_epoch = snapshot.epoch;
         registration.observed_generation = snapshot.published_generation;
-        if (occluded_ || !(*control).visible.read() || !(*control).effectively_visible()) {
+        if (owned_occluded() || !(*control).visible.read() || !(*control).effectively_visible()) {
             // Retained painting owns these pixels until the next presentation.
             registration.placed = false;
             ++iterator;
@@ -474,7 +474,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             registration.pairing_waited = false;
         } else if (!registration.pairing_waited && registration.placed) {
             registration.pairing_waited = true;
-            metrics_.record_live_pairing_wait();
+            owned_metrics().record_live_pairing_wait();
             ++iterator;
             continue;
         }
@@ -546,9 +546,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             const bool sampled_this_epoch = registration.placed && registration.sampled_epoch == snapshot.epoch;
             if (sampled_this_epoch && snapshot.published_generation > registration.sampled_generation + 1U) {
                 const std::uint64_t skipped = snapshot.published_generation - registration.sampled_generation - 1U;
-                const std::uint64_t allowed = metrics_.expectation_thresholds().live_drain_skipped_frames;
+                const std::uint64_t allowed = owned_metrics().expectation_thresholds().live_drain_skipped_frames;
                 if (skipped > allowed) {
-                    metrics_.record_expectation_miss(HousekeepingExpectation::live_drain_kept_up, allowed, skipped);
+                    owned_metrics().record_expectation_miss(HousekeepingExpectation::live_drain_kept_up, allowed, skipped);
                 }
             }
             const bool same_generation =
@@ -593,7 +593,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                         destination, visible_clip, damage_limited, !content_behind});
                 }
                 if (content_behind && !clips.empty()) {
-                    metrics_.record_live_unpaired_presentation();
+                    owned_metrics().record_live_unpaired_presentation();
                     // Told once per required tag, by a task posted to this
                     // thread: the listener runs after this present, never
                     // inside it (a closed dispatcher refuses the post).

@@ -50,7 +50,7 @@ private:
 };
 
 // Gives the controls after `position` in the frame's snapshot
-// (engine_indices_) their describe_owed bits back on unwinding (the thrower's
+// (frame_.engine_indices) their describe_owed bits back on unwinding (the thrower's
 // own came back through DescribeUnwind), and clears the snapshot. Dismissed
 // once the loop finished. Owner: run_describe_engine's frame.
 class SurfaceRoot::SnapshotUnwind final {
@@ -62,14 +62,14 @@ public:
     SnapshotUnwind& operator=(SnapshotUnwind&&) = delete;
     ~SnapshotUnwind() {
         if (dismissed_) return;
-        for (std::size_t later = position_ + 1U; later < root_.engine_indices_.size(); ++later) {
-            detail::tracker::Record* const owing = root_.segment_.record_at_index(root_.engine_indices_[later]);
+        for (std::size_t later = position_ + 1U; later < root_.frame_.engine_indices.size(); ++later) {
+            detail::tracker::Record* const owing = root_.segment_.record_at_index(root_.frame_.engine_indices[later]);
             if (owing == nullptr) continue;
             root_.segment_.set_frame_bit(
                 detail::ControlTreeAccess::link_slot(detail::ControlTreeAccess::control_of(*owing)),
                 detail::tracker::FrameBit::describe_owed);
         }
-        root_.engine_indices_.clear();
+        root_.frame_.engine_indices.clear();
     }
     void dismiss() noexcept { dismissed_ = true; }
 

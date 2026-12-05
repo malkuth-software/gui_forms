@@ -122,12 +122,12 @@ void PopupStandby::slot_closed(const std::size_t slot) {
 
 bool Window::popup_windows_available() const {
     const bool available =
-        detail::native_popup_refusal(application_window_, HostTransientKind::popup) == NativePopupRefusal::none;
+        detail::native_popup_refusal(owned_application_window(), HostTransientKind::popup) == NativePopupRefusal::none;
     return available;
 }
 
 bool Window::popup_windows_translucent() const {
-    const bool translucent = detail::native_popup_translucent(application_window_, *this);
+    const bool translucent = detail::native_popup_translucent(owned_application_window(), *this);
     return translucent;
 }
 
@@ -179,8 +179,8 @@ ShownPopupWindow Window::shown_popup_window(const std::size_t index) const {
         shown.bounds = *placed;
         return shown;
     }
-    if (index == maximum_popup_windows && tool_tips_) {
-        const detail::ShownSplash splash = (*tool_tips_).shown_splash();
+    if (index == maximum_popup_windows && owned_tool_tips()) {
+        const detail::ShownSplash splash = (*owned_tool_tips()).shown_splash();
         shown.model = splash.model;
         shown.bounds = splash.bounds;
     }
@@ -191,13 +191,13 @@ void Window::forward_input_to_popup_window(const stxlib::Optional<std::size_t> s
     require_root_thread("popup window");
     const std::size_t* const index = slot.value();
     if (index == nullptr) {
-        popup_input_forward_ = nullptr;
+        owned_popup_input_forward() = nullptr;
         return;
     }
     if (*index >= maximum_popup_windows) throw std::out_of_range("GUI.Forms popup window slot is out of range");
     detail::PopupStandby& standby = popup_standby();
     standby.forward_slot(*index);
-    popup_input_forward_ = &standby;
+    owned_popup_input_forward() = &standby;
 }
 
 stxlib::Optional<Rect> Window::popup_work_area(const Point client_point) {

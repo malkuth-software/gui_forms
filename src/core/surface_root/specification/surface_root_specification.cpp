@@ -224,7 +224,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         detail::fail_fast("surface_root.specification", "a specification run was opened inside another");
     }
     if (checkpointing_paint()) {
-        paint_checkpoints_.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
+        frame_.paint_checkpoints.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
     }
     detail::ControlTreeAccess::clear_dirty(control, Dirty::paint);
     // The description it owed is this one (E-1): cleared with the paint
@@ -660,7 +660,7 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
     // runs no control code (part painting runs the theme's engine), and its
     // callers (specify_display_chunk after its run has ended, present_again
     // from the present engine) are never inside it.
-    if (presenting_recorder_open_) {
+    if (frame_.presenting_recorder_open) {
         detail::fail_fast("surface_root.specification", "a presenting recording was opened inside another");
     }
     // A recording begins (the light-plane composites' ordinals).
@@ -679,14 +679,14 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
         explicit PresentingMark(SurfaceRoot& root_in) noexcept
             : root(root_in), previous_control(root_in.recording_control_),
               previous_painter(root_in.recording_painter_), previous_parts(root_in.specifying_parts_) {
-            root.presenting_recorder_open_ = true;
+            root.frame_.presenting_recorder_open = true;
         }
         PresentingMark(const PresentingMark&) = delete;
         PresentingMark& operator=(const PresentingMark&) = delete;
         PresentingMark(PresentingMark&&) = delete;
         PresentingMark& operator=(PresentingMark&&) = delete;
         ~PresentingMark() {
-            root.presenting_recorder_open_ = false;
+            root.frame_.presenting_recorder_open = false;
             root.recording_control_ = previous_control;
             root.recording_painter_ = previous_painter;
             root.specifying_parts_ = previous_parts;
@@ -951,7 +951,7 @@ bool SurfaceRoot::present_again(Control& control, const double frame_scale, cons
         return false;
     }
     if (checkpointing_paint()) {
-        paint_checkpoints_.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
+        frame_.paint_checkpoints.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
     }
     segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::present_owed);
     const bool had_chunk = detail::ControlTreeAccess::root_display_chunk(control) != nullptr;

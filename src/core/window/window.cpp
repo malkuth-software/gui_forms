@@ -51,14 +51,14 @@ void Window::set_content_wash(double saturation) {
     require_root_thread("content wash");
     if (!std::isfinite(saturation)) throw std::invalid_argument("GUI.Forms content wash must be finite");
     const double clamped = std::clamp(saturation, 0.0, 1.0);
-    if (clamped == content_wash_) return;
-    content_wash_ = clamped;
-    if (model_sign_) (*model_sign_).wash_effect.reset();
-    add_damage_all_planes({0.0, 0.0, client_extent_.width(), client_extent_.height()});
+    if (clamped == owned_content_wash()) return;
+    owned_content_wash() = clamped;
+    if (owned_model_sign()) (*owned_model_sign()).wash_effect.reset();
+    add_damage_all_planes({0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
 }
 
 double Window::content_wash() const noexcept {
-    return content_wash_;
+    return owned_content_wash();
 }
 
 stxlib::Optional<HostCloseReason> Window::host_close_reason() const noexcept {
