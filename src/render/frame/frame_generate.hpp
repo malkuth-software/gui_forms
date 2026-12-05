@@ -33,6 +33,7 @@
 
 #include "frame_kernel.hpp"
 
+#include "gui_forms/live_surface/frame/live_surface_frame.hpp"
 #include "gui_forms/threading.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 
@@ -57,17 +58,24 @@ struct FrameWorker;
 struct FrameTask;
 
 // A registered image's pixels (premultiplied BGRA8), borrowed from the
-// painter that registered it for the frame (FrameGenerator::set_image_source).
+// painter that registered it (FrameGenerator::set_image_source), or its
+// reduced copy; `owner` holds them for the frame (a draw the painter replays
+// may drop the painter's own reference). `solid`: every alpha is 255.
 struct FrameImagePixels final {
     std::span<const std::uint8_t> pixels{};
     std::uint32_t width{};
     std::uint32_t height{};
     std::size_t row_bytes{};
+    bool solid{};
+    std::shared_ptr<const void> owner{};
 };
 
-// Gives `image`'s pixels from the painter's registry (`context`), or false
-// where it has none readable.
-using FrameImageSource = bool (*)(const void* context, ImageId image, FrameImagePixels& pixels);
+// Gives `image`'s pixels from the painter's registry (`context`): as they
+// are when `reduced_width` and `reduced_height` are zero, else the reduced
+// copy of that size the painter prepared at the settle (its draw_image
+// draws a shrunk image from it); false where it has none readable.
+using FrameImageSource = bool (*)(const void* context, ImageId image, std::uint32_t reduced_width,
+                                  std::uint32_t reduced_height, FrameImagePixels& pixels);
 
 class FrameGenerator final {
 public:
@@ -84,15 +92,29 @@ public:
     // group or transform open) and draw into `target`.
     std::uint64_t draw(const FrameBatch& batch, const FrameTarget& target, Painter& painter);
 
-    // Where a pixels item's image is read from (the painter's registry): an
-    // image drawn one to one (its pixels on whole device pixels, one per
-    // pixel) is then a blit from them. None: no kernel takes an image.
+    // Where a pixels item's image is read from (the painter's registry):
+    // the image painter then draws it (paint_frame_image). None: no kernel
+    // takes an image.
     void set_image_source(FrameImageSource source, const void* context) noexcept;
 
 private:
-    // An image pixels item's source, read from the image source, where it
-    // is drawn one to one (FrameKernelInput::image).
-    void resolve_image(FrameKernelInput& input) const noexcept;
+    // An image pixels item's source (FrameKernelInput::image), read from the
+    // image source and planned: one to one where its pixels land on whole
+    // device pixels, one per pixel; otherwise sampled, from the reduced copy
+    // where the draw shrinks it (none prepared: left to the painter); a
+    // pattern's image as it is.
+    void resolve_image(FrameKernelInput& input);
+    // A live surface's pixels item (FrameKernelInput::live_surface): its
+    // latest frame leased for the frame and read one to one where it lands
+    // on whole device pixels at its own size (the painter's pixel-exact
+    // copy); otherwise left to the painter.
+    void resolve_live(FrameKernelInput& input);
+    // draw without a corpus capture: the items classified, kernel segments
+    // drawn, the rest replayed.
+    std::uint64_t draw_batch(const FrameBatch& batch, const FrameTarget& target, Painter& painter);
+    // The images and frames this draw's inputs read, held until it ends.
+    std::vector<std::shared_ptr<const void>> held_images_{};
+    std::vector<LiveSurfaceFrame> held_frames_{};
     FrameImageSource image_source_{};
     const void* image_context_{};
     // Which items the kernels draw (takes_) and their inputs (inputs_,

@@ -6,8 +6,8 @@
 // the library never sets one) and read by the lab's proofs
 // (gui_forms_tests/lab).
 //
-// Format, version 5 (frame_corpus_version), every number little-endian;
-// a reader reads versions 1 to 5 (version 1 records have no gradient
+// Format, version 6 (frame_corpus_version), every number little-endian;
+// a reader reads versions 1 to 6 (version 1 records have no gradient
 // radii, read as zero: the circle of gradient_radius; versions 1 and 2
 // number the kinds with coverage_kept after coverage_mask, kept text and
 // shadows whose coverage only the painter held, read as a coverage_mask
@@ -17,7 +17,9 @@
 // never; versions 1 to 4 have none of version 5's fields, read as an
 // axis-aligned map, no shaped clip coverage or outline, a part raster's
 // source with no own size, and a glyph run whose state is current where the record
-// carries its coverage and not kept otherwise, with no text):
+// carries its coverage and not kept otherwise, with no text; versions 1 to 5
+// have no image plan, planned on reading as the route plans it,
+// plan_frame_image, with a clamped wrap):
 // - a header: the eight bytes "GFCORPUS", the version (u32), 0 (u32);
 // - then records, each a tag (u8), its body's length in bytes (u32) and
 //   the body, so a reader skips a tag it does not know:
@@ -58,7 +60,7 @@
 
 namespace gui_forms::render::frame {
 
-inline constexpr std::uint32_t frame_corpus_version = 5U;
+inline constexpr std::uint32_t frame_corpus_version = 6U;
 inline constexpr std::uint32_t frame_corpus_oldest_version = 1U;
 
 // Where encoded bytes go: `write` is called with each record (the header

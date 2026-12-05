@@ -22,6 +22,7 @@
 // hairline, is a hairline when exactly one pixel wide and is otherwise left
 // to the painter (frame_kernel_takes).
 
+#include "frame_image_plan.hpp"
 #include "frame_routes.hpp"
 
 #include "../../core/display/paint_list/paint_list.hpp"
@@ -67,7 +68,8 @@ struct FramePixelRect final {
 enum class FrameTextState : std::uint8_t {
     current,
     // Not kept text: no renderer cache (draw_text_utf8); prepared text; a
-    // turned or rotated run.
+    // turned run under an even scale that keeps no oriented coverage, or a
+    // rotated one by no finite angle.
     not_kept,
     prepared,
     turned,
@@ -88,6 +90,9 @@ enum class FrameTextState : std::uint8_t {
     // Kept coverage made for this scale and phase that holds no pixel (a
     // run of spaces): the run draws nothing, and the kernel draws it so.
     blank,
+    // A turned or rotated run whose kept coverage was made for another
+    // canvas matrix or device phase (OrientedRunKey), or none was made.
+    other_turn,
     count,
 };
 
@@ -157,10 +162,12 @@ struct FrameKernelInput final {
     // from its layers. Not recorded in the corpus: read as whether the map
     // differs from the frame's device scale.
     bool scaled_frame{};
-    // pixels: the registered image it draws (no part raster; source_region
-    // empty, not tiled), zero otherwise. The generator reads its pixels
-    // from the painter's registry (FrameGenerator::set_image_source) and
-    // sets the source where it is drawn one to one.
+    // pixels: the registered image it draws (no part raster, source_region
+    // empty; or an image pattern's, whose tile size is then own_size and
+    // its image's recorded pixel size shown_width x shown_height), zero
+    // otherwise. The generator reads its pixels, or the reduced copy the
+    // settle made for a shrunk draw, from the painter's registry
+    // (FrameGenerator::set_image_source), sets the source and plans it.
     ImageId image{};
     detail::PaintOutline clip_outline{detail::PaintOutline::rect};
     Rect clip_rect{};
@@ -220,6 +227,16 @@ struct FrameKernelInput final {
     Size own_size{};
     std::uint32_t shown_width{};
     std::uint32_t shown_height{};
+    // pixels_in_place and pixels_other: the image painter's plan (the map
+    // from the source's pixels to the device's, its wrap and its edges;
+    // plan_frame_image), made once the source is known. Not planned: the
+    // item is not the image painter's.
+    FrameImagePlan image_plan{};
+    // A live surface's pixels item: the surface, whose latest frame the
+    // generator leases for the frame and reads as the source
+    // (FrameGenerator::resolve_live). Borrowed from the payload; not
+    // recorded in the corpus (its source is).
+    LiveSurface* live_surface{};
 
     // glyphs: whether its kept coverage is used and why not, and the run
     // (borrowed from the payload or the corpus record): its UTF-8 text, its
@@ -268,6 +285,13 @@ struct FrameKernelScratch;
 // Whether the kernel for `input`'s kind draws it as placed (its route
 // aside): a map that scales both axes, and the per-kind limits above.
 [[nodiscard]] bool frame_kernel_takes(const FrameKernelInput& input) noexcept;
+
+// Plans a pixels item's draw by the image painter (FrameKernelInput::
+// image_plan, frame_image_painter.hpp) from its source, rectangle, map and
+// kind: frame_kernel_input plans what it knows, and the generator plans
+// again once it has read an image's or a live frame's pixels. Leaves it
+// unplanned where the image painter does not draw it.
+void plan_frame_image(FrameKernelInput& input) noexcept;
 
 // Draws `input` onto `target`, within its clip, the target and the device
 // rows [band_top, band_bottom). True when drawn (an item reaching no pixel

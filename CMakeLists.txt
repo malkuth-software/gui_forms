@@ -1908,6 +1908,7 @@ if(GUI_FORMS_ENABLE_SKIA)
         # per-kind routes and kernel draws, and the kernel lab's corpus
         # (frame_routes.hpp, frame_kernel.hpp, frame_corpus.hpp).
         src/render/frame/frame_generate.cpp
+        src/render/frame/frame_image_painter.cpp
         src/render/frame/frame_kernel.cpp
         src/render/frame/frame_shadow.cpp
         src/render/frame/frame_corpus.cpp

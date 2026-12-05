@@ -1,9 +1,11 @@
 #include "frame_kernel.hpp"
+#include "frame_image_painter.hpp"
 #include "frame_kernel_scratch.hpp"
 #include "frame_shadow.hpp"
 
 #include "../../core/damage/device_damage/device_damage.hpp"
 #include "../../core/display/chunk/display_chunk.hpp"
+#include "../../core/types/painter/text_turn.hpp"
 #include "../skia/raster/retained_products.hpp"
 #include "../skia/raster/skia_map_scale.hpp"
 #include "../skia/raster/skia_paint_path.hpp"
@@ -465,25 +467,6 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 // second's weight. `own_origin` and `own_extent` are the raster's own
 // rectangle along the axis, `scale` and `offset` the map's, `source` the
 // raster's pixels along it.
-void linear_taps(const std::int64_t first, const std::size_t count, const double own_origin, const double own_extent,
-                 const double scale, const double offset, const std::uint32_t source,
-                 std::vector<FrameKernelScratch::Tap>& taps) {
-    taps.resize(count);
-    const double per_own = static_cast<double>(source) / own_extent;
-    const std::int64_t last = static_cast<std::int64_t>(source) - 1;
-    for (std::size_t index = 0U; index < count; ++index) {
-        const double centre = static_cast<double>(first + static_cast<std::int64_t>(index)) + 0.5;
-        const double at = ((centre - offset) / scale - own_origin) * per_own - 0.5;
-        const double floor_at = std::floor(at);
-        const std::int64_t lower = static_cast<std::int64_t>(floor_at);
-        FrameKernelScratch::Tap tap{};
-        tap.first = static_cast<std::uint32_t>(std::clamp<std::int64_t>(lower, 0, last));
-        tap.second = static_cast<std::uint32_t>(std::clamp<std::int64_t>(lower + 1, 0, last));
-        tap.weight = static_cast<float>(at - floor_at);
-        taps[index] = tap;
-    }
-}
-
 // Inside a transform group, a plain raster Skia draws one to one: in place
 // under a unit map on whole device pixels (a kept product in a picture of
 // another scale).
@@ -492,103 +475,24 @@ void linear_taps(const std::int64_t first, const std::size_t count, const double
            input.map_d == 1.0 && whole_pixel(input.rect.x + input.map_e) && whole_pixel(input.rect.y + input.map_f);
 }
 
-// A part raster inside a transform group that scales: Skia's drawImageRect
-// of it over its own rectangle with linear sampling (draw_part_image; the
-// painter redraws a material instead, which this approximates from its
-// bake): the whole device pixels the mapped rectangle rounds to (an aliased
-// rectangle), each its centre sampled bilinearly with the edges clamped, in
-// premultiplied colour rounded to bytes, then blended source-over at its
-// opacity.
-[[nodiscard]] bool draw_resampled(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
-                                  const stx_skia::blit::BlitClip& clip, FrameKernelScratch& scratch) {
-    const Size own = input.own_size;
-    if (!(own.width > 0.0) || !(own.height > 0.0) || input.source_width == 0U || input.source_height == 0U) return true;
-    const float scale_x = static_cast<float>(input.map_a);
-    const float scale_y = static_cast<float>(input.map_d);
-    const float left_edge = static_cast<float>(input.rect.x) * scale_x + static_cast<float>(input.map_e);
-    const float top_edge = static_cast<float>(input.rect.y) * scale_y + static_cast<float>(input.map_f);
-    const float right_edge = static_cast<float>(input.rect.x + own.width) * scale_x + static_cast<float>(input.map_e);
-    const float bottom_edge = static_cast<float>(input.rect.y + own.height) * scale_y + static_cast<float>(input.map_f);
-    // SkScalarRoundToInt of each edge, as an aliased rectangle fills.
-    const std::int64_t left = static_cast<std::int64_t>(std::floor(left_edge + 0.5F));
-    const std::int64_t top = static_cast<std::int64_t>(std::floor(top_edge + 0.5F));
-    const std::int64_t right = static_cast<std::int64_t>(std::floor(right_edge + 0.5F));
-    const std::int64_t bottom = static_cast<std::int64_t>(std::floor(bottom_edge + 0.5F));
-    if (right <= left || bottom <= top) return true;
-    const std::int64_t limit = static_cast<std::int64_t>(stx_skia::blit::maximum_extent);
-    if (right - left > limit || bottom - top > limit) return false;
-    const std::size_t width = static_cast<std::size_t>(right - left);
-    const std::size_t height = static_cast<std::size_t>(bottom - top);
-    linear_taps(left, width, input.rect.x, own.width, input.map_a, input.map_e, input.source_width, scratch.columns);
-    linear_taps(top, height, input.rect.y, own.height, input.map_d, input.map_f, input.source_height, scratch.rows);
-    const std::size_t row_bytes = width * 4U;
-    scratch.resampled.resize(row_bytes * height);
-    for (std::size_t y = 0U; y < height; ++y) {
-        const FrameKernelScratch::Tap down = scratch.rows[y];
-        const std::uint8_t* const upper = input.source.data() + static_cast<std::size_t>(down.first) * input.source_row_bytes;
-        const std::uint8_t* const lower =
-            input.source.data() + static_cast<std::size_t>(down.second) * input.source_row_bytes;
-        std::uint8_t* const out = scratch.resampled.data() + y * row_bytes;
-        const float lower_weight = down.weight;
-        const float upper_weight = 1.0F - lower_weight;
-        for (std::size_t x = 0U; x < width; ++x) {
-            const FrameKernelScratch::Tap across = scratch.columns[x];
-            const std::size_t first = static_cast<std::size_t>(across.first) * 4U;
-            const std::size_t second = static_cast<std::size_t>(across.second) * 4U;
-            const float right_weight = across.weight;
-            const float left_weight = 1.0F - right_weight;
-            for (std::size_t channel = 0U; channel < 4U; ++channel) {
-                const float top_mix = static_cast<float>(upper[first + channel]) * left_weight +
-                                      static_cast<float>(upper[second + channel]) * right_weight;
-                const float bottom_mix = static_cast<float>(lower[first + channel]) * left_weight +
-                                         static_cast<float>(lower[second + channel]) * right_weight;
-                const float mixed = top_mix * upper_weight + bottom_mix * lower_weight;
-                // At most 255 (the weights sum to one): rounded to a byte.
-                out[x * 4U + channel] = static_cast<std::uint8_t>(mixed + 0.5F);
-            }
-        }
-    }
-    stx_skia::blit::PixelsRow row{};
-    row.source = stx_skia::blit::PixelSource{
-        std::span<const std::uint8_t>(scratch.resampled.data(), scratch.resampled.size()),
-        static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height), row_bytes};
-    row.left = left;
-    row.top = top;
-    row.opacity = input.opacity;
-    const stx_skia::blit::BlitStatus status =
-        stx_skia::blit::blend_pixels(target, clip, std::span<const stx_skia::blit::PixelsRow>(&row, 1U));
-    return status == stx_skia::blit::BlitStatus::success;
-}
-
+// Pixels planned for the image painter (FrameKernelInput::image_plan) are
+// its; a part raster stretched outside a transform group is sampled as the
+// compositor samples it (composite_part_scaled).
 [[nodiscard]] bool draw_pixels(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
                                const stx_skia::blit::BlitClip& clip, FrameKernelScratch& scratch) {
-    if (input.transformed && !unit_map_raster(input)) return draw_resampled(input, target, clip, scratch);
-    if (!input.one_to_one) {
-        if (input.transformed) return draw_resampled(input, target, clip, scratch);
+    if (!input.image_plan.planned) {
+        if (input.one_to_one || input.transformed) return false;
         return draw_pixels_scaled(input, target, clip);
     }
-    const stx_skia::blit::PixelSource source{input.source, input.source_width, input.source_height,
-                                             input.source_row_bytes};
-    // Its first pixel where composite_part puts it, from the rectangle and
-    // the map (as frame_kernel_input sets left and top).
-    const std::int64_t left = nearest_device_pixel(input.rect.x, input.map_a, input.map_e);
-    const std::int64_t top = nearest_device_pixel(input.rect.y, input.map_d, input.map_f);
-    stx_skia::blit::BlitStatus status = stx_skia::blit::BlitStatus::invalid_geometry;
-    if (input.replaces) {
-        const stx_skia::blit::CopyRow row{source, left, top};
-        status = stx_skia::blit::copy_rows(target, clip, std::span<const stx_skia::blit::CopyRow>(&row, 1U));
-    } else {
-        stx_skia::blit::PixelsRow row{};
-        row.source = source;
-        row.left = left;
-        row.top = top;
-        row.opacity = input.opacity;
-        row.solid = input.solid;
-        row.solid_interior = stx_skia::blit::PixelRect{input.interior.left, input.interior.top, input.interior.right,
-                                                       input.interior.bottom};
-        status = stx_skia::blit::blend_pixels(target, clip, std::span<const stx_skia::blit::PixelsRow>(&row, 1U));
-    }
-    return status == stx_skia::blit::BlitStatus::success;
+    FrameImageView source{};
+    source.pixels = input.source;
+    source.width = input.source_width;
+    source.height = input.source_height;
+    source.row_bytes = input.source_row_bytes;
+    source.solid = input.solid;
+    source.solid_interior =
+        stx_skia::blit::PixelRect{input.interior.left, input.interior.top, input.interior.right, input.interior.bottom};
+    return paint_frame_image(source, input.image_plan, input.opacity, input.replaces, target, clip, scratch.image);
 }
 
 [[nodiscard]] bool draw_mask(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
@@ -718,16 +622,367 @@ void linear_taps(const std::int64_t first, const std::size_t count, const double
 
 // draw_line: Skia's stroked line with butt caps (the painter's
 // draw_line), or its hairline at full coverage.
+// One covered pixel blended in a straight colour, as stx_skia's coverage
+// blend does it (coverage_alpha and blend_coverage_pixel): the weight is
+// coverage x colour alpha x a whole clip, rounded once; each channel then
+// round((colour x weight + target x (255 - weight)) / 255), the alpha 255 on
+// an opaque target. A weight of zero leaves the pixel as it was.
+void blend_hairline_pixel(std::uint8_t* const pixel, const stx_skia::blit::StraightColour colour,
+                          const std::uint32_t coverage, const bool opaque) noexcept {
+    const std::uint32_t weight = (coverage * colour.alpha * 256U + 32640U) / 65280U;
+    const std::uint32_t rest = 255U - weight;
+    pixel[0] = static_cast<std::uint8_t>(stx_skia::blit::rounded_quotient_by_255(colour.blue * weight + pixel[0] * rest));
+    pixel[1] =
+        static_cast<std::uint8_t>(stx_skia::blit::rounded_quotient_by_255(colour.green * weight + pixel[1] * rest));
+    pixel[2] = static_cast<std::uint8_t>(stx_skia::blit::rounded_quotient_by_255(colour.red * weight + pixel[2] * rest));
+    const std::uint32_t alpha = stx_skia::blit::rounded_quotient_by_255(255U * weight + pixel[3] * rest);
+    pixel[3] = static_cast<std::uint8_t>(opaque ? 255U : alpha);
+}
+
+// Where a device hairline's pixels go: the target within a rectangle of
+// whole pixels (the clip, the item's area and the target), in one colour.
+struct HairlineSink final {
+    std::uint8_t* pixels{};
+    std::size_t row_bytes{};
+    bool opaque{};
+    std::int64_t left{};
+    std::int64_t top{};
+    std::int64_t right{};
+    std::int64_t bottom{};
+    stx_skia::blit::StraightColour colour{};
+};
+
+// One pixel at coverage `alpha` (0..255), inside the sink's rectangle:
+// tested where the line is not wholly inside it (`clipped`, chosen per
+// line, so a contained line's loops test nothing but the coverage).
+template <bool clipped>
+void hair_pixel(const HairlineSink& sink, const std::int64_t x, const std::int64_t y, const std::uint32_t alpha) noexcept {
+    if constexpr (clipped) {
+        if (x < sink.left || x >= sink.right || y < sink.top || y >= sink.bottom) return;
+    }
+    if (alpha == 0U) return;
+    blend_hairline_pixel(sink.pixels + static_cast<std::size_t>(y) * sink.row_bytes + static_cast<std::size_t>(x) * 4U,
+                         sink.colour, alpha, sink.opaque);
+}
+
+// SkScan_Antihair's fixed point: 26.6 ends, 16.16 positions and slopes.
+constexpr std::int32_t fixed_half = 0x8000;
+constexpr std::int32_t dot6_one = 64;
+
+[[nodiscard]] std::uint32_t fixed_alpha(const std::int32_t value) noexcept {
+    return static_cast<std::uint32_t>((value >> 8) & 0xFF);
+}
+
+[[nodiscard]] std::uint32_t covered(const std::uint32_t alpha, const std::int32_t coverage) noexcept {
+    return (alpha * static_cast<std::uint32_t>(coverage)) >> 6U;
+}
+
+// The four blitters of SkScan_Antihair, each a cap (one major step at a
+// partial coverage) and a run of whole steps; each returns the minor
+// position after it. The orientation is chosen once per line.
+enum class HairAxis : std::uint8_t { level, across, plumb, down };
+
+template <bool clipped>
+std::int32_t hair_cap(const HairlineSink& sink, const HairAxis axis, const std::int32_t major, std::int32_t minor,
+                      const std::int32_t slope, const std::int32_t coverage) noexcept {
+    minor += fixed_half;
+    const std::int32_t whole = minor >> 16;
+    const std::uint32_t alpha = fixed_alpha(minor);
+    switch (axis) {
+    case HairAxis::level:
+        hair_pixel<clipped>(sink, major, whole, covered(alpha, coverage));
+        hair_pixel<clipped>(sink, major, whole - 1, covered(255U - alpha, coverage));
+        return minor - fixed_half;
+    case HairAxis::across:
+        hair_pixel<clipped>(sink, major, whole - 1, covered(255U - alpha, coverage));
+        hair_pixel<clipped>(sink, major, whole, covered(alpha, coverage));
+        return minor + slope - fixed_half;
+    case HairAxis::plumb:
+        hair_pixel<clipped>(sink, whole, major, covered(alpha, coverage));
+        hair_pixel<clipped>(sink, whole - 1, major, covered(255U - alpha, coverage));
+        return minor - fixed_half;
+    case HairAxis::down: break;
+    }
+    hair_pixel<clipped>(sink, whole - 1, major, covered(255U - alpha, coverage));
+    hair_pixel<clipped>(sink, whole, major, covered(alpha, coverage));
+    return minor + slope - fixed_half;
+}
+
+template <bool clipped>
+std::int32_t hair_run(const HairlineSink& sink, const HairAxis axis, const std::int32_t first, const std::int32_t stop,
+                      std::int32_t minor, const std::int32_t slope) noexcept {
+    minor += fixed_half;
+    switch (axis) {
+    case HairAxis::level: {
+        const std::int32_t whole = minor >> 16;
+        const std::uint32_t alpha = fixed_alpha(minor);
+        for (std::int32_t major = first; major < stop; ++major) {
+            hair_pixel<clipped>(sink, major, whole, alpha);
+            hair_pixel<clipped>(sink, major, whole - 1, 255U - alpha);
+        }
+        return minor - fixed_half;
+    }
+    case HairAxis::across:
+        for (std::int32_t major = first; major < stop; ++major) {
+            const std::uint32_t alpha = fixed_alpha(minor);
+            hair_pixel<clipped>(sink, major, (minor >> 16) - 1, 255U - alpha);
+            hair_pixel<clipped>(sink, major, minor >> 16, alpha);
+            minor += slope;
+        }
+        return minor - fixed_half;
+    case HairAxis::plumb: {
+        const std::int32_t whole = minor >> 16;
+        const std::uint32_t alpha = fixed_alpha(minor);
+        for (std::int32_t major = first; major < stop; ++major) {
+            hair_pixel<clipped>(sink, whole, major, alpha);
+            hair_pixel<clipped>(sink, whole - 1, major, 255U - alpha);
+        }
+        return minor - fixed_half;
+    }
+    case HairAxis::down: break;
+    }
+    for (std::int32_t major = first; major < stop; ++major) {
+        const std::uint32_t alpha = fixed_alpha(minor);
+        hair_pixel<clipped>(sink, (minor >> 16) - 1, major, 255U - alpha);
+        hair_pixel<clipped>(sink, minor >> 16, major, alpha);
+        minor += slope;
+    }
+    return minor - fixed_half;
+}
+
+// A line's steps [first, stop): its first cap, its whole steps, its last
+// cap where it ends inside a pixel.
+template <bool clipped>
+void walk_steps(const HairlineSink& sink, const HairAxis axis, std::int32_t first, const std::int32_t stop,
+                std::int32_t position, const std::int32_t slope, const std::int32_t start_coverage,
+                const std::int32_t stop_coverage) noexcept {
+    position = hair_cap<clipped>(sink, axis, first, position, slope, start_coverage);
+    first += 1;
+    const std::int32_t whole_steps = stop - first - (stop_coverage > 0 ? 1 : 0);
+    if (whole_steps > 0) position = hair_run<clipped>(sink, axis, first, first + whole_steps, position, slope);
+    if (stop_coverage > 0) static_cast<void>(hair_cap<clipped>(sink, axis, stop - 1, position, slope, stop_coverage));
+}
+
+// SkScan_Antihair.cpp do_anti_hairline for 26.6 ends under the sink's
+// rectangle as its clip: a line longer than 511 pixels halved, the major
+// axis walked from its first pixel's centre, a clipped start taking whole
+// coverage, the caps at their partial coverage.
+void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, std::int32_t x1, std::int32_t y1) {
+    const std::int32_t longest = 511 * dot6_one;
+    if (std::abs(x1 - x0) > longest || std::abs(y1 - y0) > longest) {
+        const std::int32_t half_x = (x0 >> 1) + (x1 >> 1);
+        const std::int32_t half_y = (y0 >> 1) + (y1 >> 1);
+        anti_hairline(sink, x0, y0, half_x, half_y);
+        anti_hairline(sink, half_x, half_y, x1, y1);
+        return;
+    }
+    const bool across = std::abs(x1 - x0) > std::abs(y1 - y0);
+    // Major and minor coordinates, the major increasing.
+    std::int32_t major0 = across ? x0 : y0;
+    std::int32_t minor0 = across ? y0 : x0;
+    std::int32_t major1 = across ? x1 : y1;
+    std::int32_t minor1 = across ? y1 : x1;
+    if (major0 > major1) {
+        std::swap(major0, major1);
+        std::swap(minor0, minor1);
+    }
+    if (!across && major0 == major1 && minor0 == minor1) return;
+    std::int32_t first = major0 >> 6;
+    std::int32_t stop = (major1 + 63) >> 6;
+    std::int32_t slope = 0;
+    std::int32_t position = 0;
+    HairAxis axis = across ? HairAxis::level : HairAxis::plumb;
+    if (minor0 == minor1) {
+        position = minor0 * 1024;
+    } else {
+        slope = static_cast<std::int32_t>((static_cast<std::int64_t>(minor1 - minor0) * 65536) / (major1 - major0));
+        const std::int32_t to_centre = dot6_one / 2 - (major0 & (dot6_one - 1));
+        position = minor0 * 1024 + ((slope * to_centre + dot6_one / 2) >> 6);
+        axis = across ? HairAxis::across : HairAxis::down;
+    }
+    std::int32_t start_coverage = 0;
+    std::int32_t stop_coverage = 0;
+    if (stop - first == 1) {
+        start_coverage = major1 - major0;
+    } else {
+        start_coverage = dot6_one - (major0 & (dot6_one - 1));
+        stop_coverage = major1 & (dot6_one - 1);
+    }
+    // The clip, where the line's pixels are not all inside it (as the
+    // region's quickContains asks): the major axis cut to it.
+    const std::int64_t clip_first = across ? sink.left : sink.top;
+    const std::int64_t clip_stop = across ? sink.right : sink.bottom;
+    const std::int64_t minor_low = across ? sink.top : sink.left;
+    const std::int64_t minor_high = across ? sink.bottom : sink.right;
+    const bool contained = (major0 >> 6) - 1 >= clip_first && ((major1 + 63) >> 6) + 1 <= clip_stop &&
+                           (std::min(minor0, minor1) >> 6) - 1 >= minor_low &&
+                           ((std::max(minor0, minor1) + 63) >> 6) + 1 <= minor_high;
+    if (!contained) {
+        if (first >= clip_stop || stop <= clip_first) return;
+        if (first < clip_first) {
+            position = static_cast<std::int32_t>(position + static_cast<std::int64_t>(slope) * (clip_first - first));
+            first = static_cast<std::int32_t>(clip_first);
+            start_coverage = dot6_one;
+            if (stop - first == 1) {
+                start_coverage = ((major1 - 1) & (dot6_one - 1)) + 1;
+                stop_coverage = 0;
+            }
+        }
+        if (stop > clip_stop) {
+            stop = static_cast<std::int32_t>(clip_stop);
+            stop_coverage = 0;
+        }
+        if (first == stop) return;
+    }
+    if (contained) {
+        walk_steps<false>(sink, axis, first, stop, position, slope, start_coverage, stop_coverage);
+    } else {
+        walk_steps<true>(sink, axis, first, stop, position, slope, start_coverage, stop_coverage);
+    }
+}
+
+// SkLineClipper's crossings of a line with a horizontal or vertical edge:
+// in double, the result pinned to the line's span; a line nearly parallel
+// to the edge crosses it at its middle.
+[[nodiscard]] float pinned_between(const double value, double low, double high) noexcept {
+    if (high < low) std::swap(low, high);
+    return static_cast<float>(std::clamp(value, low, high));
+}
+
+[[nodiscard]] float crossing_at_y(const std::array<SkPoint, 2>& line, const float y) noexcept {
+    const float rise = line[1].fY - line[0].fY;
+    if (std::fabs(rise) <= 1.0F / 4096.0F) return (line[0].fX + line[1].fX) * 0.5F;
+    const double x0 = line[0].fX;
+    const double y0 = line[0].fY;
+    const double x1 = line[1].fX;
+    const double y1 = line[1].fY;
+    return pinned_between(x0 + (static_cast<double>(y) - y0) * (x1 - x0) / (y1 - y0), x0, x1);
+}
+
+[[nodiscard]] float crossing_at_x(const std::array<SkPoint, 2>& line, const float x) noexcept {
+    const float run = line[1].fX - line[0].fX;
+    if (std::fabs(run) <= 1.0F / 4096.0F) return (line[0].fY + line[1].fY) * 0.5F;
+    const double x0 = line[0].fX;
+    const double y0 = line[0].fY;
+    const double x1 = line[1].fX;
+    const double y1 = line[1].fY;
+    return static_cast<float>(y0 + (static_cast<double>(x) - x0) * (y1 - y0) / (x1 - x0));
+}
+
+[[nodiscard]] bool apart(const float low, const float high, const float extent) noexcept {
+    return low <= high && (low < high || extent > 0.0F);
+}
+
+// SkLineClipper::IntersectLine: the line cut to `clip`, false where none of
+// it is inside. Skia's hairline cuts each line so before it walks it, to
+// fixed point's range and then to the clip grown by a pixel; where a line
+// is halved depends on the cut ends.
+[[nodiscard]] bool intersect_line(std::array<SkPoint, 2>& line, const SkRect& clip) noexcept {
+    const std::array<SkPoint, 2> source = line;
+    SkRect bounds{};
+    bounds.set(source[0], source[1]);
+    if (clip.fLeft <= bounds.fLeft && clip.fTop <= bounds.fTop && clip.fRight >= bounds.fRight &&
+        clip.fBottom >= bounds.fBottom) {
+        return true;
+    }
+    if (apart(bounds.fRight, clip.fLeft, bounds.width()) || apart(clip.fRight, bounds.fLeft, bounds.width()) ||
+        apart(bounds.fBottom, clip.fTop, bounds.height()) || apart(clip.fBottom, bounds.fTop, bounds.height())) {
+        return false;
+    }
+    std::array<SkPoint, 2> cut = source;
+    std::size_t low = source[0].fY < source[1].fY ? 0U : 1U;
+    std::size_t high = 1U - low;
+    if (cut[low].fY < clip.fTop) cut[low].set(crossing_at_y(source, clip.fTop), clip.fTop);
+    if (cut[high].fY > clip.fBottom) cut[high].set(crossing_at_y(source, clip.fBottom), clip.fBottom);
+    low = cut[0].fX < cut[1].fX ? 0U : 1U;
+    high = 1U - low;
+    if (cut[high].fX <= clip.fLeft || cut[low].fX >= clip.fRight) {
+        if (cut[0].fX != cut[1].fX || cut[0].fX < clip.fLeft || cut[0].fX > clip.fRight) return false;
+    }
+    if (cut[low].fX < clip.fLeft) cut[low].set(clip.fLeft, crossing_at_x(source, clip.fLeft));
+    if (cut[high].fX > clip.fRight) cut[high].set(clip.fRight, crossing_at_x(source, clip.fRight));
+    line = cut;
+    return true;
+}
+
+// A device hairline from `from` to `to` drawn straight into the target, as
+// Skia's AntiHairLine draws it under the item's area (no coverage made, no
+// pixel visited that the line does not cover), where the clip is a
+// rectangle of whole pixels and the ends fit Skia's fixed point. False
+// otherwise: the caller makes its coverage and blends it.
+[[nodiscard]] bool walk_hairline(const stx_skia::blit::BlitTarget& target, const stx_skia::blit::BlitClip& clip,
+                                 const SkIRect& area, const SkPoint from, const SkPoint to, const Color colour) {
+    if (clip.rounded.has_value() || clip.mask.has_value()) return false;
+    const stx_skia::blit::FixedRect& rect = clip.rect;
+    if (((rect.left | rect.top | rect.right | rect.bottom) & 255) != 0) return false;
+    if (!from.isFinite() || !to.isFinite()) return false;
+    HairlineSink sink{};
+    sink.pixels = target.pixels;
+    sink.row_bytes = target.row_bytes;
+    sink.opaque = target.opaque;
+    sink.left = std::max<std::int64_t>({rect.left / 256, area.fLeft, 0});
+    sink.top = std::max<std::int64_t>({rect.top / 256, area.fTop, 0});
+    sink.right = std::min<std::int64_t>({rect.right / 256, area.fRight, static_cast<std::int64_t>(target.width)});
+    sink.bottom = std::min<std::int64_t>({rect.bottom / 256, area.fBottom, static_cast<std::int64_t>(target.height)});
+    if (sink.left >= sink.right || sink.top >= sink.bottom) return true;
+    sink.colour = straight(colour);
+    // AntiHairLineRgn's cuts: to fixed point's range, then to the clip's
+    // bounds grown by a pixel.
+    const float limit = 32767.0F;
+    std::array<SkPoint, 2> line{from, to};
+    if (!intersect_line(line, SkRect::MakeLTRB(-limit, -limit, limit, limit))) return true;
+    const SkRect reach = SkRect::MakeLTRB(static_cast<float>(sink.left), static_cast<float>(sink.top),
+                                          static_cast<float>(sink.right), static_cast<float>(sink.bottom))
+                             .makeOutset(1.0F, 1.0F);
+    if (!intersect_line(line, reach)) return true;
+    // SkScalarToFDot6: the float times 64, truncated.
+    anti_hairline(sink, static_cast<std::int32_t>(line[0].fX * 64.0F), static_cast<std::int32_t>(line[0].fY * 64.0F),
+                  static_cast<std::int32_t>(line[1].fX * 64.0F), static_cast<std::int32_t>(line[1].fY * 64.0F));
+    return true;
+}
+
+// The device point a hairline's own point lands on (line_coverage's map).
+[[nodiscard]] SkPoint hairline_device(const stx_skia::kernels::DeviceMap& map, const SkPoint point) noexcept {
+    return SkPoint::Make(map.scale_x * point.fX + map.translate_x, map.scale_y * point.fY + map.translate_y);
+}
+
+// The part of `area` a device hairline between own points `from` and `to`
+// can touch: its ends' device bounds rounded out and grown by two pixels
+// (line_coverage's own reach), within `area`; empty where it touches none.
+// The hairline's coverage is made and blended over that alone, not over the
+// item's whole area. Ends that do not map finite keep `area` (line_coverage
+// refuses them).
+[[nodiscard]] SkIRect hairline_reach(const stx_skia::kernels::DeviceMap& map, const SkPoint from, const SkPoint to,
+                                     const SkIRect& area) noexcept {
+    const float from_x = map.scale_x * from.fX + map.translate_x;
+    const float from_y = map.scale_y * from.fY + map.translate_y;
+    const float to_x = map.scale_x * to.fX + map.translate_x;
+    const float to_y = map.scale_y * to.fY + map.translate_y;
+    if (!std::isfinite(from_x) || !std::isfinite(from_y) || !std::isfinite(to_x) || !std::isfinite(to_y)) return area;
+    const SkRect ends =
+        SkRect::MakeLTRB(std::min(from_x, to_x), std::min(from_y, to_y), std::max(from_x, to_x), std::max(from_y, to_y));
+    SkIRect reach = ends.roundOut().makeOutset(2, 2);
+    if (!reach.intersect(area)) return SkIRect::MakeEmpty();
+    return reach;
+}
+
 [[nodiscard]] bool draw_line(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
                              const stx_skia::blit::BlitClip& clip, const SkIRect& area, FrameKernelScratch& scratch) {
     const double width = input.stroke.width;
     if (!std::isfinite(width) || width < 0.0) return true;
     const float drawn_width = hairline_stroke(input, width) ? 0.0F : static_cast<float>(width);
-    scratch.coverage.reserve(area_pixels(area), 0U);
     const SkPoint from = SkPoint::Make(static_cast<SkScalar>(input.from.x), static_cast<SkScalar>(input.from.y));
     const SkPoint to = SkPoint::Make(static_cast<SkScalar>(input.to.x), static_cast<SkScalar>(input.to.y));
+    const stx_skia::kernels::DeviceMap map = device_map(input);
+    if (drawn_width == 0.0F && walk_hairline(target, clip, area, hairline_device(map, from), hairline_device(map, to),
+                                             hairline_colour(input, width, input.stroke.color))) {
+        return true;
+    }
+    const SkIRect drawn = drawn_width == 0.0F ? hairline_reach(map, from, to, area) : area;
+    if (drawn.isEmpty()) return true;
+    scratch.coverage.reserve(area_pixels(drawn), 0U);
     const stx_skia::kernels::GeneratorStatus status = stx_skia::kernels::line_coverage(
-        device_map(input), from, to, drawn_width, SkPaint::kButt_Cap, area, scratch.coverage);
+        map, from, to, drawn_width, SkPaint::kButt_Cap, drawn, scratch.coverage);
     const Generated made = generated(status);
     if (made == Generated::nothing) return true;
     if (made == Generated::refused) return false;
@@ -744,7 +999,6 @@ void linear_taps(const std::int64_t first, const std::size_t count, const double
                                       FrameKernelScratch& scratch) {
     const Color colour = hairline_colour(input, input.stroke.width, input.stroke.color);
     if (colour.alpha == 0U) return true;
-    scratch.coverage.reserve(area_pixels(area), 0U);
     const stx_skia::kernels::DeviceMap map = device_map(input);
     std::size_t point = 0U;
     SkPoint start = SkPoint::Make(0.0F, 0.0F);
@@ -766,8 +1020,12 @@ void linear_taps(const std::int64_t first, const std::size_t count, const double
         const SkPoint from = current;
         current = to;
         if (from == to) continue;
+        if (walk_hairline(target, clip, area, hairline_device(map, from), hairline_device(map, to), colour)) continue;
+        const SkIRect reach = hairline_reach(map, from, to, area);
+        if (reach.isEmpty()) continue;
+        scratch.coverage.reserve(area_pixels(reach), 0U);
         const stx_skia::kernels::GeneratorStatus status =
-            stx_skia::kernels::line_coverage(map, from, to, 0.0F, SkPaint::kButt_Cap, area, scratch.coverage);
+            stx_skia::kernels::line_coverage(map, from, to, 0.0F, SkPaint::kButt_Cap, reach, scratch.coverage);
         const Generated made = generated(status);
         if (made == Generated::nothing) continue;
         if (made == Generated::refused) return false;
@@ -1451,6 +1709,96 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
     }
 }
 
+// The 64ths of a pixel past the whole pixel at which the oriented
+// rasterizer places a run (skia_raster.cpp sixty_fourths).
+[[nodiscard]] std::int64_t sixty_fourths(const double device) noexcept {
+    return std::llround((device - std::floor(device)) * 64.0);
+}
+
+// A turned or rotated run's kept coverage (OrientedTextMemo, made by
+// prepare_commands with the oriented rasterizer), as the painter's
+// draw_retained_oriented_text_utf8 reads it: the memo holds this run's
+// shaping, and coverage made for the key the draw's canvas matrix gives
+// (turned_run_plan under the quarter turn about the origin, or
+// rotated_run_plan about the anchor), placed at the run's device origin's
+// whole pixel plus the coverage's offset. The coverage kernel then blends it
+// as it blends a horizontal run's.
+[[nodiscard]] FrameTextState kept_oriented_coverage(const detail::GlyphsPayload& glyphs,
+                                                    FrameKernelInput& input) noexcept {
+    if (!glyphs.retained) return FrameTextState::not_kept;
+    const bool rotated = glyphs.degrees != 0.0;
+    if (rotated && !std::isfinite(glyphs.degrees)) return FrameTextState::turned;
+    const OrientedTextMemo* const memo = oriented_text_memo(*glyphs.retained);
+    if (memo == nullptr) return FrameTextState::no_memo;
+    if ((*memo).engine.expired()) return FrameTextState::engine_gone;
+    const std::string_view text(glyphs.text);
+    const bool same_text = (*memo).font == glyphs.font && (*memo).text_bytes == text.size() &&
+                           (*memo).text_hash == std::hash<std::string_view>{}(text) &&
+                           (*memo).orientation == glyphs.orientation && (*memo).degrees == glyphs.degrees;
+    if (!same_text) return FrameTextState::other_text;
+    // The canvas matrix as Skia holds it (float): x' = a x + c y + e.
+    const float a = static_cast<float>(input.map_a);
+    const float b = static_cast<float>(input.map_b);
+    const float c = static_cast<float>(input.map_c);
+    const float d = static_cast<float>(input.map_d);
+    const float e = static_cast<float>(input.map_e);
+    const float f = static_cast<float>(input.map_f);
+    if (!std::isfinite(a) || !std::isfinite(b) || !std::isfinite(c) || !std::isfinite(d) || !std::isfinite(e) ||
+        !std::isfinite(f)) {
+        return FrameTextState::map;
+    }
+    const float origin_x = static_cast<float>(glyphs.origin.x);
+    const float origin_y = static_cast<float>(glyphs.origin.y);
+    const float device_x = e + (a * origin_x + c * origin_y);
+    const float device_y = f + (b * origin_x + d * origin_y);
+    OrientedRunKey key{};
+    if (rotated) {
+        const detail::TextTurnEntries turn = detail::text_turn_entries(glyphs.degrees);
+        const double scale_x = static_cast<double>(a);
+        const double skew_x = static_cast<double>(c);
+        const double skew_y = static_cast<double>(b);
+        const double scale_y = static_cast<double>(d);
+        key.turned_call = b == 0.0F && c == 0.0F && a > 0.0F && a == d;
+        if (key.turned_call) {
+            key.degrees = glyphs.degrees;
+            key.scale = scale_x;
+        } else {
+            key.xx = scale_x * turn.cosine - skew_x * turn.sine;
+            key.xy = scale_x * turn.sine + skew_x * turn.cosine;
+            key.yx = skew_y * turn.cosine - scale_y * turn.sine;
+            key.yy = skew_y * turn.sine + scale_y * turn.cosine;
+        }
+    } else {
+        // The canvas turned a quarter about the origin (turned_run_degrees:
+        // bottom_to_top -90, top_to_bottom 90; Skia's rotation snaps the
+        // sine to one and the cosine to zero), then turned_run_plan.
+        const float sine = glyphs.orientation == TextOrientation::bottom_to_top ? -1.0F : 1.0F;
+        const float turned_xx = c * sine;
+        const float turned_xy = -(a * sine);
+        const float turned_yx = d * sine;
+        const float turned_yy = -(b * sine);
+        // An even scale with no turn keeps no oriented coverage.
+        const bool upright = turned_xy == 0.0F && turned_yx == 0.0F && turned_xx > 0.0F && turned_xx == turned_yy;
+        if (upright) return FrameTextState::turned;
+        key.xx = static_cast<double>(turned_xx);
+        key.xy = static_cast<double>(turned_xy);
+        key.yx = static_cast<double>(turned_yx);
+        key.yy = static_cast<double>(turned_yy);
+    }
+    key.offset_x = sixty_fourths(static_cast<double>(device_x));
+    key.offset_y = sixty_fourths(static_cast<double>(device_y));
+    if (!(*memo).has_coverage || !same_oriented_run((*memo).key, key)) return FrameTextState::other_turn;
+    const text::GlyphRunCoverage& coverage = (*memo).coverage;
+    if (coverage.pixels.empty()) return FrameTextState::blank;
+    input.source = std::span<const std::uint8_t>(coverage.pixels.data(), coverage.pixels.size());
+    input.source_width = coverage.width;
+    input.source_height = coverage.height;
+    input.source_row_bytes = coverage.width;
+    input.left = static_cast<std::int64_t>(std::floor(device_x)) + coverage.left;
+    input.top = static_cast<std::int64_t>(std::floor(device_y)) + coverage.top;
+    return FrameTextState::current;
+}
+
 // Kept text's coverage (GlyphsPayload::retained): the run coverage the
 // painter keeps in the cache (ShapedTextMemo, made by prepare_commands
 // before the frame), when it holds this text in this font and was made at
@@ -1461,7 +1809,9 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
 // painter's; the state says why (FrameTextState, asked in its order).
 [[nodiscard]] FrameTextState kept_text_coverage(const detail::GlyphsPayload& glyphs, FrameKernelInput& input) noexcept {
     if (glyphs.prepared) return FrameTextState::prepared;
-    if (glyphs.degrees != 0.0 || glyphs.orientation != TextOrientation::horizontal) return FrameTextState::turned;
+    if (glyphs.degrees != 0.0 || glyphs.orientation != TextOrientation::horizontal) {
+        return kept_oriented_coverage(glyphs, input);
+    }
     if (!glyphs.retained) return FrameTextState::not_kept;
     if (!(input.map_a > 0.0) || input.map_a != input.map_d || !std::isfinite(input.map_e) ||
         !std::isfinite(input.map_f)) {
@@ -1555,6 +1905,83 @@ void shaped_clip_coverage(const detail::PaintList& list, const detail::PaintItem
     return static_cast<double>(static_cast<float>(value));
 }
 
+// A plan's device rectangle and origin for own rectangle `rect`, as the
+// canvas maps SkRect::MakeXYWH of it (float): the source's top-left lands on
+// the rectangle's.
+void mapped_rect(const FrameKernelInput& input, const Rect rect, FrameImagePlan& plan) noexcept {
+    const float scale_x = static_cast<float>(input.map_a);
+    const float scale_y = static_cast<float>(input.map_d);
+    const float offset_x = static_cast<float>(input.map_e);
+    const float offset_y = static_cast<float>(input.map_f);
+    const float left = static_cast<float>(rect.x);
+    const float top = static_cast<float>(rect.y);
+    const float right = left + static_cast<float>(rect.width);
+    const float bottom = top + static_cast<float>(rect.height);
+    plan.left = static_cast<double>(left * scale_x + offset_x);
+    plan.top = static_cast<double>(top * scale_y + offset_y);
+    plan.right = static_cast<double>(right * scale_x + offset_x);
+    plan.bottom = static_cast<double>(bottom * scale_y + offset_y);
+    plan.origin_x = plan.left;
+    plan.origin_y = plan.top;
+}
+
+// The bake the settle made of a material for the draw's scale
+// (SkiaRaster::Impl::prepare_material_bake, read by
+// draw_retained_baked_surface_material) where its own raster is not drawn as
+// it is (made at another scale, or in a scaled picture): kept for this
+// material, box and the canvas's uniform scale, with a raster. Null
+// otherwise.
+[[nodiscard]] const MaterialBakeMemo* material_rebake(const detail::PixelsPayload& pixels,
+                                                      const FrameKernelInput& input,
+                                                      const double picture_scale) noexcept {
+    if (!pixels.material || !pixels.retained) return nullptr;
+    if (pixels.part_raster && std::fabs((*pixels.part_raster).scale().value - picture_scale) <= 1.0e-9 &&
+        !input.scaled_frame) {
+        return nullptr;
+    }
+    if (!(input.map_a > 0.0) || canvas_value(input.map_a) != canvas_value(input.map_d) || input.map_b != 0.0 ||
+        input.map_c != 0.0) {
+        return nullptr;
+    }
+    const MaterialBakeMemo* const memo = material_bake_memo(*pixels.retained);
+    if (memo == nullptr || !(*memo).raster) return nullptr;
+    const Size box{pixels.material_box.width, pixels.material_box.height};
+    if (!material_bake_memo_matches(*memo, *pixels.material, box, canvas_value(input.map_a))) return nullptr;
+    if ((*(*memo).raster).scale().value != (*memo).scale) return nullptr;
+    return memo;
+}
+
+// The image painter's wrap for a pattern's.
+[[nodiscard]] FrameImageWrap pattern_wrap(const ImagePatternWrap wrap) noexcept {
+    switch (wrap) {
+    case ImagePatternWrap::mirror: return FrameImageWrap::mirror;
+    case ImagePatternWrap::clamp: return FrameImageWrap::clamp;
+    case ImagePatternWrap::tile: break;
+    }
+    return FrameImageWrap::tile;
+}
+
+// An image pattern's share (SkiaRaster::fill_image_pattern): named where
+// its tile and the image's recorded pixel size are usable and its wrap
+// known; the painter's otherwise.
+void pattern_payload(const detail::PixelsPayload& pixels, FrameKernelInput& input) noexcept {
+    const Size tile = pixels.tile_size;
+    const Size source = pixels.source_pixel_size;
+    const bool known_wrap = pixels.wrap == ImagePatternWrap::tile || pixels.wrap == ImagePatternWrap::mirror ||
+                            pixels.wrap == ImagePatternWrap::clamp;
+    const double limit = static_cast<double>(stx_skia::blit::maximum_extent);
+    const bool usable = known_wrap && std::isfinite(tile.width) && std::isfinite(tile.height) && tile.width > 0.0 &&
+                        tile.height > 0.0 && source.width >= 1.0 && source.height >= 1.0 && source.width <= limit &&
+                        source.height <= limit && source.width == std::floor(source.width) &&
+                        source.height == std::floor(source.height);
+    if (!usable) return;
+    input.image = pixels.image;
+    input.own_size = tile;
+    input.shown_width = static_cast<std::uint32_t>(source.width);
+    input.shown_height = static_cast<std::uint32_t>(source.height);
+    input.image_plan.wrap = pattern_wrap(pixels.wrap);
+}
+
 // The payload's share of the input, by kind.
 void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint, const Point origin,
                   const double picture_scale, FrameKernelInput& input) noexcept {
@@ -1572,23 +1999,39 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
         input.opacity = material ? std::uint8_t{255U} : stx_skia::blit::opacity_byte(pixels.opacity);
         input.replaces = paint.replaces();
         input.rect = pixels.destination;
+        // A material at another scale than its raster's: the bake the settle
+        // made for the draw's scale (MaterialBakeMemo), else none.
+        const MaterialBakeMemo* const rebaked = material ? material_rebake(pixels, input, picture_scale) : nullptr;
         if (material) {
             input.rect = Rect{pixels.material_box.x - pixels.material_outset,
                               pixels.material_box.y - pixels.material_outset, pixels.destination.width,
                               pixels.destination.height};
         }
+        if (rebaked != nullptr) {
+            input.rect.x = pixels.material_box.x - (*rebaked).outset;
+            input.rect.y = pixels.material_box.y - (*rebaked).outset;
+        }
         input.own_size = Size{input.rect.width, input.rect.height};
         input.left = nearest_device_pixel(input.rect.x, input.map_a, input.map_e);
         input.top = nearest_device_pixel(input.rect.y, input.map_d, input.map_f);
-        // A pattern, a region of the raster or no raster (an image, a live
-        // surface): no source, the painter's; a whole image, not tiled, is
-        // named for the generator to read (FrameGenerator::resolve_image).
-        if (pixels.source == detail::PixelSource::image && !pixels.tiled && pixels.source_region.empty() &&
-            !pixels.part_raster) {
+        input.live_surface = pixels.source == detail::PixelSource::live_surface ? pixels.live_surface.get() : nullptr;
+        // An image pattern: its image named for the generator to read, the
+        // tile's size as its own size, the image's recorded pixel size as
+        // its shown size (FrameGenerator::resolve_image checks the image
+        // against it) and its wrap for the plan.
+        if (pixels.source == detail::PixelSource::image && pixels.tiled) {
+            pattern_payload(pixels, input);
+            break;
+        }
+        // A region of the raster or no raster (an image, a live surface): no
+        // source, the painter's; a whole image, not tiled, is named for the
+        // generator to read (FrameGenerator::resolve_image).
+        if (pixels.source == detail::PixelSource::image && pixels.source_region.empty() && !pixels.part_raster) {
             input.image = pixels.image;
         }
-        if (!pixels.part_raster || pixels.tiled || !pixels.source_region.empty()) break;
-        const PartRaster& raster = *pixels.part_raster;
+        const PartRaster* const drawn = rebaked != nullptr ? (*rebaked).raster.get() : pixels.part_raster.get();
+        if (drawn == nullptr || pixels.tiled || !pixels.source_region.empty()) break;
+        const PartRaster& raster = *drawn;
         input.source = raster.pixels();
         input.source_width = raster.extent().width;
         input.source_height = raster.extent().height;
@@ -1615,12 +2058,15 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
         // group that scales), and drawn in place or stretched over exactly
         // its own size once its corners land on device pixels
         // (composite_part_scaled then blends it unscaled). Any other is
-        // sampled (draw_pixels_scaled, or draw_resampled inside a transform
-        // group).
-        // A material's bake is drawn as it is only at the picture's scale
-        // (draw_baked_surface_material draws the material again at another).
+        // sampled (draw_pixels_scaled, or the image painter inside a
+        // transform group).
+        // A material's bake is drawn as it is at the picture's scale outside
+        // a scaled picture, and its bake for the draw's scale where the
+        // settle made one (material_rebake); otherwise the painter draws it
+        // again.
         const bool scale_matches =
-            material ? std::fabs(raster_scale - picture_scale) <= 1.0e-9
+            material ? rebaked != nullptr ||
+                           (std::fabs(raster_scale - picture_scale) <= 1.0e-9 && !input.scaled_frame)
                      : std::fabs(raster_scale - input.map_a) <= 1.0e-9 && std::fabs(raster_scale - input.map_d) <= 1.0e-9;
         const bool own_size = material || pixels.in_place ||
                               (input.shown_width == input.source_width && input.shown_height == input.source_height);
@@ -1858,7 +2304,75 @@ bool frame_kernel_input(const FrameBatchItem& item, const double batch_scale, Fr
     input.clip = intersection(batch_clip, own_clip);
     if (input.shaped_clip) shaped_clip_coverage(list, paint, origin, input);
     fill_payload(list, paint, origin, batch_scale * item.frame.scale, input);
+    plan_frame_image(input);
     return true;
+}
+
+void plan_frame_image(FrameKernelInput& input) noexcept {
+    // A pattern's wrap, set by its payload, stays.
+    const FrameImageWrap wrap = input.image_plan.wrap;
+    input.image_plan = FrameImagePlan{};
+    input.image_plan.wrap = wrap;
+    const bool pixels = input.kind == FrameRouteKind::pixels_in_place || input.kind == FrameRouteKind::pixels_other;
+    if (!pixels || input.source.empty() || input.source_width == 0U || input.source_height == 0U || input.unprepared) {
+        return;
+    }
+    if (!input.axis_aligned || input.map_b != 0.0 || input.map_c != 0.0 || !(input.map_a > 0.0) ||
+        !(input.map_d > 0.0) || !std::isfinite(input.map_a) || !std::isfinite(input.map_d) ||
+        !std::isfinite(input.map_e) || !std::isfinite(input.map_f)) {
+        return;
+    }
+    FrameImagePlan plan{};
+    plan.wrap = wrap;
+    const detail::PixelSource source = input.pixel_source;
+    const bool image = source == detail::PixelSource::image;
+    const bool live = source == detail::PixelSource::live_surface;
+    const double width = static_cast<double>(input.source_width);
+    const double height = static_cast<double>(input.source_height);
+    if (input.one_to_one && !input.tiled && (!input.transformed || unit_map_raster(input) || image || live)) {
+        // One source pixel per device pixel from (left, top): a raster in
+        // place, a material's bake, an image or a live frame on whole
+        // device pixels.
+        plan.origin_x = static_cast<double>(input.left);
+        plan.origin_y = static_cast<double>(input.top);
+        plan.left = plan.origin_x;
+        plan.top = plan.origin_y;
+        plan.right = plan.origin_x + width;
+        plan.bottom = plan.origin_y + height;
+        plan.edges = FrameImageEdges::whole;
+        plan.wrap = FrameImageWrap::clamp;
+    } else if (image && input.tiled) {
+        // fill_image_pattern: the destination filled without antialiasing,
+        // each tile its own size showing the image's pixels, the first at
+        // the destination's top-left, sampled linearly under the wrap (the
+        // kept device tile repeats the same samples where it is used).
+        plan.scale_x = input.map_a * input.own_size.width / width;
+        plan.scale_y = input.map_d * input.own_size.height / height;
+        mapped_rect(input, input.rect, plan);
+        plan.edges = FrameImageEdges::rounded;
+    } else if (image) {
+        // draw_image: the image (or its reduced copy) over the destination,
+        // linear, antialiased.
+        plan.scale_x = input.map_a * input.rect.width / width;
+        plan.scale_y = input.map_d * input.rect.height / height;
+        mapped_rect(input, input.rect, plan);
+        plan.edges = FrameImageEdges::antialiased;
+        plan.wrap = FrameImageWrap::clamp;
+    } else if (input.transformed && source != detail::PixelSource::material && !live) {
+        // draw_part_image: the raster (or its reduced copy) over its own
+        // rectangle, linear, as an aliased rectangle.
+        const Rect own{input.rect.x, input.rect.y, input.own_size.width, input.own_size.height};
+        if (!(own.width > 0.0) || !(own.height > 0.0) || !std::isfinite(own.width) || !std::isfinite(own.height)) return;
+        plan.scale_x = input.map_a * own.width / width;
+        plan.scale_y = input.map_d * own.height / height;
+        mapped_rect(input, own, plan);
+        plan.edges = FrameImageEdges::rounded;
+        plan.wrap = FrameImageWrap::clamp;
+    } else {
+        return;
+    }
+    plan.planned = true;
+    input.image_plan = plan;
 }
 
 bool frame_kernel_takes(const FrameKernelInput& input) noexcept {
@@ -1882,29 +2396,18 @@ bool frame_kernel_takes(const FrameKernelInput& input) noexcept {
         return true;
     case FrameRouteKind::pixels_in_place:
     case FrameRouteKind::pixels_other: {
-        // A part raster (a material's bake among them): at one raster pixel
-        // per device pixel on the device pixel nearest its origin, as
-        // composite_part puts it; otherwise sampled over the device pixels
-        // its corners land on, as composite_part_scaled samples it.
+        // Planned for the image painter (plan_frame_image): a raster one
+        // to one (a material's bake for this scale among them), an image,
+        // a pattern, a live frame, a raster resampled inside a transform
+        // group. Otherwise a part raster stretched outside one, sampled as
+        // composite_part_scaled samples it; a material not drawn from a
+        // bake for this scale is the painter's (drawn again).
         if (input.source.empty() || input.unprepared) return false;
-        // A material at another scale, or in a scaled picture, is drawn
-        // again from its layers.
-        if (input.pixel_source == detail::PixelSource::material && (!input.one_to_one || input.scaled_frame)) {
+        if (input.image_plan.planned) return true;
+        if (input.pixel_source != detail::PixelSource::part_raster || input.transformed || input.one_to_one) {
             return false;
         }
-        if (!input.transformed) {
-            return input.one_to_one ||
-                   (input.map_a > 0.0 && input.map_d > 0.0 && input.shown_width > 0U && input.shown_height > 0U);
-        }
-        // Inside a transform group Skia draws it (and redraws a material):
-        // one to one only for a plain raster under a unit map on whole
-        // device pixels (a kept product in a picture of another scale);
-        // otherwise resampled as Skia's linear filter samples it. A material
-        // the painter redraws from its layers there: not from its bake.
-        if (unit_map_raster(input)) return true;
-        if (input.pixel_source == detail::PixelSource::material) return false;
-        return input.map_a > 0.0 && input.map_d > 0.0 && input.own_size.width > 0.0 && input.own_size.height > 0.0 &&
-               std::isfinite(input.own_size.width) && std::isfinite(input.own_size.height);
+        return input.map_a > 0.0 && input.map_d > 0.0 && input.shown_width > 0U && input.shown_height > 0U;
     }
     case FrameRouteKind::coverage_mask: {
         if (input.map_a != 1.0 || input.map_d != 1.0) return false;
