@@ -326,6 +326,69 @@ void Window::collect_overlay_attachment_cover(const Control& control, const Rect
     }
 }
 
+namespace {
+
+// Paint planes in drawing order: a higher rank is drawn over a lower.
+std::uint8_t plane_rank(const PaintPlane plane) noexcept {
+    switch (plane) {
+    case PaintPlane::backplane: return 0U;
+    case PaintPlane::control: return 1U;
+    case PaintPlane::overlay: return 2U;
+    }
+    // A plane outside the enumeration is drawn last, over everything.
+    return 3U;
+}
+
+} // namespace
+
+void Window::collect_live_surface_cover(const Control& view, std::vector<Rect>& rectangles) const {
+    const Rect window_area{0.0, 0.0, client_extent_.width(), client_extent_.height()};
+    // A content effect (an inverting filter, a blur) of the view or an
+    // ancestor is applied by retained painting only: the copy would show
+    // the raw frame, so it writes nothing of the view.
+    for (const Control* level = &view; level != nullptr; level = detail::ControlTreeAccess::parent_link_(*level)) {
+        if (!(*level).shown_content_effect()) continue;
+        const Rect whole = Rect::intersection(absolute_bounds_of(view), window_area);
+        if (!whole.empty()) rectangles.push_back(whole);
+        return;
+    }
+    if (!root_) return;
+    bool after = false;
+    collect_drawn_above(*root_, view, detail::ControlTreeAccess::placed_plane(view), after, rectangles);
+}
+
+// Recurses once per control level: bounded by maximum_control_tree_depth
+// (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
+void Window::collect_drawn_above(const Control& control, const Control& view, const PaintPlane view_plane,
+                                 bool& after, std::vector<Rect>& rectangles) const {
+    if (!control.is_alive() || !detail::ControlTreeAccess::indexed_by(control, segment()) ||
+        !control.visible.read()) {
+        return;
+    }
+    if (&control == &view) {
+        // Its descendants and everything later in paint order are drawn
+        // over the view.
+        after = true;
+    } else {
+        const PaintPlane plane = detail::ControlTreeAccess::placed_plane(control);
+        const std::uint8_t rank = plane_rank(plane);
+        const std::uint8_t view_rank = plane_rank(view_plane);
+        // The overlay plane's rectangles are the drain's own, for every surface.
+        const bool overlay = plane == PaintPlane::overlay;
+        const bool above = rank > view_rank || (rank == view_rank && after);
+        if (above && !overlay) {
+            // Empty for a control that paints nothing of its own.
+            const Rect painted = Rect::intersection(
+                paint_damage_bounds_of(control), {0.0, 0.0, client_extent_.width(), client_extent_.height()});
+            if (!painted.empty()) rectangles.push_back(painted);
+        }
+    }
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
+        if (child) collect_drawn_above(*child, view, view_plane, after, rectangles);
+    }
+}
+
 std::vector<Rect> Window::subtract_rectangle(Rect source, Rect cover) {
     std::vector<Rect> fragments;
     const Rect overlap = Rect::intersection(source, cover);
@@ -457,10 +520,24 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             // Overlays crossing this clip, in tree order. Their pixels belong
             // to retained painting, which also draws the live frame beneath;
             // a new generation damages the share of them it changed (below).
+            // What is drawn above the surface's control (owner ruling
+            // 2026-12-04: the surface is an ordinary item, and the items over
+            // it cover it): the copy writes none of it, and a new frame
+            // reaches it only through retained painting, as under an overlay.
+            if (!(registration.above_key == cover_key)) {
+                registration.above_rectangles.clear();
+                collect_live_surface_cover(*control, registration.above_rectangles);
+                registration.above_key = cover_key;
+            }
             std::vector<Rect> overlays;
             for (const Rect& overlay : overlay_rectangles) {
                 if (!Rect::intersection(clip, overlay).empty()) {
                     overlays.push_back(overlay);
+                }
+            }
+            for (const Rect& above : registration.above_rectangles) {
+                if (!Rect::intersection(clip, above).empty()) {
+                    overlays.push_back(above);
                 }
             }
             std::vector<Rect> clips{clip};
