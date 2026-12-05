@@ -526,6 +526,94 @@ void paint_restore(Painter& painter, Rect box, Color ink) {
     paint_window_outline(painter, front, ink);
 }
 
+// A filled disc of `radius` about `centre`.
+void fill_disc(Painter& painter, Point centre, double radius, Color ink) {
+    if (!(radius > 0.0)) return;
+    painter.fill_rounded_rect({centre.x - radius, centre.y - radius, radius * 2.0, radius * 2.0}, radius, ink);
+}
+
+// The capsule's marks (see PartMark::ellipsis). Each is laid out on the
+// largest square in the box: `centre` is the square's centre and `side` its
+// side, and every coordinate is a fraction of `side` from the centre. The
+// strokes keep the widths PlaySuite's own painter drew them with, so the
+// marks match the shell's glyphs at the capsule's sizes (22 and 34 units).
+struct MarkFrame final {
+    Point centre;
+    double side;
+    [[nodiscard]] Point at(double across, double down) const noexcept {
+        return {centre.x + side * across, centre.y + side * down};
+    }
+};
+
+MarkFrame mark_frame(Rect box) noexcept {
+    return {{box.x + box.width * 0.5, box.y + box.height * 0.5}, std::min(box.width, box.height)};
+}
+
+// Three dots in a row, a seventh of the side across, spaced by 0.22.
+void paint_ellipsis(Painter& painter, Rect box, Color ink) {
+    const MarkFrame frame = mark_frame(box);
+    for (std::int32_t dot = -1; dot <= 1; ++dot)
+        fill_disc(painter, frame.at(0.22 * static_cast<double>(dot), 0.0), frame.side * 0.07, ink);
+}
+
+// Two note heads, their stems and the beam joining the stems' tops.
+void paint_music(Painter& painter, Rect box, Color ink) {
+    const MarkFrame frame = mark_frame(box);
+    fill_disc(painter, frame.at(-0.14, 0.2), frame.side * 0.12, ink);
+    fill_disc(painter, frame.at(0.2, 0.12), frame.side * 0.12, ink);
+    painter.draw_line(frame.at(-0.03, 0.2), frame.at(-0.03, -0.3), ink, 1.8);
+    painter.draw_line(frame.at(0.31, 0.12), frame.at(0.31, -0.36), ink, 1.8);
+    painter.draw_line(frame.at(-0.03, -0.3), frame.at(0.31, -0.36), ink, 3.0);
+}
+
+// A speaker: the magnet's box and the cone opening to the right, and, unless
+// it is muted, two waves in front of the cone.
+void paint_speaker(Painter& painter, Rect box, Color ink, bool waves) {
+    const MarkFrame frame = mark_frame(box);
+    const double side = frame.side;
+    painter.fill_rect({frame.centre.x - side * 0.32, frame.centre.y - side * 0.1, side * 0.14, side * 0.2}, ink);
+    const std::array<Point, 4> cone{frame.at(-0.2, -0.1), frame.at(0.02, -0.3), frame.at(0.02, 0.3),
+                                    frame.at(-0.2, 0.1)};
+    painter.fill_polygon(cone, ink, PolygonFillRule::nonzero);
+    if (!waves) return;
+    painter.draw_line(frame.at(0.14, -0.12), frame.at(0.2, 0.0), ink, 1.6);
+    painter.draw_line(frame.at(0.2, 0.0), frame.at(0.14, 0.12), ink, 1.6);
+    painter.draw_line(frame.at(0.24, -0.24), frame.at(0.34, 0.0), ink, 1.6);
+    painter.draw_line(frame.at(0.34, 0.0), frame.at(0.24, 0.24), ink, 1.6);
+}
+
+// A ball with three speed lines trailing behind it, the middle one shorter.
+void paint_motion(Painter& painter, Rect box, Color ink) {
+    const MarkFrame frame = mark_frame(box);
+    fill_disc(painter, frame.at(0.18, 0.0), frame.side * 0.17, ink);
+    painter.draw_line(frame.at(-0.36, -0.16), frame.at(-0.04, -0.16), ink, 1.8);
+    painter.draw_line(frame.at(-0.26, 0.0), frame.at(-0.02, 0.0), ink, 1.8);
+    painter.draw_line(frame.at(-0.36, 0.16), frame.at(-0.04, 0.16), ink, 1.8);
+}
+
+// A cog: eight teeth, one every 45 degrees from the right, around a ring.
+void paint_gear(Painter& painter, Rect box, Color ink) {
+    const MarkFrame frame = mark_frame(box);
+    constexpr double diagonal = 0.70710678118654752;
+    constexpr std::array<Point, 8> directions{{{1.0, 0.0}, {diagonal, diagonal}, {0.0, 1.0}, {-diagonal, diagonal},
+                                               {-1.0, 0.0}, {-diagonal, -diagonal}, {0.0, -1.0},
+                                               {diagonal, -diagonal}}};
+    for (const Point direction : directions) {
+        const Point root = frame.at(direction.x * 0.2, direction.y * 0.2);
+        const Point tip = frame.at(direction.x * 0.36, direction.y * 0.36);
+        painter.draw_line(root, tip, ink, frame.side * 0.13);
+    }
+    const double side = frame.side;
+    painter.stroke_rounded_rect({frame.centre.x - side * 0.2, frame.centre.y - side * 0.2, side * 0.4, side * 0.4},
+                                side * 0.2, ink, side * 0.11);
+}
+
+// The slash of an `_off` mark, from the lower left to the upper right.
+void paint_slash(Painter& painter, Rect box, Color ink) {
+    const MarkFrame frame = mark_frame(box);
+    painter.draw_line(frame.at(-0.34, 0.34), frame.at(0.34, -0.34), ink, 2.4);
+}
+
 void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualRecipe& recipe) {
     const Rect box = part.bounds;
     const Color ink = recipe.glyph;
@@ -730,6 +818,33 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         return;
     case PartMark::restore:
         paint_restore(painter, box, ink);
+        return;
+    case PartMark::ellipsis:
+        paint_ellipsis(painter, box, ink);
+        return;
+    case PartMark::music:
+        paint_music(painter, box, ink);
+        return;
+    case PartMark::music_off:
+        paint_music(painter, box, ink);
+        paint_slash(painter, box, recipe.muted_text);
+        return;
+    case PartMark::speaker:
+        paint_speaker(painter, box, ink, true);
+        return;
+    case PartMark::speaker_off:
+        paint_speaker(painter, box, ink, false);
+        paint_slash(painter, box, recipe.muted_text);
+        return;
+    case PartMark::motion:
+        paint_motion(painter, box, ink);
+        return;
+    case PartMark::motion_off:
+        paint_motion(painter, box, ink);
+        paint_slash(painter, box, recipe.muted_text);
+        return;
+    case PartMark::gear:
+        paint_gear(painter, box, ink);
         return;
     case PartMark::underline: {
         // A one-unit rule whose lower edge is the box's bottom edge.
@@ -1198,6 +1313,14 @@ std::string_view part_mark_name(PartMark mark) noexcept {
     case PartMark::minimize: return "minimize";
     case PartMark::maximize: return "maximize";
     case PartMark::restore: return "restore";
+    case PartMark::ellipsis: return "ellipsis";
+    case PartMark::music: return "music";
+    case PartMark::music_off: return "music_off";
+    case PartMark::speaker: return "speaker";
+    case PartMark::speaker_off: return "speaker_off";
+    case PartMark::motion: return "motion";
+    case PartMark::motion_off: return "motion_off";
+    case PartMark::gear: return "gear";
     case PartMark::close: return "close";
     case PartMark::grip_dots: return "grip_dots";
     case PartMark::dialog_launcher: return "dialog_launcher";
