@@ -1307,6 +1307,12 @@ public:
     // Frames begin and end through this raster, never on the painter itself.
     [[nodiscard]] render::SkiaRaster& painter() noexcept { return canvas_; }
 
+    // The window whose outer band this raster composes into what it presents
+    // (owner ruling, 2026-12-04: the band is composed at present time, into
+    // the one copy a frame goes out from, never drawn a second time); null
+    // for none. Borrowed: the host clears it before the window goes.
+    void set_band_window(Window* window) noexcept { band_window_ = window; }
+
     // Sizes the raster for `logical_size` at `device_scale`: the device pixels
     // covering it (ceiled), through resize(RasterExtent). True when frames of
     // that size can begin.
@@ -1492,8 +1498,12 @@ public:
         area.right = std::clamp<int>(damage.right, area.left, width());
         area.bottom = std::clamp<int>(damage.bottom, area.top, height());
         if (area.right == area.left || area.bottom == area.top) return true;
+        // Where the area reaches the outer band, it goes out from a copy
+        // with the band composed: one present, the band in it.
+        const std::byte* const pixels =
+            band_composed_copy(static_cast<const std::byte*>(source), row_bytes, area);
         detail::DibBandSource band_source{};
-        band_source.pixels = static_cast<const std::byte*>(source);
+        band_source.pixels = pixels;
         band_source.row_bytes = row_bytes;
         band_source.width = width();
         band_source.height = height();
@@ -1676,15 +1686,127 @@ private:
                 copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width(), area, opaque);
             }
         }
+        const std::array<DevicePixelRect, 4> band =
+            compose_band_into_candidate(candidate, source, source_row_bytes, opaque);
         const detail::DibFrameStatus status = frames_.commit(target, damage, key);
         frames_.abort();
         const bool committed = status == detail::DibFrameStatus::success;
         dib_synchronized_ = committed;
+        if (committed) front_band_strips_ = band;
         return committed;
+    }
+
+public:
+    // A change of the outer band alone (owner ruling, 2026-12-04): a new
+    // candidate from the front with the band composed again from the
+    // painter's held frame, committed with the front's own key and
+    // presenting `damage` (the band's changed strips) once. False, changing
+    // nothing, when the front is not the painter's frame.
+    [[nodiscard]] bool publish_band(HDC target, std::span<const RECT> damage) {
+        if (!dib_synchronized_ || frame_open_ || !frames_.has_front()) return false;
+        const std::byte* const source = static_cast<const std::byte*>(canvas_.pixels());
+        if (source == nullptr || canvas_.pixel_width() != static_cast<std::uint32_t>(width()) ||
+            canvas_.pixel_height() != static_cast<std::uint32_t>(height())) {
+            return false;
+        }
+        const detail::DibFrameStatus begun = frames_.begin(width(), height());
+        if (begun != detail::DibFrameStatus::success) return false;
+        const detail::DibSurfaceView candidate = frames_.candidate();
+        const std::array<DevicePixelRect, 4> band =
+            compose_band_into_candidate(candidate, source, canvas_.row_bytes(), !frame_alpha_);
+        const detail::DibFrameStatus status = frames_.commit(target, damage, frames_.front_key());
+        frames_.abort();
+        const bool committed = status == detail::DibFrameStatus::success;
+        if (committed) front_band_strips_ = band;
+        return committed;
+    }
+
+private:
+#endif
+
+    // The band's strips in device pixels while band_window_ composes its
+    // band at present time; all empty otherwise.
+    [[nodiscard]] std::array<DevicePixelRect, 4> band_strips() const noexcept {
+        std::array<DevicePixelRect, 4> strips{};
+        if (band_window_ == nullptr || !(*band_window_).band_presented() || width() <= 0 || height() <= 0) {
+            return strips;
+        }
+        strips = (*band_window_).band_device_strips(scale(), static_cast<std::uint32_t>(width()),
+                                                     static_cast<std::uint32_t>(height()));
+        return strips;
+    }
+
+#if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+    // The pixels `area` goes out from: `source` (the painter's frame) as it
+    // is, or, where the area reaches a band strip, a scratch copy of the
+    // area with the band composed. The painter's frame is never drawn on.
+    [[nodiscard]] const std::byte* band_composed_copy(const std::byte* source, std::size_t row_bytes,
+                                                      const DeviceArea area) {
+        const std::array<DevicePixelRect, 4> strips = band_strips();
+        bool meets = false;
+        for (const DevicePixelRect& strip : strips) {
+            meets = meets || (strip.right > strip.left && strip.bottom > strip.top && area.left < strip.right &&
+                              strip.left < area.right && area.top < strip.bottom && strip.top < area.bottom);
+        }
+        if (!meets) return source;
+        const std::size_t frame_bytes = row_bytes * static_cast<std::size_t>(height());
+        if (band_scratch_.size() != frame_bytes) band_scratch_.assign(frame_bytes, std::byte{0});
+        const std::size_t row_offset = static_cast<std::size_t>(area.left) * 4U;
+        const std::size_t row_length = static_cast<std::size_t>(area.right - area.left) * 4U;
+        for (int y = area.top; y < area.bottom; ++y) {
+            const std::size_t offset = static_cast<std::size_t>(y) * row_bytes + row_offset;
+            std::memcpy(band_scratch_.data() + offset, source + offset, row_length);
+        }
+        InvalidationOverlayTarget target{};
+        target.pixels = std::span<std::byte>(band_scratch_);
+        target.width = static_cast<std::uint32_t>(width());
+        target.height = static_cast<std::uint32_t>(height());
+        target.row_bytes = row_bytes;
+        (*band_window_).compose_band(target, scale(), DevicePixelRect{area.left, area.top, area.right, area.bottom});
+        return band_scratch_.data();
+    }
+#else
+    // Into a DIB candidate (a copy of the front): the painter's pixels again
+    // where the band was in the front and where it is now, then the band
+    // composed over them, so the band never compounds and the front, which
+    // every expose copies from, holds it. The strips it was composed in are
+    // returned, for front_band_strips_ once the candidate is committed.
+    std::array<DevicePixelRect, 4> compose_band_into_candidate(const detail::DibSurfaceView& candidate,
+                                                               const std::byte* source,
+                                                               std::size_t source_row_bytes, bool opaque) {
+        const std::array<DevicePixelRect, 4> strips = band_strips();
+        for (const DevicePixelRect& strip : front_band_strips_) {
+            const DeviceArea area{strip.left, strip.top, strip.right, strip.bottom};
+            copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width(), area, opaque);
+        }
+        bool shows = false;
+        for (const DevicePixelRect& strip : strips) {
+            const DeviceArea area{strip.left, strip.top, strip.right, strip.bottom};
+            copy_raster_area(source, source_row_bytes, candidate.pixels.data(), width(), area, opaque);
+            shows = shows || (strip.right > strip.left && strip.bottom > strip.top);
+        }
+        if (shows) {
+            InvalidationOverlayTarget target{};
+            target.pixels = std::as_writable_bytes(candidate.pixels);
+            target.width = static_cast<std::uint32_t>(width());
+            target.height = static_cast<std::uint32_t>(height());
+            target.row_bytes = static_cast<std::size_t>(width()) * 4U;
+            for (const DevicePixelRect& strip : strips) (*band_window_).compose_band(target, scale(), strip);
+        }
+        return strips;
     }
 #endif
 
     render::SkiaRaster canvas_;
+    // The window whose band is composed into what this raster presents
+    // (set_band_window), and the scratch copy a default-build present
+    // composes it in; transactional: the strips the front holds the band in.
+    Window* band_window_{};
+#if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+    std::vector<std::byte> band_scratch_;
+#else
+    std::array<DevicePixelRect, 4> front_band_strips_{};
+#endif
     // The frame's damage, as admitted, for the copy into the DIB.
     DamageRegion frame_damage_;
     // The raster's one stored fact: its device extent and scale (none until
@@ -1897,6 +2019,7 @@ public:
             (*model_).set_schedule_wake_handler({});
             (*model_).set_text_metrics_provider(nullptr);
             (*model_).set_framebuffer_painter(nullptr);
+            raster_.set_band_window(nullptr);
         }
         session_.shutdown();
         services_.shutdown();
@@ -1935,9 +2058,10 @@ public:
         render::SkiaRaster& painter = raster_.painter();
         (*model_).set_text_metrics_provider(fonts_ready ? &painter : nullptr);
         // The outer band is composed at present time (owner ruling,
-        // 2026-12-04; present_at_present_time), its strips rendered
+        // 2026-12-04; WindowsRaster composes it into each present), its strips rendered
         // through the painter.
         (*model_).set_band_presented(true);
+        raster_.set_band_window(model_.get());
         (*model_).set_framebuffer_painter(fonts_ready ? &painter : nullptr);
         (*model_).metrics().set_renderer(
             fonts_ready
@@ -2464,7 +2588,7 @@ public:
             return 0;
         case WM_TIMER:
             if (wparam == invalidation_overlay_timer) {
-                present_at_present_time();
+                present_invalidation_overlay();
                 return 0;
             }
             if (wparam == manipulation_timer) {
@@ -2657,84 +2781,31 @@ public:
                "}}";
     }
 
-    // What every present is followed by: the outer band's strips, then the
-    // invalidation overlay, both composed over copies of the presented
-    // frame.
-    void present_at_present_time() {
-        present_band_strips();
-        present_invalidation_overlay();
-    }
-
-    // The outer band composed at present time (owner ruling, 2026-12-04):
-    // the window's paint leaves the band out of the raster, so after each
-    // present the band's strips are presented again from a scratch copy of
-    // the presented frame with the band composed. The raster is never drawn
-    // on. Nothing while the band is painted into the raster or draws
-    // nothing.
-    void present_band_strips() {
-        if (hwnd_ == nullptr || !model_ || !(*model_).band_presented()) return;
-        const WindowsRaster::PresentedPixels source = raster_.presented_pixels();
-        if (source.pixels == nullptr || source.width <= 0 || source.height <= 0) return;
-        const std::array<DevicePixelRect, 4> strips = (*model_).band_device_strips(
-            scale_, static_cast<std::uint32_t>(source.width), static_cast<std::uint32_t>(source.height));
-        present_band_areas(strips);
-    }
-
-    // Presents `areas` (device pixels) again from a scratch copy of the
-    // presented frame with the outer band composed in them (none once the
-    // band draws nothing, which restores the raster's pixels there).
-    void present_band_areas(std::span<const DevicePixelRect> areas) {
-        if (hwnd_ == nullptr || !model_ || areas.empty()) return;
-        const WindowsRaster::PresentedPixels source = raster_.presented_pixels();
-        if (source.pixels == nullptr || source.width <= 0 || source.height <= 0) return;
-        const std::size_t frame_bytes = source.row_bytes * static_cast<std::size_t>(source.height);
-        if (overlay_scratch_.size() != frame_bytes) overlay_scratch_.assign(frame_bytes, std::byte{0});
-        InvalidationOverlayTarget target{};
-        target.pixels = std::span<std::byte>(overlay_scratch_);
-        target.width = static_cast<std::uint32_t>(source.width);
-        target.height = static_cast<std::uint32_t>(source.height);
-        target.row_bytes = source.row_bytes;
-        HDC dc = GetDC(hwnd_);
-        if (dc == nullptr) return;
-        for (const DevicePixelRect& area : areas) {
-            const std::int32_t left = std::clamp<std::int32_t>(area.left, 0, source.width);
-            const std::int32_t top = std::clamp<std::int32_t>(area.top, 0, source.height);
-            const std::int32_t right = std::clamp<std::int32_t>(area.right, left, source.width);
-            const std::int32_t bottom = std::clamp<std::int32_t>(area.bottom, top, source.height);
-            if (right <= left || bottom <= top) continue;
-            const std::size_t row_offset = static_cast<std::size_t>(left) * 4U;
-            const std::size_t row_length = static_cast<std::size_t>(right - left) * 4U;
-            for (std::int32_t y = top; y < bottom; ++y) {
-                const std::size_t offset = static_cast<std::size_t>(y) * source.row_bytes + row_offset;
-                std::memcpy(overlay_scratch_.data() + offset, source.pixels + offset, row_length);
-            }
-            const DevicePixelRect clipped{left, top, right, bottom};
-            (*model_).compose_band(target, scale_, clipped);
-            const RECT native{left, top, right, bottom};
-            static_cast<void>(present_bgra_area(dc, overlay_scratch_.data(), source.row_bytes, source.width,
-                                                source.height, native));
-        }
-        ReleaseDC(hwnd_, dc);
-    }
-
-    // The strips the band changed in since the last take
-    // (SurfaceRoot::take_band_presentation), presented again with no paint
-    // while the window shows a frame; then the overlay over them.
+    // The strips the outer band changed in since the last take
+    // (SurfaceRoot::take_band_presentation; owner ruling, 2026-12-04),
+    // presented once with no paint: from the painter's frame through a copy
+    // with the band composed (default), or from a new front with the band
+    // composed into it (transactional). Then the overlay over them.
     void present_band_presentation() {
         const DamageRegion band = (*model_).take_band_presentation();
-        if (band.empty()) return;
-#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-        const bool holds_frame = true;
-#else
-        const bool holds_frame = raster_holds_frame_;
+        if (band.empty() || hwnd_ == nullptr) return;
+#if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+        if (!raster_holds_frame_) return;
 #endif
-        if (!holds_frame) return;
-        band_areas_.clear();
+        band_rects_.clear();
         for (const Rect rectangle : band.rectangles()) {
             const RECT device = device_rect(rectangle);
-            band_areas_.push_back(DevicePixelRect{device.left, device.top, device.right, device.bottom});
+            if (device.right > device.left && device.bottom > device.top) band_rects_.push_back(device);
         }
-        present_band_areas(band_areas_);
+        if (band_rects_.empty()) return;
+        HDC dc = GetDC(hwnd_);
+        if (dc == nullptr) return;
+#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+        static_cast<void>(raster_.publish_band(dc, band_rects_));
+#else
+        for (const RECT& area : band_rects_) static_cast<void>(raster_.present(dc, area));
+#endif
+        ReleaseDC(hwnd_, dc);
         present_invalidation_overlay();
     }
 
@@ -2795,8 +2866,11 @@ public:
             const std::size_t offset = static_cast<std::size_t>(y) * source.row_bytes + row_offset;
             std::memcpy(overlay_scratch_.data() + offset, source.pixels + offset, row_length);
         }
-        // The outer band beneath the outlines, as every present shows it.
+        // The outer band beneath the outlines, as every present shows it:
+        // the painter's frame lacks it; the transactional front holds it.
+#if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         if ((*model_).band_presented()) (*model_).compose_band(target, scale_, box);
+#endif
         if (overlay != nullptr) (*overlay).compose(target, scale_, now, box);
         HDC dc = GetDC(hwnd_);
         if (dc == nullptr) return;
@@ -3074,7 +3148,13 @@ private:
             painted.right < client.right || painted.bottom < client.bottom) return;
         frame_capture_completed_ = true;
         std::vector<std::byte> encoded;
-        if ((*model_).band_presented()) {
+#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+        // The committed front holds the band already.
+        const bool composes_band = false;
+#else
+        const bool composes_band = (*model_).band_presented();
+#endif
+        if (composes_band) {
             // The outer band composed over a copy, as the present showed it
             // (owner ruling, 2026-12-04).
             const WindowsRaster::PresentedPixels saved = raster_.presented_pixels();
@@ -3819,7 +3899,7 @@ private:
             }
         }
         ReleaseDC(hwnd_, target);
-        present_at_present_time();
+        present_invalidation_overlay();
         if (expose_whole && presented) expose_whole_raster_ = false;
         copied.copy_nanoseconds = static_cast<std::uint64_t>(
             std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -3942,7 +4022,7 @@ private:
             }
         }
         ReleaseDC(hwnd_, target);
-        present_at_present_time();
+        present_invalidation_overlay();
 #else
         present_live_frame_sequence(updates);
 #endif
@@ -4037,7 +4117,7 @@ private:
         // A paint that closed the window leaves nothing to present or
         // collect (A-gf-host-03-F8).
         if (hwnd_ == nullptr) return;
-        present_at_present_time();
+        present_invalidation_overlay();
         collect_damage();
 #else
         // After a resize the raster is current outside the pending damage, so
@@ -4170,7 +4250,7 @@ private:
             pending_damage_.clear();
             complete_frame_capture_if_due(paint_state.rcPaint);
         }
-        present_at_present_time();
+        present_invalidation_overlay();
         collect_damage();
 #endif
     }
@@ -4856,7 +4936,7 @@ private:
     std::vector<std::byte> overlay_scratch_;
     // The device areas the outer band changed in, presented again
     // (present_band_presentation), reused.
-    std::vector<DevicePixelRect> band_areas_;
+    std::vector<RECT> band_rects_;
     std::vector<DevicePixelRect> overlay_regions_;
     std::vector<DevicePixelRect> overlay_drawn_;
     std::vector<DevicePixelRect> overlay_present_;
