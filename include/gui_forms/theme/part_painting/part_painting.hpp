@@ -112,6 +112,11 @@ enum class PartMark : std::uint8_t {
     motion,
     motion_off,
     gear,
+    // The capsule's back arrow: an open chevron pointing left, its arms a
+    // stroke of 2.4 units reaching 0.28 of the square's side above and
+    // below its point, as the shell drew it. Heavier and larger than
+    // chevron_left, which sizes a navigation control's caret.
+    back,
     count,
 };
 

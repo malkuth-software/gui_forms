@@ -11100,6 +11100,8 @@ Enumerations
 
    .. cpp:enumerator:: gear
 
+   .. cpp:enumerator:: back
+
    .. cpp:enumerator:: count
 
 .. cpp:namespace:: gui_forms

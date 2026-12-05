@@ -608,6 +608,16 @@ void paint_gear(Painter& painter, Rect box, Color ink) {
                                 side * 0.2, ink, side * 0.11);
 }
 
+// The capsule's back arrow: two arms of 2.4 units meeting at a point 0.16
+// of the side left of centre, their ends 0.12 right of centre and 0.28
+// above and below it.
+void paint_back(Painter& painter, Rect box, Color ink) {
+    const MarkFrame frame = mark_frame(box);
+    const Point point = frame.at(-0.16, 0.0);
+    painter.draw_line(frame.at(0.12, -0.28), point, ink, 2.4);
+    painter.draw_line(point, frame.at(0.12, 0.28), ink, 2.4);
+}
+
 // The slash of an `_off` mark, from the lower left to the upper right.
 void paint_slash(Painter& painter, Rect box, Color ink) {
     const MarkFrame frame = mark_frame(box);
@@ -845,6 +855,9 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         return;
     case PartMark::gear:
         paint_gear(painter, box, ink);
+        return;
+    case PartMark::back:
+        paint_back(painter, box, ink);
         return;
     case PartMark::underline: {
         // A one-unit rule whose lower edge is the box's bottom edge.
@@ -1321,6 +1334,7 @@ std::string_view part_mark_name(PartMark mark) noexcept {
     case PartMark::motion: return "motion";
     case PartMark::motion_off: return "motion_off";
     case PartMark::gear: return "gear";
+    case PartMark::back: return "back";
     case PartMark::close: return "close";
     case PartMark::grip_dots: return "grip_dots";
     case PartMark::dialog_launcher: return "dialog_launcher";

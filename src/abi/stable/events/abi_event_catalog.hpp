@@ -956,7 +956,7 @@ struct EnumerationChoices<PageSelectionCause> {
 template <>
 struct EnumerationChoices<PartMark> {
     static constexpr bool flags = false;
-    static constexpr std::array<EnumerationChoice, 40> choices{{
+    static constexpr std::array<EnumerationChoice, 41> choices{{
         {"none", static_cast<std::int64_t>(PartMark::none)},
         {"check", static_cast<std::int64_t>(PartMark::check)},
         {"indeterminate", static_cast<std::int64_t>(PartMark::indeterminate)},
@@ -996,6 +996,7 @@ struct EnumerationChoices<PartMark> {
         {"motion", static_cast<std::int64_t>(PartMark::motion)},
         {"motion_off", static_cast<std::int64_t>(PartMark::motion_off)},
         {"gear", static_cast<std::int64_t>(PartMark::gear)},
+        {"back", static_cast<std::int64_t>(PartMark::back)},
         {"count", static_cast<std::int64_t>(PartMark::count)},
     }};
 };
