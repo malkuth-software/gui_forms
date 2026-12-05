@@ -2,7 +2,6 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../failure/fail_fast.hpp"
 #include "model_sign/model_sign_state.hpp"
-#include "../window/native_popup/popup_standby.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
 #include "gui_forms/help/help_request/help_request.hpp"
 #include "gui_forms/window.hpp"
@@ -2716,7 +2715,8 @@ bool SurfaceRoot::dispatch_key_in_frame(KeyEvent event) {
         }
     }
     // A lifted drop-down or picker's Popup window takes the key first.
-    if (forward_to_popup(event) || window_destroyed(*lifetime, presenting)) return true;
+    const bool forwarded = popup_input_forward_ != nullptr && (*popup_input_forward_).forward_key(event);
+    if (forwarded || window_destroyed(*lifetime, presenting)) return true;
     // Escape ends a relative pointer mode, and the key goes no further.
     if (relative_pointer_takes_key(event) || window_destroyed(*lifetime, presenting)) return true;
     // A running drag takes the keys it uses (Escape; the keyboard mode's
@@ -2968,7 +2968,7 @@ bool SurfaceRoot::dispatch_text_in_frame(TextInputEvent event) {
         return defer_input(DeferredInput{std::move(event)});
     }
     metrics_.record_input();
-    if (forward_to_popup(event)) return true;
+    if (popup_input_forward_ != nullptr && (*popup_input_forward_).forward_text(event)) return true;
     // An input method's marked text passes to the control untouched: no
     // KeyPress, no suppression, until the composition commits.
     // Open while marked text shows; committed or cancelled text closes it.
@@ -3005,22 +3005,6 @@ bool SurfaceRoot::dispatch_text_in_frame(TextInputEvent event) {
     metrics_.record_callback_emitted();
     if (!detail::call_out_to(call_out_caller(), &Control::on_text_input, *target, event)) return event.handled;
     return event.handled;
-}
-
-bool SurfaceRoot::forward_to_popup(const KeyEvent& event) {
-    if (key_forward_standby_ == nullptr) return false;
-    Window* const model = (*key_forward_standby_).model(key_forward_slot_);
-    if (model == nullptr || model == this) return false;
-    const bool handled = (*model).dispatch_key(event);
-    return handled;
-}
-
-bool SurfaceRoot::forward_to_popup(const TextInputEvent& event) {
-    if (key_forward_standby_ == nullptr) return false;
-    Window* const model = (*key_forward_standby_).model(key_forward_slot_);
-    if (model == nullptr || model == this) return false;
-    const bool handled = (*model).dispatch_text(event);
-    return handled;
 }
 
 DeferredInputSnapshot SurfaceRoot::deferred_input_snapshot() const noexcept {

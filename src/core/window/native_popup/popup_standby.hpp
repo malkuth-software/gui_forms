@@ -21,7 +21,7 @@ namespace gui_forms::detail {
 // kept, hidden between shows, until the window goes or the host closes it.
 // Bounds are the owner's client coordinates; the standby places them on the
 // desktop through the owner's frame (desktop_placement). UI thread only.
-class PopupStandby final {
+class PopupStandby final : public PopupInputForward {
 public:
     explicit PopupStandby(Window& owner) noexcept : owner_(owner) {}
     PopupStandby(const PopupStandby&) = delete;
@@ -42,6 +42,13 @@ public:
     // (Window::popup_work_area).
     [[nodiscard]] stxlib::Optional<Rect> work_area(Point client_point);
     [[nodiscard]] Event<std::size_t>& closed() noexcept { return closed_; }
+    // The slot whose model takes the owner's keys and text (the owner's
+    // popup_input_forward_ names this standby while one is set).
+    void forward_slot(std::size_t slot) noexcept { forward_slot_ = slot; }
+    // The forwarded slot's model takes the event first: false when no model
+    // shows there, or the model is the owner itself.
+    bool forward_key(const KeyEvent& event) override;
+    bool forward_text(const TextInputEvent& event) override;
 
 private:
     // A slot's window closed under the standby (its owner closed, or the
@@ -66,6 +73,7 @@ private:
     // Slot i is menu depth i; a slot's window lives from its first show.
     std::array<PopupSlot, Window::maximum_popup_windows> slots_{};
     std::uint64_t serial_{};
+    std::size_t forward_slot_{};
     // The monitor table's storage, reused by every placement.
     HostMonitorResult monitors_{};
     Event<std::size_t> closed_;

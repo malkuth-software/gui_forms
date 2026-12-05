@@ -190,7 +190,6 @@ class SpecifiedParts;
 GUI_FORMS_API void set_retained_presenting(bool retained) noexcept;
 [[nodiscard]] GUI_FORMS_API bool retained_presenting() noexcept;
 class ToolTipPresenter;
-class PopupStandby;
 class ToolTipRoute;
 class SubSurfaceToolTipRequester;
 class AlertRoute;
@@ -244,6 +243,20 @@ public:
 
 protected:
     ~WindowHelpFallback() {}
+};
+
+// Where a window forwards its keys and text while a lifted drop-down or
+// picker's Popup window holds them (Window::forward_input_to_popup_window):
+// the window's popup standby, which offers each event to the forwarded
+// slot's model. True when that model handled it; false leaves the event to
+// the window's own routes.
+class GUI_FORMS_API PopupInputForward {
+public:
+    virtual bool forward_key(const KeyEvent& event) = 0;
+    virtual bool forward_text(const TextInputEvent& event) = 0;
+
+protected:
+    ~PopupInputForward() {}
 };
 }
 
@@ -2036,13 +2049,10 @@ private:
     mutable std::unique_ptr<detail::StyleRows, StyleRowsDelete> style_rows_{};
     // Key and text forwarding to a warm Popup window (Window::
     // forward_input_to_popup_window): while set, dispatch_key and
-    // dispatch_text offer each event to the model of slot
-    // key_forward_slot_ first, and route it here only when the Popup leaves
-    // it unhandled. The standby is the Window's own, alive as long as it.
-    detail::PopupStandby* key_forward_standby_{};
-    std::size_t key_forward_slot_{};
-    [[nodiscard]] bool forward_to_popup(const KeyEvent& event);
-    [[nodiscard]] bool forward_to_popup(const TextInputEvent& event);
+    // dispatch_text offer each event to it first, and route it here only
+    // when the Popup leaves it unhandled. It is the Window's own popup
+    // standby, alive as long as the Window, which keeps the forwarded slot.
+    detail::PopupInputForward* popup_input_forward_{};
     // How the newest focus change came about, for a control that forwards
     // focus to another tree (SubSurfaceHost): through Tab, Shift+Tab, or
     // anything else (none).

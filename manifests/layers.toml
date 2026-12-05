@@ -109,14 +109,6 @@ reason = "The presenting window's back link: observes, never owns (decision D2)"
 
 [[exception]]
 id = "E2"
-from = "core/surface_root"
-to = "core/window"
-names = ["PopupStandby"]
-include = "src/core/surface_root/surface_root_tree.cpp -> src/core/window/native_popup/popup_standby.hpp"
-reason = "Key forwarding to a shown popup's model (SurfaceRoot::forward_to_popup reads the window's standby slot); the standby moved to the window by the layer order, the forwarding moves with key routing"
-
-[[exception]]
-id = "E2"
 from = "core/control"
 to = "core/window"
 names = ["Window"]

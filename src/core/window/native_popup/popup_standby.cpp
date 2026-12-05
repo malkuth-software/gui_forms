@@ -96,6 +96,20 @@ stxlib::Optional<Rect> PopupStandby::work_area(const Point client_point) {
     return area;
 }
 
+bool PopupStandby::forward_key(const KeyEvent& event) {
+    Window* const shown = model(forward_slot_);
+    if (shown == nullptr || shown == &owner_) return false;
+    const bool handled = (*shown).dispatch_key(event);
+    return handled;
+}
+
+bool PopupStandby::forward_text(const TextInputEvent& event) {
+    Window* const shown = model(forward_slot_);
+    if (shown == nullptr || shown == &owner_) return false;
+    const bool handled = (*shown).dispatch_text(event);
+    return handled;
+}
+
 void PopupStandby::slot_closed(const std::size_t slot) {
     PopupSlot& entry = slots_[slot];
     const bool was_shown = entry.window && (*entry.window).shown();
@@ -177,13 +191,13 @@ void Window::forward_input_to_popup_window(const stxlib::Optional<std::size_t> s
     require_root_thread("popup window");
     const std::size_t* const index = slot.value();
     if (index == nullptr) {
-        key_forward_standby_ = nullptr;
-        key_forward_slot_ = 0U;
+        popup_input_forward_ = nullptr;
         return;
     }
     if (*index >= maximum_popup_windows) throw std::out_of_range("GUI.Forms popup window slot is out of range");
-    key_forward_standby_ = &popup_standby();
-    key_forward_slot_ = *index;
+    detail::PopupStandby& standby = popup_standby();
+    standby.forward_slot(*index);
+    popup_input_forward_ = &standby;
 }
 
 stxlib::Optional<Rect> Window::popup_work_area(const Point client_point) {
