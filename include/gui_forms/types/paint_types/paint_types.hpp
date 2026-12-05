@@ -69,6 +69,22 @@ enum class GradientSpreadMode : std::uint8_t {
 
 inline constexpr std::size_t maximum_gradient_stops = 32U;
 
+// How a gradient mixes its colours between two stops: CSS Color 4's
+// <color-interpolation-method>, which the theme language writes first in a
+// gradient's configuration (`linear-gradient(to bottom in srgb, ...)`):
+// - linear_light (`in srgb-linear`, the default): premultiplied in linear
+//   light, as every GUI.Forms gradient mixes unless told otherwise
+//   (interpolate_linear_light, linear_light.hpp);
+// - srgb (`in srgb`): premultiplied on the sRGB-encoded values, as CSS
+//   mixes by default (interpolate_srgb).
+// A material's gradient layer carries its space (MaterialFillLayer), and the
+// engine's material kernel mixes the layer's own stops in it, exactly.
+// Painter's gradient fills take no space: they mix in linear light.
+enum class GradientInterpolation : std::uint8_t { linear_light, srgb };
+
+// The last enumerator of GradientInterpolation, for range checks.
+inline constexpr GradientInterpolation gradient_interpolation_last = GradientInterpolation::srgb;
+
 [[nodiscard]] GUI_FORMS_API bool valid_gradient_stops(
     std::span<const GradientStop> stops) noexcept;
 

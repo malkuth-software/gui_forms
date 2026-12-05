@@ -508,16 +508,15 @@ the start or the end of its first argument:
 `radial-gradient(in srgb, red, blue)`. `in srgb` mixes premultiplied on the
 sRGB-encoded values, as CSS does by default; `in srgb-linear` is linear
 light, the default, and changes nothing. Any other space refuses the theme.
-The engine still draws every gradient in linear light: when the layer is
-resolved (once for a gradient of fractions and angles, at the theme's
-compile; for one that reads the box, when the part's material is
-assembled, never per frame), an `in srgb` gradient gains stops between its
-own until the linear-light ramp is within one level of the sRGB ramp on
-every channel, each as far along as that allows, its colour the sRGB mix
-there. A light-to-dark ramp needs two to four stops a span (black to white,
-eleven); the gradient keeps within 30 stops in all (15 for a reflecting
-radial gradient), past which its later spans stay as they are. A hard
-stop and a span of one colour gain none.
+The layer keeps the space and its own stops, and the engine's material
+kernel mixes them in it, exactly: each bake builds the layer's ramp once in
+that space, and every pixel mixes its two neighbouring stops as CSS does,
+to the byte (or between bytes, for a dithered material). Two routes draw a
+material's layers with a painter's gradient fills, which mix in linear
+light: a large part's wash, which an `in srgb` gradient leaves in the bake,
+and a minimal painter (one that neither records nor bakes), which draws an
+`in srgb` gradient with stops added between its own until its linear-light
+ramp is within a step of the sRGB ramp, within 32 stops.
 The ColorPicker's saturation and value field and its hue strip are not
 gradients: a picker must show the exact colour under the pointer, so they
 are drawn pixel by pixel from HSV.

@@ -94,6 +94,12 @@ struct GUI_FORMS_API MaterialFillLayer final {
     Size radii{0.5, 0.5};
     std::vector<GradientStop> stops;
     GradientSpreadMode spread{GradientSpreadMode::pad};
+    // How a gradient layer mixes its colours between two stops (theme
+    // language `in srgb`): the material kernel mixes `stops` in this space,
+    // exactly. Painter's gradient fills, which a minimal painter's layers
+    // draw, mix in linear light: there an sRGB-mixed layer is drawn through
+    // expand_srgb_stops (linear_light_stops.hpp).
+    GradientInterpolation interpolation{GradientInterpolation::linear_light};
     ImageId image{};
     Size image_pixel_size{};
     Insets image_slice{};
@@ -188,7 +194,8 @@ struct GUI_FORMS_API MaterialFillLayer final {
         left.color == right.color && left.start == right.start &&
         left.end == right.end && left.center == right.center &&
         left.radii == right.radii && left.stops == right.stops &&
-        left.spread == right.spread && left.image == right.image &&
+        left.spread == right.spread && left.interpolation == right.interpolation &&
+        left.image == right.image &&
         left.image_pixel_size == right.image_pixel_size &&
         left.image_slice == right.image_slice &&
         left.image_scale == right.image_scale &&
@@ -206,7 +213,8 @@ struct GUI_FORMS_API MaterialFillLayer final {
                left.color == right.color && left.start == right.start &&
                left.end == right.end && left.center == right.center &&
                left.radii == right.radii && left.stops == right.stops &&
-               left.spread == right.spread && left.image == right.image &&
+               left.spread == right.spread && left.interpolation == right.interpolation &&
+               left.image == right.image &&
                left.image_pixel_size == right.image_pixel_size &&
                left.image_slice == right.image_slice &&
                left.image_scale == right.image_scale &&

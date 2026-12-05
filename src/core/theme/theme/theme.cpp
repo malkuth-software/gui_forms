@@ -4,6 +4,7 @@
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "gui_forms/surface_material/presets/material_presets.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
+#include "gui_forms/types/linear_light/linear_light_stops.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "floor_sheet.hpp"
@@ -982,22 +983,24 @@ std::size_t expanded_conic_stops(std::span<const GradientStop> period, double pe
     return 0U;
 }
 
-// A conic layer through Painter::fill_conic_gradient. The layer's angle is
+// A conic layer through Painter::fill_conic_gradient, with `stops` for the
+// layer's (painter_stops). The layer's angle is
 // CSS's (clockwise from up); the painter's is clockwise from +x, a quarter
 // turn earlier. A repeating layer whose turn needs more stops than a
 // gradient holds draws one colour instead: its period's colour halfway
 // through.
-void paint_conic_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fill) {
+void paint_conic_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fill,
+                       std::span<const GradientStop> stops) {
     const Point centre = resolve_point(fill.center, fill.coordinate_space, bounds);
     const double start_degrees = fill.angle_degrees - 90.0;
     if (fill.period_degrees == 360.0) {
-        painter.fill_conic_gradient(bounds, centre, start_degrees, fill.stops);
+        painter.fill_conic_gradient(bounds, centre, start_degrees, stops);
         return;
     }
     std::array<GradientStop, maximum_gradient_stops> expanded{};
-    const std::size_t count = expanded_conic_stops(fill.stops, 360.0 / fill.period_degrees, expanded);
+    const std::size_t count = expanded_conic_stops(stops, 360.0 / fill.period_degrees, expanded);
     if (count == 0U) {
-        const Color middle = detail::sample_gradient(fill.stops, 0.5);
+        const Color middle = detail::sample_gradient(stops, 0.5);
         painter.fill_rect(bounds, middle);
         return;
     }
@@ -1021,10 +1024,29 @@ Color mixed_colour(Color ground, Color figure, double weight) noexcept {
     return mixed;
 }
 
+// The stops a Painter's gradient fill, which mixes in linear light, draws
+// for `fill`, written into `room` where they are not the layer's own: a
+// layer mixed in sRGB (GradientInterpolation::srgb) draws the stops
+// expand_srgb_stops adds, within the stops a gradient holds; any other its
+// own.
+std::span<const GradientStop> painter_stops(const MaterialFillLayer& fill,
+                                            std::array<GradientStop, maximum_gradient_stops>& room) noexcept {
+    const std::span<const GradientStop> own(fill.stops.data(), fill.stops.size());
+    if (fill.interpolation != GradientInterpolation::srgb) return own;
+    const stxlib::View<GradientStop> written(fill.stops.data(), fill.stops.size());
+    const stxlib::MutableView<GradientStop> expanded(room.data(), room.size());
+    const std::size_t count = expand_srgb_stops(written, expanded);
+    if (count == 0U) return own;
+    const std::span<const GradientStop> followed(room.data(), count);
+    return followed;
+}
+
 // One fill layer of a material over `bounds`; a solid fill follows the
 // material's rounded corners when the layers are `clipped` to them.
 void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fill,
                       bool clipped, double corner_radius) {
+    std::array<GradientStop, maximum_gradient_stops> room{};
+    const std::span<const GradientStop> stops = painter_stops(fill, room);
     switch (fill.kind) {
     case MaterialFillKind::solid:
         if (clipped) {
@@ -1038,13 +1060,13 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
             const std::pair<Point, Point> endpoints =
                 resolve_css_linear_gradient(fill.angle_degrees, bounds);
             painter.fill_linear_gradient_spread(
-                bounds, endpoints.first, endpoints.second, fill.stops,
+                bounds, endpoints.first, endpoints.second, stops,
                 fill.spread);
             return;
         }
         painter.fill_linear_gradient_spread(
             bounds, resolve_point(fill.start, fill.coordinate_space, bounds),
-            resolve_point(fill.end, fill.coordinate_space, bounds), fill.stops,
+            resolve_point(fill.end, fill.coordinate_space, bounds), stops,
             fill.spread);
         return;
     case MaterialFillKind::radial_gradient:
@@ -1052,7 +1074,7 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
             painter.fill_focal_radial_gradient(
                 bounds, resolve_point(fill.center, fill.coordinate_space, bounds),
                 resolve_radii(fill.radii, fill.coordinate_space, bounds),
-                resolve_point(fill.focus, fill.coordinate_space, bounds), fill.stops, fill.spread);
+                resolve_point(fill.focus, fill.coordinate_space, bounds), stops, fill.spread);
             return;
         }
         // A padded radial gradient keeps its own call, so recordings of
@@ -1061,12 +1083,12 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
         if (fill.spread == GradientSpreadMode::pad) {
             painter.fill_radial_gradient(
                 bounds, resolve_point(fill.center, fill.coordinate_space, bounds),
-                resolve_radii(fill.radii, fill.coordinate_space, bounds), fill.stops);
+                resolve_radii(fill.radii, fill.coordinate_space, bounds), stops);
             return;
         }
         painter.fill_radial_gradient_spread(
             bounds, resolve_point(fill.center, fill.coordinate_space, bounds),
-            resolve_radii(fill.radii, fill.coordinate_space, bounds), fill.stops, fill.spread);
+            resolve_radii(fill.radii, fill.coordinate_space, bounds), stops, fill.spread);
         return;
     case MaterialFillKind::image:
         paint_image_fill(painter, bounds, fill);
@@ -1074,7 +1096,7 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
     case MaterialFillKind::conic_gradient:
         // Under the material's rounded clip when `clipped`, as the
         // gradients above are.
-        paint_conic_layer(painter, bounds, fill);
+        paint_conic_layer(painter, bounds, fill, stops);
         return;
     case MaterialFillKind::procedural: {
         // The painter path never generates a pattern (E10): it draws the
@@ -1167,6 +1189,9 @@ bool valid_fill_layer(const MaterialFillLayer& fill) noexcept {
         return false;
     }
     if (static_cast<std::uint8_t>(fill.blend) > static_cast<std::uint8_t>(material_blend_mode_last)) return false;
+    if (static_cast<std::uint8_t>(fill.interpolation) > static_cast<std::uint8_t>(gradient_interpolation_last)) {
+        return false;
+    }
     switch (fill.kind) {
     case MaterialFillKind::solid:
         if (fill.linear_geometry != MaterialLinearGeometry::endpoints ||

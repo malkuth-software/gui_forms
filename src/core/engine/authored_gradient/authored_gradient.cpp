@@ -40,15 +40,15 @@ double resolved_length(BoxLength length, double extent) noexcept {
 }
 
 // The colour `fraction` of the way from `from` to `to`, interpolated
-// premultiplied in linear light as every gradient is
-// (gui_forms/types/linear_light/linear_light.hpp).
-Color mixed_colour(Color from, Color to, double fraction) noexcept {
-    const Color mixed = interpolate_linear_light(from, to, linear_light_weight(fraction));
+// premultiplied in the gradient's space, as the engine draws it
+// (interpolate_gradient, gui_forms/types/linear_light/linear_light.hpp).
+Color mixed_colour(Color from, Color to, double fraction, GradientInterpolation space) noexcept {
+    const Color mixed = interpolate_gradient(from, to, linear_light_weight(fraction), space);
     return mixed;
 }
 
 // The colour just past `offset` along the placed stops, padded at the ends.
-Color colour_after(std::span<const GradientStop> placed, double offset) noexcept {
+Color colour_after(std::span<const GradientStop> placed, double offset, GradientInterpolation space) noexcept {
     std::size_t next = 0U;
     while (next < placed.size() && placed[next].offset <= offset) next = next + 1U;
     if (next == 0U) return placed.front().color;
@@ -56,13 +56,13 @@ Color colour_after(std::span<const GradientStop> placed, double offset) noexcept
     const GradientStop& low = placed[next - 1U];
     const GradientStop& high = placed[next];
     const double fraction = (offset - low.offset) / (high.offset - low.offset);
-    const Color colour = mixed_colour(low.color, high.color, fraction);
+    const Color colour = mixed_colour(low.color, high.color, fraction, space);
     return colour;
 }
 
 // The colour just short of `offset` along the placed stops, padded at the
 // ends.
-Color colour_before(std::span<const GradientStop> placed, double offset) noexcept {
+Color colour_before(std::span<const GradientStop> placed, double offset, GradientInterpolation space) noexcept {
     std::size_t next = placed.size();
     while (next > 0U && placed[next - 1U].offset >= offset) next = next - 1U;
     if (next == 0U) return placed.front().color;
@@ -70,7 +70,7 @@ Color colour_before(std::span<const GradientStop> placed, double offset) noexcep
     const GradientStop& low = placed[next - 1U];
     const GradientStop& high = placed[next];
     const double fraction = (offset - low.offset) / (high.offset - low.offset);
-    const Color colour = mixed_colour(low.color, high.color, fraction);
+    const Color colour = mixed_colour(low.color, high.color, fraction, space);
     return colour;
 }
 
@@ -119,152 +119,6 @@ void place_stops(std::span<const AuthoredGradientStop> stops, double line, std::
     }
 }
 
-// -- sRGB-mixed gradients (GradientInterpolation::srgb) ------------------------
-
-// A colour premultiplied, each channel in 8-bit levels (0 to 255) as a
-// double: what the sRGB ramp and its linear-light imitation are compared in.
-struct PremultipliedLevels final {
-    double red{};
-    double green{};
-    double blue{};
-    double alpha{};
-};
-
-PremultipliedLevels premultiplied_levels(Color colour) noexcept {
-    const double alpha = static_cast<double>(colour.alpha);
-    const PremultipliedLevels levels{static_cast<double>(colour.red) * alpha / 255.0,
-                                     static_cast<double>(colour.green) * alpha / 255.0,
-                                     static_cast<double>(colour.blue) * alpha / 255.0, alpha};
-    return levels;
-}
-
-// The colour `fraction` of the way from `from` to `to`, mixed premultiplied
-// on the sRGB-encoded values (CSS's `in srgb`).
-PremultipliedLevels srgb_mix(Color from, Color to, double fraction) noexcept {
-    const PremultipliedLevels low = premultiplied_levels(from);
-    const PremultipliedLevels high = premultiplied_levels(to);
-    const double keep = 1.0 - fraction;
-    const PremultipliedLevels mixed{low.red * keep + high.red * fraction, low.green * keep + high.green * fraction,
-                                    low.blue * keep + high.blue * fraction, low.alpha * keep + high.alpha * fraction};
-    return mixed;
-}
-
-std::uint8_t level_byte(double level) noexcept {
-    const double bounded = std::clamp(level, 0.0, 255.0);
-    const std::uint8_t byte = static_cast<std::uint8_t>(bounded + 0.5);
-    return byte;
-}
-
-// srgb_mix as a straight colour, rounded to bytes (halves up): the colour of
-// a stop added on the sRGB ramp.
-Color srgb_mixed_colour(Color from, Color to, double fraction) noexcept {
-    const PremultipliedLevels mixed = srgb_mix(from, to, fraction);
-    if (!(mixed.alpha > 0.0)) return Color{0U, 0U, 0U, 0U};
-    const double straight = 255.0 / mixed.alpha;
-    const Color colour{level_byte(mixed.red * straight), level_byte(mixed.green * straight),
-                       level_byte(mixed.blue * straight), level_byte(mixed.alpha)};
-    return colour;
-}
-
-double level_distance(PremultipliedLevels left, PremultipliedLevels right) noexcept {
-    const double distance = std::max({std::abs(left.red - right.red), std::abs(left.green - right.green),
-                                      std::abs(left.blue - right.blue), std::abs(left.alpha - right.alpha)});
-    return distance;
-}
-
-// Samples per piece when its error is measured: the engine's ramp between
-// two stops is smooth, so its largest departure from a chord-like sRGB ramp
-// lies well inside a sampling this fine.
-constexpr std::size_t srgb_piece_samples = 32U;
-
-// How far the engine's linear-light ramp from `from_colour` to `to_colour`
-// strays from the sRGB ramp from `low` to `high` over the piece from
-// `from` to `to` (fractions of the span), in levels.
-double piece_error(Color low, Color high, double from, double to, Color from_colour, Color to_colour) noexcept {
-    double worst = 0.0;
-    for (std::size_t sample = 1U; sample < srgb_piece_samples; ++sample) {
-        const double share = static_cast<double>(sample) / static_cast<double>(srgb_piece_samples);
-        const double fraction = from + (to - from) * share;
-        const PremultipliedLevels wanted = srgb_mix(low, high, fraction);
-        const Color drawn = interpolate_linear_light(from_colour, to_colour, linear_light_weight(share));
-        worst = std::max(worst, level_distance(wanted, premultiplied_levels(drawn)));
-    }
-    return worst;
-}
-
-// The smallest share of a span a piece may cover: past it the search stops
-// (its error is then under a level on any gradient shorter than some
-// 10,000 device pixels).
-constexpr double smallest_srgb_piece = 1.0 / 4096.0;
-// Halvings of the search for a piece's farthest end: to 2^-24 of the span.
-constexpr std::size_t srgb_reach_steps = 24U;
-
-// The farthest end, past `from` (colour `from_colour`), of a piece of the
-// span from `low` to `high` whose linear-light ramp stays within
-// srgb_ramp_tolerance of the sRGB ramp, its end colour the sRGB mix there
-// rounded to bytes; 1 when the rest of the span is within it. The error
-// grows with the piece, so the end is found by halving.
-double farthest_reach(Color low, Color high, double from, Color from_colour) noexcept {
-    if (piece_error(low, high, from, 1.0, from_colour, high) <= srgb_ramp_tolerance) return 1.0;
-    double within = from;
-    double beyond = 1.0;
-    for (std::size_t step = 0U; step < srgb_reach_steps; ++step) {
-        const double middle = (within + beyond) * 0.5;
-        const Color middle_colour = srgb_mixed_colour(low, high, middle);
-        if (piece_error(low, high, from, middle, from_colour, middle_colour) <= srgb_ramp_tolerance) {
-            within = middle;
-        } else {
-            beyond = middle;
-        }
-    }
-    const double reach = std::max(within, std::min(1.0, from + smallest_srgb_piece));
-    return reach;
-}
-
-// `placed` (offsets increasing, colours as written) with stops added so that
-// the engine's linear-light ramp follows the sRGB ramp between each pair
-// (GradientInterpolation::srgb), at most `budget` stops in all. Along each
-// span, every added stop is as far from the one before as the tolerance
-// allows (the fewest stops, cut on the ramp, that keep within it). A span
-// whose ends coincide (a hard stop) or share a colour is left as it is;
-// once the budget is spent, the later spans are left as they are.
-void follow_srgb_ramps(std::vector<GradientStop>& placed, std::size_t budget) {
-    if (placed.size() < 2U || placed.size() >= budget) return;
-    std::vector<GradientStop> followed{};
-    followed.reserve(budget);
-    std::size_t room = budget - placed.size();
-    for (std::size_t span = 0U; span < placed.size(); ++span) {
-        const GradientStop& low = placed[span];
-        followed.push_back(low);
-        if (span + 1U == placed.size()) break;
-        const GradientStop& high = placed[span + 1U];
-        const double extent = high.offset - low.offset;
-        if (!(extent > hard_stop_separation * 4.0) || low.color == high.color) continue;
-        double from = 0.0;
-        Color from_colour = low.color;
-        while (room > 0U) {
-            const double reach = farthest_reach(low.color, high.color, from, from_colour);
-            if (reach >= 1.0) break;
-            from = reach;
-            from_colour = srgb_mixed_colour(low.color, high.color, reach);
-            followed.push_back(GradientStop{low.offset + extent * reach, from_colour});
-            room = room - 1U;
-        }
-    }
-    placed = std::move(followed);
-}
-
-// place_stops, then, for an sRGB-mixed gradient, follow_srgb_ramps within
-// the stops the layer may hold.
-void place_gradient_stops(const AuthoredGradient& gradient, double line, std::vector<GradientStop>& placed) {
-    place_stops(gradient.stops, line, placed);
-    if (gradient.interpolation != GradientInterpolation::srgb) return;
-    const bool reflecting_radial = gradient.reflecting && gradient.kind == MaterialFillKind::radial_gradient;
-    const std::size_t budget =
-        reflecting_radial ? maximum_reflecting_radial_stops : maximum_authored_gradient_stops;
-    follow_srgb_ramps(placed, budget);
-}
-
 // The first and last offsets place_stops gives stops without units (the
 // even spacing between fixed stops moves neither end), without placing them:
 // authored_gradient_fixed is noexcept and allocates nothing (STXC A5).
@@ -297,13 +151,14 @@ struct PlacedEnds final {
 
 // The placed stops within [0, 1], with the colours at both ends, into
 // `stops`, which is cleared first.
-void clipped_stops(std::span<const GradientStop> placed, std::vector<GradientStop>& stops) {
+void clipped_stops(std::span<const GradientStop> placed, GradientInterpolation space,
+                   std::vector<GradientStop>& stops) {
     stops.clear();
-    stops.push_back(GradientStop{0.0, colour_after(placed, 0.0)});
+    stops.push_back(GradientStop{0.0, colour_after(placed, 0.0, space)});
     for (const GradientStop& stop : placed) {
         if (stop.offset > 0.0 && stop.offset < 1.0) stops.push_back(stop);
     }
-    stops.push_back(GradientStop{1.0, colour_before(placed, 1.0)});
+    stops.push_back(GradientStop{1.0, colour_before(placed, 1.0, space)});
 }
 
 // The placed stops of one period, from `first` over `span`, as offsets in
@@ -322,17 +177,18 @@ void period_stops(std::span<const GradientStop> placed, double first, double spa
 // One period's stops (`period`, from 0 to 1) begun `phase` into the period
 // instead of at its start, into `stops`, which is cleared first: the stops
 // past 1 − phase come first, moved back by a period.
-void rotated_stops(std::span<const GradientStop> period, double phase, std::vector<GradientStop>& stops) {
+void rotated_stops(std::span<const GradientStop> period, double phase, GradientInterpolation space,
+                   std::vector<GradientStop>& stops) {
     stops.clear();
     const double seam = 1.0 - phase;
-    stops.push_back(GradientStop{0.0, colour_after(period, seam)});
+    stops.push_back(GradientStop{0.0, colour_after(period, seam, space)});
     for (const GradientStop& stop : period) {
         if (stop.offset > seam) stops.push_back(GradientStop{stop.offset - seam, stop.color});
     }
     for (const GradientStop& stop : period) {
         if (stop.offset < seam) stops.push_back(GradientStop{stop.offset + phase, stop.color});
     }
-    stops.push_back(GradientStop{1.0, colour_before(period, seam)});
+    stops.push_back(GradientStop{1.0, colour_before(period, seam, space)});
 }
 
 // One period's stops (`period`, from 0 to 1) followed by their mirror
@@ -457,11 +313,11 @@ void resolve_linear(const AuthoredGradient& gradient, Size box, std::vector<Grad
     stxlib::math::sincos(angle * degrees_to_radians, turned_sine, turned_cosine);
     // CSS's gradient line: its ends at the corners the angle reaches.
     const double line = std::abs(box.width * turned_sine) + std::abs(box.height * turned_cosine);
-    place_gradient_stops(gradient, line, placed);
+    place_stops(gradient.stops, line, placed);
     std::vector<GradientStop> stops{};
     stops.reserve(maximum_gradient_stops);
     if (!gradient.repeating) {
-        clipped_stops(placed, stops);
+        clipped_stops(placed, gradient.interpolation, stops);
         separate_stops(stops);
         layer = MaterialFillLayer::linear_css_angle(angle, std::move(stops));
         return;
@@ -546,7 +402,7 @@ void resolve_radial(const AuthoredGradient& gradient, Size box, MaterialCoordina
         return;
     }
     // The gradient ray is the horizontal radius.
-    place_gradient_stops(gradient, radii.width, placed);
+    place_stops(gradient.stops, radii.width, placed);
     std::vector<GradientStop> stops{};
     stops.reserve(maximum_gradient_stops);
     if (!gradient.repeating) {
@@ -555,7 +411,7 @@ void resolve_radial(const AuthoredGradient& gradient, Size box, MaterialCoordina
             radii = Size{radii.width * last, radii.height * last};
             for (GradientStop& stop : placed) stop.offset = stop.offset / last;
         }
-        clipped_stops(placed, stops);
+        clipped_stops(placed, gradient.interpolation, stops);
         separate_stops(stops);
         layer = MaterialFillLayer::radial(centre, radii, std::move(stops), space);
         if (gradient.focused) {
@@ -587,7 +443,7 @@ void resolve_radial(const AuthoredGradient& gradient, Size box, MaterialCoordina
         if (phase == 0.0) {
             stops = std::move(period);
         } else {
-            rotated_stops(period, phase, stops);
+            rotated_stops(period, phase, gradient.interpolation, stops);
         }
     } else {
         // Reflected periods repeat in pairs: begun at the centre, the
@@ -602,7 +458,7 @@ void resolve_radial(const AuthoredGradient& gradient, Size box, MaterialCoordina
             std::vector<GradientStop> pair{};
             pair.reserve(maximum_gradient_stops);
             mirrored_stops(period, pair);
-            rotated_stops(pair, phase, stops);
+            rotated_stops(pair, phase, gradient.interpolation, stops);
             radii = Size{radii.width * 2.0, radii.height * 2.0};
         }
     }
@@ -623,11 +479,11 @@ void resolve_radial(const AuthoredGradient& gradient, Size box, MaterialCoordina
 void resolve_conic(const AuthoredGradient& gradient, Size box, MaterialCoordinateSpace space,
                    std::vector<GradientStop>& placed, MaterialFillLayer& layer) {
     const Point centre{resolved_length(gradient.centre_x, box.width), resolved_length(gradient.centre_y, box.height)};
-    place_gradient_stops(gradient, 0.0, placed);
+    place_stops(gradient.stops, 0.0, placed);
     std::vector<GradientStop> stops{};
     stops.reserve(maximum_gradient_stops);
     if (!gradient.repeating) {
-        clipped_stops(placed, stops);
+        clipped_stops(placed, gradient.interpolation, stops);
         separate_stops(stops);
         layer = MaterialFillLayer::conic(centre, gradient.angle_degrees, std::move(stops), space);
         return;
@@ -642,7 +498,7 @@ void resolve_conic(const AuthoredGradient& gradient, Size box, MaterialCoordinat
     if (span >= 1.0) {
         // One period covers the turn: it never repeats within it.
         for (GradientStop& stop : placed) stop.offset = stop.offset - first;
-        clipped_stops(placed, stops);
+        clipped_stops(placed, gradient.interpolation, stops);
         separate_stops(stops);
         layer = MaterialFillLayer::conic(centre, from, std::move(stops), space);
         return;
@@ -653,6 +509,13 @@ void resolve_conic(const AuthoredGradient& gradient, Size box, MaterialCoordinat
     // Reflected periods: where the turn closes after an odd count of them
     // the colours meet unmirrored, as at the from-angle of any conic.
     if (gradient.reflecting) layer.spread = GradientSpreadMode::reflect;
+}
+
+// The written space on a resolved gradient layer, which the engine mixes
+// its stops in; a gradient resolved to a solid has none to keep.
+void keep_interpolation(const AuthoredGradient& gradient, MaterialFillLayer& layer) noexcept {
+    if (layer.kind == MaterialFillKind::solid) return;
+    layer.interpolation = gradient.interpolation;
 }
 
 } // namespace
@@ -675,7 +538,7 @@ bool valid_authored_gradient(const AuthoredGradient& gradient) noexcept {
         return false;
     }
     if (gradient.focused && gradient.kind != MaterialFillKind::radial_gradient) return false;
-    if (static_cast<std::uint8_t>(gradient.interpolation) > static_cast<std::uint8_t>(GradientInterpolation::srgb)) {
+    if (static_cast<std::uint8_t>(gradient.interpolation) > static_cast<std::uint8_t>(gradient_interpolation_last)) {
         return false;
     }
     if (gradient.reflecting && !gradient.repeating) return false;
@@ -725,9 +588,18 @@ void resolve_authored_gradient(const AuthoredGradient& gradient, Size box, Mater
     std::vector<GradientStop> placed{};
     placed.reserve(gradient.stops.size());
     switch (gradient.kind) {
-    case MaterialFillKind::linear_gradient: resolve_linear(gradient, extent, placed, layer); return;
-    case MaterialFillKind::radial_gradient: resolve_radial(gradient, extent, space, placed, layer); return;
-    case MaterialFillKind::conic_gradient: resolve_conic(gradient, extent, space, placed, layer); return;
+    case MaterialFillKind::linear_gradient:
+        resolve_linear(gradient, extent, placed, layer);
+        keep_interpolation(gradient, layer);
+        return;
+    case MaterialFillKind::radial_gradient:
+        resolve_radial(gradient, extent, space, placed, layer);
+        keep_interpolation(gradient, layer);
+        return;
+    case MaterialFillKind::conic_gradient:
+        resolve_conic(gradient, extent, space, placed, layer);
+        keep_interpolation(gradient, layer);
+        return;
     case MaterialFillKind::solid:
     case MaterialFillKind::image:
     case MaterialFillKind::procedural:
