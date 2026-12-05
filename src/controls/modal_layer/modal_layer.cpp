@@ -48,7 +48,12 @@ constexpr ControlAnatomy modal_layer_anatomy{
 } // namespace
 
 ModalLayer::ModalLayer(StableId stable_id) : Control(std::move(stable_id)) {
-    set_paint_plane(PaintPlane::overlay);
+    // The control plane, as its content's: the layer is a window overlay
+    // (open_overlay), drawn after the window's planes anyway, and an
+    // overlay's subtree is drawn one plane after another
+    // (SurfaceRoot::refresh_draw_order). On the overlay plane the scrim was
+    // drawn after the content, which stays on the control plane, darkening
+    // it (the business card in the hand, Plan Paint's About).
     focusable = false;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     paint_declared_parts(typeid(ModalLayer));
