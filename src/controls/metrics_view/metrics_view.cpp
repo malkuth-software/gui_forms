@@ -57,7 +57,7 @@ namespace {
 
 // Appends a count in decimal, then its label.
 void append_count(std::string& text, const std::uint64_t value, const char* const label) {
-    const stxlib::NumberText number = stxlib::to_text(value);
+    const stxlib::text::NumberText number = stxlib::text::to_text(value);
     const stxlib::TextView digits = number.view();
     text.append(digits.data(), digits.count());
     text += label;
