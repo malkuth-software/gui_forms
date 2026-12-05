@@ -55,6 +55,10 @@
 # made once to be kept) that Generate's frame route draws through, with
 # STXlib ff5d61f (STXlib's own math.h on every target, the Loop::retire
 # lifetime fix).
+#
+# bcd705aa is 90446d5f with the lab's 55c97fd (stx_skia gradients: a row
+# constant along x shades once, lane blend) and 6730130 (macOS CI jobs name
+# Xcode 16.4, which carries the macOS 15 SDK); STXlib stays ff5d61f.
 [stx]
 repository = "malkuth-software/stx"
-commit = "90446d5f112b1b146cf85956f63ec2ea63c55f5d"
+commit = "bcd705aa5feab3e8ea782317014ac452bf12172c"
