@@ -30,6 +30,7 @@
 #include "gui_forms/tracker/record/record.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 
+#include <stxlib/numeric_text.hpp>
 #include <algorithm>
 #include <cstdint>
 #include <memory>
@@ -270,15 +271,21 @@ bool SurfaceRoot::describe_control(Control& control, const detail::tracker::Slot
 
 namespace {
 
+// A number in its shortest round-trip text, for a fail-fast message.
+void append_number_text(std::string& out, const stxlib::NumberText& number) {
+    const stxlib::TextView text = number.view();
+    out.append(text.data(), text.count());
+}
+
 // A rectangle as "x,y wxh" for a fail-fast message.
 void append_rect_text(std::string& out, const Rect rect) {
-    out += std::to_string(rect.x);
+    append_number_text(out, stxlib::to_text(rect.x));
     out += ',';
-    out += std::to_string(rect.y);
+    append_number_text(out, stxlib::to_text(rect.y));
     out += ' ';
-    out += std::to_string(rect.width);
+    append_number_text(out, stxlib::to_text(rect.width));
     out += 'x';
-    out += std::to_string(rect.height);
+    append_number_text(out, stxlib::to_text(rect.height));
 }
 
 } // namespace
@@ -312,11 +319,11 @@ void SurfaceRoot::check_localized_claim(const Control& control, const detail::Di
     message += "; phase ";
     message += frame_phases_.innermost(phase) ? detail::frame_phase_name(phase) : "none";
     message += " (depth ";
-    message += std::to_string(frame_phases_.depth());
+    append_number_text(message, stxlib::to_text(frame_phases_.depth()));
     message += "), expected describing; outside: ";
-    message += std::to_string(before.size());
+    append_number_text(message, stxlib::to_text(before.size()));
     message += " commands before, ";
-    message += std::to_string(after.size());
+    append_number_text(message, stxlib::to_text(after.size()));
     message += " after";
     const std::size_t shared = std::min(before.size(), after.size());
     std::size_t at = 0U;

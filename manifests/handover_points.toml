@@ -52,7 +52,7 @@ functions = ["SurfaceRoot::raise_alert", "SurfaceRoot::withdraw_alert"]
 
 [[point]]
 file = "src/core/surface_root/scheduler/window_scheduler.cpp"
-functions = ["SurfaceRoot::cancel_frame_requests", "SurfaceRoot::note_presentation_completed", "SurfaceRoot::poll_frame_schedule", "SurfaceRoot::request_motion_frames", "SurfaceRoot::schedule_paint", "SurfaceRoot::schedule_ui_timer", "SurfaceRoot::set_display_timing", "SurfaceRoot::set_occluded"]
+functions = ["SurfaceRoot::cancel_frame_requests", "SurfaceRoot::note_presentation_completed", "SurfaceRoot::poll_frame_schedule", "SurfaceRoot::request_motion_frames", "SurfaceRoot::schedule_paint", "SurfaceRoot::schedule_ui_timer", "SurfaceRoot::set_display_timing", "SurfaceRoot::set_native_window_state", "SurfaceRoot::set_occluded"]
 
 [[point]]
 file = "src/core/surface_root/sub_surface/sub_surface.cpp"
@@ -76,7 +76,7 @@ functions = ["SurfaceRoot::set_text_metrics_provider"]
 
 [[point]]
 file = "src/core/window/band/window_band.cpp"
-functions = ["Window::declare_band", "Window::report_full_screen", "Window::set_band_appearance", "Window::set_corner_preference", "Window::set_system_border_colour", "Window::undeclare_band"]
+functions = ["Window::declare_band", "Window::report_native_window_state", "Window::set_band_appearance", "Window::set_corner_preference", "Window::set_system_border_colour", "Window::undeclare_band"]
 
 [[point]]
 file = "src/core/window/chrome/window_chrome.cpp"

@@ -28,6 +28,8 @@
 #include "include/core/SkRect.h"
 #include "include/core/SkSpan.h"
 
+#include <stxlib/math.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -1331,8 +1333,8 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
         // whole turn from any start (the painter's sweep clamps where the
         // start is not zero, a defect the kernel lab records).
         const double turn = std::fmod(input.gradient_radius, 360.0) * (std::numbers::pi / 180.0);
-        const double c = std::cos(turn);
-        const double s = std::sin(turn);
+        const double c = stxlib::cos(turn);
+        const double s = stxlib::sin(turn);
         field.shape = gradient::Shape::conic;
         field.spread = gradient::Spread::pad;
         field.ux = c / input.map_a;

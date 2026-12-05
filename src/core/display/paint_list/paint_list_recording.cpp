@@ -9,7 +9,8 @@
 #include "../../types/paint_marks/grid_lines.hpp"
 #include "../../types/painter/painter_support.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
-#include "gui_forms/control/control/control.hpp"
+
+#include <stxlib/math.hpp>
 
 #include <algorithm>
 #include <array>
@@ -1235,7 +1236,7 @@ private:
             view.points = std::span<const Point>(path_points_.data(), path_points_.size());
             if (!valid_paint_path(view)) return nullptr;
             const PaintMap& map = placement.map;
-            const double stretch = std::fmax(std::hypot(map.a, map.b), std::hypot(map.c, map.d));
+            const double stretch = std::fmax(stxlib::hypot(map.a, map.b), stxlib::hypot(map.c, map.d));
             if (!std::isfinite(stretch) || stretch <= 0.0) return nullptr;
             const double tolerance = clip_flattening_tolerance / stretch;
             FlattenedPath flat{};

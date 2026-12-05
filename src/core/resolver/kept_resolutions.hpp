@@ -164,7 +164,7 @@ public:
 // the window's activity.
 template <typename Entries>
 void clear_full_entries(KeptResolutions& kept, Entries& entries) noexcept {
-    for (const auto& entry : entries) {
+    for (const typename Entries::value_type& entry : entries) {
         if (entry.reads_activity || entry.reads_ancestor_states) kept.cleared_reads_activity = true;
     }
     entries.clear();

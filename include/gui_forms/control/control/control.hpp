@@ -972,6 +972,11 @@ public:
     // This control's slot in its surface root's segment, for
     // inspection (SurfaceRoot::segment); unassigned while detached.
     [[nodiscard]] detail::tracker::Slot surface_slot() const noexcept { return detail::tracker::link_of(*this).slot; }
+    // The plane this control draws on (control by default). A window draws
+    // one whole plane after another (backplane, control, overlay), each
+    // control in its own plane's pass. A child does not take its parent's
+    // plane: a child of an overlay-plane control must set the overlay plane
+    // itself, or it draws beneath its parent.
     [[nodiscard]] PaintPlane paint_plane() const noexcept { return detail::tracker::own_facts(*this).paint_plane; }
     void set_paint_plane(PaintPlane plane);
     [[nodiscard]] stxlib::Optional<DisplayChunkInfo> display_chunk_info() const noexcept;

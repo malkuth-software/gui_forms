@@ -2,6 +2,7 @@
 
 #include "../paint_list/paint_list_writer.hpp"
 
+#include <stxlib/casts.hpp>
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -87,7 +88,7 @@ std::uint32_t plan_order_key(const PaintList& list, const PaintItem& item) noexc
         // A part raster by its storage, an image (placed or tiled) by its id.
         const std::uint64_t source = pixels.part_raster
                                          ? static_cast<std::uint64_t>(
-                                               reinterpret_cast<std::uintptr_t>(pixels.part_raster.get()))
+                                               stxlib::address_value(pixels.part_raster.get()))
                                          : pixels.image.value;
         low = source_key(source);
         break;
