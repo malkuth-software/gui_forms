@@ -1017,6 +1017,27 @@ public:
         downscaled_bytes = downscaled_bytes + bytes;
         return made;
     }
+    // The copy downscaled_for kept of image `image` (its content
+    // `content_hash`) at `width` x `height`, or null: read, never made, so a
+    // frame reads only what the settle prepared (Preparer::draw_image).
+    [[nodiscard]] const DownscaledImage* kept_downscaled(const std::uint64_t image, const std::uint64_t content_hash,
+                                                         const std::int32_t width,
+                                                         const std::int32_t height) const noexcept {
+        for (const DownscaledImage& kept : downscaled) {
+            if (kept.image == image && kept.content_hash == content_hash && kept.width == width &&
+                kept.height == height) {
+                return &kept;
+            }
+        }
+        return nullptr;
+    }
+    // Makes and keeps the copy draw_image will draw `image` from over
+    // `destination` under `matrix` (downscaled_for), at the settle.
+    void prepare_image(const ImageId image, const SkMatrix& matrix, const Rect destination) {
+        const ImageMap::const_iterator found = images.find(image.value);
+        if (found == images.end() || !(*found).second.image || !destination.finite()) return;
+        static_cast<void>(downscaled_for(image.value, (*found).second, matrix, destination));
+    }
     text::TextShapeEngine text_engine;
     // Identity of text_engine for shaped-text memos. A memo holding an
     // expired or different identity was shaped by another raster.
@@ -1288,6 +1309,10 @@ public:
     // reused; it draws nothing and fills the memos of the retained calls it
     // receives.
     class Preparer;
+    // A registered image's pixels for the frame route
+    // (frame::FrameGenerator::set_image_source; `context` is the Impl).
+    static bool frame_image(const void* context, ImageId image, std::uint32_t reduced_width,
+                            std::uint32_t reduced_height, frame::FrameImagePixels& pixels);
     std::unique_ptr<Preparer> preparer;
     // The preparer, begun for a frame at `device_scale`.
     [[nodiscard]] Preparer& begin_preparing(double device_scale);
@@ -1629,8 +1654,20 @@ public:
     void draw_retained_baked_surface_material(const Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
                                               const std::shared_ptr<const PartRaster>& raster, const double,
                                               const std::shared_ptr<RetainedDrawCache>& cache) override {
-        if (!cache || !material || raster || !drawing() || turned()) return;
-        owner_.prepare_material_bake(matrix(), bounds, material, *cache);
+        if (!cache || !material || !drawing() || turned()) return;
+        // A raster made at the canvas's scale is composited as it is.
+        const SkMatrix device = matrix();
+        const bool composited = raster && device.isScaleTranslate() && device.getScaleX() == device.getScaleY() &&
+                                static_cast<double>(device.getScaleX()) == (*raster).scale().value;
+        if (composited) return;
+        owner_.prepare_material_bake(device, bounds, material, *cache);
+    }
+
+    // An image drawn smaller than its pixels: the reduced copy draw_image
+    // draws it from, made now (Impl::prepare_image), so the frame reads it.
+    void draw_image(const ImageId image, const Rect destination, const double) override {
+        if (!drawing()) return;
+        owner_.prepare_image(image, matrix(), destination);
     }
 
     // Everything else draws nothing here.
@@ -1672,7 +1709,6 @@ public:
     void draw_text_runs(FontSpec, std::span<const TextRun>) override {}
     void draw_rotated_text_utf8(Point, std::string_view, FontSpec, Color, double) override {}
     void draw_rotated_glyph_runs(Point, const GlyphRunsView&, FontSpec, Color, double) override {}
-    void draw_image(ImageId, Rect, double) override {}
     void draw_live_surface(std::shared_ptr<LiveSurface>, Rect, double) override {}
     void draw_part_raster(const std::shared_ptr<const PartRaster>&, Point, double) override {}
     void draw_part_raster_scaled(const std::shared_ptr<const PartRaster>&, Rect, double) override {}
@@ -2032,8 +2068,50 @@ std::uint64_t SkiaRaster::draw_frame(const FrameBatch& batch) {
     }
     target.clipped = true;
     target.clip_rects = std::span<const Rect>(impl.frame_clip_rects.data(), impl.frame_clip_rects.size());
-    if (!impl.frame_generator) impl.frame_generator = std::make_unique<frame::FrameGenerator>();
+    if (!impl.frame_generator) {
+        impl.frame_generator = std::make_unique<frame::FrameGenerator>();
+        (*impl.frame_generator).set_image_source(&Impl::frame_image, &impl);
+    }
     return (*impl.frame_generator).draw(batch, target, *this);
+}
+
+namespace {
+
+// Releases the reference an image keep-alive holds (frame_image).
+void release_image(const void* const image) noexcept {
+    SkSafeUnref(static_cast<const SkImage*>(image));
+}
+
+} // namespace
+
+bool SkiaRaster::Impl::frame_image(const void* const context, const ImageId image, const std::uint32_t reduced_width,
+                                   const std::uint32_t reduced_height, frame::FrameImagePixels& pixels) {
+    const Impl& impl = *static_cast<const Impl*>(context);
+    const ImageMap::const_iterator found = impl.images.find(image.value);
+    if (found == impl.images.end() || !(*found).second.image) return false;
+    const SkImage* read = (*found).second.image.get();
+    if (reduced_width != 0U || reduced_height != 0U) {
+        const DownscaledImage* const kept =
+            impl.kept_downscaled(image.value, (*found).second.content_hash, static_cast<std::int32_t>(reduced_width),
+                                 static_cast<std::int32_t>(reduced_height));
+        if (kept == nullptr || !(*kept).pixels) return false;
+        read = (*kept).pixels.get();
+    }
+    const std::optional<SkPixmap> peeked = (*read).peekPixels();
+    if (!peeked || (*peeked).colorType() != kBGRA_8888_SkColorType || (*peeked).alphaType() != kPremul_SkAlphaType) {
+        return false;
+    }
+    const SkPixmap& view = *peeked;
+    pixels.pixels = std::span<const std::uint8_t>(static_cast<const std::uint8_t*>(view.addr()), view.computeByteSize());
+    pixels.width = static_cast<std::uint32_t>(view.width());
+    pixels.height = static_cast<std::uint32_t>(view.height());
+    pixels.row_bytes = view.rowBytes();
+    pixels.solid = (*read).isOpaque();
+    // Held for the frame: a draw the painter replays in it may evict the
+    // copy from the cache.
+    SkSafeRef(read);
+    pixels.owner = std::shared_ptr<const void>(read, &release_image);
+    return true;
 }
 
 bool SkiaRaster::scroll_copy(const Rect clip, const Point offset) {
