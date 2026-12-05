@@ -516,6 +516,8 @@ gui_forms::SurfaceRoot
         - The window's outlines while the overlay is on, for its host to composite at present time (InvalidationOverlay::compose); null while it is off.
       * - :cpp:func:`record_presented_area <gui_forms::SurfaceRoot::record_presented_area>`
         - Records an area the host presented without a paint of the window's (a live frame, external content), with its cause and source, while the overlay is on; nothing while it is off.
+      * - :cpp:func:`note_overlay_redraw <gui_forms::SurfaceRoot::note_overlay_redraw>`
+        - Notes an area the host asked to draw only to present the overlay again (its fade: the areas outlines cover now and covered at the last tick), while the overlay is on.
       * - :cpp:func:`reset_blend_study <gui_forms::SurfaceRoot::reset_blend_study>`
         - Zeroes the frames, the last frame and the sums.
       * - :cpp:func:`release_control_snapshot <gui_forms::SurfaceRoot::release_control_snapshot>`
@@ -1459,6 +1461,10 @@ gui_forms::SurfaceRoot
    .. cpp:function:: void record_presented_area(Rect bounds, InvalidationCause cause, std::string_view source)
 
       Records an area the host presented without a paint of the window's (a live frame, external content), with its cause and source, while the overlay is on; nothing while it is off. UI thread.
+
+   .. cpp:function:: void note_overlay_redraw(Rect bounds)
+
+      Notes an area the host asked to draw only to present the overlay again (its fade: the areas outlines cover now and covered at the last tick), while the overlay is on. Such a draw is meant to copy, not paint; where it paints anyway, the painted rectangles inside a noted area are not taken for host exposes, so the overlay never records outlines of its own redraws and its fade ends. Kept until the next paint's attribution. Nothing while the overlay is off. UI thread.
 
    .. cpp:function:: void reset_blend_study() noexcept
 

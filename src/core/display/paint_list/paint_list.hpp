@@ -298,9 +298,10 @@ public:
     PaintList& operator=(PaintList&&) noexcept = default;
     ~PaintList() = default;
 
-    [[nodiscard]] std::span<const PaintItem> items() const noexcept {
+    [[nodiscard]] std::span<const PaintItem> items() const& noexcept {
         return std::span<const PaintItem>(items_.data(), items_.size());
     }
+    std::span<const PaintItem> items() const&& = delete;
     [[nodiscard]] std::size_t size() const noexcept { return items_.size(); }
     [[nodiscard]] bool empty() const noexcept { return items_.empty(); }
     [[nodiscard]] const PaintItem& item(std::size_t index) const noexcept { return items_[index]; }
@@ -346,9 +347,10 @@ public:
     }
 
     // The side items placed among the commands, in command order.
-    [[nodiscard]] std::span<const PaintSplice> splices() const noexcept {
+    [[nodiscard]] std::span<const PaintSplice> splices() const& noexcept {
         return std::span<const PaintSplice>(splices_.data(), splices_.size());
     }
+    std::span<const PaintSplice> splices() const&& = delete;
 
     // How many items of `kind` the list holds.
     [[nodiscard]] std::size_t count_of(PaintItemKind kind) const noexcept {

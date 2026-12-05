@@ -7,6 +7,7 @@
 #include "../../core/display/paint_list/paint_list.hpp"
 #include "gui_forms/live_surface/surface/live_surface.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/clocks.hpp>
 #include <stxlib/threads.hpp>
 
@@ -289,7 +290,7 @@ void FrameGenerator::resolve_live(FrameKernelInput& input) {
     const std::uint64_t needed =
         (static_cast<std::uint64_t>(frame.height()) - 1U) * frame.row_bytes() + static_cast<std::uint64_t>(frame.width()) * 4U;
     if (bytes.size() < needed) return;
-    input.source = std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
+    input.source = std::span<const std::uint8_t>(stxlib::byte_view<const std::uint8_t>(bytes.data()), bytes.size());
     input.source_width = frame.width();
     input.source_height = frame.height();
     input.source_row_bytes = static_cast<std::size_t>(frame.row_bytes());

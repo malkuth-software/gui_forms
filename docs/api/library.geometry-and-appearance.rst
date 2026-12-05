@@ -552,6 +552,8 @@ Types
      - One run of Painter::draw_text_runs: its baseline origin, its UTF-8 text (lent for the call) and its colour.
    * - :cpp:class:`Theme <gui_forms::Theme>`
      - Theme is an immutable validated role/state recipe table plus structural spacing, geometry, typography, and motion tokens; it resolves logical visual context without exposing renderer or platform objects.
+   * - :cpp:class:`Theme::PartQuery <gui_forms::Theme::PartQuery>`
+     - A painted part as an inspection names it (EnginePartRecord's facts): the control type it named in place of its control's (empty for the control's own), its name, role, family and states.
    * - :cpp:class:`ThemeAccentSeeding <gui_forms::ThemeAccentSeeding>`
      -  
    * - :cpp:class:`ThemeBackdropBase <gui_forms::ThemeBackdropBase>`
@@ -2889,6 +2891,16 @@ Types
    .. cpp:member:: AnatomyStateSet states
 
       The states the part was last painted in.
+
+   .. cpp:member:: ControlVisualRole family
+
+      What the part was last resolved as, for inspection (an automation's ``parts`` section asks the theme which rule chose its look): its family, its role and the control type it named in place of its control's (empty for its control's own). Written by the engine's paint; the type only when it changes, so a repeated paint allocates nothing.
+
+   .. cpp:member:: PartRole role
+
+      Default: ``{PartRole::region}``.
+
+   .. cpp:member:: std::string control_type
 
    .. cpp:member:: PrimitivePreparation preparation
 
@@ -8470,6 +8482,10 @@ Types
 
       Where each field of ``control``'s recipe in ``role`` and ``context`` came from (T4 cascade spec, item 5), for an editor's query: the facts resolve() reads, through CompiledThemeRules::resolve_provenance, into ``result``, its parameters left unset (a recipe has no primitive). In forced high contrast the fields the engine's pass draws are at forced_high_contrast in its layer, unauthored. Paint never calls it; the borrows in ``result`` stay valid while this theme, the control's inline style and its window's user theme live.
 
+   .. cpp:function:: void part_provenance(const Control& control, const PartQuery& query, CompiledThemeRules::Resolution& resolution, CompiledThemeRules::PartProvenance& provenance) const
+
+      How ``control``'s part ``query`` names resolves, for an inspection: the cascade's outcome and chosen primitive into ``resolution``, and where each field came from into :cpp:func:`provenance <gui_forms::Theme::provenance>`, as the engine's paint resolves the part in normal contrast. Paint never calls it; the borrows in both stay valid while this theme, the control's inline style and look, and its window's user theme live.
+
    .. cpp:function:: ResolvedFont resolve_font(const Control& control, FontSpec own) const noexcept
 
       ``control``'s primary text font (T4 fonts): ``own``, the font it holds, with the font fields (RecipeField::font_family to letter_spacing) of the theme's rules matching it at rest in place: no part, the region role, and the states of a default ControlVisualContext. Forced high contrast keeps them: they are not colours. An em size is of ``own``'s size, an em spacing of the resolved size. Where the fields make no font valid_font_spec admits, or a size outside minimum_rule_font_size to maximum_rule_font_size, it is ``own`` with no field themed.
@@ -8517,6 +8533,28 @@ Types
    .. cpp:function:: stxlib::Optional<ThemeRoleColours> application_role(std::string_view name, const MediaFacts& facts) const noexcept
 
       The colours of the application colour role ``name`` (lowercase, as the sheet's ``color-roles`` declares it) where ``facts`` hold: its last declaration whose condition holds. Under forced colours with no ``forced-colors`` declaration of its own, its fallback role's high-contrast pair. None where the theme declares no such role.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: Theme::PartQuery final
+
+   ``#include <gui_forms/theme/theme/theme.hpp>`` (:src:`source <include/gui_forms/theme/theme/theme.hpp>`)
+
+   A painted part as an inspection names it (EnginePartRecord's facts): the control type it named in place of its control's (empty for the control's own), its name, role, family and states.
+
+   .. cpp:member:: std::string_view control_type
+
+   .. cpp:member:: std::string_view part
+
+   .. cpp:member:: PartRole role
+
+      Default: ``{PartRole::region}``.
+
+   .. cpp:member:: ControlVisualRole family
+
+      Default: ``{ControlVisualRole::panel}``.
+
+   .. cpp:member:: AnatomyStateSet states
 
 .. cpp:namespace:: gui_forms
 

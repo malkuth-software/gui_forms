@@ -5,6 +5,8 @@
 #include "gui_forms/engine/part_raster/part_raster.hpp"
 #include "gui_forms/prepared_text/layout/prepared_text_layout.hpp"
 
+#include <stxlib/math.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -392,7 +394,7 @@ inline constexpr double full_turn_degrees = 360.0;
 // y down) about `center`, clockwise in y-down coordinates from +x, as
 // paint_path.hpp's arc_to places it.
 [[nodiscard]] Point ellipse_point(const Point center, const Point radii, const double radians) noexcept {
-    const Point point{center.x + radii.x * std::cos(radians), center.y + radii.y * std::sin(radians)};
+    const Point point{center.x + radii.x * stxlib::cos(radians), center.y + radii.y * stxlib::sin(radians)};
     return point;
 }
 
@@ -446,17 +448,17 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
         const std::size_t cubics = static_cast<std::size_t>(std::fmin(quarters, static_cast<double>(arc_cubics_most)));
         if (cubics == 0U) continue;
         const double step = sweep / static_cast<double>(cubics);
-        const double control = 4.0 / 3.0 * std::tan(step / 4.0);
+        const double control = 4.0 / 3.0 * stxlib::tan(step / 4.0);
         for (std::size_t index = 0U; index < cubics; ++index) {
             const double from = start + step * static_cast<double>(index);
             const double to = from + step;
             const Point first = ellipse_point(center, radii, from);
             const Point last = ellipse_point(center, radii, to);
             // The tangent at an angle is (-sin, cos), stretched by the radii.
-            const Point first_control{first.x - control * radii.x * std::sin(from),
-                                      first.y + control * radii.y * std::cos(from)};
-            const Point last_control{last.x + control * radii.x * std::sin(to),
-                                     last.y - control * radii.y * std::cos(to)};
+            const Point first_control{first.x - control * radii.x * stxlib::sin(from),
+                                      first.y + control * radii.y * stxlib::cos(from)};
+            const Point last_control{last.x + control * radii.x * stxlib::sin(to),
+                                     last.y - control * radii.y * stxlib::cos(to)};
             verbs.push_back(PaintPathVerb::cubic_to);
             points.push_back(transform_paint_point(transform, first_control));
             points.push_back(transform_paint_point(transform, last_control));

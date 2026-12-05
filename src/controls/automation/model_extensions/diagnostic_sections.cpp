@@ -154,9 +154,9 @@ std::string material_text(const SurfaceMaterial& material) {
     } else {
         const MaterialFillLayer& top = material.fills.back();
         text = top.kind == MaterialFillKind::solid ? "fill " + colour_text(top.color)
-                                                   : "fill layers " + std::to_string(material.fills.size());
+                                                   : "fill layers " + count_text(material.fills.size());
         if (material.fills.size() > 1U && top.kind == MaterialFillKind::solid) {
-            text += " over " + std::to_string(material.fills.size() - 1U) + " more";
+            text += " over " + count_text(material.fills.size() - 1U) + " more";
         }
     }
     if (material.border.present()) {
@@ -164,7 +164,7 @@ std::string material_text(const SurfaceMaterial& material) {
         text += ", border " + colour_text(border.color) + " " + number_text(border.width);
     }
     if (material.corner_radius > 0.0) text += ", radius " + number_text(material.corner_radius);
-    if (!material.shadows.empty()) text += ", shadows " + std::to_string(material.shadows.size());
+    if (!material.shadows.empty()) text += ", shadows " + count_text(material.shadows.size());
     return text;
 }
 
@@ -250,7 +250,7 @@ void parts_section(void* context, const InspectRequest& request, std::string& te
         ++listed;
         text += "part " + ((*record).part.empty() ? std::string("(unkeyed)") : (*record).part);
         if (!(*record).item.empty()) text += " item " + (*record).item;
-        if ((*record).item_index.present()) text += " index " + std::to_string(*(*record).item_index.value());
+        if ((*record).item_index.present()) text += " index " + count_text(*(*record).item_index.value());
         text += ": states " + states_text((*record).states) + "; family " +
                 std::string(control_visual_role_name((*record).family)) + ", role " +
                 std::string(part_role_name((*record).role)) + "\n";

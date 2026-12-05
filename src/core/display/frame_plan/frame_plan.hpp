@@ -187,9 +187,10 @@ public:
     // read. The list must be settled.
     void gather(std::span<const Rect> rectangles, std::vector<std::uint32_t>& selected, PlanGatherCounts& counts);
 
-    [[nodiscard]] std::span<const PlanItem> items() const noexcept {
+    [[nodiscard]] std::span<const PlanItem> items() const& noexcept {
         return std::span<const PlanItem>(items_.data(), items_.size());
     }
+    std::span<const PlanItem> items() const&& = delete;
     [[nodiscard]] const PlanItem& item(std::size_t index) const noexcept { return items_[index]; }
     [[nodiscard]] std::size_t entry_count() const noexcept {
         return entry_first_.empty() ? 0U : entry_first_.size() - 1U;

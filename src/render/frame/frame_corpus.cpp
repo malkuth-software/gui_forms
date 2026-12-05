@@ -1,5 +1,6 @@
 #include "frame_corpus.hpp"
 
+#include <stxlib/casts.hpp>
 #include <array>
 #include <atomic>
 #include <bit>
@@ -371,7 +372,7 @@ void decode_font(Cursor& cursor, FontSpec& font) {
     input.text_state = static_cast<FrameTextState>(state);
     const std::uint32_t text = cursor.u32();
     if (!cursor.good || text > cursor.bytes.size() - cursor.at) return false;
-    record.text.assign(reinterpret_cast<const char*>(cursor.bytes.data() + cursor.at), text);
+    record.text.assign(stxlib::byte_view<const char>(cursor.bytes.data() + cursor.at), text);
     cursor.at += text;
     decode_font(cursor, input.font);
     input.text_degrees = cursor.f64();
@@ -703,7 +704,7 @@ FrameCorpusRead FrameCorpusReader::next() {
                 failed_ = true;
                 return FrameCorpusRead::malformed;
             }
-            frame_.label.assign(reinterpret_cast<const char*>(body_.data() + cursor.at), label);
+            frame_.label.assign(stxlib::byte_view<const char>(body_.data() + cursor.at), label);
             return FrameCorpusRead::frame;
         }
         if (tag == item_tag) {
