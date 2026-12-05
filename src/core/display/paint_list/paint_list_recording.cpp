@@ -1236,7 +1236,7 @@ private:
             view.points = std::span<const Point>(path_points_.data(), path_points_.size());
             if (!valid_paint_path(view)) return nullptr;
             const PaintMap& map = placement.map;
-            const double stretch = std::fmax(stxlib::hypot(map.a, map.b), stxlib::hypot(map.c, map.d));
+            const double stretch = std::fmax(stxlib::math::hypot(map.a, map.b), stxlib::math::hypot(map.c, map.d));
             if (!std::isfinite(stretch) || stretch <= 0.0) return nullptr;
             const double tolerance = clip_flattening_tolerance / stretch;
             FlattenedPath flat{};
