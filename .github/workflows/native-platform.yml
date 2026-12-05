@@ -891,8 +891,13 @@ jobs:
           path: .ci/tree-receipt/receipt.json
           include-hidden-files: true
           retention-days: 30
+      # windows-arm64 runs on no push until it is green (native.yml, D7), so
+      # its test cache is published from the schedule (main) and from a
+      # dispatch on main or a checkpoint branch: the release test-cache-<C>
+      # then gains its windows-arm64 asset beside the others, which
+      # gui_forms_tests' windows-arm64 leg fetches.
       - name: Publish the test cache for this commit
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/')) && steps.gates-tree.outputs.packed != 'true'
+        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/')) && steps.gates-tree.outputs.packed != 'true' && (github.event_name == 'push' || (inputs.platform == 'windows-arm64' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')))
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
