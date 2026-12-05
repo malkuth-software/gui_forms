@@ -544,24 +544,6 @@ private:
     void invalidate_cursor_interaction(CursorError cause) noexcept;
     std::uint64_t cursor_window_id_{};
     std::uint64_t cursor_metrics_generation_{1};
-    // The overlay rectangles of the last live drain, kept while nothing
-    // they depend on changed (audit C8): the layout pass, the semantic
-    // generation (visibility), the non-paint mutation sequence (a paint
-    // plane change counts), the overlay attachments and the client size.
-    struct OverlayCoverKey final {
-        std::uint64_t layout_pass{};
-        std::uint64_t semantic_generation{};
-        std::uint64_t mutation_sequence{};
-        std::size_t overlay_count{};
-        Size client_size{};
-        bool valid{};
-        friend bool operator==(const OverlayCoverKey& left, const OverlayCoverKey& right) noexcept {
-            return left.layout_pass == right.layout_pass && left.semantic_generation == right.semantic_generation &&
-                   left.mutation_sequence == right.mutation_sequence &&
-                   left.overlay_count == right.overlay_count && left.client_size == right.client_size &&
-                   left.valid == right.valid;
-        }
-    };
     struct LiveSurfaceRegistration final {
         Control::WeakPtr control;
         std::shared_ptr<LiveSurface> surface;
@@ -584,11 +566,6 @@ private:
         // already told (one notice per required tag).
         std::weak_ptr<LiveSurfacePairingListener> pairing_listener{};
         std::uint64_t pairing_missed_tag{};
-        // What is drawn above the surface's control in the window
-        // (collect_live_surface_cover), kept under the overlay rectangles'
-        // key: the per-tick copy writes none of it.
-        OverlayCoverKey above_key{};
-        std::vector<Rect> above_rectangles{};
     };
     using LiveSurfaceRegistrationMap =
         std::unordered_map<std::uint64_t, LiveSurfaceRegistration>;
@@ -604,20 +581,24 @@ private:
     // suspended only there).
     void collect_overlay_attachment_cover(const Control& control, Rect root_cover,
                                           std::vector<Rect>& rectangles) const;
-    // The window rectangles drawn above `view`, a control that draws a
-    // registered live surface (owner ruling 2026-12-04: a live surface is
-    // an ordinary item, covered by what is drawn over it): each control
-    // that paints, in a higher paint plane than the view's below the
-    // overlay plane (whose rectangles the drain collects for every
-    // surface), or in the view's plane and later in paint order (its
-    // descendants, later siblings and their subtrees, an ancestor's later
-    // siblings). Under a content effect of the view or an ancestor the
-    // whole view is listed: only retained painting applies the effect.
-    void collect_live_surface_cover(const Control& view, std::vector<Rect>& rectangles) const;
-    // One subtree of collect_live_surface_cover's walk in paint order;
-    // `after` turns true once the walk has passed `view` itself.
-    void collect_drawn_above(const Control& control, const Control& view, PaintPlane view_plane, bool& after,
-                             std::vector<Rect>& rectangles) const;
+    // The overlay rectangles of the last live drain, kept while nothing
+    // they depend on changed (audit C8): the layout pass, the semantic
+    // generation (visibility), the non-paint mutation sequence (a paint
+    // plane change counts), the overlay attachments and the client size.
+    struct OverlayCoverKey final {
+        std::uint64_t layout_pass{};
+        std::uint64_t semantic_generation{};
+        std::uint64_t mutation_sequence{};
+        std::size_t overlay_count{};
+        Size client_size{};
+        bool valid{};
+        friend bool operator==(const OverlayCoverKey& left, const OverlayCoverKey& right) noexcept {
+            return left.layout_pass == right.layout_pass && left.semantic_generation == right.semantic_generation &&
+                   left.mutation_sequence == right.mutation_sequence &&
+                   left.overlay_count == right.overlay_count && left.client_size == right.client_size &&
+                   left.valid == right.valid;
+        }
+    };
     OverlayCoverKey overlay_cover_key_{};
     std::vector<Rect> overlay_cover_rectangles_{};
     [[nodiscard]] static std::vector<Rect> subtract_rectangle(
