@@ -190,6 +190,28 @@ void Theme::provenance(const Control& control, ControlVisualRole role, ControlVi
     }
 }
 
+void Theme::part_provenance(const Control& control, const PartQuery& query,
+                            CompiledThemeRules::Resolution& resolution,
+                            CompiledThemeRules::PartProvenance& provenance) const {
+    CompiledThemeRules::PartFacts facts{};
+    facts.control_type = query.control_type.empty() ? control.anatomy().control_id : query.control_type;
+    facts.stable_id = control.stable_id().value();
+    facts.classes = control.classes.read();
+    facts.inline_rules = control.inline_style_rules();
+    facts.look_rules = control.look_rules();
+    facts.part = query.part;
+    facts.role = query.role;
+    facts.states = query.states;
+    facts.family = control_visual_role_name(query.family);
+    const SurfaceRoot* const window = control.attached_surface_root();
+    if (window != nullptr) facts.media = window_media_facts(*window);
+    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    std::vector<AncestorFacts> ancestors{};
+    detail::attach_ancestor_facts(control, engine_.rules(), ancestors, facts);
+    resolution = engine_.rules().resolve(facts);
+    engine_.rules().resolve_provenance(facts, provenance);
+}
+
 ResolvedFont Theme::resolve_font(const Control& control, FontSpec own) const noexcept {
     // The control's effective theme keeps its answer with the control's
     // place (style_place.hpp); another theme resolves afresh and keeps

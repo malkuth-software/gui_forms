@@ -27,6 +27,7 @@
 // Thread: the UI thread that constructs it, for every member.
 
 #include "../control/automation_control.hpp"
+#include "../model_extensions/diagnostic_sections.hpp"
 #include "../tools/automation_tools.hpp"
 
 #include "gui_forms/application/application.hpp"
@@ -78,6 +79,11 @@ struct AutomationSettings final {
     // argument_limits' megabyte and value count).
     std::size_t maximum_running_calls{16U};
     std::size_t maximum_batch_steps{512U};
+    // The diagnostics inspect sections (versions, frame, parts) serve in a
+    // release build: the launch opted in (--mcp-diagnostics or
+    // GUI_FORMS_MCP_DIAGNOSTICS=1). A debug build serves them regardless
+    // (diagnostic_sections.hpp).
+    bool diagnostics{};
 };
 
 // A running call, issued by begin. Never reused: the counter refuses at its

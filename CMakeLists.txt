@@ -2452,6 +2452,7 @@ if(GUI_FORMS_MCP)
         src/controls/automation/core/automation_core.cpp
         src/controls/automation/model_extensions/model_form_tools.cpp
         src/controls/automation/model_extensions/model_inspect_sections.cpp
+        src/controls/automation/model_extensions/diagnostic_sections.cpp
         src/controls/automation/console/console_log.cpp
         src/controls/automation/console/console_overlay.cpp
         src/controls/automation/console/console_screen.cpp
@@ -2483,6 +2484,9 @@ if(GUI_FORMS_MCP)
     target_sources(gui_forms_controls PRIVATE ${_gf_help_includes})
     target_include_directories(gui_forms_controls PRIVATE ${_gf_help_dir})
     target_compile_definitions(gui_forms_controls PRIVATE GUI_FORMS_MCP=1)
+    # What inspect's versions section names (diagnostic_sections.cpp).
+    target_compile_definitions(gui_forms_controls PRIVATE GUI_FORMS_VERSION_STRING="${PROJECT_VERSION}"
+                                                          GUI_FORMS_STX_COMMIT="${_gui_stx_commit}")
     if(GUI_FORMS_MCP_TEST_CONTROLS)
         target_compile_definitions(gui_forms_controls PRIVATE GUI_FORMS_MCP_TEST_CONTROLS=1)
     endif()

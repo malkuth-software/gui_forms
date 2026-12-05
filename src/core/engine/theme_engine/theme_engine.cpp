@@ -1525,6 +1525,12 @@ void ThemeEngine::note_part_paint(Painter& painter, const Control& control, cons
     }
     // The part's record, for its transitions and its ambient effect (E7).
     run.kept = run.record.present() ? detail::SurfaceEngineAccess::part_record(*window, *run.record.value()) : nullptr;
+    if (run.kept != nullptr) {
+        // What the part resolved as, for inspection (EnginePartRecord::family).
+        (*run.kept).family = part.family;
+        (*run.kept).role = part.role;
+        if ((*run.kept).control_type != part.control_type) (*run.kept).control_type.assign(part.control_type);
+    }
     run.transitions.window = window;
     run.transitions.record = run.kept;
     if (run.record.present()) run.transitions.handle = *run.record.value();

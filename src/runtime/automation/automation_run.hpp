@@ -73,6 +73,10 @@ struct AutomationLaunch final {
     // --mcp-socket: print where this program's attach socket is (each
     // running instance's) or would be, and exit (owner, attach revision 3).
     bool print_socket{};
+    // --mcp-diagnostics or GUI_FORMS_MCP_DIAGNOSTICS=1: a release build
+    // serves inspect's diagnostics sections (versions, frame, parts); a
+    // debug build always does. Opens no door by itself.
+    bool diagnostics{};
     // --help: what the program's GUI.Forms options do and how to talk to it
     // over MCP, on standard output, then exit.
     bool print_help{};

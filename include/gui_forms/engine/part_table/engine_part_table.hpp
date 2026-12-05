@@ -249,6 +249,15 @@ struct GUI_FORMS_API EnginePartRecord final {
     stxlib::Optional<std::size_t> item_index{};
     // The states the part was last painted in.
     AnatomyStateSet states{};
+    // What the part was last resolved as, for inspection (an automation's
+    // `parts` section asks the theme which rule chose its look): its
+    // family, its role and the control type it named in place of its
+    // control's (empty for its control's own). Written by the engine's
+    // paint; the type only when it changes, so a repeated paint allocates
+    // nothing.
+    ControlVisualRole family{};
+    PartRole role{PartRole::region};
+    std::string control_type{};
     // What the part's primitive derived for its geometry; empty until a
     // primitive draws the part (never, before themes select one in T3).
     PrimitivePreparation preparation{};

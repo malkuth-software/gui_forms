@@ -433,7 +433,7 @@ void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept {
         const char* const argument = argv[read];
         const std::string_view text = argument == nullptr ? std::string_view{} : std::string_view(argument);
         if (text == "--mcp" || text == "--mcp-shared" || text == "--mcp-fcfs" || text == "--mcp-appearance-review" ||
-            text == "--mcp-socket") {
+            text == "--mcp-socket" || text == "--mcp-diagnostics") {
             keep_taken_argument(text);
             ++read;
             continue;

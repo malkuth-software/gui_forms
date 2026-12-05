@@ -550,7 +550,7 @@
  {
   "name": "inspect",
   "title": "Inspect",
-  "description": "Beyond accessibility, sections chosen with what: state, layout, paint, metrics, dispatcher, interaction, session, schema, clipboard, summary, layout_reasons, resources, events. With a target, state, layout and schema by default; without, metrics, dispatcher and interaction.",
+  "description": "Beyond accessibility, sections chosen with what: state, layout, paint, metrics, dispatcher, interaction, session, schema, clipboard, summary, layout_reasons, resources, events, versions, frame, parts. With a target, state, layout and schema by default; without, metrics, dispatcher and interaction.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -583,7 +583,10 @@
        "summary",
        "layout_reasons",
        "resources",
-       "events"
+       "events",
+       "versions",
+       "frame",
+       "parts"
       ]
      }
     }
