@@ -1649,12 +1649,15 @@ public:
         owner_.prepare_part_image(matrix(), raster, destination, opacity, *cache);
     }
 
-    // A material bakes only where draw_surface_material would bake it: no
-    // raster to composite, and composites that do not give way.
+    // A material bakes wherever its own raster is not composited as it is:
+    // no raster, or one made at another scale than the canvas's, a scaling
+    // transform group's included (the frame route blits the bake there; the
+    // raster's own draw paints the layers under such a group). A turning
+    // group's map is not uniform, and prepare_material_bake refuses it.
     void draw_retained_baked_surface_material(const Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
                                               const std::shared_ptr<const PartRaster>& raster, const double,
                                               const std::shared_ptr<RetainedDrawCache>& cache) override {
-        if (!cache || !material || !drawing() || turned()) return;
+        if (!cache || !material || !drawing()) return;
         // A raster made at the canvas's scale is composited as it is.
         const SkMatrix device = matrix();
         const bool composited = raster && device.isScaleTranslate() && device.getScaleX() == device.getScaleY() &&
@@ -4419,9 +4422,32 @@ void SkiaRaster::draw_retained_baked_surface_material(const Rect bounds,
     // else its bake, kept or made.
     const SkMatrix matrix = (*canvas).getTotalMatrix();
     const bool uniform = matrix.isScaleTranslate() && matrix.getScaleX() == matrix.getScaleY();
-    if (!cache || !uniform || detail::material_painting(*material) == detail::MaterialPainting::layers ||
-        (*impl_).composites_refused(*canvas)) {
+    if (!cache || !uniform || detail::material_painting(*material) == detail::MaterialPainting::layers) {
         draw_surface_material(bounds, *material);
+        return;
+    }
+    // Under a scaling transform group the composites give way: the bake the
+    // settle made for this scale is drawn in their place, on the device
+    // pixel nearest its origin, as the frame route blits it; the layers are
+    // never painted again where a bake is kept.
+    if ((*impl_).composites_refused(*canvas)) {
+        const MaterialBakeMemo* const kept = material_bake_memo(*cache);
+        const bool usable = kept != nullptr && (*kept).raster &&
+                            material_bake_memo_matches(*kept, *material, Size{bounds.width, bounds.height},
+                                                       static_cast<double>(matrix.getScaleX())) &&
+                            (*(*kept).raster).scale().value == (*kept).scale;
+        const sk_sp<SkImage> image = usable ? borrowed_part_image(*(*kept).raster) : nullptr;
+        if (!image) {
+            draw_surface_material(bounds, *material);
+            return;
+        }
+        const SkPoint device = matrix.mapPoint(SkPoint::Make(static_cast<SkScalar>(bounds.x - (*kept).outset),
+                                                             static_cast<SkScalar>(bounds.y - (*kept).outset)));
+        (*canvas).save();
+        (*canvas).resetMatrix();
+        (*canvas).drawImage(image, static_cast<SkScalar>(std::llround(static_cast<double>(device.x()))),
+                            static_cast<SkScalar>(std::llround(static_cast<double>(device.y()))));
+        (*canvas).restore();
         return;
     }
     // The memo is read, never written, here: one absent or made for another

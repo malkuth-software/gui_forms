@@ -866,6 +866,7 @@ void RecordingPainter::draw_surface_material(Rect bounds, const SurfaceMaterial&
     // the same material over a box of the same size at the same scale.
     std::shared_ptr<const PartRaster> raster{};
     std::shared_ptr<const SurfaceMaterial> kept{};
+    std::shared_ptr<RetainedDrawCache> cache{};
     const std::size_t at = state_.material_ordinal;
     ++state_.material_ordinal;
     if (state_.previous && at < buffers_.previous_materials.size()) {
@@ -876,6 +877,7 @@ void RecordingPainter::draw_surface_material(Rect bounds, const SurfaceMaterial&
         if (same) {
             raster = previous.part_raster;
             kept = previous.surface_material;
+            cache = previous.retained_cache;
         }
     }
     const double outset = material_raster_outset(material);
@@ -889,8 +891,10 @@ void RecordingPainter::draw_surface_material(Rect bounds, const SurfaceMaterial&
     }
     draw_part_raster(raster, Point{bounds.x - outset, bounds.y - outset}, 1.0);
     DisplayCommand& recorded = commands_.back();
-    // A baked material draws from its own raster: no part image (K-2).
-    recorded.retained_cache.reset();
+    // A baked material draws from its own raster, no part image (K-2); its
+    // cache holds the bake the settle makes where it is drawn at another
+    // scale (MaterialBakeMemo), kept with the raster it pairs with.
+    recorded.retained_cache = cache ? std::move(cache) : gui_forms::detail::make_library_shared<RetainedDrawCache>();
     if (state_.part_image_ordinal > 0U) --state_.part_image_ordinal;
     recorded.surface_material = std::move(kept);
     recorded.second = Point{box.width, box.height};
@@ -907,11 +911,21 @@ void RecordingPainter::draw_baked_surface_material(Rect bounds,
         return;
     }
     // Counted as a material raster, so the ones recorded after it pair with
-    // the previous chunk's in order.
+    // the previous chunk's in order; the previous chunk's cache at this
+    // ordinal is kept where it drew the same raster over the same box.
+    std::shared_ptr<RetainedDrawCache> cache{};
+    const std::size_t at = state_.material_ordinal;
     ++state_.material_ordinal;
+    if (state_.previous && at < buffers_.previous_materials.size()) {
+        const DisplayCommand& previous = (*state_.previous).commands()[buffers_.previous_materials[at]];
+        if (previous.part_raster == raster && previous.second.x == bounds.width &&
+            previous.second.y == bounds.height) {
+            cache = previous.retained_cache;
+        }
+    }
     draw_part_raster(raster, Point{bounds.x - outset, bounds.y - outset}, 1.0);
     DisplayCommand& recorded = commands_.back();
-    recorded.retained_cache.reset();
+    recorded.retained_cache = cache ? std::move(cache) : gui_forms::detail::make_library_shared<RetainedDrawCache>();
     if (state_.part_image_ordinal > 0U) --state_.part_image_ordinal;
     recorded.surface_material = material;
     recorded.second = Point{bounds.width, bounds.height};
@@ -1163,9 +1177,9 @@ void RecordingPainter::draw_retained_baked_surface_material(const Rect bounds,
                                                             const std::shared_ptr<RetainedDrawCache>& cache) {
     const std::size_t before = commands_.size();
     draw_baked_surface_material(bounds, material, raster, outset);
-    // A material kept as a call (no raster) keeps the caller's cache; a
-    // baked one draws from its own raster.
-    if (cache && !raster && commands_.size() > before) commands_.back().retained_cache = cache;
+    // The caller's cache wins: a material kept as a call keeps its bake
+    // there, a baked one its bake at another scale.
+    if (cache && commands_.size() > before) commands_.back().retained_cache = cache;
 }
 
 std::shared_ptr<const DisplayChunk> RecordingPainter::finish(
