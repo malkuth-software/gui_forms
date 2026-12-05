@@ -114,6 +114,24 @@ public:
     // the control's inline style and its window's user theme live.
     void provenance(const Control& control, ControlVisualRole role, ControlVisualContext context,
                     CompiledThemeRules::PartProvenance& result) const;
+    // A painted part as an inspection names it (EnginePartRecord's facts):
+    // the control type it named in place of its control's (empty for the
+    // control's own), its name, role, family and states.
+    struct GUI_FORMS_API PartQuery final {
+        std::string_view control_type{};
+        std::string_view part{};
+        PartRole role{PartRole::region};
+        ControlVisualRole family{ControlVisualRole::panel};
+        AnatomyStateSet states{};
+    };
+    // How `control`'s part `query` names resolves, for an inspection: the
+    // cascade's outcome and chosen primitive into `resolution`, and where
+    // each field came from into `provenance`, as the engine's paint
+    // resolves the part in normal contrast. Paint never calls it; the
+    // borrows in both stay valid while this theme, the control's inline
+    // style and look, and its window's user theme live.
+    void part_provenance(const Control& control, const PartQuery& query, CompiledThemeRules::Resolution& resolution,
+                         CompiledThemeRules::PartProvenance& provenance) const;
     // `control`'s primary text font (T4 fonts): `own`, the font it holds,
     // with the font fields (RecipeField::font_family to letter_spacing) of
     // the theme's rules matching it at rest in place: no part, the region

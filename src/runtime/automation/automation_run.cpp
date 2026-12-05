@@ -196,6 +196,7 @@ bool read_launch_argument(std::string_view argument, const std::string* next, Au
     if (argument == "--mcp-fcfs") launch.fcfs = true;
     if (argument == "--mcp-appearance-review") launch.appearance_review = true;
     if (argument == "--mcp-socket") launch.print_socket = true;
+    if (argument == "--mcp-diagnostics") launch.diagnostics = true;
     if (argument == "--help") launch.print_help = true;
     if (argument == "--mcp-help") {
         launch.print_mcp_help = true;
@@ -239,6 +240,7 @@ AutomationLaunch read_automation_launch() {
     const std::string variable = environment_value("GUI_FORMS_MCP");
     if (variable == "shared") launch.shared = true;
     if (variable == "fcfs") launch.fcfs = true;
+    if (environment_value("GUI_FORMS_MCP_DIAGNOSTICS") == "1") launch.diagnostics = true;
     // Both asked: shared, the launch that asks the user.
     if (launch.shared) launch.fcfs = false;
 #endif
@@ -284,6 +286,14 @@ ControlSettings control_settings(const AutomationLaunch& launch) noexcept {
     return settings;
 }
 
+// The core's settings: the defaults, with the diagnostics sections served
+// in a release build when the launch opted in.
+AutomationSettings core_settings(const AutomationLaunch& launch) noexcept {
+    AutomationSettings settings{};
+    settings.diagnostics = launch.diagnostics;
+    return settings;
+}
+
 } // namespace
 
 // ---- the run ----------------------------------------------------------------------
@@ -309,7 +319,8 @@ stxlib::Duration stxlib_interval(const FrameInterval interval) noexcept {
 } // namespace
 
 AutomationRun::AutomationRun(AutomationLaunch launch)
-    : launch_(std::move(launch)), control_(control_settings(launch_), &presenter_), core_(control_) {
+    : launch_(std::move(launch)), control_(control_settings(launch_), &presenter_),
+      core_(control_, core_settings(launch_)) {
     presenter_.bind_control(&control_);
     presenter_.set_unsigned(launch_.appearance_review);
     presenter_.set_console_log(&console_log_);
@@ -1242,8 +1253,12 @@ void require_library_allocator_if_asked() {
                                    "  --mcp-help [path]\n"
                                    "                  print the help tree (the top, a group, one tool by dotted path,\n"
                                    "                  a topic) and exit, connecting to nothing\n"
+                                   "  --mcp-diagnostics\n"
+                                   "                  serve inspect's diagnostics (versions, frame, parts) in a\n"
+                                   "                  release build; a debug build always serves them\n"
                                    "  --help          print this and exit\n"
-                                   "GUI_FORMS_MCP_ATTACH=0 turns the socket off.\n"
+                                   "GUI_FORMS_MCP_ATTACH=0 turns the socket off; GUI_FORMS_MCP_DIAGNOSTICS=1 is\n"
+                                   "--mcp-diagnostics.\n"
                                    "\n"
                                    "More: https://gui-forms.readthedocs.io/en/latest/user/talk-to-a-program.html\n",
                                    identity.c_str()));

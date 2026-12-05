@@ -817,11 +817,15 @@ void AutomationCore::append_route_trace(const SurfaceRoot& window, std::string_v
 
 AutomationCore::AutomationCore(AutomationControl& control, AutomationSettings settings)
     : control_(control), settings_(settings) {
+    set_automation_diagnostics_opted_in(settings_.diagnostics);
     detail::register_core_inspect_sections(tools());
     static_cast<void>(register_model_inspect_sections(tools()));
     static_cast<void>(tools().add_inspect_section(
         "events", "the pointer and key events the window routed, and where each went (the event-propagation trace)",
         &string_section<&events_section>, this));
+    // Listed in every build, so the tool list does not change with it; a
+    // release build serves them only when the launch opted in.
+    static_cast<void>(register_diagnostic_sections(tools()));
     gui_forms::detail::install_route_observer(&observe_route, this);
 }
 

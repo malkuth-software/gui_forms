@@ -137,14 +137,14 @@ No arguments.
 
 ## `inspect`
 
-**Inspect.** Beyond accessibility, sections chosen with what: state, layout, paint, metrics, dispatcher, interaction, session, schema, clipboard, summary, layout_reasons, resources, events. With a target, state, layout and schema by default; without, metrics, dispatcher and interaction.
+**Inspect.** Beyond accessibility, sections chosen with what: state, layout, paint, metrics, dispatcher, interaction, session, schema, clipboard, summary, layout_reasons, resources, events, versions, frame, parts. With a target, state, layout and schema by default; without, metrics, dispatcher and interaction.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
 | `window` | string | no | a window's stable ID or title; default the active window |
 | `target` | string | no | a node's stable ID, or #r<n> for a runtime ID |
 | `within` | string | no | an ancestor's stable ID, when the target's ID repeats |
-| `what` | array of one of `state`, `layout`, `paint`, `metrics`, `dispatcher`, `interaction`, `session`, `schema`, `clipboard`, `summary`, `layout_reasons`, `resources`, `events` | no |  |
+| `what` | array of one of `state`, `layout`, `paint`, `metrics`, `dispatcher`, `interaction`, `session`, `schema`, `clipboard`, `summary`, `layout_reasons`, `resources`, `events`, `versions`, `frame`, `parts` | no |  |
 
 ## `batch`
 

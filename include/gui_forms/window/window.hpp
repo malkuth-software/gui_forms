@@ -555,6 +555,14 @@ private:
         Rect placed_destination{};
         Rect placed_clip{};
         std::vector<Rect> placed_overlays{};
+        // The paint bounds of what is drawn above the surface in its own
+        // planes (collect_painted_above), kept while the cover key holds.
+        std::vector<Rect> above_covers{};
+        std::uint64_t above_layout_pass{};
+        std::uint64_t above_semantic_generation{};
+        std::uint64_t above_mutation_sequence{};
+        Size above_client_size{};
+        bool above_known{};
         LiveSurfaceWakeConnection idle_wake{};
         std::uint64_t observed_epoch{};
         std::uint64_t observed_generation{};
@@ -575,6 +583,14 @@ private:
     void notice_framebuffer_available();
     void collect_visible_overlay_rectangles(
         const Control::Ptr& control, std::vector<Rect>& rectangles) const;
+    // The window pixels drawn above `live`'s surface outside the overlay
+    // plane: the paint bounds of its descendants and of every control that
+    // paints after it (the later siblings of it and of each ancestor, with
+    // their subtrees). Overlay-plane controls are left to the overlay
+    // rectangles. A live frame's copy leaves these pixels to retained
+    // painting, as it leaves an overlay's.
+    void collect_painted_above(const Control& live, std::vector<Rect>& rectangles) const;
+    void collect_painted_subtree(const Control& control, std::vector<Rect>& rectangles) const;
     // The window pixels an overlay attachment (a menu, a tooltip, a drop-
     // down) covers: its root's paint bounds, shadow included, and any
     // descendant's that leave them (owner ruling D6: the live lane is

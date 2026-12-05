@@ -451,6 +451,12 @@ Windows (Win32)
   MCP with none of this, so the windows look exactly as they do to a user without a
   model (for reviewing the interface's appearance from captures); a release
   build refuses it, says so on standard error and serves no MCP.
+  `inspect`'s diagnostics sections (`versions`; `frame`, the frame meter
+  and the last frame's route; `parts`, a control's painted parts and the
+  rule each field came from) serve in a debug build; a release build
+  serves them after `--mcp-diagnostics` or `GUI_FORMS_MCP_DIAGNOSTICS=1`
+  and otherwise answers that they are off. They only read: inspecting a
+  window repaints nothing.
   This holds for a program run by `Application::run` and for one that calls
   its host's single-window entry (`host::run_macos`, `run_windows`,
   `run_linux`) directly; that window joins as `main`.
