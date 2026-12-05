@@ -7,7 +7,7 @@
 // infinity, a negative extent or a non-positive scale. A client value that
 // fails it is the client's bug: the public entry throws, as it did.
 
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 

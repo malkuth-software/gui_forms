@@ -18,7 +18,7 @@
 // keeps nothing, so that drawing may run on several threads over const
 // commands.
 
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "../../text/glyph_run/glyph_run_raster.hpp"

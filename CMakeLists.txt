@@ -694,7 +694,7 @@ add_library(gui_forms_core STATIC
     src/core/engine/part_painting/part_painting.cpp
     src/core/control/theme_calls/theme_calls.cpp
     src/core/theme/owner_draw/owner_draw.cpp
-    src/core/engine/types/engine_types.cpp
+    src/core/types/engine_types/engine_types.cpp
     src/core/engine/authored_gradient/authored_gradient.cpp
     src/core/engine/engine_expression/engine_expression.cpp
     src/core/engine/primitive_registry/primitive_registry.cpp
@@ -738,7 +738,7 @@ add_library(gui_forms_core STATIC
     src/core/engine/part_shape/part_shape.cpp
     src/core/engine/part_table/engine_part_table.cpp
     src/core/engine/part_table/slice_assembly.cpp
-    src/core/engine/part_raster/part_raster.cpp
+    src/core/types/part_raster/part_raster.cpp
     src/core/engine/theme_engine/theme_engine.cpp
     src/core/engine/theme_rules/theme_rules.cpp
     src/core/engine/theme_rules/rule_match_index.cpp

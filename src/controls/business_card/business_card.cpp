@@ -6,7 +6,7 @@
 
 #include "gui_forms/controls/modal_layer.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"

@@ -5,7 +5,7 @@
 #include "../../display/replay/replay_display_chunk.hpp"
 #include "backplane_composite.hpp"
 
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 
 #include <stxlib/casts.hpp>

@@ -35,7 +35,7 @@
 // scene's owner.
 
 #include "gui_forms/export/application_export.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/plots/colormap/colormap.hpp"
 #include "gui_forms/plots/plot_types/plot_types.hpp"
 #include "gui_forms/plots/tick_generator/tick_generator.hpp"

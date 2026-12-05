@@ -1,7 +1,7 @@
 // Rasterizing stock icon vectors into coverage, and colouring coverage into
 // a part raster (stock_icons.hpp: rasterize_stock_icon, bake_stock_icon).
 // Bake work, run once per icon, size and scale; never per frame.
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "stock_icon_cache.hpp"

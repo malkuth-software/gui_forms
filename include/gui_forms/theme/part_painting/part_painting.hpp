@@ -4,7 +4,7 @@
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 #include "gui_forms/engine/part_generator/part_generator.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 #include "gui_forms/types/item_pieces/item_pieces.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"

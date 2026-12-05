@@ -1,4 +1,4 @@
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 
 #include <array>
 #include <cmath>

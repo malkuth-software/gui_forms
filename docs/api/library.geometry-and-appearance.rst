@@ -2228,7 +2228,7 @@ Types
 
 .. cpp:struct:: DeviceExtent final
 
-   ``#include <gui_forms/engine/types/engine_types.hpp>`` (:src:`source <include/gui_forms/engine/types/engine_types.hpp>`)
+   ``#include <gui_forms/types/engine_types/engine_types.hpp>`` (:src:`source <include/gui_forms/types/engine_types/engine_types.hpp>`)
 
    A raster's size in device pixels.
 
@@ -2240,7 +2240,7 @@ Types
 
 .. cpp:struct:: DeviceScale final
 
-   ``#include <gui_forms/engine/types/engine_types.hpp>`` (:src:`source <include/gui_forms/engine/types/engine_types.hpp>`)
+   ``#include <gui_forms/types/engine_types/engine_types.hpp>`` (:src:`source <include/gui_forms/types/engine_types/engine_types.hpp>`)
 
    Device pixels per logical unit. Kept apart from plain doubles so that a logical length is never passed where a scale is meant (house style §3).
 
@@ -3257,7 +3257,7 @@ Types
 
 .. cpp:struct:: EngineVersion final
 
-   ``#include <gui_forms/engine/types/engine_types.hpp>`` (:src:`source <include/gui_forms/engine/types/engine_types.hpp>`)
+   ``#include <gui_forms/types/engine_types/engine_types.hpp>`` (:src:`source <include/gui_forms/types/engine_types/engine_types.hpp>`)
 
    The engine version a primitive was introduced in, and the version a theme declares it needs. Versions order by major, then minor.
 
@@ -6670,7 +6670,7 @@ Types
 
 .. cpp:struct:: PartKey final
 
-   ``#include <gui_forms/engine/types/engine_types.hpp>`` (:src:`source <include/gui_forms/engine/types/engine_types.hpp>`)
+   ``#include <gui_forms/types/engine_types/engine_types.hpp>`` (:src:`source <include/gui_forms/types/engine_types/engine_types.hpp>`)
 
    A painted part's identity from frame to frame (T2 GIVEN H3-1), which lets the engine keep a record for it: its states and when it entered them, its transitions, its preparation and its cached raster. The full identity is the control's stable ID, the declared part, and for an item part the item's stable ID. The engine takes the control's stable ID from the control painting the part, so a key cannot name another control; the key carries the rest: - ``part``: the part's declared name, as in the control's anatomy; - ``item``: the item's stable ID, empty for a part that is not an item's or for an item without one; - ``item_index``: the item's index. It is part of the identity only when ``item`` is empty: the index fallback, which the window counts in its metrics, because the record then follows the position, not the item. Every view is borrowed for the call that paints the part.
 
@@ -6890,7 +6890,7 @@ Types
 
 .. cpp:class:: PartRaster final
 
-   ``#include <gui_forms/engine/part_raster/part_raster.hpp>`` (:src:`source <include/gui_forms/engine/part_raster/part_raster.hpp>`)
+   ``#include <gui_forms/types/part_raster/part_raster.hpp>`` (:src:`source <include/gui_forms/types/part_raster/part_raster.hpp>`)
 
    One part's pixels as the engine keeps them (T2 plan, PartRaster): premultiplied BGRA8 in device pixels, in PartRasterView's layout, made for one display scale. Rows are tight: row_bytes is width * 4. Lifetime: create() makes a raster with every pixel transparent; its maker fills it through view() and then shares it read-only, as std::shared_ptr<const PartRaster>, with every recorded command that composites it (Painter::draw_part_raster). Recorded commands keep it alive until their display chunk is rebuilt or retired.
 
@@ -6942,7 +6942,7 @@ Types
 
 .. cpp:struct:: PartRasterInterior final
 
-   ``#include <gui_forms/engine/part_raster/part_raster.hpp>`` (:src:`source <include/gui_forms/engine/part_raster/part_raster.hpp>`)
+   ``#include <gui_forms/types/part_raster/part_raster.hpp>`` (:src:`source <include/gui_forms/types/part_raster/part_raster.hpp>`)
 
    A rectangle of a part raster's pixels, [left, right) by [top, bottom); empty when right <= left or bottom <= top.
 
@@ -6990,7 +6990,7 @@ Types
 
 .. cpp:struct:: PartRasterView final
 
-   ``#include <gui_forms/engine/types/engine_types.hpp>`` (:src:`source <include/gui_forms/engine/types/engine_types.hpp>`)
+   ``#include <gui_forms/types/engine_types/engine_types.hpp>`` (:src:`source <include/gui_forms/types/engine_types/engine_types.hpp>`)
 
    A borrowed destination for one part's pixels. ``pixels`` is caller-owned and must stay valid for the call that fills it. Row y starts at byte y * row_bytes; the bytes of a row past width * 4 are padding and are never read or written.
 
@@ -11588,7 +11588,7 @@ Enumerations
 
 .. cpp:enum-class:: RasterViewDefect
 
-   ``#include <gui_forms/engine/types/engine_types.hpp>`` (:src:`source <include/gui_forms/engine/types/engine_types.hpp>`)
+   ``#include <gui_forms/types/engine_types/engine_types.hpp>`` (:src:`source <include/gui_forms/types/engine_types/engine_types.hpp>`)
 
    .. cpp:enumerator:: none
 
@@ -13557,7 +13557,7 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
-``#include <gui_forms/engine/types/engine_types.hpp>`` (:src:`source <include/gui_forms/engine/types/engine_types.hpp>`)
+``#include <gui_forms/types/engine_types/engine_types.hpp>`` (:src:`source <include/gui_forms/types/engine_types/engine_types.hpp>`)
 
 .. cpp:function:: RasterViewDefect validate_raster_view(const PartRasterView& view) noexcept
 

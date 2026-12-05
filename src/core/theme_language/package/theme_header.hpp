@@ -11,7 +11,7 @@
 #include "../source_text/theme_source_text.hpp"
 #include "../syntax_tree/theme_syntax_tree.hpp"
 #include "../tokenizer/theme_tokenizer.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 
 #include <cstdint>
 #include <optional>

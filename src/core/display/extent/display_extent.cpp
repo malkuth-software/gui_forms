@@ -1,7 +1,7 @@
 #include "display_extent.hpp"
 
 #include "../../text/prepared/prepared_storage.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/prepared_text/types/prepared_text_types.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"

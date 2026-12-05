@@ -2,7 +2,7 @@
 #include "gui_forms/engine/effect/effect.hpp"
 #include "stxlib/math.hpp"
 
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "../../failure/fail_fast.hpp"
 

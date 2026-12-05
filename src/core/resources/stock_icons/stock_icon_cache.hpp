@@ -6,7 +6,7 @@
 // bake runs under it, once per entry. Bounded: past its capacity the oldest
 // entry goes, to be baked again if shown again.
 
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 
 #include <cstddef>
