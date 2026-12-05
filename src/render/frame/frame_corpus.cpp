@@ -219,6 +219,15 @@ void encode_item(std::vector<std::uint8_t>& out, const FrameCorpusItem& item) {
     for (const Point point : input.clip_points) put_point(out, point);
     const detail::PaintMap& map = input.clip_map;
     for (const double value : {map.a, map.b, map.c, map.d, map.e, map.f}) put_f64(out, value);
+    // Version 6: the image painter's plan.
+    const FrameImagePlan& plan = input.image_plan;
+    put_bool(out, plan.planned);
+    for (const double value : {plan.scale_x, plan.scale_y, plan.origin_x, plan.origin_y, plan.left, plan.top,
+                               plan.right, plan.bottom}) {
+        put_f64(out, value);
+    }
+    put_u8(out, static_cast<std::uint8_t>(plan.wrap));
+    put_u8(out, static_cast<std::uint8_t>(plan.edges));
 }
 
 // ---- decoding -------------------------------------------------------------
@@ -400,6 +409,22 @@ void decode_font(Cursor& cursor, FontSpec& font) {
     return cursor.good;
 }
 
+// Version 6's field: the image painter's plan.
+[[nodiscard]] bool decode_version_6(Cursor& cursor, FrameKernelInput& input) {
+    FrameImagePlan& plan = input.image_plan;
+    plan.planned = cursor.flag();
+    for (double* const value : {&plan.scale_x, &plan.scale_y, &plan.origin_x, &plan.origin_y, &plan.left, &plan.top,
+                                &plan.right, &plan.bottom}) {
+        *value = cursor.f64();
+    }
+    const std::uint8_t wrap = cursor.u8();
+    const std::uint8_t edges = cursor.u8();
+    if (!below(wrap, frame_image_wrap_count) || !below(edges, frame_image_edges_count)) return false;
+    plan.wrap = static_cast<FrameImageWrap>(wrap);
+    plan.edges = static_cast<FrameImageEdges>(edges);
+    return cursor.good;
+}
+
 void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
     stroke = StrokeStyle{};
     stroke.color = cursor.colour();
@@ -533,8 +558,10 @@ void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
     if (!cursor.good) return false;
     record.clip_coverage.clear();
     record.text.clear();
+    input.image_plan = FrameImagePlan{};
     if (version >= 5U) {
         if (!decode_version_5(cursor, record)) return false;
+        if (version >= 6U && !decode_version_6(cursor, input)) return false;
     } else if (input.kind == FrameRouteKind::glyphs) {
         // Before 5 a run's state was not recorded: kept coverage the
         // record carries was current, else the run was the painter's.
@@ -561,6 +588,8 @@ void decode_stroke(Cursor& cursor, StrokeStyle& stroke) {
     detail::sample_gradient_ramp(input.stops, record.ramp);
     input.ramp_offsets = std::span<const float>(record.ramp.offsets.data(), record.ramp.offsets.size());
     input.ramp_samples = std::span<const std::uint32_t>(record.ramp.samples.data(), record.ramp.samples.size());
+    // Before 6 no plan was recorded: planned as the route plans it.
+    if (version < 6U) plan_frame_image(input);
     return true;
 }
 

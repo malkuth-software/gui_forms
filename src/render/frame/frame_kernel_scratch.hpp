@@ -5,6 +5,7 @@
 // generator's worker (or a lab proof); it holds what the last draw wrote
 // until the next.
 
+#include "frame_image_painter.hpp"
 #include "frame_kernel.hpp"
 
 #include "stx_skia/generator_kernels.hpp"
@@ -26,17 +27,8 @@ struct FrameKernelScratch final {
     stx_skia::shadow::ShadowScratch shadow{};
     // A trimmed stroke's kept sub-path (trim_paint_path).
     PaintPath trimmed{};
-    // A raster resampled inside a transform group (draw_resampled): each
-    // device column's and row's two source pixels and the second's weight,
-    // and the resampled pixels (premultiplied BGRA8, packed rows).
-    struct Tap final {
-        std::uint32_t first{};
-        std::uint32_t second{};
-        float weight{};
-    };
-    std::vector<Tap> columns{};
-    std::vector<Tap> rows{};
-    std::vector<std::uint8_t> resampled{};
+    // The image painter's tables and band (paint_frame_image).
+    FrameImageScratch image{};
     // Skia's antialiased clip of a shaped clip's outline (0..256 per
     // device pixel over [clip_left, clip_left + clip_width) by [clip_top,
     // clip_top + clip_height)), kept for the next item under the same clip

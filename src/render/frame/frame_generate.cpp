@@ -5,6 +5,7 @@
 
 #include "../../core/display/chunk/display_chunk.hpp"
 #include "../../core/display/paint_list/paint_list.hpp"
+#include "gui_forms/live_surface/surface/live_surface.hpp"
 
 #include <stxlib/clocks.hpp>
 #include <stxlib/threads.hpp>
@@ -197,35 +198,111 @@ void FrameGenerator::set_image_source(const FrameImageSource source, const void*
     image_context_ = context;
 }
 
-void FrameGenerator::resolve_image(FrameKernelInput& input) const noexcept {
-    const bool image = (input.kind == FrameRouteKind::pixels_other || input.kind == FrameRouteKind::pixels_in_place) &&
-                       input.image.value != 0U && input.source.empty() && input.axis_aligned && !input.transformed;
+void FrameGenerator::resolve_image(FrameKernelInput& input) {
+    const bool pixels = input.kind == FrameRouteKind::pixels_other || input.kind == FrameRouteKind::pixels_in_place;
+    const bool image = pixels && input.image.value != 0U && input.source.empty() && input.axis_aligned &&
+                       input.map_b == 0.0 && input.map_c == 0.0 && input.map_a > 0.0 && input.map_d > 0.0;
     if (!image || image_source_ == nullptr) return;
-    FrameImagePixels pixels{};
-    if (!image_source_(image_context_, input.image, pixels) || pixels.pixels.empty()) return;
-    // Skia's drawImageRect of it, linear: one to one where its rectangle's
-    // device edges are whole pixels its own size apart (each pixel's centre
-    // then samples one image pixel whole).
-    const double left = input.rect.x * input.map_a + input.map_e;
-    const double top = input.rect.y * input.map_d + input.map_f;
-    const double right = (input.rect.x + input.rect.width) * input.map_a + input.map_e;
-    const double bottom = (input.rect.y + input.rect.height) * input.map_d + input.map_f;
-    if (!whole_device_edge(left) || !whole_device_edge(top) || !whole_device_edge(right) ||
-        !whole_device_edge(bottom)) {
+    FrameImagePixels whole{};
+    if (!image_source_(image_context_, input.image, 0U, 0U, whole) || whole.pixels.empty()) return;
+    FrameImagePixels read = whole;
+    if (input.tiled) {
+        // A pattern's tile shows the image's pixels as they are (its
+        // recorded source size, in shown_width x shown_height).
+        if (whole.width != input.shown_width || whole.height != input.shown_height) return;
+    } else {
+        // Skia's drawImageRect of it, linear: one to one where its
+        // rectangle's device edges are whole pixels its own size apart
+        // (each pixel's centre then samples one image pixel whole).
+        const double left = input.rect.x * input.map_a + input.map_e;
+        const double top = input.rect.y * input.map_d + input.map_f;
+        const double right = (input.rect.x + input.rect.width) * input.map_a + input.map_e;
+        const double bottom = (input.rect.y + input.rect.height) * input.map_d + input.map_f;
+        const bool whole_edges = whole_device_edge(left) && whole_device_edge(top) && whole_device_edge(right) &&
+                                 whole_device_edge(bottom);
+        if (whole_edges && std::llround(right - left) == static_cast<long long>(whole.width) &&
+            std::llround(bottom - top) == static_cast<long long>(whole.height)) {
+            input.left = std::llround(left);
+            input.top = std::llround(top);
+            input.one_to_one = true;
+        } else {
+            // Below its own size on either axis (and no larger on the
+            // other) the painter draws the reduced copy at the device size
+            // (SkiaRaster::Impl::downscaled_for), prepared at the settle.
+            const double device_width = input.rect.width * static_cast<double>(static_cast<float>(input.map_a));
+            const double device_height = input.rect.height * static_cast<double>(static_cast<float>(input.map_d));
+            const bool shrinks = device_width >= 0.5 && device_height >= 0.5 &&
+                                 device_width <= static_cast<double>(whole.width) &&
+                                 device_height <= static_cast<double>(whole.height);
+            const long long reduced_width = std::llround(device_width);
+            const long long reduced_height = std::llround(device_height);
+            const bool reduced = shrinks && (reduced_width != static_cast<long long>(whole.width) ||
+                                             reduced_height != static_cast<long long>(whole.height));
+            if (reduced) {
+                FrameImagePixels copy{};
+                if (!image_source_(image_context_, input.image, static_cast<std::uint32_t>(reduced_width),
+                                   static_cast<std::uint32_t>(reduced_height), copy) ||
+                    copy.pixels.empty()) {
+                    return;
+                }
+                read = copy;
+            }
+        }
+    }
+    input.source = read.pixels;
+    input.source_width = read.width;
+    input.source_height = read.height;
+    input.source_row_bytes = read.row_bytes;
+    input.solid = read.solid;
+    if (!input.tiled) input.own_size = Size{input.rect.width, input.rect.height};
+    held_images_.push_back(read.owner);
+    plan_frame_image(input);
+}
+
+void FrameGenerator::resolve_live(FrameKernelInput& input) {
+    const bool pixels = input.kind == FrameRouteKind::pixels_other || input.kind == FrameRouteKind::pixels_in_place;
+    if (!pixels || input.live_surface == nullptr || !input.source.empty() || !input.axis_aligned ||
+        input.map_b != 0.0 || input.map_c != 0.0 || !(input.map_a > 0.0) || !(input.map_d > 0.0)) {
         return;
     }
-    if (std::llround(right - left) != static_cast<long long>(pixels.width) ||
-        std::llround(bottom - top) != static_cast<long long>(pixels.height)) {
+    LiveSurfaceFrame frame = (*input.live_surface).acquire_latest();
+    if (!frame || frame.pixel_format() != LiveSurfacePixelFormat::bgra32_premultiplied_srgb || frame.width() == 0U ||
+        frame.height() == 0U || frame.row_bytes() < static_cast<std::uint64_t>(frame.width()) * 4U) {
         return;
     }
-    input.source = pixels.pixels;
-    input.source_width = pixels.width;
-    input.source_height = pixels.height;
-    input.source_row_bytes = pixels.row_bytes;
-    input.left = std::llround(left);
-    input.top = std::llround(top);
+    // The painter's pixel-exact test (live_surface_device_rect): the
+    // destination mapped in float is the frame's size on whole pixels.
+    const float scale_x = static_cast<float>(input.map_a);
+    const float scale_y = static_cast<float>(input.map_d);
+    const float x = static_cast<float>(input.rect.x);
+    const float y = static_cast<float>(input.rect.y);
+    const float left = x * scale_x + static_cast<float>(input.map_e);
+    const float top = y * scale_y + static_cast<float>(input.map_f);
+    const float right = (x + static_cast<float>(input.rect.width)) * scale_x + static_cast<float>(input.map_e);
+    const float bottom = (y + static_cast<float>(input.rect.height)) * scale_y + static_cast<float>(input.map_f);
+    if (!std::isfinite(left) || !std::isfinite(top) || !std::isfinite(right) || !std::isfinite(bottom) ||
+        right - left != static_cast<float>(frame.width()) || bottom - top != static_cast<float>(frame.height()) ||
+        left != std::floor(left) || top != std::floor(top)) {
+        return;
+    }
+    const BorrowedSpan<std::byte> bytes = frame.pixels();
+    const std::uint64_t needed =
+        (static_cast<std::uint64_t>(frame.height()) - 1U) * frame.row_bytes() + static_cast<std::uint64_t>(frame.width()) * 4U;
+    if (bytes.size() < needed) return;
+    input.source = std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
+    input.source_width = frame.width();
+    input.source_height = frame.height();
+    input.source_row_bytes = static_cast<std::size_t>(frame.row_bytes());
+    input.solid = frame.opaque();
+    // Opaque at full opacity the painter copies the frame (writePixels, or
+    // drawImageRect in kSrc); otherwise it blends it.
+    input.replaces = frame.opaque() && input.opacity == 255U;
+    input.left = static_cast<std::int64_t>(left);
+    input.top = static_cast<std::int64_t>(top);
     input.own_size = Size{input.rect.width, input.rect.height};
     input.one_to_one = true;
+    held_frames_.push_back(std::move(frame));
+    plan_frame_image(input);
 }
 
 AtomicThreadPool* FrameGenerator::pool() {
@@ -263,6 +340,7 @@ void FrameGenerator::classify(const FrameBatch& batch) {
     for (std::size_t index = 0U; index < count; ++index) {
         if (!frame_kernel_input(batch.items[index], batch.scale, input)) continue;
         resolve_image(input);
+        resolve_live(input);
         if (frame_route(input.kind) != FrameRoute::kernel || !frame_kernel_takes(input)) continue;
         takes_[index] = 1U;
         input_of_[index] = inputs_.size();
@@ -271,8 +349,20 @@ void FrameGenerator::classify(const FrameBatch& batch) {
 }
 
 std::uint64_t FrameGenerator::draw(const FrameBatch& batch, const FrameTarget& target, Painter& painter) {
+    held_images_.clear();
+    held_frames_.clear();
     FrameCorpusWriter* const corpus = frame_corpus_capture();
-    if (corpus != nullptr && (*corpus).good()) return draw_captured(batch, target, painter, *corpus);
+    const bool captured = corpus != nullptr && (*corpus).good();
+    const std::uint64_t replayed =
+        captured ? draw_captured(batch, target, painter, *corpus) : draw_batch(batch, target, painter);
+    // The images and live frames the inputs read go back now: a lease held
+    // past the frame would keep the producer's buffer.
+    held_images_.clear();
+    held_frames_.clear();
+    return replayed;
+}
+
+std::uint64_t FrameGenerator::draw_batch(const FrameBatch& batch, const FrameTarget& target, Painter& painter) {
     classify(batch);
     std::uint64_t replayed = 0U;
     const std::size_t count = batch.items.size();
@@ -576,6 +666,7 @@ std::uint64_t FrameGenerator::capture_item(const FrameBatch& batch, const std::s
         return draw_default(painter, batch, index, index + 1U);
     }
     resolve_image(input);
+    resolve_live(input);
     const FramePixelRect area = frame_kernel_area(input, target);
     read_area(target, area, before_);
     const std::int64_t started = stxlib::IntervalTime::now().count_nanoseconds();
