@@ -103,4 +103,24 @@ struct FrontReuse final {
     return fade;
 }
 
+// Whether a presented paint settles the damage the host kept for it. The
+// model took the receipt (`accepted`), or the receipt repaints the revision
+// the model has already presented, in its current epoch: the model refuses a
+// repeated receipt, so a revision counts one presentation, but the pixels
+// just presented are that revision's and nothing the host kept is owed any
+// more. Kept, that damage made every later draw paint again: with the
+// invalidation overlay on, each fade tick's draw repainted it, recorded its
+// outlines as fresh, and armed the next tick, so the window never rested
+// (step 7, 2026-12-05). An older receipt, or one from another epoch, settles
+// nothing.
+[[nodiscard]] inline bool presented_paint_settles(const bool accepted, const std::uint64_t receipt_revision,
+                                                  const std::uint64_t receipt_epoch,
+                                                  const std::uint64_t presented_revision,
+                                                  const std::uint64_t surface_epoch) noexcept {
+    const bool repeat = receipt_revision != 0U && receipt_revision == presented_revision &&
+                        receipt_epoch == surface_epoch;
+    const bool settles = accepted || repeat;
+    return settles;
+}
+
 } // namespace gui_forms::detail

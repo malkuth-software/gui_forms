@@ -891,10 +891,15 @@ using gui_forms::host::macos::MacPresentedFrame;
     const std::uint64_t liveElapsed = copiedArea <= 0.0 ? 0U :
         static_cast<std::uint64_t>(static_cast<double>(elapsedNanoseconds) * liveArea / copiedArea);
     if (presented) {
-        if (receipt.present() &&
-            (*_model).notify_presented(*receipt.value(), elapsedNanoseconds - liveElapsed,
-                                       retainedCopied)) {
-            _pendingDamage.clear();
+        if (receipt.present()) {
+            const bool accepted = (*_model).notify_presented(*receipt.value(), elapsedNanoseconds - liveElapsed,
+                                                             retainedCopied);
+            const gui_forms::PaintLeaseSnapshot lease = (*_model).paint_lease_snapshot();
+            if (gui_forms::detail::presented_paint_settles(accepted, (*receipt.value()).rendered_revision,
+                                                           (*receipt.value()).surface_epoch,
+                                                           lease.presented_revision, lease.surface_epoch)) {
+                _pendingDamage.clear();
+            }
         }
     }
     if (liveFramesCopied != 0U) {
