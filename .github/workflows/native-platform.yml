@@ -48,6 +48,12 @@ on:
       # publish job records once the gates passed.
       cache-artifact-id:
         value: ${{ jobs.build.outputs.cache-artifact-id }}
+      # The run whose gui-forms-test-cache-<platform> artifact holds this
+      # tree's test cache: this run, or the run it promoted or reused. The
+      # windows-arm64 cross job (native.yml) takes the x64 build-time tools
+      # from it.
+      test-cache-run:
+        value: ${{ jobs.build.outputs.test-cache-run }}
 permissions:
   contents: read
   actions: read
@@ -78,8 +84,15 @@ jobs:
       # native.yml's publish job records the receipt and publishes.
       gates-tree: ${{ steps.gates-tree.outputs.packed }}
       cache-artifact-id: ${{ steps.cache-artifact.outputs.artifact-id }}
+      test-cache-run: ${{ steps.promotion.outputs.producer-run || steps.reuse.outputs.producer-run || github.run_id }}
     env:
       GUI_FORMS_RUNNER: ${{ inputs.runner }}
+      # The Windows target (template_harness harness/windows_target.py): arm64
+      # for windows-arm64, which builds aarch64-pc-windows-msvc on the
+      # windows-11-arm runner; empty elsewhere, where windows-x64 takes the
+      # host's (x64) as before. tools/own_runtime.py, the toolchain file and
+      # the platform labels read it.
+      HARNESS_WINDOWS_ARCH: ${{ inputs.platform == 'windows-arm64' && 'arm64' || '' }}
       OBJCXX: clang++
       CC: clang
       CXX: clang++
@@ -446,7 +459,8 @@ jobs:
             echo "added $archive"
           done
           rm -rf .ci/shard-objects
-      # Windows builds x86_64-pc-windows-msvc on STXlib's own runtime
+      # Windows builds x86_64-pc-windows-msvc (windows-arm64:
+      # aarch64-pc-windows-msvc, HARNESS_WINDOWS_ARCH above) on STXlib's own runtime
       # (owner, 2026-11-24: no MinGW, Visual C++ tools or Windows SDK; cmake/
       # llvm22-windows-msvc-own.cmake). The MSYS2 CLANG64 package above gives
       # only the compiler binaries (clang, lld) and the shell; tools/
@@ -585,7 +599,7 @@ jobs:
         run: python3 template_harness/harness/check_unwind_unique.py .build/native-${{ inputs.platform }}
       - name: Report the build's phases
         if: always() && steps.promotion.outputs.reused != 'true' && steps.reuse.outputs.reused != 'true'
-        run: python gui_forms/tools/ninja_phases.py .build/native-${{ inputs.platform }}/gui-forms --title "native-${{ inputs.platform }} build" --out "$GITHUB_STEP_SUMMARY" ${{ inputs.platform == 'windows-x64' && '--samples .ci/windows-resources.tsv' || '' }}
+        run: python gui_forms/tools/ninja_phases.py .build/native-${{ inputs.platform }}/gui-forms --title "native-${{ inputs.platform }} build" --out "$GITHUB_STEP_SUMMARY" ${{ runner.os == 'Windows' && '--samples .ci/windows-resources.tsv' || '' }}
       # The Windows compile lines, for compiling _WIN32 code with
       # -fsyntax-only on a Mac before a push (template_harness
       # harness/win_syntax_check.py ci-commands --fetch). Evidence only: it
@@ -649,7 +663,7 @@ jobs:
           # the stx libraries, STXlib) among them: no C zlib, FreeType gzip or libpng
           # may remain (Z-stage I5, decision 3A).
           build=.build/native-${{ inputs.platform }}
-          # Windows (x86_64-pc-windows-msvc) names its archives .lib.
+          # Windows (x86_64- and aarch64-pc-windows-msvc) names its archives .lib.
           archives=$(find "$build/gui-forms" .ci/stx-package \( -name '*.a' -o -name '*.lib' \) -not -path '*/_deps/*' -not -name '*.dll.a')
           python gui_forms/tools/audit_link_map.py --forbid-foreign $archives
       # The no-MinGW switch's evidence (tools/own_runtime.py evidence): the

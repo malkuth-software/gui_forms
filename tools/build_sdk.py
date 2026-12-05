@@ -32,7 +32,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import platform as host_platform
 import subprocess
 import sys
 from pathlib import Path
@@ -42,9 +41,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import toolkit_configure  # noqa: E402  (after the path insert above)
 
-TARGETS: tuple[str, ...] = ("macos-arm64", "windows-x64", "linux-x64", "linux-arm64")
+TARGETS: tuple[str, ...] = ("macos-arm64", "windows-x64", "windows-arm64", "linux-x64", "linux-arm64")
 # The ci_build.py host name of each target.
-TARGET_HOSTS: dict[str, str] = {"macos-arm64": "macos", "windows-x64": "windows",
+TARGET_HOSTS: dict[str, str] = {"macos-arm64": "macos", "windows-x64": "windows", "windows-arm64": "windows",
                                 "linux-x64": "linux", "linux-arm64": "linux"}
 MANIFEST_NAME: str = "SDK_MANIFEST.json"
 # Configure options added to the default (CI's) set, by --features value.
@@ -71,21 +70,21 @@ FEATURE_SETS: dict[str, tuple[str, ...]] = {
 
 
 def host_target() -> str:
-    """The target platform of the machine this runs on."""
-    systems: dict[str, str] = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}
-    system: str = systems.get(host_platform.system(), host_platform.system().lower())
-    if system.startswith(("mingw", "msys", "cygwin")):
-        system = "windows"
-    architecture: str = "x64"
-    if host_platform.machine().lower() in ("arm64", "aarch64"):
-        architecture = "arm64"
-    return system + "-" + architecture
+    """The target platform of the machine this runs on. On Windows, the Windows target the build names
+    (GUI_FORMS_WINDOWS_ARCH or the harness's variables, toolkit_configure.windows_arch): windows-x64 or
+    windows-arm64, whichever the machine; the x64 toolchain cross-compiles arm64 on an x64 host (the
+    windows-arm64 study, stage (a))."""
+    result: str = toolkit_configure.host_label()
+    return result
 
 
 def check_target(target: str, host: str) -> None:
-    """Raise ValueError unless target can be built on host (only the host's own platform today)."""
+    """Raise ValueError unless target can be built on host: the host's own platform, or on a Windows host
+    either Windows target (the LLVM 22 toolchain emits both; main names the one chosen)."""
     if target not in TARGETS:
         raise ValueError(f"unknown target {target}; the targets are {', '.join(TARGETS)}")
+    if target.startswith("windows-") and host.startswith("windows-"):
+        return
     if target != host:
         raise ValueError(f"cannot build {target} on this {host} host: build_sdk.py builds only for the "
                          "host's own platform until per-target cross-compile toolchains exist")
@@ -224,6 +223,9 @@ def main(argv: list[str] | None = None) -> int:
         check_target(args.target, host_target())
     except ValueError as error:
         parser.error(str(error))
+    if args.target.startswith("windows-"):
+        # The toolchain file and toolkit_configure read the Windows target from here.
+        os.environ["GUI_FORMS_WINDOWS_ARCH"] = args.target.split("-", 1)[1]
     work: Path = args.work if args.work is not None else ROOT / ".build" / ("sdk-" + args.target)
     try:
         build(args.target, args.prefix.resolve(), args.jobs, work.resolve(), args.features,

@@ -31,7 +31,7 @@ WINDOWS_SYSTEM_DLLS: frozenset[str] = frozenset({
     "uiautomationcore.dll", "avrt.dll", "icuin.dll", "icuuc.dll", "icu.dll", "dxgi.dll", "combase.dll",
 })
 # Runtime DLLs no Windows binary may import. Windows builds
-# x86_64-pc-windows-msvc on STXlib's own runtime (owner, 2026-11-24;
+# x86_64-pc-windows-msvc and aarch64-pc-windows-msvc on STXlib's own runtime (owner, 2026-11-24;
 # cmake/llvm22-windows-msvc-own.cmake): libc++ and STXlib's C++ runtime are
 # linked statically and the one C library is ucrtbase.dll, imported by name.
 # So no Microsoft C or C++ runtime (msvcrt, vcruntime, msvcp, concrt, the

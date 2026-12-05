@@ -25,6 +25,44 @@ def run(*arguments: str | Path | int) -> None:
 
 HOST_OPTION_NAMES: dict[str, str] = {'WINDOWS': 'windows', 'MACOS': 'macos', 'LINUX': 'linux'}
 
+# The Windows targets (owner, 2026-12-05, the windows-arm64 study): x64
+# (x86_64-pc-windows-msvc) and arm64 (aarch64-pc-windows-msvc).
+WINDOWS_ARCHES: tuple[str, ...] = ('x64', 'arm64')
+# Where the Windows target is named, first first: the GUI.Forms toolchain's
+# own variable, the harness's (CI sets it for every Windows job), then the
+# host's native machine as the harness recorded it.
+WINDOWS_ARCH_VARIABLES: tuple[str, ...] = ('GUI_FORMS_WINDOWS_ARCH', 'HARNESS_WINDOWS_ARCH',
+                                           'HARNESS_WINDOWS_NATIVE_ARCH')
+
+
+def windows_arch(environment: dict[str, str] | None = None) -> str:
+    """The Windows target of a build on Windows: the first of WINDOWS_ARCH_VARIABLES that is set, else
+    the machine Python reports. Never only platform.machine(): on an arm64 host the MSYS2 tools, Python
+    among them, are x64 programs under emulation and report AMD64."""
+    values: dict[str, str] = dict(os.environ) if environment is None else environment
+    name: str
+    for name in WINDOWS_ARCH_VARIABLES:
+        value: str = values.get(name, '').strip().lower()
+        if value:
+            if value not in WINDOWS_ARCHES:
+                raise RuntimeError(f'{name} is x64 or arm64, not {value}')
+            return value
+    result: str = 'arm64' if platform.machine().lower() in ('arm64', 'aarch64') else 'x64'
+    return result
+
+
+def host_label(environment: dict[str, str] | None = None) -> str:
+    """This build's platform label (macos-arm64, linux-x64, linux-arm64, windows-x64, windows-arm64): on
+    Windows the target's (windows_arch), elsewhere the machine's."""
+    systems: dict[str, str] = {'Darwin': 'macos', 'Linux': 'linux', 'Windows': 'windows'}
+    system: str = systems.get(platform.system(), platform.system().lower())
+    if system.startswith(('mingw', 'msys', 'cygwin')):
+        system = 'windows'
+    if system == 'windows':
+        return 'windows-' + windows_arch(environment)
+    architecture: str = 'arm64' if platform.machine().lower() in ('arm64', 'aarch64') else 'x64'
+    return system + '-' + architecture
+
 
 def prepare_host(source: Path, fetch_text: bool) -> None:
     """Prepare what a host's configure reads, before configuring source.
@@ -80,8 +118,8 @@ OWN_RUNTIME_SETTINGS: tuple[str, ...] = ('GUI_FORMS_OWN_RUNTIME_SOURCE', 'GUI_FO
 def toolchain_options(source: Path) -> list[str]:
     """The toolchain file and its settings for this host.
 
-    Linux and macOS: cmake/llvm22.cmake. Windows: x86_64-pc-windows-msvc
-    with STXlib's runtime (cmake/llvm22-windows-msvc.cmake with
+    Linux and macOS: cmake/llvm22.cmake. Windows: x86_64-pc-windows-msvc or
+    aarch64-pc-windows-msvc (GUI_FORMS_WINDOWS_ARCH, windows_arch) with STXlib's runtime (cmake/llvm22-windows-msvc.cmake with
     GUI_FORMS_MSVC_RUNTIME=OWN; owner, 2026-11-24: no MinGW, Visual C++
     tools or Windows SDK), whose three locations tools/own_runtime.py build
     prints and sets in the environment. CI (GITHUB_ACTIONS) also writes a
@@ -94,7 +132,7 @@ def toolchain_options(source: Path) -> list[str]:
         raise RuntimeError('the Windows build links STXlib\'s own runtime: run tools/own_runtime.py build and '
                            'set ' + ', '.join(missing))
     options: list[str] = ['-DCMAKE_TOOLCHAIN_FILE=' + (source / 'cmake/llvm22-windows-msvc.cmake').as_posix(),
-                          '-DGUI_FORMS_MSVC_RUNTIME=OWN']
+                          '-DGUI_FORMS_MSVC_RUNTIME=OWN', '-DGUI_FORMS_WINDOWS_ARCH=' + windows_arch()]
     name: str
     for name in OWN_RUNTIME_SETTINGS:
         options.append(f'-D{name}=' + Path(os.environ[name]).as_posix())

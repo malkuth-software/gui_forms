@@ -311,6 +311,63 @@ class InstallOnlyTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     ci_build.main()
 
+    def test_a_cross_build_compiles_the_whole_tree_and_runs_nothing(self) -> None:
+        """--compile-only (native.yml's windows-arm64 cross job): the plain tree is configured with the
+        host tools' folders and built whole; nothing it built runs, installs or packs."""
+        commands: list[list[str]] = []
+        configures: list[list[str]] = []
+
+        def record(*arguments: object, **keywords: object) -> None:
+            commands.append([str(argument) for argument in arguments])
+
+        def configure(toolkit: Path, command: list[str]) -> None:
+            configures.append(command)
+
+        with tempfile.TemporaryDirectory() as scratch:
+            build: Path = Path(scratch)
+            with mock.patch.object(ci_build, 'run', side_effect=record), \
+                    mock.patch.object(ci_build, 'build_logged', side_effect=recorder_of_builds(commands)), \
+                    mock.patch.object(ci_build, 'configure_tree', side_effect=configure), \
+                    mock.patch.object(ci_build, 'prepare_host'), \
+                    mock.patch.object(ci_build, 'check_allocator_probes') as probes, \
+                    mock.patch.object(ci_build, 'check_installed_notices'), \
+                    mock.patch.object(ci_build, 'check_windows_sdk_imports'):
+                ci_build.build_toolkit('windows', build, build / 'sdk', 2, platform_label='windows-arm64',
+                                       test_cache=None, compile_only=True, host_tools='C:/a;C:/b')
+            probes.assert_not_called()
+        self.assertIn('-DGUI_FORMS_HOST_TOOLS_DIR=C:/a;C:/b', configures[-1])
+        self.assertEqual([command for command in commands if command[:2] == ['cmake', '--install']], [])
+        self.assertEqual([command for command in commands if command[:1] == ['ctest']], [])
+        self.assertEqual(self.packs(commands), [])
+        self.assertTrue(any(command[:1] == ['cmake'] and '--build' in command for command in commands))
+
+    def test_without_host_tools_no_host_tools_option_is_given(self) -> None:
+        configures: list[list[str]] = []
+
+        def configure(toolkit: Path, command: list[str]) -> None:
+            configures.append(command)
+
+        with tempfile.TemporaryDirectory() as scratch:
+            build: Path = Path(scratch)
+            with mock.patch.object(ci_build, 'run'), \
+                    mock.patch.object(ci_build, 'build_logged'), \
+                    mock.patch.object(ci_build, 'configure_tree', side_effect=configure), \
+                    mock.patch.object(ci_build, 'prepare_host'), \
+                    mock.patch.object(ci_build, 'check_installed_notices'), \
+                    mock.patch.object(ci_build, 'check_windows_sdk_imports'):
+                ci_build.build_toolkit('linux', build, build / 'sdk', 1, platform_label='linux-x64')
+        self.assertFalse([option for option in configures[-1] if option.startswith('-DGUI_FORMS_HOST_TOOLS_DIR')])
+
+    def test_compile_only_takes_no_packing_or_other_tree(self) -> None:
+        options: list[str]
+        for options in (['--compile-only', '--test-cache', 'x'], ['--compile-only', '--sanitize'],
+                        ['--compile-only', '--install-only'], ['--compile-only', '--gates-only'],
+                        ['--compile-only', '--compile-shard', '1/2'], ['--compile-only', '--high-integrity'],
+                        ['--host-tools', 'x', '--gates-only']):
+            with mock.patch.object(sys, 'argv', ['ci_build.py', *options]), mock.patch('sys.stderr'):
+                with self.assertRaises(SystemExit):
+                    ci_build.main()
+
     def test_install_only_packs_nothing(self) -> None:
         option: list[str]
         for option in (['--sanitize'], ['--test-cache', 'x']):

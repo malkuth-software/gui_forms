@@ -77,7 +77,7 @@ def ci_configure(host: str, build: Path) -> list[str]:
 class ConfigureOptionTests(unittest.TestCase):
     def test_each_host_configures_as_ci_does(self) -> None:
         target: str
-        for target in ("windows-x64", "macos-arm64", "linux-x64", "linux-arm64"):
+        for target in ("windows-x64", "windows-arm64", "macos-arm64", "linux-x64", "linux-arm64"):
             with self.subTest(target=target), tempfile.TemporaryDirectory() as directory:
                 build: Path = Path(directory)
                 ci: dict[str, str] = definitions(ci_configure(build_sdk.TARGET_HOSTS[target], build))
@@ -200,11 +200,32 @@ class TargetTests(unittest.TestCase):
         build_sdk.check_target("linux-x64", "linux-x64")
         with self.assertRaisesRegex(ValueError, "cross-compile"):
             build_sdk.check_target("windows-x64", "linux-x64")
+        with self.assertRaisesRegex(ValueError, "cross-compile"):
+            build_sdk.check_target("windows-arm64", "linux-arm64")
         with self.assertRaisesRegex(ValueError, "unknown target"):
-            build_sdk.check_target("windows-arm64", "windows-arm64")
+            build_sdk.check_target("windows-ia64", "windows-x64")
+
+    def test_a_windows_host_builds_either_windows_target(self) -> None:
+        # windows-arm64 (owner, 2026-12-05): the x64 toolchain cross-compiles arm64, and an arm64 host
+        # builds both natively or emulated.
+        target: str
+        host: str
+        for target in ("windows-x64", "windows-arm64"):
+            for host in ("windows-x64", "windows-arm64"):
+                build_sdk.check_target(target, host)
 
     def test_the_host_target_is_a_known_platform_here(self) -> None:
-        self.assertIn(build_sdk.host_target(), build_sdk.TARGETS + ("macos-x64", "windows-arm64"))
+        self.assertIn(build_sdk.host_target(), build_sdk.TARGETS + ("macos-x64",))
+
+    def test_the_windows_target_is_named_never_guessed_from_an_emulated_machine(self) -> None:
+        environment: dict[str, str] = {"HARNESS_WINDOWS_ARCH": "arm64"}
+        self.assertEqual(build_sdk.toolkit_configure.windows_arch(environment), "arm64")
+        environment = {"GUI_FORMS_WINDOWS_ARCH": "x64", "HARNESS_WINDOWS_ARCH": "arm64"}
+        self.assertEqual(build_sdk.toolkit_configure.windows_arch(environment), "x64")
+        environment = {"HARNESS_WINDOWS_NATIVE_ARCH": "ARM64"}
+        self.assertEqual(build_sdk.toolkit_configure.windows_arch(environment), "arm64")
+        with self.assertRaises(RuntimeError):
+            build_sdk.toolkit_configure.windows_arch({"GUI_FORMS_WINDOWS_ARCH": "ia64"})
 
     def test_a_checkout_without_a_manifest_fetches_its_sources(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

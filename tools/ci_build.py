@@ -37,7 +37,7 @@ from ci_compile_shard import parse_shard
 from ci_build_steps import (BUILT_EVERYTHING, BUILT_NOTHING, BUILT_SELECTED, DEBUG_INFO_FLAGS,  # noqa: F401
                             DEBUG_INFO_VARIABLE, SANITIZER_FLAGS, SANITIZER_LINK_FLAGS, build_record_path,
                             configure_tree, debug_info_mode, run, sanitizer_options, write_build_record)
-from toolkit_configure import (HOST_OPTION_NAMES, host_options, prepare_host, stx_options,  # noqa: F401
+from toolkit_configure import (HOST_OPTION_NAMES, host_label, host_options, prepare_host, stx_options,  # noqa: F401
                                toolchain_options, toolkit_options)
 
 ROOT: Path = Path(__file__).resolve().parents[2]
@@ -345,7 +345,8 @@ def gates_only(host: str, build: Path, jobs: int, platform_label: str, gate: str
 def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
                   sanitize: bool = False, debug_info: str = 'lines', install_only: bool = False,
                   test_cache: Path | None = None, platform_label: str = '', defer_gates: bool = False,
-                  compile_shard: tuple[int, int] | None = None) -> None:
+                  compile_shard: tuple[int, int] | None = None, compile_only: bool = False,
+                  host_tools: str = '') -> None:
     """Build the tree, install it into sdk, check the install, and pack the test cache.
 
     The tree is configured for the test cache (GUI_FORMS_TEST_CACHE, with
@@ -365,6 +366,13 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     shard K of N of the build-time tools' objects (tools/ci_compile_shard.py)
     into the compiler cache, for native.yml's compile-shards job: nothing is
     linked, installed or packed, and a failed compile raises.
+    compile_only builds the whole tree and stops: nothing it built is run,
+    installed or packed. It is the cross build's mode (native.yml's
+    windows-arm64 cross job, stage (a) of the windows-arm64 study: an x64
+    host compiles and links aarch64-pc-windows-msvc and cannot run it).
+    host_tools, a list of folders separated by semicolons, is
+    GUI_FORMS_HOST_TOOLS_DIR (cmake/HostTools.cmake): where a cross build
+    finds the build-time tools of a native build of the same commit.
     """
     toolkit: Path = build / ('gui-forms-sanitize' if sanitize else 'gui-forms')
     build_record_path(toolkit).unlink(missing_ok=True)
@@ -390,6 +398,8 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     if stx_package_dir and sanitize:
         stx_package_dir += '-sanitize'
     options.extend(stx_options(os.environ.get('GUI_FORMS_STX_PREFIX', ''), stx_package_dir))
+    if host_tools:
+        options.append(f'-DGUI_FORMS_HOST_TOOLS_DIR={host_tools}')
     if sanitize:
         sanitizer_cmake: list[str]
         sanitizer_environment: dict[str, str]
@@ -450,6 +460,10 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
         return
     build_logged(toolkit, sanitize, '--parallel', str(jobs))
     write_build_record(toolkit, BUILT_EVERYTHING, 'the whole tree')
+    if compile_only:
+        print(f'ci_build.py --compile-only: {platform_label} compiled and linked; nothing is run, '
+              'installed or packed', flush=True)
+        return
     check_allocator_probes(toolkit, host)
     if defer_gates and (tidy or stxc):
         print('ci_build.py: the source gates (CERT tidy, analyser, STXC passes) run in their own job '
@@ -564,6 +578,12 @@ def main() -> None:
     parser.add_argument('--compile-shard', default='',
                         help='K/N: configure the plain tree as the build job does, then compile only shard K of '
                              'N of the build-time tools\' objects into the compiler cache (tools/ci_compile_shard.py)')
+    parser.add_argument('--compile-only', action='store_true',
+                        help='build the plain tree whole and stop: run, install and pack nothing (a cross '
+                             'build, which cannot run what it builds)')
+    parser.add_argument('--host-tools', default='',
+                        help='GUI_FORMS_HOST_TOOLS_DIR: folders (separated by ;) holding the build-time tools '
+                             'of a native build of the same commit (cmake/HostTools.cmake)')
     args: argparse.Namespace = parser.parse_args()
     if args.jobs < 1:
         parser.error('--jobs must be positive')
@@ -600,6 +620,12 @@ def main() -> None:
             compile_shard = parse_shard(args.compile_shard)
         except ValueError as error:
             parser.error(str(error))
+    if args.compile_only and (args.sanitize or args.install_only or args.high_integrity or args.test_cache
+                              or args.gates_only or args.compile_shard):
+        parser.error('--compile-only builds the plain tree and packs nothing; it takes --jobs, --defer-gates '
+                     'and --host-tools')
+    if args.host_tools and (args.high_integrity or args.gates_only):
+        parser.error('--host-tools applies to a build of the plain or sanitized tree')
     debug_info: str = 'lines'
     try:
         debug_info = debug_info_mode(args.debug_info, dict(os.environ))
@@ -607,10 +633,8 @@ def main() -> None:
         parser.error(str(error))
     hosts: dict[str, str] = {'Darwin': 'macos', 'Linux': 'linux', 'Windows': 'windows'}
     host: str = hosts[platform.system()]
-    architecture: str = 'x64'
-    if platform.machine().lower() in ('arm64', 'aarch64'):
-        architecture = 'arm64'
-    platform_label: str = host + '-' + architecture
+    # On Windows the label is the target's (windows-x64 or windows-arm64), never the emulated machine's.
+    platform_label: str = host_label()
     test_cache: Path | None = args.test_cache.resolve() if args.test_cache else None
     # The build root by its real path: with ccache's base_dir set, depfiles are
     # written relative to the compiler's real working directory, so a build
@@ -629,7 +653,8 @@ def main() -> None:
         return
     build_toolkit(host, build, build / 'gui-forms-sdk', args.jobs,
                   args.sanitize, debug_info, args.install_only,
-                  test_cache, platform_label, args.defer_gates, compile_shard)
+                  test_cache, platform_label, args.defer_gates, compile_shard,
+                  args.compile_only, args.host_tools)
 
 
 if __name__ == '__main__':
