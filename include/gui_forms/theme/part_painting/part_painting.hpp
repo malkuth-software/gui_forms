@@ -96,6 +96,22 @@ enum class PartMark : std::uint8_t {
     minimize,
     maximize,
     restore,
+    // The command capsule's marks (PlaySuite and Pocket Library, owner
+    // ruling 2026-12-04: the capsule is drawn by GUI.Forms): three dots in
+    // a row; a pair of beamed quavers; a speaker cone with two sound
+    // waves; a ball with three speed lines; and a cog of eight teeth. The
+    // `_off` forms draw the figure crossed by a slash from the lower left
+    // to the upper right in the recipe's muted colour (`muted-color`), and
+    // the speaker loses its waves. Each is drawn in proportion to the
+    // largest square in the box.
+    ellipsis,
+    music,
+    music_off,
+    speaker,
+    speaker_off,
+    motion,
+    motion_off,
+    gear,
     count,
 };
 

@@ -956,7 +956,7 @@ struct EnumerationChoices<PageSelectionCause> {
 template <>
 struct EnumerationChoices<PartMark> {
     static constexpr bool flags = false;
-    static constexpr std::array<EnumerationChoice, 32> choices{{
+    static constexpr std::array<EnumerationChoice, 40> choices{{
         {"none", static_cast<std::int64_t>(PartMark::none)},
         {"check", static_cast<std::int64_t>(PartMark::check)},
         {"indeterminate", static_cast<std::int64_t>(PartMark::indeterminate)},
@@ -988,6 +988,14 @@ struct EnumerationChoices<PartMark> {
         {"minimize", static_cast<std::int64_t>(PartMark::minimize)},
         {"maximize", static_cast<std::int64_t>(PartMark::maximize)},
         {"restore", static_cast<std::int64_t>(PartMark::restore)},
+        {"ellipsis", static_cast<std::int64_t>(PartMark::ellipsis)},
+        {"music", static_cast<std::int64_t>(PartMark::music)},
+        {"music_off", static_cast<std::int64_t>(PartMark::music_off)},
+        {"speaker", static_cast<std::int64_t>(PartMark::speaker)},
+        {"speaker_off", static_cast<std::int64_t>(PartMark::speaker_off)},
+        {"motion", static_cast<std::int64_t>(PartMark::motion)},
+        {"motion_off", static_cast<std::int64_t>(PartMark::motion_off)},
+        {"gear", static_cast<std::int64_t>(PartMark::gear)},
         {"count", static_cast<std::int64_t>(PartMark::count)},
     }};
 };

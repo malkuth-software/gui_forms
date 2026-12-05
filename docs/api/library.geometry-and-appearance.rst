@@ -11032,6 +11032,22 @@ Enumerations
 
    .. cpp:enumerator:: restore
 
+   .. cpp:enumerator:: ellipsis
+
+   .. cpp:enumerator:: music
+
+   .. cpp:enumerator:: music_off
+
+   .. cpp:enumerator:: speaker
+
+   .. cpp:enumerator:: speaker_off
+
+   .. cpp:enumerator:: motion
+
+   .. cpp:enumerator:: motion_off
+
+   .. cpp:enumerator:: gear
+
    .. cpp:enumerator:: count
 
 .. cpp:namespace:: gui_forms
