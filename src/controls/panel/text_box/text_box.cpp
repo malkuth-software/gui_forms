@@ -1413,6 +1413,16 @@ void TextBox::schedule_caret_blink() {
             caret_visible_ = true;
             return;
         }
+        // An inactive window (another window has the keyboard, a modal one
+        // over it) holds no caret wake: the caret stays shown and the blink
+        // starts again at the paint its reactivation asks for
+        // (SurfaceRoot::set_active marks the tree for paint).
+        if (!(*window()).active()) {
+            caret_frame_.disconnect();
+            caret_visible_ = true;
+            caret_waiting_for_paint_ = true;
+            return;
+        }
         const FrameTime now = FrameClock::now();
         const std::shared_ptr<TextBox> self =
             std::static_pointer_cast<TextBox>(shared_from_this());
@@ -1451,6 +1461,22 @@ void TextBox::toggle_caret() {
     if (!caret_painted_) {
         caret_frame_.disconnect();
         caret_waiting_for_paint_ = true;
+        return;
+    }
+    // The window went inactive since the timer started: the blink stops
+    // with the caret shown, and resumes at the paint its reactivation asks
+    // for (schedule_caret_blink).
+    if (window() != nullptr && !(*window()).active()) {
+        caret_frame_.disconnect();
+        caret_waiting_for_paint_ = true;
+        if (caret_visible_) return;
+        caret_painted_ = false;
+        caret_visible_ = true;
+        if (caret_damage_current()) {
+            invalidate(caret_damage_.rectangle);
+        } else {
+            invalidate(Dirty::paint);
+        }
         return;
     }
     // Blinking turned off since the timer started: the caret stays shown.
