@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1430 960" width="1430" height="960" role="img" aria-label="What decides that a control resolves, lays out, describes, presents or does nothing"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker></defs><rect width="1430" height="960" fill="#ffffff"/>
+<text x="40" y="40" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">GUI.Forms: what decides that a control resolves, lays out, describes, presents, or does nothing</text>
+<text x="40" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a" text-anchor="start" font-weight="400">Each dot is one rule. Every fact joined to it by a solid line must hold; by a dashed line, must not hold. Facts are bits and comparisons read at settle and at describe. None is decided at a write.</text>
+<rect x="40" y="104" width="430" height="40" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="54" y="129" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">mark has style: what its parts are made of changed</text>
+<rect x="40" y="166" width="430" height="40" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="54" y="191" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">mark has measure or arrange</text>
+<rect x="40" y="228" width="430" height="40" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="54" y="253" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">mark has paint</text>
+<rect x="40" y="290" width="430" height="40" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="54" y="315" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">state mark only: hover, focus, focus cue, enablement</text>
+<rect x="40" y="352" width="430" height="40" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="54" y="377" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">its type follows GUI.Forms states</text>
+<rect x="40" y="414" width="430" height="40" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="54" y="439" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">these states were described before (remembered)</text>
+<rect x="40" y="476" width="430" height="40" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="54" y="501" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">current specification was written under these states</text>
+<rect x="40" y="538" width="430" height="40" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="54" y="563" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">control is shown: not hidden, in view</text>
+<rect x="40" y="600" width="430" height="40" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="54" y="625" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">committed size changed at arrange</text>
+<rect x="40" y="662" width="430" height="40" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="54" y="687" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">localized mark: invalidate(Rect)</text>
+<rect x="40" y="724" width="430" height="40" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="54" y="749" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">an engine input or a transition step changed</text>
+<rect x="40" y="786" width="430" height="40" rx="6" fill="#ffffff" stroke="#8c959f" stroke-width="1.2"/>
+<text x="54" y="811" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328" text-anchor="start" font-weight="400">new picture draws same as old one</text>
+<rect x="1010" y="118" width="380" height="54" rx="7" fill="#ffffff" stroke="#9a6700" stroke-width="2.0"/>
+<text x="1026" y="141" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#9a6700" text-anchor="start" font-weight="700">resolve</text>
+<text x="1026" y="160" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">kept resolutions cleared; style place made current</text>
+<rect x="1010" y="210" width="380" height="54" rx="7" fill="#ffffff" stroke="#0b57d0" stroke-width="2.0"/>
+<text x="1026" y="233" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#0b57d0" text-anchor="start" font-weight="700">layout</text>
+<text x="1026" y="252" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">measure and arrange what is dirty</text>
+<rect x="1010" y="302" width="380" height="54" rx="7" fill="#ffffff" stroke="#0b57d0" stroke-width="2.0"/>
+<text x="1026" y="325" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#0b57d0" text-anchor="start" font-weight="700">describe</text>
+<text x="1026" y="344" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">paint routine runs once; picture kept</text>
+<rect x="1010" y="394" width="380" height="54" rx="7" fill="#ffffff" stroke="#1a7f37" stroke-width="2.0"/>
+<text x="1026" y="417" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1a7f37" text-anchor="start" font-weight="700">present only</text>
+<text x="1026" y="436" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">picture recorded again; no routine</text>
+<rect x="1010" y="486" width="380" height="54" rx="7" fill="#ffffff" stroke="#8c959f" stroke-width="2.0"/>
+<text x="1026" y="509" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" text-anchor="start" font-weight="700">deferred</text>
+<text x="1026" y="528" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">debt kept until shown</text>
+<rect x="1010" y="578" width="380" height="54" rx="7" fill="#ffffff" stroke="#cf222e" stroke-width="2.0"/>
+<text x="1026" y="601" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#cf222e" text-anchor="start" font-weight="700">region: that rectangle</text>
+<text x="1026" y="620" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">nothing more is collected</text>
+<rect x="1010" y="670" width="380" height="54" rx="7" fill="#ffffff" stroke="#cf222e" stroke-width="2.0"/>
+<text x="1026" y="693" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#cf222e" text-anchor="start" font-weight="700">region: old and new extents</text>
+<text x="1026" y="712" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">grown by effect reach</text>
+<rect x="1010" y="762" width="380" height="54" rx="7" fill="#ffffff" stroke="#1f2328" stroke-width="2.0"/>
+<text x="1026" y="785" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" text-anchor="start" font-weight="700">nothing</text>
+<text x="1026" y="804" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">no routine, no region, no paint</text>
+<path d="M470,124 C555,124 555,116 640,116" fill="none" stroke="#9a6700" stroke-width="1.5" opacity="0.85"/>
+<path d="M640,116 C825,116 825,145 1010,145" fill="none" stroke="#9a6700" stroke-width="1.5" opacity="0.85"/>
+<circle cx="640" cy="116" r="6" fill="#9a6700"/>
+<path d="M470,186 C586,186 586,206 702,206" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<path d="M702,206 C856,206 856,237 1010,237" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<circle cx="702" cy="206" r="6" fill="#0b57d0"/>
+<path d="M470,248 C617,248 617,389 764,389" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<path d="M470,558 C617,558 617,389 764,389" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<path d="M764,389 C887,389 887,329 1010,329" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<circle cx="764" cy="389" r="6" fill="#0b57d0"/>
+<path d="M470,248 C648,248 648,431 826,431" fill="none" stroke="#57606a" stroke-width="1.5" opacity="0.85"/>
+<path d="M470,558 C648,558 648,431 826,431" fill="none" stroke="#57606a" stroke-width="1.5" opacity="0.85" stroke-dasharray="6 4"/>
+<path d="M826,431 C918,431 918,513 1010,513" fill="none" stroke="#57606a" stroke-width="1.5" opacity="0.85"/>
+<circle cx="826" cy="431" r="6" fill="#57606a"/>
+<path d="M470,620 C679,620 679,485 888,485" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<path d="M470,558 C679,558 679,485 888,485" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<path d="M888,485 C949,485 949,329 1010,329" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<circle cx="888" cy="485" r="6" fill="#0b57d0"/>
+<path d="M470,310 C555,310 555,567 640,567" fill="none" stroke="#1f2328" stroke-width="1.5" opacity="0.85"/>
+<path d="M470,372 C555,372 555,567 640,567" fill="none" stroke="#1f2328" stroke-width="1.5" opacity="0.85"/>
+<path d="M470,496 C555,496 555,567 640,567" fill="none" stroke="#1f2328" stroke-width="1.5" opacity="0.85"/>
+<path d="M640,567 C825,567 825,789 1010,789" fill="none" stroke="#1f2328" stroke-width="1.5" opacity="0.85"/>
+<circle cx="640" cy="567" r="6" fill="#1f2328"/>
+<path d="M470,310 C586,310 586,394 702,394" fill="none" stroke="#1a7f37" stroke-width="1.5" opacity="0.85"/>
+<path d="M470,372 C586,372 586,394 702,394" fill="none" stroke="#1a7f37" stroke-width="1.5" opacity="0.85"/>
+<path d="M470,434 C586,434 586,394 702,394" fill="none" stroke="#1a7f37" stroke-width="1.5" opacity="0.85"/>
+<path d="M470,496 C586,496 586,394 702,394" fill="none" stroke="#1a7f37" stroke-width="1.5" opacity="0.85" stroke-dasharray="6 4"/>
+<path d="M702,394 C856,394 856,421 1010,421" fill="none" stroke="#1a7f37" stroke-width="1.5" opacity="0.85"/>
+<circle cx="702" cy="394" r="6" fill="#1a7f37"/>
+<path d="M470,310 C617,310 617,355 764,355" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<path d="M470,372 C617,372 617,355 764,355" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<path d="M470,434 C617,434 617,355 764,355" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85" stroke-dasharray="6 4"/>
+<path d="M764,355 C887,355 887,329 1010,329" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<circle cx="764" cy="355" r="6" fill="#0b57d0"/>
+<path d="M470,310 C648,310 648,352 826,352" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<path d="M470,372 C648,372 648,352 826,352" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85" stroke-dasharray="6 4"/>
+<path d="M826,352 C918,352 918,329 1010,329" fill="none" stroke="#0b57d0" stroke-width="1.5" opacity="0.85"/>
+<circle cx="826" cy="352" r="6" fill="#0b57d0"/>
+<path d="M470,744 C679,744 679,543 888,543" fill="none" stroke="#1a7f37" stroke-width="1.5" opacity="0.85"/>
+<path d="M470,558 C679,558 679,543 888,543" fill="none" stroke="#1a7f37" stroke-width="1.5" opacity="0.85"/>
+<path d="M888,543 C949,543 949,421 1010,421" fill="none" stroke="#1a7f37" stroke-width="1.5" opacity="0.85"/>
+<circle cx="888" cy="543" r="6" fill="#1a7f37"/>
+<path d="M470,682 C555,682 555,651 640,651" fill="none" stroke="#cf222e" stroke-width="1.5" opacity="0.85"/>
+<path d="M640,651 C825,651 825,605 1010,605" fill="none" stroke="#cf222e" stroke-width="1.5" opacity="0.85"/>
+<circle cx="640" cy="651" r="6" fill="#cf222e"/>
+<path d="M470,806 C586,806 586,815 702,815" fill="none" stroke="#1f2328" stroke-width="1.5" opacity="0.85"/>
+<path d="M702,815 C856,815 856,789 1010,789" fill="none" stroke="#1f2328" stroke-width="1.5" opacity="0.85"/>
+<circle cx="702" cy="815" r="6" fill="#1f2328"/>
+<path d="M470,806 C617,806 617,746 764,746" fill="none" stroke="#cf222e" stroke-width="1.5" opacity="0.85" stroke-dasharray="6 4"/>
+<path d="M764,746 C887,746 887,697 1010,697" fill="none" stroke="#cf222e" stroke-width="1.5" opacity="0.85"/>
+<circle cx="764" cy="746" r="6" fill="#cf222e"/>
+<text x="40" y="868" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Reading it: a paint mark on a shown control describes it; on a hidden one its debt waits. A state mark on a type that follows GUI.Forms states costs nothing if nothing changed since its</text>
+<text x="40" y="886" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">specification was written, a re-recording if those states were seen before, one description otherwise. Whatever ran, an equal picture collects no region and paints nothing.</text>
+<text x="40" y="910" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Windows Forms has two inputs to this decision and both are imperative: Invalidate (a rectangle) and a layout request. What changed, and whether anything visible changed, is not known to it.</text>
+<text x="40" y="936" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">Source: gui_forms 942c5f6bd: settle_touch, settle_states, run_describe_engine, run_present_engine, collect rules in docs/user/painting-and-damage.md &quot;The frame&quot;.</text>
+</svg>

@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1430 874" width="1430" height="874" role="img" aria-label="Seven layers of GUI.Forms beside Windows Forms"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker></defs><rect width="1430" height="874" fill="#ffffff"/>
+<text x="40" y="40" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">GUI.Forms: seven layers</text>
+<text x="40" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a" text-anchor="start" font-weight="400">From a thing coming to exist to its pixels on a screen. Right column: what Windows Forms has at same point.</text>
+<text x="200" y="92" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0b57d0" text-anchor="start" font-weight="700">GUI.Forms</text>
+<text x="1000" y="92" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#9a6700" text-anchor="start" font-weight="700">Windows Forms</text>
+<rect x="40" y="104" width="1350" height="92" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="56" y="130" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">INSTANTIATION</text>
+<text x="56" y="149" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">things come to exist</text>
+<polyline points="190,114 190,186" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<rect x="204" y="120" width="106.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="257.25" y="139" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">form document</text>
+<rect x="318.5" y="120" width="100.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="368.5" y="139" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">program code</text>
+<rect x="426.5" y="120" width="230.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="541.5" y="139" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">controls: anatomy, states, logic</text>
+<rect x="664.5" y="120" width="191.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="760.0" y="139" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">tracker Record per control</text>
+<rect x="204" y="156" width="126.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="267.0" y="175" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">attach to a root</text>
+<rect x="338.0" y="156" width="132.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="404.25" y="175" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">one native window</text>
+<polyline points="984,114 984,186" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<text x="1000" y="140" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#9a6700" text-anchor="start" font-weight="600">one HWND per control</text>
+<text x="1000" y="158" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="400">new Control(), CreateHandle</text>
+<rect x="40" y="206" width="1350" height="92" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="56" y="232" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">INTERACTION</text>
+<text x="56" y="251" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">things are done to them</text>
+<text x="56" y="276" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#0b57d0" text-anchor="start" font-weight="700">loops</text>
+<polyline points="190,216 190,288" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<rect x="204" y="222" width="113.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="260.5" y="241" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">native entries</text>
+<rect x="325.0" y="222" width="197.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="423.75" y="241" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">one dispatch, to completion</text>
+<rect x="530.5" y="222" width="93.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="577.25" y="241" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">posted work</text>
+<rect x="632.0" y="222" width="61.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="662.5" y="241" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">timers</text>
+<rect x="701.0" y="222" width="119.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="760.75" y="241" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">property writes</text>
+<rect x="204" y="258" width="171.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="289.75" y="277" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">marks recorded, by kind</text>
+<polyline points="984,216 984,288" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<text x="1000" y="242" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#9a6700" text-anchor="start" font-weight="600">WndProc per control</text>
+<text x="1000" y="260" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="400">message queue; sent messages nest</text>
+<rect x="40" y="308" width="1350" height="92" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="56" y="334" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">EVALUATION</text>
+<text x="56" y="353" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">what that means is decided</text>
+<text x="56" y="378" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#0b57d0" text-anchor="start" font-weight="700">loops</text>
+<polyline points="190,318 190,390" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<rect x="204" y="324" width="275.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="341.75" y="343" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">settle: marks merge, state decided once</text>
+<rect x="487.5" y="324" width="158.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="566.75" y="343" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">layout: what is dirty</text>
+<rect x="654.0" y="324" width="178.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="743.0" y="343" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">theme engine: part plans</text>
+<polyline points="984,318 984,390" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<text x="1000" y="344" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#9a6700" text-anchor="start" font-weight="600">layout at each write</text>
+<text x="1000" y="362" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="400">unless SuspendLayout is held</text>
+<rect x="40" y="410" width="1350" height="92" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="56" y="436" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">ACQUISITION</text>
+<text x="56" y="455" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">information is gathered</text>
+<text x="56" y="480" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#0b57d0" text-anchor="start" font-weight="700">loops</text>
+<polyline points="190,420 190,492" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<rect x="204" y="426" width="217.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="312.5" y="445" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">resolver renews resolved state</text>
+<rect x="429.0" y="426" width="204.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="531.0" y="445" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">control reads its look there</text>
+<rect x="641.0" y="426" width="223.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="752.75" y="445" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">presenter gathers kept products</text>
+<polyline points="984,420 984,492" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<text x="1000" y="446" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#9a6700" text-anchor="start" font-weight="600">none</text>
+<text x="1000" y="464" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="400">SystemColors, fonts, VisualStyleRenderer read at paint</text>
+<rect x="40" y="512" width="1350" height="92" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="56" y="538" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">PRODUCTION</text>
+<text x="56" y="557" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">drawing is yielded, as data</text>
+<text x="56" y="582" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1a7f37" text-anchor="start" font-weight="700">triggered</text>
+<polyline points="190,522 190,594" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<rect x="204" y="528" width="210.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="309.25" y="547" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">describe: paint routine, once</text>
+<rect x="422.5" y="528" width="165.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="505.0" y="547" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">retained specification</text>
+<rect x="595.5" y="528" width="223.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="707.25" y="547" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">picture per control: paint list</text>
+<rect x="827.0" y="528" width="93.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="873.75" y="547" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">window plan</text>
+<rect x="204" y="564" width="100.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="254.0" y="583" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">exact region</text>
+<polyline points="984,522 984,594" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<text x="1000" y="548" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#9a6700" text-anchor="start" font-weight="600">OnPaint draws now</text>
+<text x="1000" y="566" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="400">through Graphics, from live state</text>
+<rect x="40" y="614" width="1350" height="92" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="56" y="640" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">GENERATION</text>
+<text x="56" y="659" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">pixels are made</text>
+<text x="56" y="684" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1a7f37" text-anchor="start" font-weight="700">follows</text>
+<polyline points="190,624 190,696" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<rect x="204" y="630" width="165.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="286.5" y="649" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">select items from plan</text>
+<rect x="377.0" y="630" width="230.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="492.0" y="649" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">blitters: fill, pixels, coverage</text>
+<rect x="615.0" y="630" width="301.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="765.75" y="649" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">generators: shape, gradient, shadow, glyphs</text>
+<rect x="204" y="666" width="119.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="263.75" y="685" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">no control code</text>
+<polyline points="984,624 984,696" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<text x="1000" y="650" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#9a6700" text-anchor="start" font-weight="600">GDI+ or GDI</text>
+<text x="1000" y="668" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="400">inside that same OnPaint call</text>
+<rect x="40" y="716" width="1350" height="92" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="56" y="742" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">EMISSION</text>
+<text x="56" y="761" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">pixels reach a screen</text>
+<text x="56" y="786" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8250df" text-anchor="start" font-weight="700">managed</text>
+<polyline points="190,726 190,798" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<rect x="204" y="732" width="145.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="276.75" y="751" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">window raster to OS</text>
+<rect x="357.5" y="732" width="197.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="456.25" y="751" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">receipt: revision presented</text>
+<rect x="563.0" y="732" width="152.0" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="639.0" y="751" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">live-surface buffers</text>
+<rect x="723.0" y="732" width="197.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="821.75" y="751" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">inventory or display pacing</text>
+<rect x="204" y="768" width="119.5" height="28" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.3"/>
+<text x="263.75" y="787" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#1f2328" text-anchor="middle" font-weight="400">goes out opaque</text>
+<polyline points="984,726 984,798" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<text x="1000" y="752" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#9a6700" text-anchor="start" font-weight="600">update region per HWND</text>
+<text x="1000" y="770" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#57606a" text-anchor="start" font-weight="400">optional DoubleBuffered blit; DWM composes</text>
+<text x="40" y="832" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">loops: per event, with no frame.   triggered: when a host entry collects and finds work owed.   follows: draws that region from kept pictures.   managed: by host and by pacing, never by application code.</text>
+<text x="40" y="856" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">Source: gui_forms 942c5f6bd; layer names and control flow are GUI.Forms&#x27; owner&#x27;s. Windows Forms column from general knowledge of that framework.</text>
+</svg>
