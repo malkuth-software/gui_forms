@@ -34,7 +34,7 @@
 #include "../tokenizer/theme_tokenizer.hpp"
 #include "../syntax_tree/theme_syntax_tree.hpp"
 
-#include "gui_forms/engine/theme_rules/theme_rules.hpp"
+#include "gui_forms/theme/theme_rules/theme_rules.hpp"
 
 #include <cstdint>
 #include <string>

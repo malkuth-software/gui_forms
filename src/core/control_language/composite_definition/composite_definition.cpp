@@ -8,7 +8,7 @@
 
 #include "../../failure/proven_calls.hpp"
 #include "../../form_language/form_xml/form_xml.hpp"
-#include "../../theme/theme_compiler/composite_look_compile.hpp"
+#include "../../engine/theme_compiler/composite_look_compile.hpp"
 #include "../../theme_language/compiler/theme_compiler.hpp"
 
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"

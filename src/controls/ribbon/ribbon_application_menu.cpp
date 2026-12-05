@@ -4,7 +4,7 @@
 #include "../menu/menu_utilities.hpp"
 
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 
 #include <algorithm>

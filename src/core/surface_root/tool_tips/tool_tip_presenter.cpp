@@ -7,7 +7,7 @@
 #include "../access/surface_application_access.hpp"
 #include "gui_forms/application.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
 #include "../../display/snapshot/display_snapshot.hpp"
 #include "../../application/native_popup_record.hpp"

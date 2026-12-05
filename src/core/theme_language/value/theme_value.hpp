@@ -6,8 +6,8 @@
 #include "../syntax_tree/theme_syntax_tree.hpp"
 #include "../tokenizer/theme_tokenizer.hpp"
 
-#include "gui_forms/engine/engine_expression/engine_expression.hpp"
-#include "gui_forms/engine/theme_rules/theme_rules.hpp"
+#include "gui_forms/theme/engine_expression/engine_expression.hpp"
+#include "gui_forms/theme/theme_rules/theme_rules.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
 
 #include <array>

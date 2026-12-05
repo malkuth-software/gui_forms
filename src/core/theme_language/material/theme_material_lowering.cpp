@@ -6,7 +6,7 @@
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 
-#include "gui_forms/engine/authored_gradient/authored_gradient.hpp"
+#include "gui_forms/theme/authored_gradient/authored_gradient.hpp"
 #include "stxlib/math.hpp"
 #include "stxlib/path_data.hpp"
 #include "stxlib/view.hpp"

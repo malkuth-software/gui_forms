@@ -3,7 +3,7 @@
 
 #include "gui_forms/window/native_popup/popup_lift.hpp"
 
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 
 #include <stxlib/optional.hpp>

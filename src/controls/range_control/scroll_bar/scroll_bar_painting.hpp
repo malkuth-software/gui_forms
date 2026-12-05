@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gui_forms/controls/scroll_bar.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <string_view>
 

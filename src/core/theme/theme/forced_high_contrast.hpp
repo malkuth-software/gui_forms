@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui_forms/engine/theme_rules/theme_rules.hpp"
+#include "gui_forms/theme/theme_rules/theme_rules.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 
 #include <array>

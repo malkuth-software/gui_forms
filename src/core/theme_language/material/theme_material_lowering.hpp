@@ -13,7 +13,7 @@
 #include "../diagnostics/theme_diagnostics.hpp"
 #include "../value/theme_value.hpp"
 
-#include "gui_forms/engine/theme_rules/theme_rules.hpp"
+#include "gui_forms/theme/theme_rules/theme_rules.hpp"
 
 #include <array>
 #include <cstddef>

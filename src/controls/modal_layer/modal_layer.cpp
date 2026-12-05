@@ -7,7 +7,7 @@
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/types/painter/painter.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include <algorithm>

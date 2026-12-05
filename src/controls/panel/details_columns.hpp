@@ -4,7 +4,7 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/types.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 

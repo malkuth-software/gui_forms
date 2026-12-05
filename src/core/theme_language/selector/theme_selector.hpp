@@ -6,7 +6,7 @@
 #include "../tokenizer/theme_tokenizer.hpp"
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
-#include "gui_forms/engine/theme_rules/theme_rules.hpp"
+#include "gui_forms/theme/theme_rules/theme_rules.hpp"
 
 #include <array>
 #include <cstddef>

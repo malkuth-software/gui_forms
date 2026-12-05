@@ -36,7 +36,7 @@
 // finish). Reader: the surface root, presenting. One thread: the root's.
 
 #include "gui_forms/engine/part_generator/part_generator.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/tracker/record/record.hpp"
 #include "gui_forms/tracker/segment/segment.hpp"
 #include "../../display/command/display_command.hpp"

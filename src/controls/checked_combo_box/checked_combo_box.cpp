@@ -5,7 +5,7 @@
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/controls/checked_list_box.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 

@@ -75,7 +75,7 @@ numeric-text src/core/layout/style_reader/layout_style_reader.cpp 2
 iostreams src/core/metrics/snapshot/metrics_snapshot.cpp 2
 numeric-text src/core/model_inspection/model_inspection.cpp 4
 iostreams src/core/semantics/snapshot/semantic_snapshot.cpp 5
-numeric-text src/core/theme/theme_compiler/theme_compiler.cpp 5
+numeric-text src/core/engine/theme_compiler/theme_compiler.cpp 5
 numeric-text src/core/theme_language/material/theme_material_lowering.cpp 1
 numeric-text src/core/theme_language/tokenizer/theme_tokenizer.cpp 1
 numeric-text src/core/threading/worker.cpp 1

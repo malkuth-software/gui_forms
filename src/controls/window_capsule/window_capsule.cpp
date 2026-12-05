@@ -3,7 +3,7 @@
 // interactive, and its semantics.
 #include "gui_forms/controls/window_capsule.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <algorithm>
 #include <array>

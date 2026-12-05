@@ -6,7 +6,7 @@
 #include "../../frame_chrome/frame_chrome.hpp"
 
 #include "gui_forms/delegate.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>

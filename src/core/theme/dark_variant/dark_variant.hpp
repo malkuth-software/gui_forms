@@ -21,7 +21,7 @@
 // (theme_studies_source.html `.t-dark` against `.t-default`); the fit's
 // error is recorded by tests/dark_variant_tests.cpp. Alpha is kept,
 // except that highlights and shades change theirs as stated.
-#include "gui_forms/engine/theme_rules/theme_rules.hpp"
+#include "gui_forms/theme/theme_rules/theme_rules.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"

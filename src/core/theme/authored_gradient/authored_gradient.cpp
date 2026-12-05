@@ -1,4 +1,4 @@
-#include "gui_forms/engine/authored_gradient/authored_gradient.hpp"
+#include "gui_forms/theme/authored_gradient/authored_gradient.hpp"
 
 #include "stxlib/math.hpp"
 #include "gui_forms/types/painter/painter.hpp"

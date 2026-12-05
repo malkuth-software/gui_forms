@@ -11,7 +11,7 @@
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/text/types/text_types.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "../../core/failure/proven_calls.hpp"
 #include "gui_forms/detail/process_static.hpp"

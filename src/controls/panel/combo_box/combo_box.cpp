@@ -2,7 +2,7 @@
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "drop_down_layer.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "../input_control_utilities.hpp"
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/detail/bound_member_function.hpp"

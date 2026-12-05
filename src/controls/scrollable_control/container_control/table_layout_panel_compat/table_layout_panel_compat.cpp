@@ -3,7 +3,7 @@
 #include "../container_layout_utilities.hpp"
 #include "../text_collection_property.hpp"
 #include "../../scrollable_anatomy.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "table_layout_panel_compat_ic_checks.hpp"
 

@@ -8,7 +8,7 @@
 
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>

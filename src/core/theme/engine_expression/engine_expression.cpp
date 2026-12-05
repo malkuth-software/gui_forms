@@ -1,7 +1,7 @@
 // Bounded expressions (T2 plan, phase E5): compiling a postfix program with
 // its checks and dependencies, and evaluating it.
 
-#include "gui_forms/engine/engine_expression/engine_expression.hpp"
+#include "gui_forms/theme/engine_expression/engine_expression.hpp"
 
 #include <cmath>
 #include <cstddef>

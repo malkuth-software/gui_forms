@@ -1,7 +1,7 @@
 #include "gui_forms/controls/card.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "card_anatomy.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 

@@ -15,7 +15,7 @@
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/presentation/presentation_types.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>

@@ -16,7 +16,7 @@
 
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/export/application_export.hpp"
-#include "gui_forms/theme/canvas_look/canvas_look.hpp"
+#include "gui_forms/engine/canvas_look/canvas_look.hpp"
 #include "gui_forms/theme/theme/resolved_font.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"

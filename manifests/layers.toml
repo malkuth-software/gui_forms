@@ -140,8 +140,8 @@ id = "E7"
 from = "core/theme"
 to = "core/control"
 names = ["Control"]
-headers = ["include/gui_forms/theme/theme/theme.hpp", "include/gui_forms/theme/owner_draw/owner_draw.hpp", "include/gui_forms/theme/part_painting/part_painting.hpp", "include/gui_forms/theme/canvas_look/canvas_look.hpp"]
-reason = "core/theme names Control in public declarations whose definitions are in core/control (part painting, canvas look: src/core/control/theme_calls) or core/resolver (Theme's members, item_content_text); consumers call them there"
+headers = ["include/gui_forms/theme/theme/theme.hpp", "include/gui_forms/theme/owner_draw/owner_draw.hpp"]
+reason = "core/theme names Control in public declarations whose definitions are in core/control (src/core/control/theme_calls) or core/resolver (Theme's members, item_content_text); consumers call them there"
 
 [[exception]]
 id = "E7"

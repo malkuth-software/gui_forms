@@ -3,7 +3,7 @@
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/window/window.hpp"
 #include "../part_painting/built_in_recipe.hpp"

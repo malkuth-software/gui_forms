@@ -1,7 +1,7 @@
 #include "gui_forms/controls/sweep_scope.hpp"
 
 #include "gui_forms/controls/sweep_scope_effects.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "../../../core/failure/fail_fast.hpp"

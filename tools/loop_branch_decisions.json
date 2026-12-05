@@ -702,7 +702,7 @@
       "reason": "publication() runs callbacks that may begin a new initialization; initialization_depth_ changes inside the loop"
     },
     {
-      "path": "src/core/engine/authored_gradient/authored_gradient.cpp",
+      "path": "src/core/theme/authored_gradient/authored_gradient.cpp",
       "function": "gui_forms::place_stops",
       "condition": "line > 0.0",
       "decision": "keep",

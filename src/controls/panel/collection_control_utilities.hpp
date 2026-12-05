@@ -2,7 +2,7 @@
 
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <algorithm>
 #include <chrono>

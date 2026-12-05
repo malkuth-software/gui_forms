@@ -690,13 +690,13 @@ add_library(gui_forms_core STATIC
     src/core/theme/stock_anatomies/stock_anatomies.cpp
     src/core/theme/theme_overrides/theme_overrides.cpp
     src/core/engine/canvas_look/canvas_look.cpp
-    src/core/theme/theme_compiler/theme_compiler.cpp
+    src/core/theme/theme_compiler/theme_compile_values.cpp
     src/core/engine/part_painting/part_painting.cpp
     src/core/control/theme_calls/theme_calls.cpp
     src/core/theme/owner_draw/owner_draw.cpp
     src/core/types/engine_types/engine_types.cpp
-    src/core/engine/authored_gradient/authored_gradient.cpp
-    src/core/engine/engine_expression/engine_expression.cpp
+    src/core/theme/authored_gradient/authored_gradient.cpp
+    src/core/theme/engine_expression/engine_expression.cpp
     src/core/engine/primitive_registry/primitive_registry.cpp
     src/core/engine/feature_samples/engine_feature_samples.cpp
     src/core/engine/primitives/bulge/bulge_primitives.cpp
@@ -741,6 +741,9 @@ add_library(gui_forms_core STATIC
     src/core/types/part_raster/part_raster.cpp
     src/core/engine/theme_engine/theme_engine.cpp
     src/core/engine/theme_rules/theme_rules.cpp
+    src/core/engine/theme_compiler/theme_compiler.cpp
+    src/core/engine/theme_recipes/theme_recipes.cpp
+    src/core/theme/theme_rules/theme_rules_values.cpp
     src/core/engine/theme_rules/rule_match_index.cpp
     src/core/engine/style_rows/style_rows.cpp
     src/core/resolver/style_place.cpp
@@ -749,7 +752,7 @@ add_library(gui_forms_core STATIC
     src/core/resolver/part_plan.cpp
     src/core/resolver/resolved_product.cpp
     src/core/resolver/item_content_text.cpp
-    src/core/engine/theme_rules/colour_roles.cpp
+    src/core/theme/theme_rules/colour_roles.cpp
     src/core/engine/theme_rules/built_in_rules.cpp
     src/core/engine/motion_value/motion_value.cpp
     src/core/engine/motion_clock/motion_clock.cpp
@@ -3312,7 +3315,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     # - theme_motion_lowering and motion_value: motion parameters and samples,
     #   whose settling decides when an animation ends.
     set_source_files_properties(
-        src/core/engine/engine_expression/engine_expression.cpp
+        src/core/theme/engine_expression/engine_expression.cpp
         src/core/theme_language/value/theme_value.cpp
         src/controls/range_control/value_bar/value_text.cpp
         src/core/drag_engine/scrub_gesture.cpp
