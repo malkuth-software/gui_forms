@@ -22,9 +22,11 @@
 //   with no group's composite between the two);
 // - order: within a level, by kind, then by colour or source, so that
 //   Generate runs alike items together.
-// Overlap is found through a grid of cells over the plan's boxes, built at
-// each settle; an item reaching more than wide_plan_cells cells is kept in
-// one list every query reads.
+// Overlap is found through grids of cells built at each settle: Gather and
+// the hidden marks read one over the plan's boxes, the levels two of their
+// own over the boxes' whole pixels (small_plan_cells); an item reaching
+// more than wide_plan_cells cells of the first is kept in one list every
+// query reads.
 //
 // Coordinates: window device pixels (window logical units times the
 // window's scale). A picture's device space is its chunk's own coordinates
@@ -55,6 +57,15 @@ inline constexpr double plan_cell_size = 64.0;
 inline constexpr std::size_t maximum_plan_cells = 65536U;
 // An item reaching more cells than this is kept in the wide list.
 inline constexpr std::size_t wide_plan_cells = 256U;
+// Settle's levels read two grids of their own over the items' whole-pixel
+// boxes: small items (reaching at most small_plan_cells cells of the fine
+// grid) in the fine grid, larger ones in a grid of the plan's cell side. A
+// fine cell is a quarter of the plan's cell side wide and one device pixel
+// high (higher, then wider, past maximum_fine_plan_cells cells), so that a
+// crowd of small items (a polygon filled row by row) is read only by the
+// items in the same pixel rows near it.
+inline constexpr std::size_t small_plan_cells = 64U;
+inline constexpr std::size_t maximum_fine_plan_cells = 262144U;
 // The deepest groups the plan nests (window groups and pictures' groups and
 // shaped clips together); a deeper begin is placed outside every group.
 inline constexpr std::size_t maximum_plan_group_depth = 64U;
@@ -160,6 +171,39 @@ struct PlanGatherCounts final {
     double hidden_area{};
 };
 
+// One of settle's level grids: cells `width` by `height` device pixels
+// from (left, top), each listing the items of its class whose whole-pixel
+// box reaches it, ascending ([first[c], first[c + 1]) of items), and per
+// cell while the levels are worked out the highest level among its items
+// so far plus one (above; 0 for none) and how many of them are done
+// (seen).
+struct PlanLevelGrid final {
+    double left{};
+    double top{};
+    double width{plan_cell_size};
+    double height{plan_cell_size};
+    std::int64_t columns{};
+    std::int64_t rows{};
+    std::vector<std::uint32_t> first;
+    std::vector<std::uint32_t> items;
+    std::vector<std::uint32_t> fill;
+    std::vector<std::uint32_t> above;
+    std::vector<std::uint32_t> seen;
+
+    // The cells `box` reaches, as [left, right) x [top, bottom); false when
+    // it reaches none.
+    [[nodiscard]] bool cells_of(Rect box, std::int64_t& first_column, std::int64_t& first_row,
+                                std::int64_t& end_column, std::int64_t& end_row) const noexcept;
+    [[nodiscard]] Rect cell_rect(std::int64_t column, std::int64_t row) const noexcept {
+        const Rect rect{left + static_cast<double>(column) * width, top + static_cast<double>(row) * height, width,
+                        height};
+        return rect;
+    }
+    // Covers `bounds` with cells `cell_width` by `cell_height`, doubling the
+    // height, then the width, while there would be more than `most`.
+    void cover(Rect bounds, double cell_width, double cell_height, std::size_t most) noexcept;
+};
+
 // One plane's placed items.
 class FramePlanList final {
 public:
@@ -209,6 +253,10 @@ public:
     [[nodiscard]] std::size_t hidden_count() const noexcept { return hidden_; }
     // One more than the highest level.
     [[nodiscard]] std::uint32_t level_count() const noexcept { return levels_; }
+    // The pairs of items the last settle compared for levels and hidden
+    // marks (a cell an item's box holds whole is read as one): a few per
+    // item and cell it reaches, however crowded the plan's cells are.
+    [[nodiscard]] std::uint64_t settle_checks() const noexcept { return settle_checks_; }
     // The items placed again since the last call (rebuilds and replaces),
     // then zeroed.
     [[nodiscard]] std::uint64_t take_placed() noexcept;
@@ -222,6 +270,13 @@ private:
     void build_grid();
     void compute_levels();
     void compute_hidden();
+    // Settle's levels: lays the items of class `wanted` (level_class_) into
+    // `grid`; the highest level, plus one, among the earlier items of
+    // `grid` whose box overlaps `outer` (an item's whole-pixel box), from
+    // `level` up; and an item's level noted in the cells it reaches.
+    void fill_level_grid(PlanLevelGrid& grid, std::uint8_t wanted);
+    [[nodiscard]] std::uint32_t level_in(const PlanLevelGrid& grid, Rect outer, std::uint32_t level);
+    static void note_level(PlanLevelGrid& grid, Rect outer, std::uint32_t level);
     // The grid cells `box` reaches, as [left, right) x [top, bottom); false
     // when it reaches none.
     [[nodiscard]] bool cells_of(Rect box, std::int64_t& left, std::int64_t& top, std::int64_t& right,
@@ -256,6 +311,18 @@ private:
     std::vector<std::uint32_t> cell_items_;
     std::vector<std::uint32_t> cell_fill_;
     std::vector<std::uint32_t> wide_;
+    // Settle's levels: per item its class (none, small, large or wide) and
+    // whole-pixel box, the small items' fine grid and the large items'
+    // grid. Its hidden marks: each cell's items holding covers, ascending,
+    // and the wide ones.
+    std::vector<std::uint8_t> level_class_;
+    std::vector<Rect> outer_;
+    PlanLevelGrid fine_;
+    PlanLevelGrid large_;
+    std::vector<std::uint32_t> cover_first_;
+    std::vector<std::uint32_t> cover_items_;
+    std::vector<std::uint32_t> wide_covers_;
+    std::uint64_t settle_checks_{};
     // Gather's marks: an item read (touched_) and selected (chosen_) in the
     // Gather numbered stamp_.
     std::vector<std::uint32_t> touched_;
