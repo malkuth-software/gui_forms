@@ -79,6 +79,10 @@ enum class SyntaxNodeKind : std::uint8_t {
     seed_rule,
     // `@structure { ... }`: a floor's structure (SheetStructure).
     structure_rule,
+    // `@stock-icons { <style>-<grid>-<name>: url("resource:<file>.svg"); }`
+    // (SheetStockIcon): the stock icon variants the sheet's SVG resources
+    // replace. Content: the empty prelude.
+    stock_icons_rule,
 };
 
 [[nodiscard]] std::string_view syntax_node_kind_name(SyntaxNodeKind kind) noexcept;

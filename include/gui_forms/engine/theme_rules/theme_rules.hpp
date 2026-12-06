@@ -1833,6 +1833,27 @@ struct GUI_FORMS_API SheetStructure final {
     }
 };
 
+// A stock icon variant a sheet replaces with one of its SVG resources
+// (`@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }`;
+// DESIGN_OUTPUT_FIRST.md, Q6). The use decides how the file is read: an SVG
+// named here is read as vectors that take the icon's colours, while the
+// same file named by an image property (`background-image`, `border-image`)
+// is drawn in its own colours. `grid` is 16, 20 or 24, `solid` the style
+// (outline where false), `name` the icon's name and `resource` the
+// manifest's resource name.
+struct GUI_FORMS_API SheetStockIcon final {
+    std::uint32_t grid{24U};
+    bool solid{};
+    std::string name{};
+    std::string resource{};
+    std::uint32_t source_offset{};
+
+    friend bool operator==(const SheetStockIcon& left, const SheetStockIcon& right) noexcept {
+        return left.grid == right.grid && left.solid == right.solid && left.name == right.name &&
+               left.resource == right.resource && left.source_offset == right.source_offset;
+    }
+};
+
 // A theme's rules, as authored, with the engine version the theme declares
 // it needs and the values an application publishes that its expressions
 // read (E6; Window::publish_value). The name at position n of the list is
@@ -1854,12 +1875,15 @@ struct GUI_FORMS_API ThemeRuleSheet final {
     SheetDepth depth{};
     // The floor's structure (`@structure`, SheetStructure), or none.
     stxlib::Optional<SheetStructure> structure{};
+    // The stock icon variants the sheet replaces (`@stock-icons`), each
+    // variant once, a later declaration's standing.
+    std::vector<SheetStockIcon> stock_icons{};
 
     friend bool operator==(const ThemeRuleSheet& left, const ThemeRuleSheet& right) noexcept {
         return left.requires_engine == right.requires_engine && left.rules == right.rules &&
                left.published_values == right.published_values && left.colour_schemes == right.colour_schemes &&
                left.application_roles == right.application_roles && left.depth == right.depth &&
-               left.structure == right.structure;
+               left.structure == right.structure && left.stock_icons == right.stock_icons;
     }
 };
 

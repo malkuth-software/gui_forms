@@ -1277,12 +1277,23 @@ folder's top-level `.css` files are further sheets of the theme, loaded
 before the main file in filename order, or where an `@import "editor.css";`
 names one; its top-level `.png` and `.svg` files are images
 (`url("resource:wood.png")`); `icons/<identifier>.png` (or `.svg`) overrides
-one of the program's icons; `stock-icons/<grid>-<style>-<name>.svg`
-(`stock-icons/24-outline-academic-cap.svg`) replaces one stock icon variant.
-An SVG file used as an image is drawn once, in its own colours, at twice its
-intrinsic size (at most 1024 pixels a side); one replacing a stock icon
-keeps only its geometry and takes the icon's colour, as the stock icon
-would, so dark schemes and high contrast follow. `@import "<package>"` imports one of the program's own
+one of the program's icons. An SVG file is read the way the property that
+names it uses it, not by the folder it sits in. Named by an image property
+(`background-image`, `border-image`, `mask-image`), it is drawn once, in its
+own colours, at twice its intrinsic size (at most 1024 pixels a side).
+Named in `@stock-icons`, it replaces one stock icon variant, keeps only its
+geometry and takes the icon's colours, as the stock icon would, so dark
+schemes and high contrast follow:
+
+```css
+@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }
+```
+
+Each declaration's name is the variant, `<style>-<grid>-<name>`: `outline`
+or `solid`, then 16, 20 or 24, then the icon's name. A variant the stock set
+does not hold warns `W501`, and a file that does not read as vectors, or
+draws nothing on the grid, warns `W503`; the stock icon stays. One file may
+serve both uses. Theme packages write the same at-rule. `@import "<package>"` imports one of the program's own
 theme packages. `compile_user_theme` compiles the files a host read.
 
 Under a program's own theme (the layered policy,

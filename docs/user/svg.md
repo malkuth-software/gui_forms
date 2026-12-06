@@ -1,9 +1,13 @@
 (svg)=
 # SVG
 
-GUI.Forms does not load SVG documents at run time yet: there is no control
-or call that reads an `.svg` file and draws it. An SVG reader is planned.
-SVG appears in GUI.Forms in two places today.
+GUI.Forms reads SVG with stx_svg, its own reader, into a flat drawing that
+draws with no further parse. `VectorDrawing::read` takes an SVG file's bytes
+and reports what it skipped (text, images, filters, patterns, markers,
+masks), so a program can drop and record them or refuse the file; a drawing
+paints through a `Painter`, rasterises into a buffer, or bakes into an image
+at a device scale. `VectorPack` holds many named drawings, written at build
+time and opened with no SVG parse. SVG appears in themes in three places.
 
 ## SVG path data in themes
 
@@ -30,6 +34,13 @@ at build time, the stock icon generator reads them with stx_svg into one
 drawing pack, embedded in the library and baked to rasters at launch. A
 file that does not read, or reads with anything skipped, stops the build,
 naming the file.
+
+## SVG files in themes
+
+A theme's SVG resource is read the way the property naming it uses it. An
+image property draws it in its own colours; `@stock-icons` replaces a stock
+icon variant with its geometry, recoloured as the stock icon would be. See
+[the theme language](theme-language.md).
 
 ## Reading SVG yourself
 

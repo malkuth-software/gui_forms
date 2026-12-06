@@ -354,10 +354,6 @@ struct UserIcon final {
     std::string identifier{};
     std::string file{};
     const std::string* bytes{};
-    // A recolourable stock icon replacement (stock-icons/): `stock_icon`
-    // names the variant it replaces.
-    bool stock{false};
-    StockIcon stock_icon{};
 };
 
 constexpr std::uint32_t maximum_icon_side = 1024U;
@@ -420,54 +416,29 @@ std::shared_ptr<detail::ThemeImageLease> checked_icon(const UserIcon& icon, Imag
     return lease;
 }
 
-// A recolourable stock icon replacement's vectors (DESIGN_OUTPUT_FIRST.md,
-// Q6: an SVG a theme links where a stock icon goes keeps its geometry and
-// takes the icon's colour): null, with `refused` saying why, where the file
-// does not read or draws nothing on the variant's grid.
-std::shared_ptr<const StockIconVectors> stock_replacement_vectors(const UserIcon& icon, std::string& refused) {
-    const stx_svg::OwnedDrawing owned =
-        stx_svg::read_drawing(std::span<const char>(*icon.bytes), stx_svg::icon_limits());
+// A sheet's stock icon replacement's vectors (`@stock-icons`,
+// SheetStockIcon; DESIGN_OUTPUT_FIRST.md, Q6: an SVG a theme names where a
+// stock icon goes keeps its geometry and takes the icon's colours): null,
+// with `refused` saying why, where the resource is not an SVG, does not read
+// or draws nothing on the variant's grid.
+std::shared_ptr<const StockIconVectors> stock_replacement_vectors(const std::string& bytes, std::uint32_t grid,
+                                                                  std::string& refused) {
+    if (bytes.size() > maximum_icon_bytes) {
+        refused = "larger than 1 MiB";
+        return nullptr;
+    }
+    if (!is_svg_text(bytes)) {
+        refused = "not an SVG";
+        return nullptr;
+    }
+    const stx_svg::OwnedDrawing owned = stx_svg::read_drawing(std::span<const char>(bytes), stx_svg::icon_limits());
     if (!owned.succeeded()) {
         refused = "does not read as SVG: " + std::string(stx_svg::read_error_name(owned.failure().error));
         return nullptr;
     }
-    const std::shared_ptr<const StockIconVectors> vectors = detail::stock_icon_vectors_from_drawing(
-        owned.drawing(), static_cast<std::uint32_t>(icon.stock_icon.size));
+    const std::shared_ptr<const StockIconVectors> vectors = detail::stock_icon_vectors_from_drawing(owned.drawing(), grid);
     if (vectors == nullptr) refused = "draws nothing";
     return vectors;
-}
-
-// A stock icon replacement's file name, "<grid>-<style>-<name>.svg"
-// ("24-outline-academic-cap.svg"), as the variant it replaces; false for
-// any other name.
-bool stock_icon_of_file(std::string_view file, StockIcon& icon) {
-    constexpr std::string_view svg = ".svg";
-    if (!file.ends_with(svg)) return false;
-    const std::string_view stem = file.substr(0U, file.size() - svg.size());
-    const std::size_t first = stem.find('-');
-    if (first == std::string_view::npos) return false;
-    const std::size_t second = stem.find('-', first + 1U);
-    if (second == std::string_view::npos || second + 1U >= stem.size()) return false;
-    const std::string_view grid = stem.substr(0U, first);
-    const std::string_view style = stem.substr(first + 1U, second - first - 1U);
-    if (grid == "16") {
-        icon.size = StockIconSize::grid_16;
-    } else if (grid == "20") {
-        icon.size = StockIconSize::grid_20;
-    } else if (grid == "24") {
-        icon.size = StockIconSize::grid_24;
-    } else {
-        return false;
-    }
-    if (style == "outline") {
-        icon.style = StockIconStyle::outline;
-    } else if (style == "solid") {
-        icon.style = StockIconStyle::solid;
-    } else {
-        return false;
-    }
-    icon.name = std::string(stem.substr(second + 1U));
-    return true;
 }
 
 // Whether `order` already holds a pack named `name`.
@@ -816,24 +787,45 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     // refused is a warning and the program's icon stays.
     image::ResourcePixelDecoder decoder{};
     std::vector<std::byte> pixels{};
-    for (const UserIcon& icon : icons) {
-        std::string refused{};
-        if (icon.stock) {
-            const std::shared_ptr<const StockIconVectors> vectors = stock_replacement_vectors(icon, refused);
-            if (vectors == nullptr) {
-                found.push_back(public_diagnostic(problem_of(DiagnosticCode::icon_refused, icon.file, refused)));
-                continue;
-            }
-            std::vector<StockIconReplacement>& replacements = (*definition).stock_icons;
-            bool replaced = false;
-            for (StockIconReplacement& replacement : replacements) {
-                if (!(replacement.icon == icon.stock_icon)) continue;
-                replacement.vectors = vectors;
-                replaced = true;
-            }
-            if (!replaced) replacements.push_back(StockIconReplacement{icon.stock_icon, vectors});
+    // The stock icon replacements the sheets declare (`@stock-icons`): the
+    // use decides the reading, so each named resource is read as vectors
+    // here, whatever an image property makes of the same file. A variant
+    // the stock set does not hold, or a file that does not read, is a
+    // warning and the stock icon stays.
+    for (const SheetStockIcon& use : (*definition).rules.stock_icons) {
+        StockIcon icon{};
+        icon.size = use.grid == 16U ? StockIconSize::grid_16
+                                    : (use.grid == 20U ? StockIconSize::grid_20 : StockIconSize::grid_24);
+        icon.style = use.solid ? StockIconStyle::solid : StockIconStyle::outline;
+        icon.name = use.name;
+        const std::string written = std::to_string(use.grid) + (use.solid ? "-solid-" : "-outline-") + use.name;
+        if (!has_stock_icon(icon)) {
+            found.push_back(public_diagnostic(problem_of(DiagnosticCode::icon_unknown, sheet_file(root),
+                                                         theme_language::clipped_theme_detail(written))));
             continue;
         }
+        const std::vector<std::string_view>::iterator named = std::find(names.begin(), names.end(), use.resource);
+        // Not reached: the value pass admits listed resources alone.
+        if (named == names.end()) continue;
+        const std::string& file = *bytes[static_cast<std::size_t>(named - names.begin())];
+        std::string refused{};
+        const std::shared_ptr<const StockIconVectors> vectors = stock_replacement_vectors(file, use.grid, refused);
+        if (vectors == nullptr) {
+            found.push_back(public_diagnostic(
+                problem_of(DiagnosticCode::icon_refused, sheet_file(root), use.resource + ": " + refused)));
+            continue;
+        }
+        std::vector<StockIconReplacement>& replacements = (*definition).stock_icons;
+        bool replaced = false;
+        for (StockIconReplacement& replacement : replacements) {
+            if (!(replacement.icon == icon)) continue;
+            replacement.vectors = vectors;
+            replaced = true;
+        }
+        if (!replaced) replacements.push_back(StockIconReplacement{icon, vectors});
+    }
+    for (const UserIcon& icon : icons) {
+        std::string refused{};
         const std::shared_ptr<detail::ThemeImageLease> lease =
             checked_icon(icon, images, shares, decoder, pixels, refused);
         if (lease == nullptr) {
@@ -869,7 +861,7 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
 // -- user themes (T3, USER_THEMES.md) -------------------------------------------
 
 // What one file of a user theme's folder is.
-enum class UserThemeFileKind : std::uint8_t { sub_sheet, resource, icon, stock_icon, other };
+enum class UserThemeFileKind : std::uint8_t { sub_sheet, resource, icon, other };
 
 UserThemeFileKind user_file_kind(std::string_view path) noexcept {
     const bool top_level = path.find('/') == std::string_view::npos;
@@ -879,9 +871,6 @@ UserThemeFileKind user_file_kind(std::string_view path) noexcept {
     constexpr std::string_view icons = "icons/";
     const bool in_icons = path.starts_with(icons) && path.find('/', icons.size()) == std::string_view::npos;
     if (in_icons && image) return UserThemeFileKind::icon;
-    constexpr std::string_view stock_icons = "stock-icons/";
-    const bool in_stock = path.starts_with(stock_icons) && path.find('/', stock_icons.size()) == std::string_view::npos;
-    if (in_stock && path.ends_with(".svg")) return UserThemeFileKind::stock_icon;
     return UserThemeFileKind::other;
 }
 
@@ -1252,7 +1241,6 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
     std::vector<UserSheet> subs{};
     std::vector<const ThemePackageFile*> resources{};
     std::vector<const ThemePackageFile*> icon_files{};
-    std::vector<const ThemePackageFile*> stock_icon_files{};
     for (std::size_t index = 0U; index < files.files.size(); ++index) {
         const ThemePackageFile& file = files.files[index];
         const std::string where = files.name + "/" + file.path;
@@ -1272,14 +1260,13 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
         const UserThemeFileKind kind = user_file_kind(file.path);
         if (kind == UserThemeFileKind::other) {
             return refusal(
-                problem_of(DiagnosticCode::manifest_invalid, where, "not a sheet, an image, an icon or a stock icon"));
+                problem_of(DiagnosticCode::manifest_invalid, where, "not a sheet, an image or an icon"));
         }
         if (kind == UserThemeFileKind::resource && !theme_language::package_resource_name_valid(file.path)) {
             return refusal(problem_of(DiagnosticCode::manifest_invalid, where, "a resource name the rules refuse"));
         }
         if (kind == UserThemeFileKind::resource) resources.push_back(&file);
         if (kind == UserThemeFileKind::icon) icon_files.push_back(&file);
-        if (kind == UserThemeFileKind::stock_icon) stock_icon_files.push_back(&file);
         if (kind == UserThemeFileKind::sub_sheet) {
             subs.push_back(UserSheet{.name = where,
                                      .path = file.path,
@@ -1415,28 +1402,6 @@ ThemeCompileResult compile_user_theme(const UserThemeFiles& files, const ThemeLi
             continue;
         }
         icons.push_back(UserIcon{.identifier = std::string(identifier), .file = where, .bytes = &(*file).bytes});
-    }
-    // The stock icon replacements, each naming a variant of the stock set;
-    // any other is a warning and is ignored.
-    for (const ThemePackageFile* const file : stock_icon_files) {
-        const std::string where = files.name + "/" + (*file).path;
-        constexpr std::string_view stock_folder = "stock-icons/";
-        const std::string_view name = std::string_view((*file).path).substr(stock_folder.size());
-        StockIcon replaced{};
-        if (!stock_icon_of_file(name, replaced) || !has_stock_icon(replaced)) {
-            warnings.push_back(public_diagnostic(
-                problem_of(DiagnosticCode::icon_unknown, where, theme_language::clipped_theme_detail(name))));
-            continue;
-        }
-        if ((*file).bytes.size() > maximum_icon_bytes) {
-            warnings.push_back(public_diagnostic(problem_of(DiagnosticCode::icon_refused, where, "larger than 1 MiB")));
-            continue;
-        }
-        icons.push_back(UserIcon{.identifier = std::string(name),
-                                 .file = where,
-                                 .bytes = &(*file).bytes,
-                                 .stock = true,
-                                 .stock_icon = replaced});
     }
     ThemeImageShares unshared{};
     ThemeImageShares* const shares = ThemeLibraryAccess::images(program);

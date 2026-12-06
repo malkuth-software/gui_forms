@@ -611,6 +611,7 @@ private:
     [[nodiscard]] bool read_relation_term(std::uint32_t token, RelationTerm& term);
     [[nodiscard]] bool collect_seed(std::size_t index);
     [[nodiscard]] bool collect_structure(std::size_t index);
+    [[nodiscard]] bool collect_stock_icons(std::size_t index);
     // The offsets a keyframe block's selectors name, into `offsets`.
     [[nodiscard]] bool keyframe_offsets(const SyntaxNode& block, std::vector<double>& offsets);
     // One keyframe declaration's values into `definition` at `offsets`;
@@ -865,6 +866,9 @@ CompileOutcome CompilePass::run() {
         }
         if (nodes[index].kind == SyntaxNodeKind::seed_rule && !collect_seed(index)) return CompileOutcome::refused;
         if (nodes[index].kind == SyntaxNodeKind::structure_rule && !collect_structure(index)) {
+            return CompileOutcome::refused;
+        }
+        if (nodes[index].kind == SyntaxNodeKind::stock_icons_rule && !collect_stock_icons(index)) {
             return CompileOutcome::refused;
         }
     }
@@ -4194,6 +4198,64 @@ bool CompilePass::collect_seed(std::size_t index) {
         return false;
     }
     sheet_.depth.seed.set(seed);
+    rule_.clear();
+    property_.clear();
+    return true;
+}
+
+// `@stock-icons { <style>-<grid>-<name>: url("resource:<file>"); ... }`
+// (SheetStockIcon): each declaration names the variant a resource replaces,
+// `outline-24-academic-cap`. A name not of that form is reported
+// (property_not_admitted) and skipped; a value that is not one resource
+// refuses the sheet. Whether the variant exists, and whether the resource
+// reads as an SVG, the theme compiler judges when it reads the vectors.
+bool CompilePass::collect_stock_icons(std::size_t index) {
+    const SyntaxNode& rule = tree_.nodes[index];
+    rule_ = "@stock-icons";
+    std::string name{};
+    const std::size_t end = rule.subtree_end.value;
+    for (std::size_t child = index + 1U; child < end; child = tree_.nodes[child].subtree_end.value) {
+        const SyntaxNode& node = tree_.nodes[child];
+        const std::uint32_t property = node.tokens.first.value;
+        property_ = clipped_theme_detail(token_text(property));
+        fold_ascii(token_text(property), name);
+        SheetStockIcon icon{};
+        icon.source_offset = tokens_.tokens[property].offset.value;
+        const std::string_view written = name;
+        const std::size_t first = written.find('-');
+        const std::size_t second = first == std::string_view::npos ? first : written.find('-', first + 1U);
+        bool shaped = second != std::string_view::npos && second + 1U < written.size();
+        if (shaped) {
+            const std::string_view style = written.substr(0U, first);
+            const std::string_view grid = written.substr(first + 1U, second - first - 1U);
+            icon.solid = style == "solid";
+            const bool styled = icon.solid || style == "outline";
+            icon.grid = grid == "16" ? 16U : (grid == "20" ? 20U : (grid == "24" ? 24U : 0U));
+            shaped = styled && icon.grid != 0U;
+            icon.name = std::string(written.substr(second + 1U));
+        }
+        if (!shaped) {
+            report(DiagnosticCode::property_not_admitted, property, property_ + " in @stock-icons");
+            continue;
+        }
+        parameter_names_.clear();
+        if (!read_value(node)) return false;
+        const std::vector<ValueComponent>& components = value_.components;
+        const bool resource = components.size() == 1U && components[0].kind == ValueComponentKind::resource &&
+                              !components[0].text.starts_with("bundle:");
+        if (!resource) {
+            report(DiagnosticCode::value_wrong_kind, property, "url(\"resource:<file>.svg\")");
+            return false;
+        }
+        icon.resource = std::string(components[0].text);
+        bool replaced = false;
+        for (SheetStockIcon& earlier : sheet_.stock_icons) {
+            if (earlier.grid != icon.grid || earlier.solid != icon.solid || earlier.name != icon.name) continue;
+            earlier = icon;
+            replaced = true;
+        }
+        if (!replaced) sheet_.stock_icons.push_back(icon);
+    }
     rule_.clear();
     property_.clear();
     return true;
