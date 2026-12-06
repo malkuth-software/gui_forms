@@ -1,11 +1,16 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/detail/published_value.hpp"
 #include "gui_forms/events/input_events/input_events.hpp"
+
+#include <stxlib/thread_safety.hpp>
+#include <stxlib/threads.hpp>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string_view>
 
 namespace gui_forms {
@@ -141,36 +146,54 @@ private:
 // the application's rebindings stay over them. Until a host seeds it, the
 // defaults are the PC convention's.
 //
-// Execution: the window thread of the windows sharing it; not synchronized.
+// Its state is one immutable snapshot (the defaults, the effective map, which
+// commands are rebound, whether seeded), replaced whole by each rebinding,
+// restore or seed (the window-threads study's KeyBindings row). A reader
+// copies the map out of the snapshot it took, so a window on another thread
+// reading its keys at dispatch never sees a rebinding half made.
+//
+// Execution: any thread. Writers are ordered by a lock of their own around
+// read, change and publish; readers take no lock but the snapshot's leaf.
 class GUI_FORMS_API KeyBindings final {
 public:
     KeyBindings();
     KeyBindings(const KeyBindings&) = delete;
     KeyBindings& operator=(const KeyBindings&) = delete;
+    ~KeyBindings();
 
-    // The defaults with the rebindings over them.
-    [[nodiscard]] const KeyMap& map() const noexcept { return effective_; }
+    // The defaults with the rebindings over them, as of now. A copy: a
+    // rebinding made later on another thread does not change it.
+    [[nodiscard]] KeyMap map() const noexcept;
     // The host's defaults (the PC convention until seeded).
-    [[nodiscard]] const KeyMap& defaults() const noexcept { return defaults_; }
-    [[nodiscard]] bool seeded() const noexcept { return seeded_; }
+    [[nodiscard]] KeyMap defaults() const noexcept;
+    [[nodiscard]] bool seeded() const noexcept;
     // Throws std::invalid_argument as KeyMap::set_binding does, binding
     // nothing.
-    void rebind(KeyCommand command, KeyBinding binding);
+    void rebind(KeyCommand command, KeyBinding binding) STXLIB_EXCLUDES(write_);
     // Returns a command to the default. Throws std::invalid_argument for a
     // command outside the enumeration.
-    void restore(KeyCommand command);
+    void restore(KeyCommand command) STXLIB_EXCLUDES(write_);
     // The host's defaults, taken the first time only; false, changing
     // nothing, once seeded.
-    bool seed(const KeyMap& defaults);
+    bool seed(const KeyMap& defaults) STXLIB_EXCLUDES(write_);
     // A new set equal to this one, shared by nobody yet: a window's
-    // copy-on-write table (APP_WINDOW_RULES_DESIGN K.1). One allocation.
+    // copy-on-write table (APP_WINDOW_RULES_DESIGN K.1). It starts from the
+    // same immutable snapshot, so the copy costs one allocation.
     [[nodiscard]] std::shared_ptr<KeyBindings> copy_bindings() const;
 
 private:
-    KeyMap defaults_;
-    KeyMap effective_;
-    std::array<bool, key_command_count> rebound_{};
-    bool seeded_{};
+    struct Snapshot final {
+        KeyMap defaults{};
+        KeyMap effective{};
+        std::array<bool, key_command_count> rebound{};
+        bool seeded{};
+    };
+    [[nodiscard]] std::shared_ptr<const Snapshot> current() const noexcept;
+
+    // Orders writers: each reads the snapshot, makes the next one and
+    // publishes it under this lock. Taken before the snapshot's leaf.
+    stxlib::Mutex write_{};
+    detail::PublishedValue<Snapshot> snapshot_;
 };
 
 } // namespace gui_forms

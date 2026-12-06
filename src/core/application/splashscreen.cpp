@@ -148,7 +148,9 @@ bool Splashscreen::present() noexcept {
         frame.size = size_;
         frame.status = options_.status;
         frame.progress = options_.progress;
-        frame.images = images_.get();
+        // The registry as it stands, held through the present.
+        const std::shared_ptr<const ImageIndex> index = (*images_).publish();
+        frame.images = index.get();
         frame.artwork = artwork_;
         presented = (*surface_).present(frame);
     } catch (...) {

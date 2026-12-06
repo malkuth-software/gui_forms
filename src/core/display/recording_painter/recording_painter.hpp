@@ -204,7 +204,7 @@ public:
     // stale_image_draws(); first_stale_image() is the first one refused.
     // `images` is borrowed and must outlive the recording (the window's
     // registry, for a control's paint). Without it nothing is refused.
-    void refuse_stale_images(const ImageRegistry& images) noexcept { state_.images = &images; }
+    void refuse_stale_images(const ImageIndex& images) noexcept { state_.images = &images; }
     [[nodiscard]] std::uint64_t stale_image_draws() const noexcept { return state_.stale_image_draws; }
     [[nodiscard]] ImageId first_stale_image() const noexcept { return state_.first_stale_image; }
     void draw_image_region(ImageId image, Rect source, Rect destination,
@@ -411,7 +411,7 @@ private:
         std::uint64_t transform_refusals{};
         // refuse_stale_images: the registry draws are checked against
         // (null: none are), the draws refused and the first one refused.
-        const ImageRegistry* images{};
+        const ImageIndex* images{};
         std::uint64_t stale_image_draws{};
         ImageId first_stale_image{};
         ClipState clip{};

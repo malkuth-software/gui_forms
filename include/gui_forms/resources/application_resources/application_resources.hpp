@@ -1,5 +1,7 @@
 #pragma once
 
+#include "gui_forms/detail/published_value.hpp"
+#include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/event/event/event.hpp"
 #include "gui_forms/host/types/host_locale/host_locale.hpp"
@@ -8,6 +10,7 @@
 #include "gui_forms/types/platform_types/platform_types.hpp"
 
 #include <stxlib/optional.hpp>
+#include <stxlib/thread_safety.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -37,7 +40,12 @@ struct ThemePackage;
 struct ThemeRequestReport;
 struct UserThemeFiles;
 struct UserThemeHeader;
-namespace detail { struct ImageAtlasLink; }
+namespace detail {
+struct ImageAtlasLink;
+// One change ApplicationResources::deliver carries to each root
+// (application_resources.cpp).
+struct ResourceChange;
+} // namespace detail
 
 // How a program admits user themes (T3 user themes, notes:planning/stages/
 // T3-theme-language/USER_THEMES.md section 4.3).
@@ -87,8 +95,13 @@ struct LightPlanes;
 // Ownership: shared by the windows (and by anyone else holding it); the
 // registry and its images live until the last holder releases it. Each
 // Window registers itself while it lives and the list only observes them.
-// Every member runs on the thread that constructed the object, which must be
-// the windows' ATC thread.
+// The object is the ATC thread's: the thread that constructed it, which
+// must be the windows' ATC thread, and every member runs there unless it
+// says otherwise. What a window reads while it paints on its own window
+// thread is published as immutable values: the image index (refresh_images,
+// SurfaceRoot::image_resources) and the light-plane cache
+// (lend_light_planes). A change made here reaches each window by deliver:
+// directly for a window on this thread, by post for one on another.
 class GUI_FORMS_API ApplicationResources final {
 public:
     // Loads the stock icon set (load_stock_icons) first, where no earlier
@@ -254,7 +267,9 @@ public:
     // The bake named `name`: from the directory, else shipped; null when
     // it is found nowhere, is defective or is not a name
     // (LightPlaneCache::lend). Throws std::bad_alloc when a read's storage
-    // cannot be had. On the ATC thread (std::logic_error elsewhere).
+    // cannot be had. Any thread: a window paints with it on its own window
+    // thread, from the cache last published (a new directory publishes a
+    // new cache; a lend already under way finishes from the old one).
     [[nodiscard]] std::shared_ptr<const engine_light::LightPlanes> lend_light_planes(std::string_view name);
 
     // The locale these windows format dates and numbers with (exhibit gap
@@ -273,7 +288,7 @@ public:
     void set_locale(HostLocale locale);
 
     // The windows currently sharing these resources.
-    [[nodiscard]] std::size_t window_count() const noexcept { return windows_.size(); }
+    [[nodiscard]] std::size_t window_count() const noexcept STXLIB_EXCLUDES(windows_mutex_);
 
     // Image operations, on the ATC thread (std::logic_error elsewhere). Loads
     // change no window. A replacement or removal without a named consumer
@@ -296,8 +311,10 @@ private:
     // a paint (painting).
     friend class ImageAtlas;
     void require_access(const char* operation) const;
-    // Whether any window sharing these resources is painting now.
-    [[nodiscard]] bool painting() const noexcept;
+    // Whether any window sharing these resources on the calling thread is
+    // painting now. A window on another thread paints from the image index
+    // it took at its frame's start, which no fill here changes.
+    [[nodiscard]] bool painting() const noexcept STXLIB_EXCLUDES(windows_mutex_);
     // Observes an atlas for apply_deferred_image_fills (ImageAtlas's
     // constructor). May throw std::bad_alloc, adding nothing.
     void register_image_atlas(const std::shared_ptr<detail::ImageAtlasLink>& link);
@@ -306,9 +323,25 @@ private:
     // still painting; links of destroyed atlases are dropped. Never throws.
     void apply_deferred_image_fills() noexcept;
     // Every surface root showing these resources: a Window, or a
-    // SubSurface with resources of its own on its own thread.
-    void attach(SurfaceRoot& root);
-    void detach(SurfaceRoot& root) noexcept;
+    // SubSurface with resources of its own on its own thread. Called on the
+    // root's own thread (its constructor and destructor). attach records the
+    // thread and a handle to the root's dispatcher, so that a change made
+    // here can reach a root on another thread by post (deliver). Until the
+    // window-threads study's stage 3 binds windows to threads of their own,
+    // attach stays on the ATC thread (std::logic_error elsewhere): the
+    // locale and the theme a root reads here are not yet published values.
+    void attach(SurfaceRoot& root) STXLIB_EXCLUDES(windows_mutex_);
+    void detach(SurfaceRoot& root) noexcept STXLIB_EXCLUDES(windows_mutex_);
+    // One change for every listed root (the window-threads study's
+    // fan-out row): a root on the calling thread takes it now, a root on
+    // another thread takes it at its next dispatcher turn, carrying an
+    // immutable value (a theme, an image ID), never these resources. A root
+    // gone meanwhile refuses the post (WindowDispatcher). A root's handler
+    // may create or destroy roots, so the walk is over a copy and skips a
+    // root that left the list meanwhile.
+    void deliver(const detail::ResourceChange& change) STXLIB_EXCLUDES(windows_mutex_);
+    [[nodiscard]] bool has_windows() const noexcept STXLIB_EXCLUDES(windows_mutex_);
+    [[nodiscard]] bool still_listed(const SurfaceRoot* root) const noexcept STXLIB_EXCLUDES(windows_mutex_);
     // A window shows the fallback for `theme` in `scheme`: writes W403
     // to the log the first time for that theme and scheme.
     void note_theme_variant_missing(const Theme& theme, ColourScheme scheme);
@@ -322,9 +355,22 @@ private:
     void follow_host_accent();
     // Window's consumer-scoped operations reach the registry directly.
     [[nodiscard]] ImageRegistry& registry() noexcept { return images_; }
+    // Brings `reader` up to the registry's published index (D4). On these
+    // resources' thread the registry is published first when it changed
+    // since (ImageRegistry::publish: a pointer per page, nothing copied), so
+    // a window there sees an image loaded a moment ago; on any other thread
+    // the reader takes the index last published, with no lock while it is
+    // current. Throws std::bad_alloc when a new index cannot be had, the
+    // reader keeping what it held.
+    void refresh_images(detail::PublishedReader<ImageIndex>& reader);
 
     ThreadId atc_thread_;
     ImageRegistry images_;
+    // The registry's index as last published to every thread
+    // (refresh_images), and the same index as this thread last published
+    // it, to publish again only after a change.
+    detail::PublishedValue<ImageIndex> published_images_;
+    std::shared_ptr<const ImageIndex> images_published_here_{};
     std::shared_ptr<const Theme> theme_;
     // The program's theme, the same as theme_ but while a user theme
     // replaces it.
@@ -353,8 +399,18 @@ private:
     std::vector<ImageId> icon_images_{};
     // Observing: each Window (or SubSurface) attaches in its constructor and
     // detaches in its destructor. Bounded by the roots the program creates
-    // on this thread.
-    std::vector<SurfaceRoot*> windows_;
+    // with these resources. Each is listed with the thread it is bound to
+    // and a handle to its dispatcher.
+    struct ListedWindow final {
+        SurfaceRoot* root{};
+        ThreadId thread{};
+        WindowDispatcher dispatcher{};
+    };
+    // Leaf: held to change or copy the list, and by painting to read the
+    // calling thread's roots; never across a call into a root that may
+    // reenter these resources.
+    mutable stxlib::Mutex windows_mutex_{};
+    std::vector<ListedWindow> windows_ STXLIB_GUARDED_BY(windows_mutex_);
     // The stock icon set's refusal (static text), empty when it loaded.
     std::string_view stock_icons_refusal_{};
     // The atlases made with these resources, observed; an expired link is an
@@ -365,8 +421,10 @@ private:
     std::uint64_t locale_generation_{};
     bool locale_set_by_program_{};
     bool host_locale_seeded_{};
-    // The light-plane bakes, null while no directory is set. Owned.
-    std::unique_ptr<engine_light::LightPlaneCache> light_planes_{};
+    // The light-plane bakes: a cache of the shipped ones from construction,
+    // replaced whole by set_light_plane_directory and read by any thread
+    // (lend_light_planes).
+    detail::PublishedValue<engine_light::LightPlaneCache> light_planes_;
 };
 
 } // namespace gui_forms

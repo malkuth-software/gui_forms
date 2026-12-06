@@ -26,7 +26,7 @@ namespace gui_forms {
 enum class ControlVisualRole : std::uint8_t;
 enum class MaterialDither : std::uint8_t;
 struct SurfaceMaterial;
-class ImageRegistry;
+class ImageIndex;
 class PartRaster;
 
 // The engine's primitive registry: the extension seam of stage T2 (brief
@@ -272,7 +272,7 @@ struct GUI_FORMS_API PrimitiveTarget final {
     std::array<double, engine_input_count> inputs{};
     const SurfaceMaterial* material{};
     stxlib::Optional<double> corner_radius{};
-    const ImageRegistry* images{};
+    const ImageIndex* images{};
     // Borrowed, as `material` is.
     const LentImageVariants* variants{};
     const PartRaster* backplane{};

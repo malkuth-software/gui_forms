@@ -38,7 +38,7 @@ namespace gui_forms::engine_primitives {
 // decode, the extent is empty or larger than a raster may be, storage
 // cannot be allocated, or the seam refuses. Synchronous; it allocates its
 // source, working and result storage once.
-[[nodiscard]] std::shared_ptr<PartRaster> make_image_variant(const ImageRegistry& registry,
+[[nodiscard]] std::shared_ptr<PartRaster> make_image_variant(const ImageIndex& registry,
                                                              const ImageVariantRequest& request) noexcept;
 
 // The most working storage make_image_variant may take for one variant:

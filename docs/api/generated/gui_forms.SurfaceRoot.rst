@@ -233,7 +233,7 @@ gui_forms::SurfaceRoot
       **wants_display_frames** : ``bool``, read-only
          Whether this window wants frames at its display's rate now: a display-paced request is connected (motion moves, or an animation timer ticks) and the window is not occluded. A host keeps its display link running while this holds and may pause it once it does not; it is false whenever the window is at rest.
 
-      **image_resources** : ``ImageRegistry``, read-only
+      **image_resources** : ``ImageIndex``, read-only
          Returns the renderer-neutral image registry.
 
       **image_resource_snapshot** : ``ImageRegistrySnapshot``, read-only
@@ -993,7 +993,7 @@ gui_forms::SurfaceRoot
 
       The services of the attached native host, or null when none is attached.
 
-   .. cpp:function:: const KeyMap& key_map() const noexcept
+   .. cpp:function:: KeyMap key_map() const noexcept
 
       The keys of the named keyboard commands (:cpp:enum:`KeyCommand <gui_forms::KeyCommand>`), from the
       window's :cpp:func:`key_bindings <gui_forms::SurfaceRoot::key_bindings>`: the host's defaults with the application's
@@ -1060,7 +1060,9 @@ gui_forms::SurfaceRoot
 
       Whether this window wants frames at its display's rate now: a display-paced request is connected (motion moves, or an animation timer ticks) and the window is not occluded. A host keeps its display link running while this holds and may pause it once it does not; it is false whenever the window is at rest.
 
-   .. cpp:function:: const ImageRegistry& image_resources() const noexcept
+   .. cpp:function:: const ImageIndex& image_resources() const noexcept
+
+      The images this window paints from: its resources' registry as published (ImageIndex, D4 of the window-threads study). On the resources' thread it shows every change made so far; on another window thread, the index the resources' thread last published. Taken again at each frame's start and whenever the registry changed. The index and the views it returns stay valid until the frame after the next change begins (an index replaced mid-frame is kept until then), which is never sooner than the next change, as with the registry's own views.
 
    .. cpp:function:: ImageRegistrySnapshot image_resource_snapshot() const noexcept
 

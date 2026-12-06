@@ -646,8 +646,9 @@ public:
     [[nodiscard]] bool fore_color_warned() const noexcept { return fore_color_warned_; }
     // The attached window's key map (Window::key_map), or the PC
     // convention's while detached. A control asks it whether a key event is
-    // a named keyboard command instead of naming the keys itself.
-    [[nodiscard]] const KeyMap& effective_key_map() const noexcept;
+    // a named keyboard command instead of naming the keys itself. A copy,
+    // so a rebinding on another thread cannot change it mid-dispatch.
+    [[nodiscard]] KeyMap effective_key_map() const noexcept;
     // The locale the control formats dates and numbers with (exhibit gap
     // E11): its window's application locale (ApplicationResources::locale),
     // or the portable default while detached. The reference stays valid

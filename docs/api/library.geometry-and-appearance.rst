@@ -3091,7 +3091,7 @@ Types
 
       Idle keyframes (E7r; owner A, 2026-10-22). queue_idle_keyframe keeps a copy of ``request`` (its lent material copied, its borrows cleared) to bake in an idle frame, unless the table holds or queues it already or the queue is full. bake_idle_keyframe bakes the oldest queued keyframe the table does not hold, lending it ``images`` (a queued material whose images changed is dropped), and returns whether any remain queued. A theme change (invalidate_rasters) empties the queue. Allocation failure propagates as std::bad_alloc, the queue then holding what it held less the keyframe taken.
 
-   .. cpp:function:: bool bake_idle_keyframe(const ImageRegistry* images, std::uint64_t paint_sequence)
+   .. cpp:function:: bool bake_idle_keyframe(const ImageIndex* images, std::uint64_t paint_sequence)
 
    .. cpp:function:: PatternGeneration generate_pattern(std::uint64_t paint_sequence)
 
@@ -3151,7 +3151,7 @@ Types
 
       The handle of the live record in ``slot``, or none.
 
-   .. cpp:function:: void bake_backplane_material(const SurfaceMaterial& material, Size window_size, const BackplaneRegion& region, const ImageRegistry* images, const PartRasterView& image, std::uint64_t paint_sequence)
+   .. cpp:function:: void bake_backplane_material(const SurfaceMaterial& material, Size window_size, const BackplaneRegion& region, const ImageIndex* images, const PartRasterView& image, std::uint64_t paint_sequence)
 
       Draws the window's backplane ``material`` over ``region`` into ``image`` (E9-B), for a window of ``window_size`` logical units whose images are ``images`` (null for none): the material kernel over that region of the window's box, with the material's image variants lent as for a part. Nothing is drawn when the material is invalid.
 
@@ -4676,7 +4676,7 @@ Types
 
    ``#include <gui_forms/engine/light_planes/light_planes.hpp>`` (:src:`source <include/gui_forms/engine/light_planes/light_planes.hpp>`)
 
-   The bakes in one directory, then the shipped ones, each read the first time it is asked for and kept: ``<directory>/<name>.f32`` (the baker's float planes), else ``<directory>/<name>.gflp`` (a store), else the shipped store of that name (shipped_light_plane_store). A name found nowhere, or a defective file, is remembered and not read again. Names are lower-case letters, digits and '_' (the baker's stems, such as dialog_ok_up), so a name never leaves the directory. An empty directory reads the shipped bakes alone. One thread: the window thread that asks.
+   The bakes in one directory, then the shipped ones, each read the first time it is asked for and kept: ``<directory>/<name>.f32`` (the baker's float planes), else ``<directory>/<name>.gflp`` (a store), else the shipped store of that name (shipped_light_plane_store). A name found nowhere, or a defective file, is remembered and not read again. Names are lower-case letters, digits and '_' (the baker's stems, such as dialog_ok_up), so a name never leaves the directory. An empty directory reads the shipped bakes alone. Threads: any. Windows on different window threads share one cache (an application's resources hold it). Each name is read once: the first thread to ask for it reads it, holding that name's own lock through the read, and a thread asking for the same name meanwhile waits for that read and takes its result (a bounded file read; a name already read costs two short locks). The list of names is guarded by a leaf lock held only to find or add an entry. A bake once read never changes, so what lend returns is read with no lock.
 
 
    .. rubric:: Construction
@@ -4688,16 +4688,16 @@ Types
 
    .. cpp:function:: std::size_t reads() const noexcept
 
-      Bakes read so far, from a file or the shipped stores (each at most once).
+      Bakes read so far, from a file or the shipped stores (each at most once, a read that ran out of storage counted too).
 
 
    .. rubric:: Methods
 
-   .. cpp:function:: std::shared_ptr<const LightPlanes> lend(std::string_view name)
+   .. cpp:function:: std::shared_ptr<const LightPlanes> lend(std::string_view name) const
 
-      The bake named ``name``, or null when it is missing, defective, or the name is not one. Throws std::bad_alloc when a read's storage cannot be had (nothing is remembered then).
+      The bake named ``name``, or null when it is missing, defective, or the name is not one. Throws std::bad_alloc when a read's storage cannot be had (nothing is remembered then: the next ask reads again).
 
-   .. cpp:function:: LightPlanesDefect defect(std::string_view name) const noexcept
+   .. cpp:function:: LightPlanesDefect defect(std::string_view name) const
 
       The defect of the last read of ``name``; none for a name not read.
 
@@ -7478,7 +7478,7 @@ Types
 
    .. cpp:member:: stxlib::Optional<double> corner_radius
 
-   .. cpp:member:: const ImageRegistry* images
+   .. cpp:member:: const ImageIndex* images
 
    .. cpp:member:: const LentImageVariants* variants
 

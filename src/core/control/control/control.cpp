@@ -2085,7 +2085,7 @@ const Theme& Control::inherited_theme() const noexcept {
     return *detail::call_failing_fast("control.default_theme", &default_theme);
 }
 
-const KeyMap& Control::effective_key_map() const noexcept {
+KeyMap Control::effective_key_map() const noexcept {
     // Made once, on first use; never modified.
     // Never destroyed (rule 1: process termination releases none of our state).
     static const KeyMap* const detached_key_map =

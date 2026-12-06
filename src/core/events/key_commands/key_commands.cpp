@@ -3,7 +3,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <stdexcept>
+#include <utility>
 
 namespace gui_forms {
 namespace {
@@ -109,37 +111,66 @@ KeyMap pc_key_map() {
     return map;
 }
 
-KeyBindings::KeyBindings() : defaults_(pc_key_map()), effective_(pc_key_map()) {}
+KeyBindings::KeyBindings() : snapshot_(gui_forms::detail::make_library_shared<Snapshot>(Snapshot{pc_key_map(), pc_key_map(), {}, false})) {}
+
+KeyBindings::~KeyBindings() = default;
+
+std::shared_ptr<const KeyBindings::Snapshot> KeyBindings::current() const noexcept {
+    std::shared_ptr<const Snapshot> taken = snapshot_.take().value;
+    return taken;
+}
+
+KeyMap KeyBindings::map() const noexcept {
+    const KeyMap effective = (*current()).effective;
+    return effective;
+}
+
+KeyMap KeyBindings::defaults() const noexcept {
+    const KeyMap defaults = (*current()).defaults;
+    return defaults;
+}
+
+bool KeyBindings::seeded() const noexcept {
+    const bool seeded = (*current()).seeded;
+    return seeded;
+}
 
 std::shared_ptr<KeyBindings> KeyBindings::copy_bindings() const {
     std::shared_ptr<KeyBindings> copied = gui_forms::detail::make_library_shared<KeyBindings>();
-    (*copied).defaults_ = defaults_;
-    (*copied).effective_ = effective_;
-    (*copied).rebound_ = rebound_;
-    (*copied).seeded_ = seeded_;
+    (*copied).snapshot_.publish(current());
     return copied;
 }
 
 void KeyBindings::rebind(KeyCommand command, KeyBinding binding) {
-    effective_.set_binding(command, binding);
-    rebound_[static_cast<std::size_t>(command)] = true;
+    const stxlib::ScopedLock lock(write_);
+    std::shared_ptr<Snapshot> next = gui_forms::detail::make_library_shared<Snapshot>(*current());
+    (*next).effective.set_binding(command, binding);
+    (*next).rebound[static_cast<std::size_t>(command)] = true;
+    snapshot_.publish(std::move(next));
 }
 
 void KeyBindings::restore(KeyCommand command) {
-    const KeyBinding& fallback = defaults_.binding(command);
-    effective_.set_binding(command, fallback);
-    rebound_[static_cast<std::size_t>(command)] = false;
+    const stxlib::ScopedLock lock(write_);
+    std::shared_ptr<Snapshot> next = gui_forms::detail::make_library_shared<Snapshot>(*current());
+    const KeyBinding fallback = (*next).defaults.binding(command);
+    (*next).effective.set_binding(command, fallback);
+    (*next).rebound[static_cast<std::size_t>(command)] = false;
+    snapshot_.publish(std::move(next));
 }
 
 bool KeyBindings::seed(const KeyMap& defaults) {
-    if (seeded_) return false;
-    seeded_ = true;
-    defaults_ = defaults;
+    const stxlib::ScopedLock lock(write_);
+    const std::shared_ptr<const Snapshot> read = current();
+    if ((*read).seeded) return false;
+    std::shared_ptr<Snapshot> next = gui_forms::detail::make_library_shared<Snapshot>(*read);
+    (*next).seeded = true;
+    (*next).defaults = defaults;
     for (std::size_t index = 0; index < key_command_count; ++index) {
-        if (rebound_[index]) continue;
+        if ((*next).rebound[index]) continue;
         const KeyCommand command = static_cast<KeyCommand>(index);
-        effective_.set_binding(command, defaults_.binding(command));
+        (*next).effective.set_binding(command, (*next).defaults.binding(command));
     }
+    snapshot_.publish(std::move(next));
     return true;
 }
 

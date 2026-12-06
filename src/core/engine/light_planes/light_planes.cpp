@@ -809,38 +809,54 @@ bool read_file(const std::filesystem::path& path, std::vector<char>& text) {
 
 } // namespace
 
-std::shared_ptr<const LightPlanes> LightPlaneCache::lend(std::string_view name) {
-    if (!light_plane_name_valid(name)) return nullptr;
-    for (const CachedBake& bake : bakes_) {
-        if (bake.name == name) return bake.planes;
+LightPlaneCache::~LightPlaneCache() = default;
+
+std::shared_ptr<LightPlaneCache::CachedBake> LightPlaneCache::entry(std::string_view name, const bool make) const {
+    const stxlib::ScopedLock lock(mutex_);
+    for (const std::shared_ptr<CachedBake>& bake : bakes_) {
+        if ((*bake).name == name) return bake;
     }
-    CachedBake bake{};
-    bake.name = std::string(name);
-    reads_ = reads_ + 1U;
+    if (!make) return nullptr;
+    std::shared_ptr<CachedBake> made = gui_forms::detail::make_library_shared<CachedBake>(std::string(name));
+    bakes_.push_back(made);
+    return made;
+}
+
+std::shared_ptr<const LightPlanes> LightPlaneCache::lend(std::string_view name) const {
+    if (!light_plane_name_valid(name)) return nullptr;
+    const std::shared_ptr<CachedBake> bake = entry(name, true);
+    // The first thread to ask reads; one asking meanwhile waits here for
+    // that read and takes what it found.
+    const stxlib::ScopedLock reading((*bake).read);
+    if ((*bake).done) return (*bake).planes;
+    reads_.fetch_add(1U, std::memory_order_relaxed);
     std::shared_ptr<LightPlanes> planes = gui_forms::detail::make_library_shared<LightPlanes>();
     std::vector<char> text{};
+    LightPlanesDefect defect = LightPlanesDefect::none;
     // The directory's float planes, then its store, then the shipped store.
-    if (!directory_.empty() && read_file(directory_ / (bake.name + ".f32"), text)) {
+    if (!directory_.empty() && read_file(directory_ / ((*bake).name + ".f32"), text)) {
         const std::span<const std::byte> bytes = std::as_bytes(std::span<const char>(text.data(), text.size()));
-        bake.defect = read_light_planes(bytes, *planes);
-    } else if (!directory_.empty() && read_file(directory_ / (bake.name + ".gflp"), text)) {
+        defect = read_light_planes(bytes, *planes);
+    } else if (!directory_.empty() && read_file(directory_ / ((*bake).name + ".gflp"), text)) {
         const std::span<const std::byte> bytes = std::as_bytes(std::span<const char>(text.data(), text.size()));
-        bake.defect = read_light_plane_store(bytes, *planes);
+        defect = read_light_plane_store(bytes, *planes);
     } else {
         const std::span<const std::byte> shipped = shipped_light_plane_store(name);
-        bake.defect = shipped.empty() ? LightPlanesDefect::unreadable : read_light_plane_store(shipped, *planes);
+        defect = shipped.empty() ? LightPlanesDefect::unreadable : read_light_plane_store(shipped, *planes);
     }
-    if (bake.defect == LightPlanesDefect::none) bake.planes = std::move(planes);
-    std::shared_ptr<const LightPlanes> lent = bake.planes;
-    bakes_.push_back(std::move(bake));
+    (*bake).defect = defect;
+    if (defect == LightPlanesDefect::none) (*bake).planes = std::move(planes);
+    (*bake).done = true;
+    std::shared_ptr<const LightPlanes> lent = (*bake).planes;
     return lent;
 }
 
-LightPlanesDefect LightPlaneCache::defect(std::string_view name) const noexcept {
-    for (const CachedBake& bake : bakes_) {
-        if (bake.name == name) return bake.defect;
-    }
-    return LightPlanesDefect::none;
+LightPlanesDefect LightPlaneCache::defect(std::string_view name) const {
+    const std::shared_ptr<CachedBake> bake = entry(name, false);
+    if (bake == nullptr) return LightPlanesDefect::none;
+    const stxlib::ScopedLock reading((*bake).read);
+    const LightPlanesDefect found = (*bake).defect;
+    return found;
 }
 
 } // namespace gui_forms::engine_light

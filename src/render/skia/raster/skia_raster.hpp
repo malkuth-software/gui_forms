@@ -106,7 +106,7 @@ public:
         FontRole role, std::uint16_t weight, bool italic, const char* path);
     [[nodiscard]] bool register_fallback_typeface_file(
         std::uint16_t weight, bool italic, const char* path);
-    [[nodiscard]] bool synchronize_images(const ImageRegistry& registry);
+    [[nodiscard]] bool synchronize_images(const ImageIndex& registry);
     // Image patch runs synchronized by copying only their rectangle (D4).
     [[nodiscard]] std::uint64_t image_patches_applied() const noexcept;
     [[nodiscard]] const void* pixels() const noexcept;
@@ -418,7 +418,7 @@ private:
     // synchronize_images: the registry's encoded images among `ids` and
     // the named bundled images not held yet, decoded together on the frame
     // generator's workers before the walk.
-    void decode_ahead(const ImageRegistry& registry, const std::vector<ImageId>& ids,
+    void decode_ahead(const ImageIndex& registry, const std::vector<ImageId>& ids,
                       const std::vector<ImageId>& bundled);
     bool replace_surface(std::int32_t width, std::int32_t height, Size logical_size, double scale);
 #if defined(GUI_FORMS_PREPARED_TEXT)

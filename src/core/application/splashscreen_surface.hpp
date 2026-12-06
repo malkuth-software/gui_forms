@@ -14,12 +14,12 @@ namespace detail {
 
 // One splashscreen frame, borrowed for one present: the window's size in
 // logical units, the status, the progress, and the artwork in `images`
-// (the splashscreen's own registry, live through the call).
+// (the splashscreen's own registry as published, live through the call).
 struct SplashscreenFrame final {
     Size size{};
     std::string_view status{};
     stxlib::Optional<double> progress{};
-    const ImageRegistry* images{};
+    const ImageIndex* images{};
     ImageId artwork{};
 };
 

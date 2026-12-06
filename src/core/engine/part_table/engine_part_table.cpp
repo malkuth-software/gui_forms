@@ -755,7 +755,7 @@ stxlib::Optional<PartRecordHandle> EnginePartTable::handle_in_slot(const std::si
 }
 
 void EnginePartTable::bake_backplane_material(const SurfaceMaterial& material, const Size window_size,
-                                              const BackplaneRegion& region, const ImageRegistry* images,
+                                              const BackplaneRegion& region, const ImageIndex* images,
                                               const PartRasterView& image, const std::uint64_t paint_sequence) {
     if (!valid_surface_material(material)) return;
     // The window's box as a material part's target; the material kernel
@@ -785,7 +785,7 @@ stxlib::Optional<std::uint64_t> EnginePartTable::lend_image_variants(const PartR
     const std::size_t asked_count = (*request.primitive).image_variants(request.parameters, request.target, wanted);
     const std::size_t count = std::min(asked_count, wanted.size());
     if (count == 0U) return awaited;
-    const ImageRegistry* const images = request.target.images;
+    const ImageIndex* const images = request.target.images;
     if (images != nullptr) {
         const std::uint64_t revision = (*images).snapshot().revision;
         const std::uint64_t* const held_revision = image_variant_revision_.value();
@@ -1201,7 +1201,7 @@ void EnginePartTable::queue_idle_keyframe(const PartRasterRequest& request) {
     statistics_.idle_keyframes_queued = idle_keyframes_.size();
 }
 
-bool EnginePartTable::bake_idle_keyframe(const ImageRegistry* images, const std::uint64_t paint_sequence) {
+bool EnginePartTable::bake_idle_keyframe(const ImageIndex* images, const std::uint64_t paint_sequence) {
     while (!idle_keyframes_.empty()) {
         const CachedPartRaster queued = std::move(idle_keyframes_.front());
         idle_keyframes_.pop_front();

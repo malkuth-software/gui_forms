@@ -1505,7 +1505,9 @@ public:
         const SnapTransform transform = snap_transform(target.getTotalMatrix(), scale, offset);
         return transform;
     }
-    const ImageRegistry* image_registry{};
+    // The registry the decodes below came from (ImageIndex::registry_identity;
+    // 0: none yet).
+    std::uint64_t image_registry{};
     std::uint64_t image_registry_revision{std::numeric_limits<std::uint64_t>::max()};
     // The bundled images named when the registry was last walked
     // (bundled_images_named).
@@ -1949,7 +1951,7 @@ public:
     // Stamps pixels(): the raster's buffer keeps its place for the
     // framebuffer's life, so only the framebuffer's death ends the views.
     gui_forms::detail::BorrowLender lender;
-    bool begin(const ImageRegistry& images, Rect damage) override {
+    bool begin(const ImageIndex& images, Rect damage) override {
         if (!raster.synchronize_images(images)) return false;
         DamageRegion region;
         region.add(damage);
@@ -2443,7 +2445,7 @@ std::uint64_t SkiaRaster::image_patches_applied() const noexcept {
 // leaves them to the walk. A pool busy with another batch is waited for in
 // turn, not skipped (run_between_frames); without workers they decode here,
 // one after another. The decode stays at the same walk.
-void SkiaRaster::decode_ahead(const ImageRegistry& registry, const std::vector<ImageId>& ids,
+void SkiaRaster::decode_ahead(const ImageIndex& registry, const std::vector<ImageId>& ids,
                               const std::vector<ImageId>& bundled) {
     std::vector<DecodeAhead>& jobs = (*impl_).decoded_ahead;
     jobs.clear();
@@ -2479,9 +2481,9 @@ void SkiaRaster::decode_ahead(const ImageRegistry& registry, const std::vector<I
     static_cast<void>((*(*impl_).generator()).run_between_frames(tasks));
 }
 
-bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
+bool SkiaRaster::synchronize_images(const ImageIndex& registry) {
     const ImageRegistrySnapshot snapshot = registry.snapshot();
-    const bool same_registry = &registry == (*impl_).image_registry;
+    const bool same_registry = registry.registry_identity() == (*impl_).image_registry;
     // A bundled image named since the last walk (a theme compiled later) is
     // walked to, though the registry did not change.
     const std::uint64_t bundled_named = gui_forms::detail::bundled_images_named();
@@ -2649,7 +2651,7 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
     (*impl_).decoded_ahead.clear();
     (*impl_).image_registry_revision = snapshot.revision;
     (*impl_).bundled_images_named = bundled_named;
-    (*impl_).image_registry = &registry;
+    (*impl_).image_registry = registry.registry_identity();
     (*impl_).image_registry_synchronized = synchronized;
     return synchronized;
 }

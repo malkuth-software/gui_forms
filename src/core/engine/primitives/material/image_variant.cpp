@@ -256,7 +256,7 @@ bool image_variant_bounded(const ImageVariantRequest& request, const std::size_t
     return bounded;
 }
 
-std::shared_ptr<PartRaster> make_image_variant(const ImageRegistry& registry,
+std::shared_ptr<PartRaster> make_image_variant(const ImageIndex& registry,
                                                const ImageVariantRequest& request) noexcept {
     try {
         if (request.extent.width == 0U || request.extent.height == 0U) return nullptr;

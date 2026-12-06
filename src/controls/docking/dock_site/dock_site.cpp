@@ -2098,7 +2098,7 @@ namespace {
 // key) open the focused panel's position menu.
 bool DockSite::handle_docking_key(KeyEvent& event) {
     if (event.handled || event.action != KeyAction::down || workspace_ == nullptr) return false;
-    const KeyMap& keys = effective_key_map();
+    const KeyMap keys = effective_key_map();
     const Modifier release = navigator_release(event.modifiers);
     bool handled = false;
     if (keys.matches(KeyCommand::cycle_forward, event)) {
@@ -2279,7 +2279,7 @@ void DockSite::end_document_steps(const KeyEvent& event) noexcept {
         document_stepping_ = false;
         return;
     }
-    const KeyMap& keys = effective_key_map();
+    const KeyMap keys = effective_key_map();
     const bool stepping = keys.matches(KeyCommand::next_document, event) ||
                           keys.matches(KeyCommand::previous_document, event);
     if (!stepping) document_stepping_ = false;

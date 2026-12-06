@@ -1183,6 +1183,8 @@ DamageRegion detail::FrameSequence::take_damage(PaintPlane plane) {
 void detail::FrameSequence::prepare_frame() {
     if (Access::frame_phases(surface_).within(detail::FramePhase::preparing) || Access::routines_running(surface_) || Access::presenting_now(surface_)) return;
     const detail::FramePhaseScope preparing(Access::frame_phases(surface_), detail::FramePhase::preparing);
+    // The images this frame paints from: the registry as published now.
+    Access::renew_images_for_frame(surface_);
     frame_.frame_described = 0U;
     frame_.frame_presented = 0U;
     frame_.frame_visited = 0U;

@@ -777,7 +777,7 @@ void TabControl::on_key_preview(KeyEvent& event) {
     if (event.action != KeyAction::down || !enabled.read() || page_count() == 0U ||
         window() == nullptr) return;
     if (nested_tab_control_has_focus()) return;
-    const KeyMap& keys = effective_key_map();
+    const KeyMap keys = effective_key_map();
     std::int32_t direction = 0;
     if (keys.matches(KeyCommand::cycle_forward, event) || keys.matches(KeyCommand::next_tab, event)) {
         direction = 1;
@@ -796,7 +796,7 @@ void TabControl::on_key_preview(KeyEvent& event) {
 void TabControl::on_key_down(KeyEventArgs& arguments) {
     ContainerControl::on_key_down(arguments);
     if (arguments.handled || !strip_ || !focused_in_surface()) return;
-    const KeyMap& keys = effective_key_map();
+    const KeyMap keys = effective_key_map();
     // The key command table matches the routed form.
     const KeyEvent pressed = key_event_of(arguments, KeyAction::down);
     const bool not_offered = keys.matches(KeyCommand::close_document, pressed) ||

@@ -2,6 +2,8 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "image_registry_access.hpp"
+#include "image_slot_page.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "../bundled_images/bundled_images.hpp"
 
 #include "stx_zlib/checksum.hpp"
@@ -9,9 +11,11 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <new>
 #include <utility>
 
@@ -381,23 +385,63 @@ struct ImageRegistry::EncodedImage final {
     std::uint64_t row_bytes{};
 };
 
-struct ImageRegistry::Slot final {
-    std::uint64_t generation{1};
-    bool occupied{};
-    ImageResourceEncoding encoding{ImageResourceEncoding::png};
-    ImageMetadata metadata{};
-    ImageBytes encoded;
-    std::uint64_t row_bytes{};
-    std::uint64_t content_hash{};
-    // The open patch run (ImagePatchRegion); closed by every other change.
-    ImagePatchRegion patched{};
-};
+namespace {
 
-ImageRegistry::ImageRegistry(ImageRegistryLimits limits) : limits_(limits) {}
+// Registry identities, one per registry for the process's life, never
+// reused (ImageIndex::registry_identity). A 64-bit count is not exhausted
+// by registries made one at a time; reaching its end fails fast all the
+// same, as house style asks of every identity counter (a registry's move
+// takes one too, and a move cannot refuse).
+std::uint64_t next_registry_identity() noexcept {
+    static std::atomic<std::uint64_t> issued{0U};
+    std::uint64_t current = issued.load(std::memory_order_relaxed);
+    while (true) {
+        if (current == std::numeric_limits<std::uint64_t>::max()) {
+            detail::fail_fast("image_registry.identity", "GUI.Forms image registry identities are exhausted");
+        }
+        if (issued.compare_exchange_weak(current, current + 1U, std::memory_order_relaxed)) break;
+    }
+    const std::uint64_t identity = current + 1U;
+    return identity;
+}
+
+// A view of `slot`, which holds `image`.
+ImageResourceView slot_view(ImageId image, const detail::ImageSlot& slot) noexcept {
+    std::span<const std::byte> bytes{};
+    if (slot.encoded != nullptr) bytes = std::span<const std::byte>((*slot.encoded).data(), (*slot.encoded).size());
+    const ImageResourceView view{image, slot.encoding, slot.metadata, bytes, slot.row_bytes, slot.content_hash,
+                                 slot.patched};
+    return view;
+}
+
+// Empties `slot`, keeping its generation (an id that named it stays stale).
+void empty_slot(detail::ImageSlot& slot) noexcept {
+    slot.occupied = false;
+    slot.encoding = ImageResourceEncoding::png;
+    slot.metadata = {};
+    slot.encoded.reset();
+    slot.row_bytes = 0;
+    slot.content_hash = 0;
+    slot.patched = {};
+    slot.bytes_shared = false;
+}
+
+// Bytes owned by one slot: a new shared owner of `bytes`, counted under
+// image_resources like the bytes themselves. Throws std::bad_alloc.
+std::shared_ptr<detail::ImageBytes> own_bytes(detail::ImageBytes bytes) {
+    std::shared_ptr<detail::ImageBytes> owned =
+        gui_forms::detail::make_library_shared<detail::ImageBytes>(std::move(bytes));
+    return owned;
+}
+
+} // namespace
+
+ImageRegistry::ImageRegistry(ImageRegistryLimits limits) : limits_(limits), identity_(next_registry_identity()) {}
 ImageRegistry::~ImageRegistry() = default;
 ImageRegistry::ImageRegistry(ImageRegistry&& other) noexcept
-    : limits_(other.limits_), slots_(std::move(other.slots_)), revision_(other.revision_ + 1U),
-      resource_count_(other.resource_count_), encoded_bytes_(other.encoded_bytes_),
+    : limits_(other.limits_), pages_(std::move(other.pages_)), slot_count_(other.slot_count_),
+      page_published_(std::move(other.page_published_)), identity_(next_registry_identity()),
+      revision_(other.revision_ + 1U), resource_count_(other.resource_count_), encoded_bytes_(other.encoded_bytes_),
       decoded_bytes_(other.decoded_bytes_), liveness_(std::move(other.liveness_)) {
     // The images, and so the owners holding the handle, move here.
     if (liveness_ != nullptr) (*liveness_).registry = this;
@@ -409,7 +453,12 @@ ImageRegistry& ImageRegistry::operator=(ImageRegistry&& other) noexcept {
     // Above both previous revisions: a consumer of either must resynchronize.
     const std::uint64_t revision = std::max(revision_, other.revision_) + 1U;
     limits_ = other.limits_;
-    slots_ = std::move(other.slots_);
+    pages_ = std::move(other.pages_);
+    slot_count_ = other.slot_count_;
+    page_published_ = std::move(other.page_published_);
+    // Another registry's images: a consumer keyed by identity starts over.
+    identity_ = next_registry_identity();
+    published_.reset();
     revision_ = revision;
     resource_count_ = other.resource_count_;
     encoded_bytes_ = other.encoded_bytes_;
@@ -424,18 +473,93 @@ ImageRegistry& ImageRegistry::operator=(ImageRegistry&& other) noexcept {
 
 std::weak_ptr<detail::ImageRegistryLiveness> detail::ImageRegistryAccess::liveness(ImageRegistry& registry) {
     if (registry.liveness_ == nullptr) {
-        registry.liveness_ = gui_forms::detail::make_library_shared<ImageRegistryLiveness>(ImageRegistryLiveness{&registry});
+        registry.liveness_ = gui_forms::detail::make_library_shared<ImageRegistryLiveness>(&registry);
     }
     std::weak_ptr<ImageRegistryLiveness> handle(registry.liveness_);
     return handle;
 }
 
+void detail::ImageRegistryLiveness::release(const ImageId image) noexcept {
+    if (stxlib::current_thread() == owner) {
+        if (registry != nullptr) static_cast<void>((*registry).remove(image));
+        return;
+    }
+    {
+        const stxlib::ScopedLock lock(mutex);
+        try {
+            released.push_back(image);
+        } catch (const std::bad_alloc&) {
+            detail::fail_fast("image_registry.release", "GUI.Forms image registry: no storage to queue a removal");
+        }
+    }
+    released_pending.store(true, std::memory_order_release);
+}
+
+std::vector<ImageId> detail::ImageRegistryLiveness::take_released() {
+    std::vector<ImageId> taken{};
+    if (!released_pending.exchange(false, std::memory_order_acquire)) return taken;
+    const stxlib::ScopedLock lock(mutex);
+    taken.swap(released);
+    return taken;
+}
+
+void detail::ImageRegistryAccess::apply_released(ImageRegistry& registry) {
+    if (registry.liveness_ == nullptr) return;
+    const std::vector<ImageId> released = (*registry.liveness_).take_released();
+    for (const ImageId image : released) static_cast<void>(registry.remove(image));
+}
+
 void ImageRegistry::release_moved_contents() noexcept {
-    slots_.clear();
+    pages_.clear();
+    slot_count_ = 0U;
+    page_published_.clear();
+    published_.reset();
     ++revision_;
     resource_count_ = 0U;
     encoded_bytes_ = 0U;
     decoded_bytes_ = 0U;
+}
+
+const detail::ImageSlot& ImageRegistry::slot_at(const std::size_t index) const noexcept {
+    const detail::ImageSlotPage& page = *pages_[index / detail::image_slots_per_page];
+    const detail::ImageSlot& slot = page.slots[index % detail::image_slots_per_page];
+    return slot;
+}
+
+detail::ImageSlot& ImageRegistry::writable_slot(const std::size_t index) {
+    const std::size_t page_index = index / detail::image_slots_per_page;
+    if (page_published_[page_index] != 0U) {
+        // An index holds this page: change a copy. Every image's bytes in
+        // the copy are the published page's too.
+        std::shared_ptr<detail::ImageSlotPage> copy =
+            gui_forms::detail::make_library_shared<detail::ImageSlotPage>(*pages_[page_index]);
+        for (detail::ImageSlot& copied : (*copy).slots) copied.bytes_shared = copied.encoded != nullptr;
+        pages_[page_index] = std::move(copy);
+        page_published_[page_index] = 0U;
+    }
+    detail::ImageSlot& slot = (*pages_[page_index]).slots[index % detail::image_slots_per_page];
+    return slot;
+}
+
+ImageRegistry::ImageBytes& ImageRegistry::writable_bytes(detail::ImageSlot& slot) {
+    if (slot.bytes_shared) {
+        // A copy for this slot alone; the shared bytes stay with the indexes
+        // holding them.
+        slot.encoded = own_bytes(ImageBytes(*slot.encoded));
+        slot.bytes_shared = false;
+    }
+    ImageBytes& bytes = *slot.encoded;
+    return bytes;
+}
+
+bool ImageRegistry::locate(const ImageId image, std::size_t& index) const noexcept {
+    std::size_t slot_index = 0;
+    std::uint64_t generation = 0;
+    if (!split_image_id(image, slot_index, generation) || slot_index >= slot_count_) return false;
+    const detail::ImageSlot& slot = slot_at(slot_index);
+    if (!slot.occupied || slot.generation != generation) return false;
+    index = slot_index;
+    return true;
 }
 
 ImageResourceError ImageRegistry::registry_quota_error(
@@ -506,35 +630,48 @@ ImageLoadResult ImageRegistry::load_encoded(std::span<const std::byte> encoded, 
     }
 }
 
+// Throws std::bad_alloc, storing nothing, when the slot, its page or the
+// bytes' owner cannot be had.
 ImageLoadResult ImageRegistry::store_new(ImageResourceEncoding encoding,
                                          ImageBytes encoded,
                                          ImageMetadata metadata,
                                          std::uint64_t row_bytes,
                                          std::uint64_t content_hash) {
     std::size_t slot_index = 0;
-    for (; slot_index < slots_.size(); ++slot_index) {
-        if (!slots_[slot_index].occupied) {
+    for (; slot_index < slot_count_; ++slot_index) {
+        if (!slot_at(slot_index).occupied) {
             break;
         }
     }
     if (slot_index >= slot_mask) {
         return ImageLoadResult::failure(ImageResourceError::resource_count_exceeded);
     }
-    if (slot_index == slots_.size()) {
-        slots_.emplace_back();
-    } else {
-        slots_[slot_index].generation = next_generation(slots_[slot_index].generation);
+    std::shared_ptr<ImageBytes> owned = own_bytes(std::move(encoded));
+    const bool new_slot = slot_index == slot_count_;
+    if (new_slot && slot_index % detail::image_slots_per_page == 0U) {
+        // A new page: both lists grow first, so a refusal leaves neither
+        // longer than the other.
+        pages_.reserve(pages_.size() + 1U);
+        page_published_.reserve(page_published_.size() + 1U);
+        pages_.push_back(gui_forms::detail::make_library_shared<detail::ImageSlotPage>());
+        page_published_.push_back(0U);
     }
-    Slot& slot = slots_[slot_index];
+    detail::ImageSlot& slot = writable_slot(slot_index);
+    if (new_slot) {
+        slot_count_ = slot_count_ + 1U;
+    } else {
+        slot.generation = next_generation(slot.generation);
+    }
     slot.occupied = true;
     slot.encoding = encoding;
     slot.metadata = metadata;
-    slot.encoded = std::move(encoded);
+    slot.encoded = std::move(owned);
+    slot.bytes_shared = false;
     slot.row_bytes = row_bytes;
     slot.content_hash = content_hash;
     slot.patched = {};
     ++resource_count_;
-    encoded_bytes_ += slot.encoded.size();
+    encoded_bytes_ += (*slot.encoded).size();
     decoded_bytes_ += slot.metadata.decoded_byte_count;
     ++revision_;
     return ImageLoadResult::success(make_image_id(slot_index, slot.generation));
@@ -595,41 +732,42 @@ ImageLoadResult ImageRegistry::replace_encoded(ImageId image,
                                                std::span<const std::byte> encoded,
                                                bool png_only) {
     std::size_t slot_index = 0;
-    std::uint64_t generation = 0;
-    if (!split_image_id(image, slot_index, generation) || slot_index >= slots_.size()) {
+    if (!locate(image, slot_index)) {
         return ImageLoadResult::failure(ImageResourceError::stale_image_id);
     }
-    Slot& slot = slots_[slot_index];
-    if (!slot.occupied || slot.generation != generation) {
-        return ImageLoadResult::failure(ImageResourceError::stale_image_id);
-    }
+    const detail::ImageSlot& current = slot_at(slot_index);
     const EncodedImage validated = validate_encoded(encoded, png_only);
     if (validated.error != ImageResourceError::none) {
         return ImageLoadResult::failure(validated.error);
     }
+    const std::uint64_t replaced_encoded = (*current.encoded).size();
+    const std::uint64_t replaced_decoded = current.metadata.decoded_byte_count;
     if (const ImageResourceError quota = registry_quota_error(
             encoded.size(), validated.metadata.decoded_byte_count,
-            slot.encoded.size(), slot.metadata.decoded_byte_count);
+            replaced_encoded, replaced_decoded);
         quota != ImageResourceError::none) {
         return ImageLoadResult::failure(quota);
     }
 
-    ImageBytes replacement;
+    std::shared_ptr<ImageBytes> replacement{};
     try {
-        replacement.assign(encoded.begin(), encoded.end());
+        replacement = own_bytes(ImageBytes(encoded.begin(), encoded.end()));
+        static_cast<void>(writable_slot(slot_index));
     } catch (const std::bad_alloc&) {
         return ImageLoadResult::failure(ImageResourceError::allocation_failed);
     }
-    encoded_bytes_ -= slot.encoded.size();
-    decoded_bytes_ -= slot.metadata.decoded_byte_count;
+    detail::ImageSlot& slot = writable_slot(slot_index);
+    encoded_bytes_ -= replaced_encoded;
+    decoded_bytes_ -= replaced_decoded;
     slot.generation = next_generation(slot.generation);
     slot.encoding = validated.encoding;
     slot.metadata = validated.metadata;
     slot.encoded = std::move(replacement);
+    slot.bytes_shared = false;
     slot.row_bytes = validated.row_bytes;
     slot.content_hash = hash_bytes(encoded);
     slot.patched = {};
-    encoded_bytes_ += slot.encoded.size();
+    encoded_bytes_ += (*slot.encoded).size();
     decoded_bytes_ += slot.metadata.decoded_byte_count;
     ++revision_;
     return ImageLoadResult::success(make_image_id(slot_index, slot.generation));
@@ -639,12 +777,7 @@ ImageLoadResult ImageRegistry::replace_bgra32_premultiplied(
     ImageId image, std::uint32_t width, std::uint32_t height,
     std::uint64_t row_bytes, std::span<const std::byte> pixels) {
     std::size_t slot_index = 0;
-    std::uint64_t generation = 0;
-    if (!split_image_id(image, slot_index, generation) || slot_index >= slots_.size()) {
-        return ImageLoadResult::failure(ImageResourceError::stale_image_id);
-    }
-    Slot& slot = slots_[slot_index];
-    if (!slot.occupied || slot.generation != generation) {
+    if (!locate(image, slot_index)) {
         return ImageLoadResult::failure(ImageResourceError::stale_image_id);
     }
     if (width == 0 || height == 0 || width > limits_.maximum_width ||
@@ -661,9 +794,11 @@ ImageLoadResult ImageRegistry::replace_bgra32_premultiplied(
     if (decoded_bytes > limits_.maximum_decoded_bytes_per_image) {
         return ImageLoadResult::failure(ImageResourceError::dimension_limit_exceeded);
     }
+    const detail::ImageSlot& current = slot_at(slot_index);
+    const std::uint64_t replaced_encoded = (*current.encoded).size();
+    const std::uint64_t replaced_decoded = current.metadata.decoded_byte_count;
     if (const ImageResourceError quota = registry_quota_error(
-            decoded_bytes, decoded_bytes, slot.encoded.size(),
-            slot.metadata.decoded_byte_count);
+            decoded_bytes, decoded_bytes, replaced_encoded, replaced_decoded);
         quota != ImageResourceError::none) {
         return ImageLoadResult::failure(quota);
     }
@@ -674,17 +809,20 @@ ImageLoadResult ImageRegistry::replace_bgra32_premultiplied(
                         static_cast<std::size_t>(tight_row_bytes),
                         tight.data() + static_cast<std::size_t>(tight_row_bytes) * row);
         }
-        encoded_bytes_ -= slot.encoded.size();
-        decoded_bytes_ -= slot.metadata.decoded_byte_count;
+        const std::uint64_t hash = hash_bytes(tight) ^ ((static_cast<std::uint64_t>(width) << 32U) | height);
+        std::shared_ptr<ImageBytes> replacement = own_bytes(std::move(tight));
+        detail::ImageSlot& slot = writable_slot(slot_index);
+        encoded_bytes_ -= replaced_encoded;
+        decoded_bytes_ -= replaced_decoded;
         slot.generation = next_generation(slot.generation);
         slot.encoding = ImageResourceEncoding::bgra32_premultiplied;
         slot.metadata = ImageMetadata{width, height, ImageAlpha::premultiplied, decoded_bytes};
-        slot.encoded = std::move(tight);
+        slot.encoded = std::move(replacement);
+        slot.bytes_shared = false;
         slot.row_bytes = tight_row_bytes;
-        slot.content_hash = hash_bytes(slot.encoded) ^
-            ((static_cast<std::uint64_t>(width) << 32U) | height);
+        slot.content_hash = hash;
         slot.patched = {};
-        encoded_bytes_ += slot.encoded.size();
+        encoded_bytes_ += (*slot.encoded).size();
         decoded_bytes_ += decoded_bytes;
         ++revision_;
         return ImageLoadResult::success(make_image_id(slot_index, slot.generation));
@@ -697,17 +835,12 @@ ImageLoadResult ImageRegistry::update_bgra32_premultiplied(
     ImageId image, std::uint32_t width, std::uint32_t height,
     std::uint64_t row_bytes, std::span<const std::byte> pixels) {
     std::size_t slot_index = 0;
-    std::uint64_t generation = 0;
-    if (!split_image_id(image, slot_index, generation) ||
-        slot_index >= slots_.size()) {
+    if (!locate(image, slot_index)) {
         return ImageLoadResult::failure(ImageResourceError::stale_image_id);
     }
-    Slot& slot = slots_[slot_index];
-    if (!slot.occupied || slot.generation != generation) {
-        return ImageLoadResult::failure(ImageResourceError::stale_image_id);
-    }
-    if (slot.encoding != ImageResourceEncoding::bgra32_premultiplied ||
-        width != slot.metadata.width || height != slot.metadata.height) {
+    const detail::ImageSlot& current = slot_at(slot_index);
+    if (current.encoding != ImageResourceEncoding::bgra32_premultiplied ||
+        width != current.metadata.width || height != current.metadata.height) {
         return ImageLoadResult::failure(ImageResourceError::dimension_limit_exceeded);
     }
     const std::uint64_t tight_row_bytes = static_cast<std::uint64_t>(width) * 4U;
@@ -715,13 +848,27 @@ ImageLoadResult ImageRegistry::update_bgra32_premultiplied(
         row_bytes > std::numeric_limits<std::size_t>::max() ||
         height > std::numeric_limits<std::size_t>::max() / row_bytes ||
         pixels.size() != static_cast<std::size_t>(row_bytes) * height ||
-        slot.encoded.size() != static_cast<std::size_t>(tight_row_bytes) * height) {
+        (*current.encoded).size() != static_cast<std::size_t>(tight_row_bytes) * height) {
         return ImageLoadResult::failure(ImageResourceError::dimension_limit_exceeded);
     }
+    // Every byte is rewritten: an image an index holds takes new bytes
+    // rather than a copy of the old ones.
+    try {
+        if (current.bytes_shared || page_published_[slot_index / detail::image_slots_per_page] != 0U) {
+            std::shared_ptr<ImageBytes> fresh = own_bytes(ImageBytes((*current.encoded).size()));
+            detail::ImageSlot& slot = writable_slot(slot_index);
+            slot.encoded = std::move(fresh);
+            slot.bytes_shared = false;
+        }
+    } catch (const std::bad_alloc&) {
+        return ImageLoadResult::failure(ImageResourceError::allocation_failed);
+    }
+    detail::ImageSlot& slot = writable_slot(slot_index);
+    ImageBytes& bytes = *slot.encoded;
     for (std::uint32_t row = 0; row < height; ++row) {
         std::copy_n(pixels.data() + static_cast<std::size_t>(row_bytes) * row,
                     static_cast<std::size_t>(tight_row_bytes),
-                    slot.encoded.data() + static_cast<std::size_t>(tight_row_bytes) * row);
+                    bytes.data() + static_cast<std::size_t>(tight_row_bytes) * row);
     }
     slot.content_hash = slot.content_hash ==
             std::numeric_limits<std::uint64_t>::max()
@@ -753,23 +900,18 @@ ImageLoadResult ImageRegistry::patch_pixels(
     std::uint64_t source_row_bytes, std::span<const std::byte> pixels,
     bool advance_generation) {
     std::size_t slot_index = 0;
-    std::uint64_t generation = 0;
-    if (!split_image_id(image, slot_index, generation) ||
-        slot_index >= slots_.size()) {
+    if (!locate(image, slot_index)) {
         return ImageLoadResult::failure(ImageResourceError::stale_image_id);
     }
-    Slot& slot = slots_[slot_index];
-    if (!slot.occupied || slot.generation != generation) {
-        return ImageLoadResult::failure(ImageResourceError::stale_image_id);
-    }
-    if (slot.encoding != ImageResourceEncoding::bgra32_premultiplied) {
+    const detail::ImageSlot& current = slot_at(slot_index);
+    if (current.encoding != ImageResourceEncoding::bgra32_premultiplied) {
         return ImageLoadResult::failure(ImageResourceError::unsupported_color_format);
     }
     const std::uint64_t right = static_cast<std::uint64_t>(x) + width;
     const std::uint64_t bottom = static_cast<std::uint64_t>(y) + height;
     const std::uint64_t patch_row_bytes = static_cast<std::uint64_t>(width) * 4U;
-    if (width == 0U || height == 0U || right > slot.metadata.width ||
-        bottom > slot.metadata.height || source_row_bytes < patch_row_bytes ||
+    if (width == 0U || height == 0U || right > current.metadata.width ||
+        bottom > current.metadata.height || source_row_bytes < patch_row_bytes ||
         source_row_bytes > std::numeric_limits<std::size_t>::max()) {
         return ImageLoadResult::failure(ImageResourceError::dimension_limit_exceeded);
     }
@@ -781,6 +923,17 @@ ImageLoadResult ImageRegistry::patch_pixels(
         return ImageLoadResult::failure(ImageResourceError::dimension_limit_exceeded);
     }
 
+    // The first write after a publication copies the page and the image's
+    // bytes once; the rest of the run writes the copy.
+    ImageBytes* bytes_written = nullptr;
+    try {
+        detail::ImageSlot& writable = writable_slot(slot_index);
+        bytes_written = &writable_bytes(writable);
+    } catch (const std::bad_alloc&) {
+        return ImageLoadResult::failure(ImageResourceError::allocation_failed);
+    }
+    detail::ImageSlot& slot = writable_slot(slot_index);
+    ImageBytes& bytes = *bytes_written;
     const std::size_t destination_origin =
         static_cast<std::size_t>(y) * static_cast<std::size_t>(slot.row_bytes) +
         static_cast<std::size_t>(x) * 4U;
@@ -789,7 +942,7 @@ ImageLoadResult ImageRegistry::patch_pixels(
                         static_cast<std::size_t>(row) *
                             static_cast<std::size_t>(source_row_bytes),
                     static_cast<std::size_t>(patch_row_bytes),
-                    slot.encoded.data() + destination_origin +
+                    bytes.data() + destination_origin +
                         static_cast<std::size_t>(row) *
                             static_cast<std::size_t>(slot.row_bytes));
     }
@@ -823,44 +976,42 @@ ImageLoadResult ImageRegistry::patch_pixels(
     return ImageLoadResult::success(make_image_id(slot_index, slot.generation));
 }
 
+// A page an index holds is copied first; a copy that cannot be had fails
+// fast (the registry's own structure, not content: house style, section 2),
+// since removal cannot refuse.
 bool ImageRegistry::remove(ImageId image) noexcept {
     std::size_t slot_index = 0;
-    std::uint64_t generation = 0;
-    if (!split_image_id(image, slot_index, generation) || slot_index >= slots_.size()) {
-        return false;
+    if (!locate(image, slot_index)) return false;
+    detail::ImageSlot* written = nullptr;
+    try {
+        written = &writable_slot(slot_index);
+    } catch (const std::bad_alloc&) {
+        detail::fail_fast("image_registry.remove", "GUI.Forms image registry: no storage to copy a page");
     }
-    Slot& slot = slots_[slot_index];
-    if (!slot.occupied || slot.generation != generation) {
-        return false;
-    }
-    encoded_bytes_ -= slot.encoded.size();
+    detail::ImageSlot& slot = *written;
+    encoded_bytes_ -= (*slot.encoded).size();
     decoded_bytes_ -= slot.metadata.decoded_byte_count;
     --resource_count_;
-    slot.occupied = false;
-    slot.encoding = ImageResourceEncoding::png;
-    slot.metadata = {};
-    ImageBytes{}.swap(slot.encoded);
-    slot.row_bytes = 0;
-    slot.content_hash = 0;
-    slot.patched = {};
+    empty_slot(slot);
     ++revision_;
     return true;
 }
 
+// As remove, for every image; each page an index holds is copied (the
+// generations stay, so every id held stays stale).
 void ImageRegistry::clear() noexcept {
     if (resource_count_ == 0) {
         return;
     }
-    for (Slot& slot : slots_) {
-        if (slot.occupied) {
-            slot.occupied = false;
-            slot.encoding = ImageResourceEncoding::png;
-            slot.metadata = {};
-            ImageBytes{}.swap(slot.encoded);
-            slot.row_bytes = 0;
-            slot.content_hash = 0;
-            slot.patched = {};
+    for (std::size_t index = 0U; index < slot_count_; ++index) {
+        if (!slot_at(index).occupied) continue;
+        detail::ImageSlot* written = nullptr;
+        try {
+            written = &writable_slot(index);
+        } catch (const std::bad_alloc&) {
+            detail::fail_fast("image_registry.clear", "GUI.Forms image registry: no storage to copy a page");
         }
+        empty_slot(*written);
     }
     resource_count_ = 0;
     encoded_bytes_ = 0;
@@ -874,25 +1025,16 @@ stxlib::Optional<ImageResourceView> ImageRegistry::find(ImageId image) const noe
     // registry: a built-in theme naming one is compiled before any window's.
     if (detail::is_bundled_image(image)) return detail::bundled_image_view(image);
     std::size_t slot_index = 0;
-    std::uint64_t generation = 0;
-    if (!split_image_id(image, slot_index, generation) || slot_index >= slots_.size()) {
-        return stxlib::Optional<ImageResourceView>::none();
-    }
-    const Slot& slot = slots_[slot_index];
-    if (!slot.occupied || slot.generation != generation) {
-        return stxlib::Optional<ImageResourceView>::none();
-    }
-    return stxlib::Optional<ImageResourceView>::of(ImageResourceView{image, slot.encoding, slot.metadata, slot.encoded,
-                             slot.row_bytes, slot.content_hash, slot.patched});
+    if (!locate(image, slot_index)) return stxlib::Optional<ImageResourceView>::none();
+    return stxlib::Optional<ImageResourceView>::of(slot_view(image, slot_at(slot_index)));
 }
 
 std::vector<ImageId> ImageRegistry::image_ids() const {
     std::vector<ImageId> result;
     result.reserve(static_cast<std::size_t>(resource_count_));
-    for (std::size_t index = 0; index < slots_.size(); ++index) {
-        if (slots_[index].occupied) {
-            result.push_back(make_image_id(index, slots_[index].generation));
-        }
+    for (std::size_t index = 0; index < slot_count_; ++index) {
+        const detail::ImageSlot& slot = slot_at(index);
+        if (slot.occupied) result.push_back(make_image_id(index, slot.generation));
     }
     return result;
 }
@@ -903,6 +1045,58 @@ ImageRegistrySnapshot ImageRegistry::snapshot() const noexcept {
 
 const ImageRegistryLimits& ImageRegistry::limits() const noexcept {
     return limits_;
+}
+
+std::shared_ptr<const ImageIndex> ImageRegistry::publish() const {
+    if (published_ != nullptr && (*published_).snapshot().revision == revision_) return published_;
+    // Every page is shared with the new index; each is marked held, so its
+    // next change copies it.
+    ImageIndex::Pages pages{};
+    pages.reserve(pages_.size());
+    for (const std::shared_ptr<detail::ImageSlotPage>& page : pages_) pages.push_back(page);
+    std::shared_ptr<const ImageIndex> index = gui_forms::detail::make_library_shared<ImageIndex>(
+        ImageIndex(std::move(pages), slot_count_, snapshot(), limits_, identity_));
+    for (std::uint8_t& held : page_published_) held = 1U;
+    published_ = index;
+    return index;
+}
+
+const ImageIndex& ImageRegistry::index() const& {
+    static_cast<void>(publish());
+    const ImageIndex& held = *published_;
+    return held;
+}
+
+ImageIndex::ImageIndex(Pages pages, const std::size_t slot_count, const ImageRegistrySnapshot snapshot,
+                       const ImageRegistryLimits limits, const std::uint64_t registry_identity) noexcept
+    : pages_(std::move(pages)), slot_count_(slot_count), snapshot_(snapshot), limits_(limits),
+      registry_identity_(registry_identity) {}
+
+ImageIndex::ImageIndex(ImageIndex&&) noexcept = default;
+ImageIndex::~ImageIndex() = default;
+
+stxlib::Optional<ImageResourceView> ImageIndex::find(const ImageId image) const noexcept {
+    if (detail::is_bundled_image(image)) return detail::bundled_image_view(image);
+    std::size_t slot_index = 0;
+    std::uint64_t generation = 0;
+    if (!split_image_id(image, slot_index, generation) || slot_index >= slot_count_) {
+        return stxlib::Optional<ImageResourceView>::none();
+    }
+    const detail::ImageSlotPage& page = *pages_[slot_index / detail::image_slots_per_page];
+    const detail::ImageSlot& slot = page.slots[slot_index % detail::image_slots_per_page];
+    if (!slot.occupied || slot.generation != generation) return stxlib::Optional<ImageResourceView>::none();
+    return stxlib::Optional<ImageResourceView>::of(slot_view(image, slot));
+}
+
+std::vector<ImageId> ImageIndex::image_ids() const {
+    std::vector<ImageId> result;
+    result.reserve(static_cast<std::size_t>(snapshot_.resource_count));
+    for (std::size_t index = 0; index < slot_count_; ++index) {
+        const detail::ImageSlotPage& page = *pages_[index / detail::image_slots_per_page];
+        const detail::ImageSlot& slot = page.slots[index % detail::image_slots_per_page];
+        if (slot.occupied) result.push_back(make_image_id(index, slot.generation));
+    }
+    return result;
 }
 
 } // namespace gui_forms
