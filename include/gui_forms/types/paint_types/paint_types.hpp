@@ -2,6 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/binding/type_tag/type_tag.hpp"
+#include "gui_forms/types/same_representation/same_representation.hpp"
 
 #include <cmath>
 #include <compare>
@@ -193,6 +194,14 @@ struct GUI_FORMS_API FontSpec {
         return left.role == right.role && left.size == right.size &&
                left.weight == right.weight && left.italic == right.italic &&
                left.letter_spacing == right.letter_spacing &&
+               left.family == right.family && left.stack == right.stack &&
+               left.language == right.language;
+    }
+    // Bit-equal sizes (same_representation.hpp): a compare-and-skip test.
+    friend constexpr bool same_representation(const FontSpec& left, const FontSpec& right) noexcept {
+        return left.role == right.role && same_representation(left.size, right.size) &&
+               left.weight == right.weight && left.italic == right.italic &&
+               same_representation(left.letter_spacing, right.letter_spacing) &&
                left.family == right.family && left.stack == right.stack &&
                left.language == right.language;
     }

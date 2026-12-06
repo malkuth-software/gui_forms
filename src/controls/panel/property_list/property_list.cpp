@@ -989,7 +989,7 @@ void PropertyList::write_view(const decltype(header_height)&, double incoming) {
         (!(*impl_).header && incoming != 0.0)) {
         throw std::invalid_argument("PropertyList header height must be 0 through 4096");
     }
-    if ((*impl_).header_height == incoming) return;
+    if (same_value((*impl_).header_height, incoming)) return;
     (*impl_).header_height = incoming;
     (*impl_).recompute_geometry();
     (*impl_).arrange_editors();
@@ -1007,7 +1007,7 @@ void PropertyList::write_view(const decltype(font)&, FontSpec incoming) {
         throw std::invalid_argument("PropertyList font specification is invalid");
     }
     set_font_from_code(true);
-    if ((*impl_).font_overridden && (*impl_).font == incoming) return;
+    if ((*impl_).font_overridden && same_value((*impl_).font, incoming)) return;
     (*impl_).font = incoming;
     (*impl_).font_overridden = true;
     for (const Impl::RowState& row : (*impl_).rows) {
@@ -1028,7 +1028,7 @@ void PropertyList::write_view(const decltype(row_height)&, double incoming) {
     if (!std::isfinite(incoming) || incoming <= 0.0 || incoming > 4096.0) {
         throw std::invalid_argument("PropertyList row height must be positive and at most 4096");
     }
-    if ((*impl_).row_height == incoming) return;
+    if (same_value((*impl_).row_height, incoming)) return;
     (*impl_).row_height = incoming;
     (*impl_).recompute_geometry();
     (*impl_).arrange_editors();
@@ -1041,7 +1041,7 @@ void PropertyList::write_view(const decltype(label_width)&, double incoming) {
     if (!std::isfinite(incoming) || incoming < 40.0 || incoming > 320.0) {
         throw std::invalid_argument("PropertyList label width must be 40 through 320");
     }
-    if ((*impl_).label_width == incoming) return;
+    if (same_value((*impl_).label_width, incoming)) return;
     (*impl_).label_width = incoming;
     (*impl_).recompute_geometry();
     (*impl_).arrange_editors();
