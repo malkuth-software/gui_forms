@@ -479,34 +479,38 @@ std::weak_ptr<detail::ImageRegistryLiveness> detail::ImageRegistryAccess::livene
     return handle;
 }
 
-void detail::ImageRegistryLiveness::release(const ImageId image) noexcept {
+void detail::ImageRegistryLiveness::release(const std::shared_ptr<ReleasedImage>& removal) noexcept {
     if (stxlib::current_thread() == owner) {
-        if (registry != nullptr) static_cast<void>((*registry).remove(image));
+        if (registry != nullptr) static_cast<void>((*registry).remove((*removal).image));
         return;
     }
-    {
-        const stxlib::ScopedLock lock(mutex);
-        try {
-            released.push_back(image);
-        } catch (const std::bad_alloc&) {
-            detail::fail_fast("image_registry.release", "GUI.Forms image registry: no storage to queue a removal");
-        }
-    }
-    released_pending.store(true, std::memory_order_release);
+    ReleasedImage& node = *removal;
+    node.queued = removal;
+    // Never closed, so the push always places the node; after it the node
+    // is the registry thread's.
+    static_cast<void>(released.push(node));
 }
 
-std::vector<ImageId> detail::ImageRegistryLiveness::take_released() {
-    std::vector<ImageId> taken{};
-    if (!released_pending.exchange(false, std::memory_order_acquire)) return taken;
-    const stxlib::ScopedLock lock(mutex);
-    taken.swap(released);
-    return taken;
+void detail::ImageRegistryLiveness::apply_released() noexcept {
+    stxlib::detail::BatchQueue<ReleasedImage>::Batch batch = released.take();
+    while (ReleasedImage* const node = batch.next()) {
+        if (registry != nullptr) static_cast<void>((*registry).remove((*node).image));
+        const std::shared_ptr<ReleasedImage> done = std::move((*node).queued);
+        static_cast<void>(done);
+    }
+}
+
+detail::ImageRegistryLiveness::~ImageRegistryLiveness() {
+    stxlib::detail::BatchQueue<ReleasedImage>::Batch batch = released.take();
+    while (ReleasedImage* const node = batch.next()) {
+        const std::shared_ptr<ReleasedImage> done = std::move((*node).queued);
+        static_cast<void>(done);
+    }
 }
 
 void detail::ImageRegistryAccess::apply_released(ImageRegistry& registry) {
     if (registry.liveness_ == nullptr) return;
-    const std::vector<ImageId> released = (*registry.liveness_).take_released();
-    for (const ImageId image : released) static_cast<void>(registry.remove(image));
+    (*registry.liveness_).apply_released();
 }
 
 void ImageRegistry::release_moved_contents() noexcept {
