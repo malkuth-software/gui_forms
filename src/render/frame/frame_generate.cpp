@@ -317,10 +317,10 @@ std::size_t FrameGenerator::parallel_slots() const noexcept {
 }
 
 bool FrameGenerator::run_between_frames(const std::span<const AtomicTask> tasks) {
-    AtomicThreadPool* const workers = pool();
-    if (workers == nullptr) return false;
-    (*workers).run_on_workers(tasks);
-    return true;
+    // On the process's shared pool, its workers however few the tasks;
+    // none run when another caller holds it (try_run_shared).
+    const bool ran = AtomicThreadPool::try_run_shared(tasks);
+    return ran;
 }
 
 FrameWorker& FrameGenerator::worker(const std::size_t slot) {

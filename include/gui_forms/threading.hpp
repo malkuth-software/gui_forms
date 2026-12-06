@@ -57,6 +57,10 @@ public:
     // another caller's batch. Every entry must be non-null. True when the
     // shared pool ran the batch.
     static bool run_shared(std::span<const AtomicTask> tasks) noexcept;
+    // As run_shared, for optional work: true when the shared pool's workers
+    // ran every task; false, with none run, when the caller could not claim
+    // the pool (as run_shared's inline cases), so the caller decides.
+    static bool try_run_shared(std::span<const AtomicTask> tasks) noexcept;
     // Shuts the shared pool down for the rest of the process: later
     // run_shared calls run on their callers. Joins the workers now when the
     // pool is idle; when a batch holds it, the caller that runs that batch

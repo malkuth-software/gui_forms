@@ -240,9 +240,10 @@ void shut_down(SharedPool& shared) noexcept {
     }
 }
 
-} // namespace
-
-bool AtomicThreadPool::run_shared(const std::span<const AtomicTask> tasks) noexcept {
+// run_shared and try_run_shared: true when the shared pool's workers ran
+// the batch; otherwise the batch runs here when `inline_fallback`, else
+// not at all.
+bool run_on_shared(const std::span<const AtomicTask> tasks, const bool inline_fallback) noexcept {
     for (const AtomicTask& task : tasks) STXLIB_REQUIRE(task.entry != nullptr, "AtomicThreadPool::run_shared: a task has no entry");
     if (tasks.empty()) return false;
     SharedPool& shared = shared_pool();
@@ -256,7 +257,7 @@ bool AtomicThreadPool::run_shared(const std::span<const AtomicTask> tasks) noexc
     }
     if (!claimed || tasks.size() > std::numeric_limits<std::uint32_t>::max()) {
         if (claimed) release_shared(shared);
-        run_inline(tasks);
+        if (inline_fallback) run_inline(tasks);
         return false;
     }
     std::vector<stxlib::PoolTask> slots{};
@@ -289,10 +290,22 @@ bool AtomicThreadPool::run_shared(const std::span<const AtomicTask> tasks) noexc
     // A refused batch ran nothing (validation precedes every task,
     // thread_pool.hpp): it runs here.
     if (!stored || result.failed()) {
-        run_inline(tasks);
+        if (inline_fallback) run_inline(tasks);
         return false;
     }
     return true;
+}
+
+} // namespace
+
+bool AtomicThreadPool::run_shared(const std::span<const AtomicTask> tasks) noexcept {
+    const bool pooled = run_on_shared(tasks, true);
+    return pooled;
+}
+
+bool AtomicThreadPool::try_run_shared(const std::span<const AtomicTask> tasks) noexcept {
+    const bool pooled = run_on_shared(tasks, false);
+    return pooled;
 }
 
 void AtomicThreadPool::shutdown_shared() noexcept {
