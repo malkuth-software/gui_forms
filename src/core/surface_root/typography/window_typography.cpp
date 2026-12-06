@@ -2,6 +2,8 @@
 
 #include <cstring>
 #include <functional>
+#include <new>
+#include <stdexcept>
 
 namespace gui_forms {
 
@@ -76,8 +78,11 @@ TextExtent SurfaceRoot::measure_text_extent_utf8(
             kept_text_extents_.emplace(key, KeptTextExtent{identity, std::string(utf8), effective_font, extent});
             kept_text_bytes_ += utf8.size();
         }
-    } catch (...) {
-        // Not kept: the next measure of this text asks the provider again.
+    } catch (const std::bad_alloc&) {
+        // Not kept (the text's copy or the table's growth): the next measure
+        // of this text asks the provider again.
+    } catch (const std::length_error&) {
+        // Not kept, as above.
     }
     return extent;
 }
