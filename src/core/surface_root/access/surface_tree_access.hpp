@@ -69,6 +69,25 @@ public:
     static void advance_style_generation(const SurfaceRoot& root) noexcept {
         root.segment_.advance_style_generation();
     }
+    // Whether the root's resolution writing scope is open
+    // (detail::FrameState::resolution_writing): the resolver keeps what it
+    // resolves for the root's controls only then.
+    [[nodiscard]] static bool resolution_writing(const SurfaceRoot& root) noexcept {
+        const bool writing = root.frame_.resolution_writing > 0U;
+        return writing;
+    }
+    // Counts a read of `root`'s control that found no resolution the settle
+    // wrote (MetricsSnapshot::fresh_resolutions); true when the count
+    // reached a new power of two, where the caller reports the key
+    // (report_fresh_resolution).
+    [[nodiscard]] static bool note_fresh_resolution(const SurfaceRoot& root) noexcept {
+        const bool report = root.metrics_.record_fresh_resolution();
+        return report;
+    }
+    static void report_fresh_resolution(const SurfaceRoot& root, const std::string_view kind,
+                                        const std::string_view control, const std::string_view key) noexcept {
+        root.metrics_.report_fresh_resolution(kind, control, key);
+    }
     // Whether the root is in a paint pass (paint, or a capture's lease): the
     // specification pass and presenting, where published states are read in
     // place of the virtual (Control::published_anatomy_states).

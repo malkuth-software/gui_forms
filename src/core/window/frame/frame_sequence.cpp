@@ -1,4 +1,5 @@
 #include "frame_sequence.hpp"
+#include "../../surface_root/engines/settle_resolution.hpp"
 
 // The frame sequence the presenting surfaces share (frame_sequence.hpp):
 // paint and take_damage, the captures, prepare_frame and the three engines,
@@ -1196,6 +1197,25 @@ void detail::FrameSequence::prepare_frame() {
     // pixels would reach this frame's draw through the chunks already
     // described, which show the slot's old content.
     Access::schedule_deferred_input_drain(surface_);
+}
+
+detail::FrameSequence::FrameSequence(SurfaceRoot& surface) noexcept
+    : surface_(surface), frame_(SurfaceFrameAccess::frame(surface)) {
+    install_settle_resolution(&FrameSequence::resolve_for_read);
+    ++frame_.resolution_writing;
+}
+
+detail::FrameSequence::~FrameSequence() {
+    --frame_.resolution_writing;
+}
+
+void detail::FrameSequence::resolve_for_read(SurfaceRoot& surface) {
+    if (Access::frame_phases(surface).within(detail::FramePhase::preparing) || Access::routines_running(surface) ||
+        Access::presenting_now(surface) || Access::describing_now(surface)) {
+        return;
+    }
+    FrameSequence sequence(surface);
+    sequence.run_resolve_engine();
 }
 
 void detail::FrameSequence::run_resolve_engine() {

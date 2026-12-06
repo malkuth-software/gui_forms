@@ -87,6 +87,10 @@ struct StylePlace final {
     bool clarity_known{};
     bool clarity{};
     bool font_known{};
+    // Whether the primary text font was ever asked for, and for which own
+    // font (font_own): the settle's resolve pass writes it again
+    // (write_settled_resolutions). Never forgotten with the answer.
+    bool font_asked{};
     FontSpec font_own{};
     ResolvedFont font{};
     MediaFacts answers_media{};
@@ -123,11 +127,18 @@ public:
     // none is kept, or the control has no place. keep_ records an answer
     // just resolved. None of them fails: where a place cannot be had,
     // nothing is kept. Only the control's effective theme keeps and reads
-    // these answers (theme_resolution.cpp).
+    // these answers (theme_resolution.cpp). The kept_ reads change nothing
+    // (an answer kept under other media, look or inline style is not
+    // found); keep_ is called only inside the resolution writing scope
+    // (kept_resolutions.hpp).
     [[nodiscard]] static bool kept_clarity(const Control& control, bool& clear) noexcept;
     static void keep_clarity(const Control& control, bool clear) noexcept;
     [[nodiscard]] static bool kept_font(const Control& control, const FontSpec& own, ResolvedFont& resolved) noexcept;
     static void keep_font(const Control& control, const FontSpec& own, const ResolvedFont& resolved) noexcept;
+    // A read of the primary text font outside the writing scope: the font
+    // it named (`own`) is the key the settle writes from now on
+    // (StylePlace::font_asked); no answer is kept.
+    static void ask_font(const Control& control, const FontSpec& own) noexcept;
     // rules.resolve(facts) and rules.resolve_recipe_fields(facts) for a
     // part of `control`: the kept row where the control has a place, else
     // a fresh cascade into `scratch`. `facts` are the part's without
@@ -149,6 +160,9 @@ private:
     // window's media and the control's look and inline style; null where
     // it has no place.
     [[nodiscard]] static StylePlace* answers_of(const Control& control);
+    // Whether the place's kept answers were made under the window's media
+    // and the control's look and inline style as they are now.
+    [[nodiscard]] static bool answers_stand(const StylePlace& place, const Control& control);
     // The subject `facts` name under the control's place, with the facts'
     // ancestors attached where the subject or its cascade reads them; null
     // where the control has no place (the ancestors are attached then too).

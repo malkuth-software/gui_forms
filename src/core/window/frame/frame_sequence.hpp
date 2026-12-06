@@ -17,6 +17,12 @@
 // point (FrameSequence(*this).paint(...)) and does not outlive it; it
 // borrows the surface and the surface's frame state and keeps nothing.
 // Root thread only, as the entry points check.
+//
+// The resolution writing scope (detail::FrameState::resolution_writing):
+// open while a FrameSequence lives, so that the resolver keeps what the
+// settle and the frame resolve, and only then. Making one also installs
+// the resolve pass of a read's settle (settle_resolution.hpp,
+// resolve_for_read).
 
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "../../surface_root/access/surface_frame_access.hpp"
@@ -32,13 +38,19 @@ namespace gui_forms::detail {
 
 class FrameSequence final {
 public:
-    explicit FrameSequence(SurfaceRoot& surface) noexcept
-        : surface_(surface), frame_(SurfaceFrameAccess::frame(surface)) {}
+    explicit FrameSequence(SurfaceRoot& surface) noexcept;
     FrameSequence(const FrameSequence&) = delete;
     FrameSequence& operator=(const FrameSequence&) = delete;
     FrameSequence(FrameSequence&&) = delete;
     FrameSequence& operator=(FrameSequence&&) = delete;
-    ~FrameSequence() = default;
+    ~FrameSequence();
+
+    // The resolve pass of a read's settle (SurfaceRoot::settle_for_read,
+    // through settle_resolution.hpp): the resolve engine over what is
+    // marked. Inside a frame being prepared, painted or described, or while
+    // routines run, it returns at once: the frame's own resolve engine
+    // writes them.
+    static void resolve_for_read(SurfaceRoot& surface);
 
     // The surfaces' frame entry points (Window::paint and take_damage,
     // SubSurface's), as they document them.

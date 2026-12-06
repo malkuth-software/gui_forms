@@ -963,6 +963,14 @@ struct FrameState final {
     std::uint64_t presentation_receipts_accepted{};
     std::uint64_t presentation_receipts_rejected{};
     bool dirty_after_render{};
+    // The resolution writing scope (settle-time resolutions): above zero
+    // while a frame sequence runs on the root (paint, take_damage, a
+    // capture, and the resolve pass of a read's settle), the only time the
+    // resolver keeps what it resolves for the root's controls. A read
+    // outside it finds what the settle wrote, or resolves fresh, keeps
+    // nothing, and is counted (MetricsSnapshot::fresh_resolutions). Root
+    // thread only; nested scopes add.
+    std::uint32_t resolution_writing{};
 };
 
 } // namespace detail
@@ -2410,7 +2418,10 @@ private:
 
     ThreadId root_thread_;
     std::shared_ptr<detail::DispatcherState> dispatcher_state_;
-    Metrics metrics_;
+    // Mutable for the resolver's count of fresh resolutions, made from
+    // const reads of a control (SurfaceTreeAccess::note_fresh_resolution):
+    // a measure, not a fact of the root.
+    mutable Metrics metrics_;
     // Called through detail::CaretBlinkSchedule (the text controls' caret
     // blink): schedule_ui_timer's timer, except that it rests while this
     // window is occluded. It neither ticks nor holds a wake then, so a host
@@ -3078,7 +3089,10 @@ private:
     // thread returns the stored value, never changing the root's state);
     // `geometry` is the layout read barrier, ensure_layout(true); and
     // `layout_now` lays out now, ensure_layout(false). Reached only through
-    // SurfaceTreeAccess::settle_for_read.
+    // SurfaceTreeAccess::settle_for_read. After the settle, each kind runs
+    // the resolve pass for what is marked (detail::settle_resolution, which
+    // the window area installs), so that a read finds its resolutions
+    // written by the settle.
     void settle_for_read(detail::ReadSettle kind);
     // Whether a touch is waiting for settle_dirty.
     [[nodiscard]] bool settle_pending() const noexcept;
