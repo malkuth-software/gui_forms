@@ -582,7 +582,8 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
         // radii scaled; under a turn or skew, a rect or rounded rect as the
         // path of its mapped outline (outline_path). A line has no inside:
         // clipped by its bounds.
-        const PaintGeometry& geometry = list.clip_shape(item).geometry;
+        const ClipShapePayload& shape = list.clip_shape(item);
+        const PaintGeometry& geometry = shape.geometry;
         const PaintTransform transform = local_transform(item.map, picture_scale);
         const Rect rect = local_rect(item.map, picture_scale, geometry.rect);
         painter.save();
@@ -639,13 +640,21 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
             painter.clip_rounded_rect_corners(rect, radii);
             return true;
         }
-        // A path taken to the chunk's coordinates, its arcs as cubics.
+        // A path taken to the chunk's coordinates, its arcs as cubics, with
+        // the coverage the writer made for it when it made one: a painter
+        // whose pixels follow the picture's clips by that, so a picture
+        // drawn again (over each new frame of a live surface beneath it)
+        // does not rasterise its clip again.
         std::vector<PaintPathVerb> verbs;
         std::vector<Point> points;
         mapped_clip_path(geometry, transform, verbs, points);
         const PaintPathView path{std::span<const PaintPathVerb>(verbs.data(), verbs.size()),
                                  std::span<const Point>(points.data(), points.size())};
-        painter.clip_path(path, geometry.fill_rule);
+        if (shape.coverage && !turned) {
+            painter.clip_path_with_coverage(path, geometry.fill_rule, shape.coverage, picture_scale);
+        } else {
+            painter.clip_path(path, geometry.fill_rule);
+        }
         return true;
     }
     case PaintItemKind::end_clip_shape:

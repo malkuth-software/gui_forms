@@ -337,6 +337,22 @@ bool PaintListWriter::emit_kept(const PaintPlacement& placement, const KeptPaint
     return emitted;
 }
 
+bool PaintListWriter::emit_clipped_pixels(const PaintPlacement& placement, std::shared_ptr<const PartRaster> raster,
+                                          const Rect device_bounds, const double opacity) {
+    const SourcePause paused(source_);
+    PaintPlacement device{};
+    device.clip = placement.clip;
+    PixelsPayload pixels{};
+    pixels.source = PixelSource::part_raster;
+    pixels.destination = device_bounds;
+    pixels.opacity = opacity;
+    pixels.sampling = ImageSampling::nearest;
+    const bool solid = raster && (*raster).opaque();
+    pixels.part_raster = std::move(raster);
+    const bool emitted = emit_pixels(device, std::move(pixels), solid);
+    return emitted;
+}
+
 bool PaintListWriter::emit_shape(const PaintPlacement& placement, const Rect bounds, ShapePayload shape) {
     if (!valid_geometry(shape.geometry) || !std::isfinite(shape.stroke.width)) {
         drop();

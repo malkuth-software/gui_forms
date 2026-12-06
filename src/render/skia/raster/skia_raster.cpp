@@ -24,6 +24,7 @@
 #include "../../text/glyph_run/glyph_run_raster.hpp"
 #include "../../../core/text/composite/text_composite.hpp"
 #include "../../../core/text/composite/clip_mask.hpp"
+#include "../../../core/display/paint_list/paint_list.hpp"
 #include "../../../core/image/resource_pixels.hpp"
 #include "../../../core/image/png_writer.hpp"
 #include "../../../core/damage/device_damage/device_damage.hpp"
@@ -1141,9 +1142,15 @@ public:
     // shared composites multiply into their clip. Made once per clip_path
     // into storage from clip_mask_pool and shared, unchanged, by the save
     // levels that copy the clip state; reused once no level holds it.
+    // A store may instead borrow a paint list's kept coverage (`kept`,
+    // placed by whole device pixels at `bounds`), which is never pooled.
     struct ClipMaskStore final {
         std::vector<std::uint16_t> coverage;
         detail::ClipMaskBounds bounds{};
+        std::shared_ptr<const detail::ClipShapeCoverage> kept{};
+        [[nodiscard]] const std::uint16_t* data() const noexcept {
+            return kept ? (*kept).coverage.data() : coverage.data();
+        }
     };
 
     // ADR-004 text clipping: the device clip that text compositing honours,
@@ -1197,6 +1204,29 @@ public:
     std::vector<FlattenedContour> clip_path_contours;
     // A pooled mask store no save level holds, or a new one.
     [[nodiscard]] std::shared_ptr<ClipMaskStore> acquire_clip_mask();
+    // The 8-bit images of kept clip coverages Skia clips by, one per
+    // coverage, dropped once its list lets the coverage go (or the oldest,
+    // past maximum_kept_clip_images).
+    struct KeptClipImage final {
+        const detail::ClipShapeCoverage* key{};
+        std::weak_ptr<const detail::ClipShapeCoverage> source{};
+        sk_sp<SkImage> image{};
+    };
+    static constexpr std::size_t maximum_kept_clip_images = 256U;
+    std::vector<KeptClipImage> kept_clip_images;
+    [[nodiscard]] sk_sp<SkImage> kept_clip_image(const std::shared_ptr<const detail::ClipShapeCoverage>& coverage);
+    // Clips by a kept coverage (SkiaRaster::clip_path_with_coverage); false,
+    // with nothing changed, where it cannot.
+    bool clip_by_coverage(SkCanvas& target, const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                          double picture_scale);
+    // Skia's clip narrowed by a path's own mask (clip_path, with no mask
+    // around it), through its 8-bit copy made in clip_alpha_scratch: false
+    // where the mask lies beyond Skia's coordinates.
+    bool clip_skia_by_mask(SkCanvas& target, const ClipMaskStore& mask);
+    // Skia's clip narrowed by an 8-bit coverage image at device pixel
+    // (left, top), nothing past it; the canvas's matrix kept.
+    static void clip_skia_by_image(SkCanvas& target, const SkImage& image, double left, double top);
+    std::vector<std::uint8_t> clip_alpha_scratch;
     // Makes `state`'s mask the product of its mask (if any) and `path`
     // under the canvas's matrix, within the state's rectangle and the path's
     // device bounds `path_device`. False, with `state` unchanged, when no
@@ -1349,6 +1379,7 @@ public:
     std::size_t group_depth{};
     std::size_t refused_open{};
     std::uint64_t group_refusals{};
+    std::uint64_t clip_rasterizations{};
     // Transform groups: those open and drawn, those open and refused (all
     // inside the drawn ones, since a refused group refuses what it holds),
     // and the refusals counted.
@@ -3677,7 +3708,7 @@ std::optional<SkiaRaster::Impl::SharedComposite> SkiaRaster::Impl::shared_compos
         const std::size_t entries =
             static_cast<std::size_t>(mask.bounds.width) * static_cast<std::size_t>(mask.bounds.height);
         clip.masked = true;
-        clip.mask = detail::TextClipMask{.coverage = std::span<const std::uint16_t>(mask.coverage.data(), entries),
+        clip.mask = detail::TextClipMask{.coverage = std::span<const std::uint16_t>(mask.data(), entries),
                                          .width = mask.bounds.width, .height = mask.bounds.height,
                                          .left = mask.bounds.left, .top = mask.bounds.top};
     }
@@ -4256,6 +4287,10 @@ void SkiaRaster::end_group() {
 
 std::uint64_t SkiaRaster::group_refusals() const noexcept {
     return (*impl_).group_refusals;
+}
+
+std::uint64_t SkiaRaster::clip_rasterizations() const noexcept {
+    return (*impl_).clip_rasterizations;
 }
 
 void SkiaRaster::Impl::composite_turned_group(SkCanvas& parent, const GroupLevel& level) {
@@ -5127,17 +5162,161 @@ void SkiaRaster::clip_path(PaintPathView path, PolygonFillRule rule) {
     }
     const SkPathFillType fill = rule == PolygonFillRule::even_odd ? SkPathFillType::kEvenOdd : SkPathFillType::kWinding;
     const SkPath built = skia_paint_path::built_path(path, fill);
-    (*canvas).clipPath(built, SkClipOp::kIntersect, true);
     Impl::TextClipState* const state = (*impl_).current_text_clip(*canvas);
-    if (state == nullptr) return;
+    if (state == nullptr) {
+        (*canvas).clipPath(built, SkClipOp::kIntersect, true);
+        (*impl_).clip_rasterizations = (*impl_).clip_rasterizations + 1U;
+        return;
+    }
     const SkRect device = (*canvas).getTotalMatrix().mapRect(built.getBounds());
     // The shared composites follow the path through its mask, whose bounds
     // limit them; the rectangle keeps only the clip_rect edges, so that its
-    // fractional coverage is not applied twice.
+    // fractional coverage is not applied twice. The path is rasterised
+    // once: with no mask around it, the mask is the path's own coverage,
+    // and Skia's draws clip by it too; inside another mask Skia follows the
+    // path itself, as its clip already holds the enclosing one.
     const bool followable = !(*state).path_clipped && !(*state).transformed;
-    if (followable && (*impl_).make_clip_mask(*canvas, path, rule, device, *state)) return;
+    const bool enclosed = static_cast<bool>((*state).mask);
+    if (followable && (*impl_).make_clip_mask(*canvas, path, rule, device, *state)) {
+        if (enclosed || !(*impl_).clip_skia_by_mask(*canvas, *(*state).mask)) {
+            (*canvas).clipPath(built, SkClipOp::kIntersect, true);
+            (*impl_).clip_rasterizations = (*impl_).clip_rasterizations + 1U;
+        }
+        return;
+    }
+    (*canvas).clipPath(built, SkClipOp::kIntersect, true);
+    (*impl_).clip_rasterizations = (*impl_).clip_rasterizations + 1U;
     if (!(*state).rect.intersect(device)) (*state).rect.setEmpty();
     (*state).path_clipped = true;
+}
+
+bool SkiaRaster::Impl::clip_skia_by_mask(SkCanvas& target, const ClipMaskStore& mask) {
+    const detail::ClipMaskBounds& bounds = mask.bounds;
+    const std::size_t entries = static_cast<std::size_t>(bounds.width) * static_cast<std::size_t>(bounds.height);
+    if (entries == 0U) {
+        // Nothing of the path is within reach: nothing draws.
+        target.clipRect(SkRect::MakeEmpty(), SkClipOp::kIntersect, false);
+        return true;
+    }
+    constexpr double reach = static_cast<double>(std::numeric_limits<std::int32_t>::max() / 2);
+    if (static_cast<double>(bounds.width) > reach || static_cast<double>(bounds.height) > reach ||
+        !(std::fabs(static_cast<double>(bounds.left)) < reach) || !(std::fabs(static_cast<double>(bounds.top)) < reach)) {
+        return false;
+    }
+    if (clip_alpha_scratch.size() < entries) clip_alpha_scratch.resize(entries);
+    const std::uint16_t* const coverage = mask.data();
+    for (std::size_t at = 0U; at < entries; ++at) {
+        const std::uint32_t covered = coverage[at];
+        clip_alpha_scratch[at] = static_cast<std::uint8_t>((covered * 255U + 128U) >> 8U);
+    }
+    const SkImageInfo info =
+        SkImageInfo::MakeA8(static_cast<std::int32_t>(bounds.width), static_cast<std::int32_t>(bounds.height));
+    const SkPixmap pixels(info, clip_alpha_scratch.data(), static_cast<std::size_t>(bounds.width));
+    const sk_sp<SkImage> image = SkImages::RasterFromPixmapCopy(pixels);
+    if (!image) return false;
+    clip_skia_by_image(target, *image, static_cast<double>(bounds.left), static_cast<double>(bounds.top));
+    return true;
+}
+
+void SkiaRaster::Impl::clip_skia_by_image(SkCanvas& target, const SkImage& image, const double left,
+                                          const double top) {
+    const SkMatrix matrix = target.getTotalMatrix();
+    const SkScalar device_left = static_cast<SkScalar>(left);
+    const SkScalar device_top = static_cast<SkScalar>(top);
+    const SkMatrix placement = SkMatrix::Translate(device_left, device_top);
+    target.resetMatrix();
+    target.clipRect(SkRect::MakeXYWH(device_left, device_top, static_cast<SkScalar>(image.width()),
+                                     static_cast<SkScalar>(image.height())),
+                    SkClipOp::kIntersect, false);
+    target.clipShader(image.makeShader(SkTileMode::kDecal, SkTileMode::kDecal, SkSamplingOptions(), &placement));
+    target.setMatrix(matrix);
+}
+
+void SkiaRaster::clip_path_with_coverage(PaintPathView path, PolygonFillRule rule,
+                                         const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                                         const double picture_scale) {
+    SkCanvas* canvas = (*impl_).canvas();
+    if (canvas == nullptr) return;
+    if (coverage && (*impl_).clip_by_coverage(*canvas, coverage, picture_scale)) return;
+    clip_path(path, rule);
+}
+
+sk_sp<SkImage> SkiaRaster::Impl::kept_clip_image(const std::shared_ptr<const detail::ClipShapeCoverage>& coverage) {
+    const detail::ClipShapeCoverage* const key = coverage.get();
+    std::size_t kept = 0U;
+    sk_sp<SkImage> found;
+    for (std::size_t at = 0U; at < kept_clip_images.size(); ++at) {
+        KeptClipImage& entry = kept_clip_images[at];
+        if (entry.source.expired()) continue;
+        if (entry.key == key) found = entry.image;
+        if (kept != at) kept_clip_images[kept] = std::move(entry);
+        kept = kept + 1U;
+    }
+    kept_clip_images.resize(kept);
+    if (found) return found;
+    const detail::ClipShapeCoverage& made = *coverage;
+    const SkImageInfo info =
+        SkImageInfo::MakeA8(static_cast<std::int32_t>(made.width), static_cast<std::int32_t>(made.height));
+    const SkPixmap pixels(info, made.alpha.data(), static_cast<std::size_t>(made.width));
+    sk_sp<SkImage> image = SkImages::RasterFromPixmapCopy(pixels);
+    if (!image) return nullptr;
+    if (kept_clip_images.size() >= maximum_kept_clip_images) kept_clip_images.erase(kept_clip_images.begin());
+    kept_clip_images.push_back(KeptClipImage{key, coverage, image});
+    return image;
+}
+
+bool SkiaRaster::Impl::clip_by_coverage(SkCanvas& target,
+                                        const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                                        const double picture_scale) {
+    const detail::ClipShapeCoverage& made = *coverage;
+    const std::size_t entries = static_cast<std::size_t>(made.width) * static_cast<std::size_t>(made.height);
+    if (entries == 0U || made.coverage.size() != entries || made.alpha.size() != entries) return false;
+    if (made.width > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()) ||
+        made.height > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max())) {
+        return false;
+    }
+    // The picture's device pixels land on the canvas's one for one: a scale
+    // equal to the picture's, the translation taken to the nearest whole
+    // pixel, as a part raster's origin is (composite_part), so the clip
+    // lands where the rasters it holds land.
+    const SkMatrix matrix = target.getTotalMatrix();
+    if (!matrix.isScaleTranslate() || !std::isfinite(picture_scale) || !(picture_scale > 0.0)) return false;
+    constexpr double tolerance = 1.0e-6;
+    const double scale_x = static_cast<double>(matrix.getScaleX());
+    const double scale_y = static_cast<double>(matrix.getScaleY());
+    if (std::fabs(scale_x - picture_scale) > tolerance * picture_scale ||
+        std::fabs(scale_y - picture_scale) > tolerance * picture_scale) {
+        return false;
+    }
+    const double shift_x = static_cast<double>(matrix.getTranslateX());
+    const double shift_y = static_cast<double>(matrix.getTranslateY());
+    constexpr double reach = static_cast<double>(std::numeric_limits<std::int32_t>::max() / 2);
+    if (!(std::fabs(shift_x) < reach) || !(std::fabs(shift_y) < reach)) return false;
+    const double whole_x = static_cast<double>(std::llround(shift_x));
+    const double whole_y = static_cast<double>(std::llround(shift_y));
+    const double left = static_cast<double>(made.left) + whole_x;
+    const double top = static_cast<double>(made.top) + whole_y;
+    if (!(std::fabs(left) < reach) || !(std::fabs(top) < reach)) return false;
+    // A clip inside another path clip multiplies their masks: as clip_path.
+    TextClipState* const state = current_text_clip(target);
+    if (state != nullptr && ((*state).mask || (*state).path_clipped || (*state).transformed)) return false;
+    const sk_sp<SkImage> image = kept_clip_image(coverage);
+    if (!image) return false;
+    std::shared_ptr<ClipMaskStore> store;
+    if (state != nullptr) {
+        store = gui_forms::detail::make_library_shared<ClipMaskStore>();
+        (*store).kept = coverage;
+        (*store).bounds = detail::ClipMaskBounds{.left = static_cast<std::int64_t>(left),
+                                                 .top = static_cast<std::int64_t>(top),
+                                                 .width = made.width, .height = made.height};
+    }
+    // Skia's draws: the coverage's pixels as a clip shader in device space,
+    // nothing past them.
+    clip_skia_by_image(target, *image, left, top);
+    // The composites follow the mask; the rectangle keeps only the
+    // clip_rect edges, as clip_path leaves it.
+    if (state != nullptr) (*state).mask = store;
+    return true;
 }
 
 std::shared_ptr<SkiaRaster::Impl::ClipMaskStore> SkiaRaster::Impl::acquire_clip_mask() {
@@ -5220,6 +5399,7 @@ bool SkiaRaster::Impl::make_clip_mask(const SkCanvas& target, const PaintPathVie
     const std::span<std::uint16_t> coverage((*store).coverage.data(), entries);
     const std::span<const Point> points(clip_path_points.data(), flattened.point_count);
     const std::span<const FlattenedContour> contours(clip_path_contours.data(), flattened.contour_count);
+    clip_rasterizations = clip_rasterizations + 1U;
     const detail::ClipMaskStatus status =
         detail::rasterize_clip_mask(points, contours, rule, bounds, clip_mask_workspace, coverage);
     if (status != detail::ClipMaskStatus::success) return false;
@@ -5227,7 +5407,7 @@ bool SkiaRaster::Impl::make_clip_mask(const SkCanvas& target, const PaintPathVie
         const ClipMaskStore& outer = *state.mask;
         const std::size_t outer_entries =
             static_cast<std::size_t>(outer.bounds.width) * static_cast<std::size_t>(outer.bounds.height);
-        const std::span<const std::uint16_t> enclosing(outer.coverage.data(), outer_entries);
+        const std::span<const std::uint16_t> enclosing(outer.data(), outer_entries);
         if (!detail::intersect_clip_mask(outer.bounds, enclosing, bounds, coverage)) return false;
     }
     (*store).bounds = bounds;

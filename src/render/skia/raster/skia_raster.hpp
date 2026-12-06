@@ -137,6 +137,16 @@ public:
     // opacity), and under such a path clip a paint group that would isolate
     // draws directly, counted as a refusal (group_refusals).
     void clip_path(PaintPathView path, PolygonFillRule rule) override;
+    // A paint list's kept clip coverage, where the canvas maps the picture's
+    // device pixels to its own at the picture's scale (placed on the nearest
+    // whole pixel, as a part raster is): the composites follow it as
+    // their mask, and Skia's draws through it as a clip shader (its 8-bit
+    // copy, wrapped once per coverage and kept while the list holds it), so
+    // nothing is rasterised again. Elsewhere, or inside another path clip,
+    // as clip_path.
+    void clip_path_with_coverage(PaintPathView path, PolygonFillRule rule,
+                                 const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                                 double picture_scale) override;
     void fill_rect(Rect rect, Color color) override;
     void fill_rounded_rect(Rect rect, double radius, Color color) override;
     void stroke_rect(Rect rect, Color color, double width) override;
@@ -350,6 +360,11 @@ public:
     // allocated. Each draws its content directly, clipped to its bounds,
     // without its opacity or composite.
     [[nodiscard]] std::uint64_t group_refusals() const noexcept;
+    // Path clips rasterised since the raster was made: each mask clip_path
+    // makes (once per path, shared by the composites and Skia's draws), and
+    // each path Skia's clip follows itself. A paint list's kept coverage
+    // (clip_path_with_coverage) rasterises nothing.
+    [[nodiscard]] std::uint64_t clip_rasterizations() const noexcept;
     // Transform groups (Painter::begin_transform). A translation is drawn as
     // translate(); any other valid map is concatenated onto the canvas
     // matrix under a save, and while it is in force the raster's direct

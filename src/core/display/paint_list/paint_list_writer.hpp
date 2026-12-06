@@ -86,6 +86,13 @@ public:
     bool emit_prepared_gradient(const PaintPlacement& placement, Rect bounds, GradientPayload gradient);
     bool emit_shadow(const PaintPlacement& placement, Rect bounds, ShadowPayload shadow);
     bool emit_glyphs(const PaintPlacement& placement, Rect bounds, GlyphsPayload glyphs);
+    // A part raster already multiplied by the shaped clips around it (the
+    // recorder's clipped-part product): `raster`'s pixels on the whole
+    // device pixels `device_bounds`, one to one, at `opacity`, under the
+    // rectangle clip `placement.clip` alone. Like a kept product it has an
+    // identity map and is drawn from its pixels, never by the call.
+    bool emit_clipped_pixels(const PaintPlacement& placement, std::shared_ptr<const PartRaster> raster,
+                             Rect device_bounds, double opacity);
 
     // Structure. A group's box is its bounds grown by its effect's reach.
     bool begin_group(const PaintPlacement& placement, GroupPayload group);

@@ -277,6 +277,13 @@ void Painter::fill_prepared_gradient(const PreparedGradientFill& fill) {
         // Fallback: a kind outside the enumeration draws nothing.
         return;
     }
+
+void Painter::clip_path_with_coverage(PaintPathView path, PolygonFillRule rule,
+                                      const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                                      double picture_scale) {
+    static_cast<void>(coverage);
+    static_cast<void>(picture_scale);
+    clip_path(path, rule);
 }
 
 // A trimmed stroke flattens the sub-path trim_paint_path cuts (the same

@@ -269,13 +269,17 @@ struct GroupPayload final {
 // list is written (sub-plan 7): 0 to 256 per device pixel, row-major over
 // the pixels [left, left + width) by [top, top + height); 0 outside them.
 // Already multiplied by the coverage of the shaped clips around it, so an
-// item reads only its innermost clip's.
+// item reads only its innermost clip's. `alpha` is the same coverage as 0
+// to 255 per pixel (rounded to nearest), for a painter that clips its own
+// draws by an 8-bit mask (Painter::clip_path_with_coverage), so the clip is
+// rasterised once, when the list is written, and shared by every frame.
 struct ClipShapeCoverage final {
     std::int64_t left{};
     std::int64_t top{};
     std::uint32_t width{};
     std::uint32_t height{};
     std::vector<std::uint16_t> coverage;
+    std::vector<std::uint8_t> alpha;
 };
 
 // begin_clip_shape: a rounded or path clip around the items to its end.
