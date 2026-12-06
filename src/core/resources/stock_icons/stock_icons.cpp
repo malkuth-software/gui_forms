@@ -1,5 +1,6 @@
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 
+#include "stock_icon_drawing.hpp"
 #include "stock_icon_records.hpp"
 #include "../vector_drawing/vector_drawing_state.hpp"
 
@@ -89,59 +90,6 @@ bool split_entry_name(const std::string_view full, std::uint32_t& grid, std::uin
     return true;
 }
 
-// A pack drawing as stock icon vectors on a `grid`-unit square: each fill
-// and stroke a layer, its path through its map and the drawing's frame.
-// Layers whose path does not draw are left out; none at all gives null.
-std::shared_ptr<const StockIconVectors> read_variant(const stx_svg::Drawing& drawing, const std::uint32_t grid) {
-    const double side = static_cast<double>(grid);
-    const detail::VectorMap frame = detail::vector_frame_map(drawing.frame(), Rect{0.0, 0.0, side, side});
-    std::vector<PaintPathVerb> verbs;
-    std::vector<Point> points;
-    std::vector<StockIconLayer> layers;
-    for (const stx_svg::Draw& draw : drawing.draws()) {
-        const bool filled = draw.kind == stx_svg::DrawKind::fill;
-        if (!filled && draw.kind != stx_svg::DrawKind::stroke) continue;
-        const detail::VectorMap map = detail::vector_multiply(frame, detail::vector_map_of(drawing.maps()[draw.map]));
-        const std::size_t verb_start = verbs.size();
-        const std::size_t point_start = points.size();
-        for (const stx_svg::Verb verb : drawing.path_verbs(draw.path)) {
-            verbs.push_back(static_cast<PaintPathVerb>(static_cast<std::uint8_t>(verb)));
-        }
-        for (const stx_svg::Point& point : drawing.path_points(draw.path)) {
-            points.push_back(detail::vector_apply(
-                map, Point{static_cast<double>(point.x), static_cast<double>(point.y)}));
-        }
-        const std::span<const PaintPathVerb> layer_verbs(verbs.data() + verb_start, verbs.size() - verb_start);
-        const std::span<const Point> layer_points(points.data() + point_start, points.size() - point_start);
-        StockIconLayer layer{};
-        layer.verb_end = verbs.size();
-        layer.point_end = points.size();
-        if (filled) {
-            layer.paint = draw.rule == stx_svg::FillRule::even_odd ? StockIconPaint::fill_even_odd
-                                                                   : StockIconPaint::fill_nonzero;
-        } else {
-            const stx_svg::Stroke& stroke = drawing.strokes()[draw.stroke];
-            const double scale = stroke.non_scaling != 0U ? 1.0 : detail::vector_area_scale(map);
-            layer.paint = StockIconPaint::stroke;
-            layer.stroke_width = static_cast<double>(stroke.width) * scale;
-            layer.cap = stroke.cap == stx_svg::LineCap::butt    ? StrokeCap::butt
-                        : stroke.cap == stx_svg::LineCap::round ? StrokeCap::round
-                                                                : StrokeCap::square;
-        }
-        const bool width_fits = filled || (layer.stroke_width > 0.0 && layer.stroke_width <= side);
-        if (!valid_paint_path(PaintPathView{layer_verbs, layer_points}) || !width_fits) {
-            verbs.resize(verb_start);
-            points.resize(point_start);
-            continue;
-        }
-        layers.push_back(layer);
-    }
-    if (layers.empty()) return nullptr;
-    std::shared_ptr<const StockIconVectors> vectors =
-        StockIconVectors::create(side, std::move(verbs), std::move(points), std::move(layers));
-    return vectors;
-}
-
 BuiltInSet read_built_in_set() {
     BuiltInSet set;
     const std::span<const std::byte> block(reinterpret_cast<const std::byte*>(data::pack), data::pack_size);
@@ -174,7 +122,8 @@ BuiltInSet read_built_in_set() {
     // answers only for what it can draw.
     std::vector<Variant> drawn;
     for (const Variant& variant : set.variants) {
-        std::shared_ptr<const StockIconVectors> vectors = read_variant(set.pack.drawing(variant.entry), variant.grid);
+        std::shared_ptr<const StockIconVectors> vectors =
+            detail::stock_icon_vectors_from_drawing(set.pack.drawing(variant.entry), variant.grid);
         if (!vectors) continue;
         drawn.push_back(variant);
         set.vectors.push_back(std::move(vectors));
@@ -243,6 +192,57 @@ bool valid_cap(StrokeCap cap) noexcept {
 }
 
 } // namespace
+
+std::shared_ptr<const StockIconVectors> detail::stock_icon_vectors_from_drawing(const stx_svg::Drawing& drawing,
+                                                                              const std::uint32_t grid) {
+    const double side = static_cast<double>(grid);
+    const detail::VectorMap frame = detail::vector_frame_map(drawing.frame(), Rect{0.0, 0.0, side, side});
+    std::vector<PaintPathVerb> verbs;
+    std::vector<Point> points;
+    std::vector<StockIconLayer> layers;
+    for (const stx_svg::Draw& draw : drawing.draws()) {
+        const bool filled = draw.kind == stx_svg::DrawKind::fill;
+        if (!filled && draw.kind != stx_svg::DrawKind::stroke) continue;
+        const detail::VectorMap map = detail::vector_multiply(frame, detail::vector_map_of(drawing.maps()[draw.map]));
+        const std::size_t verb_start = verbs.size();
+        const std::size_t point_start = points.size();
+        for (const stx_svg::Verb verb : drawing.path_verbs(draw.path)) {
+            verbs.push_back(static_cast<PaintPathVerb>(static_cast<std::uint8_t>(verb)));
+        }
+        for (const stx_svg::Point& point : drawing.path_points(draw.path)) {
+            points.push_back(detail::vector_apply(
+                map, Point{static_cast<double>(point.x), static_cast<double>(point.y)}));
+        }
+        const std::span<const PaintPathVerb> layer_verbs(verbs.data() + verb_start, verbs.size() - verb_start);
+        const std::span<const Point> layer_points(points.data() + point_start, points.size() - point_start);
+        StockIconLayer layer{};
+        layer.verb_end = verbs.size();
+        layer.point_end = points.size();
+        if (filled) {
+            layer.paint = draw.rule == stx_svg::FillRule::even_odd ? StockIconPaint::fill_even_odd
+                                                                   : StockIconPaint::fill_nonzero;
+        } else {
+            const stx_svg::Stroke& stroke = drawing.strokes()[draw.stroke];
+            const double scale = stroke.non_scaling != 0U ? 1.0 : detail::vector_area_scale(map);
+            layer.paint = StockIconPaint::stroke;
+            layer.stroke_width = static_cast<double>(stroke.width) * scale;
+            layer.cap = stroke.cap == stx_svg::LineCap::butt    ? StrokeCap::butt
+                        : stroke.cap == stx_svg::LineCap::round ? StrokeCap::round
+                                                                : StrokeCap::square;
+        }
+        const bool width_fits = filled || (layer.stroke_width > 0.0 && layer.stroke_width <= side);
+        if (!valid_paint_path(PaintPathView{layer_verbs, layer_points}) || !width_fits) {
+            verbs.resize(verb_start);
+            points.resize(point_start);
+            continue;
+        }
+        layers.push_back(layer);
+    }
+    if (layers.empty()) return nullptr;
+    std::shared_ptr<const StockIconVectors> vectors =
+        StockIconVectors::create(side, std::move(verbs), std::move(points), std::move(layers));
+    return vectors;
+}
 
 StockIconVectors::StockIconVectors(double grid, std::vector<PaintPathVerb> verbs, std::vector<Point> points,
                                    std::vector<StockIconLayer> layers)

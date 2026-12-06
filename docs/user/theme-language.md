@@ -1275,9 +1275,14 @@ The header is the sheet's first item (`E207` elsewhere); its descriptors
 are strings, and `engine` is a bound as a manifest's (`">=0.3"`). The
 folder's top-level `.css` files are further sheets of the theme, loaded
 before the main file in filename order, or where an `@import "editor.css";`
-names one; its top-level `.png` files are images
-(`url("resource:wood.png")`); `icons/<identifier>.png` overrides one of the
-program's icons. `@import "<package>"` imports one of the program's own
+names one; its top-level `.png` and `.svg` files are images
+(`url("resource:wood.png")`); `icons/<identifier>.png` (or `.svg`) overrides
+one of the program's icons; `stock-icons/<grid>-<style>-<name>.svg`
+(`stock-icons/24-outline-academic-cap.svg`) replaces one stock icon variant.
+An SVG file used as an image is drawn once, in its own colours, at twice its
+intrinsic size (at most 1024 pixels a side); one replacing a stock icon
+keeps only its geometry and takes the icon's colour, as the stock icon
+would, so dark schemes and high contrast follow. `@import "<package>"` imports one of the program's own
 theme packages. `compile_user_theme` compiles the files a host read.
 
 Under a program's own theme (the layered policy,
