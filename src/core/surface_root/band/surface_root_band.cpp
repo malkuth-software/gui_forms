@@ -863,16 +863,43 @@ void SurfaceRoot::compose_band(const InvalidationOverlayTarget& target, const do
         target.pixels.size() < target.row_bytes * target.height) {
         return;
     }
-    const std::array<DevicePixelRect, 4> devices = band_device_strips(scale, target.width, target.height);
-    bool any = false;
-    for (const DevicePixelRect& device : devices) any = any || !device_empty(device);
-    if (!any || !render_band_strips(devices, scale)) return;
     const DevicePixelRect frame{0, 0, static_cast<std::int32_t>(std::min<std::uint32_t>(target.width, 1U << 20U)),
                                 static_cast<std::int32_t>(std::min<std::uint32_t>(target.height, 1U << 20U))};
     const DevicePixelRect bounded = device_intersection(clip, frame);
+    compose_band_onto(target, 0, 0, target.width, target.height, scale, bounded);
+}
+
+void SurfaceRoot::compose_band_region(const InvalidationOverlayTarget& region, const DevicePixelRect placed,
+                                      const std::uint32_t frame_width, const std::uint32_t frame_height,
+                                      const double scale) {
+    require_root_thread("compose_band_region");
+    if (frame_width == 0U || frame_height == 0U || device_empty(placed)) return;
+    const DevicePixelRect frame{0, 0, static_cast<std::int32_t>(std::min<std::uint32_t>(frame_width, 1U << 20U)),
+                                static_cast<std::int32_t>(std::min<std::uint32_t>(frame_height, 1U << 20U))};
+    const DevicePixelRect bounded = device_intersection(placed, frame);
+    if (device_empty(bounded) || bounded.left != placed.left || bounded.top != placed.top) return;
+    // The region must hold every row and column of `placed` it is said to.
+    const std::uint32_t columns = static_cast<std::uint32_t>(bounded.right - bounded.left);
+    const std::uint32_t rows = static_cast<std::uint32_t>(bounded.bottom - bounded.top);
+    if (region.width < columns || region.height < rows ||
+        region.row_bytes < static_cast<std::size_t>(region.width) * 4U ||
+        region.pixels.size() < region.row_bytes * region.height) {
+        return;
+    }
+    compose_band_onto(region, placed.left, placed.top, frame_width, frame_height, scale, bounded);
+}
+
+void SurfaceRoot::compose_band_onto(const InvalidationOverlayTarget& target, const std::int32_t origin_x,
+                                    const std::int32_t origin_y, const std::uint32_t frame_width,
+                                    const std::uint32_t frame_height, const double scale,
+                                    const DevicePixelRect clip) {
+    const std::array<DevicePixelRect, 4> devices = band_device_strips(scale, frame_width, frame_height);
+    bool any = false;
+    for (const DevicePixelRect& device : devices) any = any || !device_empty(device);
+    if (!any || !render_band_strips(devices, scale)) return;
     for (std::size_t index = 0; index < devices.size(); ++index) {
         const DevicePixelRect& device = devices[index];
-        const DevicePixelRect area = device_intersection(device, bounded);
+        const DevicePixelRect area = device_intersection(device, clip);
         const std::unique_ptr<PaintFramebuffer>& framebuffer = band_strip_framebuffers_[index];
         if (device_empty(area) || !framebuffer) continue;
         const std::span<std::byte> source = (*framebuffer).pixels();
@@ -880,8 +907,8 @@ void SurfaceRoot::compose_band(const InvalidationOverlayTarget& target, const do
         for (std::int32_t y = area.top; y < area.bottom; ++y) {
             const std::byte* from = source.data() + static_cast<std::size_t>(y - device.top) * source_row +
                                     static_cast<std::size_t>(area.left - device.left) * 4U;
-            std::byte* to = target.pixels.data() + static_cast<std::size_t>(y) * target.row_bytes +
-                            static_cast<std::size_t>(area.left) * 4U;
+            std::byte* to = target.pixels.data() + static_cast<std::size_t>(y - origin_y) * target.row_bytes +
+                            static_cast<std::size_t>(area.left - origin_x) * 4U;
             for (std::int32_t x = area.left; x < area.right; ++x) {
                 const std::uint8_t alpha = std::to_integer<std::uint8_t>(from[3]);
                 if (alpha == 255U) {

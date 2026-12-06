@@ -165,7 +165,10 @@ DibFrameStatus DibFrameStore::commit(HDC target, std::span<const RECT> damage, D
     std::size_t copied = 0;
     if (take_failure(DibFrameFault::present)) {
         presented = DibFrameStatus::present_failed;
-    } else if (target == nullptr) {
+    } else if (target == nullptr && !damage.empty()) {
+        // No window to present to. A commit that presents nothing (the
+        // Windows host's first frame, staged before the window is shown)
+        // needs none.
         presented = DibFrameStatus::present_failed;
     }
     while (presented == DibFrameStatus::success && copied < damage.size()) {

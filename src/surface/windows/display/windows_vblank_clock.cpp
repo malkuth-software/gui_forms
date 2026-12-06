@@ -59,19 +59,31 @@ void WindowsVBlankClock::thread_main(const stxlib::StopSignal& stop, void* const
 
 bool WindowsVBlankClock::wake_now(const void* const context) noexcept {
     const WindowsVBlankClock& clock = *static_cast<const WindowsVBlankClock*>(context);
-    const bool wake = clock.stopping_ || (clock.wanted_ && clock.monitor_ != nullptr);
+    const bool wake = clock.stopping_ || clock.wanted_monitor() != nullptr;
     return wake;
+}
+
+HMONITOR WindowsVBlankClock::wanted_monitor() const noexcept {
+    for (std::size_t index = 0U; index < want_count_; ++index) {
+        const Want& entry = wants_[index];
+        if (entry.wanted && entry.monitor != nullptr) return entry.monitor;
+    }
+    return nullptr;
+}
+
+void WindowsVBlankClock::notify_if_changed(const HMONITOR before) noexcept {
+    HMONITOR after{};
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        after = wanted_monitor();
+    }
+    if (after != before) changed_.notify_all();
 }
 
 WindowsVBlankClock::~WindowsVBlankClock() { stop(); }
 
 bool WindowsVBlankClock::start() {
     if (thread_.identity().present()) return true;
-    const HMODULE dxgi = LoadLibraryExW(L"dxgi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (dxgi == nullptr) return false;
-    create_factory_ = reinterpret_cast<CreateFactoryFunction>(
-        reinterpret_cast<void*>(GetProcAddress(dxgi, "CreateDXGIFactory1")));
-    if (create_factory_ == nullptr) return false;
     {
         const stxlib::ScopedLock lock(mutex_);
         stopping_ = false;
@@ -94,15 +106,41 @@ void WindowsVBlankClock::stop() noexcept {
     thread_ = stxlib::Thread{};
 }
 
-void WindowsVBlankClock::want(HMONITOR monitor, bool wanted) noexcept {
-    bool changed = false;
+void WindowsVBlankClock::want(const void* const client, const HMONITOR monitor, const bool wanted) noexcept {
+    HMONITOR before{};
     {
         const stxlib::ScopedLock lock(mutex_);
-        changed = monitor_ != monitor || wanted_ != wanted;
-        monitor_ = monitor;
-        wanted_ = wanted;
+        before = wanted_monitor();
+        std::size_t found = want_count_;
+        for (std::size_t index = 0U; index < want_count_; ++index) {
+            if (wants_[index].client == client) found = index;
+        }
+        if (found == want_count_) {
+            if (want_count_ == maximum_clients) return;
+            wants_[want_count_].client = client;
+            want_count_ = want_count_ + 1U;
+        }
+        wants_[found].monitor = monitor;
+        wants_[found].wanted = wanted;
     }
-    if (changed) changed_.notify_all();
+    notify_if_changed(before);
+}
+
+void WindowsVBlankClock::forget(const void* const client) noexcept {
+    HMONITOR before{};
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        before = wanted_monitor();
+        std::size_t kept = 0U;
+        for (std::size_t index = 0U; index < want_count_; ++index) {
+            if (wants_[index].client == client) continue;
+            wants_[kept] = wants_[index];
+            kept = kept + 1U;
+        }
+        for (std::size_t index = kept; index < want_count_; ++index) wants_[index] = Want{};
+        want_count_ = kept;
+    }
+    notify_if_changed(before);
 }
 
 stxlib::Optional<DisplayTiming> WindowsVBlankClock::timing(HMONITOR monitor) const {
@@ -114,8 +152,16 @@ stxlib::Optional<DisplayTiming> WindowsVBlankClock::timing(HMONITOR monitor) con
 }
 
 void WindowsVBlankClock::run(const stxlib::StopSignal& stop) {
+    // DXGI is loaded here, on this thread, so a window's start never waits
+    // for it; it stays loaded for the process, as before.
+    using CreateFactoryFunction = HRESULT(WINAPI*)(REFIID, void**);
+    const HMODULE dxgi = LoadLibraryExW(L"dxgi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (dxgi == nullptr) return;
+    const CreateFactoryFunction create_factory = reinterpret_cast<CreateFactoryFunction>(
+        reinterpret_cast<void*>(GetProcAddress(dxgi, "CreateDXGIFactory1")));
+    if (create_factory == nullptr) return;
     ComReference<IDXGIFactory1> factory;
-    if ((*create_factory_)(dxgi_factory1_interface, reinterpret_cast<void**>(&factory.pointer)) != S_OK ||
+    if ((*create_factory)(dxgi_factory1_interface, reinterpret_cast<void**>(&factory.pointer)) != S_OK ||
         factory.pointer == nullptr) {
         return;
     }
@@ -129,7 +175,7 @@ void WindowsVBlankClock::run(const stxlib::StopSignal& stop) {
             stxlib::ScopedLock lock(mutex_);
             changed_.wait(lock, &WindowsVBlankClock::wake_now, this);
             if (stopping_) return;
-            monitor = monitor_;
+            monitor = wanted_monitor();
         }
         if (monitor != timed || output.pointer == nullptr) {
             // Another monitor: its own output and stamps, and no timing
@@ -146,7 +192,7 @@ void WindowsVBlankClock::run(const stxlib::StopSignal& stop) {
             // the current ones.
             if ((*factory.pointer).IsCurrent() == FALSE) {
                 factory.reset();
-                if ((*create_factory_)(dxgi_factory1_interface, reinterpret_cast<void**>(&factory.pointer)) != S_OK ||
+                if ((*create_factory)(dxgi_factory1_interface, reinterpret_cast<void**>(&factory.pointer)) != S_OK ||
                     factory.pointer == nullptr) {
                     return;
                 }

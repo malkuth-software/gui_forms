@@ -131,6 +131,19 @@ bool valid_drag_event(const DragEvent& event) noexcept {
 // second attach, after close authorization only the close, shutdown or a
 // passive deactivation or occlusion, once closed only shutdown, and nothing
 // after shutdown.
+// Whether `state` is a NativeWindowState.
+bool known_window_state(NativeWindowState state) noexcept {
+    switch (state) {
+    case NativeWindowState::normal:
+    case NativeWindowState::minimized:
+    case NativeWindowState::maximized:
+    case NativeWindowState::snapped:
+    case NativeWindowState::full_screen:
+        return true;
+    }
+    return false;
+}
+
 // Whether a context-request or hover report names a finite position and a
 // known origin, and a window state report a known state; every other
 // payload passes.
@@ -147,15 +160,7 @@ bool valid_pointer_report(const HostEventPayload& payload) noexcept {
         return valid_gesture_event(*gesture);
     }
     if (const HostWindowStateEvent* state = std::get_if<HostWindowStateEvent>(&payload)) {
-        switch ((*state).state) {
-        case NativeWindowState::normal:
-        case NativeWindowState::minimized:
-        case NativeWindowState::maximized:
-        case NativeWindowState::snapped:
-        case NativeWindowState::full_screen:
-            return true;
-        }
-        return false;
+        return known_window_state((*state).state);
     }
     if (const HostRelativeMotionEvent* motion = std::get_if<HostRelativeMotionEvent>(&payload)) {
         const bool delta = std::isfinite((*motion).delta.x) && std::isfinite((*motion).delta.y);
@@ -172,6 +177,24 @@ bool valid_input_settings(const HostInputSettingsEvent& input) noexcept {
     const bool origin = input.double_click_origin == SettingOrigin::default_value ||
                         input.double_click_origin == SettingOrigin::host;
     return interval && origin && valid_pointer_settings(input.pointer) && valid_caret_settings(input.caret);
+}
+
+// Copies a host's input settings into `window`'s PresentationSettings
+// (HostInputSettingsEvent): only the reported fields change; the
+// application's own settings stay as they are.
+void apply_host_input_settings(Window& window, const HostInputSettingsEvent& input) {
+    PresentationSettings settings = window.presentation_base();
+    settings.double_click_milliseconds = input.double_click_milliseconds;
+    settings.double_click_origin = input.double_click_origin;
+    // The menu show delay is no host's (owner, 2026-11-22: 300 ms on
+    // every host): the window's, default or set by the program, stays.
+    const std::uint32_t menu_show = settings.pointer.menu_show_milliseconds;
+    const SettingOrigin menu_show_origin = settings.pointer.menu_show_origin;
+    settings.pointer = input.pointer;
+    settings.pointer.menu_show_milliseconds = menu_show;
+    settings.pointer.menu_show_origin = menu_show_origin;
+    settings.caret = input.caret;
+    detail::SurfaceHostAccess::set_host_presentation(window, settings);
 }
 
 // The lifecycle matrix is HostSession::dispatch's dispatch_lifecycle clause
@@ -324,9 +347,24 @@ void HostSession::DispatchVisitor::operator()(
     const detail::CallOutCaller caller =
         detail::CallOutCaller::of_window(detail::SurfaceLifetimeAccess::observe(*window).lock(), window);
     if constexpr (std::is_same_v<Payload, HostAttachEvent>) {
+        // The attach and the reports riding with it, in the order their
+        // own events would come, inside one update: one settle.
         UpdateScope update = (*window).begin_update();
         (*window).resize(payload.client_size);
         (*window).set_scale(payload.scale);
+        if (const CompositorState* compositor = payload.compositor.value()) {
+            const bool host_preferences =
+                (*session).snapshot_.capabilities.supports(HostCapability::presentation_preferences);
+            (*window).set_compositor_state(*compositor, host_preferences);
+        }
+        if (const HostInputSettingsEvent* input = payload.input_settings.value()) {
+            apply_host_input_settings(*window, *input);
+        }
+        if (const NativeWindowState* state = payload.window_state.value()) {
+            // As HostWindowStateEvent: full screen first, then the corners.
+            (*window).report_native_window_state(*state);
+            (*window).apply_corner_preference();
+        }
         update.close();
         (*session).set_phase(HostLifecyclePhase::attached);
     } else if constexpr (std::is_same_v<Payload, HostResizeEvent>) {
@@ -433,20 +471,7 @@ void HostSession::DispatchVisitor::operator()(
             (*session).snapshot_.capabilities.supports(HostCapability::presentation_preferences);
         (*window).set_compositor_state(payload.state, host_preferences);
     } else if constexpr (std::is_same_v<Payload, HostInputSettingsEvent>) {
-        // Only the reported fields change; the application's own settings
-        // stay as they are.
-        PresentationSettings settings = (*window).presentation_base();
-        settings.double_click_milliseconds = payload.double_click_milliseconds;
-        settings.double_click_origin = payload.double_click_origin;
-        // The menu show delay is no host's (owner, 2026-11-22: 300 ms on
-        // every host): the window's, default or set by the program, stays.
-        const std::uint32_t menu_show = settings.pointer.menu_show_milliseconds;
-        const SettingOrigin menu_show_origin = settings.pointer.menu_show_origin;
-        settings.pointer = payload.pointer;
-        settings.pointer.menu_show_milliseconds = menu_show;
-        settings.pointer.menu_show_origin = menu_show_origin;
-        settings.caret = payload.caret;
-        detail::SurfaceHostAccess::set_host_presentation(*window, settings);
+        apply_host_input_settings(*window, payload);
     } else if constexpr (std::is_same_v<Payload, HostContextRequestEvent>) {
         (*result).handled = (*window).dispatch_context_request(payload.origin, payload.position);
     } else if constexpr (std::is_same_v<Payload, HostHoverEvent>) {
@@ -634,10 +659,22 @@ HostDispatchResult HostSession::dispatch_model_input(HostEventPayload payload, s
 HostDispatchResult HostSession::admit(HostEvent& event, InputOrigin origin) {
     HostDispatchResult result;
     bool invalid_geometry = false;
+    bool invalid_attach_report = false;
     if (const HostAttachEvent* attach =
             std::get_if<HostAttachEvent>(&event.payload)) {
         invalid_geometry = !valid_size((*attach).client_size) ||
                            !valid_scale((*attach).scale);
+        // The reports riding with the attach, as their own events are
+        // validated below.
+        const CompositorState* compositor = (*attach).compositor.value();
+        const HostInputSettingsEvent* input = (*attach).input_settings.value();
+        const NativeWindowState* state = (*attach).window_state.value();
+        const bool compositor_refused = compositor != nullptr &&
+            (!compositor_state_valid(*compositor) ||
+             !((*window_.get()).compositor_state().generation < (*compositor).generation));
+        const bool input_refused = input != nullptr && !valid_input_settings(*input);
+        const bool state_refused = state != nullptr && !known_window_state(*state);
+        invalid_attach_report = compositor_refused || input_refused || state_refused;
     } else if (const HostResizeEvent* resize =
                    std::get_if<HostResizeEvent>(&event.payload)) {
         invalid_geometry = !valid_size((*resize).client_size);
@@ -655,6 +692,12 @@ HostDispatchResult HostSession::admit(HostEvent& event, InputOrigin origin) {
         result.error = HostDispatchError::invalid_geometry;
         ++snapshot_.events_rejected;
         gui_forms::detail::call_out_last(observed_, event, result);
+        return result;
+    }
+    if (invalid_attach_report) {
+        result.error = HostDispatchError::invalid_payload;
+        ++snapshot_.events_rejected;
+        observed_.emit(event, result);
         return result;
     }
     // A compositor report is usable only when its opaque backdrop is

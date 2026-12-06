@@ -529,6 +529,8 @@ gui_forms::SurfaceRoot
         - The band's strips in whole device pixels at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>` in a frame of ``width`` by ``height`` (the corners' reach included where the host rounds the window), apart from one another: the areas a present composes the band in.
       * - :cpp:func:`compose_band <gui_forms::SurfaceRoot::compose_band>`
         - Composes the band source-over onto ``target`` (a copy of what the window presents, premultiplied BGRA) at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, inside ``clip`` only.
+      * - :cpp:func:`compose_band_region <gui_forms::SurfaceRoot::compose_band_region>`
+        - As compose_band, onto ``region``: a copy of only the pixels at ``placed`` (device pixels) of a ``frame_width`` by ``frame_height`` frame, ``region``'s first row and column being ``placed``'s top left.
       * - :cpp:func:`reset_blend_study <gui_forms::SurfaceRoot::reset_blend_study>`
         - Zeroes the frames, the last frame and the sums.
       * - :cpp:func:`release_control_snapshot <gui_forms::SurfaceRoot::release_control_snapshot>`
@@ -1498,6 +1500,10 @@ gui_forms::SurfaceRoot
    .. cpp:function:: void compose_band(const InvalidationOverlayTarget& target, double scale, DevicePixelRect clip)
 
       Composes the band source-over onto ``target`` (a copy of what the window presents, premultiplied BGRA) at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, inside ``clip`` only. The strips are rendered through the framebuffer painter once a change and kept. Nothing while band_presented() is false. UI thread.
+
+   .. cpp:function:: void compose_band_region(const InvalidationOverlayTarget& region, DevicePixelRect placed, std::uint32_t frame_width, std::uint32_t frame_height, double scale)
+
+      As compose_band, onto ``region``: a copy of only the pixels at ``placed`` (device pixels) of a ``frame_width`` by ``frame_height`` frame, ``region``'s first row and column being ``placed``'s top left. The strips are those of the whole frame; only their part inside ``placed`` is composed. A host presents its interior straight from its raster and sends only the band's strips through a strip-sized scratch (Windows start-up, no full-frame copy). Nothing when ``region`` is smaller than ``placed``. UI thread.
 
    .. cpp:function:: void reset_blend_study() noexcept
 

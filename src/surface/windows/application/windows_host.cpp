@@ -185,6 +185,9 @@ constexpr UINT schedule_wake_message = WM_APP + 0x45U;
 // it, with reason application instead of user, since WM_CLOSE also comes
 // from the user (the close box, Alt+F4, the window menu).
 constexpr UINT program_close_message = WM_APP + 0x46U;
+// Posted by the first paint that reaches a shown window (post_start_up):
+// the start-up work the first frame does not wait for (finish_start_up).
+constexpr UINT start_up_message = WM_APP + 0x47U;
 // A scheduled wake nearer than this rides the high-resolution scheduler
 // clock instead of WM_TIMER, whose floor is about 10 ms, whose granularity
 // is the system timer's (15.6 ms by default) and whose message has the
@@ -1197,7 +1200,12 @@ void enable_best_dpi_awareness() noexcept {
 // (GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY) the first of GUI_FORMS_FONT_DIR and the checkout's
 // assets/fonts that holds the required faces. None only when the pack does not open, which
 // locate_bundled_fonts counts and reports (bundled_font_diagnostics, bundled_font_refusal).
-gui_forms::detail::BundledFontLocation bundled_font_location() {
+//
+// Resolved once per process (Windows start-up): every window and offscreen
+// raster of the process asks for the same faces, and the lookup reads the
+// environment and probes the file system. The first caller resolves it;
+// a function-local static is initialized once even across threads.
+gui_forms::detail::BundledFontLocation resolve_bundled_font_location() {
     std::array<gui_forms::detail::BundledFontCandidate, 2> candidates{};
     candidates[0].source = gui_forms::BundledFontSource::environment;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -1210,6 +1218,10 @@ gui_forms::detail::BundledFontLocation bundled_font_location() {
     const gui_forms::detail::BundledFontLocation location =
         gui_forms::detail::locate_bundled_fonts(candidates);
     return location;
+}
+gui_forms::detail::BundledFontLocation bundled_font_location() {
+    static const gui_forms::detail::BundledFontLocation resolved = resolve_bundled_font_location();
+    return resolved;
 }
 
 // The bundled font set in gui_forms::detail::bundled_face_uses() order, as every host
@@ -1499,17 +1511,25 @@ public:
         area.right = std::clamp<int>(damage.right, area.left, width());
         area.bottom = std::clamp<int>(damage.bottom, area.top, height());
         if (area.right == area.left || area.bottom == area.top) return true;
-        // Where the area reaches the outer band, it goes out from a copy
-        // with the band composed: one present, the band in it.
-        const std::byte* const pixels =
-            band_composed_copy(static_cast<const std::byte*>(source), row_bytes, area);
-        detail::DibBandSource band_source{};
-        band_source.pixels = pixels;
-        band_source.row_bytes = row_bytes;
-        band_source.width = width();
-        band_source.height = height();
-        const RECT band{area.left, area.top, area.right, area.bottom};
-        const bool presented = detail::present_dib_band(target, band_source, band);
+        // One present: the area outside the outer band's strips straight
+        // from the painter's frame, and each part of a strip it reaches
+        // through a strip-sized scratch with the band composed (Windows
+        // start-up: no full-frame copy).
+        const std::byte* const pixels = static_cast<const std::byte*>(source);
+        split_at_band(area);
+        detail::DibBandSource frame_source{};
+        frame_source.pixels = pixels;
+        frame_source.row_bytes = row_bytes;
+        frame_source.width = width();
+        frame_source.height = height();
+        bool presented = true;
+        for (const DeviceArea& piece : band_pieces_.interior) {
+            const RECT band{piece.left, piece.top, piece.right, piece.bottom};
+            presented = detail::present_dib_band(target, frame_source, band) && presented;
+        }
+        for (const DeviceArea& piece : band_pieces_.strips) {
+            presented = present_band_strip(target, pixels, row_bytes, piece) && presented;
+        }
         return presented;
     }
 
@@ -1636,6 +1656,14 @@ public:
         int width{};
         int height{};
     };
+    // Whether present() can copy a whole frame of the raster's extent now:
+    // the committed front (transactional) or the painter's pixels match it.
+    [[nodiscard]] bool holds_presentable_frame() const noexcept {
+        const PresentedPixels shown = presented_pixels();
+        const bool holds = extent_.has_value() && shown.pixels != nullptr && shown.width == width() &&
+                           shown.height == height() && width() > 0 && height() > 0;
+        return holds;
+    }
     [[nodiscard]] PresentedPixels presented_pixels() const noexcept {
         PresentedPixels result{};
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
@@ -1738,33 +1766,83 @@ private:
     }
 
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-    // The pixels `area` goes out from: `source` (the painter's frame) as it
-    // is, or, where the area reaches a band strip, a scratch copy of the
-    // area with the band composed. The painter's frame is never drawn on.
-    [[nodiscard]] const std::byte* band_composed_copy(const std::byte* source, std::size_t row_bytes,
-                                                      const DeviceArea area) {
+    // The parts of one present's area: `interior` outside every band strip,
+    // presented from the painter's frame, and `strips`, each the area's
+    // part of one strip, presented through the scratch. Refilled by each
+    // split_at_band; the capacity is kept between presents.
+    struct BandPieces final {
+        std::vector<DeviceArea> interior;
+        std::vector<DeviceArea> strips;
+        std::vector<DeviceArea> remaining;
+    };
+
+    // Splits `area` (not empty) at the band's strips into band_pieces_. The
+    // strips never overlap one another, so subtracting each from what is
+    // left of the area leaves the interior; each subtraction cuts a piece
+    // into at most four (above, below, left and right of the strip).
+    void split_at_band(const DeviceArea area) {
+        band_pieces_.interior.clear();
+        band_pieces_.strips.clear();
+        band_pieces_.interior.push_back(area);
         const std::array<DevicePixelRect, 4> strips = band_strips();
-        bool meets = false;
         for (const DevicePixelRect& strip : strips) {
-            meets = meets || (strip.right > strip.left && strip.bottom > strip.top && area.left < strip.right &&
-                              strip.left < area.right && area.top < strip.bottom && strip.top < area.bottom);
+            if (strip.right <= strip.left || strip.bottom <= strip.top) continue;
+            band_pieces_.remaining.clear();
+            for (const DeviceArea& piece : band_pieces_.interior) {
+                const int left = std::max(piece.left, strip.left);
+                const int top = std::max(piece.top, strip.top);
+                const int right = std::min(piece.right, strip.right);
+                const int bottom = std::min(piece.bottom, strip.bottom);
+                if (left >= right || top >= bottom) {
+                    band_pieces_.remaining.push_back(piece);
+                    continue;
+                }
+                band_pieces_.strips.push_back(DeviceArea{left, top, right, bottom});
+                if (piece.top < top) band_pieces_.remaining.push_back(DeviceArea{piece.left, piece.top, piece.right, top});
+                if (bottom < piece.bottom) {
+                    band_pieces_.remaining.push_back(DeviceArea{piece.left, bottom, piece.right, piece.bottom});
+                }
+                if (piece.left < left) band_pieces_.remaining.push_back(DeviceArea{piece.left, top, left, bottom});
+                if (right < piece.right) band_pieces_.remaining.push_back(DeviceArea{right, top, piece.right, bottom});
+            }
+            band_pieces_.interior.swap(band_pieces_.remaining);
         }
-        if (!meets) return source;
-        const std::size_t frame_bytes = row_bytes * static_cast<std::size_t>(height());
-        if (band_scratch_.size() != frame_bytes) band_scratch_.assign(frame_bytes, std::byte{0});
-        const std::size_t row_offset = static_cast<std::size_t>(area.left) * 4U;
-        const std::size_t row_length = static_cast<std::size_t>(area.right - area.left) * 4U;
-        for (int y = area.top; y < area.bottom; ++y) {
-            const std::size_t offset = static_cast<std::size_t>(y) * row_bytes + row_offset;
-            std::memcpy(band_scratch_.data() + offset, source + offset, row_length);
+    }
+
+    // Presents `piece` (inside one band strip) of the painter's frame
+    // `source` through band_scratch_: the piece's rows copied there, the
+    // band composed over them (compose_band_region), and the scratch
+    // presented at the piece's place. The painter's frame is never drawn
+    // on. The scratch grows to the largest piece and is kept.
+    [[nodiscard]] bool present_band_strip(HDC target, const std::byte* source, std::size_t row_bytes,
+                                          const DeviceArea piece) {
+        const std::size_t columns = static_cast<std::size_t>(piece.right - piece.left);
+        const std::size_t rows = static_cast<std::size_t>(piece.bottom - piece.top);
+        const std::size_t piece_row_bytes = columns * 4U;
+        const std::size_t piece_bytes = piece_row_bytes * rows;
+        if (band_scratch_.size() < piece_bytes) band_scratch_.resize(piece_bytes);
+        const std::size_t column_offset = static_cast<std::size_t>(piece.left) * 4U;
+        for (std::size_t row = 0U; row < rows; ++row) {
+            const std::size_t from = (static_cast<std::size_t>(piece.top) + row) * row_bytes + column_offset;
+            std::memcpy(band_scratch_.data() + row * piece_row_bytes, source + from, piece_row_bytes);
         }
-        InvalidationOverlayTarget target{};
-        target.pixels = std::span<std::byte>(band_scratch_);
-        target.width = static_cast<std::uint32_t>(width());
-        target.height = static_cast<std::uint32_t>(height());
-        target.row_bytes = row_bytes;
-        (*band_window_).compose_band(target, scale(), DevicePixelRect{area.left, area.top, area.right, area.bottom});
-        return band_scratch_.data();
+        InvalidationOverlayTarget region{};
+        region.pixels = std::span<std::byte>(band_scratch_.data(), piece_bytes);
+        region.width = static_cast<std::uint32_t>(columns);
+        region.height = static_cast<std::uint32_t>(rows);
+        region.row_bytes = piece_row_bytes;
+        const DevicePixelRect placed{piece.left, piece.top, piece.right, piece.bottom};
+        (*band_window_).compose_band_region(region, placed, static_cast<std::uint32_t>(width()),
+                                            static_cast<std::uint32_t>(height()), scale());
+        detail::DibBandSource strip_source{};
+        strip_source.pixels = band_scratch_.data();
+        strip_source.row_bytes = piece_row_bytes;
+        strip_source.width = static_cast<int>(columns);
+        strip_source.height = static_cast<int>(rows);
+        const RECT whole{0, 0, static_cast<LONG>(columns), static_cast<LONG>(rows)};
+        const POINT destination{piece.left, piece.top};
+        const bool presented = detail::present_dib_band_at(target, strip_source, whole, destination);
+        return presented;
     }
 #else
     // Into a DIB candidate (a copy of the front): the painter's pixels again
@@ -1800,11 +1878,13 @@ private:
 
     render::SkiaRaster canvas_;
     // The window whose band is composed into what this raster presents
-    // (set_band_window), and the scratch copy a default-build present
-    // composes it in; transactional: the strips the front holds the band in.
+    // (set_band_window), and the strip-sized scratch a default-build
+    // present composes it in, with the present's pieces (split_at_band);
+    // transactional: the strips the front holds the band in.
     Window* band_window_{};
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
     std::vector<std::byte> band_scratch_;
+    BandPieces band_pieces_;
 #else
     std::array<DevicePixelRect, 4> front_band_strips_{};
 #endif
@@ -1943,6 +2023,9 @@ class WindowsHostState final : private windows_detail::DirectManipulationInput::
 #if defined(GUI_FORMS_WINDOWS_DROP_TEST)
     friend struct DropHostFixture;
 #endif
+#if defined(GUI_FORMS_WINDOWS_FIRST_FRAME_TEST)
+    friend struct FirstFrameHostFixture;
+#endif
 public:
     WindowsHostState(std::unique_ptr<Window> model, WindowsHostOptions options)
         : model_(std::move(model)), options_(std::move(options)),
@@ -1986,7 +2069,8 @@ public:
         accessibility_.detach();
         // The vertical-blank thread reads nothing of the window, but goes
         // first: it outlives no state it was started with.
-        vblank_clock_.stop();
+        (*vblank_clock_).forget(this);
+        own_vblank_clock_.stop();
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
         drop_registration_.revoke();
 #endif
@@ -2042,8 +2126,8 @@ public:
         hwnd_ = window;
         // The monitors DWM does not time are timed by their own vertical
         // blanks (report_display_timing); without DXGI they keep their mode
-        // rate.
-        static_cast<void>(vblank_clock_.start());
+        // rate. A run's shared clock is started by the run.
+        if (vblank_clock_ == &own_vblank_clock_) static_cast<void>(own_vblank_clock_.start());
         const std::optional<gui_forms::detail::PositiveFiniteScale> own = gui_forms::detail::PositiveFiniteScale::of(options_.scale_override);
         scale_ = own ? (*own).value() : query_scale(window);
         const gui_forms::detail::BundledFontLocation font_location = bundled_font_location();
@@ -2069,31 +2153,30 @@ public:
                 ? "Win32 DIB · Skia CPU raster · STXlib text · owned PNG · bundled fonts"
                 : "Win32 DIB · Skia CPU raster · incomplete bundled font pack",
             true);
-        const HostDispatchResult attached = dispatch(HostAttachEvent{logical, scale_});
+        // One attach carries the compositor state, the input settings and
+        // the window state (Windows start-up): one write and one settle in
+        // the model, and the one collect at the end of initialize, where
+        // three reports after the attach made three of each.
+        HostAttachEvent attach{logical, scale_};
+        const CompositorGeneration first_generation{compositor_generation_.value + 1U};
+        attach.compositor.set(detail::read_windows_compositor_state(hwnd_, first_generation));
+        const HostInputSettingsEvent input = read_input_settings();
+        attach.input_settings.set(input);
+        const NativeWindowState state = detail::read_windows_window_state(hwnd_);
+        attach.window_state.set(state);
+        const HostDispatchResult attached = dispatch(std::move(attach));
         if (!attached.accepted()) return false;
         native_phase_ = NativePhase::attached;
-        report_compositor_state();
-        report_input_settings();
-        report_window_state();
-        accessibility_.attach(hwnd_, *model_, scale_);
+        compositor_generation_ = first_generation;
+        reported_input_settings_ = input;
+        reported_window_state_ = state;
         // Precision-touchpad pinch and pan (windows_direct_manipulation.hpp),
         // engaged only while the window wants gestures (sync_manipulation);
         // otherwise Windows keeps sending the pan as WM_MOUSEWHEEL and the
         // pinch as Ctrl+wheel, exactly as without it.
         sync_manipulation();
-        // Touch and pen are the window's own (touch_pointer): Windows'
-        // press-and-hold ring would time a right click the window no
-        // longer receives, so its feedback is off; the rules time the hold.
-        const BOOL feedback_off = FALSE;
-        static_cast<void>(SetWindowFeedbackSetting(hwnd_, FEEDBACK_TOUCH_PRESSANDHOLD, 0U, sizeof(feedback_off),
-                                                   &feedback_off));
-        static_cast<void>(SetWindowFeedbackSetting(hwnd_, FEEDBACK_PEN_PRESSANDHOLD, 0U, sizeof(feedback_off),
-                                                   &feedback_off));
-#if !defined(GUI_FORMS_HIGH_INTEGRITY)
-        // Drops from other programs (typed_drag_destination). A window OLE
-        // refuses still runs; it takes no drops.
-        static_cast<void>(drop_registration_.register_window(hwnd_, drop_sink_));
-#endif
+        // The accessibility attach, the touch and pen feedback and the drop
+        // target wait for the first frame (finish_start_up).
         (*model_).set_dispatch_wake_handler(
             gui_forms::detail::BoundMemberFunction<
                 void (WindowsHostState::*)() noexcept>(
@@ -2228,6 +2311,12 @@ public:
         run_ = &run;
         window_id_ = window;
     }
+    // The run's vertical-blank clock, shared by its windows, in place of
+    // this window's own. Before initialize; `clock` outlives this state.
+    void use_vblank_clock(windows_detail::WindowsVBlankClock& clock) noexcept {
+        if (native_phase_ != NativePhase::creating) return;
+        vblank_clock_ = &clock;
+    }
     [[nodiscard]] HWND native_window() const noexcept { return hwnd_; }
     // The client area's least size: Window's MinimumSize where a side is
     // written non-zero, else the size the window opened with.
@@ -2238,11 +2327,48 @@ public:
         return minimum;
     }
     // Shows the window with `ordinary`, or with the state Window's
-    // WindowState asked for while it was hidden.
+    // WindowState asked for while it was hidden. The first show paints the
+    // first frame into the raster before the window is shown
+    // (paint_before_show), so that the window appears with it and its
+    // first WM_PAINT only copies it.
     void show_with(int ordinary) noexcept {
         if (hwnd_ == nullptr || closed_) return;
         const int command = services_.show_command(ordinary);
+        if (!shown_once_) {
+            shown_once_ = true;
+            // A control's paint ends the process here on an exception, as
+            // at the window procedure.
+            gui_forms::detail::call_failing_fast("windows.first_show", &WindowsHostState::paint_before_show,
+                                                 *this, command);
+            // A handler in that frame may have closed the window.
+            if (hwnd_ == nullptr || closed_) return;
+        }
         ShowWindow(hwnd_, command);
+    }
+
+    // The start-up work the first frame does not wait for (Windows
+    // start-up), once, from start_up_message after the first paint that
+    // reached the shown window: the accessibility attach (the window joins
+    // the accessibility tree once it is on screen, first_frame_show.hpp),
+    // Windows' touch and pen feedback turned off, and OLE with the drop
+    // target. Nothing after the window is gone.
+    void finish_start_up() {
+        if (!start_up_pending_ || hwnd_ == nullptr) return;
+        start_up_pending_ = false;
+        accessibility_.attach(hwnd_, *model_, scale_);
+        // Touch and pen are the window's own (touch_pointer): Windows'
+        // press-and-hold ring would time a right click the window no
+        // longer receives, so its feedback is off; the rules time the hold.
+        const BOOL feedback_off = FALSE;
+        static_cast<void>(SetWindowFeedbackSetting(hwnd_, FEEDBACK_TOUCH_PRESSANDHOLD, 0U, sizeof(feedback_off),
+                                                   &feedback_off));
+        static_cast<void>(SetWindowFeedbackSetting(hwnd_, FEEDBACK_PEN_PRESSANDHOLD, 0U, sizeof(feedback_off),
+                                                   &feedback_off));
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+        // Drops from other programs (typed_drag_destination). A window OLE
+        // refuses still runs; it takes no drops.
+        static_cast<void>(drop_registration_.register_window(hwnd_, drop_sink_));
+#endif
     }
     // Full screen, maximized and minimized windows refuse frame requests, as
     // they refuse client size requests.
@@ -2561,6 +2687,9 @@ public:
             return 0;
         case live_surface_wake_message:
             leave_live_idle();
+            return 0;
+        case start_up_message:
+            finish_start_up();
             return 0;
         case managed_dispatch_message: {
             static_cast<void>((*model_).drain_posted_work());
@@ -3009,6 +3138,20 @@ private:
     // keeps between 1 and 5000 milliseconds), reported after attach and on
     // WM_SETTINGCHANGE whenever it differs from the last report.
     void report_input_settings() {
+        const HostInputSettingsEvent input = read_input_settings();
+        const bool unchanged = reported_input_settings_ &&
+                               (*reported_input_settings_).double_click_milliseconds == input.double_click_milliseconds &&
+                               (*reported_input_settings_).pointer == input.pointer &&
+                               (*reported_input_settings_).caret == input.caret;
+        if (unchanged) return;
+        const HostDispatchResult reported = dispatch(input);
+        if (reported.accepted()) reported_input_settings_ = input;
+    }
+
+    // The platform's input settings, read whole: the double-click interval,
+    // the drag and hover rectangles and time at the window's scale, and the
+    // caret's blink phase.
+    [[nodiscard]] HostInputSettingsEvent read_input_settings() const {
         const UINT read = GetDoubleClickTime();
         std::uint32_t interval = static_cast<std::uint32_t>(read);
         if (interval == 0U) interval = 1U;
@@ -3047,13 +3190,7 @@ private:
             if (phase > maximum_caret_blink_milliseconds) phase = maximum_caret_blink_milliseconds;
             input.caret = CaretSettings{phase, SettingOrigin::host};
         }
-        const bool unchanged = reported_input_settings_ &&
-                               (*reported_input_settings_).double_click_milliseconds == input.double_click_milliseconds &&
-                               (*reported_input_settings_).pointer == input.pointer &&
-                               (*reported_input_settings_).caret == input.caret;
-        if (unchanged) return;
-        const HostDispatchResult reported = dispatch(input);
-        if (reported.accepted()) reported_input_settings_ = input;
+        return input;
     }
 
     // Sends the current monitors (HostDisplayEvent); a failed query sends
@@ -3074,6 +3211,15 @@ private:
         if (IsIconic(hwnd_)) return;
         RECT client{};
         GetClientRect(hwnd_, &client);
+        // The first show's WM_SIZE at the size the first frame was painted
+        // for (size_for_first_show): the model and the raster are current,
+        // and the staged frame stays for the first WM_PAINT to copy.
+        if (first_show_copy_pending_ && client.right - client.left == raster_.width() &&
+            client.bottom - client.top == raster_.height()) {
+            return;
+        }
+        // Any other size: the staged frame is not the window's.
+        first_show_copy_pending_ = false;
         // The model hears the client area the OS reports, 0 included (a
         // window shrunk to its caption): one rule on every host, the
         // session admitting a zero extent (THROW_INVENTORY S2, S3).
@@ -3631,7 +3777,7 @@ private:
         const bool dwm_times = composed && !other_rate;
         const HMONITOR monitor = MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST);
         const bool frames_wanted = (*model_).wants_display_frames() || (*model_).has_live_surface_presentations();
-        vblank_clock_.want(monitor, frames_wanted && !dwm_times);
+        (*vblank_clock_).want(this, monitor, frames_wanted && !dwm_times);
         if (dwm_times) {
             const FrameInterval period = std::chrono::duration_cast<FrameInterval>(
                 std::chrono::nanoseconds(qpc_nanoseconds(composed_period)));
@@ -3642,7 +3788,7 @@ private:
             static_cast<void>((*model_).set_display_timing(reported));
             return;
         }
-        const stxlib::Optional<DisplayTiming> blanks = vblank_clock_.timing(monitor);
+        const stxlib::Optional<DisplayTiming> blanks = (*vblank_clock_).timing(monitor);
         if (blanks.present()) {
             static_cast<void>((*model_).set_display_timing(*blanks.value()));
             return;
@@ -4036,8 +4182,178 @@ private:
             (std::max)(live_worst_present_duration_nanoseconds_, duration);
     }
 
+    // WM_PAINT: the first one after the first show copies the frame
+    // painted before it (copy_first_frame); every other paints what is
+    // owed (paint_frame). The first paint of a shown window posts the
+    // start-up work that waited for it.
     void paint() {
+        // Re-entry guard over the whole WM_PAINT (callback lifetimes), the first-frame copy included.
         const gui_forms::host::DrawReentryGuard reentry(drawing_, "windows.paint");
+        bool copied_first = false;
+        if (first_show_copy_pending_) {
+            first_show_copy_pending_ = false;
+            copied_first = copy_first_frame();
+        }
+        if (!copied_first) paint_frame();
+        post_start_up();
+    }
+
+    // Posts start_up_message once, while the start-up work waits and the
+    // window is shown; a failed post is tried again by the next paint.
+    void post_start_up() noexcept {
+        if (!start_up_pending_ || start_up_posted_ || hwnd_ == nullptr || IsWindowVisible(hwnd_) == FALSE) return;
+        start_up_posted_ = PostMessageW(hwnd_, start_up_message, 0, 0) != FALSE;
+    }
+
+    // The first frame, painted into the raster before the window is first
+    // shown (owner: paint first, then display, so that a program stuck in
+    // contention never shows an empty frame; first_frame_show.hpp's order of
+    // events, as on macOS and Linux). The window is first sized for the
+    // client area `command` will give (size_for_first_show). The frame is
+    // acknowledged as presented without reaching the window, as Linux
+    // stages its unmapped first frame: the first WM_PAINT copies exactly it
+    // (first_show_copy_pending_). A frame that does not begin or that the
+    // model declines leaves the first WM_PAINT to paint, as before.
+    void paint_before_show(int command) {
+        if (hwnd_ == nullptr) return;
+        size_for_first_show(command);
+        if (hwnd_ == nullptr || raster_.width() <= 0 || raster_.height() <= 0) return;
+#if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+        // Scroll copies move pixels a window shows; it shows none yet.
+        if (!pending_copies_.empty()) return;
+#endif
+        collect_damage();
+        if (hwnd_ == nullptr) return;
+        RECT client{};
+        GetClientRect(hwnd_, &client);
+        pending_damage_.add(logical_rect(client));
+        const std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
+        prepare_frame_alpha();
+        const bool images_ready = raster_.synchronize_images((*model_).image_resources());
+#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+        const bool begun = images_ready && raster_.begin_frame(pending_damage_);
+#else
+        // As paint_frame: the default profile paints with what it has.
+        static_cast<void>(images_ready);
+        const bool begun = raster_.begin_frame(pending_damage_);
+#endif
+        stxlib::Optional<PaintReceipt> receipt{};
+        if (begun) receipt = (*model_).paint(raster_.painter(), pending_damage_.rectangles());
+        bool staged = false;
+#if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+        // Committed with nothing presented: the front holds the frame.
+        if (receipt.present()) staged = raster_.commit_frame(nullptr, std::span<const RECT>{}, *receipt.value());
+        if (!staged) raster_.abort_frame();
+#else
+        if (begun) raster_.end_frame();
+        staged = receipt.present();
+#endif
+        if (!staged || hwnd_ == nullptr) return;
+        const std::uint64_t elapsed = static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - started).count());
+        // Nothing reached the window yet; the first WM_PAINT copies it.
+        const PresentedArea staged_area{};
+        if (!(*model_).notify_presented(*receipt.value(), elapsed, staged_area)) return;
+        pending_damage_.clear();
+        first_show_copy_pending_ = true;
+    }
+
+    // Before the first show: the scale of the monitor the window is on now
+    // (placing it for its start position may have moved it), and for a
+    // maximized show the client area the monitor's work area gives. What
+    // differs from the attach is reported (HostScaleEvent, HostResizeEvent)
+    // and the raster resized, here, once, so the show's own WM_SIZE finds
+    // them current (resize keeps the staged frame then) and the first
+    // layout and raster are not thrown away. A prediction that misses
+    // costs only that: the show's WM_SIZE or WM_DPICHANGED lays out again,
+    // as before.
+    void size_for_first_show(int command) {
+        double next = query_scale(hwnd_);
+        if (const std::optional<gui_forms::detail::PositiveFiniteScale> own =
+                gui_forms::detail::PositiveFiniteScale::of(options_.scale_override)) {
+            next = (*own).value();
+        }
+        const bool rescaled = next != scale_;
+        if (rescaled) {
+            scale_ = next;
+            dispatch(HostScaleEvent{scale_});
+            if (hwnd_ == nullptr) return;
+        }
+        RECT client{};
+        GetClientRect(hwnd_, &client);
+        const bool maximized = command == SW_SHOWMAXIMIZED || command == SW_MAXIMIZE;
+        if (maximized) {
+            MONITORINFO monitor{};
+            monitor.cbSize = sizeof(MONITORINFO);
+            if (GetMonitorInfoW(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &monitor) != FALSE) {
+                // A maximized window's borders lie outside the work area and
+                // its caption inside it (DefWindowProc's WM_GETMINMAXINFO):
+                // its client area is the work area less the caption.
+                const DWORD style = static_cast<DWORD>(GetWindowLongPtrW(hwnd_, GWL_STYLE));
+                const DWORD extended = static_cast<DWORD>(GetWindowLongPtrW(hwnd_, GWL_EXSTYLE));
+                RECT frame{0, 0, 0, 0};
+                adjust_client_frame(frame, style, extended, scale_);
+                const LONG caption = std::max<LONG>(0, -frame.top - frame.bottom);
+                client.left = 0;
+                client.top = 0;
+                client.right = monitor.rcWork.right - monitor.rcWork.left;
+                client.bottom = std::max<LONG>(0, monitor.rcWork.bottom - monitor.rcWork.top - caption);
+            }
+        }
+        const gui_forms::detail::RasterExtent extent = client_extent(client);
+        const bool resized = static_cast<int>(extent.device().width) != raster_.width() ||
+                             static_cast<int>(extent.device().height) != raster_.height();
+        if (!rescaled && !resized) return;
+        static_cast<void>(raster_.resize(extent));
+        raster_holds_frame_ = false;
+        const Size logical{std::max(0.0, (client.right - client.left) / scale_),
+                           std::max(0.0, (client.bottom - client.top) / scale_)};
+        dispatch(HostResizeEvent{logical});
+    }
+
+    // The first WM_PAINT after the first show: the raster holds the frame
+    // painted before it (paint_before_show), so Windows' update region is
+    // copied from it with no paint, as Linux copies its first Expose burst
+    // and macOS orders its window front with the frame drawn. Damage that
+    // arrived since (the activation the show causes) is invalidated again
+    // afterwards, for an ordinary later frame. False, having done nothing,
+    // when the raster no longer holds that frame (a resize since).
+    [[nodiscard]] bool copy_first_frame() {
+#if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+        if (expose_whole_raster_ || !pending_copies_.empty()) return false;
+#endif
+        if (!raster_.holds_presentable_frame()) return false;
+        PAINTSTRUCT copy_state{};
+        HDC copy_dc = BeginPaint(hwnd_, &copy_state);
+        const bool copied = copy_dc != nullptr && raster_.present(copy_dc, copy_state.rcPaint);
+        EndPaint(hwnd_, &copy_state);
+        RECT client{};
+        GetClientRect(hwnd_, &client);
+        if (!copied) {
+            // A copy that failed is painted: the whole client is owed.
+            raster_holds_frame_ = false;
+            pending_damage_.add(logical_rect(client));
+            InvalidateRect(hwnd_, nullptr, FALSE);
+            return true;
+        }
+#if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+        const bool whole = copy_state.rcPaint.left <= client.left && copy_state.rcPaint.top <= client.top &&
+                           copy_state.rcPaint.right >= client.right && copy_state.rcPaint.bottom >= client.bottom;
+        if (whole) raster_holds_frame_ = true;
+#endif
+        const std::span<const Rect> owed = pending_damage_.rectangles();
+        for (std::size_t index = 0; index < owed.size(); ++index) {
+            const RECT native_damage = device_rect(owed[index]);
+            if (native_damage.right > native_damage.left && native_damage.bottom > native_damage.top) {
+                InvalidateRect(hwnd_, &native_damage, FALSE);
+            }
+        }
+        complete_frame_capture_if_due(copy_state.rcPaint);
+        return true;
+    }
+
+    void paint_frame() {
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         const bool update_region_read = add_update_region_damage();
         PAINTSTRUCT paint_state{};
@@ -4977,6 +5293,15 @@ private:
     // (presented whole after a resize, kept by every present since). A
     // WM_PAINT with nothing owed then copies from it.
     bool raster_holds_frame_{};
+    // The first show (show_with): whether it happened, and whether the
+    // raster holds the frame painted before it for the first WM_PAINT to
+    // copy (paint_before_show, copy_first_frame).
+    bool shown_once_{};
+    bool first_show_copy_pending_{};
+    // The start-up work that waits for the first frame (finish_start_up):
+    // still to do, and posted (post_start_up).
+    bool start_up_pending_{true};
+    bool start_up_posted_{};
     bool live_clock_armed_{};
     // The live clock's armed deadline in QueryPerformanceCounter ticks (0
     // when it is not armed), the counter's frequency, and the compositor's
@@ -4989,8 +5314,13 @@ private:
     LONGLONG live_timing_period_{};
     LiveTimingSource live_timing_source_{LiveTimingSource::none};
     // The vertical blanks of a monitor DWM does not time
-    // (report_display_timing); stopped first in the destructor.
-    windows_detail::WindowsVBlankClock vblank_clock_;
+    // (report_display_timing): the run's clock, shared by its windows
+    // (use_vblank_clock), else this window's own, started at initialize.
+    // The run's clock is borrowed and outlives every window of the run;
+    // this window is forgotten by it, and its own stopped, first in the
+    // destructor.
+    windows_detail::WindowsVBlankClock own_vblank_clock_;
+    windows_detail::WindowsVBlankClock* vblank_clock_{&own_vblank_clock_};
     DwmCompositionTimingFunction dwm_composition_timing_{};
     bool live_frame_due_{};
     // An inline composition is open in the model (audit N61): the last
@@ -5111,10 +5441,18 @@ void run_windows_dib_lifecycle_fixture() {
 void run_windows_prepared_text_fixture(const std::span<const std::byte> fonts) { PreparedHostFixture::run(fonts); }
 #endif
 
+namespace {
+
 // accessibility: MSAA and UI Automation publication of the semantic tree,
 // including the TextPattern, verified by the MSAA and UI Automation client
 // tests over the Gallery (stage A).
-HostCapabilities windows_capabilities() {
+//
+// Built once per process (Windows start-up): the run and every window ask
+// for them, and the locale and toast probes are system calls. Only the
+// presentation policy's host scroll is read again on each call, since a
+// process may change GUI_FORMS_PRESENT between runs (the scroll copy tests
+// do).
+HostCapabilities build_windows_capabilities() {
     HostCapabilities capabilities{HostCapabilities::current_protocol_version,
             "win32-dib",
             HostCapability::lifecycle |
@@ -5163,13 +5501,6 @@ HostCapabilities windows_capabilities() {
     // square before build 22000, and for a maximized, snapped or
     // full-screen window).
     capabilities.window_corner_shapes = WindowCornerShapes{true, true};
-#if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-    // Host scroll (ScrollWindowEx, WindowsCopyPath) while the process's
-    // policy turns it on (GUI_FORMS_PRESENT=scroll); the transactional
-    // profile records no scroll copies.
-    const presentation::PresentPolicy present_policy = presentation::present_policy_from_environment();
-    if (present_policy.host_scroll) capabilities.available = capabilities.available | HostCapability::host_scroll;
-#endif
     // The user's locale (GetLocaleInfoEx); not reported when it cannot be
     // read whole and valid. A high-integrity build reads none of the
     // user's settings (cmake/HighIntegrity.cmake): no locale is reported.
@@ -5189,6 +5520,21 @@ HostCapabilities windows_capabilities() {
     // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
     capabilities.available = without_capability(capabilities.available,
                                                 high_integrity_compiled_out_capabilities);
+#endif
+    return capabilities;
+}
+
+} // namespace
+
+HostCapabilities windows_capabilities() {
+    static const HostCapabilities built = build_windows_capabilities();
+    HostCapabilities capabilities = built;
+#if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+    // Host scroll (ScrollWindowEx, WindowsCopyPath) while the process's
+    // policy turns it on (GUI_FORMS_PRESENT=scroll); the transactional
+    // profile records no scroll copies.
+    const presentation::PresentPolicy present_policy = presentation::present_policy_from_environment();
+    if (present_policy.host_scroll) capabilities.available = capabilities.available | HostCapability::host_scroll;
 #endif
     return capabilities;
 }
@@ -5427,6 +5773,45 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
     std::vector<HostWindowId> listed_ids(windows.size());
     std::size_t created_count{};
     int failure{};
+    // The primary window first (Windows start-up): created, attached and
+    // shown with its first frame on screen (UpdateWindow copies the frame
+    // painted before the show) before any other initial window is created,
+    // so the program's main window does not wait for the rest. It owns no
+    // window and is admitted first, as the windowing requires. The others
+    // follow synchronously, before the message loop, so every message the
+    // primary's initialization posted still finds them all, as before.
+    std::size_t primary_index = windows.size();
+    for (std::size_t index = 0; index < windows.size(); ++index) {
+        if (windows[index].owner_id.empty() && !windows[index].tool_window) primary_index = index;
+    }
+    HostWindowId primary_id{};
+    {
+        const WindowsApplicationRun::OpenOutcome outcome = (*run).open(std::move(windows[primary_index]), false);
+        if (!outcome.admission.status.accepted()) {
+            failure = outcome.failure_code == 0 ? 2 : outcome.failure_code;
+        } else {
+            primary_id = outcome.admission.window;
+            created[primary_index] = true;
+            listed_ids[primary_index] = primary_id;
+            ++created_count;
+        }
+    }
+    for (std::size_t index = 0; index < (*run).slot_count() && failure == 0; ++index) {
+        WindowsRunSlot& slot = (*run).slot_at(index);
+        if (slot.id != primary_id) continue;
+        if (!(*slot.state).will_show()) {
+            failure = 5;
+            break;
+        }
+        // The primary is always initially visible (checked above) and never
+        // floating.
+        (*run).window_created(slot.id, true);
+        (*slot.state).show_with(SW_SHOWNORMAL);
+        UpdateWindow((*slot.state).native_window());
+        if (windows[primary_index].options.close_after_launch_for_testing) {
+            PostMessageW((*slot.state).native_window(), WM_CLOSE, 0, 0);
+        }
+    }
     while (created_count < windows.size() && failure == 0) {
         bool made_progress{};
         for (std::size_t index = 0; index < windows.size() && failure == 0; ++index) {
@@ -5449,7 +5834,8 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
         (*run).mark_started();
         for (std::size_t index = 0; index < (*run).slot_count() && failure == 0; ++index) {
             WindowsRunSlot& slot = (*run).slot_at(index);
-            if (slot.initial && !(*slot.state).will_show()) failure = 5;
+            // The primary was readied and shown before the others existed.
+            if (slot.initial && slot.id != primary_id && !(*slot.state).will_show()) failure = 5;
         }
     }
     if (failure != 0) {
@@ -5463,8 +5849,9 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
         if (SUCCEEDED(com_status)) CoUninitialize();
         return failure;
     }
-    // Initial windows are shown in the order they were listed.
+    // The other initial windows are shown in the order they were listed.
     for (std::size_t listed = 0; listed < windows.size(); ++listed) {
+        if (listed == primary_index) continue;
         for (std::size_t index = 0; index < (*run).slot_count(); ++index) {
             WindowsRunSlot& slot = (*run).slot_at(index);
             if (slot.id != listed_ids[listed]) continue;

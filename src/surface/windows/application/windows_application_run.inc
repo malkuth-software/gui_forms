@@ -336,6 +336,11 @@ private:
     [[nodiscard]] HWND native(HostWindowId window) noexcept;
 
     HINSTANCE instance_{};
+    // The vertical-blank clock every window of the run shares (Windows
+    // start-up: one DXGI thread per run, not per window), started with the
+    // first window. Declared before slots_, so it is destroyed after every
+    // window state that borrows it.
+    windows_detail::WindowsVBlankClock vblank_clock_;
     // Stable addresses: a window's callbacks may open another window while
     // its own slot is in use.
     std::vector<std::unique_ptr<WindowsRunSlot>> slots_;
@@ -453,6 +458,8 @@ WindowsApplicationRun::OpenOutcome WindowsApplicationRun::open(WindowsApplicatio
     const bool close_after_launch = entry.options.close_after_launch_for_testing;
     window_slot.state = std::make_unique<WindowsHostState>(std::move(entry.model), std::move(host_options));
     (*window_slot.state).attach_run(*this, id);
+    static_cast<void>(vblank_clock_.start());
+    (*window_slot.state).use_vblank_clock(vblank_clock_);
     const WindowsWindowStyles styles = windows_window_styles(kind, entry.tool_window, entry.options);
     const DWORD style = styles.style;
     DWORD ex_style = styles.extended;

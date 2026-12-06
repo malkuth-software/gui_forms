@@ -639,11 +639,6 @@ enum class HostCloseReason : std::uint8_t {
     quit,
 };
 
-struct GUI_FORMS_API HostAttachEvent final {
-    Size client_size{};
-    double scale{1.0};
-};
-
 struct GUI_FORMS_API HostResizeEvent final {
     Size client_size{};
 };
@@ -753,6 +748,24 @@ struct GUI_FORMS_API HostHoverEvent final {
 // is not a NativeWindowState is refused as invalid_payload.
 struct GUI_FORMS_API HostWindowStateEvent final {
     NativeWindowState state{NativeWindowState::normal};
+};
+
+// The host's attach: the client area and scale the window starts with.
+// The reports a host makes right after attaching may ride with it
+// (Windows start-up): the compositor state (HostCompositorEvent), the
+// input settings (HostInputSettingsEvent) and the native window's state
+// (HostWindowStateEvent). Carried here, they reach the window inside the
+// attach's one update, so the model makes one write and one settle where
+// separate events would make one each. Each is validated as its own event
+// is, and an invalid one refuses the whole attach as invalid_payload. One
+// left empty is not reported; the host sends its own event later, as
+// before.
+struct GUI_FORMS_API HostAttachEvent final {
+    Size client_size{};
+    double scale{1.0};
+    stxlib::Optional<CompositorState> compositor{};
+    stxlib::Optional<HostInputSettingsEvent> input_settings{};
+    stxlib::Optional<NativeWindowState> window_state{};
 };
 
 // One motion sample in relative pointer mode (capability relative_pointer;

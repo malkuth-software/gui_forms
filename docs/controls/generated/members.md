@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 2568 | 3 | 370 | 4143 | 2690 |
+| 2568 | 3 | 370 | 4144 | 2691 |
 
 ## GUI.Forms types
 
@@ -177,7 +177,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ListControl` | `ListControl` | 2 | 0 | 0 | 33 | 1 |
 | `UpDownBase` | `UpDownBase` | 3 | 0 | 5 | 23 | 1 |
 | `BusinessCard` | GUI.Forms-only | 16 | 0 | 0 | 2 | 18 |
-| `Window` | `Form` | 284 | 0 | 13 | 138 | 295 |
+| `Window` | `Form` | 284 | 0 | 13 | 139 | 296 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -320,5 +320,5 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `no-entry` | 497 |
 | `review` | 13 |
 | `unmatched` | 1587 |
-| `untested` | 971 |
+| `untested` | 972 |
 | `w-open` | 5 |
