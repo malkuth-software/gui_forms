@@ -94,7 +94,15 @@ Nothing owed: no redraw request, no timer. That is GUI.Forms idle state.
 
 ## Frame preparation
 
-`SurfaceRoot::prepare_frame()`, fixed order:
+`detail::FrameSequence::prepare_frame()`, fixed order. A frame sequence is
+written once, in window's area, for `Window` and `SubSurface` alike. Each
+frame entry (`paint`, `take_damage`) makes one for that call and keeps
+nothing. It runs the engines and the resolve pass itself and reaches a
+surface root only through `SurfaceFrameAccess`; a surface root keeps its
+tree, its marks and its bits, and calls no engine and no resolver. (As on
+branch `claude/layer-order` at `4e3ce934a`; in `942c5f6bd` this was
+`SurfaceRoot::prepare_frame()`, same steps, same order.)
+
 
 | Step | Symbol | Effect | Layer |
 |---|---|---|---|

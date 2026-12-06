@@ -24,4 +24,7 @@ they were checked.
 Figures in `diagrams/` are generated: `python3 diagrams/make_diagrams.py`
 writes every SVG beside itself. `stxlib-io-buffering.svg` belongs with
 STXlib's I/O documentation and is kept here until it moves.
-`decision-paths.svg` is referenced by no page yet.
+`layer-matrix.svg` is drawn from `diagrams/layer_matrix.json`, which is
+`tools/check_layers.py`'s scan of a named commit. `decision-paths.svg` is referenced by no page yet. `control-flow.svg`
+follows the cut form of string diagrams: lanes, processes as boxes,
+wires as named nodes, ports where a wire leaves its lane.

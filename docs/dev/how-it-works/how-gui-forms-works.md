@@ -33,6 +33,11 @@ From a thing coming to exist to its pixels on a screen:
 
 ## Control flow
 
+![GUI.Forms control flow, cut by lane](diagrams/control-flow.svg)
+
+Lanes are where work runs; a wire that leaves its lane is cut into a pair
+of named ports. Seven ports carry everything that crosses.
+
 **Interaction, Evaluation and Acquisition loop.** They go round per event
 with no frame involved: a dispatch records marks; a hit test or a
 geometry read settles and lays out what is dirty; a style question
@@ -49,6 +54,16 @@ control code, no theme lookup, no layout.
 **Emission is managed.** A host decides when a frame is handed over;
 pacing decides when a producer may start another. Neither is driven by
 application code.
+
+## Who names whom
+
+![Who names whom in GUI.Forms core, with each exception traced](diagrams/layer-matrix.svg)
+
+Core's nine ranked areas stand in one order, and an area names only areas
+before it. `tools/check_layers.py` holds that on every change. What stands
+above the diagonal is either a named exception with its reason, or a debt
+held at a count that may not rise. Qt, GTK and Windows Forms publish no
+such table; their layering is convention.
 
 ## Each layer: what it owns and what it never does
 

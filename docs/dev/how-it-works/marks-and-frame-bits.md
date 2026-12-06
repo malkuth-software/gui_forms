@@ -3,7 +3,7 @@
 Draft, 2026-12-05. Source: gui_forms `942c5f6bd`: `include/gui_forms/dirty.hpp`,
 `include/gui_forms/tracker/segment/segment.hpp`,
 `SurfaceRoot::mark_dirty`, `settle_touch`, `settle_dirty`,
-`prepare_frame`. Companion to [GUI.Forms window loop](the-window-loop.md).
+`prepare_frame` (since `4e3ce934a`, `detail::FrameSequence::prepare_frame`). Companion to [GUI.Forms window loop](the-window-loop.md).
 
 ![What each kind of write owes a frame](diagrams/marks-and-bits.svg)
 

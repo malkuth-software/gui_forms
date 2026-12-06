@@ -74,7 +74,7 @@ s.text(900, cy + ch + 30, 'asks OS to redraw region', 11.5, MUTED, 'end')
 py = 566; ph = 150
 s.rect(40, py, 868, ph, WHITE, ACC)
 s.text(56, py + 22, 'FRAME PREPARATION', 13, ACC, 'start', '700')
-s.text(215, py + 22, 'SurfaceRoot::prepare_frame(), inside take_damage and again at draw', 12, MUTED, 'start')
+s.text(215, py + 22, 'detail::FrameSequence::prepare_frame(), made by Window or SubSurface per call; inside take_damage and again at draw', 12, MUTED, 'start')
 pst = [('settle', 'Evaluation'), ('resolve', 'Acquisition'), ('layout', 'Evaluation'), ('draw order', 'Production'), ('describe', 'Production'), ('present', 'Acquisition'), ('plan', 'Production'), ('region', 'Production')]
 pw = 96; gap = 9; px = 56
 for i, (t, layer) in enumerate(pst):
@@ -782,4 +782,254 @@ s.text(40, 886, 'specification was written, a re-recording if those states were 
 s.text(40, 910, 'Windows Forms has two inputs to this decision and both are imperative: Invalidate (a rectangle) and a layout request. What changed, and whether anything visible changed, is not known to it.', 11.5, MUTED, 'start')
 s.text(40, 936, 'Source: gui_forms 942c5f6bd: settle_touch, settle_states, run_describe_engine, run_present_engine, collect rules in docs/user/painting-and-damage.md "The frame".', 11, MUTED, 'start')
 s.out('decision-paths.svg', 'What decides that a control resolves, lays out, describes, presents or does nothing')
+
+# ---------------- diagram 13: control flow, cut by lane (processes, wires, ports)
+s = Svg(1750, 1330)
+DX = 150
+PC = {'α': ('#9a6700', '#fff8e6'), 'β': ('#8250df', '#f6f0ff'), 'γ': ('#1a7f37', '#eafaee'), 'δ': ('#bf3989', '#ffeff7'),
+      'ε': ('#cf222e', '#ffeeee'), 'ζ': ('#1b7c83', '#e8f8f9'), 'η': ('#bc4c00', '#fff1e5')}
+class El:
+    def __init__(self, x, yc, w, h): self.x, self.yc, self.w, self.h = x + DX, yc, w, h
+    def l(self, dy=0): return (self.x, self.yc + dy)
+    def r(self, dy=0): return (self.x + self.w, self.yc + dy)
+def cf_sub(cx, y, lines):
+    for i, t_ in enumerate(lines): s.text(cx, y + i * 13, t_, 10.6, MUTED)
+def cf_lane(y, h, title, lines):
+    s.rect(DX + 40, y, 1540, h, '#fbfcfe', ACC, 8, 1.3, '3 4')
+    s.text(24, y + 24, title, 14.5, INK, 'start', '700')
+    for i, t_ in enumerate(lines): s.text(24, y + 44 + i * 15, t_, 11.2, MUTED, 'start')
+def cf_proc(x, yc, w, name, sub=(), tag=None, h=40, mono=True):
+    e = El(x, yc, w, h)
+    s.rect(e.x, yc - h / 2, w, h, WHITE, INK, 3, 1.5)
+    s.text(e.x + w / 2, yc + 4.5, name, 12.3, INK, 'middle', '600', mono)
+    if tag: s.text(e.x + w / 2, yc - h / 2 - 6, tag, 10.4, MUTED)
+    cf_sub(e.x + w / 2, yc + h / 2 + 14, sub)
+    return e
+def cf_wire(x, yc, w, name, sub=(), ext=False):
+    e = El(x, yc, w, 26)
+    s.rect(e.x, yc - 13, w, 26, BAND if ext else '#eef4ff', MUTED if ext else ACC, 5, 1.4, '5 3' if ext else None)
+    s.text(e.x + w / 2, yc + 4.3, name, 12, INK if ext else '#0a3069', 'middle', '600')
+    cf_sub(e.x + w / 2, yc + 27, sub)
+    return e
+def cf_port(x, yc, w, key, name, sub=()):
+    e = El(x, yc, w, 28); col, tint = PC[key]; X = e.x
+    pts = f'{X},{yc - 14} {X + w - 12},{yc - 14} {X + w},{yc} {X + w - 12},{yc + 14} {X},{yc + 14}'
+    s.items.append(f'<polygon points="{pts}" fill="{tint}" stroke="{col}" stroke-width="1.7" stroke-linejoin="round"/>')
+    s.text(X + (w - 8) / 2, yc + 4.5, f'{key}  {name}', 12.2, col, 'middle', '700')
+    cf_sub(X + (w - 8) / 2, yc + 28, sub)
+    return e
+def cf_conn(a, b):
+    (x1, y1), (x2, y2) = a, b; mx = (x1 + x2) / 2
+    s.items.append(f'<path d="M{x1:.0f},{y1:.0f} C{mx:.0f},{y1:.0f} {mx:.0f},{y2:.0f} {x2:.0f},{y2:.0f}" fill="none" stroke="{INK}" stroke-width="1.4"/>')
+    for x, y in (a, b): s.items.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="3" fill="{INK}"/>')
+def cf_rpath(pts, col=INK, dash=None, sw=1.4, dots=True, r=9):
+    pts = [(x + DX, y) for x, y in pts]
+    d = f'M{pts[0][0]:.0f},{pts[0][1]:.0f}'
+    for i in range(1, len(pts) - 1):
+        (x0, y0), (x1, y1), (x2, y2) = pts[i - 1], pts[i], pts[i + 1]
+        def toward(ax, ay, bx, by):
+            L = max(1e-6, ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5); k = min(r, L / 2) / L
+            return ax + (bx - ax) * k, ay + (by - ay) * k
+        ax, ay = toward(x1, y1, x0, y0); bx, by = toward(x1, y1, x2, y2)
+        d += f' L{ax:.0f},{ay:.0f} Q{x1:.0f},{y1:.0f} {bx:.0f},{by:.0f}'
+    d += f' L{pts[-1][0]:.0f},{pts[-1][1]:.0f}'
+    da = f' stroke-dasharray="{dash}"' if dash else ''
+    s.items.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{sw}"{da}/>')
+    if dots:
+        for x, y in (pts[0], pts[-1]): s.items.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="3" fill="{col}"/>')
+def cf_cut(key, pts): cf_rpath(pts, PC[key][0], '5 4', 1.6, False)
+
+s.text(24, 38, 'GUI.Forms control flow, cut by lane', 20, INK, 'start', '600')
+s.text(24, 60, 'A box is a process. A blue node is a wire: a named thing one process hands another. A wire that leaves its lane is cut into a pair of ports with one name; a dashed line joins each pair. Left to right inside a lane.', 12.5, MUTED, 'start')
+
+# ---- lane 1: per entry
+cf_lane(96, 270, 'Per entry', ['Interaction, with Evaluation', 'and Acquisition on demand.', 'UI thread. No frame is', 'involved: a burst of input', 'goes round many times', 'before anything is drawn.'])
+ext = cf_wire(60, 186, 120, 'native entry', ['input, posted work,', 'timer, display tick'], True)
+disp = cf_proc(220, 186, 120, 'dispatch', ['one at a time,', 'to completion'], 'Interaction')
+wr = cf_wire(380, 186, 90, 'write', ['value changes now'])
+mk = cf_proc(510, 186, 110, 'mark_dirty', ['a typed mark only:', 'no layout, no paint'], 'Interaction')
+pa = cf_port(880, 186, 160, 'α', 'PendingTouch', ['marks, merged by OR', 'per Segment'])
+q = cf_wire(380, 281, 90, 'question')
+rb = cf_proc(510, 256, 110, 'read barrier', ['Evaluation, for what is dirty'], None, 28, False)
+rv = cf_proc(510, 306, 110, 'resolver', ['Acquisition, for what it needs'], None, 28, False)
+an1 = cf_wire(670, 256, 140, 'arranged geometry'); an2 = cf_wire(670, 306, 140, 'resolved state')
+col = cf_proc(1290, 186, 110, 'collect', ['every entry ends here;', 'a frame begins nowhere else'], 'Interaction', 60, False)
+gin = cf_port(1090, 256, 150, 'γ', 'region')
+rd = cf_wire(1440, 150, 130, 'redraw rectangles', ['to OS, one per rectangle'], True)
+wk = cf_wire(1440, 212, 130, 'wake', ['armed at next_wake()'], True)
+bo = cf_port(1440, 290, 130, 'β', 'take_damage', ['opens a frame'])
+cf_conn(ext.r(), disp.l(-8)); cf_conn(disp.r(-8), wr.l()); cf_conn(wr.r(), mk.l()); cf_conn(mk.r(), pa.l())
+cf_conn(disp.r(8), q.l()); cf_conn(q.r(), rb.l()); cf_conn(q.r(), rv.l()); cf_conn(rb.r(), an1.l()); cf_conn(rv.r(), an2.l())
+cf_rpath([(810, 256), (838, 256), (838, 346), (196, 346), (196, 194), (220, 194)])
+cf_rpath([(810, 306), (838, 306)])
+s.text(DX + 210, 360, 'answers return to their handler: this loop runs inside one entry', 10.6, MUTED, 'start')
+cf_rpath([(280, 166), (280, 124), (1262, 124), (1262, 170), (1290, 170)])
+s.text(DX + 760, 118, 'entry ends', 10.6, MUTED)
+cf_conn(gin.r(), col.l(14)); cf_conn(col.r(-16), rd.l()); cf_conn(col.r(0), wk.l()); cf_conn(col.r(16), bo.l())
+
+# ---- lane 2: frame preparation
+cf_lane(420, 216, 'Frame preparation', ['Evaluation, Acquisition,', 'Production.', 'FrameSequence::prepare_frame(),', 'made by Window per call,', 'at take_damage and again at', 'draw. Bits drive every step:', 'cost follows what changed,', 'not tree size.'])
+a2 = cf_port(60, 496, 150, 'α', 'PendingTouch'); b2 = cf_port(60, 566, 150, 'β', 'take_damage')
+st = cf_proc(250, 531, 100, 'settle', ['marks become', 'owed work'], 'Evaluation')
+fb = cf_wire(390, 531, 100, 'FrameBit', ['resolve_owed,', 'describe_owed,', 'present_owed'])
+rs = cf_proc(530, 496, 100, 'resolve', [], 'Acquisition', 30); ly = cf_proc(530, 566, 100, 'layout', ['measure, arrange'], 'Evaluation', 30)
+wrs = cf_wire(670, 496, 120, 'resolved state'); wge = cf_wire(670, 566, 120, 'geometry')
+ds = cf_proc(830, 531, 100, 'describe', ['paint routine,', 'once per owed'], 'Production')
+sp = cf_wire(970, 531, 110, 'specification', ['parts, covers,', 'commands'])
+pr = cf_proc(1120, 531, 90, 'present', ['no routine runs'], 'Production')
+pc = cf_wire(1250, 531, 90, 'picture', ['paint list per', 'control, plane'])
+pl = cf_proc(1370, 531, 56, 'plan', [], 'Production')
+g2 = cf_port(1450, 492, 122, 'γ', 'region', ['old picture against new'])
+d2 = cf_port(1450, 572, 122, 'δ', 'window plan')
+cf_conn(a2.r(), st.l(-8)); cf_conn(b2.r(), st.l(8)); cf_conn(st.r(), fb.l()); cf_conn(fb.r(), rs.l()); cf_conn(fb.r(), ly.l())
+cf_conn(rs.r(), wrs.l()); cf_conn(ly.r(), wge.l()); cf_conn(wrs.r(), ds.l(-8)); cf_conn(wge.r(), ds.l(8))
+cf_conn(ds.r(), sp.l()); cf_conn(sp.r(), pr.l()); cf_conn(pr.r(), pc.l()); cf_conn(pc.r(), pl.l()); cf_conn(pl.r(-8), g2.l()); cf_conn(pl.r(8), d2.l())
+
+# ---- lane 3: draw
+cf_lane(690, 150, 'Draw', ['Generation.', 'No control code, no theme', 'lookup, no layout.'])
+d3 = cf_port(240, 736, 150, 'δ', 'window plan')
+dr = cf_wire(60, 790, 120, 'draw request', ['OS, for rectangles', 'collect asked for'], True)
+ga = cf_proc(430, 765, 100, 'gather', ['plan items under rectangles;', 'hidden ones skipped'], 'Generation', 40, False)
+fbt = cf_wire(600, 765, 110, 'frame batch', ['runs by level, kind'])
+gn = cf_proc(780, 765, 100, 'generate', ['stx_skia kernels;', 'levels on a thread pool'], 'Generation', 40, False)
+e3 = cf_port(950, 765, 160, 'ε', 'window raster', ['region drawn'])
+cf_conn(d3.r(), ga.l(-8)); cf_conn(dr.r(), ga.l(8)); cf_conn(ga.r(), fbt.l()); cf_conn(fbt.r(), gn.l()); cf_conn(gn.r(), e3.l())
+s.text(DX + 1180, 752, 'Preparation runs again before gather: OS schedules', 11, MUTED, 'start')
+s.text(DX + 1180, 768, 'draw, and marks can arrive between.', 11, MUTED, 'start')
+s.text(DX + 1180, 790, 'Items of one level share no pixel, so a level is', 11, MUTED, 'start')
+s.text(DX + 1180, 806, 'drawn by several threads without locks.', 11, MUTED, 'start')
+
+# ---- lane 4: emission
+cf_lane(894, 196, 'Emission', ['Managed by a host.', 'GUI.Forms output goes', 'out opaque.'])
+e4 = cf_port(950, 950, 160, 'ε', 'window raster')
+z4 = cf_port(300, 1010, 130, 'ζ', 'frame')
+plf = cf_proc(480, 1010, 140, 'place live frames', ['copy damaged rows; repaint', 'what is drawn above'], 'Emission', 40, False)
+h4 = cf_port(700, 1042, 150, 'η', 'presented', ['generation shown,', 'display timing'])
+hand = cf_proc(1180, 965, 100, 'hand to OS', [], 'Emission', 40, False)
+scr = cf_wire(1340, 936, 120, 'pixels on screen', [], True)
+rc = cf_wire(1340, 1000, 120, 'PaintReceipt', ['rendered revision becomes', 'presented only by it'], True)
+cf_conn(z4.r(), plf.l()); cf_conn(plf.r(-8), hand.l(8)); cf_conn(plf.r(8), h4.l()); cf_conn(e4.r(), hand.l(-8)); cf_conn(hand.r(-8), scr.l()); cf_conn(hand.r(8), rc.l())
+
+# ---- lane 5: producer
+cf_lane(1134, 110, 'Producer', ['Its own thread and clock.', 'A stalled UI thread never', 'stops it.'])
+h5 = cf_port(60, 1184, 130, 'η', 'presented')
+pcr = cf_proc(230, 1184, 130, 'LiveSurfacePacer', ['inventory or display pacing'])
+ms = cf_wire(400, 1184, 90, 'may start')
+aq = cf_proc(530, 1184, 140, 'try_acquire_write', ['never blocks'])
+ls = cf_wire(710, 1184, 90, 'write lease')
+pb = cf_proc(840, 1184, 120, 'publish(damage)', ['a whole frame'])
+z5 = cf_port(1000, 1184, 110, 'ζ', 'frame')
+cf_conn(h5.r(), pcr.l()); cf_conn(pcr.r(), ms.l()); cf_conn(ms.r(), aq.l()); cf_conn(aq.r(), ls.l()); cf_conn(ls.r(), pb.l()); cf_conn(pb.r(), z5.l())
+
+# ---- cuts: one dashed line per port pair
+cf_cut('α', [(888, 200), (888, 384), (135, 384), (135, 482)])
+cf_cut('β', [(1452, 304), (1452, 406), (48, 406), (48, 566), (60, 566)])
+cf_cut('γ', [(1512, 478), (1512, 395), (1102, 395), (1102, 270)])
+cf_cut('δ', [(1462, 586), (1462, 662), (252, 662), (252, 722)])
+cf_cut('ε', [(962, 779), (962, 936)])
+cf_cut('η', [(712, 1056), (712, 1118), (125, 1118), (125, 1170)])
+cf_cut('ζ', [(1055, 1170), (1055, 1106), (312, 1106), (312, 1024)])
+
+s.text(24, 1276, 'Reading it: a write crosses to a frame only as marks (α). Production starts only when an entry ends in collect (β), and what comes back is a region (γ). Draw starts only when OS asks, reads a plan (δ) and', 11.5, MUTED, 'start')
+s.text(24, 1294, 'runs no control code. A producer meets a window at two ports only: a published frame (ζ) and a report of what was shown (η). Grey dashed nodes are OS: redraw rectangles leave lane 1 and return as a draw request.', 11.5, MUTED, 'start')
+s.text(24, 1316, 'Source: gui_forms 942c5f6bd (collect, take_damage, prepare_frame, draw request, live-surface presentation). Form after cut hypergraphs of string diagrams.', 11, MUTED, 'start')
+s.out('control-flow.svg', 'GUI.Forms control flow as lanes of processes, wires and ports')
+
+# ---------------- diagram 14: who names whom, with the exceptions traced
+import json as _json
+_m = _json.loads((OUT / 'layer_matrix.json').read_text())
+_a, _b = _m['after'], _m['before']
+AREAS = _a['areas']
+s = Svg(1500, 840)
+s.text(40, 40, 'Who names whom in GUI.Forms core', 20, INK, 'start', '600')
+s.text(40, 62, 'A row names its columns. Areas stand in the layer manifest\'s order, lowest first, so the rule is a lower triangle: an area names only areas before it.', 12.5, MUTED, 'start')
+s.text(40, 80, 'A number is how many distinct names. Above the diagonal nothing may stand unless the manifest names it as an exception, or holds it at a count that may not rise.', 12.5, MUTED, 'start')
+CW, CH, MX, MY = 70, 44, 150, 150
+short = lambda a: a.split('/')[-1]
+EXC, HELD = '#9a6700', '#cf222e'
+for j, a in enumerate(AREAS):
+    s.text(MX + j * CW + CW / 2, MY - 12, short(a), 10.3, INK if j < 9 else MUTED, 'middle', '600')
+    s.text(MX - 10, MY + j * CH + CH / 2 + 4, short(a), 11.5, INK if j < 9 else MUTED, 'end', '600')
+s.text(MX + 4.5 * CW, MY - 34, 'is named', 11.5, MUTED)
+s.text(40, MY + 5.5 * CH, 'names', 11.5, MUTED, 'start')
+cell_at = {}
+for i, src in enumerate(AREAS):
+    for j, dst in enumerate(AREAS):
+        x, y = MX + j * CW, MY + i * CH
+        c = _a['cells'].get(f'{src} -> {dst}')
+        if i == j:
+            s.rect(x, y, CW, CH, '#d0d7de', '#d0d7de', 0, 1)
+            continue
+        if j < i:
+            n = c['names'] if c else 0
+            shade = '#ffffff' if not n else ['#eef4ff', '#dbe8ff', '#c2d8ff', '#a6c5ff'][min(3, len(str(n)) - 1 + (1 if n >= 30 else 0))]
+            s.rect(x, y, CW, CH, shade, '#d0d7de', 0, 1)
+            if n: s.text(x + CW / 2, y + CH / 2 + 4.5, str(n), 12.5, '#0a3069')
+            continue
+        exempt = c.get('exempt', []) if c else []
+        held = (len(c.get('upward_names', [])) + c.get('upward_includes', 0)) if c else 0
+        if not c or not (exempt or held):
+            s.rect(x, y, CW, CH, '#fbfcfd', '#e6eaef', 0, 1)
+            continue
+        col = HELD if held and not exempt else EXC
+        s.rect(x + 1.5, y + 1.5, CW - 3, CH - 3, '#fff8e6' if exempt else '#ffeeee', col, 3, 2)
+        label = ' + '.join(([str(len(exempt))] if exempt else []) + ([str(held)] if held else []))
+        s.text(x + CW / 2, y + CH / 2 + 4.5, label, 12.5, col, 'middle', '700')
+        cell_at[(short(src), short(dst))] = (x + CW - 2, y + CH - 5, x + CW / 2, y)
+# diagonal guide
+s.items.append(f'<path d="M{MX},{MY} L{MX + 11 * CW},{MY + 11 * CH}" stroke="#8c959f" stroke-width="1" stroke-dasharray="4 4" fill="none"/>')
+s.text(MX + 1.0 * CW, MY + 2.5 * CH + 4, 'allowed', 12, '#0a3069', 'middle', '600')
+s.text(MX + 2.2 * CW, MY + 0.55 * CH, 'must stay empty', 12, MUTED, 'start', '600')
+# ---- the overlay: each exception traced from its cells to why it is needed
+CX, CW2 = 985, 480
+notes = [
+    ('E7', EXC, [('theme', 'control'), ('theme', 'window')], 'theme names Control and Window',
+     ['Theme\'s public declarations take a control or a window (part painting, the canvas look,',
+      'a window\'s backdrop). They are declared in theme and defined in control and resolver;',
+      'callers call them there. The theme area itself reads no control.']),
+    ('E1', EXC, [('control', 'surface_root')], 'control names SurfaceRoot and its access types',
+     ['A control tree and its root are mutual by design: a control reaches its root to mark,',
+      'to take capture and focus. The list of names is frozen; three includes are held at baseline.']),
+    ('E2', EXC, [('control', 'window'), ('surface_root', 'window')], 'control and surface_root name Window',
+     ['A control\'s window() and the root\'s link back to the window presenting it.',
+      'It observes and never owns.']),
+    ('E3', EXC, [('surface_root', 'controls')], 'surface_root names RuleSet',
+     ['A designed seam: core holds a window\'s rule set and never names its members.']),
+    ('held', HELD, [('control', 'controls'), ('surface_root', 'controls')], 'held at their count; none may rise',
+     ['control: ContainerControl, ErrorProvider, HelpProvider.',
+      'surface_root: CaretBlinkSchedule, NotifyIcon, RibbonToolTip, ToolTip.',
+      'Each is a control type core still names. They are debts, not designs.']),
+]
+ny = 150
+for tag, col, cells, head, lines in notes:
+    h = 46 + len(lines) * 16
+    s.rect(CX, ny, CW2, h, WHITE, col, 6, 1.6)
+    s.rect(CX + 10, ny + 10, 44, 20, col, col, 4, 1)
+    s.text(CX + 32, ny + 24.5, tag, 11.5, WHITE, 'middle', '700')
+    s.text(CX + 64, ny + 25, head, 12.8, INK, 'start', '600')
+    for k, line in enumerate(lines):
+        s.text(CX + 14, ny + 48 + k * 16, line, 11.3, MUTED, 'start')
+    for n, key in enumerate(cells):
+        if key not in cell_at: continue
+        x1, y1, xt, yt = cell_at[key]
+        y1 -= [n_[0] for n_ in notes].index(tag) * 3
+        ty = ny + 20 + n * 12
+        bend = CX - 26 - notes.index((tag, col, cells, head, lines)) * 9
+        s.items.append(f'<path d="M{x1:.0f},{y1:.0f} L{bend - 8:.0f},{y1:.0f} Q{bend:.0f},{y1:.0f} {bend:.0f},{y1 + (8 if ty > y1 else -8):.0f} L{bend:.0f},{ty + (-8 if ty > y1 else 8):.0f} Q{bend:.0f},{ty:.0f} {bend + 8:.0f},{ty:.0f} L{CX:.0f},{ty:.0f}" fill="none" stroke="{col}" stroke-width="1.5" opacity="0.9"/>')
+        s.items.append(f'<circle cx="{x1:.0f}" cy="{y1:.0f}" r="3.2" fill="{col}"/>')
+    ny += h + 14
+# ---- what the cleanup changed
+by = MY + 11 * CH + 40
+s.text(40, by, 'What the cleanup changed (3e79bb1dd to 4e3ce934a)', 13.5, INK, 'start', '600')
+def n_of(d, a, b): return d['cells'].get(f'core/{a} -> core/{b}', {}).get('names', 0)
+changes = [
+    'display no longer includes anything of control: the one cell above the diagonal that no exception covered is gone.',
+    f'The frame sequence moved onto Window: window names {n_of(_a, "window", "surface_root")} of surface_root\'s names (was {n_of(_b, "window", "surface_root")}) and {n_of(_a, "window", "display")} of display\'s (was {n_of(_b, "window", "display")}).',
+    f'Theme rules were split, values to theme and compiling to engine: control names {n_of(_a, "control", "theme")} of theme\'s names (was {n_of(_b, "control", "theme")}); resolver names {n_of(_a, "resolver", "theme")} (was {n_of(_b, "resolver", "theme")}).',
+    'Not in this matrix: core areas outside the nine are not ranked against each other; two of them name ContentSurface and ErrorProvider in controls, held at baseline.',
+]
+for k, line in enumerate(changes):
+    s.text(40, by + 24 + k * 19, line, 11.8, MUTED, 'start')
+s.text(40, by + 24 + len(changes) * 19 + 14, 'Source: tools/check_layers.py and manifests/layers.toml on branch claude/layer-order at 4e3ce934a, which is not in a checkpoint yet. Exception text is the manifest\'s, shortened.', 11, MUTED, 'start')
+s.out('layer-matrix.svg', 'Who names whom among GUI.Forms core areas, with each exception traced to its reason')
 print('written')
