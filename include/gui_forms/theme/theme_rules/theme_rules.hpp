@@ -1810,7 +1810,9 @@ struct GUI_FORMS_API SheetDepth final {
 // What a floor sheet's recipes cannot say (`@structure`, runtime themes,
 // owner 2026-11-29): its focus ring (`focus: dotted | solid <width>`),
 // whether pressed content moves (`pressed-offset: <x> <y>`), whether scroll
-// bars draw arrow buttons (`scroll-arrows: auto | none`), and the
+// bars draw arrow buttons (`scroll-arrows: auto | none`), how near the
+// pointer comes before a split seam's dotted grip shows
+// (`splitter-grip-reach: <length>`, 0 to 256px), and the
 // compatibility colours controls outside the role model read (`face`,
 // `face-light`, `paper`, `border`, `dark-border`, `text`, `disabled-text`,
 // `accent`, `accent-light`, `link`, `visited-link`). A theme package with a
@@ -1822,6 +1824,7 @@ struct GUI_FORMS_API SheetStructure final {
     double focus_width{1.0};
     Point pressed_content_offset{};
     bool scroll_arrows{true};
+    double splitter_grip_reach{40.0};
     Color face{Color::rgba(240, 240, 240)};
     Color face_light{Color::rgba(255, 255, 255)};
     Color paper{Color::rgba(255, 255, 255)};
@@ -1837,7 +1840,8 @@ struct GUI_FORMS_API SheetStructure final {
     friend bool operator==(const SheetStructure& left, const SheetStructure& right) noexcept {
         return left.dotted_focus == right.dotted_focus && left.focus_width == right.focus_width &&
                left.pressed_content_offset == right.pressed_content_offset &&
-               left.scroll_arrows == right.scroll_arrows && left.face == right.face &&
+               left.scroll_arrows == right.scroll_arrows &&
+               left.splitter_grip_reach == right.splitter_grip_reach && left.face == right.face &&
                left.face_light == right.face_light && left.paper == right.paper && left.border == right.border &&
                left.dark_border == right.dark_border && left.text == right.text &&
                left.disabled_text == right.disabled_text && left.accent == right.accent &&

@@ -551,7 +551,7 @@ Types
    * - :cpp:class:`SheetStockIcon <gui_forms::SheetStockIcon>`
      - A stock icon variant a sheet replaces with one of its SVG resources (``@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }``; DESIGN_OUTPUT_FIRST.md, Q6).
    * - :cpp:class:`SheetStructure <gui_forms::SheetStructure>`
-     - What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), and the compatibility colours controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``).
+     - What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), and the compatibility colours controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``).
    * - :cpp:class:`Size <gui_forms::Size>`
      - Size is a renderer-neutral logical width and height.
    * - :cpp:class:`SliceAxis <gui_forms::SliceAxis>`
@@ -8319,7 +8319,7 @@ Types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), and the compatibility colours controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``). A theme package with a floor (its manifest's ``floor``) declares it in the floor sheet; the Windows-familiar themes are such packages. Each field holds its default where the sheet does not set it.
+   What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), and the compatibility colours controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``). A theme package with a floor (its manifest's ``floor``) declares it in the floor sheet; the Windows-familiar themes are such packages. Each field holds its default where the sheet does not set it.
 
    .. cpp:member:: bool dotted_focus
 
@@ -8332,6 +8332,10 @@ Types
    .. cpp:member:: bool scroll_arrows
 
       Default: ``{true}``.
+
+   .. cpp:member:: double splitter_grip_reach
+
+      Default: ``{40.0}``.
 
    .. cpp:member:: Color face
 
@@ -9194,6 +9198,10 @@ Types
    .. cpp:member:: double splitter_hit_width
 
       Default: ``{9.0}``.
+
+   .. cpp:member:: double splitter_grip_reach
+
+      How near the pointer comes to a split seam before its dotted grip shows, in logical units: the dots are hidden beyond it and grow to full opacity on the seam. 0 keeps them hidden except while the seam is dragged or shows its focus cue. From 0 to 256. Default: ``{40.0}``.
 
    .. cpp:member:: double navigation_extent
 
@@ -14192,6 +14200,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t control_surface_state_count
 
    Value: ``static_cast<std::size_t>(ControlSurfaceState::count)``.
+
+.. cpp:var:: constexpr double maximum_splitter_grip_reach
+
+   The farthest a split seam's dotted grip reaches (ThemeGeometryTokens::splitter_grip_reach), in logical units. Value: ``256.0``.
 
 .. cpp:namespace:: gui_forms
 

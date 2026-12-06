@@ -544,6 +544,11 @@ bool valid_structure(const ThemeStructureTokens& structure) noexcept {
           geometry.navigation_minimum <= geometry.navigation_extent)) {
         return false;
     }
+    // The grip's reach may be 0 (dots hidden at rest everywhere).
+    if (!std::isfinite(geometry.splitter_grip_reach) || geometry.splitter_grip_reach < 0.0 ||
+        geometry.splitter_grip_reach > maximum_splitter_grip_reach) {
+        return false;
+    }
 
     const ThemeTypographyTokens& typography = structure.typography;
     if (!valid_font_spec(typography.control) ||

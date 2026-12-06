@@ -1894,6 +1894,7 @@ detail::FloorTheme detail::evaluate_floor_theme(std::string_view id, std::string
         if (declared.present()) chosen = *declared.value();
     }
     definition.structure.geometry.scroll_arrows = chosen.scroll_arrows;
+    definition.structure.geometry.splitter_grip_reach = chosen.splitter_grip_reach;
     definition.compatibility.face = chosen.face;
     definition.compatibility.face_light = chosen.face_light;
     definition.compatibility.paper = chosen.paper;
