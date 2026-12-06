@@ -107,11 +107,28 @@ void call_tool(void* binding, const stxlib::mcp::ToolRequest& request, stxlib::m
         const ToolReply answer =
             run.drive(standard_text(request.tool_name()), standard_text(arguments.view()), &stop);
         if (const ToolSuccess* const success = answer.success_value()) {
-            reply.text(text_view((*success).text));
+            // The text in content; with no text and a structured object,
+            // stx_mcp sends the object as the text item instead.
+            if (!(*success).text.empty() || (*success).structured_json.empty()) {
+                reply.text(text_view((*success).text));
+            }
             for (const ToolImage& image : (*success).images) {
                 const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(image.bytes.data()),
                                                        image.bytes.size());
                 reply.image(bytes, text_view(image.mime_type));
+            }
+            // The structured object as structuredContent (round 3: it was
+            // dropped). ModelToolReply::structured checked it is one JSON
+            // object, so the parse succeeds.
+            if (!(*success).structured_json.empty()) {
+                const stxlib::OperationResult<stxlib::JsonDocument> parsed =
+                    stxlib::JsonDocument::parse(text_view((*success).structured_json));
+                if (parsed.failed()) {
+                    reply.fail("internal", "the tool's structured content is not JSON", stxlib::TextView{});
+                    return;
+                }
+                const stxlib::JsonDocument& document = *parsed.value();
+                reply.structured().copy(document, document.root());
             }
             return;
         }
@@ -121,6 +138,8 @@ void call_tool(void* binding, const stxlib::mcp::ToolRequest& request, stxlib::m
         // The structured detail (a failed batch's steps) as its own item,
         // JSON, never escaped inside the error's text (round 2).
         if (!failure.detail_json.empty()) reply.text(text_view(failure.detail_json));
+        // The text the tool gave with its failure.
+        if (!failure.text.empty()) reply.text(text_view(failure.text));
     } catch (const std::exception& failure) {
         // Viewed, not copied: the handler of an MCP edge allocates nothing
         // (STXC A5).

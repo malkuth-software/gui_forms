@@ -117,6 +117,10 @@ static void tools(gf_kit* kit) {
     gf_kit_status(kit, (*kit).automation.reply_fail(NULL, GF_AUTOMATION_TOOL_ERROR_NOT_FOUND, gf_kit_text("gone"),
                                                     gf_kit_text("")),
                   GF_STATUS_INVALID_ARGUMENT, "a failure needs a call's token");
+    uint32_t cancelled = 2u;
+    gf_kit_status(kit, (*kit).automation.reply_cancelled(NULL, &cancelled), GF_STATUS_INVALID_ARGUMENT,
+                  "the cancel query needs a call's token");
+    gf_kit_check(kit, cancelled == 2u, "a refused cancel query writes nothing");
 
     gf_automation_inspect_section section;
     memset(&section, 0, sizeof(section));

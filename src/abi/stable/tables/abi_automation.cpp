@@ -66,6 +66,7 @@ constexpr SlotIdentity reply_fail_slot{GF_TABLE_AUTOMATION, 15U};
 constexpr SlotIdentity register_section_slot{GF_TABLE_AUTOMATION, 16U};
 constexpr SlotIdentity unregister_section_slot{GF_TABLE_AUTOMATION, 17U};
 constexpr SlotIdentity inspect_append_slot{GF_TABLE_AUTOMATION, 18U};
+constexpr SlotIdentity reply_cancelled_slot{GF_TABLE_AUTOMATION, 19U};
 
 // The 1.6 sizes of the records: every field through release.
 constexpr std::uint32_t tool_size_1_6 = 104U;
@@ -543,11 +544,14 @@ gf_status unregister_tool_body(gf_utf8_view name) {
         for (const std::unique_ptr<ToolAdapter>& candidate : held.tools) {
             if ((*candidate).registered && (*candidate).name == text) adapter = candidate.get();
         }
-        if (adapter == nullptr || !automation::unregister_model_tool(text.c_str())) {
-            return fail(GF_STATUS_NOT_FOUND, unregister_tool_slot, "no C tool has that name");
-        }
+        if (adapter == nullptr) return fail(GF_STATUS_NOT_FOUND, unregister_tool_slot, "no C tool has that name");
+        // Claimed: no other unregister finds it now.
         (*adapter).registered = false;
     }
+    // Outside the adapters' lock: the withdrawal waits for the tool's calls
+    // on other threads, whose handlers may register or withdraw C tools.
+    // The adapter was registered, so the registry has the tool.
+    static_cast<void>(automation::unregister_model_tool(text.c_str()));
     if (drop_reference((*adapter).references)) release_tool(*adapter);
     return GF_STATUS_OK;
 }
@@ -568,7 +572,7 @@ gf_status reply_text_body(void* reply, gf_utf8_view text) {
         return fail(GF_STATUS_STALE_HANDLE, reply_text_slot, "the call's token is not live");
     }
     if (!(*(*entry).reply).text(read.data(), read.size())) {
-        return fail(GF_STATUS_INVALID_ARGUMENT, reply_text_slot, "the reply failed already or is full");
+        return fail(GF_STATUS_INVALID_ARGUMENT, reply_text_slot, "the reply is full");
     }
     return GF_STATUS_OK;
 }
@@ -724,6 +728,24 @@ gf_status GF_CALL automation_inspect_append(void* text, gf_utf8_view utf8) noexc
     return call_slot(inspect_append_slot, inspect_append_body, text, utf8);
 }
 
+gf_status reply_cancelled_body(void* reply, std::uint32_t* cancelled) {
+    if (reply == nullptr || cancelled == nullptr) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, reply_cancelled_slot, "reply is a call's token; cancelled is required");
+    }
+    TokenTable& table = tokens();
+    const stxlib::ScopedLock lock(table.lock);
+    TokenEntry* const entry = live_entry(table, reply);
+    if (entry == nullptr || (*entry).reply == nullptr) {
+        return fail(GF_STATUS_STALE_HANDLE, reply_cancelled_slot, "the call's token is not live");
+    }
+    *cancelled = (*(*entry).reply).cancelled() ? 1U : 0U;
+    return GF_STATUS_OK;
+}
+
+gf_status GF_CALL automation_reply_cancelled(void* reply, std::uint32_t* cancelled) noexcept {
+    return call_slot(reply_cancelled_slot, reply_cancelled_body, reply, cancelled);
+}
+
 constexpr gf_automation_table table{
     .struct_size = sizeof(gf_automation_table),
     .abi_minor = GF_ABI_MINOR,
@@ -746,6 +768,7 @@ constexpr gf_automation_table table{
     .register_inspect_section = &automation_register_inspect_section,
     .unregister_inspect_section = &automation_unregister_inspect_section,
     .inspect_append = &automation_inspect_append,
+    .reply_cancelled = &automation_reply_cancelled,
 };
 
 } // namespace

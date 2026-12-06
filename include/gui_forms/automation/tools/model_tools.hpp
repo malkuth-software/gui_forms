@@ -31,8 +31,12 @@
 // program's first window; a ModelToolThread::any handler runs on the
 // transport's thread and must not touch controls. Registration may be made
 // from any thread. A handler runs after the registry's lock is released, so
-// it may register and unregister tools; its context must stay valid until
-// unregister_model_tool returned and no call of it is running.
+// it may register and unregister tools. unregister_model_tool cancels the
+// tool's running calls and waits for those on other threads, so the
+// context may go once it returns, unless the calling thread is itself
+// running a call of the tool (a handler withdrawing its own tool): then
+// the context must last until that handler returns. A handler must never
+// wait for the thread that withdraws its tool.
 
 #include "gui_forms/export/application_export.hpp"
 
@@ -150,23 +154,31 @@ struct GUI_FORMS_API ModelToolCall final {
 struct ModelToolReplyState;
 
 // The reply a handler fills, borrowed for its run: text, structured
-// content and images, or one failure. A reply left empty succeeds with no
-// text; after fail, the rest is ignored.
+// content and images, or one failure with text. A reply left empty
+// succeeds with no text. MCP sends the structured content as the result's
+// structuredContent, with the text in content beside it (the object as
+// text when the reply has none) for clients that read only content. A
+// failed reply keeps the text given before or after fail, after the
+// error's own text; its structured content and images are dropped.
 class GUI_FORMS_API ModelToolReply final {
 public:
     explicit ModelToolReply(ModelToolReplyState& state) noexcept : state_(&state) {}
     ModelToolReply(const ModelToolReply&) = delete;
     ModelToolReply& operator=(const ModelToolReply&) = delete;
 
-    // Appends UTF-8 text; false (appending nothing) for text that is not
-    // UTF-8 or would pass 4 MiB.
+    // Appends UTF-8 text, to a failed reply too; false (appending nothing)
+    // for text that is not UTF-8 or would pass 4 MiB.
     bool text(const char* utf8, std::size_t bytes);
     // Sets the structured content: one JSON object matching the tool's
-    // declared output; false for anything else.
+    // declared output; false for anything else, or after fail.
     bool structured(const char* json, std::size_t bytes);
     // Adds an image (PNG unless mime_type names another image type); false
-    // for no bytes, more than 16 MiB, or a mime type outside the image types.
+    // for no bytes, more than 16 MiB, a mime type outside the image types,
+    // or after fail.
     bool image(const unsigned char* bytes, std::size_t count, const char* mime_type);
+    // Whether the tool was withdrawn during the call (unregister_model_tool,
+    // which waits for this call): the handler should stop and return.
+    [[nodiscard]] bool cancelled() const noexcept;
     // Fails the call with error, a message and a hint (each NUL-terminated,
     // may be null).
     void fail(ModelToolError error, const char* message, const char* hint);
@@ -198,7 +210,9 @@ enum class ModelToolRegistration : std::uint8_t {
 // GUI_FORMS_MCP off) the tool is recorded and never served.
 [[nodiscard]] GUI_FORMS_API ModelToolRegistration register_model_tool(const ModelToolSpec& spec,
                                                                       ModelToolHandler handler, void* context);
-// Withdraws the tool `name`; false when none has it.
+// Withdraws the tool `name`; false when none has it. No call of it starts
+// after this begins; its running calls see ModelToolReply::cancelled turn
+// true, and this waits until those on other threads returned.
 GUI_FORMS_API bool unregister_model_tool(const char* name);
 
 // One inspect section's request, borrowed for the handler's run: the

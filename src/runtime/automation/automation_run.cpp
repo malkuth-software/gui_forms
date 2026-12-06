@@ -958,6 +958,7 @@ std::string console_reply(const ToolReply& reply) {
     std::string text = "error: " + std::string(tool_error_name(failure.error)) + ": " + failure.message;
     if (!failure.hint.empty()) text += "\nhint: " + failure.hint;
     if (!failure.detail_json.empty()) text += "\n" + failure.detail_json;
+    if (!failure.text.empty()) text += "\n" + failure.text;
     return text;
 }
 

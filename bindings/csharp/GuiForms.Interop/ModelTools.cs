@@ -132,6 +132,15 @@ public sealed unsafe class ModelToolReply
                                                     Utf8.view(hint_data, hint_bytes.Length)));
         }
     }
+
+    /// <summary>Whether the tool was withdrawn during the call: a long handler polls this between its steps
+    /// and returns once it is true (unregistering waits for the call).</summary>
+    public bool cancelled()
+    {
+        uint cancelled = 0u;
+        Abi.check(ModelTools.table().reply_cancelled(live(), &cancelled));
+        return cancelled != 0u;
+    }
 }
 
 /// <summary>One inspect request, read before the section runs.</summary>

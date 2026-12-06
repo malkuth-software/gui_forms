@@ -19147,7 +19147,7 @@
     {
       "name": "gf_automation_table",
       "kind": "table",
-      "size": 160,
+      "size": 168,
       "align": 8,
       "fields": [
         {
@@ -19529,6 +19529,26 @@
             ]
           },
           "since": "1.6"
+        },
+        {
+          "name": "reply_cancelled",
+          "type": "function",
+          "offset": 160,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "reply",
+                "type": "void*"
+              },
+              {
+                "name": "cancelled",
+                "type": "uint32_t*"
+              }
+            ]
+          },
+          "since": "1.7"
         }
       ]
     },

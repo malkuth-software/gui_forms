@@ -6,6 +6,7 @@
 #include "../../../core/json/json_reader/json_reader.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -197,20 +198,77 @@ ToolRegistration ToolRegistry::add(ToolSpec spec, ToolHandler handler, void* con
         if (entry.spec.name == spec.name) return ToolRegistration::duplicate;
     }
     if (tools_.size() >= maximum_registered_tools) return ToolRegistration::full;
-    tools_.push_back(ToolEntry{std::move(spec), handler, context});
+    tools_.push_back(ToolEntry{std::move(spec), handler, context, this, next_serial_});
+    ++next_serial_;
     ++generation_;
     return ToolRegistration::added;
 }
 
+// What a remove waits for: no call of `serial` left on a thread other than
+// the remover's.
+struct ToolRegistry::RemoveWait final {
+    const ToolRegistry* registry;
+    std::uint64_t serial;
+    stxlib::ThreadIdentity thread;
+};
+
+bool ToolRegistry::removal_may_return(const void* context) noexcept {
+    const RemoveWait& wait = *static_cast<const RemoveWait*>(context);
+    const bool ended = (*wait.registry).others_ended(wait.serial, wait.thread);
+    return ended;
+}
+
+bool ToolRegistry::others_ended(const std::uint64_t serial, const stxlib::ThreadIdentity thread) const noexcept {
+    for (const RunningToolCall* const running : running_) {
+        if ((*running).serial == serial && !((*running).thread == thread)) return false;
+    }
+    return true;
+}
+
 bool ToolRegistry::remove(std::string_view name) {
-    const stxlib::ScopedLock lock(mutex_);
+    const stxlib::ThreadIdentity self = stxlib::current_thread();
+    stxlib::ScopedLock lock(mutex_);
+    std::uint64_t serial = 0U;
     for (std::size_t index = 0U; index < tools_.size(); ++index) {
         if (tools_[index].spec.name != name) continue;
+        serial = tools_[index].serial;
         tools_.erase(tools_.begin() + static_cast<std::ptrdiff_t>(index));
         ++generation_;
-        return true;
+        break;
     }
-    return false;
+    if (serial == 0U) return false;
+    // Cancel, then join: every running call of the tool sees the
+    // withdrawal before this waits for it. The calling thread's own calls
+    // (a handler withdrawing its tool, perhaps nested) are below this frame
+    // and are not waited for.
+    for (RunningToolCall* const running : running_) {
+        if ((*running).serial == serial) (*running).withdrawn.store(true, std::memory_order_release);
+    }
+    const RemoveWait wait{this, serial, self};
+    // stxc-wait: join the withdrawn tool's calls on other threads, each cancelled just above; ended by their handlers' return
+    call_ended_.wait(lock, &removal_may_return, &wait);
+    return true;
+}
+
+bool ToolRegistry::begin_call(RunningToolCall& call) {
+    const stxlib::ScopedLock lock(mutex_);
+    bool registered = false;
+    for (const ToolEntry& entry : tools_) {
+        if (entry.serial == call.serial) registered = true;
+    }
+    if (!registered) return false;
+    running_.push_back(&call);
+    return true;
+}
+
+void ToolRegistry::end_call(RunningToolCall& call) {
+    const stxlib::ScopedLock lock(mutex_);
+    for (std::size_t index = 0U; index < running_.size(); ++index) {
+        if (running_[index] != &call) continue;
+        running_.erase(running_.begin() + static_cast<std::ptrdiff_t>(index));
+        break;
+    }
+    call_ended_.notify_all();
 }
 
 bool ToolRegistry::find(std::string_view name, ToolEntry& entry) const {
@@ -304,7 +362,6 @@ ToolRegistry& model_tool_registry() noexcept {
 
 bool ModelToolReply::text(const char* utf8, std::size_t bytes) {
     ModelToolReplyState& state = *state_;
-    if (state.failed) return false;
     if (bytes == 0U) return true;
     if (utf8 == nullptr) return false;
     const std::string_view text(utf8, bytes);
@@ -348,10 +405,18 @@ void ModelToolReply::fail(ModelToolError error, const char* message, const char*
     if (valid_utf8(hint_text)) state.failure.hint.assign(hint_text);
 }
 
+bool ModelToolReply::cancelled() const noexcept {
+    const std::atomic<bool>* const withdrawn = (*state_).withdrawn;
+    const bool stopped = withdrawn != nullptr && (*withdrawn).load(std::memory_order_acquire);
+    return stopped;
+}
+
 ToolReply finished_reply(ModelToolReplyState& state) {
     if (state.failed) {
         ToolReply failed = ToolReply::failure(state.failure.error, std::move(state.failure.message),
                                               std::move(state.failure.hint));
+        // The text the handler gave with its failure, kept (round 3).
+        (*failed.failure_value()).text = std::move(state.success.text);
         return failed;
     }
     ToolReply succeeded = ToolReply::success(std::move(state.success));
@@ -378,9 +443,11 @@ struct ToolHandlerRun final {
 struct ToolCallTurn final {
     const ToolEntry* entry;
     const ModelToolCall* call;
+    const std::atomic<bool>* withdrawn;
 
     ToolReply operator()() const {
         ModelToolReplyState state{};
+        state.withdrawn = withdrawn;
         try {
             ModelToolReply reply(state);
             const ToolHandlerRun run{entry, call, &reply};
@@ -399,8 +466,27 @@ struct ToolCallTurn final {
 } // namespace
 
 ToolReply call_tool_handler(const ToolEntry& entry, const ModelToolCall& call) {
-    const ToolCallTurn turn{&entry, &call};
-    ToolReply reply = gui_forms::detail::call_out_last_gated("automation.tool_call", turn);
+    ToolRegistry* const registry = entry.registry;
+    if (registry == nullptr) {
+        const ToolCallTurn untracked{&entry, &call, nullptr};
+        ToolReply reply = gui_forms::detail::call_out_last_gated("automation.tool_call", untracked);
+        return reply;
+    }
+    // Listed while the handler runs, so a remove on another thread cancels
+    // and waits for this call; a tool withdrawn since its entry was copied
+    // is not called.
+    RunningToolCall running{};
+    running.serial = entry.serial;
+    running.thread = stxlib::current_thread();
+    if (!(*registry).begin_call(running)) {
+        ToolReply withdrawn =
+            ToolReply::failure(ToolError::unknown_tool, entry.spec.name + " was withdrawn", "list the tools again");
+        return withdrawn;
+    }
+    const ToolCallTurn turn{&entry, &call, &running.withdrawn};
+    // The turn holds pointers this frame keeps for the call: held.
+    ToolReply reply = gui_forms::detail::call_out_held_gated("automation.tool_call", turn);
+    (*registry).end_call(running);
     return reply;
 }
 

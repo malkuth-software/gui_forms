@@ -36,6 +36,7 @@
 
 #include "gui_forms/automation/tools/model_tools.hpp"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <stxlib/threads.hpp>
@@ -72,7 +73,10 @@ struct ToolImage final {
 
 // A successful reply: text first (the outline, the diff), an optional JSON
 // object for clients that read structured content (it must match the
-// tool's declared output, study 13.2), and images.
+// tool's declared output, study 13.2), and images. MCP carries the object
+// as the result's structuredContent, with the text in content beside it
+// (the object itself as text when there is none) for clients that read
+// only content.
 struct ToolSuccess final {
     std::string text{};
     std::string structured_json{};
@@ -88,6 +92,9 @@ struct ToolFailure final {
     // reply carries as a second text item, such as a failed batch's steps;
     // empty for none.
     std::string detail_json{};
+    // Text the handler gave with its failure (ModelToolReply::text, before
+    // or after fail), carried after the error's own text; empty for none.
+    std::string text{};
 };
 
 // A tool's reply: its success or its failure, never both (house style 2).
@@ -159,24 +166,46 @@ struct ToolSpec final {
 // pointer given with the tool and must outlive its registration.
 using ToolHandler = ModelToolHandler;
 
-// The state behind a ModelToolReply: what the handler gave so far.
+// The state behind a ModelToolReply: what the handler gave so far. Text
+// goes into `success.text` whether or not the call failed; a failed reply
+// carries it as its failure's text.
 struct ModelToolReplyState final {
     ToolSuccess success{};
     bool failed{};
     ToolFailure failure{};
+    // Set when the tool is withdrawn during the call (ModelToolReply::
+    // cancelled); null for a call no registry tracks.
+    const std::atomic<bool>* withdrawn{};
 };
 
 // The reply a handler filled.
 [[nodiscard]] ToolReply finished_reply(ModelToolReplyState& state);
 
+class ToolRegistry;
+
 struct ToolEntry final {
     ToolSpec spec{};
     ToolHandler handler{};
     void* context{};
+    // The registry that holds the tool and the registration's number there
+    // (never reused), so a call of a copied entry can tell whether the tool
+    // was withdrawn meanwhile; null and 0 for an entry no registry made.
+    ToolRegistry* registry{};
+    std::uint64_t serial{};
+};
+
+// One call in progress of a registered tool, on the stack of the thread
+// running it, listed in its registry while the handler runs.
+struct RunningToolCall final {
+    std::uint64_t serial{};
+    stxlib::ThreadIdentity thread{};
+    // Set by remove: the tool was withdrawn; the handler should return.
+    std::atomic<bool> withdrawn{false};
 };
 
 // Calls `entry`'s handler with `call` and returns its reply; an exception
-// from the handler is the call's internal failure.
+// from the handler is the call's internal failure. A tool withdrawn before
+// the call starts is answered unknown_tool without its handler.
 [[nodiscard]] ToolReply call_tool_handler(const ToolEntry& entry, const ModelToolCall& call);
 
 // What `inspect` gives a section: the window and, when the call named a
@@ -228,11 +257,19 @@ public:
 
     // Registers a tool. A refusal registers nothing. Any thread.
     [[nodiscard]] ToolRegistration add(ToolSpec spec, ToolHandler handler, void* context);
-    // Removes the tool named `name`; false when none is. Once this returns
-    // the registry makes no new call to its handler; a call already copied
-    // out may still be running, so the context must outlive it (the core
-    // removes UI tools on the UI thread, between calls).
+    // Removes the tool named `name`; false when none is. No call of its
+    // handler starts after this begins (a copied entry's call is answered
+    // unknown_tool). Calls running on other threads are cancelled (their
+    // ModelToolReply::cancelled turns true) and waited for: when this
+    // returns, the only calls still running are the calling thread's own
+    // (a handler withdrawing its own tool). A handler must therefore never
+    // wait for the thread that withdraws its tool.
     bool remove(std::string_view name);
+    // Lists `call` as running a call of the registration `call.serial`;
+    // false, listing nothing, when that registration was withdrawn.
+    [[nodiscard]] bool begin_call(RunningToolCall& call);
+    // Ends a call begin_call listed, waking a remove waiting for it.
+    void end_call(RunningToolCall& call);
     // Copies the entry named `name` into `entry`; false, leaving it, when
     // none is.
     [[nodiscard]] bool find(std::string_view name, ToolEntry& entry) const;
@@ -251,10 +288,22 @@ public:
     [[nodiscard]] std::uint64_t generation() const;
 
 private:
+    // Whether no call of `serial` is running on a thread other than
+    // `thread`; under the lock.
+    [[nodiscard]] bool others_ended(std::uint64_t serial, stxlib::ThreadIdentity thread) const noexcept;
+
+    struct RemoveWait;
+    static bool removal_may_return(const void* context) noexcept;
+
     mutable stxlib::Mutex mutex_{};
     std::vector<ToolEntry> tools_{};
     std::vector<InspectSectionEntry> sections_{};
     std::uint64_t generation_{1U};
+    std::uint64_t next_serial_{1U};
+    // The calls running now (each on its own thread's stack), and the
+    // condition a remove waits on until those of its tool ended.
+    std::vector<RunningToolCall*> running_{};
+    stxlib::ConditionVariable call_ended_{};
 };
 
 // The process-wide registry: every program's tools and sections and the
