@@ -14,7 +14,7 @@ Parameters
 window
     The window whose image registry holds the images. The list belongs to
     every window sharing that registry (`Window::resources`) and is used
-    only on their UI thread.
+    only on their window thread.
 image_size
     Logical size, in layout units, at which consumers draw the images; 16 by
     16 by default. Each side must be finite and from 1 to 512, or
@@ -137,11 +137,11 @@ cleared or disposed. Images added with `add_image` and `set_variant_image`
 are borrowed and stay in the registry. `resolve` skips a variant whose image
 is no longer in the registry.
 
-Every member that changes the list must be called on the window's UI thread,
+Every member that changes the list must be called on the window's thread,
 and throws `std::logic_error` from another thread, after disposal and once
 no window uses its registry any more. Dispose the list to release its images at a known
 moment; disposal raises `changed` with `reset`. A list destroyed without
-disposal on the UI thread still releases its images, but raises no event.
+disposal on the window thread still releases its images, but raises no event.
 
 Examples
 --------

@@ -81,7 +81,7 @@ struct GUI_FORMS_API HostedContentOptions final {
 };
 
 // The application's end of the input channel: forwards input to the
-// program, from the UI thread or any other. A send never waits: when the
+// program, from the window thread or any other. A send never waits: when the
 // channel is full or the program is not running, the event is dropped and
 // counted. Copies share one channel.
 class GUI_FORMS_API HostedInput final {

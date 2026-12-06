@@ -33,7 +33,7 @@ using ToolTipCovers = std::map<std::pair<std::uint64_t, std::string>, std::size_
 
 // How a root finds the thing a tooltip belongs to (ToolTipPresenter for a
 // window, SubSurfaceToolTipRequester for a sub-surface). Positions and
-// anchors are in the root's coordinates. UI thread of that root.
+// anchors are in the root's coordinates. window thread of that root.
 [[nodiscard]] bool contains_point(Rect bounds, Point point) noexcept;
 [[nodiscard]] ToolTipSubject tool_tip_subject_of(const Control::Ptr& control, std::string item_id,
                                                  std::string text, Rect anchor);

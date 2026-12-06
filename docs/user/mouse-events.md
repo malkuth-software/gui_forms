@@ -4,7 +4,7 @@ A control raises the Windows Forms mouse events under their Forms names:
 `MouseDown`, `Click`, `MouseClick`, `DoubleClick`, `MouseDoubleClick`,
 `MouseUp`, `MouseMove`, `MouseWheel`, `MouseEnter`, `MouseHover`,
 `MouseLeave` and `MouseCaptureChanged`. It also raises
-`ContextMenuRequested`. The window raises every one of them on its UI thread
+`ContextMenuRequested`. The window raises every one of them on its window thread
 from the pointer events the host sends (`Window::dispatch_pointer`), so a test
 drives them with no host attached.
 

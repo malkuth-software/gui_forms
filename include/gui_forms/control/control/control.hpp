@@ -716,7 +716,7 @@ public:
     // decorations, and its reach (active_border_reach) widens the visual
     // outsets. A change repaints the control; a moving border repaints on
     // a paint-gated timer (ADR-016) only while its pose moves, and its
-    // motion restarts lit whenever the timer starts. UI thread.
+    // motion restarts lit whenever the timer starts. window thread.
     void set_active_border(stxlib::Optional<ActiveBorder> border);
     // A plain border is refused: pass stxlib::Optional<ActiveBorder>::of(border).
     void set_active_border(ActiveBorder border) = delete;
@@ -741,7 +741,7 @@ public:
     // `shown` must be one anatomy().states declares and every custom index
     // one anatomy().custom_states declares; otherwise std::invalid_argument
     // naming the first other, changing nothing. An empty set ends the
-    // presentation. Repaints the control. UI thread.
+    // presentation. Repaints the control. window thread.
     //
     // A palette reaches value states (checked, selected, read_only,
     // invalid, disabled) through the control's real values instead:
@@ -753,7 +753,7 @@ public:
     [[nodiscard]] ControlVisualContext visual_context(VisualInteraction interaction = {}) const noexcept;
     [[nodiscard]] bool invoke_required() const noexcept;
     [[nodiscard]] DispatchOperation begin_invoke(std::function<void()> callback);
-    // Executes inline on the owning UI thread. A worker caller blocks without
+    // Executes inline on the owning window thread. A worker caller blocks without
     // pumping until the installed host drains the callback, then receives the
     // original exception or DispatchCancelledError.
     void invoke(std::function<void()> callback);
@@ -1049,7 +1049,7 @@ public:
         return pointer_preview_observed_;
     }
     // The WinForms mouse events (owner's mouse-event rule, 2026-11-08). The
-    // window raises them on the UI thread in WinForms' order: MouseDown,
+    // window raises them on the window thread in WinForms' order: MouseDown,
     // then on the release over the control the same button pressed Click
     // and MouseClick (or, for a press the host counted as the second of a
     // double-click on a control with ControlStyles::standard_double_click,
@@ -1123,7 +1123,7 @@ public:
     // Keeps `link`, a form binding's link of one of this control's
     // properties to its source (form_binding.hpp), for the control's life:
     // destroying the control ends it (owner ruling FD-6 R4). A null link is
-    // std::invalid_argument. UI thread.
+    // std::invalid_argument. window thread.
     void adopt_property_link(std::unique_ptr<PropertyLink> link);
     // Control's own table (its capabilities' entries); a derived type joins
     // it first (join_property_tables) and returns the joined table.
@@ -1569,7 +1569,7 @@ protected:
 
     // The interaction raisers (Windows Forms' OnClick, OnMouseDown, OnKeyDown
     // and the rest; projects:desks/coordinator/ON_HOOKS_PLAN.md, step 4). The
-    // window calls each one on the UI thread at a fixed point of the event's
+    // window calls each one on the window thread at a fixed point of the event's
     // dispatch, so subscribers see the order the event headers state
     // (mouse_events.hpp, key_events.hpp). The base raises the event; an
     // override places its code before or after the base call, and one that
@@ -2439,7 +2439,7 @@ private:
     // decline_enablement_following was called.
     bool enablement_declined_{};
     // dispatcher_mutex_ guards dispatcher_state_: BeginInvoke reads it from a
-    // worker while the UI thread attaches or detaches this control.
+    // worker while the window thread attaches or detaches this control.
     mutable Mutex dispatcher_mutex_;
     std::shared_ptr<detail::DispatcherState> dispatcher_state_;
     Rect requested_bounds_{};

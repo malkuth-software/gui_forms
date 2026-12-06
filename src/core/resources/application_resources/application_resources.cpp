@@ -39,7 +39,7 @@ bool listed(const std::vector<SurfaceRoot*>& windows, const SurfaceRoot* window)
 } // namespace
 
 ApplicationResources::ApplicationResources(ImageRegistryLimits limits)
-    : ui_thread_(stxlib::current_thread()),
+    : atc_thread_(stxlib::current_thread()),
       images_(limits),
       theme_(default_theme()),
       program_theme_(theme_) {
@@ -58,7 +58,7 @@ void ApplicationResources::require_access(const char* operation) const {
     if (check_access()) return;
     std::string message = "GUI.Forms application resources: ";
     message += operation;
-    message += " off the UI thread";
+    message += " off the ATC thread";
     throw std::logic_error(message);
 }
 

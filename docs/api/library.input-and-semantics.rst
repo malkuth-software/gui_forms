@@ -779,7 +779,7 @@ Types
 
    ``#include <gui_forms/events/key_commands/key_commands.hpp>`` (:src:`source <include/gui_forms/events/key_commands/key_commands.hpp>`)
 
-   The keys of an application's named keyboard commands (owner decision DK-44, review R3): one object shared by every window of the application, floating windows included (Window::set_key_bindings), so a rebinding made in one window holds in all of them. The host's defaults seed it once, when the first host session attaches (later sessions leave it as it is); the application's rebindings stay over them. Until a host seeds it, the defaults are the PC convention's. Execution: the UI thread of the windows sharing it; not synchronized.
+   The keys of an application's named keyboard commands (owner decision DK-44, review R3): one object shared by every window of the application, floating windows included (Window::set_key_bindings), so a rebinding made in one window holds in all of them. The host's defaults seed it once, when the first host session attaches (later sessions leave it as it is); the application's rebindings stay over them. Until a host seeds it, the defaults are the PC convention's. Execution: the window thread of the windows sharing it; not synchronized.
 
 
    .. rubric:: Construction
@@ -2736,7 +2736,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool set_model_pending_state(const char* key, const char* what, const char* how_to_settle)
 
-   Pending state (round 2): something the program holds that is not yet part of its document, such as a floating shape, which a model must commit or cancel. Every reply names each pending state with how to settle it. ``key`` names it (1 to 64 bytes); ``what`` says what is pending ("a rectangle floats at 10,10 to 90,60"); ``how_to_settle`` says how to commit or cancel it ("double-click commits, Escape cancels"). Each at most 512 bytes of UTF-8. Setting a key again replaces it. UI thread.
+   Pending state (round 2): something the program holds that is not yet part of its document, such as a floating shape, which a model must commit or cancel. Every reply names each pending state with how to settle it. ``key`` names it (1 to 64 bytes); ``what`` says what is pending ("a rectangle floats at 10,10 to 90,60"); ``how_to_settle`` says how to commit or cancel it ("double-click commits, Escape cancels"). Each at most 512 bytes of UTF-8. Setting a key again replaces it. window thread.
 
 .. cpp:function:: void clear_model_pending_state(const char* key)
 
@@ -2748,7 +2748,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool report_model_effect(const char* utf8_text)
 
-   An effect the program describes (MCP round 5): a change a model's act made that is no node change, such as "cancelled the floating oval" when Escape cancels a shape that was never part of the picture. The reply of the act running now carries it as "effect: <text>" (and no longer says "effect: none"); with no act running it is dropped. At most 512 bytes of UTF-8 and 16 effects an act. False, keeping nothing, for empty, longer or invalid text. UI thread.
+   An effect the program describes (MCP round 5): a change a model's act made that is no node change, such as "cancelled the floating oval" when Escape cancels a shape that was never part of the picture. The reply of the act running now carries it as "effect: <text>" (and no longer says "effect: none"); with no act running it is dropped. At most 512 bytes of UTF-8 and 16 effects an act. False, keeping nothing, for empty, longer or invalid text. window thread.
 
 .. cpp:function:: void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept
 
@@ -2776,7 +2776,7 @@ Functions, constants and aliases
 
 .. cpp:function:: ModelToolRegistration register_model_inspect_section(const char* name, const char* description, ModelInspectHandler handler, void* context)
 
-   Declares an inspect section ``name`` (inspect's ``what``), described for the model. UI thread handlers only: inspect runs on the UI thread. The texts are NUL-terminated and copied.
+   Declares an inspect section ``name`` (inspect's ``what``), described for the model. window thread handlers only: inspect runs on the window thread. The texts are NUL-terminated and copied.
 
 .. cpp:function:: bool unregister_model_inspect_section(const char* name)
 

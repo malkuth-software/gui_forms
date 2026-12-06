@@ -1,7 +1,7 @@
 // Hosted content on macOS and Linux (hosted_content.hpp): the program is
 // started with posix_spawn, given a socket pair's end as its channel and a
 // shared memory region for its frames, and watched from the content
-// worker's thread. The UI thread never waits on any of it: frames are
+// worker's thread. The window thread never waits on any of it: frames are
 // copied into the surface's LiveSurface by the worker, and input sends are
 // non-blocking.
 //

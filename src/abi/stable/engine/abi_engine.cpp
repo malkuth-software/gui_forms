@@ -107,7 +107,7 @@ struct DependentEnded final {
 } // namespace
 
 void EngineState::keep_owner(const Component::Ptr& dependent, Component::Ptr owner) {
-    // Owners are let go here, on the UI thread, outside any lock.
+    // Owners are let go here, on the window thread, outside any lock.
     const std::vector<KeptOwner>::iterator ended =
         std::remove_if(kept_owners_.begin(), kept_owners_.end(), DependentEnded{});
     kept_owners_.erase(ended, kept_owners_.end());

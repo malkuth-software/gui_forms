@@ -13,13 +13,13 @@
 //   that parses argv removes the automation's arguments first
 //   (automation::take_mcp_arguments).
 // - The run owns the presenter, the control and the core, all used on the
-//   UI thread of the application's windows (the main thread). Every
+//   window thread of the application's windows (the main thread). Every
 //   application window joins the core as it becomes ready (the window-ready
 //   hook, session_directory.hpp), under its stable ID in the run.
 // - With --mcp-shared or --mcp-fcfs, standard input and output carry MCP: stx_mcp claims them
 //   (descriptor 1 then points at standard error) and serves on its own
 //   tasks. Each tool call is driven from its handler task: every step runs
-//   on the UI thread through a window's dispatcher (WindowDispatcher::invoke,
+//   on the window thread through a window's dispatcher (WindowDispatcher::invoke,
 //   so the handler never touches a window), and the task sleeps between
 //   steps on the request's context, which ends the call when the client
 //   cancels it. The input's end ends the stdio session only: control

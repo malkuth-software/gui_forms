@@ -134,7 +134,7 @@ protected:
 
     // Notification-area icons: one WindowsNotifyIcons, created with the first
     // icon, whose hidden window reports shell events back through
-    // forward_tray_event on the UI thread.
+    // forward_tray_event on the ATC thread.
     HostServiceStatus add_tray_icon_impl(HostTrayIconId icon_id, const HostTrayIconRequest& request) override {
         if (!notify_icons_) {
             notify_icons_ = std::make_unique<gui_forms::host::detail::WindowsNotifyIcons>(
@@ -167,7 +167,7 @@ protected:
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // Desktop notifications as toasts: one WindowsToastNotifications,
     // created with the first, whose message window reports the toasts'
-    // events through forward_notification_event on the UI thread.
+    // events through forward_notification_event on the ATC thread.
     HostServiceStatus show_desktop_notification_impl(HostDesktopNotificationId notification_id,
                                                      const HostDesktopNotificationRequest& request) override {
         if (!toasts_) {

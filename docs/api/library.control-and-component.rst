@@ -1169,7 +1169,7 @@ Related types
 
    ``#include <gui_forms/control/content_region/content_region.hpp>`` (:src:`source <include/gui_forms/control/content_region/content_region.hpp>`)
 
-   A control's content region (property-capabilities study, decision 10): the control owns its chrome (frame, headers, scroll bars), the region its items' lazy pending set. note_item records an item whose paint changed and, on the first entry since the last gather, asks the owner's window to gather the region after its next layout. The owner's Control::gather_content_regions then turns each pending item into damage at the item's final geometry and calls clear_pending. A redraw of the whole owner (Control::redraw_all) folds the region instead: fold_pending drops the entries, which would damage rectangles about to move anyway. The owning control holds the region as a member; the region observes its owner and is used only on the owner's UI thread.
+   A control's content region (property-capabilities study, decision 10): the control owns its chrome (frame, headers, scroll bars), the region its items' lazy pending set. note_item records an item whose paint changed and, on the first entry since the last gather, asks the owner's window to gather the region after its next layout. The owner's Control::gather_content_regions then turns each pending item into damage at the item's final geometry and calls clear_pending. A redraw of the whole owner (Control::redraw_all) folds the region instead: fold_pending drops the entries, which would damage rectangles about to move anyway. The owning control holds the region as a member; the region observes its owner and is used only on the owner's window thread.
 
 
    .. rubric:: Construction
@@ -1970,7 +1970,7 @@ Related types
 
    .. cpp:function:: static const FormDocumentSchema& registry()
 
-      The registry's: every stock type that can be made alone, in registry order, then the form root. Made on the first call (UI thread) and never destroyed.
+      The registry's: every stock type that can be made alone, in registry order, then the form root. Made on the first call (window thread) and never destroyed.
 
    .. cpp:function:: FormDocumentType type(stxlib::usize index) const noexcept
 
@@ -4966,7 +4966,7 @@ Functions, constants and aliases
 
 .. cpp:function:: FormDocumentWindow load_form_document_window(const FormDocumentSchema& schema, const char* file, stxlib::usize file_bytes, const char* document, stxlib::usize document_bytes)
 
-   ``document`` loaded against ``schema`` into a window of the current application (or, with none, a window with its own resources), with no model: a document that binds (``<bind>``) is refused, so a preview blanks its bindings first. A document whose root is a control, not a form, is refused too. UI thread.
+   ``document`` loaded against ``schema`` into a window of the current application (or, with none, a window with its own resources), with no model: a document that binds (``<bind>``) is refused, so a preview blanks its bindings first. A document whose root is a control, not a form, is refused too. window thread.
 
 .. cpp:namespace:: gui_forms
 
@@ -4974,7 +4974,7 @@ Functions, constants and aliases
 
 .. cpp:type:: FormMockupEventSink = void (*)(void* context, const FormMockupEvent& event)
 
-   Called on the UI thread after each event is recorded, for a log or a console; ``event`` is borrowed for the call. It must not load or clear the mockup that called it.
+   Called on the window thread after each event is recorded, for a log or a console; ``event`` is borrowed for the call. It must not load or clear the mockup that called it.
 
 .. cpp:namespace:: gui_forms
 
@@ -5036,7 +5036,7 @@ Functions, constants and aliases
 
 .. cpp:function:: PointerMotionCost measure_pointer_motion(SurfaceRoot& window, Rect area, std::uint32_t moves = 100U)
 
-   For an application's own tests: lays out ``window``, then moves the pointer ``moves`` times over ``area`` (window coordinates) along a fixed path that crosses it, as a hovering user would, and returns the layout work the moves caused. Open the largest content the application ships and scroll to its middle first; a retained window answers lays_out_nothing(). The moves are ordinary pointer events: hover handlers and tooltips run. A hover handler that changes another control's layout (a status bar's text) shows as that control's arrange, which is expected; a large page arranged again is the defect. std::invalid_argument for an area that is not finite or is empty. UI thread.
+   For an application's own tests: lays out ``window``, then moves the pointer ``moves`` times over ``area`` (window coordinates) along a fixed path that crosses it, as a hovering user would, and returns the layout work the moves caused. Open the largest content the application ships and scroll to its middle first; a retained window answers lays_out_nothing(). The moves are ordinary pointer events: hover handlers and tooltips run. A hover handler that changes another control's layout (a status bar's text) shows as that control's arrange, which is expected; a large page arranged again is the defect. std::invalid_argument for an area that is not finite or is empty. window thread.
 
 .. cpp:namespace:: gui_forms
 

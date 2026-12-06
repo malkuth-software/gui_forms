@@ -220,7 +220,7 @@ gf::show_business_card(window);            // in the hand, over the window
 - `set_program_identity` checks the whole record before it replaces the
   previous one: text that is not UTF-8, or a website that is neither empty
   nor an `https://` address, throws `std::invalid_argument` and leaves the
-  identity as it was. Empty fields are left off the card. UI thread.
+  identity as it was. Empty fields are left off the card. window thread.
 - `show_business_card(window)` shows the card in a modal layer of the window
   itself, so it behaves the same on every host: the window behind is dimmed
   and takes no input until Escape, the card's close mark or a press beside
@@ -257,7 +257,7 @@ a `gf_theme_report`; `close` and `state` complete it. `GF_TABLE_THEMES` holds
 the one theme every window shows, so a theme loaded before a run is each
 window's from its first frame. A window is made with `windows.create(root)`.
 The splashscreen calls of `GF_TABLE_RUNTIME` work before anything else, on
-the thread that will be the UI thread.
+the thread that will be the window thread.
 
 Since 1.2, additively:
 - `windows.show_modal` and `windows.show_owned` open modal and owned

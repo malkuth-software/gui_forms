@@ -82,7 +82,7 @@ public:
     void disconnect() noexcept;
     // Whether the popup is still open.
     [[nodiscard]] bool connected() const noexcept;
-    // Raised once, on the UI thread, when the popup closes, whatever closed
+    // Raised once, on the window thread, when the popup closes, whatever closed
     // it (this token, the opener's death, the host closing the window, or
     // for an overlay its owner leaving the window). Null for an empty token.
     // A subscriber that disconnects the token itself should unsubscribe

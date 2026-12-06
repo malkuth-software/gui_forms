@@ -466,7 +466,7 @@ void ready_for_cancel_keys(Window& window) {
     }
 }
 
-// Performs a prepared act on the UI thread, at its own dispatcher turn.
+// Performs a prepared act on the window thread, at its own dispatcher turn.
 // Returns whether the window took it; `detail` says why not.
 bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& client, ActOutcome& outcome) {
     switch (act.kind) {
@@ -2063,7 +2063,7 @@ StepOutcome CoreAccess::settle(RunningCall& call, FrameTime now) {
         if (now < call.deadline) return StepOutcome::resume_at(now + core.settings().poll_interval);
         return StepOutcome::finished(
             ToolReply::failure(ToolError::timeout, "the window did not reach the act",
-                               "its UI thread is busy; wait and take a snapshot"));
+                               "its window thread is busy; wait and take a snapshot"));
     }
     if (!outcome.performed) {
         if (outcome.reply.has_value()) return StepOutcome::finished(*outcome.reply);

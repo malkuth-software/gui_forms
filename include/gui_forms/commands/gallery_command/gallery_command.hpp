@@ -39,7 +39,7 @@ struct GUI_FORMS_API GalleryPreview final {
 // Command executes), and refuse a commit while the Command is disabled. Only
 // the gallery command adds live preview (owner decision RB-13, E1-1).
 //
-// Preview protocol, on the UI thread: at most one preview is outstanding. A
+// Preview protocol, on the window thread: at most one preview is outstanding. A
 // preview of another item replaces the outstanding one without a separate
 // cancellation. A commit ends an outstanding preview without a cancellation
 // (the committed value replaces it); cancel_preview withdraws it. A preview

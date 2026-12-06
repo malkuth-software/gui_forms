@@ -39,7 +39,7 @@ Types
    * - :cpp:class:`BindingProviderCapabilities <gui_forms::BindingProviderCapabilities>`
      - BindingProviderCapabilities states whether a provider sorts, filters, inserts and removes rows itself.
    * - :cpp:class:`BindingProviderLink <gui_forms::BindingProviderLink>`
-     - BindingProviderLink is a provider's revocable, thread-safe handle for reporting changes to its source; reports from another thread are posted to the UI thread.
+     - BindingProviderLink is a provider's revocable, thread-safe handle for reporting changes to its source; reports from another thread are posted to the window thread.
    * - :cpp:class:`BindingRow <gui_forms::BindingRow>`
      - BindingRow is one row handed to a provider: stable ID, values by column position, and edit policy.
    * - :cpp:class:`BindingSchema <gui_forms::BindingSchema>`
@@ -469,7 +469,7 @@ Types
 
    ``#include <gui_forms/binding/binding_provider/binding_provider.hpp>`` (:src:`source <include/gui_forms/binding/binding_provider/binding_provider.hpp>`)
 
-   BindingProviderLink is a provider's revocable, thread-safe handle for reporting changes to its source; reports from another thread are posted to the UI thread.
+   BindingProviderLink is a provider's revocable, thread-safe handle for reporting changes to its source; reports from another thread are posted to the window thread.
 
 
    .. rubric:: Construction

@@ -38,10 +38,10 @@ class Svg:
 # ---------------- diagram 1: window loop
 s = Svg(1120, 1030)
 s.text(40, 40, 'GUI.Forms window loop', 20, INK, 'start', '600')
-s.text(40, 62, 'One native window, one retained tree. Its UI thread loop calls in; every entry ends in collect; a frame begins only there.', 13, MUTED, 'start')
+s.text(40, 62, 'One native window, one retained tree. Its window thread loop calls in; every entry ends in collect; a frame begins only there.', 13, MUTED, 'start')
 # OS band
 s.rect(40, 84, 1040, 56, BAND)
-s.text(560, 108, 'UI thread loop', 14, INK, 'middle', '600')
+s.text(560, 108, 'window thread loop', 14, INK, 'middle', '600')
 s.text(560, 127, 'macOS: AppKit run loop  ·  Windows: host loop over Win32 messages, bounded turns  ·  Linux: host step over X11 events  ·  tests: explicit pump', 12.5, MUTED)
 # entries
 ex = [40, 216, 392, 568, 744, 920]; ew = 160; ey = 176; eh = 62
@@ -299,7 +299,7 @@ s.text(40, 40, 'GUI.Forms live surface: producer, buffer pool, window', 20, INK,
 s.text(40, 62, 'Lines start at whoever names and end at what it names. Solid: writes. Dashed: reads. Pool names nothing: no callbacks into producer or window code, no tree, no input.', 12.5, MUTED, 'start')
 band(88, 122, 'PRODUCER', ['its own thread;', 'never blocks,', 'never sleeps'])
 band(270, 140, 'LIVE SURFACE', ['2 to 8 buffers,', 'default 3;', 'premultiplied BGRA8;', 'whole frames only'])
-band(480, 136, 'WINDOW', ['UI thread;', 'per present tick,', 'per registered', 'surface'])
+band(480, 136, 'WINDOW', ['window thread;', 'per present tick,', 'per registered', 'surface'])
 band(690, 90, 'DISPLAY', [])
 start = len(s.items)
 # producer
@@ -662,10 +662,10 @@ s.out('stxlib-io-buffering.svg', 'STXlib I/O buffering: send lanes and a receive
 # ---------------- diagram 10: unified surface
 s = Svg(1430, 860)
 s.text(40, 40, 'GUI.Forms surfaces: four producers, one route', 20, INK, 'start', '600')
-s.text(40, 62, 'A surface is a rectangle of a window drawn off its UI thread and shown by copying finished frames. Lines start at whoever names. Solid: writes. Dashed: reads.', 12.5, MUTED, 'start')
-band(88, 150, 'PRODUCERS', ['off a window\'s', 'UI thread'])
+s.text(40, 62, 'A surface is a rectangle of a window drawn off its window thread and shown by copying finished frames. Lines start at whoever names. Solid: writes. Dashed: reads.', 12.5, MUTED, 'start')
+band(88, 150, 'PRODUCERS', ['off a window\'s', 'window thread'])
 band(300, 110, 'LIVE SURFACE', ['one buffer pool', 'per surface;', 'names nothing'])
-band(472, 150, 'WINDOW', ['UI thread;', 'never waits for', 'a producer'])
+band(472, 150, 'WINDOW', ['window thread;', 'never waits for', 'a producer'])
 band(684, 84, 'DISPLAY', [])
 start = len(s.items)
 node(56, 124, 250, 92, 'raw producer', ['application code on its thread', 'writes pixels', 'no input, no theme'], ACC)
@@ -839,7 +839,7 @@ s.text(24, 38, 'GUI.Forms control flow, cut by lane', 20, INK, 'start', '600')
 s.text(24, 60, 'A box is a process. A blue node is a wire: a named thing one process hands another. A wire that leaves its lane is cut into a pair of ports with one name; a dashed line joins each pair. Left to right inside a lane.', 12.5, MUTED, 'start')
 
 # ---- lane 1: per entry
-cf_lane(96, 270, 'Per entry', ['Interaction, with Evaluation', 'and Acquisition on demand.', 'UI thread. No frame is', 'involved: a burst of input', 'goes round many times', 'before anything is drawn.'])
+cf_lane(96, 270, 'Per entry', ['Interaction, with Evaluation', 'and Acquisition on demand.', 'window thread. No frame is', 'involved: a burst of input', 'goes round many times', 'before anything is drawn.'])
 ext = cf_wire(60, 186, 120, 'native entry', ['input, posted work,', 'timer, display tick'], True)
 disp = cf_proc(220, 186, 120, 'dispatch', ['one at a time,', 'to completion'], 'Interaction')
 wr = cf_wire(380, 186, 90, 'write', ['value changes now'])
@@ -907,7 +907,7 @@ rc = cf_wire(1340, 1000, 120, 'PaintReceipt', ['rendered revision becomes', 'pre
 cf_conn(z4.r(), plf.l()); cf_conn(plf.r(-8), hand.l(8)); cf_conn(plf.r(8), h4.l()); cf_conn(e4.r(), hand.l(-8)); cf_conn(hand.r(-8), scr.l()); cf_conn(hand.r(8), rc.l())
 
 # ---- lane 5: producer
-cf_lane(1134, 110, 'Producer', ['Its own thread and clock.', 'A stalled UI thread never', 'stops it.'])
+cf_lane(1134, 110, 'Producer', ['Its own thread and clock.', 'A stalled window thread never', 'stops it.'])
 h5 = cf_port(60, 1184, 130, 'η', 'presented')
 pcr = cf_proc(230, 1184, 130, 'LiveSurfacePacer', ['inventory or display pacing'])
 ms = cf_wire(400, 1184, 90, 'may start')

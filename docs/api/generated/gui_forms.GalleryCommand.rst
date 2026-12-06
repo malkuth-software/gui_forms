@@ -100,7 +100,7 @@ gui_forms::GalleryCommand
    the command is disabled. Only the gallery command has previews (owner
    decision RB-13: preview events on gallery value commands only).
 
-   Events arrive on the UI thread, in this order: previews and their
+   Events arrive on the window thread, in this order: previews and their
    cancellation as the user moves; on a commit, :cpp:func:`value_changed <gui_forms::GalleryCommand::value_changed>` and then the
    command's ``invoked``, so a handler of ``invoked`` reads the new value. A preview
    is never an undo step: the application shows it and restores the document

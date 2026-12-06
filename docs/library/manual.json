@@ -853,7 +853,7 @@
       "capture_note": "M4 Complete Showcase crop showing a focus-triggered retained tooltip, the provider controls, and an independently anchored target.",
       "summary": "ToolTip is a nonvisual window-bound provider that tokenizes help text to live controls and coordinates hover/focus/manual presentation through one scheduler-backed state machine. It owns delayed show, reshow, auto-pop, movement tracking, overlay revocation, input-transparent overlay composition, configurable maximum width, and exact visibility events.",
       "methods": {
-        "ToolTip": "Binds a nonvisual tooltip provider to one live Window lifetime and creates its UI-thread scheduler.",
+        "ToolTip": "Binds a nonvisual tooltip provider to one live Window lifetime and creates its window-thread scheduler.",
         "~ToolTip": "Closes overlays and releases target, timer, overlay, and lifetime subscriptions before destruction.",
         "set_tool_tip": "Validates a live target, tokenizes or replaces its help text, installs movement/input subscriptions, and removes empty mappings.",
         "tool_tip": "Returns authored help text for a currently mapped target.",
@@ -1301,7 +1301,7 @@
         "verify_access": "Throws a named wrong-thread failure and records its metric when access is invalid.",
         "invoke_required": "Reports whether caller marshaling is required.",
         "begin_invoke": "Posts unowned or control-owned work into the bounded FIFO dispatcher and coalesces one host wake.",
-        "invoke": "Runs inline on the UI thread or posts and blocks without a nested message pump when a host wake seam exists.",
+        "invoke": "Runs inline on the window thread or posts and blocks without a nested message pump when a host wake seam exists.",
         "drain_posted_work": "Consumes one bounded queue snapshot in FIFO order, validates owners, isolates faults/cancellation, updates telemetry, and rearms one wake if work remains.",
         "dispatcher_snapshot": "Returns thread-safe queue, outcome, invocation, wake, bound, and shutdown telemetry.",
         "set_dispatch_wake_handler": "Installs or removes the host wake primitive, immediately wakes queued work, and refuses removal while a synchronous waiter exists.",
@@ -1337,8 +1337,8 @@
         "set_occluded": "Transitions scheduling and paint leases between visible and occluded policy without discarding dirty state.",
         "occluded": "Reports portable host occlusion state.",
         "set_paint_wake_handler": "Installs the host paint wake primitive used by cross-window or asynchronous retained invalidation.",
-        "shutdown_dispatcher": "Atomically stops acceptance, removes the wake seam, abandons deferred input on the UI thread, cancels pending work, and releases waiters.",
-        "load_png": "Loads the sole admitted encoded image format into the generational resource registry on the UI thread.",
+        "shutdown_dispatcher": "Atomically stops acceptance, removes the wake seam, abandons deferred input on the window thread, cancels pending work, and releases waiters.",
+        "load_png": "Loads the sole admitted encoded image format into the generational resource registry on the window thread.",
         "load_bgra32_premultiplied": "Loads validated raw premultiplied pixels into the generational resource registry.",
         "replace_png": "Replaces an existing PNG generation globally or for a named attached consumer and applies the appropriate conservative or scoped invalidation.",
         "replace_bgra32_premultiplied": "Replaces raw pixels for an attached consumer and invalidates its paint/semantic projection.",
@@ -1456,11 +1456,11 @@
       "status": "OBSERVED: bundle 007 retained-window hierarchy and lifecycle/dispatcher split; M4 macOS and MinGW builds, focused tests, and Screen Sharing pass",
       "method_scope": "all",
       "capture_note": "M4 Screen Sharing crop of the real AppKit-hosted Complete Showcase after the lifecycle, dispatcher, host-session, and native-service split.",
-      "summary": "Window is GUI.Forms' portable retained-root coordinator. It owns exact tree identity, update/layout/paint transactions, damage and presentation receipts, live layers, frame requests, UI-thread dispatch, resources, focus/validation/dialog keys, pointer/drag/deferred input, overlays and accelerators, metrics, and semantic projection; native adapters reach it only through the host session and wake seams.",
+      "summary": "Window is GUI.Forms' portable retained-root coordinator. It owns exact tree identity, update/layout/paint transactions, damage and presentation receipts, live layers, frame requests, window-thread dispatch, resources, focus/validation/dialog keys, pointer/drag/deferred input, overlays and accelerators, metrics, and semantic projection; native adapters reach it only through the host session and wake seams.",
       "methods": {
-        "Window": "Constructs one retained root on the creating UI thread, creates bounded dispatcher/frame lifetime state, attaches the tree, and seeds complete initial damage; copying is prohibited because identity and native attachment are singular.",
+        "Window": "Constructs one retained root on the creating window thread, creates bounded dispatcher/frame lifetime state, attaches the tree, and seeds complete initial damage; copying is prohibited because identity and native attachment are singular.",
         "~Window": "Revokes wakes, deferred input, dispatch work, accelerators, overlays, focus scopes, frame requests, and retained attachment in dependency order before retiring the shared lifetime token.",
-        "operator=": "Is deleted so retained identity, UI-thread affinity, leases, and native-host association cannot be duplicated.",
+        "operator=": "Is deleted so retained identity, window-thread affinity, leases, and native-host association cannot be duplicated.",
         "resize": "Validates nonnegative logical extent, advances the surface epoch, damages the old extent, and invalidates root and overlay geometry.",
         "set_scale": "Validates a finite positive device scale, advances the surface epoch, and conservatively invalidates all retained roots.",
         "paint": "Acquires the exclusive revision/epoch lease, applies bounded layout, replays damaged retained planes, produces an exact receipt only for a coherent current result, and defers reentrant input/paint.",
@@ -1534,7 +1534,7 @@
       "capture_note": "The M4 AppKit host supplies monitor, cursor, capture, clipboard, dialog, and semantic-sound services to this Window.",
       "summary": "HostServices centralizes portable thread, capability, UTF-8, size, modal-stack, semantic-sound, accounting, adapter-fault, and shutdown policy. Platform implementations provide only native operations, so behavioral gates remain identical headlessly, on AppKit, and on Win32.",
       "methods": {
-        "HostServices": "Binds immutable UI-thread affinity and seeds the capability snapshot; copying is prohibited.",
+        "HostServices": "Binds immutable window-thread affinity and seeds the capability snapshot; copying is prohibited.",
         "~HostServices": "Destroys the abstract service state after the concrete adapter has shut down.",
         "operator=": "Is deleted because UI affinity, modal stack, and backend ownership are singular.",
         "query_monitors": "Validates capability/thread/lifetime, calls the adapter, validates a unique-primary geometry set, and accounts the result.",
@@ -1546,7 +1546,7 @@
         "play_sound_cue": "Validates semantic cue/gain/monotonic time, applies configurable same-cue burst coalescing and mute policy, delegates native playback, and accounts every outcome.",
         "sound_cue_coalescing_window": "Returns the current semantic-cue burst window; the default is 50 ms.",
         "set_sound_cue_coalescing_window": "Validates zero through five seconds, commits the new policy, and clears prior cue history so old state cannot suppress the next cue.",
-        "shutdown": "Idempotently enters terminal state on the UI thread and invokes concrete adapter cleanup.",
+        "shutdown": "Idempotently enters terminal state on the window thread and invokes concrete adapter cleanup.",
         "snapshot": "Returns capability, cursor/capture, service counts, sound policy, modal depth, rejection, and shutdown telemetry.",
         "modal_changed": "Returns the ordered modal enter/leave event consumed by HostSession.",
         "query_monitors_impl": "Requires a concrete adapter to enumerate native monitors without changing portable policy.",
@@ -1557,7 +1557,7 @@
         "show_dialog_impl": "Requires a concrete adapter to execute one already-validated typed dialog request.",
         "play_sound_cue_impl": "Requires a concrete adapter to map one semantic cue rather than a native filename.",
         "shutdown_impl": "Lets the concrete adapter release native resources after portable terminal state commits.",
-        "validate_request": "Enforces UI thread, pre-shutdown state, and declared capability while accounting rejection."
+        "validate_request": "Enforces window thread, pre-shutdown state, and declared capability while accounting rejection."
       }
     },
     "HostSession": {
@@ -1565,7 +1565,7 @@
       "capture_note": "The captured AppKit window traversed constructed, attached, active, close-authorized, closed, and shutdown policy through this portable seam.",
       "summary": "HostSession is the foreign-boundary lifecycle machine between one native top-level presentation and one retained Window. It validates sequence, phase, geometry, typed drag payload, modal suppression, callback containment, close authorization, and terminal cleanup without admitting platform handles.",
       "methods": {
-        "HostSession": "Binds one Window, capability set, optional service seam, UI thread, capture synchronization, and modal observation.",
+        "HostSession": "Binds one Window, capability set, optional service seam, window thread, capture synchronization, and modal observation.",
         "~HostSession": "Idempotently shuts down and removes the Window service seam.",
         "operator=": "Is deleted because one event sequence and lifecycle phase belong to one native attachment.",
         "dispatch": "Validates thread/sequence/phase/geometry/payload, suppresses modal input, translates the event into retained operations, contains callback faults at the foreign boundary, publishes observation, and returns exact outcome.",
@@ -1645,9 +1645,9 @@
     },
     "DispatcherState": {
       "status": "OBSERVED: bundle 007 source-private dispatcher state split; M4 build and focused tests pass",
-      "summary": "DispatcherState owns the lock-free post queue (DispatchPostQueue: producers push onto an STXlib BatchQueue under an atomic pending bound, the root thread alone takes, orders, cancels and pops; closing seals it), the immutable UI thread, the coalesced host wake (an atomic asked flag; the mutex is held only to install the wake handler and to queue a synchronous invoke), relaxed atomic outcome counters, and the acceptance lifecycle.",
+      "summary": "DispatcherState owns the lock-free post queue (DispatchPostQueue: producers push onto an STXlib BatchQueue under an atomic pending bound, the root thread alone takes, orders, cancels and pops; closing seals it), the immutable window thread, the coalesced host wake (an atomic asked flag; the mutex is held only to install the wake handler and to queue a synchronous invoke), relaxed atomic outcome counters, and the acceptance lifecycle.",
       "methods": {
-        "DispatcherState": "Binds the immutable UI-thread identity and initializes an accepting empty queue."
+        "DispatcherState": "Binds the immutable window-thread identity and initializes an accepting empty queue."
       }
     },
     "OverlayAttachment": {
@@ -2701,7 +2701,7 @@
     "CallbackState": {"status": "OBSERVED: bundle 010 private timer callback review; focused M4 timer tests pass", "summary": "CallbackState is the revocable weak callback indirection whose owner pointer is cleared before Timer retirement."},
     "Timer": {
       "status": "OBSERVED: bundle 010 UI timer split; focused M4 timer tests pass",
-      "summary": "Timer schedules coalescing callbacks through the owning Window scheduler and serializes ticks with input, layout, and paint on the UI thread.",
+      "summary": "Timer schedules coalescing callbacks through the owning Window scheduler and serializes ticks with input, layout, and paint on the window thread.",
       "method_scope": "all",
       "methods": {"Timer": "Validates owner affinity and a minimum one-millisecond interval, then creates callback indirection.", "~Timer": "Disconnects the frame request and clears callback ownership.", "interval": "Returns the retained interval.", "set_interval": "Validates affinity and minimum duration, then reschedules an enabled timer from now.", "enabled": "Requires both logical enablement and a connected scheduler request.", "start": "Schedules the first deadline at now plus interval unless already active.", "start_at": "Replaces any request with an explicit deterministic first deadline.", "stop": "Clears logical enablement and disconnects the request.", "tick": "Returns the serialized tick event.", "verify_dispose_thread": "Enforces Window affinity while its lifetime remains available.", "on_dispose": "Revokes scheduling, callback ownership, events, and Window lifetime.", "bound_window": "Resolves the weak Window lifetime without prolonging ownership.", "require_mutable_timer": "Rejects disposed, retired-window, or wrong-thread mutation.", "schedule": "Creates the repeating coalescing UI-timer request through Window."}
     },
@@ -2746,7 +2746,7 @@
     "BindingWriteResult": {"status": "OBSERVED: cp28 N31 data provider review; binding provider tests", "summary": "BindingWriteResult reports a provider's acceptance or refusal of a write, with its reason."},
     "BindingNotification": {"status": "OBSERVED: cp28 N31 data provider review; binding provider tests", "summary": "BindingNotification is one provider change report: reset, inserted, removed, moved or changed rows."},
     "BindingProviderCapabilities": {"status": "OBSERVED: cp28 N31 data provider review; binding provider tests", "summary": "BindingProviderCapabilities states whether a provider sorts, filters, inserts and removes rows itself."},
-    "BindingProviderLink": {"status": "OBSERVED: cp28 N31 data provider review; binding provider tests", "summary": "BindingProviderLink is a provider's revocable, thread-safe handle for reporting changes to its source; reports from another thread are posted to the UI thread."},
+    "BindingProviderLink": {"status": "OBSERVED: cp28 N31 data provider review; binding provider tests", "summary": "BindingProviderLink is a provider's revocable, thread-safe handle for reporting changes to its source; reports from another thread are posted to the window thread."},
     "BindingProvider": {"status": "OBSERVED: cp28 N31 data provider review; binding provider tests", "summary": "BindingProvider is the data-provider interface a BindingSource reads in place: schema, row count, copied cell values, stable IDs, validated writes and change notifications."},
     "BindingTable": {"status": "OBSERVED: cp28 N31 data provider review; binding provider tests", "summary": "BindingTable is the built-in column-store provider: row-major cells, stable IDs, edit flags and sparse error texts, reporting its own mutations through the link."},
     "BindingListChange": {"status": "OBSERVED: bundle 010 list change review; focused M4 binding tests pass", "summary": "BindingListChange identifies one reset, row mutation, or currency transition with stable identity, field, index, and metadata flag."},
@@ -2876,7 +2876,7 @@
     "gf_utf8_view": {"status": "OBSERVED: stage C phase 1", "summary": "gf_utf8_view (C ABI 1) borrows size bytes of UTF-8 text, not terminated; the callee copies what it keeps."},
     "gf_abi_version_info": {"status": "OBSERVED: stage C phase 1", "summary": "gf_abi_version_info is the size-prefixed output record of the library and ABI versions."},
     "gf_error_detail": {"status": "OBSERVED: stage C phase 1", "summary": "gf_error_detail is the size-prefixed copy of the calling thread's last failure: status, table, slot and message size."},
-    "gf_runtime_table": {"status": "OBSERVED: stage C phase 1; splashscreen slots C ABI 1.1 (cp22)", "summary": "gf_runtime_table (GF_TABLE_RUNTIME) reports the versions and copies out or clears the calling thread's error detail, from any thread. Since 1.1 it also shows the splashscreen before any object or window (splashscreen_show, set_status, set_progress, close), on the thread that will be the UI thread; the library's first window hands it over."},
+    "gf_runtime_table": {"status": "OBSERVED: stage C phase 1; splashscreen slots C ABI 1.1 (cp22)", "summary": "gf_runtime_table (GF_TABLE_RUNTIME) reports the versions and copies out or clears the calling thread's error detail, from any thread. Since 1.1 it also shows the splashscreen before any object or window (splashscreen_show, set_status, set_progress, close), on the thread that will be the window thread; the library's first window hands it over."},
     "gf_splashscreen_options": {"status": "OBSERVED: cp22 Part S C ABI", "summary": "gf_splashscreen_options (C ABI 1.1) is what runtime.splashscreen_show shows: PNG artwork whose pixel size is the window's (160 to 1600 per extent), a UTF-8 status line and an optional progress in [0, 1], in fixed built-in styling (owner ruling Q-S1 (a))."},
     "gd_handle": {"status": "OBSERVED: bundle 011 drawing C ABI record review", "summary": "gd_handle encodes one-based drawing registry slot plus generation for deterministic stale-object rejection."},
     "gd_string_view": {"status": "OBSERVED: bundle 011 drawing C ABI record review", "summary": "gd_string_view is a non-owning bounded drawing-ABI string view with explicit validation before copying."},

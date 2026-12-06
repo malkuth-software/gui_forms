@@ -76,10 +76,10 @@ struct GUI_FORMS_API BindingNotification final {
 // the provider go (another provider, or the source's disposal); a revoked
 // link drops every notification. The provider may keep and copy it freely.
 //
-// Threads: on the source's UI thread a notification is applied at once,
+// Threads: on the source's window thread a notification is applied at once,
 // unless the source is in a call to the provider (a provider that reports a
 // change from inside read_cell), when it waits until that call returns. On
-// any other thread it is queued and posted to the UI thread, which applies
+// any other thread it is queued and posted to the window thread, which applies
 // the queue at a safe point, never during a read, a layout or a paint. The
 // queue is bounded; past binding_maximum_posted_notifications it collapses
 // to one reset.
@@ -107,7 +107,7 @@ private:
 };
 
 // A source of rows for a BindingSource. The source calls every function on
-// its UI thread, one call at a time; nothing it receives is kept past the
+// its window thread, one call at a time; nothing it receives is kept past the
 // call, and nothing the provider returns is trusted: an index past the
 // rows, a value whose kind the column does not take, text past the bounds
 // and an exception all become a cell or row error, never a failure of the

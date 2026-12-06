@@ -21,7 +21,7 @@ DisplaySnapshot::DisplaySnapshot(std::shared_ptr<const DisplayChunk> chunk, cons
 
 namespace {
 
-// What a command names that only the UI thread may read, or none.
+// What a command names that only the window thread may read, or none.
 DisplaySnapshotRefusal command_refusal(const DisplayCommand& command) noexcept {
     switch (command.operation) {
     case DisplayOperation::draw_live_surface: return DisplaySnapshotRefusal::live_surface;
@@ -31,7 +31,7 @@ DisplaySnapshotRefusal command_refusal(const DisplayCommand& command) noexcept {
     case DisplayOperation::fill_image_pattern: return DisplaySnapshotRefusal::image;
     case DisplayOperation::draw_prepared_text: return DisplaySnapshotRefusal::prepared_text;
     default:
-        // Every other operation reads nothing UI-thread-only by its kind;
+        // Every other operation reads nothing window-thread-only by its kind;
         // the flags below cover what it may still carry.
         break;
     }
@@ -82,7 +82,7 @@ DisplaySnapshotResult make_display_snapshot(const DisplayChunk& chunk, const Siz
     if (!extent) return result;
 
     // Validated whole before anything is copied. A live placeholder in the
-    // list names a surface only the UI thread may read.
+    // list names a surface only the window thread may read.
     for (const DisplayCommand& command : chunk.commands()) {
         const DisplaySnapshotRefusal refusal = command_refusal(command);
         if (refusal != DisplaySnapshotRefusal::none) {

@@ -1,11 +1,11 @@
 // DataGridView's cell region on a threaded sub-surface (stage S7, threaded
 // sub-surfaces design note section 2; coordinator ruling 2026-11-05,
 // option 1). With cells_on_sub_surface the grid keeps its data, events,
-// editor, headers and scroll bars on the UI thread; each paint resolves the
+// editor, headers and scroll bars on the window thread; each paint resolves the
 // visible cells into a DataGridViewCellsSnapshot and sends it with a new
 // content epoch (SubSurfaceHost::redraw_all), so the cells shown at that
 // epoch agree with the headers painted with them. Owner drawing keeps the
-// cells on the UI thread: its handlers run there. With virtual rows and a
+// cells on the window thread: its handlers run there. With virtual rows and a
 // cells text provider (decision 3(a)), the text cells travel without their
 // values and the region's provider fills them on its thread.
 
@@ -72,7 +72,7 @@ void DataGridView::set_cells_text_provider(std::unique_ptr<DataGridViewCellsText
     cells_text_provided_ = static_cast<bool>(provider);
     if (!cells_host_) {
         // Held until the region is made; a provider held before is released
-        // here, on the UI thread, never having been called.
+        // here, on the window thread, never having been called.
         cells_text_provider_ = std::move(provider);
         return;
     }
@@ -83,7 +83,7 @@ void DataGridView::set_cells_text_provider(std::unique_ptr<DataGridViewCellsText
 }
 
 bool DataGridView::cells_on_region() const noexcept {
-    // Owner-drawn cells raise their event on the UI thread, and sparkline
+    // Owner-drawn cells raise their event on the window thread, and sparkline
     // cells are drawn there too (the region draws text, checks and images).
     bool owner_drawn_column = false;
     for (const DataGridViewColumn& column : columns_) {
@@ -109,7 +109,7 @@ bool DataGridView::send_cells_snapshot(const GridLayout& layout, const Parts& gr
     const bool panes = has_frozen_panes();
     if (rows.count() != 0U && displays.count() != 0U) {
         // The cells' own extent, where an authored background leaves the
-        // theme's ground (as on_paint paints it on the UI thread).
+        // theme's ground (as on_paint paints it on the window thread).
         const Rect last = cell_bounds(DataGridViewRowPosition{rows.last()}, shown_order_[displays.last()], layout);
         const Rect extent{layout.data.x, layout.data.y, last.x + last.width - layout.data.x,
                           last.y + last.height - layout.data.y};

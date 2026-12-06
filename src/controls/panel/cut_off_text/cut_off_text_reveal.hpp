@@ -45,7 +45,7 @@ class CutOffTextFace;
 // the pointer reaches a new item and `conceal` when it leaves, presses,
 // scrolls or the items change. Closing the owner's window or hiding or
 // disposing the owner revokes the overlay; the revealer then reveals
-// nothing until the next `reveal`. UI thread only.
+// nothing until the next `reveal`. window thread only.
 class CutOffTextRevealer final {
 public:
     CutOffTextRevealer() = default;

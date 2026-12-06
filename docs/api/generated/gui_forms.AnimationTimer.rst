@@ -66,10 +66,10 @@ gui_forms::AnimationTimer
    unchanged tick expects no paint, so a calm or finished state stays scheduled.
    A control damages what it changes either way; the result only tells the
    timer whether to wait for a paint.
-   The target is called on the window's UI thread and may call :cpp:func:`start <gui_forms::AnimationTimer::start>` or
+   The target is called on the window's thread and may call :cpp:func:`start <gui_forms::AnimationTimer::start>` or
    :cpp:func:`stop <gui_forms::AnimationTimer::stop>`.
 
-   Ticks keep their phase: when the UI thread is late by several intervals, the
+   Ticks keep their phase: when the window thread is late by several intervals, the
    timer ticks once and its next tick is the first deadline of its cadence that
    lies in the future. Pace the interval to what the animation needs:
    ``animation_interval_for_travel`` gives the interval at which a part moving at

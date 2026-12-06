@@ -17,7 +17,7 @@
 //
 // Generated code writes these calls; a program has no need to. The texts
 // are UTF-8, given with their byte counts (a file name, a document, source
-// names), and copied. UI thread.
+// names), and copied. window thread.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/binding/binding_source/binding_source.hpp"

@@ -14,7 +14,7 @@ namespace gui_forms::detail {
 
 namespace {
 
-// The installed baker; UI thread only (SplashBakerInstallation).
+// The installed baker; window thread only (SplashBakerInstallation).
 SplashBakerSlot installed_baker{};
 std::uint64_t installations{};
 

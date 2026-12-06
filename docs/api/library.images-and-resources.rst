@@ -95,7 +95,7 @@ Related types
 
    ``#include <gui_forms/resources/application_resources/application_resources.hpp>`` (:src:`source <include/gui_forms/resources/application_resources/application_resources.hpp>`)
 
-   The image registry and the theme of an application (stage DK decision 8), shared by every Window constructed with it. In those windows an ImageId names the same image, an ImageList belongs to all of them and a theme set on one is the theme of all, so a control subtree moved from one window to another keeps its images and its look. A Window constructed without one makes its own, so a single-window program behaves as before. Ownership: shared by the windows (and by anyone else holding it); the registry and its images live until the last holder releases it. Each Window registers itself while it lives and the list only observes them. Every member runs on the thread that constructed the object, which must be the windows' UI thread.
+   The image registry and the theme of an application (stage DK decision 8), shared by every Window constructed with it. In those windows an ImageId names the same image, an ImageList belongs to all of them and a theme set on one is the theme of all, so a control subtree moved from one window to another keeps its images and its look. A Window constructed without one makes its own, so a single-window program behaves as before. Ownership: shared by the windows (and by anyone else holding it); the registry and its images live until the last holder releases it. Each Window registers itself while it lives and the list only observes them. Every member runs on the thread that constructed the object, which must be the windows' ATC thread.
 
 
    .. rubric:: Construction
@@ -181,7 +181,7 @@ Related types
 
    .. cpp:function:: void set_locale(HostLocale locale)
 
-      Sets the locale (a program's own choice, or a test's fixture). Throws std::invalid_argument, changing nothing, for a locale valid_host_locale refuses. On the UI thread (std::logic_error elsewhere).
+      Sets the locale (a program's own choice, or a test's fixture). Throws std::invalid_argument, changing nothing, for a locale valid_host_locale refuses. On the ATC thread (std::logic_error elsewhere).
 
    .. cpp:function:: std::uint64_t locale_generation() const noexcept
 
@@ -194,7 +194,7 @@ Related types
 
    .. cpp:function:: Event<const SystemColourHints&>& system_colour_hints_changed() noexcept
 
-      Raised on the UI thread when a window's report changes the hints (the user picked another accent in the host's settings: macOS's accent colour, Windows' "Accent colour"), after system_colour_hints() holds the new ones, with them. A program deriving its theme from the host's accent (host_accent_seed, host_accent_candy) rebuilds it here, once per change.
+      Raised on the ATC thread when a window's report changes the hints (the user picked another accent in the host's settings: macOS's accent colour, Windows' "Accent colour"), after system_colour_hints() holds the new ones, with them. A program deriving its theme from the host's accent (host_accent_seed, host_accent_candy) rebuilds it here, once per change.
 
 
    .. rubric:: Methods
@@ -209,11 +209,11 @@ Related types
 
    .. cpp:function:: ThemeCompileResult compile_theme_package(const ThemePackage& package, const ThemeLibrary& library, const ThemeCompileOptions& options)
 
-      Compiles a program theme package into these resources' registry (compile_theme_package against ``library``), so the theme's images are images of every window sharing these resources. Selects nothing (set_theme does); the theme's images live while it does, and a refusal leaves none. On the UI thread (std::logic_error elsewhere).
+      Compiles a program theme package into these resources' registry (compile_theme_package against ``library``), so the theme's images are images of every window sharing these resources. Selects nothing (set_theme does); the theme's images live while it does, and a refusal leaves none. On the ATC thread (std::logic_error elsewhere).
 
    .. cpp:function:: ThemeCompileResult compile_theme_packages(std::span<const ThemePackage> packages, const ThemeLibrary& library, const ThemeCompileOptions& options)
 
-      As compile_theme_package, for an application's theme: the base, then ``packages`` in their order, as one cascade (compile_theme_packages). On the UI thread (std::logic_error elsewhere).
+      As compile_theme_package, for an application's theme: the base, then ``packages`` in their order, as one cascade (compile_theme_packages). On the ATC thread (std::logic_error elsewhere).
 
    .. cpp:function:: void hold_theme_request(std::unique_ptr<DeferredThemeRequest> request)
 
@@ -221,7 +221,7 @@ Related types
 
    .. cpp:function:: void settle_theme_request()
 
-      Settles the held request now, if any (the first window does it): the report replaces any earlier one and the request is released. Nothing once a window shares these resources. UI thread.
+      Settles the held request now, if any (the first window does it): the report replaces any earlier one and the request is released. Nothing once a window shares these resources. ATC thread.
 
    .. cpp:function:: void register_icon(std::string_view identifier, ImageId image, IconOverride policy)
 
@@ -237,11 +237,11 @@ Related types
 
    .. cpp:function:: std::shared_ptr<const engine_light::LightPlanes> lend_light_planes(std::string_view name)
 
-      The bake named ``name``: from the directory, else shipped; null when it is found nowhere, is defective or is not a name (LightPlaneCache::lend). Throws std::bad_alloc when a read's storage cannot be had. On the UI thread (std::logic_error elsewhere).
+      The bake named ``name``: from the directory, else shipped; null when it is found nowhere, is defective or is not a name (LightPlaneCache::lend). Throws std::bad_alloc when a read's storage cannot be had. On the ATC thread (std::logic_error elsewhere).
 
    .. cpp:function:: ImageLoadResult load_png(std::span<const std::byte> encoded)
 
-      Image operations, on the UI thread (std::logic_error elsewhere). Loads change no window. A replacement or removal without a named consumer repaints every sharing window, since any of them may show the image.
+      Image operations, on the ATC thread (std::logic_error elsewhere). Loads change no window. A replacement or removal without a named consumer repaints every sharing window, since any of them may show the image.
 
    .. cpp:function:: ImageLoadResult load_bgra32_premultiplied(std::uint32_t width, std::uint32_t height, std::uint64_t row_bytes, std::span<const std::byte> pixels)
 
@@ -251,7 +251,7 @@ Related types
 
    .. cpp:function:: void set_light_plane_directory(FilePath directory)
 
-      Baked light planes (engine/light_planes) for the parts of these windows that composite them (PartPaint::light_planes, such as an IndicatorLamp's lens named by its light_planes property): the bakes the library ships (engine_light::shipped_light_plane_store) always, and before them those in ``directory`` (``<name>.f32`` or ``<name>.gflp``), each read the first time it is asked for and kept (LightPlaneCache). An empty path, the default, reads the shipped bakes alone. A new directory forgets the bakes read so far and lays out and repaints every sharing window (a bake's presence changes a part's aspect). On the UI thread (std::logic_error elsewhere).
+      Baked light planes (engine/light_planes) for the parts of these windows that composite them (PartPaint::light_planes, such as an IndicatorLamp's lens named by its light_planes property): the bakes the library ships (engine_light::shipped_light_plane_store) always, and before them those in ``directory`` (``<name>.f32`` or ``<name>.gflp``), each read the first time it is asked for and kept (LightPlaneCache). An empty path, the default, reads the shipped bakes alone. A new directory forgets the bakes read so far and lays out and repaints every sharing window (a bake's presence changes a part's aspect). On the ATC thread (std::logic_error elsewhere).
 
 .. cpp:namespace:: gui_forms
 
@@ -422,7 +422,7 @@ Related types
 
    ``#include <gui_forms/resources/types/image_resource_types.hpp>`` (:src:`source <include/gui_forms/resources/types/image_resource_types.hpp>`)
 
-   What every resource reports, whatever its encoding. decoded_byte_count is width * height * 4, the size of its 8-bit four-channel pixels.
+   What every resource reports, whatever its encoding. decoded_byte_count is width \* height \* 4, the size of its 8-bit four-channel pixels.
 
    .. cpp:member:: std::uint32_t width
 
@@ -919,7 +919,7 @@ Related types
 
    .. cpp:function:: bool rasterize(std::uint32_t width, std::uint32_t height, const VectorColours& colours, std::span<std::byte> pixels) const
 
-      Emitter 3: the drawing fitted to ``width`` x ``height`` pixels by its viewBox and preserveAspectRatio, into ``pixels`` (premultiplied BGRA, rows of width * 4 bytes, at least width * height * 4 bytes; cleared first). False, writing nothing, for a side of 0 or above maximum_vector_raster_side or short storage.
+      Emitter 3: the drawing fitted to ``width`` x ``height`` pixels by its viewBox and preserveAspectRatio, into ``pixels`` (premultiplied BGRA, rows of width \* 4 bytes, at least width \* height \* 4 bytes; cleared first). False, writing nothing, for a side of 0 or above maximum_vector_raster_side or short storage.
 
    .. cpp:function:: std::shared_ptr<const PartRaster> bake(DeviceExtent extent, DeviceScale scale, const VectorColours& colours) const
 
@@ -1309,7 +1309,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool rasterize_stock_icon(const StockIconVectors& vectors, std::uint32_t side, std::span<std::uint8_t> coverage)
 
-   ``vectors`` rasterized as coverage into ``coverage``, which the caller owns: side by side bytes, row by row, 0 uncovered to 255 covered, the grid mapped onto the square. Fills are sampled on sixteen sub-rows per pixel with exact horizontal coverage under their fill rule; a stroke is its outline (the layer's joins within its miter limit, its caps) filled the same way under the nonzero rule. Overlapping layers combine as one colour painted over itself. Returns false, writing nothing, when ``side`` is 0 or above 4096 or ``coverage`` is smaller than side * side.
+   ``vectors`` rasterized as coverage into ``coverage``, which the caller owns: side by side bytes, row by row, 0 uncovered to 255 covered, the grid mapped onto the square. Fills are sampled on sixteen sub-rows per pixel with exact horizontal coverage under their fill rule; a stroke is its outline (the layer's joins within its miter limit, its caps) filled the same way under the nonzero rule. Overlapping layers combine as one colour painted over itself. Returns false, writing nothing, when ``side`` is 0 or above 4096 or ``coverage`` is smaller than side \* side.
 
 .. cpp:function:: std::shared_ptr<const PartRaster> bake_stock_icon(const StockIconVectors& vectors, std::uint32_t side, DeviceScale scale, Color colour)
 

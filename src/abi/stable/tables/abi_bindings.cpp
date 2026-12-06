@@ -60,7 +60,7 @@ static_assert(sizeof(gf_binding_field) == 24U);
 constexpr const char* not_source = "the object is not a binding source";
 constexpr const char* not_binding = "the object is not a binding";
 
-// The UI thread, then the live component behind object as Typed.
+// The window thread, then the live component behind object as Typed.
 template <typename Typed>
 gf_status enter_typed_component(gf_object object, SlotIdentity slot, const char* refusal,
                                 std::shared_ptr<Typed>& typed) {

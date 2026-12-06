@@ -3,7 +3,7 @@
 // HelpBookSystem, and its language files: translation, user overrides, the
 // way back, the template export and field reads. See gf_abi.h.
 //
-// Every function runs on the UI thread. The system is a help_book_system
+// Every function runs on the window thread. The system is a help_book_system
 // component the caller created; windows are WindowHandle objects and anchors
 // and resolved controls are controls, each found per call, so a disposed
 // object is refused rather than reached.
@@ -58,7 +58,7 @@ constexpr SlotIdentity read_field_slot{GF_TABLE_HELP, 14U};
     return GF_LOCALE_ORIGIN_NONE;
 }
 
-// Enters the UI thread and finds system as a live help book system.
+// Enters the window thread and finds system as a live help book system.
 gf_status enter_system(gf_object object, SlotIdentity slot, std::shared_ptr<HelpBookSystem>& system) {
     Component::Ptr component;
     const gf_status entered = registry().enter_component(object, slot, component);

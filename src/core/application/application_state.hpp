@@ -41,7 +41,7 @@ struct ApplicationRunWindow final {
 
 // The windowing of one run, shared by the run's handles (weakly) and owned
 // by the code that runs the adapter (Application::run or a headless
-// application). Only the UI thread reads or changes it.
+// application). Only the ATC thread reads or changes it.
 struct ApplicationRunState final {
     stxlib::ThreadIdentity thread{stxlib::current_thread()};
     bool closed{};
@@ -138,11 +138,11 @@ void revoke_window_state(ApplicationWindowState& state) noexcept;
 // Its state is outside any run and not attached to the model, which opens
 // its popups as it did before; its handle offers request_close (the
 // automation's close at the end of its input) and reports the rest
-// unsupported. Made, used and destroyed on the host's UI thread; destroyed
+// unsupported. Made, used and destroyed on the ATC thread; destroyed
 // after the run loop ends, which revokes the state.
 // Gives `window` the title its host opens it with as its text when the
 // program wrote none, so the program and the automation read the title the
-// user sees (an empty title is left alone). The host's UI thread, before the
+// user sees (an empty title is left alone). The ATC thread, before the
 // window attaches to its host.
 void adopt_opening_title(Window& window, std::string_view title);
 

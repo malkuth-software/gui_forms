@@ -20,7 +20,7 @@ call chooses.
 
 The item draws nothing, takes no input, no focus and no space, and publishes
 no accessibility node: the plot reads it, and its legend entry toggles
-`hidden`. Everything happens on the plot's UI thread, except a producer's
+`hidden`. Everything happens on the plot's window thread, except a producer's
 writes through the channel.
 
 Parameters

@@ -41,7 +41,7 @@ static_assert(static_cast<std::uint32_t>(MdiLayout::cascade) == GF_MDI_LAYOUT_CA
               static_cast<std::uint32_t>(MdiLayout::tile_vertical) == GF_MDI_LAYOUT_TILE_VERTICAL &&
               static_cast<std::uint32_t>(MdiLayout::arrange_icons) == GF_MDI_LAYOUT_ARRANGE_ICONS);
 
-// Enters the UI thread and finds the window of window_or_root: a window
+// Enters the window thread and finds the window of window_or_root: a window
 // from create (alive, its run not ended) or the window a control is in.
 gf_status find_mdi_window(gf_object window_or_root, SlotIdentity slot, Window*& found) {
     const gf_status entered = registry().enter_ui(slot, false);

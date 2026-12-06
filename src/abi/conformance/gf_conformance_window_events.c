@@ -244,7 +244,7 @@ static void window_help(gf_kit* kit) {
         gf_kit_status(kit, (*kit).windows.pointer_location(window, NULL, NULL, NULL), GF_STATUS_DISPOSED,
                       "a disposed window refuses pointer_location");
     }
-    gf_kit_check(kit, focus.off_thread_calls == 0u, "the releases run on the UI thread");
+    gf_kit_check(kit, focus.off_thread_calls == 0u, "the releases run on the window thread");
     gf_kit_status(kit, (*kit).windows.request_help(window, &handled), GF_STATUS_DISPOSED,
                   "a disposed window refuses request_help");
     gf_kit_status(kit, (*kit).events.subscribe(window, gf_kit_text("help_requested"), &unused, &refused),

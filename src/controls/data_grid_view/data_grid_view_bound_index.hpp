@@ -22,7 +22,7 @@
 // erasures since the last assign are counted and the index reassigns
 // itself when they pass the rows held plus a tree node's capacity.
 //
-// Owned by its DataGridView (one UI thread); the grid checks each position
+// Owned by its DataGridView (one window thread); the grid checks each position
 // it finds against the source, so an index the source got ahead of (list
 // changes not raised) finds nothing wrong, only nothing.
 

@@ -74,19 +74,19 @@ enum class LoadedCompositeLookup : std::uint8_t {
     unknown,
 };
 
-// Lists a loaded definition and gives its identity. UI thread. Throws
+// Lists a loaded definition and gives its identity. window thread. Throws
 // std::bad_alloc, leaving nothing listed.
 [[nodiscard]] std::uint64_t record_loaded_composite(const std::shared_ptr<const CompositeDefinition>& definition);
 // Ends the listing of identity; nothing for one not listed (zero among
-// them). UI thread (where a handle is disposed and destroyed).
+// them). window thread (where a handle is disposed and destroyed).
 void forget_loaded_composite(std::uint64_t identity) noexcept;
 // The listed loads, in load order: how many, and one of them (index below
-// the count). UI thread; the reference is valid until the next record or
+// the count). window thread; the reference is valid until the next record or
 // forget.
 [[nodiscard]] std::size_t loaded_composite_count() noexcept;
 [[nodiscard]] const LoadedComposite& loaded_composite_at(std::size_t index) noexcept;
 // The listed load of identity in found, or why there is none (found is
-// then left as it was). UI thread.
+// then left as it was). window thread.
 [[nodiscard]] LoadedCompositeLookup find_loaded_composite(std::uint64_t identity,
                                                           const LoadedComposite*& found) noexcept;
 
@@ -101,7 +101,7 @@ struct CompositeChildTypesRead final {
 };
 
 // Resolves `names` (schema type ids in any spelling) to the child types a
-// definition may name. UI thread: each type is checked on a prototype it
+// definition may name. window thread: each type is checked on a prototype it
 // makes and releases. Throws what a constructor throws.
 void read_composite_child_types(const std::vector<std::string_view>& names, CompositeChildTypesRead& read);
 

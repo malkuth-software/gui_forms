@@ -116,7 +116,7 @@ fails = [
   { failure = "cancelled", when = "When the run ends during the loop (the running window closed), the loop ends with GF_STATUS_CANCELLED and the window closes with the run." },
   { failure = "disposed", when = "code: the root has been disposed" },
   { failure = "invalid_argument", when = "code: the host refused the window's text" },
-  { failure = "invalid_state", when = "UI thread, during a run (GF_STATUS_INVALID_STATE otherwise);" },
+  { failure = "invalid_state", when = "window thread, during a run (GF_STATUS_INVALID_STATE otherwise);" },
   { failure = "limit_exceeded", when = "A callback inside the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond)." },
   { failure = "unsupported_capability", when = "GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop;" },
 ]

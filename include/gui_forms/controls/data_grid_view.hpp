@@ -115,7 +115,7 @@ struct GUI_FORMS_API DataGridViewColumn final {
     // owner_draw, and the other columns draw as usual (the ImGui-class
     // demonstrator's gap I4). Under owner_draw every column is raised
     // whatever this says. A grid with an owner-drawn column paints its cells
-    // on the UI thread, as under owner_draw.
+    // on the window thread, as under owner_draw.
     bool owner_draw{};
     // Whether the column stays at the data area's reading start while the
     // other columns scroll (Windows Forms' Frozen). As there, a frozen
@@ -458,7 +458,7 @@ struct GUI_FORMS_API DataGridViewRowValuesEvent final {
 // DataGridViewCellsTextProvider fills on its own thread), the current cell,
 // and cells semantics or the application read through the grid; it never
 // asks for any other row. Calls
-// arrive on the grid's UI thread, from paint, layout, input and the grid's own
+// arrive on the grid's window thread, from paint, layout, input and the grid's own
 // methods. The provider may not mutate the grid from inside a call.
 class GUI_FORMS_API DataGridViewCellValueProvider {
 public:
@@ -2047,7 +2047,7 @@ private:
     // position built from them. The index is a cache: const queries rebuild
     // it when row_heights_stale_ (set by rows_changed) or when the row count
     // or default height no longer match it; set_row_height_at updates it in
-    // place. The scratch list is reused by each rebuild. Single UI thread.
+    // place. The scratch list is reused by each rebuild. Single window thread.
     using RowHeightsById = std::unordered_map<std::string, double, RowIdHash, std::equal_to<>>;
     RowHeightsById own_row_heights_{};
     mutable DataGridViewRowHeights row_heights_{};

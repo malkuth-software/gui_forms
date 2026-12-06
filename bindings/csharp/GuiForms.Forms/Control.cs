@@ -4,7 +4,7 @@
 // plain EventArgs. The values are the C++ PointerLocation's
 // (include/gui_forms/events/mouse_events/mouse_events.hpp).
 //
-// Lifetime: each read calls the library on the UI thread and copies the
+// Lifetime: each read calls the library on the window thread and copies the
 // values; nothing is kept.
 using System;
 using GuiForms.Interop;

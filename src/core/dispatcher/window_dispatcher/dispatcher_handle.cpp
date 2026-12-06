@@ -45,10 +45,10 @@ DispatchOperation WindowDispatcher::begin_invoke(std::function<void()> callback)
 DispatchInvokeResult WindowDispatcher::invoke(std::function<void()> callback) const {
     if (!ic::admits_bound(state_ != nullptr)) throw std::logic_error("GUI.Forms WindowDispatcher is bound to no window");
     if (!callback) throw std::invalid_argument("GUI.Forms Invoke requires a callback");
-    // On the UI thread the window cannot close during the call except from
+    // On the window thread the window cannot close during the call except from
     // inside the callback, so a window accepting work at the check is alive
     // when the callback starts.
-    if (stxlib::current_thread() == (*state_).ui_thread) {
+    if (stxlib::current_thread() == (*state_).window_thread) {
         if (!record_inline_invoke(*state_)) return DispatchInvokeResult::window_gone;
         callback();
         return DispatchInvokeResult::completed;

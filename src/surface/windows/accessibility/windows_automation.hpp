@@ -6,20 +6,20 @@
 // inside src/surface/windows/.
 //
 // Threading (house style 8). The semantic tree has one owner, the window's
-// UI thread, and only that thread touches it. Every provider reports
+// ATC thread, and only that thread touches it. Every provider reports
 // ProviderOptions_UseComThreading: UI Automation then calls a provider
 // through COM in the apartment that created it. Providers are created on
-// the UI thread, which is a single-threaded apartment (the host calls
+// the ATC thread, which is a single-threaded apartment (the host calls
 // CoInitializeEx with COINIT_APARTMENTTHREADED), and they do not aggregate
 // the free-threaded marshaler, so COM marshals every call from a client or
-// from UI Automation's worker threads to the UI thread, where it runs
+// from UI Automation's worker threads to the ATC thread, where it runs
 // between messages. Without the option UI Automation would call providers
-// on its own threads and each call would need its own hop to the UI thread.
+// on its own threads and each call would need its own hop to the ATC thread.
 // A provider never blocks waiting for another thread.
 //
 // IInvokeProvider::Invoke must return before the action runs (the action
 // may open a modal dialog), so it posts the press through
-// Window::begin_invoke; the posted work runs on the UI thread on a later
+// Window::begin_invoke; the posted work runs on the ATC thread on a later
 // dispatcher turn, looks the element up again, and does nothing when the
 // element's control has gone meanwhile. Every other pattern method acts
 // synchronously.
@@ -49,7 +49,7 @@ namespace gui_forms::host {
 // `current` (two client trees of the same window, from
 // SemanticSource::snapshot): focus moved, children changed, and toggle,
 // expand-collapse, selection, value, range value, name and enabled
-// changes of nodes present in both. UI thread only.
+// changes of nodes present in both. ATC thread only.
 void raise_automation_events(const std::shared_ptr<SemanticSource>& source,
                              const SemanticNode& previous, const SemanticNode& current) noexcept;
 

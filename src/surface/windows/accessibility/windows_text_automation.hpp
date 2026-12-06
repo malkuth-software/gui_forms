@@ -27,7 +27,7 @@
 // the tree, never another node's text.
 //
 // Threading: as every provider (windows_automation.hpp), ranges use COM
-// threading, so every call arrives on the UI thread.
+// threading, so every call arrives on the ATC thread.
 //
 // Errors: E_INVALIDARG for a null out-parameter, an unknown endpoint or a
 // range of another element or another provider; UIA_E_ELEMENTNOTAVAILABLE
@@ -72,7 +72,7 @@ namespace gui_forms::host {
                                        ITextRangeProvider** out);
 
 // Raises TextSelectionChanged when a text node's selection changed from
-// `before` to `after`, and TextChanged when its text did. UI thread only.
+// `before` to `after`, and TextChanged when its text did. ATC thread only.
 void raise_text_changes(const std::shared_ptr<SemanticSource>& source, SemanticElementId id,
                         const SemanticNode& before, const SemanticNode& after) noexcept;
 

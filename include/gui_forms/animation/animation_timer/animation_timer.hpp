@@ -47,7 +47,7 @@ inline constexpr FrameInterval display_frame_interval = std::chrono::millisecond
 // its frame is shown, so easing evaluated at it matches what appears.
 //
 // The control owns the timer as a member and calls note_painted at the start
-// of its on_paint. The tick target is called on the window's UI thread; it
+// of its on_paint. The tick target is called on the window's thread; it
 // may call start or stop. The timer observes the control and never keeps it
 // alive; destroying the timer stops it. It needs a Window: inside a
 // sub-surface, where attached_window() is null, it never ticks, so a

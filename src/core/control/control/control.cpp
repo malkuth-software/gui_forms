@@ -5283,7 +5283,7 @@ Size Control::measure(Size available) {
 
 // recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 Size Control::measure_for_layout(const LayoutConstraint& constraint) {
-    // The cache is UI-thread state, like the tree the answer reads.
+    // The cache is window-thread state, like the tree the answer reads.
     if (attached_root() != nullptr) {
         detail::SurfaceTreeAccess::require_root_thread(*attached_root(), "layout measurement");
     }

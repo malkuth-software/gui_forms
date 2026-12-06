@@ -64,7 +64,7 @@ private:
     std::size_t index_;
 };
 
-// Posted by a bound surface's wake: repaints the control on the UI thread.
+// Posted by a bound surface's wake: repaints the control on the window thread.
 // The paint that samples the surface rearms the wake.
 class BoundSurfaceRepaint final {
 public:

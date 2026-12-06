@@ -207,7 +207,7 @@ struct TokenEntry final {
     bool live{};
 };
 
-// Calls run on the UI thread and, for an ANY_THREAD tool, off it, and a
+// Calls run on the window thread and, for an ANY_THREAD tool, off it, and a
 // token may be presented from any thread: every entry is read and written
 // under `lock`, and a slot writes through its token under it too, so the
 // revoke at the callback's return waits for a write in progress and no
@@ -328,7 +328,7 @@ gf_status GF_CALL automation_capability_built(std::uint32_t* built) noexcept {
     return call_slot(capability_built_slot, capability_built_body, built);
 }
 
-// The window `object` names, on the UI thread.
+// The window `object` names, on the window thread.
 gf_status find_window(gf_object object, SlotIdentity slot, Window*& window) {
     const gf_status entered = registry().enter_ui(slot, false);
     if (entered != GF_STATUS_OK) return entered;

@@ -125,7 +125,7 @@ series. With the keyboard, the arrows move the point cursor (left and right
 along its series, ten points with Shift; up and down between series), Alt
 with the arrows pans, Ctrl with the arrows zooms one axis, ``+`` and ``-``
 zoom, Home fits, End resumes following, and Escape cancels a gesture or
-clears the query. The events are raised on the UI thread after the change
+clears the query. The events are raised on the window thread after the change
 they report.
 
 A primary press within `handle_pick_radius` of an enabled handle starts a
@@ -139,9 +139,9 @@ drag yet.
 While `live` is set, the plot draws on a `SubSurfaceHost` child covering it,
 paced by the sub-surface and running its signal programs on that clock.
 Each series' ring channel (`PlotSeriesItem`'s ``live_channel``) is consumed
-there, its producer thread writing without touching the UI thread. The live
+there, its producer thread writing without touching the window thread. The live
 plot's gestures and cursor run on its thread and come back as the same
-events, raised on the UI thread. Without `live`, signal programs and
+events, raised on the window thread. Without `live`, signal programs and
 channels run on the window's motion clock, 60 times a second while the plot
 has either. A plot that is not painted (a hidden tab, a collapsed panel, a
 plot scrolled out) runs no signal ticks and consumes no channel until it is

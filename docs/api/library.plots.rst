@@ -239,7 +239,7 @@ Types
 
    ``#include <gui_forms/plots/axis/axis.hpp>`` (:src:`source <include/gui_forms/plots/axis/axis.hpp>`)
 
-   A group of axes sharing one range. Each linked axis reads the link's range when its plot lays out, and a change on any of them is written to the link. One thread: the plots of a link live on one UI thread (linked live plots exchange ranges as messages, plot_view.hpp). Shared by the plots that join it.
+   A group of axes sharing one range. Each linked axis reads the link's range when its plot lays out, and a change on any of them is written to the link. One thread: the plots of a link live on one window thread (linked live plots exchange ranges as messages, plot_view.hpp). Shared by the plots that join it.
 
 
    .. rubric:: Construction

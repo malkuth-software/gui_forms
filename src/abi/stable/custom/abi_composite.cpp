@@ -38,7 +38,7 @@ void CompositeDefinitionHandle::on_dispose() noexcept {
 
 namespace {
 
-// The listed loads (UI thread). Never destroyed, like the handle registry
+// The listed loads (window thread). Never destroyed, like the handle registry
 // that holds the handles: a handle the registry still holds at exit is
 // never destroyed, and none forgets its entry after this storage is gone.
 struct LoadedComposites final {

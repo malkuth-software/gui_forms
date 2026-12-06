@@ -175,7 +175,7 @@ gui_forms::ModalLayer
       Shows a content control over an owner's window; false, changing
       nothing, when the owner is not attached to a window, the content is
       null or has a parent, or the layer is already shown or has a parent.
-      Call it on the UI thread.
+      Call it on the window thread.
 
    .. cpp:function:: bool close(DialogResult result)
 

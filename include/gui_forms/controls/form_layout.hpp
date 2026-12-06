@@ -28,7 +28,7 @@ namespace gui_forms {
 // whose control is hidden (visible false) takes no space either, and comes
 // back when the control is shown.
 //
-// Threads and memory: the UI thread; one row record per row.
+// Threads and memory: the window thread; one row record per row.
 // ic: gui_forms::FormLayout: generated from include/gui_forms/controls/form_layout.ic.toml by tools/ic_declarations.py;
 // ic: edit the declaration, not these lines. Thread: ui, unless a call says otherwise.
 class GUI_FORMS_API FormLayout final : public Panel, public FormLayoutCapabilities<FormLayout> {

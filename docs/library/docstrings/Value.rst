@@ -66,7 +66,7 @@ This stops observers that correct each other from looping; to make a
 follow-up change, do it after the notification returns.
 
 Notifications are synchronous on the thread that calls `set`. Use a value on
-the UI thread of the windows whose controls bind to it. It never starts a
+the window thread of the windows whose controls bind to it. It never starts a
 timer or schedules work.
 
 Examples

@@ -29,7 +29,7 @@ namespace gui_forms {
 // have no hook, and a subclass subscribes to their change events instead). A read is
 // `(*control).x.read()`.
 
-// The icon at one or more sizes, premultiplied BGRA8 (HostImage). Throws std::invalid_argument for more than 8 images or an image that is malformed or larger than 256 pixels a side. A write updates a shown icon, even when unchanged. UI thread only (std::logic_error).
+// The icon at one or more sizes, premultiplied BGRA8 (HostImage). Throws std::invalid_argument for more than 8 images or an image that is malformed or larger than 256 pixels a side. A write updates a shown icon, even when unchanged. window thread only (std::logic_error).
 template <typename Declaring>
 struct NotifyIconIconCapability {
     PropertyView<std::vector<HostImage>, NotifyIconIconCapability<Declaring>> icon;
@@ -46,7 +46,7 @@ struct NotifyIconIconCapability {
     }
 };
 
-// Whether the application wants the icon shown. Every write shows or removes the icon, even when unchanged, and status() then holds the host's answer: unsupported without a host or without the notification_area capability, invalid_argument while there is no icon image. A visible icon without an image is shown once an image is set. UI thread only (std::logic_error).
+// Whether the application wants the icon shown. Every write shows or removes the icon, even when unchanged, and status() then holds the host's answer: unsupported without a host or without the notification_area capability, invalid_argument while there is no icon image. A visible icon without an image is shown once an image is set. window thread only (std::logic_error).
 template <typename Declaring>
 struct NotifyIconVisibleCapability {
     PropertyView<bool, NotifyIconVisibleCapability<Declaring>> visible;
@@ -63,7 +63,7 @@ struct NotifyIconVisibleCapability {
     }
 };
 
-// The menu shown on the icon's context gesture. Hosts with native tray menus (notification_area_menus) show its rows natively; choosing a row executes its command and raises menu_item_invoked. Submenus are left out. Without native tray menus only click is raised. UI thread only (std::logic_error).
+// The menu shown on the icon's context gesture. Hosts with native tray menus (notification_area_menus) show its rows natively; choosing a row executes its command and raises menu_item_invoked. Submenus are left out. Without native tray menus only click is raised. window thread only (std::logic_error).
 template <typename Declaring>
 struct NotifyIconContextMenuCapability {
     PropertyCell<std::shared_ptr<ContextMenu>, NotifyIconContextMenuCapability<Declaring>> context_menu{};

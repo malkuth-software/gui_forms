@@ -436,7 +436,7 @@ private:
     std::vector<std::string> highlight_{};
     std::vector<std::string> visited_{};
     HelpBookLabels labels_{};
-    // The screen layout; owned and used on the UI thread only.
+    // The screen layout; owned and used on the window thread only.
     LaidOut layout_{};
     // The print layout (layout_for_print).
     LaidOut print_layout_{};

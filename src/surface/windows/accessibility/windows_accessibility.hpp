@@ -3,7 +3,7 @@
 // The Win32 host's accessibility publisher for one window's semantic tree,
 // served through WM_GETOBJECT: MSAA (IAccessible) objects for OBJID_CLIENT
 // and UI Automation providers (windows_automation.hpp) for
-// UiaRootObjectId. Every member is called on the window's UI thread.
+// UiaRootObjectId. Every member is called on the ATC thread.
 
 #include "gui_forms/window.hpp"
 

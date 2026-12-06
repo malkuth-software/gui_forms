@@ -51,7 +51,7 @@
 // set in logical units and evaluated at the exact device scale keeps its
 // physical size on every display (engine_noise.hpp, the LCD film).
 //
-// Execution: the UI thread that paints.
+// Execution: the window thread that paints.
 
 namespace gui_forms {
 

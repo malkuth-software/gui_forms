@@ -36,7 +36,7 @@
 // overlay off, and the program keeps running. The key state is the
 // window's (SurfaceRoot::is_key_down), so no program feeds it.
 //
-// Threading: everything here is used on the UI thread of the window
+// Threading: everything here is used on the window thread of the window
 // concerned, except the overlay switch, which any thread may read or set.
 
 #include "gui_forms/animation/animation_timer/animation_timer.hpp"
@@ -84,10 +84,10 @@ struct GUI_FORMS_API ProgramIdentity final {
 // that is not valid UTF-8, or a website that is neither empty nor an
 // https:// address, throws std::invalid_argument and leaves the identity as
 // it was. A program sets it before it shows a card; a card already shown
-// shows the new identity when it next paints. UI thread.
+// shows the new identity when it next paints. window thread.
 GUI_FORMS_API void set_program_identity(const ProgramIdentity& identity);
 // The identity last set; every field empty before the first set. The
-// reference stays valid until the next set_program_identity. UI thread.
+// reference stays valid until the next set_program_identity. window thread.
 [[nodiscard]] GUI_FORMS_API const ProgramIdentity& program_identity() noexcept;
 
 // The optional remark source (decision 2a): a program that speaks through
@@ -100,7 +100,7 @@ GUI_FORMS_API void set_program_identity(const ProgramIdentity& identity);
 // then every one to two and a half seconds, and shows each around the card
 // (the remark part, clear of the card and of the others), rising and
 // fading over two and a half to nine seconds, at most
-// maximum_business_card_remarks at once. It is called on the UI thread;
+// maximum_business_card_remarks at once. It is called on the window thread;
 // `context` is passed back and must stay valid until the source is
 // replaced or cleared. An empty source gives no remarks, and the card
 // shows its copyright line alone.
@@ -110,7 +110,7 @@ struct GUI_FORMS_API BusinessCardRemarkSource final {
 };
 inline constexpr std::size_t maximum_business_card_remark = 160U;
 inline constexpr std::size_t maximum_business_card_remarks = 3U;
-// UI thread.
+// window thread.
 GUI_FORMS_API void set_business_card_remark_source(BusinessCardRemarkSource source) noexcept;
 [[nodiscard]] GUI_FORMS_API BusinessCardRemarkSource business_card_remark_source() noexcept;
 
@@ -200,7 +200,7 @@ public:
     // drawn, and take the pointer, only below the band's lower edge. The
     // card observes the band and never keeps it alive: a band destroyed or
     // in another window sets no rule. Null clears the rule. Ignored in the
-    // hand. UI thread.
+    // hand. window thread.
     void set_heading_band(const std::shared_ptr<const Control>& band);
     // The band's lower edge in this control's coordinates, or none without
     // a rule in force.
@@ -410,12 +410,12 @@ private:
 // capsule help target) and a page card's open_requested call it.
 // hide_business_card(window) puts the card away (the card emits put_away,
 // whose handlers may throw); it does nothing when the window shows none.
-// Both UI thread.
+// Both window thread.
 GUI_FORMS_API bool show_business_card(Window& window);
 GUI_FORMS_API void hide_business_card(Window& window);
 [[nodiscard]] GUI_FORMS_API bool business_card_shown(const Window& window) noexcept;
 // The card the window shows in the hand, else null (for tests and
-// inspection). UI thread.
+// inspection). window thread.
 [[nodiscard]] GUI_FORMS_API std::shared_ptr<BusinessCard> shown_business_card(const Window& window) noexcept;
 
 } // namespace gui_forms

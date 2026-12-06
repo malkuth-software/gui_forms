@@ -50,7 +50,7 @@ on_dispose
 verify_dispose_thread
     Called by `dispose` before anything changes; throw from an override to
     refuse disposal. The base version accepts every caller. `Control`
-    overrides it to require the window's UI thread and to refuse disposal
+    overrides it to require the window's thread and to refuse disposal
     during an attach or detach notification.
 revoke_owned_work
     Revokes everything the component owns, newest first, without changing

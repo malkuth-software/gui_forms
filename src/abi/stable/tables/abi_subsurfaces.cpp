@@ -38,9 +38,9 @@ class AbiSubSurfaceContent;
 thread_local AbiSubSurfaceContent* building_content = nullptr;
 
 // What a C caller's gf_subsurface_content describes, run as a C++
-// SubSurfaceContent. Made on the UI thread by set_content; moved to the
+// SubSurfaceContent. Made on the window thread by set_content; moved to the
 // sub-surface's thread when the host starts it, and destroyed there (or on
-// the UI thread when it never started).
+// the window thread when it never started).
 //
 // On its thread it makes that thread a registry domain before the build
 // callback can create an object, so every object created there belongs to
@@ -113,7 +113,7 @@ private:
     Control::Ptr root_;
 };
 
-// The SubSurfaceHost behind host, on the UI thread.
+// The SubSurfaceHost behind host, on the window thread.
 gf_status enter_host(gf_object host, SlotIdentity slot, std::shared_ptr<SubSurfaceHost>& found) {
     const gf_status entered = registry().enter_ui(slot, false);
     if (entered != GF_STATUS_OK) {

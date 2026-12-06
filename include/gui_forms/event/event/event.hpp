@@ -79,7 +79,7 @@ struct GUI_FORMS_API EventStatistics {
 // property change whose handler sets another property) nest a few levels;
 // a chain that reaches the limit is a handler loop. The budget: each level
 // is emit's frame, the slot's dispatch and the handler, 8 KiB allowed in
-// all, so 32 levels take at most 256 KiB, half of the smallest UI-thread
+// all, so 32 levels take at most 256 KiB, half of the smallest window-thread
 // stack among the hosts (a macOS secondary thread's 512 KiB).
 inline constexpr std::size_t maximum_nested_event_emissions = 32U;
 

@@ -155,7 +155,7 @@ private:
 };
 
 // Every workspace's contents. Never destroyed, like the registry, so no
-// control is released by a static destructor at exit. UI thread only.
+// control is released by a static destructor at exit. window thread only.
 using HeldContents = gui_forms::detail::ProcessStatic<std::vector<std::unique_ptr<WorkspaceContents>>>;
 static_assert(std::is_trivially_destructible_v<HeldContents>);
 
@@ -186,7 +186,7 @@ WorkspaceContents& contents_of(const WorkspacePtr& workspace) {
 
 // -- entry -----------------------------------------------------------------------
 
-// Enters the UI thread and finds the live workspace behind object.
+// Enters the window thread and finds the live workspace behind object.
 gf_status enter_workspace(gf_object object, SlotIdentity slot, WorkspacePtr& workspace) {
     const gf_status entered = registry().enter_ui(slot, false);
     if (entered != GF_STATUS_OK) {

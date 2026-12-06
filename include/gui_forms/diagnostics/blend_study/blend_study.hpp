@@ -169,7 +169,7 @@ enum class BlendWrite : std::uint8_t { copied, blended };
 // The planes and the frame's counts (owned by the window while its study is
 // on). The kernels take device rectangles already inside the planes; the
 // window's walk of the frame's commands clips them (count_display_blend).
-// UI thread, as the window.
+// window thread, as the window.
 class GUI_FORMS_API BlendStudyPlanes final {
 public:
     // Starts a frame of `width` by `height` device pixels: sizes the planes

@@ -13,7 +13,7 @@ Parameters
 ----------
 window
     The window whose sources the context registers. Construct the context on
-    that window's UI thread.
+    that window's thread.
 
 Properties
 ----------
@@ -58,7 +58,7 @@ Registering a source again does nothing and raises nothing. The context never
 keeps a source alive; destroying a source disposes it, which removes it from
 the context.
 
-Use the context on its window's UI thread; `manager`, `add`, `remove` and
+Use the context on its window's thread; `manager`, `add`, `remove` and
 `clear` throw `std::logic_error` from another thread. Disposal unregisters
 every source without raising `collection_changed`, and destroying an
 undisposed context disposes it.

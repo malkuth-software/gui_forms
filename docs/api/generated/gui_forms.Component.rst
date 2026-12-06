@@ -205,7 +205,7 @@ gui_forms::Component
 
       Called by :cpp:func:`dispose <gui_forms::Component::dispose>` before anything changes; throw from an override to
       refuse disposal. The base version accepts every caller. :cpp:class:`Control <gui_forms::Control>`
-      overrides it to require the window's UI thread and to refuse disposal
+      overrides it to require the window's thread and to refuse disposal
       during an attach or detach notification.
 
    .. cpp:function:: virtual void on_dispose() noexcept

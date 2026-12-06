@@ -49,7 +49,7 @@ FontCommand : The font control's value command.
 
 Notes
 -----
-Events arrive on the UI thread; on a commit `value_changed` comes first and
+Events arrive on the window thread; on a commit `value_changed` comes first and
 then the command's `invoked`. There is no live preview.
 
 Examples

@@ -13,7 +13,7 @@
 
 namespace gui_forms::abi1 {
 
-// Enters the UI thread without binding it and finds the live control behind
+// Enters the window thread without binding it and finds the live control behind
 // object: the find's status, or GF_STATUS_DISPOSED for a disposed control.
 [[nodiscard]] gf_status enter_live_control(gf_object object, SlotIdentity slot, Control::Ptr& control);
 

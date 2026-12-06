@@ -26,7 +26,7 @@ struct X11ArgbVisual final {
 // Watches the screen's compositing manager for one run: the owner of
 // _NET_WM_CM_S<screen>, followed through the XFixes selection
 // notifications (set-owner, owner window destroyed, owner client closed),
-// which arrive in the event queue the UI thread reads. Made after the
+// which arrive in the event queue the ATC thread reads. Made after the
 // display opens, destroyed before it closes. Without XFixes the owner is
 // read once per report and changes are not followed.
 class X11CompositorWatch final {

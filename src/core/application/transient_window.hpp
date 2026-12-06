@@ -34,7 +34,7 @@ struct TransientWindowOpening final {
 //
 // The host window closes when this object is destroyed, when its owner
 // window closes, or when the host destroys it; closed() is raised once
-// then, and every later show is refused. UI thread only.
+// then, and every later show is refused. window thread only.
 class TransientWindow final {
 public:
     // Opens the window hidden, at 1 x 1; null when the run refuses (no run,

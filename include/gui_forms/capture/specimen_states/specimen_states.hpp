@@ -24,7 +24,7 @@
 // A state reached through a value falls back to presentation when the
 // control has no such property (a value state declared only for its
 // look). Show one state on a fresh control: states shown one after another
-// accumulate. UI thread.
+// accumulate. window thread.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/control.hpp"

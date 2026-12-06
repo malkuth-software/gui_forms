@@ -2,7 +2,7 @@
 
 // The control schema as the C ABI serves it (stage C3): every registry type
 // with its parts, states, item systems, properties and interactions, the
-// vocabulary, and the engine's primitives. Built once, on the UI thread, by
+// vocabulary, and the engine's primitives. Built once, on the window thread, by
 // describing a fresh instance of every type; never changed or freed after,
 // so the text it lends stays valid until the process ends.
 
@@ -68,7 +68,7 @@ struct Schema final {
     std::span<const EnginePrimitive* const> primitives;
 };
 
-// The schema, built at the first call. UI thread: the caller holds the UI
+// The schema, built at the first call. window thread: the caller holds the UI
 // thread for the call (a schema read binds an unbound library for itself).
 // Throws what building throws, leaving nothing built.
 [[nodiscard]] const Schema& schema();

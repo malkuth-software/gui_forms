@@ -19,7 +19,7 @@
 // places world (0, 0) and scales world units to view units, so the grid and
 // the texture stay anchored to the canvas as it pans.
 //
-// Execution: the UI thread that paints the canvas.
+// Execution: the window thread that paints the canvas.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"

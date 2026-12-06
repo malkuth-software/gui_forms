@@ -2,7 +2,7 @@
 
 // A DataGridView's cell region on a threaded sub-surface (stage S7, threaded
 // sub-surfaces design note section 2, "split ownership, worked"; coordinator
-// ruling 2026-11-05, option 1). The grid on the UI thread keeps its data, its
+// ruling 2026-11-05, option 1). The grid on the window thread keeps its data, its
 // events, its editor, its headers and its scroll bars; for each visible
 // frame it resolves the visible row window into a DataGridViewCellsSnapshot
 // (values already formatted, styles already inherited, every part already
@@ -50,7 +50,7 @@ struct GUI_FORMS_API DataGridViewCellsLineRange final {
 
 // The parts of one cell, placed in the region's coordinates; a part the
 // cell's kind does not show is absent (PartGeometry::present). They are the
-// grid's "cell" item parts, resolved on the UI thread with the application's
+// grid's "cell" item parts, resolved on the window thread with the application's
 // authored colours (PartGeometry::authored_background and
 // authored_foreground).
 struct GUI_FORMS_API DataGridViewCellsParts final {
@@ -99,7 +99,7 @@ struct GUI_FORMS_API DataGridViewCellsCell final {
     // A link cell whose link is visited: drawn in the visited_link family.
     bool visited{};
     // The grid's text editor covers this cell: its text content is not
-    // drawn (the editor, on the UI thread, shows it).
+    // drawn (the editor, on the window thread, shows it).
     bool editing_text{};
     // The effective font (Control::effective_font) and the text alignment
     // of the cell's style.
@@ -143,7 +143,7 @@ struct GUI_FORMS_API DataGridViewCellsLook final {
 
 // What the cell region shows in one content epoch: complete, so a newer
 // snapshot replaces an older one whole. Coordinates are the region's (the
-// grid's data area at the origin). Made and filled on the UI thread, then
+// grid's data area at the origin). Made and filled on the window thread, then
 // moved to the sub-surface's thread inside a DataGridViewCellsUpdate.
 // A part a row_post_paint handler asks the grid to paint over a row's
 // cells (Windows Forms' RowPostPaint, as a part request): drawn through the
@@ -222,7 +222,7 @@ struct GUI_FORMS_API DataGridViewCellsTextRequest final {
 // sub-surfaces decision 3(a): a model the sub-surface's thread owns): the
 // application's model of the rows' text, moved to the region's thread with
 // its content (DataGridView::set_cells_text_provider) and called only
-// there, once per snapshot that has provided cells. The UI thread then
+// there, once per snapshot that has provided cells. The window thread then
 // neither asks DataGridViewCellValueProvider::cell_value nor raises
 // cell_formatting for those cells; it still does for the cells semantics,
 // the editor and the application read through the grid. The provider is

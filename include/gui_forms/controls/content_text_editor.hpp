@@ -50,7 +50,7 @@ class TextEditingEngine;
 // against the text) and the pixels (finished frames through the sink
 // open_frames returns, from any thread, as a ContentSurface's).
 //
-// The protocol, on the UI thread: each change of the text raises
+// The protocol, on the window thread: each change of the text raises
 // layout_requested with the new text_revision (and so does a change of the
 // region's size); the consumer lays out text() and calls submit_layout with
 // that revision, then publishes a frame. A layout for an older revision is
@@ -264,7 +264,7 @@ private:
     class EditingHost;
     // The caret blink's timer callback; holds the editor weakly.
     class CaretTick;
-    // The frame channel's notices, posted to the UI thread.
+    // The frame channel's notices, posted to the window thread.
     class FrameNotices;
 
     // The engine changed the text (an edit, undo or redo).

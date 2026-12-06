@@ -52,7 +52,7 @@ class PageSetBatch;
 // stands and the notifications of that publication not yet emitted are
 // dropped. Any other exception ends the process (fail fast).
 //
-// Single-threaded: the set and its events belong to one UI thread.
+// Single-threaded: the set and its events belong to one window thread.
 //
 // Overflow (decision 37, P13): a page chosen from a strip's overflow list
 // takes the last visible position. The visible count is the strip's layout

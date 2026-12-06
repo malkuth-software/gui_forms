@@ -273,8 +273,8 @@ typedef struct gf_splashscreen_options {
  * from any thread, and they never record a failure of their own, so reading
  * the detail does not replace it. The splashscreen functions (since 1.1)
  * are the exception to the threads rule: they run on the thread that shows
- * the splashscreen, which should be the thread that will be the UI thread,
- * and may be called before the library has a UI thread; another thread is
+ * the splashscreen, which should be the thread that will be the window thread,
+ * and may be called before the library has a window thread; another thread is
  * refused with GF_STATUS_WRONG_THREAD.
  */
 // ic: gf_abi::runtime: generated from include/gui_forms/c/gf_abi_runtime.ic.toml by tools/ic_declarations.py; edit the
@@ -369,21 +369,21 @@ typedef struct gf_runtime_table {
 
 /*
  * Threads. The first thread that creates an object becomes the library's UI
- * thread. It stays the UI thread while any object, subscription, posted
+ * thread. It stays the window thread while any object, subscription, posted
  * callback or run exists, and stops being it when the last of them ends. A
- * thread that reads the schema while there is no UI thread is the UI thread
+ * thread that reads the schema while there is no window thread is the window thread
  * for that call only.
- * Every function of the tables below runs on the UI thread only and returns
+ * Every function of the tables below runs on the window thread only and returns
  * GF_STATUS_WRONG_THREAD elsewhere, except objects.retain, objects.release and
  * dispatch.begin_invoke, which any thread may call. A release that ends an
- * object off the UI thread is completed on the UI thread: at its next call
+ * object off the window thread is completed on the window thread: at its next call
  * into the library, or by a running window's event loop. Since 1.1 a
  * threaded sub-surface's thread is a second kind of owning thread: the
  * objects it creates are its own, as GF_TABLE_SUBSURFACES describes, and
- * "the UI thread" below reads "the object's thread" for them.
+ * "the window thread" below reads "the object's thread" for them.
  *
  * One registry per process (H3). A process has one library state, however
- * many consumers load the library or ask it for tables: one UI thread, one
+ * many consumers load the library or ask it for tables: one window thread, one
  * set of object, subscription and rule identities, one theme, image
  * registry and set of published values, one application and one run. Two
  * consumers in one process (a C program and a plug-in it loads, say) share
@@ -392,8 +392,8 @@ typedef struct gf_runtime_table {
  * Consumers that need separate state run in separate processes. No table
  * takes a context parameter, and 1.x adds none.
  *
- * Callbacks. The library calls a callback on the UI thread only, never two at
- * once, and calls its release exactly once, on the UI thread, after the last
+ * Callbacks. The library calls a callback on the window thread only, never two at
+ * once, and calls its release exactly once, on the window thread, after the last
  * invoke has returned. A callback may call any function, including the ones
  * that end it. When a call that would take a callback fails, the library has
  * not taken it and never calls it or its release.
@@ -997,7 +997,7 @@ typedef struct gf_events_table {
 } gf_events_table;
 
 /*
- * GF_TABLE_DISPATCH: work for the UI thread. Posted callbacks run in the
+ * GF_TABLE_DISPATCH: work for the window thread. Posted callbacks run in the
  * order they were posted, while a window runs or at run_pending.
  */
 // ic: gf_abi::dispatch: generated from include/gui_forms/c/gf_abi_dispatch.ic.toml by tools/ic_declarations.py; edit
@@ -1008,7 +1008,7 @@ typedef struct gf_events_table {
 typedef struct gf_dispatch_table {
     uint32_t struct_size;
     uint32_t abi_minor;
-    /* Posts callback to run once on the UI thread with sender target and
+    /* Posts callback to run once on the window thread with sender target and
      * name "invoke". Any thread. target is retained until then; when it has
      * been disposed by then, only release runs. At most 4096 callbacks wait
      * at once (GF_STATUS_LIMIT_EXCEEDED). */
@@ -1081,7 +1081,7 @@ typedef uint32_t gf_owned_window_flags;
  * is open; zero means the running window. width and height are the client
  * size in logical units; zero keeps the default. ready, closing and closed
  * may each be null; the library calls them with sender the window's root
- * and releases each once, on the UI thread, after the window has closed
+ * and releases each once, on the window thread, after the window has closed
  * (for show_owned, possibly after show_owned has returned).
  */
 typedef struct gf_owned_window_options {
@@ -1551,7 +1551,7 @@ typedef struct gf_windows_table {
     /* Raises the window's help request as a message box's Help button does
      * (Window::request_help, not keyboard-initiated): its help_requested handlers run, then its
      * help providers are offered it until one handles it. handled receives
-     * 1 when a handler or provider handled it, else 0 (since 1.1). UI thread.
+     * 1 when a handler or provider handled it, else 0 (since 1.1). window thread.
      * GF_STATUS_DISPOSED once the window is gone. */
     // ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument (code:
     // ic: request_help needs a handled output), unchanged; wrong_handle_kind (code: request_help takes a window),
@@ -1559,7 +1559,7 @@ typedef struct gf_windows_table {
     gf_status (GF_CALL* request_help)(gf_object window, uint32_t* handled);
     /* down receives 1 when physical_key (a USB HID usage) is down in window
      * now, as the window has seen it (pressed, not released, not released by
-     * the window losing activation), else 0 (since 1.2). UI thread.
+     * the window losing activation), else 0 (since 1.2). window thread.
      * GF_STATUS_INVALID_ARGUMENT without down; GF_STATUS_DISPOSED once the
      * window is gone. */
     // ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument
@@ -1578,7 +1578,7 @@ typedef struct gf_windows_table {
      * When the run ends during the loop (the running window closed), the
      * loop ends with GF_STATUS_CANCELLED and the window closes with the
      * run. A callback inside the loop may call show_modal again, up to 8
-     * deep (GF_STATUS_LIMIT_EXCEEDED beyond). UI thread, during a run
+     * deep (GF_STATUS_LIMIT_EXCEEDED beyond). window thread, during a run
      * (GF_STATUS_INVALID_STATE otherwise); GF_STATUS_UNSUPPORTED_CAPABILITY
      * where the host has no nested loop; GF_STATUS_INVALID_STATE when root
      * has a parent or a window or its stable id is taken; result may be
@@ -1586,7 +1586,7 @@ typedef struct gf_windows_table {
     // ic: Fails cancelled (When the run ends during the loop (the running window closed), the loop ends with
     // ic: GF_STATUS_CANCELLED and the window closes with the run.), unchanged; disposed (code: the root has been
     // ic: disposed), unchanged; invalid_argument (code: the host refused the window's text), unchanged; invalid_state
-    // ic: (UI thread, during a run (GF_STATUS_INVALID_STATE otherwise);), unchanged; limit_exceeded (A callback inside
+    // ic: (window thread, during a run (GF_STATUS_INVALID_STATE otherwise);), unchanged; limit_exceeded (A callback inside
     // ic: the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond).), unchanged;
     // ic: unsupported_capability (GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop;), unchanged.
     gf_status (GF_CALL* show_modal)(gf_object root, const gf_owned_window_options* options,
@@ -1605,7 +1605,7 @@ typedef struct gf_windows_table {
      * receives the GF_WINDOW_PROPERTY_* bits of those the host honours, 0
      * before the window runs; applied the bits of the written properties
      * the host applied when each was last sent. Either output may be null.
-     * UI thread. GF_STATUS_WRONG_HANDLE_KIND for an object that is not a
+     * window thread. GF_STATUS_WRONG_HANDLE_KIND for an object that is not a
      * window; GF_STATUS_DISPOSED once the window is gone. */
     // ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind
     // ic: (GF_STATUS_WRONG_HANDLE_KIND for an object that is not a window;), unchanged.
@@ -1630,7 +1630,7 @@ typedef struct gf_windows_table {
     gf_status (GF_CALL* focused_control)(gf_object window_or_root, gf_object* control);
     /* The window outer band and shaping (since 1.5). Each takes window, a
      * window from create (before or during its run), or a control in a
-     * window, which names that window. UI thread. GF_STATUS_WRONG_HANDLE_KIND
+     * window, which names that window. window thread. GF_STATUS_WRONG_HANDLE_KIND
      * for another object; GF_STATUS_INVALID_STATE for a control not in a
      * window; GF_STATUS_DISPOSED once the window is gone. The band's state
      * is the window's, given only to whoever holds the window or one of its
@@ -1716,7 +1716,7 @@ typedef struct gf_windows_table {
      * or a control in a window, as for focused_control. shown receives 1
      * when the card came out, 0 when the window already showed it; it may
      * be null. The card is put away by Escape, its close mark or a press
-     * beside it. UI thread. GF_STATUS_INVALID_STATE for a control not in a
+     * beside it. window thread. GF_STATUS_INVALID_STATE for a control not in a
      * window or in a sub-surface; GF_STATUS_DISPOSED for a window that has
      * been disposed or whose run has ended. */
     // ic: Admitted in created, running. In ended: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state
@@ -1826,7 +1826,7 @@ typedef struct gf_windows_table {
      * stands (gf_window_lifecycle), at any point of its life, disposed
      * included. GF_STATUS_WRONG_HANDLE_KIND for an object that is not a
      * window (a run's root control among them); GF_STATUS_INVALID_ARGUMENT
-     * without lifecycle. UI thread. */
+     * without lifecycle. window thread. */
     // ic: Requires not_null(lifecycle), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails wrong_handle_kind
     // ic: (GF_STATUS_WRONG_HANDLE_KIND for an object that is not a window (a run's root control among them);),
     // ic: unchanged.
@@ -2078,7 +2078,7 @@ typedef struct gf_schema_effect {
  * ends, as the rest of the schema's text is). An identity is never reused:
  * once its load is released, every composite_* slot given it fails with
  * GF_STATUS_REMOVED and writes nothing, and an identity no load had gives
- * GF_STATUS_INVALID_ARGUMENT. UI thread only.
+ * GF_STATUS_INVALID_ARGUMENT. window thread only.
  */
 typedef struct gf_schema_composite {
     uint32_t struct_size;
@@ -2328,7 +2328,7 @@ typedef uint32_t gf_theme_diagnostic_text;
  * library holds one theme, one image registry and one set of published
  * values for every window it shows, so a theme loaded before a run is the
  * window's from its first frame and one loaded during a run replaces the
- * running window's at once (it remeasures and repaints). UI thread; the
+ * running window's at once (it remeasures and repaints). window thread; the
  * first call binds an unbound library, as create does, and the library
  * stays bound.
  */
@@ -2731,7 +2731,7 @@ typedef struct gf_dialog_result {
  * GF_TABLE_HOST: the platform host's services. capabilities and
  * platform_name may be called from any thread at any time and describe the
  * host this library runs windows on. The others act on the running window
- * and are UI-thread calls during a run (GF_STATUS_INVALID_STATE otherwise);
+ * and are window-thread calls during a run (GF_STATUS_INVALID_STATE otherwise);
  * a capability the host lacks gives GF_STATUS_UNSUPPORTED_CAPABILITY.
  * Tooltips are the tool_tip_text property of the controls that have one
  * (GF_TABLE_PROPERTIES).
@@ -3306,7 +3306,7 @@ typedef struct gf_content_effect {
  * GF_TABLE_CONTROLS: operations on a control that are not state: layout
  * transactions, window-relative bounds, pointer capture and scrolling. A
  * control's state (a range's bounds, the cursor, the auto-scroll settings,
- * ...) is schema properties (GF_TABLE_PROPERTIES). UI thread
+ * ...) is schema properties (GF_TABLE_PROPERTIES). window thread
  * only. A scrolling function on a control that does not scroll gives
  * GF_STATUS_WRONG_HANDLE_KIND.
  */
@@ -3375,7 +3375,7 @@ typedef struct gf_controls_table {
      * hidden ancestor), not focusable (its focusable property, or its edit
      * part's for a composite), outside the
      * window's open focus scope (a dialog or overlay), or whose window's
-     * validation kept focus where it was. UI thread. */
+     * validation kept focus where it was. window thread. */
     // ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_state
     // ic: (GF_STATUS_INVALID_STATE, changing nothing, for a control not in a window, disabled or hidden (or under a
     // ic: disabled or hidden ancestor), not focusable (its focusable property, or its edit part's for a composite),
@@ -3433,7 +3433,7 @@ typedef struct gf_controls_table {
      * a layer array whose strides differ, or a layer with an unknown mode
      * or composite or a nonzero reserved gives INVALID_ARGUMENT, changing
      * nothing. A custom control's painted pixels are inside its group too:
-     * this is the group effect for custom paint. UI thread. */
+     * this is the group effect for custom paint. window thread. */
     // ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument
     // ic: (code: the effect is smaller than its 1.5 size), unchanged.
     gf_status (GF_CALL* set_content_effect)(gf_object object, const gf_content_effect* effect);
@@ -3444,7 +3444,7 @@ typedef struct gf_controls_table {
      * scale that is not finite, a minimum_scale below 0, a maximum_scale
      * not above 0, below minimum_scale or above 1024, or an alignment
      * outside gf_content_alignment gives INVALID_ARGUMENT, changing
-     * nothing. UI thread. */
+     * nothing. window thread. */
     gf_status (GF_CALL* set_viewport_fit)(gf_object object, const gf_viewport_fit* fit);
     gf_status (GF_CALL* viewport_fit)(gf_object object, gf_viewport_fit* fit);
 } gf_controls_table;
@@ -3502,7 +3502,7 @@ typedef struct gf_text_decoration {
  * and history (TextBox), and its styled text runs (since 1.2). Positions are UTF-8 byte offsets
  * into the text property; a position inside a grapheme cluster or past the
  * text gives GF_STATUS_INVALID_ARGUMENT. Another control gives
- * GF_STATUS_WRONG_HANDLE_KIND. UI thread only.
+ * GF_STATUS_WRONG_HANDLE_KIND. window thread only.
  */
 // ic: gf_abi::text_editing: generated from include/gui_forms/c/gf_abi_text_editing.ic.toml by tools/ic_declarations.py;
 // ic: edit the declaration, not these lines. States: alive (initial), disposing, disposed. Observed by
@@ -3590,7 +3590,7 @@ typedef struct gf_text_editing_table {
  * GF_TABLE_OVERLAYS: overlay roots and tooltips. An overlay is a root control,
  * without a parent, shown over its owner's window until close_overlay, until
  * its owner leaves the window or until the window closes. Tooltips belong to
- * a tool_tip component (create_with). UI thread only.
+ * a tool_tip component (create_with). window thread only.
  *
  * open_anchored (since 1.2) shows a content control beside an anchor, as a
  * menu, drop-down or context menu shows: an anchored overlay in the
@@ -3715,7 +3715,7 @@ typedef struct gf_overlays_table {
  * GF_TABLE_PROPERTY_GRID: a property grid's selection and its editing
  * operations (PropertyGrid). Its sort is the property_sort property. A name
  * is a property of the selected objects. Another control gives
- * GF_STATUS_WRONG_HANDLE_KIND. UI thread only.
+ * GF_STATUS_WRONG_HANDLE_KIND. window thread only.
  */
 // ic: gf_abi::property_grid: generated from include/gui_forms/c/gf_abi_property_grid.ic.toml by
 // ic: tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed.
@@ -3753,7 +3753,7 @@ typedef struct gf_property_grid_table {
  * library presents. Its schema type (objects.type_id) is its base's, as a
  * C++ subclass reports its nearest schema type; its properties are the
  * base's and its own, through GF_TABLE_PROPERTIES and the property grid like
- * any other. UI thread only.
+ * any other. window thread only.
  */
 
 /* gf_custom_base: the stock control a custom control extends. */
@@ -3839,7 +3839,7 @@ typedef struct gf_custom_semantics {
 } gf_custom_semantics;
 
 /*
- * The callbacks of a custom control, called on the UI thread with context
+ * The callbacks of a custom control, called on the window thread with context
  * and the control's identity (zero while the caller holds no reference to
  * it). paint draws over the base's own painting (its background). index is
  * the property's position in the spec's properties. get_property fills
@@ -3941,7 +3941,7 @@ typedef struct gf_custom_control_spec {
  * document does not declare gives GF_STATUS_NOT_FOUND. composite_child
  * gives a new reference to the child of local ID local_id (`title` for
  * `@title`), GF_STATUS_NOT_FOUND when there is none. Another control
- * gives GF_STATUS_WRONG_HANDLE_KIND. UI thread only.
+ * gives GF_STATUS_WRONG_HANDLE_KIND. window thread only.
  */
 #define GF_COMPOSITE_MAXIMUM_CHILD_TYPES 64u
 
@@ -4156,7 +4156,7 @@ typedef uint32_t gf_binding_provider_flags;
 #define GF_BINDING_PROVIDER_REMOVES 8u
 
 /*
- * A provider's callbacks, called on the source's UI thread with context,
+ * A provider's callbacks, called on the source's window thread with context,
  * only from within a call on the source (a read while painting, a binding's
  * transfer, a slot), never after release. Rows are the provider's own
  * order, below its row count. Text a callback lends (a value's text, an id,
@@ -4305,7 +4305,7 @@ typedef struct gf_bindings_table {
     gf_status (GF_CALL* set_provider)(gf_object source, const gf_binding_column* columns, uint64_t column_count,
                                       const gf_binding_provider_callbacks* callbacks, uint64_t* provider);
     /* Since 1.2 (N31). Reports a provider's change, from any thread: on
-     * the source's UI thread outside a callback it applies at once,
+     * the source's window thread outside a callback it applies at once,
      * otherwise it is posted and applied there in order. An id the source
      * has let go, or whose source is disposed, gives GF_STATUS_REMOVED. */
     // ic: Fails invalid_argument (code: kind is a gf_binding_notification_kind), unchanged; removed (An id the source
@@ -4362,7 +4362,7 @@ typedef struct gf_bindings_table {
  * Threads. The sub-surface's thread calls the build callback once. Objects
  * created on that thread (in the build callback, or in callbacks raised by
  * the sub-surface's controls) belong to the sub-surface: only its thread
- * may use them, and the UI thread gets GF_STATUS_WRONG_THREAD; the UI
+ * may use them, and the window thread gets GF_STATUS_WRONG_THREAD; the UI
  * thread's objects are refused on the sub-surface's thread the same way.
  * Any thread may retain, release and begin_invoke them: a posted callback
  * runs on the sub-surface's thread, and a last release made elsewhere is
@@ -4394,7 +4394,7 @@ typedef uint32_t gf_subsurface_state;
  * sub-surface's thread, with sender zero and the name "build"; it creates
  * the content's root control there and hands it over with
  * subsurfaces.set_root before it returns. Its release runs on the
- * sub-surface's thread after that invoke, or on the UI thread when the
+ * sub-surface's thread after that invoke, or on the window thread when the
  * content never started (replaced first, or its host destroyed first).
  * opaque is 1 when the content covers its whole region with opaque pixels
  * (the window then copies its frames instead of blending them), else 0.
@@ -4417,7 +4417,7 @@ typedef struct gf_subsurfaces_table {
      * leaves the region empty. A running sub-surface is stopped and its
      * thread joined first. The library takes content->build only when this
      * returns GF_STATUS_OK. A host that is not a sub_surface_host gives
-     * GF_STATUS_WRONG_HANDLE_KIND. UI thread. */
+     * GF_STATUS_WRONG_HANDLE_KIND. window thread. */
     // ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails invalid_argument
     // ic: (code: a gf_subsurface_content needs struct_size of at least 40 and opaque 0 or 1), unchanged;
     // ic: wrong_handle_kind (A host that is not a sub_surface_host gives GF_STATUS_WRONG_HANDLE_KIND.), unchanged.
@@ -4431,20 +4431,20 @@ typedef struct gf_subsurfaces_table {
     // ic: elsewhere GF_STATUS_INVALID_STATE; a second call replaces the first.), unchanged.
     gf_status (GF_CALL* set_root)(gf_object root);
     /* The host's state; GF_SUBSURFACE_STATE_STOPPED while it has no
-     * thread. UI thread. */
+     * thread. window thread. */
     // ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(state),
     // ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: state_state, then the state
     // ic: refusal. Fails wrong_handle_kind (code: the object is not a sub_surface_host), unchanged.
     gf_status (GF_CALL* state)(gf_object host, gf_subsurface_state* state);
     /* The content epoch of the newest configuration the host sent its
      * sub-surface (each frame the sub-surface shows was produced at one);
-     * zero before the first. UI thread. */
+     * zero before the first. window thread. */
     // ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Requires not_null(epoch),
     // ic: else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply: content_epoch_epoch, then
     // ic: the state refusal. Fails wrong_handle_kind (code: the object is not a sub_surface_host), unchanged.
     gf_status (GF_CALL* content_epoch)(gf_object host, uint64_t* epoch);
     /* Why the sub-surface failed (GF_SUBSURFACE_STATE_FAILED), as text;
-     * empty in every other state. UI thread. */
+     * empty in every other state. window thread. */
     // ic: Admitted in alive. In disposing, disposed: returns GF_STATUS_DISPOSED, unchanged. Fails wrong_handle_kind
     // ic: (code: the object is not a sub_surface_host), unchanged.
     gf_status (GF_CALL* failure)(gf_object host, char* buffer, uint64_t capacity, uint64_t* required);
@@ -4461,8 +4461,8 @@ typedef struct gf_subsurfaces_table {
  * still holds the one theme: a later load or reset replaces the
  * application's.
  *
- * create runs on the calling thread, which becomes the UI thread (as the
- * first create of an object does); close and state run on the UI thread.
+ * create runs on the calling thread, which becomes the window thread (as the
+ * first create of an object does); close and state run on the window thread.
  */
 
 /* gf_theme_base: the sheet an application's theme starts from, before its
@@ -4577,7 +4577,7 @@ typedef struct gf_application_table {
     gf_status (GF_CALL* state)(gf_application_state* state);
     /* Since 1.5. Sets the program's identity (set_program_identity), read by
      * every business card; validated whole, so a refusal leaves the
-     * previous identity. UI thread. GF_STATUS_INVALID_ARGUMENT for a null
+     * previous identity. window thread. GF_STATUS_INVALID_ARGUMENT for a null
      * or short record, a non-zero reserved field, text that is not UTF-8 or
      * a website that is neither empty nor an https:// address. */
     // ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT for a null or short record, a non-zero reserved field,
@@ -4609,7 +4609,7 @@ typedef struct gf_application_table {
  * ends the rule when it is still armed; a freed token gives
  * GF_STATUS_STALE_HANDLE. An action's callback is released once the library
  * will not call it again: after its rule ends, at the latest when its
- * window is destroyed, on the UI thread. Every function is UI thread only.
+ * window is destroyed, on the window thread. Every function is window thread only.
  */
 
 /* gf_rule_trigger_kind: what a rule fires on. */
@@ -4826,7 +4826,7 @@ typedef struct gf_rules_table {
  * are interactions: events.subscribe takes their names on the grid. Its
  * other settings (selection_mode, multi_select, allow_user_to_add_rows,
  * read_only, ...) are properties (GF_TABLE_PROPERTIES). Another control
- * gives GF_STATUS_WRONG_HANDLE_KIND. UI thread only.
+ * gives GF_STATUS_WRONG_HANDLE_KIND. window thread only.
  *
  * Columns are numbered by their index, which display order does not
  * change. Rows are named two ways: a row ID, the stable identity the grid
@@ -5162,7 +5162,7 @@ typedef struct gf_data_grid_table {
  * interactions (events.subscribe): layout_changed (DockLayoutChange, once
  * per applied transaction or restore), activation_changed and
  * document_closing (mutable: set cancel to keep the documents). Another
- * object gives GF_STATUS_WRONG_HANDLE_KIND. UI thread only.
+ * object gives GF_STATUS_WRONG_HANDLE_KIND. window thread only.
  *
  * Panels are named by their id, the program's stable text (any non-empty
  * UTF-8; a saved layout records it). Stacks, splits and the document area
@@ -5820,7 +5820,7 @@ typedef uint32_t gf_locale_origin;
  * come from a language file's help fields, given whole to load_built_in
  * (the <locale> document the C++ HelpBookSystem::load_built_in reads), so
  * a C program declares its topics as that file declares them. Every
- * function runs on the UI thread; text is borrowed for the call; a system
+ * function runs on the window thread; text is borrowed for the call; a system
  * that is not a help_book_system is GF_STATUS_WRONG_HANDLE_KIND, a
  * disposed one GF_STATUS_DISPOSED.
  *
@@ -5941,7 +5941,7 @@ typedef struct gf_help_table {
  * stalls, fails or crashes cannot stop or corrupt the interface; content in
  * the process, and a hosted program, are not confined.
  *
- * Threads. The surface, editor and hosted slots are UI-thread slots;
+ * Threads. The surface, editor and hosted slots are window-thread slots;
  * hosted_support may be called from any thread. A gf_content_sink is the
  * consumer's end of one channel: any thread may call the sink slots, at
  * any time, until it releases the sink. Once the surface revokes the
@@ -6326,7 +6326,7 @@ typedef struct gf_content_table {
      * English defaults); empty hides it. */
     // ic: Fails invalid_argument (code: an unknown gf_content_status), unchanged.
     gf_status (GF_CALL* set_status_caption)(gf_object surface, gf_content_status status, gf_utf8_view caption);
-    /* Sets the semantic text from the UI thread; GF_STATUS_INVALID_ARGUMENT
+    /* Sets the semantic text from the window thread; GF_STATUS_INVALID_ARGUMENT
      * when it is not UTF-8 or too long (nothing changes then). */
     // ic: Fails invalid_argument (GF_STATUS_INVALID_ARGUMENT when it is not UTF-8 or too long (nothing changes then).),
     // ic: unchanged.
@@ -6364,7 +6364,7 @@ typedef struct gf_content_table {
     /* Blocks the calling (content) thread until the request's generation
      * passes seen_generation, the channel is revoked, a stop is asked for,
      * or timeout_ms passes (at most GF_CONTENT_MAXIMUM_WAIT_MS); gives the
-     * request then. The UI thread must not call it: it would block the
+     * request then. The window thread must not call it: it would block the
      * interface. */
     // ic: Requires not_null(request), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Requires request_size >=
     // ic: request_size_1_4, else returns GF_STATUS_INVALID_ARGUMENT, unchanged. When several refusals apply:
@@ -6502,7 +6502,7 @@ typedef struct gf_content_table {
  * activation, header_style, check_boxes, multi_select, full_row_select,
  * show_groups, default_group_header, label_edit, tile_size, font) are
  * properties (GF_TABLE_PROPERTIES). Another control gives
- * GF_STATUS_WRONG_HANDLE_KIND. UI thread only.
+ * GF_STATUS_WRONG_HANDLE_KIND. window thread only.
  *
  * Columns, items and groups are numbered by their index in the view's
  * model, which grouping and the shown order do not change. The item
@@ -6744,7 +6744,7 @@ typedef struct gf_list_view_table {
  * A build without the automation (a high-integrity build, or one configured
  * with GUI_FORMS_MCP off) keeps the marks and serves nothing:
  * capability_built answers 0. Any thread may set the stable-ID marks; the
- * window marks are UI thread only.
+ * window marks are window thread only.
  *
  * A program also declares its own model tools and inspect sections here
  * (C++ gui_forms/automation/tools/model_tools.hpp, the same registry the
@@ -6752,7 +6752,7 @@ typedef struct gf_list_view_table {
  * name, texts, access and flags, and its callbacks with their context,
  * like a class table's. The safety rules hold for every tool: a
  * destructive one asks the user's one question of the launch first and is
- * refused after Don't Allow; an acting one runs on the UI thread and is
+ * refused after Don't Allow; an acting one runs on the window thread and is
  * refused while a dialog the program did not instrument is open; the
  * program answers for what its replies contain and must not put a password
  * field's text in one.
@@ -6783,7 +6783,7 @@ typedef uint32_t gf_automation_tool_access;
 
 /* gf_automation_tool_flags: a tool's marks. DESTRUCTIVE: every call
  * changes something the user cannot take back (the launch's question is
- * asked first). ANY_THREAD: the call runs off the UI thread and touches no
+ * asked first). ANY_THREAD: the call runs off the window thread and touches no
  * control (read-only tools only). SETTLES: an acting tool's call runs as an
  * act, posted and waited on until the window is idle, its reply followed by
  * what changed. */
@@ -6839,7 +6839,7 @@ typedef struct gf_automation_tool_call {
  * description, at most 4096 bytes, tells the model what it does;
  * input_schema is the arguments' JSON Schema, one object of at most 16384
  * bytes, or empty for any object. The texts are copied. call is required
- * and runs on the UI thread of the program's first window (off it for an
+ * and runs on the window thread of the program's first window (off it for an
  * ANY_THREAD tool); it fills its reply through reply_text, reply_structured,
  * reply_image and reply_fail, and a reply left empty succeeds with no text.
  * release, which may be null, is called once with context when the tool is
@@ -6859,7 +6859,7 @@ typedef struct gf_automation_tool {
     void (GF_CALL* release)(void* context);
 } gf_automation_tool;
 
-/* One inspect request, lent to a section's inspect callback (UI thread):
+/* One inspect request, lent to a section's inspect callback (window thread):
  * the window's stable ID, the stable ID of the node the call named (empty
  * for none), the call's arguments, and text, the token inspect_append
  * fills, valid until the callback returns; afterwards inspect_append
@@ -6981,10 +6981,10 @@ typedef struct gf_automation_table {
  * virtual window handle the compatibility shim understands, never an HWND;
  * its device context is a memory DC over the endpoint's pixels.
  *
- * acquire, configure, drain run on the UI thread. touch, snapshot,
+ * acquire, configure, drain run on the window thread. touch, snapshot,
  * submit_bgra and the device-context functions may run on any thread; a
  * write lease ends on the thread that began it. release may run on any
- * thread (a finalizer's): on the UI thread it unbinds the control at once,
+ * thread (a finalizer's): on the window thread it unbinds the control at once,
  * elsewhere the control keeps the endpoint's last frame until it is
  * disposed. An endpoint or lease no longer active, and a handle or device
  * context that is not an endpoint's, give GF_STATUS_STALE_HANDLE, so a shim

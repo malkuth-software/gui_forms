@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1430 860" width="1430" height="860" role="img" aria-label="GUI.Forms surfaces: four producers, one route"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker></defs><rect width="1430" height="860" fill="#ffffff"/>
 <text x="40" y="40" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">GUI.Forms surfaces: four producers, one route</text>
-<text x="40" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a" text-anchor="start" font-weight="400">A surface is a rectangle of a window drawn off its UI thread and shown by copying finished frames. Lines start at whoever names. Solid: writes. Dashed: reads.</text>
+<text x="40" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a" text-anchor="start" font-weight="400">A surface is a rectangle of a window drawn off its window thread and shown by copying finished frames. Lines start at whoever names. Solid: writes. Dashed: reads.</text>
 <rect x="40" y="88" width="1350" height="150" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
 <text x="56" y="112" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">PRODUCERS</text>
 <text x="56" y="132" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">off a window&#x27;s</text>
-<text x="56" y="147" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">UI thread</text>
+<text x="56" y="147" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">window thread</text>
 <polyline points="184,98 184,228" fill="none" stroke="#8c959f" stroke-width="1.0"/>
 <rect x="40" y="300" width="1350" height="110" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
 <text x="56" y="324" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">LIVE SURFACE</text>
@@ -14,7 +14,7 @@
 <polyline points="184,310 184,400" fill="none" stroke="#8c959f" stroke-width="1.0"/>
 <rect x="40" y="472" width="1350" height="150" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
 <text x="56" y="496" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">WINDOW</text>
-<text x="56" y="516" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">UI thread;</text>
+<text x="56" y="516" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">window thread;</text>
 <text x="56" y="531" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">never waits for</text>
 <text x="56" y="546" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">a producer</text>
 <polyline points="184,482 184,612" fill="none" stroke="#8c959f" stroke-width="1.0"/>

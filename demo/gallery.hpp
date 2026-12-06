@@ -50,7 +50,7 @@ inline constexpr std::string_view gallery_program_name = "GUI.Forms Gallery";
 // single-window hosts) has no handle and never calls it; those pages then
 // keep their window-less behaviour. Returns false, changing nothing, when
 // `window` is not a Gallery, the handle is inactive, the id is empty, or a
-// window was attached already. UI thread.
+// window was attached already. window thread.
 bool attach_gallery_window(Window& window, const ApplicationWindowHandle& handle, std::string_view stable_id);
 
 // Selects a page by its stable id (see demo/gallery_pages.hpp), exactly as the

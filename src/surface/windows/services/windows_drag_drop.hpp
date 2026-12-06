@@ -2,7 +2,7 @@
 // Drag and drop with other programs on Win32 (OLE): the window as a drop
 // target (RegisterDragDrop with an IDropTarget) and drags from the program
 // (DoDragDrop with an IDropSource and an IDataObject). Both run on the
-// window's UI thread, a single-threaded apartment the host enters with
+// ATC thread, a single-threaded apartment the host enters with
 // CoInitializeEx; each OLE user here also holds its own OleInitialize, which
 // OLE drag and drop needs and which nests inside that apartment. The model
 // for formats and effects is the X11 host's XDND destination
@@ -68,7 +68,7 @@ class WindowsDropTarget;
 // RegisterDragDrop on register_window, RevokeDragDrop and OleUninitialize
 // on revoke or destruction. Revoke before the window is destroyed (its
 // WM_DESTROY); the target then stops calling `dispatch`, which must outlive
-// the registration. UI thread.
+// the registration. ATC thread.
 class WindowsDropRegistration final {
 public:
     WindowsDropRegistration() = default;
@@ -113,7 +113,7 @@ struct WindowsDragOutcome final {
 // `source_closed` at WM_DESTROY, which DoDragDrop's loop can dispatch (a
 // timer or posted action whose handler destroys the window), and the drag
 // ends cancelled. backend_failure when no button is held, OLE cannot start,
-// or the data cannot be built. UI thread.
+// or the data cannot be built. ATC thread.
 [[nodiscard]] WindowsDragOutcome run_windows_drag(const HostDragSourceRequest& request,
                                                   const bool& source_closed);
 

@@ -1034,7 +1034,7 @@ bool MenuStrip::process_mnemonic_self(char32_t character) {
 
 void MenuStrip::on_dispose() noexcept {
     close();
-    // Disposal runs on the UI thread with the strip's; an overlay that
+    // Disposal runs on the window thread with the strip's; an overlay that
     // cannot be disposed (wrong thread, no memory) is a defect, reported
     // and stopped at the gate.
     if (overlay_) {

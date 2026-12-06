@@ -15,7 +15,7 @@
 // it runs setup before the first frame and, when declared, after a geometry
 // change; and it builds each frame's canvas with the effect's budget.
 //
-// Execution: UI thread. An instance is owned by the control (or engine part)
+// Execution: window thread. An instance is owned by the control (or engine part)
 // that hosts it; it holds no reference to anything else.
 
 #include "gui_forms/export/application_export.hpp"
@@ -212,7 +212,7 @@ private:
 // installed until a program installs one; with none, `effect` names are
 // checked for their form only and E417 is skipped, which the request's
 // report says. Replacing or uninstalling does not reach a compile already
-// done. Any thread; settling reads it on the UI thread.
+// done. Any thread; settling reads it on the window thread.
 GUI_FORMS_API void install_effect_registry(const EffectRegistry* registry) noexcept;
 [[nodiscard]] GUI_FORMS_API const EffectRegistry* installed_effect_registry() noexcept;
 

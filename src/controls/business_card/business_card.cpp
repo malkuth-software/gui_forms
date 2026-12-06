@@ -40,7 +40,7 @@ namespace {
 
 // -- the process identity and the remark source ---------------------------------
 
-// The identity and the remark source: written and read on the UI thread
+// The identity and the remark source: written and read on the window thread
 // (the header's contract), so they need no lock.
 ProgramIdentity& identity_storage() noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).

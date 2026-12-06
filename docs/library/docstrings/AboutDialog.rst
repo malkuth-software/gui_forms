@@ -53,5 +53,5 @@ BusinessCard : The program's identity card.
 
 Notes
 -----
-The dialog is used on the UI thread of the window it is shown over.
+The dialog is used on the window thread of the window it is shown over.
 Disposing or destroying a shown dialog closes it without raising `closed`.

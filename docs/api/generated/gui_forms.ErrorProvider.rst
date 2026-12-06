@@ -32,7 +32,7 @@ gui_forms::ErrorProvider
 
       **window** : ``Window``
          The window whose controls the provider marks. Construct the provider on
-         that window's UI thread.
+         that window's thread.
 
    :Properties:
 
@@ -172,7 +172,7 @@ gui_forms::ErrorProvider
    have ``formatting_enabled``, because only then does it raise
    ``binding_complete``.
 
-   Use the provider only on the window's UI thread. Its setters, its queries
+   Use the provider only on the window's thread. Its setters, its queries
    that take a control, and :cpp:func:`snapshot <gui_forms::ErrorProvider::snapshot>` throw ``std::logic_error`` from another
    thread.
    After disposal, or after the window has shut down, the members that change

@@ -158,7 +158,7 @@ gui_forms::PlotView
       * - :cpp:func:`clear_query <gui_forms::PlotView::clear_query>`
         - Removes the query rectangle.
       * - :cpp:func:`take_live_notice <gui_forms::PlotView::take_live_notice>`
-        - A live plot's frame reports a change; raised here on the UI thread (detail::PlotLiveNotice).
+        - A live plot's frame reports a change; raised here on the window thread (detail::PlotLiveNotice).
       * - :cpp:func:`plot_view_property_entries <gui_forms::PlotView::plot_view_property_entries>`
         -  
       * - :cpp:func:`set_handle_position <gui_forms::PlotView::set_handle_position>`
@@ -195,7 +195,7 @@ gui_forms::PlotView
    along its series, ten points with Shift; up and down between series), Alt
    with the arrows pans, Ctrl with the arrows zooms one axis, ``+`` and ``-``
    zoom, Home fits, End resumes following, and Escape cancels a gesture or
-   clears the query. The events are raised on the UI thread after the change
+   clears the query. The events are raised on the window thread after the change
    they report.
 
    A primary press within ``handle_pick_radius`` of an enabled handle starts a
@@ -209,9 +209,9 @@ gui_forms::PlotView
    While :cpp:member:`live <gui_forms::PlotView::live>` is set, the plot draws on a :cpp:class:`SubSurfaceHost <gui_forms::SubSurfaceHost>` child covering it,
    paced by the sub-surface and running its signal programs on that clock.
    Each series' ring channel (:cpp:class:`PlotSeriesItem <gui_forms::PlotSeriesItem>`'s ``live_channel``) is consumed
-   there, its producer thread writing without touching the UI thread. The live
+   there, its producer thread writing without touching the window thread. The live
    plot's gestures and cursor run on its thread and come back as the same
-   events, raised on the UI thread. Without :cpp:member:`live <gui_forms::PlotView::live>`, signal programs and
+   events, raised on the window thread. Without :cpp:member:`live <gui_forms::PlotView::live>`, signal programs and
    channels run on the window's motion clock, 60 times a second while the plot
    has either. A plot that is not painted (a hidden tab, a collapsed panel, a
    plot scrolled out) runs no signal ticks and consumes no channel until it is
@@ -396,7 +396,7 @@ gui_forms::PlotView
 
    .. cpp:function:: void take_live_notice(const detail::PlotLiveNotice& notice)
 
-      A live plot's frame reports a change; raised here on the UI thread (detail::PlotLiveNotice). Not for applications.
+      A live plot's frame reports a change; raised here on the window thread (detail::PlotLiveNotice). Not for applications.
 
    .. cpp:function:: static const std::array<PropertyEntry, plot_view_property_count>& plot_view_property_entries() noexcept
 

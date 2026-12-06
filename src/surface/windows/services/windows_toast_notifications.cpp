@@ -470,7 +470,7 @@ void WindowsToastNotifications::Impl::stop(Toast& toast) noexcept {
     toast.toast = nullptr;
 }
 
-// A handler's report, on the UI thread. The toast is finished before the
+// A handler's report, on the ATC thread. The toast is finished before the
 // sink runs, so the application's handler may show or withdraw again.
 void WindowsToastNotifications::Impl::deliver(HostDesktopNotificationAction action, HostDesktopNotificationId id) {
     for (std::size_t index = 0U; index < toasts.size(); ++index) {

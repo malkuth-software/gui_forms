@@ -1,7 +1,7 @@
 /* Kit part: the application (GF_TABLE_APPLICATION, since 1.1). It runs
  * while the library holds no object, since an application is made before
  * the library's objects, and after the thread handover, since it binds the
- * UI thread for good. It closes the application again, so the parts after
+ * window thread for good. It closes the application again, so the parts after
  * it run with the process default. The fixture sheet's manifest carries
  * the SHA-256 of the sheet as written here. */
 

@@ -33,7 +33,7 @@ class Window;
 // when it does not. A high-integrity build compiles the service out, so
 // show is refused as unsupported there. Showing again replaces the
 // notification this component showed. What the user does arrives once, on
-// the UI thread: activated (the body clicked), dismissed (closed or
+// the window thread: activated (the body clicked), dismissed (closed or
 // expired), or failed (the platform refused it after accepting it, as when
 // the user turned the application's notifications off).
 //
@@ -45,7 +45,7 @@ class Window;
 class GUI_FORMS_API ToastNotification final : public Component,
                                               public ToastNotificationCapabilities<ToastNotification> {
 public:
-    // Construct on the window's UI thread. The notification is shown through
+    // Construct on the window's thread. The notification is shown through
     // the HostServices the window has when show is called.
     explicit ToastNotification(Window& window);
     // Stops listening; a shown notification stays in the platform's list,
@@ -57,7 +57,7 @@ public:
     // unsupported without a host or without desktop_notifications,
     // invalid_argument for empty text, backend_failure when the platform's
     // service could not take it. Throws std::logic_error for a disposed
-    // component, after Window shutdown, or off the window's UI thread.
+    // component, after Window shutdown, or off the window's thread.
     HostServiceStatus show();
     // Withdraws the shown notification from the platform's list, raising no
     // event; accepted and changing nothing when none is live. Throws as

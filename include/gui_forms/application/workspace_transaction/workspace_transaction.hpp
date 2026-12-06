@@ -39,7 +39,7 @@ struct GUI_FORMS_API WorkspaceTransactionResult final {
 //      notification that changes windows starts a transaction of its own.
 //
 // The destructor commits a transaction left open. Every member runs on the
-// run's UI thread. The transaction borrows the included Window models; a
+// ATC thread. The transaction borrows the included Window models; a
 // window destroyed through the transaction is destroyed only after its
 // scope closed, and the hosts release a model no earlier than the end of
 // the turn in which its window closed.

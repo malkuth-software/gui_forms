@@ -20,7 +20,7 @@ namespace gui_forms::detail {
 // TransientWindow of kind popup, opened hidden on the slot's first show and
 // kept, hidden between shows, until the window goes or the host closes it.
 // Bounds are the owner's client coordinates; the standby places them on the
-// desktop through the owner's frame (desktop_placement). UI thread only.
+// desktop through the owner's frame (desktop_placement). window thread only.
 class PopupStandby final : public PopupInputForward {
 public:
     explicit PopupStandby(Window& owner) noexcept : owner_(owner) {}

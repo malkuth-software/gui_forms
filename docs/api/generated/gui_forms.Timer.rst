@@ -13,14 +13,14 @@ gui_forms::Timer
 
    ``#include <gui_forms/timer/timer/timer.hpp>`` (:src:`source <include/gui_forms/timer/timer/timer.hpp>`)
 
-   A component that raises :cpp:func:`tick <gui_forms::Timer::tick>` at a fixed interval on a window's UI thread.
+   A component that raises :cpp:func:`tick <gui_forms::Timer::tick>` at a fixed interval on a window's thread.
 
    .. gf-preview:: controls/timer
       :alt: A Timer as the stock specimen shows it, in the windows-professional theme.
 
    A timer drives periodic UI work, such as refreshing a clock, polling a model or
    stepping a simple animation, without a thread of its own. It belongs to one
-   :cpp:class:`Window <gui_forms::Window>`, and its ticks run on that window's UI thread between input, layout
+   :cpp:class:`Window <gui_forms::Window>`, and its ticks run on that window's thread between input, layout
    and painting, so a tick handler may change controls directly. Use a :cpp:class:`Worker <gui_forms::Worker>`
    for computation that would block the UI, and an :cpp:class:`AnimationTimer <gui_forms::AnimationTimer>` for a control's
    animation, which should stop while the control is not shown.
@@ -30,7 +30,7 @@ gui_forms::Timer
    :Parameters:
 
       **window** : ``Window``
-         The window whose UI thread runs the ticks. Construct the timer on that
+         The window whose window thread runs the ticks. Construct the timer on that
          thread; from another thread the constructor throws ``std::logic_error``.
 
       **interval** : ``std::chrono::milliseconds``, default ``std::chrono::milliseconds(100)``
@@ -52,7 +52,7 @@ gui_forms::Timer
    :Events:
 
       **tick** : ``Event<>``
-         Raised on the UI thread each time the interval elapses. It carries no
+         Raised on the window thread each time the interval elapses. It carries no
          arguments. When several timers are due at once, they tick in the order in
          which they were scheduled.
 
@@ -84,7 +84,7 @@ gui_forms::Timer
    .. rubric:: Notes
 
    Ticks are due on a fixed grid: the first deadline, then one interval after
-   it, and so on. When the UI thread is late by several intervals, the timer
+   it, and so on. When the window thread is late by several intervals, the timer
    ticks once and moves on to the next deadline of the grid that lies in the
    future; it never fires a burst of ticks to catch up. The skipped ticks are
    counted in ``FramePollResult::coalesced_requests``.
@@ -102,14 +102,14 @@ gui_forms::Timer
    again.
 
    :cpp:func:`start <gui_forms::Timer::start>`, :cpp:func:`start_at <gui_forms::Timer::start_at>`, :cpp:func:`stop <gui_forms::Timer::stop>` and setting :cpp:func:`interval <gui_forms::Timer::interval>` must be called on the
-   window's UI thread; from another thread they throw ``std::logic_error`` and
+   window's thread; from another thread they throw ``std::logic_error`` and
    change nothing. After disposal, or after the window has shut down, they also
    throw ``std::logic_error``. Disposing or destroying the timer cancels its
    pending tick at once; a timer may safely outlive its window.
 
    .. rubric:: Examples
 
-   Drive a timer without a host. The UI thread polls 35 ms after a 10 ms timer
+   Drive a timer without a host. The window thread polls 35 ms after a 10 ms timer
    was started, so three deadlines have passed; the timer ticks once and keeps
    its cadence:
 
@@ -193,7 +193,7 @@ gui_forms::Timer
 
    .. cpp:function:: Event<>& tick() noexcept
 
-      Raised on the UI thread each time the interval elapses. It carries no
+      Raised on the window thread each time the interval elapses. It carries no
       arguments. When several timers are due at once, they tick in the order in
       which they were scheduled.
 

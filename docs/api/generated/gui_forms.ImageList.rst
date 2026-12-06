@@ -34,7 +34,7 @@ gui_forms::ImageList
       **window** : ``Window``
          The window whose image registry holds the images. The list belongs to
          every window sharing that registry (``Window::resources``) and is used
-         only on their UI thread.
+         only on their window thread.
 
       **image_size** : ``Size``, default ``{16.0, 16.0}``
          Logical size, in layout units, at which consumers draw the images; 16 by
@@ -140,11 +140,11 @@ gui_forms::ImageList
    are borrowed and stay in the registry. :cpp:func:`resolve <gui_forms::ImageList::resolve>` skips a variant whose image
    is no longer in the registry.
 
-   Every member that changes the list must be called on the window's UI thread,
+   Every member that changes the list must be called on the window's thread,
    and throws ``std::logic_error`` from another thread, after disposal and once
    no window uses its registry any more. Dispose the list to release its images at a known
    moment; disposal raises :cpp:func:`changed <gui_forms::ImageList::changed>` with ``reset``. A list destroyed without
-   disposal on the UI thread still releases its images, but raises no event.
+   disposal on the window thread still releases its images, but raises no event.
 
    .. rubric:: Examples
 

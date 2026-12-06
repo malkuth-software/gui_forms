@@ -309,14 +309,14 @@ static gf_status type_count_elsewhere(gf_kit* kit) {
 }
 
 /* A schema read binds an unbound library for itself alone; while objects
- * hold the UI thread, another thread is refused. */
+ * hold the window thread, another thread is refused. */
 static void threads(gf_kit* kit) {
     gf_kit_status(kit, type_count_elsewhere(kit), GF_STATUS_OK,
-                  "another thread reads the schema while no object holds the UI thread");
+                  "another thread reads the schema while no object holds the window thread");
     const gf_object panel = gf_kit_create(kit, "panel", "kit.schema.thread");
-    gf_kit_check(kit, panel != 0u, "this thread is the UI thread again after that read");
+    gf_kit_check(kit, panel != 0u, "this thread is the window thread again after that read");
     gf_kit_status(kit, type_count_elsewhere(kit), GF_STATUS_WRONG_THREAD,
-                  "another thread is refused while an object holds the UI thread");
+                  "another thread is refused while an object holds the window thread");
     gf_kit_status(kit, (*kit).objects.release(panel), GF_STATUS_OK, "release the thread panel");
 }
 

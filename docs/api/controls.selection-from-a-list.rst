@@ -225,7 +225,7 @@ Related types
    * - :cpp:class:`DataGridViewCellsLook <gui_forms::DataGridViewCellsLook>`
      - The grid's look, which the sub-surface's control takes over so that the theme selects and colours its parts as it does the grid's: the grid's style classes and inline style select rules (its stable ID is the control's own, DataGridViewCellsContent); its effective back and fore colours (Control::ambient_back_color, ambient_fore_color) stand for its authored ones.
    * - :cpp:class:`DataGridViewCellsOnSubSurfaceCapability <gui_forms::DataGridViewCellsOnSubSurfaceCapability>`
-     - Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread.
+     - Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the window thread.
    * - :cpp:class:`DataGridViewCellsParts <gui_forms::DataGridViewCellsParts>`
      - The parts of one cell, placed in the region's coordinates; a part the cell's kind does not show is absent (PartGeometry::present).
    * - :cpp:class:`DataGridViewCellsProvided <gui_forms::DataGridViewCellsProvided>`
@@ -2079,7 +2079,7 @@ Related types
 
    .. cpp:member:: bool cells_on_sub_surface
 
-      Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
+      Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the window thread. Owner drawing keeps the cells on the window thread.
 
    .. cpp:member:: bool allow_user_to_add_rows
 
@@ -2270,7 +2270,7 @@ Related types
 
    .. cpp:member:: bool editing_text
 
-      The grid's text editor covers this cell: its text content is not drawn (the editor, on the UI thread, shows it).
+      The grid's text editor covers this cell: its text content is not drawn (the editor, on the window thread, shows it).
 
    .. cpp:member:: FontSpec font
 
@@ -2362,7 +2362,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_capabilities.hpp>`)
 
-   Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
+   Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the window thread. Owner drawing keeps the cells on the window thread.
 
 
    .. rubric:: Methods
@@ -2379,7 +2379,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_cells.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_cells.hpp>`)
 
-   The parts of one cell, placed in the region's coordinates; a part the cell's kind does not show is absent (PartGeometry::present). They are the grid's "cell" item parts, resolved on the UI thread with the application's authored colours (PartGeometry::authored_background and authored_foreground).
+   The parts of one cell, placed in the region's coordinates; a part the cell's kind does not show is absent (PartGeometry::present). They are the grid's "cell" item parts, resolved on the window thread with the application's authored colours (PartGeometry::authored_background and authored_foreground).
 
    .. cpp:member:: PartGeometry cell
 
@@ -2469,7 +2469,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_cells.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_cells.hpp>`)
 
-   The sub-surface half of virtual mode on a cell region (threaded sub-surfaces decision 3(a): a model the sub-surface's thread owns): the application's model of the rows' text, moved to the region's thread with its content (DataGridView::set_cells_text_provider) and called only there, once per snapshot that has provided cells. The UI thread then neither asks DataGridViewCellValueProvider::cell_value nor raises cell_formatting for those cells; it still does for the cells semantics, the editor and the application read through the grid. The provider is released on the region's thread when its sub-surface stops.
+   The sub-surface half of virtual mode on a cell region (threaded sub-surfaces decision 3(a): a model the sub-surface's thread owns): the application's model of the rows' text, moved to the region's thread with its content (DataGridView::set_cells_text_provider) and called only there, once per snapshot that has provided cells. The window thread then neither asks DataGridViewCellValueProvider::cell_value nor raises cell_formatting for those cells; it still does for the cells semantics, the editor and the application read through the grid. The provider is released on the region's thread when its sub-surface stops.
 
 
    .. rubric:: Extension points
@@ -2587,7 +2587,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view.hpp>`)
 
-   The application side of virtual mode (Windows Forms' CellValueNeeded and CellValuePushed), on ObjectView's stable-ID model: the application owns the rows and their order and gives the order to the grid as row IDs (in full with set_virtual_rows and set_virtual_row_order, by change with insert_virtual_rows, remove_virtual_rows and move_virtual_row, or on demand through a DataGridViewRowWindowSource); the grid asks for values by ID. It asks for the cells it shows (except the text cells a cell region's DataGridViewCellsTextProvider fills on its own thread), the current cell, and cells semantics or the application read through the grid; it never asks for any other row. Calls arrive on the grid's UI thread, from paint, layout, input and the grid's own methods. The provider may not mutate the grid from inside a call.
+   The application side of virtual mode (Windows Forms' CellValueNeeded and CellValuePushed), on ObjectView's stable-ID model: the application owns the rows and their order and gives the order to the grid as row IDs (in full with set_virtual_rows and set_virtual_row_order, by change with insert_virtual_rows, remove_virtual_rows and move_virtual_row, or on demand through a DataGridViewRowWindowSource); the grid asks for values by ID. It asks for the cells it shows (except the text cells a cell region's DataGridViewCellsTextProvider fills on its own thread), the current cell, and cells semantics or the application read through the grid; it never asks for any other row. Calls arrive on the grid's window thread, from paint, layout, input and the grid's own methods. The provider may not mutate the grid from inside a call.
 
 
    .. rubric:: Extension points
@@ -2711,7 +2711,7 @@ Related types
 
    .. cpp:member:: bool owner_draw
 
-      Whether the column's cells are owner drawn while the grid's draw_mode is normal: each raises draw_item_content as every cell does under owner_draw, and the other columns draw as usual (the ImGui-class demonstrator's gap I4). Under owner_draw every column is raised whatever this says. A grid with an owner-drawn column paints its cells on the UI thread, as under owner_draw.
+      Whether the column's cells are owner drawn while the grid's draw_mode is normal: each raises draw_item_content as every cell does under owner_draw, and the other columns draw as usual (the ImGui-class demonstrator's gap I4). Under owner_draw every column is raised whatever this says. A grid with an owner-drawn column paints its cells on the window thread, as under owner_draw.
 
    .. cpp:member:: bool frozen
 
@@ -3220,7 +3220,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_row_heights.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_row_heights.hpp>`)
 
-   A grid's row heights by presentation position, renderer-free, in logical units at text scale 1 (owner decision of 2026-11-02: real per-row heights for every row source, with no linear walk in scrolling, hit testing or painting). The one data engine (owner, 2026-11-13): the heights live in the row index VirtualRowsView uses, GUI.Forms' RowHeightIndex over STXlib's stx_btree order-statistic tree (src/controls/collections/row_height_index.hpp). Every row has the default height except those given their own. Rows at the default are estimated rows of the index: a million of them are one run, and reset costs O(1) before the heights given. A row's height, its top, the row at an offset and setting one row's height cost O(log count); reset with heights stores each run of consecutive positions in one leaf pass. Heights are kept as 26.6 fixed point, 64 units a logical unit, each rounded to the nearest unit (stored_height). Offsets are exact integer sums of the stored heights, so a row's top does not depend on the order of earlier edits. Single UI thread. Not copyable; moved only by its owner's construction.
+   A grid's row heights by presentation position, renderer-free, in logical units at text scale 1 (owner decision of 2026-11-02: real per-row heights for every row source, with no linear walk in scrolling, hit testing or painting). The one data engine (owner, 2026-11-13): the heights live in the row index VirtualRowsView uses, GUI.Forms' RowHeightIndex over STXlib's stx_btree order-statistic tree (src/controls/collections/row_height_index.hpp). Every row has the default height except those given their own. Rows at the default are estimated rows of the index: a million of them are one run, and reset costs O(1) before the heights given. A row's height, its top, the row at an offset and setting one row's height cost O(log count); reset with heights stores each run of consecutive positions in one leaf pass. Heights are kept as 26.6 fixed point, 64 units a logical unit, each rounded to the nearest unit (stored_height). Offsets are exact integer sums of the stored heights, so a row's top does not depend on the order of earlier edits. Single window thread. Not copyable; moved only by its owner's construction.
 
 
    .. rubric:: Construction
@@ -3293,7 +3293,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_row_order.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_row_order.hpp>`)
 
-   A virtual grid's row order (owner decision W-5), renderer-free: the IDs in presentation order in one of two modes. Edit mode keeps every ID in chunks of at most 2 \* chunk_capacity IDs, in order, with a Fenwick tree of the chunks' sizes and an ID-to-chunk index. Finding an ID's position or a position's ID costs O(log chunks + chunk_capacity); inserting or removing one row costs O(chunk_capacity + log chunks) (it shifts at most one chunk's IDs), so r rows cost r times that, plus O(chunks) when a chunk splits, merges or empties (at most once per chunk_capacity changes to one chunk); a move is a removal and an insertion. A reset builds everything, O(rows). Window mode holds the row count and the IDs of one window of positions, [window_first, window_first + window size), each with its position; prepare_window fetches a window from the source when the positions asked for are not all held, and any reported change discards it. An ID outside the window is asked of the source, one at a time. The order validates what the program reports in edit mode (IDs not empty, valid UTF-8, unique, and present when removed or moved) and throws std::invalid_argument, changing nothing; in window mode the source is trusted. Single UI thread.
+   A virtual grid's row order (owner decision W-5), renderer-free: the IDs in presentation order in one of two modes. Edit mode keeps every ID in chunks of at most 2 \* chunk_capacity IDs, in order, with a Fenwick tree of the chunks' sizes and an ID-to-chunk index. Finding an ID's position or a position's ID costs O(log chunks + chunk_capacity); inserting or removing one row costs O(chunk_capacity + log chunks) (it shifts at most one chunk's IDs), so r rows cost r times that, plus O(chunks) when a chunk splits, merges or empties (at most once per chunk_capacity changes to one chunk); a move is a removal and an insertion. A reset builds everything, O(rows). Window mode holds the row count and the IDs of one window of positions, [window_first, window_first + window size), each with its position; prepare_window fetches a window from the source when the positions asked for are not all held, and any reported change discards it. An ID outside the window is asked of the source, one at a time. The order validates what the program reports in edit mode (IDs not empty, valid UTF-8, unique, and present when removed or moved) and throws std::invalid_argument, changing nothing; in window mode the source is trusted. Single window thread.
 
 
    .. rubric:: Construction
@@ -3500,7 +3500,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_cells.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_cells.hpp>`)
 
-   What the cell region shows in one content epoch: complete, so a newer snapshot replaces an older one whole. Coordinates are the region's (the grid's data area at the origin). Made and filled on the UI thread, then moved to the sub-surface's thread inside a DataGridViewCellsUpdate. A part a row_post_paint handler asks the grid to paint over a row's cells (Windows Forms' RowPostPaint, as a part request): drawn through the theme engine as ``role`` in the grid's editor family, with ``mark`` (none for a plain part) and an authored background colour (none for the theme's), at ``bounds`` in the grid's own coordinates and cut to the data area.
+   What the cell region shows in one content epoch: complete, so a newer snapshot replaces an older one whole. Coordinates are the region's (the grid's data area at the origin). Made and filled on the window thread, then moved to the sub-surface's thread inside a DataGridViewCellsUpdate. A part a row_post_paint handler asks the grid to paint over a row's cells (Windows Forms' RowPostPaint, as a part request): drawn through the theme engine as ``role`` in the grid's editor family, with ``mark`` (none for a plain part) and an authored background colour (none for the theme's), at ``bounds`` in the grid's own coordinates and cut to the data area.
 
    .. cpp:member:: Rect bounds
 
@@ -3695,7 +3695,7 @@ Related types
 
    ``#include <gui_forms/controls/data_grid_view_row_order.hpp>`` (:src:`source <include/gui_forms/controls/data_grid_view_row_order.hpp>`)
 
-   The application side of a virtual grid's window mode (owner decision W-5): the application keeps the rows' order, and the grid asks for the IDs at the positions it shows (plus a margin) instead of holding the whole order. Calls arrive on the grid's UI thread; the source may not mutate the grid from inside one. IDs are not empty, valid UTF-8 and unique, as for set_virtual_rows.
+   The application side of a virtual grid's window mode (owner decision W-5): the application keeps the rows' order, and the grid asks for the IDs at the positions it shows (plus a margin) instead of holding the whole order. Calls arrive on the grid's window thread; the source may not mutate the grid from inside one. IDs are not empty, valid UTF-8 and unique, as for set_virtual_rows.
 
 
    .. rubric:: Extension points
@@ -4556,7 +4556,7 @@ Related types
 
    ``#include <gui_forms/controls/list_view.hpp>`` (:src:`source <include/gui_forms/controls/list_view.hpp>`)
 
-   The items of a virtual ListView (Windows Forms' VirtualMode with RetrieveVirtualItem). The application owns the data; the view asks for the count when the source is set or refresh_virtual_items() is called, and for single items only when it paints, lays out or describes the visible ones. Both functions are called on the view's UI thread from inside the view's own (const) work and must not change the view.
+   The items of a virtual ListView (Windows Forms' VirtualMode with RetrieveVirtualItem). The application owns the data; the view asks for the count when the source is set or refresh_virtual_items() is called, and for single items only when it paints, lays out or describes the visible ones. Both functions are called on the view's window thread from inside the view's own (const) work and must not change the view.
 
 
    .. rubric:: Extension points

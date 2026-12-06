@@ -32,7 +32,7 @@ gui_forms::ApplicationWindows
    :Properties:
 
       **active** : ``bool``, read-only
-         Whether the run is live and the caller is on its UI thread.
+         Whether the run is live and the caller is on its window thread.
 
       **capabilities** : ``HostCapabilities``, read-only
          The host's capabilities for this run; an empty set when inactive.
@@ -147,7 +147,7 @@ gui_forms::ApplicationWindows
 
    .. cpp:function:: bool active() const noexcept
 
-      Whether the run is live and the caller is on its UI thread.
+      Whether the run is live and the caller is on its window thread.
 
    .. cpp:function:: HostCapabilities capabilities() const
 

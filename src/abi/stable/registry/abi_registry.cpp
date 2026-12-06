@@ -155,9 +155,9 @@ void SubscriptionBinding::disarm() noexcept {
 // ---------------------------------------------------------------------------
 // Threads and deferred releases.
 
-bool HandleRegistry::on_ui_thread_locked() const noexcept {
-    const bool on_ui_thread = ui_thread_ == stxlib::current_thread();
-    return on_ui_thread;
+bool HandleRegistry::on_window_thread_locked() const noexcept {
+    const bool on_window_thread = window_thread_ == stxlib::current_thread();
+    return on_window_thread;
 }
 
 ThreadDomain HandleRegistry::calling_domain_locked() const noexcept {
@@ -174,7 +174,7 @@ ThreadDomain HandleRegistry::calling_domain_locked() const noexcept {
 
 bool HandleRegistry::on_domain_thread_locked(ThreadDomain domain) const noexcept {
     if (domain.value == ui_domain.value) {
-        return on_ui_thread_locked();
+        return on_window_thread_locked();
     }
     const SubSurfaceDomain& owner = domains_[domain.value - 1U];
     const bool on_thread = owner.occupied && owner.thread == stxlib::current_thread();
@@ -235,26 +235,26 @@ gf_status HandleRegistry::enter_ui(SlotIdentity slot, bool bind) {
         const stxlib::ScopedLock lock(mutex_);
         sub_surface = calling_domain_locked().value != ui_domain.value;
         if (sub_surface && !admitted_on_sub_surface(slot.table_id)) {
-            return fail(GF_STATUS_WRONG_THREAD, slot, "this function runs on the GUI.Forms UI thread only, "
+            return fail(GF_STATUS_WRONG_THREAD, slot, "this function runs on the GUI.Forms window thread only, "
                                                       "not on a sub-surface's thread");
         }
-        if (!sub_surface && ui_thread_ != stxlib::ThreadIdentity{} && !on_ui_thread_locked()) {
-            return fail(GF_STATUS_WRONG_THREAD, slot, "this function runs on the GUI.Forms UI thread only");
+        if (!sub_surface && window_thread_ != stxlib::ThreadIdentity{} && !on_window_thread_locked()) {
+            return fail(GF_STATUS_WRONG_THREAD, slot, "this function runs on the GUI.Forms window thread only");
         }
-        bound = sub_surface || ui_thread_ != stxlib::ThreadIdentity{};
+        bound = sub_surface || window_thread_ != stxlib::ThreadIdentity{};
     }
     if (bound) {
-        // The calling thread's deferred releases. On the UI thread this may
+        // The calling thread's deferred releases. On the window thread this may
         // unbind the library when nothing is left.
         complete_deferred();
     }
-    // A sub-surface's thread never binds the UI thread.
+    // A sub-surface's thread never binds the window thread.
     if (bind && !sub_surface) {
         const stxlib::ScopedLock lock(mutex_);
-        if (ui_thread_ == stxlib::ThreadIdentity{}) {
-            ui_thread_ = stxlib::current_thread();
-        } else if (!on_ui_thread_locked()) {
-            return fail(GF_STATUS_WRONG_THREAD, slot, "another thread became the GUI.Forms UI thread first");
+        if (window_thread_ == stxlib::ThreadIdentity{}) {
+            window_thread_ = stxlib::current_thread();
+        } else if (!on_window_thread_locked()) {
+            return fail(GF_STATUS_WRONG_THREAD, slot, "another thread became the GUI.Forms window thread first");
         }
     }
     return GF_STATUS_OK;
@@ -266,11 +266,11 @@ gf_status HandleRegistry::enter_component(gf_object object, SlotIdentity slot, C
         const ThreadDomain domain = calling_domain_locked();
         const bool sub_surface = domain.value != ui_domain.value;
         if (sub_surface && !admitted_on_sub_surface(slot.table_id)) {
-            return fail(GF_STATUS_WRONG_THREAD, slot, "this function runs on the GUI.Forms UI thread only, "
+            return fail(GF_STATUS_WRONG_THREAD, slot, "this function runs on the GUI.Forms window thread only, "
                                                       "not on a sub-surface's thread");
         }
-        if (!sub_surface && ui_thread_ != stxlib::ThreadIdentity{} && !on_ui_thread_locked()) {
-            return fail(GF_STATUS_WRONG_THREAD, slot, "this function runs on the GUI.Forms UI thread only");
+        if (!sub_surface && window_thread_ != stxlib::ThreadIdentity{} && !on_window_thread_locked()) {
+            return fail(GF_STATUS_WRONG_THREAD, slot, "this function runs on the GUI.Forms window thread only");
         }
         // Nothing deferred: enter_ui would complete nothing and keep the
         // binding (an object identity holds it), so the find runs here.
@@ -301,10 +301,10 @@ gf_status HandleRegistry::enter_object(gf_object object, SlotIdentity slot, Cont
     return GF_STATUS_OK;
 }
 
-bool HandleRegistry::calling_ui_thread() noexcept {
+bool HandleRegistry::calling_window_thread() noexcept {
     const stxlib::ScopedLock lock(mutex_);
     const bool sub_surface = calling_domain_locked().value != ui_domain.value;
-    const bool admitted = !sub_surface && (ui_thread_ == stxlib::ThreadIdentity{} || on_ui_thread_locked());
+    const bool admitted = !sub_surface && (window_thread_ == stxlib::ThreadIdentity{} || on_window_thread_locked());
     return admitted;
 }
 
@@ -321,11 +321,11 @@ void HandleRegistry::complete_deferred() {
 
 void HandleRegistry::unbind_if_idle() {
     const stxlib::ScopedLock lock(mutex_);
-    // Only the UI thread gives up its binding.
-    const bool idle = on_ui_thread_locked() && live_objects_ == 0U && live_subscriptions_ == 0U &&
+    // Only the window thread gives up its binding.
+    const bool idle = on_window_thread_locked() && live_objects_ == 0U && live_subscriptions_ == 0U &&
                       posted_.empty() && deferred_.empty() && !running_ && !binding_held_;
     if (idle) {
-        ui_thread_ = stxlib::ThreadIdentity{};
+        window_thread_ = stxlib::ThreadIdentity{};
     }
 }
 
@@ -544,7 +544,7 @@ gf_status HandleRegistry::find_component_locked(gf_object object, SlotIdentity s
     }
     if ((*found).domain.value != calling_domain_locked().value) {
         return fail(GF_STATUS_WRONG_THREAD, slot,
-                    "the object belongs to another thread (a sub-surface's, or the UI thread)");
+                    "the object belongs to another thread (a sub-surface's, or the window thread)");
     }
     component = (*found).object;
     return GF_STATUS_OK;
@@ -646,7 +646,7 @@ gf_status HandleRegistry::release(gf_object object, SlotIdentity slot) {
     }
     Component::Ptr ended;
     bool on_owner_thread = false;
-    bool on_ui_thread = false;
+    bool on_window_thread = false;
     ThreadDomain owner{};
     WindowDispatcher wake;
     {
@@ -656,7 +656,7 @@ gf_status HandleRegistry::release(gf_object object, SlotIdentity slot) {
             return fail(GF_STATUS_STALE_HANDLE, slot, "the object has ended (its last reference was released)");
         }
         owner = (*found).domain;
-        on_ui_thread = on_ui_thread_locked();
+        on_window_thread = on_window_thread_locked();
         // An orphaned identity holds no object: nothing to defer.
         on_owner_thread = (*found).orphaned || on_domain_thread_locked(owner);
         std::vector<Component::Ptr>& deferred = deferred_locked(owner);
@@ -678,7 +678,7 @@ gf_status HandleRegistry::release(gf_object object, SlotIdentity slot) {
     // On its own thread the control (and any subtree only it held) ends
     // here, without the lock.
     ended.reset();
-    if (on_ui_thread) {
+    if (on_window_thread) {
         unbind_if_idle();
     }
     return GF_STATUS_OK;
@@ -834,7 +834,7 @@ gf_status HandleRegistry::disconnect(gf_subscription subscription, SlotIdentity 
             if (owner != object_index_.end() &&
                 objects_[(*owner).second - 1U].domain.value != calling_domain_locked().value) {
                 return fail(GF_STATUS_WRONG_THREAD, slot,
-                            "the subscription's source belongs to another thread (a sub-surface's, or the UI thread)");
+                            "the subscription's source belongs to another thread (a sub-surface's, or the window thread)");
             }
         }
         free_subscription_locked(decode_identity(subscription).slot, ended);

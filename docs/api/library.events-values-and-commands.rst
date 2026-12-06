@@ -202,7 +202,7 @@ Related types
 
    ``#include <gui_forms/commands/command_route/command_route.hpp>`` (:src:`source <include/gui_forms/commands/command_route/command_route.hpp>`)
 
-   The command handlers one place in the chain offers: a document's Save, a tool panel's Refresh. A target holds at most one handler per command identity. Handlers are named delegates: the target neither owns nor extends the life of their objects, so whoever owns a handler's object removes the handler, or the whole target, before that object dies. The owner of a target (usually through a shared_ptr held by a control or a docking workspace) decides its life; a window and its controls' focused route only observe it, and a destroyed target drops out of the chain. A target belongs to the UI thread of the windows that route to it and is not synchronized.
+   The command handlers one place in the chain offers: a document's Save, a tool panel's Refresh. A target holds at most one handler per command identity. Handlers are named delegates: the target neither owns nor extends the life of their objects, so whoever owns a handler's object removes the handler, or the whole target, before that object dies. The owner of a target (usually through a shared_ptr held by a control or a docking workspace) decides its life; a window and its controls' focused route only observe it, and a destroyed target drops out of the chain. A target belongs to the window thread of the windows that route to it and is not synchronized.
 
 
    .. rubric:: Construction
@@ -804,7 +804,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t maximum_nested_event_emissions
 
-   The deepest emissions may nest on one thread, across every Event: a handler that raises an event (the same one or another) nests one emission inside its own. An emission that would pass the limit is refused before any handler runs: emit returns at once and counts it in that event's EventStatistics::emissions_refused. Ordinary chains (a property change whose handler sets another property) nest a few levels; a chain that reaches the limit is a handler loop. The budget: each level is emit's frame, the slot's dispatch and the handler, 8 KiB allowed in all, so 32 levels take at most 256 KiB, half of the smallest UI-thread stack among the hosts (a macOS secondary thread's 512 KiB). Value: ``32U``.
+   The deepest emissions may nest on one thread, across every Event: a handler that raises an event (the same one or another) nests one emission inside its own. An emission that would pass the limit is refused before any handler runs: emit returns at once and counts it in that event's EventStatistics::emissions_refused. Ordinary chains (a property change whose handler sets another property) nest a few levels; a chain that reaches the limit is a handler loop. The budget: each level is emit's frame, the slot's dispatch and the handler, 8 KiB allowed in all, so 32 levels take at most 256 KiB, half of the smallest window-thread stack among the hosts (a macOS secondary thread's 512 KiB). Value: ``32U``.
 
 .. cpp:namespace:: gui_forms
 

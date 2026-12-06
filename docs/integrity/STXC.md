@@ -345,7 +345,7 @@ The owner rejected the earlier draft that required a deadline on every wait
 | ID | Claim | Mechanism | Where | Scope | Status |
 |---|---|---|---|---|---|
 | CONC-1 | Guarded data is touched only with its lock held, and a lock taken is released, in every STXlib target. | Clang thread-safety analysis, `-Werror=thread-safety`, on by default under Clang (`include/stxlib/thread_safety.hpp`); self-test that the misuse does not compile | stxlib `CMakeLists.txt:145-160`, ctest `stxlib_thread_safety_gate`, `stxlib_thread_safety_gate_refuses` (WILL_FAIL) | STXlib, Clang builds | **CI** |
-| CONC-2 | The same for GUI.Forms, with the UI thread as a capability so touching a control off the UI thread does not compile (summary F1). | none: GUI.Forms carries no thread-safety annotations and no `-Wthread-safety`; the runtime `WrongThreadError` is the only check | | GUI.Forms | **GAP** |
+| CONC-2 | The same for GUI.Forms, with the window thread as a capability so touching a control off the window thread does not compile (summary F1). | none: GUI.Forms carries no thread-safety annotations and no `-Wthread-safety`; the runtime `WrongThreadError` is the only check | | GUI.Forms | **GAP** |
 | CONC-3 | Every mutable global or static local is atomic, thread-local and trivially destructible, guarded by an annotated lock, or written only before threads start behind a constant-initialised flag (F4; JSF AV 207). | `check_globals.py`, shrink-only allowance | gui_forms `tools/globals_allowance.txt` (35), job `house-style`; stxlib ctest `stxlib_globals` (allowance 33) | both | **CI** |
 | CONC-4 | GUI.Forms reaches threads, locks, waits, stop tokens and file operations only through STXlib (the shield). | `check_std_rules.py` rules `std-threads`, `std-atomic-wait`, `std-stop-token`, `std-files`; allowance empty | gui_forms `tools/std_rules.toml`, job `house-style` | GUI.Forms | **CI** |
 | CONC-5 | The allocator's ownership protocol is correct under every interleaving with up to two forced preemptions, sequentially consistent, two threads, five scenarios. | the interleaving checker (the allocator's own code, each shared-memory step a hand-over) | stxlib `tests/stx_minmallocpp_interleave.cpp`; ctest `stxlib_stx_minmallocpp_interleave` (POSIX) | `stx_minmallocpp` | **CI** |
@@ -355,7 +355,7 @@ The owner rejected the earlier draft that required a deadline on every wait
 | CONC-9 | No data race in STXlib's tests. Evidence. | TSan, two legs splitting the suite | stxlib `ci.yml` jobs `linux-glibc (tsan-1)`, `(tsan-2)` | STXlib, Linux x86-64 | **CI** |
 | CONC-10 | No data race in GUI.Forms' whole suite (F5). Evidence. | `tools/abi_tsan.py --set whole`; the last recorded run (2026-11-29, 659 tests) had one report, fixed in STXlib's allocator (`src/state/allocator.cpp`, the per-process value made atomic), and 16 failures, all macOS host probes and timeouts | gui_forms `tools/abi_tsan.py`; gui_forms_tests `tools/abi_tsan.py` | GUI.Forms, Linux and macOS | **INT** |
 | CONC-11 | Every blocking wait in GUI.Forms and STXlib is registered with its class (host-idle, host-modal, host-unbounded, worker-idle, lock, disk, runtime, abandoned, join, peer, legacy-io, drain) and a reason, and no raw blocking I/O call sits outside the I/O layer's backends (STXC-CONC-W rules 1 to 4, lexically). | `tools/check_wait_rules.py` with shrink-only baselines (gui_forms `manifests/wait_baseline.txt` 43 lines; stxlib `tools/wait_baseline.txt` 40 lines) and in-source `// stxc-wait:` registrations (22 and 23) | `claude/io-migration-2`: gui_forms `native.yml` job `house-style`; stxlib ctest `stxlib_wait_rules` | both | **PEND** |
-| CONC-12 | A worker never calls a synchronous `invoke` on the UI thread while the UI thread joins it. | documented contract (`background_worker.hpp:94-99`), not enforced | gui_forms | GUI.Forms | **GAP** |
+| CONC-12 | A worker never calls a synchronous `invoke` on the window thread while the window thread joins it. | documented contract (`background_worker.hpp:94-99`), not enforced | gui_forms | GUI.Forms | **GAP** |
 
 ### 3.5 The I/O layer: state machines, lanes and cancellation
 
@@ -731,7 +731,7 @@ Every GAP row above, in one list:
 - CONC-2: no thread-safety analysis in GUI.Forms.
 - CONC-8: channels, `AtomicPool` and atomic waits are not checked under
   weak memory.
-- CONC-12: synchronous invoke against a UI-thread join is not enforced.
+- CONC-12: synchronous invoke against a window-thread join is not enforced.
 - IO-5, IO-6: open I/O obligations; the poll backend is untested in CI.
 - WD-5, WD-6: job limits over 50 minutes; STXlib TIMEOUTs over 60 seconds.
 - TC-2: STXlib's compiler is not pinned.

@@ -930,7 +930,7 @@ Related types
 
    ``#include <gui_forms/text/locale_file/locale_file.hpp>`` (:src:`source <include/gui_forms/text/locale_file/locale_file.hpp>`)
 
-   The text store of one program: its four layers, the language in force and the untranslatable way back. The program owns it. One execution context (the UI thread); a refused load changes nothing. On an accepted load the result's records are in the catalog and the result's own are left empty; its info, rejections and ignored names stay.
+   The text store of one program: its four layers, the language in force and the untranslatable way back. The program owns it. One execution context (the window thread); a refused load changes nothing. On an accepted load the result's records are in the catalog and the result's own are left empty; its info, rejections and ignored names stay.
 
 
    .. rubric:: Construction

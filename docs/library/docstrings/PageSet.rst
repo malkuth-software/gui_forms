@@ -125,7 +125,7 @@ The visible count belongs to the strip's layout, so the strip calls `move`
 with that position; the set holds the pinned boundary on that path as on
 every other.
 
-The set belongs to one UI thread. A handler may not destroy the set it is
+The set belongs to one window thread. A handler may not destroy the set it is
 handling; if it does, publication stops.
 
 Examples

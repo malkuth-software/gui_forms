@@ -13,20 +13,20 @@ gui_forms::BackgroundWorker
 
    ``#include <gui_forms/background_worker/background_worker.hpp>`` (:src:`source <include/gui_forms/background_worker/background_worker.hpp>`)
 
-   Runs work on a worker thread and reports progress and completion on the UI thread.
+   Runs work on a worker thread and reports progress and completion on the window thread.
 
    .. gf-preview:: controls/background_worker
       :alt: A BackgroundWorker as the stock specimen shows it, in the windows-professional theme.
 
-   A background worker runs one work function at a time off the UI thread, as
+   A background worker runs one work function at a time off the window thread, as
    Windows Forms' BackgroundWorker does. Each run is a :cpp:class:`Worker <gui_forms::Worker>`: the work is a
    named target bound with :cpp:class:`Delegate <gui_forms::Delegate>` (:cpp:func:`set_do_work <gui_forms::BackgroundWorker::set_do_work>`) and receives a
    :cpp:class:`BackgroundWorkerTask <gui_forms::BackgroundWorkerTask>`, the one object it may touch on the worker thread. The
    task carries the argument, takes the result, answers whether cancellation was
    requested and posts progress reports. Progress and completion travel back
    through the window's dispatcher, so :cpp:func:`progress_changed <gui_forms::BackgroundWorker::progress_changed>` and
-   :cpp:func:`run_worker_completed <gui_forms::BackgroundWorker::run_worker_completed>` are raised on the UI thread, in order with input,
-   layout and paint. Use :cpp:class:`Worker <gui_forms::Worker>` directly for work that needs no UI-thread
+   :cpp:func:`run_worker_completed <gui_forms::BackgroundWorker::run_worker_completed>` are raised on the window thread, in order with input,
+   layout and paint. Use :cpp:class:`Worker <gui_forms::Worker>` directly for work that needs no window-thread
    reports, and :cpp:class:`AtomicThreadPool <gui_forms::AtomicThreadPool>` for batches of short tasks.
 
    *Status:* provisional. *Windows Forms counterpart:* ``BackgroundWorker``.
@@ -34,7 +34,7 @@ gui_forms::BackgroundWorker
    :Parameters:
 
       **window** : ``Window``
-         The window whose UI thread owns the worker and whose dispatcher delivers
+         The window whose window thread owns the worker and whose dispatcher delivers
          its events. Construct the worker on that thread.
 
    :Properties:
@@ -61,12 +61,12 @@ gui_forms::BackgroundWorker
    :Events:
 
       **progress_changed** : ``Event<const BackgroundWorkerProgress&>``
-         Raised on the UI thread for each report the work posted, in order, with
+         Raised on the window thread for each report the work posted, in order, with
          the percentage and the optional value. Reports from a run that has
          completed are dropped.
 
       **run_worker_completed** : ``Event<const BackgroundWorkerCompleted&>``
-         Raised on the UI thread when a run ends, with the work's result, the
+         Raised on the window thread when a run ends, with the work's result, the
          exception it threw (and its message), and whether it acknowledged a
          cancellation. The worker is idle when this is raised, so a handler may
          start the next run.
@@ -94,14 +94,14 @@ gui_forms::BackgroundWorker
          The thread each run uses.
 
       :cpp:class:`Timer <gui_forms::Timer>`
-         Work at intervals on the UI thread.
+         Work at intervals on the window thread.
 
       :cpp:class:`Window <gui_forms::Window>`
          Its dispatcher delivers the worker's events.
 
    .. rubric:: Notes
 
-   Every member of the worker belongs to the UI thread of its window. The work
+   Every member of the worker belongs to the window thread of its window. The work
    runs on the worker thread and may touch only its task and data it owns; it
    must not reach controls, and it must not keep the task after returning.
    ``BackgroundWorkerTask::report_progress`` throws ``std::logic_error`` when the
@@ -121,8 +121,8 @@ gui_forms::BackgroundWorker
    the run ends when its work returns. The worker then refuses to start again.
    Disposing or destroying the worker requests cancellation and waits for the
    work to return, so work that never checks :cpp:func:`cancellation_pending <gui_forms::BackgroundWorker::cancellation_pending>` blocks the
-   UI thread there; no event is raised after disposal. Work must not call
-   ``Window::invoke`` while the UI thread may be waiting for it in disposal.
+   window thread there; no event is raised after disposal. Work must not call
+   ``Window::invoke`` while the window thread may be waiting for it in disposal.
 
    The worker is a component: it publishes its events as interactions and has
    no anatomy.
@@ -159,7 +159,7 @@ gui_forms::BackgroundWorker
 
    .. cpp:function:: explicit BackgroundWorker(Window& window)
 
-      Construct on the window's UI thread.
+      Construct on the window's thread.
 
 
    .. rubric:: Properties
@@ -201,13 +201,13 @@ gui_forms::BackgroundWorker
 
    .. cpp:function:: Event<const BackgroundWorkerProgress&>& progress_changed() noexcept
 
-      Raised on the UI thread for each report the work posted, in order, with
+      Raised on the window thread for each report the work posted, in order, with
       the percentage and the optional value. Reports from a run that has
       completed are dropped.
 
    .. cpp:function:: Event<const BackgroundWorkerCompleted&>& run_worker_completed() noexcept
 
-      Raised on the UI thread when a run ends, with the work's result, the
+      Raised on the window thread when a run ends, with the work's result, the
       exception it threw (and its message), and whether it acknowledged a
       cancellation. The worker is idle when this is raised, so a handler may
       start the next run.
@@ -218,7 +218,7 @@ gui_forms::BackgroundWorker
    .. cpp:function:: void run_worker_async(BindingValue argument = {})
 
       Starts a run with an optional argument. Throws ``std::logic_error`` while
-      busy, after the window's dispatcher shut down, or off the UI thread.
+      busy, after the window's dispatcher shut down, or off the window thread.
 
    .. cpp:function:: void cancel_async()
 

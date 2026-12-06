@@ -88,15 +88,15 @@ void add_catalog_type(const FormCatalogEntry& entry, form_language::FormSchema& 
 }
 
 // Appends every registry type that can be made alone, in registry order.
-// Makes and releases one prototype of each type. UI thread.
+// Makes and releases one prototype of each type. window thread.
 void add_registry_types(form_language::FormSchema& schema);
 
 // The schema of every registry type that can be made alone, in registry
-// order, then the reserved form root. UI thread.
+// order, then the reserved form root. window thread.
 [[nodiscard]] form_language::FormSchema registry_form_schema();
 
 // The process's registry schema: registry_form_schema, made on the first
-// call (UI thread) and never destroyed. Read by the public form documents
+// call (window thread) and never destroyed. Read by the public form documents
 // and the forms.* model tools.
 [[nodiscard]] const form_language::FormSchema& process_registry_schema();
 

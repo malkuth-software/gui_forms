@@ -3,7 +3,7 @@
 // (the windows table's MDI slots), and the dock workspace's frames
 // presentation (the docking table's 1.6 slots and edit kinds). An MDI child
 // is a document of the area, named by its panel id, never a second window.
-// Every call is the UI thread's; a refusal throws GuiFormsException.
+// Every call is the window thread's; a refusal throws GuiFormsException.
 using System;
 using System.Text;
 

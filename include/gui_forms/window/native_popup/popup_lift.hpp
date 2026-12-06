@@ -75,7 +75,7 @@ private:
 // of the monitor under the anchor's lower left corner: under the anchor, or
 // above it when it would overrun the area's bottom, and moved and cut to stay
 // inside the area. None when the run has no Popup windows or cannot say the
-// work area; the caller then places the drop-down in its client. UI thread.
+// work area; the caller then places the drop-down in its client. window thread.
 [[nodiscard]] GUI_FORMS_API stxlib::Optional<Rect> drop_down_popup_face(Window& window, Rect anchor, Size size, double preferred_x);
 
 } // namespace gui_forms

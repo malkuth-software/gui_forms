@@ -678,7 +678,7 @@ FormMockup::FormMockup(Control& host) {
     (*state_).events.reserve(static_cast<std::size_t>(kept_events));
 }
 
-// A destructor never throws: clearing off the UI thread or without memory is
+// A destructor never throws: clearing off the window thread or without memory is
 // a defect, reported and stopped at the gate.
 FormMockup::~FormMockup() {
     detail::call_failing_fast("form_mockup.end", &FormMockup::clear, *this);

@@ -3,7 +3,7 @@
 // served beside the library's built-in tools when the program runs with
 // --mcp-shared or --mcp-fcfs, and run by --mcp-script. The safety rules hold for every tool: a
 // destructive one asks the user's one question of the launch first; an
-// acting one runs on the UI thread and is refused while a dialog the
+// acting one runs on the window thread and is refused while a dialog the
 // program did not instrument is open; a handler must not put a password
 // field's text in its reply.
 //
@@ -38,11 +38,11 @@ public sealed class ModelToolSpec
     public string title { get; init; } = "";
     /// <summary>The arguments' JSON Schema, one object; empty takes any object.</summary>
     public string input_schema { get; init; } = "";
-    /// <summary>The tool changes the program (an acting tool runs on the UI thread).</summary>
+    /// <summary>The tool changes the program (an acting tool runs on the window thread).</summary>
     public bool acting { get; init; }
     /// <summary>Every call changes something the user cannot take back: the launch's question is asked first.</summary>
     public bool destructive { get; init; }
-    /// <summary>The call runs off the UI thread and touches no control (read-only tools only).</summary>
+    /// <summary>The call runs off the window thread and touches no control (read-only tools only).</summary>
     public bool any_thread { get; init; }
     /// <summary>An acting call runs as an act, answered with what changed once the window is idle.</summary>
     public bool settles { get; init; }

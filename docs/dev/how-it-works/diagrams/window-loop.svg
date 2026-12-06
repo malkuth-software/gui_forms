@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1030" width="1120" height="1030" role="img" aria-label="GUI.Forms window loop"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker></defs><rect width="1120" height="1030" fill="#ffffff"/>
 <text x="40" y="40" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">GUI.Forms window loop</text>
-<text x="40" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#57606a" text-anchor="start" font-weight="400">One native window, one retained tree. Its UI thread loop calls in; every entry ends in collect; a frame begins only there.</text>
+<text x="40" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#57606a" text-anchor="start" font-weight="400">One native window, one retained tree. Its window thread loop calls in; every entry ends in collect; a frame begins only there.</text>
 <rect x="40" y="84" width="1040" height="56" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.2"/>
-<text x="560" y="108" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">UI thread loop</text>
+<text x="560" y="108" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="600">window thread loop</text>
 <text x="560" y="127" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a" text-anchor="middle" font-weight="400">macOS: AppKit run loop  ·  Windows: host loop over Win32 messages, bounded turns  ·  Linux: host step over X11 events  ·  tests: explicit pump</text>
 <polyline points="120.0,140 120.0,176" fill="none" stroke="#8c959f" stroke-width="1.4" marker-end="url(#a)"/>
 <rect x="40" y="176" width="160" height="62" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="1.2"/>

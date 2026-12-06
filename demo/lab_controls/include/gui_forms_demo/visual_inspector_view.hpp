@@ -87,7 +87,7 @@ private:
     // A UI Automation client reads an element through many calls, each of
     // which takes a semantic snapshot, and the value needs a whole-window
     // visual inspection; the value is reused while its key holds. Written
-    // only on the UI thread, from semantic_descriptor (hence mutable), and
+    // only on the window thread, from semantic_descriptor (hence mutable), and
     // dropped by refresh and a new target.
     [[nodiscard]] static SemanticValueKey semantic_value_key(const Window& owner);
     [[nodiscard]] static bool same_key(const SemanticValueKey& left,

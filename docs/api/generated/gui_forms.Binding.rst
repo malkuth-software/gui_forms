@@ -165,7 +165,7 @@ gui_forms::Binding
    Updates do not recurse: a change that arrives while the binding is already
    transferring a value is ignored and counted in :cpp:func:`snapshot <gui_forms::Binding::snapshot>`.
 
-   Use bindings on the UI thread of the control's window. The binding's methods
+   Use bindings on the window thread of the control's window. The binding's methods
    call into the control and the source, which reject other threads with
    ``std::logic_error``.
 

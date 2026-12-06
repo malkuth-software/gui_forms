@@ -50,7 +50,7 @@ inline constexpr std::size_t maximum_posted_callbacks = 4096U;
 
 // The thread an object belongs to (gf_abi.h, "Threads"): the library's UI
 // thread, or one running sub-surface (GF_TABLE_SUBSURFACES, since 1.1).
-// Zero is the UI thread; a sub-surface's domain is its slot index plus one.
+// Zero is the window thread; a sub-surface's domain is its slot index plus one.
 struct ThreadDomain {
     std::uint32_t value = 0U;
 };
@@ -58,7 +58,7 @@ inline constexpr ThreadDomain ui_domain{0U};
 
 // One callback a caller lent the library. The binding owns the loan: its
 // destruction calls the callback's release, so each binding is destroyed on
-// the UI thread, exactly once, after its last invoke. disarm() is for a call
+// the window thread, exactly once, after its last invoke. disarm() is for a call
 // that fails after building the binding: the library then never took the
 // callback and must not release it.
 // The shadow frame a client's callback runs under: an event's
@@ -172,13 +172,13 @@ public:
     HandleRegistry(const HandleRegistry&) = delete;
     HandleRegistry& operator=(const HandleRegistry&) = delete;
 
-    // The entry of every UI-thread slot. Returns GF_STATUS_WRONG_THREAD off
-    // the UI thread; with bind, an unbound library binds the calling thread.
-    // On the UI thread it first completes deferred releases. On the thread
+    // The entry of every window-thread slot. Returns GF_STATUS_WRONG_THREAD off
+    // the window thread; with bind, an unbound library binds the calling thread.
+    // On the window thread it first completes deferred releases. On the thread
     // of a running sub-surface it admits the tables a sub-surface may use
     // (objects, properties, events, dispatch, schema, controls, text
     // editing and subsurfaces), completes that thread's deferred releases,
-    // and never binds the UI thread; every other table is
+    // and never binds the window thread; every other table is
     // GF_STATUS_WRONG_THREAD there.
     [[nodiscard]] gf_status enter_ui(SlotIdentity slot, bool bind);
     // enter_ui without bind, then find_component, in one critical section
@@ -189,17 +189,17 @@ public:
     // enter_component, then the component as a control
     // (GF_STATUS_WRONG_HANDLE_KIND for a component that is not one).
     [[nodiscard]] gf_status enter_object(gf_object object, SlotIdentity slot, Control::Ptr& control);
-    // Whether a UI-thread slot may run on the calling thread now (the test
+    // Whether a window-thread slot may run on the calling thread now (the test
     // enter_ui makes), without recording a failure: for a call that succeeds
-    // from any thread and only skips its UI-thread work elsewhere.
-    [[nodiscard]] bool calling_ui_thread() noexcept;
-    // Unbinds the UI thread when nothing holds it: no object, subscription,
+    // from any thread and only skips its window-thread work elsewhere.
+    [[nodiscard]] bool calling_window_thread() noexcept;
+    // Unbinds the window thread when nothing holds it: no object, subscription,
     // posted or deferred callback, or run. Ends a call that bound the
     // library for itself alone (a schema read).
     void unbind_if_idle();
-    // Keeps the UI thread bound for good: the engine state (themes and host
-    // services) is the UI thread's from its first use. The caller has
-    // entered the UI thread with bind.
+    // Keeps the window thread bound for good: the engine state (themes and host
+    // services) is the window thread's from its first use. The caller has
+    // entered the window thread with bind.
     void hold_binding() noexcept;
     // Whether the library holds an object or a run: an application is made
     // only before either (application.create).
@@ -219,7 +219,7 @@ public:
     // The component (a control among them) behind object.
     [[nodiscard]] gf_status find_component(gf_object object, SlotIdentity slot, Component::Ptr& component);
     // A new reference to component, reusing its identity when it has one.
-    // A new identity belongs to the calling thread: the UI thread, or the
+    // A new identity belongs to the calling thread: the window thread, or the
     // sub-surface whose thread calls. Throws std::bad_alloc, leaving the
     // registry unchanged.
     [[nodiscard]] gf_object add_reference(const Component::Ptr& component);
@@ -234,7 +234,7 @@ public:
 
     // A subscription is reserved before its source is connected, so its
     // binding knows its identity, then completed with the source's token or
-    // abandoned. UI thread.
+    // abandoned. window thread.
     [[nodiscard]] gf_subscription reserve_subscription(const Component::Ptr& source);
     void complete_subscription(gf_subscription subscription, SubscriptionToken token) noexcept;
     void abandon_subscription(gf_subscription subscription) noexcept;
@@ -253,7 +253,7 @@ public:
     [[nodiscard]] gf_status post(gf_object target, std::unique_ptr<CallbackBinding>& callback,
                                  SlotIdentity slot);
     // Runs the callbacks posted to the calling thread before this call, at
-    // most maximum of them, and returns how many were invoked. The UI thread
+    // most maximum of them, and returns how many were invoked. The window thread
     // or a sub-surface's thread.
     [[nodiscard]] std::uint64_t run_posted(std::size_t maximum);
 
@@ -330,9 +330,9 @@ private:
         const Component* source_key = nullptr;
     };
 
-    [[nodiscard]] bool on_ui_thread_locked() const noexcept;
+    [[nodiscard]] bool on_window_thread_locked() const noexcept;
     // The calling thread's domain: a sub-surface's, else the UI domain
-    // (whether or not the caller is the UI thread; enter_ui decides that).
+    // (whether or not the caller is the window thread; enter_ui decides that).
     [[nodiscard]] ThreadDomain calling_domain_locked() const noexcept;
     // Whether the caller runs on the thread of domain.
     [[nodiscard]] bool on_domain_thread_locked(ThreadDomain domain) const noexcept;
@@ -362,8 +362,8 @@ private:
     void complete_deferred();
 
     stxlib::Mutex mutex_;
-    // The UI thread, or a default id while unbound.
-    stxlib::ThreadIdentity ui_thread_{};
+    // The window thread, or a default id while unbound.
+    stxlib::ThreadIdentity window_thread_{};
     std::vector<ObjectSlot> objects_;
     std::vector<std::uint32_t> free_objects_;
     std::unordered_map<const Component*, std::uint32_t> object_index_;
@@ -377,7 +377,7 @@ private:
     // slot's weak source decides whether it has ended.
     std::unordered_map<const Component*, std::vector<std::uint32_t>> subscriptions_by_source_;
     std::size_t live_subscriptions_ = 0U;
-    // UI-thread objects whose last reference was released off the UI thread.
+    // window-thread objects whose last reference was released off the window thread.
     std::vector<Component::Ptr> deferred_;
     std::deque<PostedCall> posted_;
     bool running_ = false;

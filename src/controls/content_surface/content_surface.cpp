@@ -85,7 +85,7 @@ constexpr ControlAnatomy content_surface_anatomy{
 
 } // namespace
 
-// The sink's notices arrive here on the UI thread (posted through the
+// The sink's notices arrive here on the window thread (posted through the
 // window's dispatcher). The surface owns it and is destroyed on the same
 // thread, so the back reference is valid whenever a notice runs: a notice
 // posted for a destroyed surface finds the listener expired.
@@ -417,7 +417,7 @@ void ContentSurface::check_watchdog(FrameTime now) {
 void ContentSurface::watchdog_tick(FrameTime now) {
     const FrameInterval period = watchdog_.check_period();
     // A gap of more than two periods since the last check means the timer
-    // rested (the window was occluded) or the UI thread was busy: content
+    // rested (the window was occluded) or the window thread was busy: content
     // paced by presentation publishes nothing meanwhile, so the interval
     // restarts instead of calling it stale.
     const bool gap = checked_once_ && now - last_check_ > period * 2;
@@ -542,7 +542,7 @@ void ContentSurface::register_presentation() {
     if (!shown) return;
     const Control::Ptr self = shared_from_this();
     // The window's host samples the newest frame of a registered surface
-    // itself; a publication posts nothing to the UI thread.
+    // itself; a publication posts nothing to the window thread.
     static_cast<void>((*window).queue_live_surface_presentation(self, std::move(shown)));
 }
 

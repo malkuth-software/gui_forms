@@ -42,7 +42,7 @@ public:
 // A new dialog request identity, unique in the process: HostServices refuses
 // an identity already on its modal stack, a host may run other callbacks
 // (and so other dialogs) inside its modal loop, and windows may run on
-// several UI threads. Shared by the surface alerts and the dialog
+// several window threads. Shared by the surface alerts and the dialog
 // components (file_dialog_support.hpp); defined in host_services.cpp. Never
 // zero.
 [[nodiscard]] std::uint64_t take_dialog_request_id() noexcept;

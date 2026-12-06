@@ -79,7 +79,7 @@ SharedFontSet& shared_font_set() {
     static SharedFontSet* const value = new SharedFontSet{};
     return *value;
 }
-// Guards shared_font_set: the hosts ask on the UI thread, GUI.Drawing's executors on theirs.
+// Guards shared_font_set: the hosts ask on the window thread, GUI.Drawing's executors on theirs.
 stxlib::Mutex& shared_font_set_mutex() {
     // Never destroyed (rule 1: process termination releases none of our state).
     static stxlib::Mutex* const value = new stxlib::Mutex();

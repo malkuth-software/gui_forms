@@ -25,7 +25,7 @@ private:
 // What a host holds for the length of its run (Part S, phase 2): the run's
 // baker over the Skia raster, installed as the run's (current_splash_baker)
 // while this object lives. Declare it after the run's font set and before
-// the windows, on the UI thread; it uninstalls, then stops and joins its
+// the windows, on the window thread; it uninstalls, then stops and joins its
 // worker when it goes, before Application::shutdown ends the Skia library.
 class SkiaSplashBakeRun final {
 public:

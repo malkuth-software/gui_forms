@@ -18,7 +18,7 @@
 // compiler's schema without application or composite types). Texts are
 // UTF-8 with their byte counts; a text that is not UTF-8 is a diagnostic,
 // not a crash. What a result returns is borrowed from it: keep the result
-// while reading. UI thread: the schema describes each type from a fresh
+// while reading. window thread: the schema describes each type from a fresh
 // prototype, and a window is made on the application's thread.
 
 #include "gui_forms/export/application_export.hpp"
@@ -73,7 +73,7 @@ public:
     FormDocumentSchema& operator=(const FormDocumentSchema&) = delete;
 
     // The registry's: every stock type that can be made alone, in registry
-    // order, then the form root. Made on the first call (UI thread) and
+    // order, then the form root. Made on the first call (window thread) and
     // never destroyed.
     [[nodiscard]] static const FormDocumentSchema& registry();
 
@@ -178,7 +178,7 @@ private:
 // application (or, with none, a window with its own resources), with no
 // model: a document that binds (`<bind>`) is refused, so a preview blanks
 // its bindings first. A document whose root is a control, not a form, is
-// refused too. UI thread.
+// refused too. window thread.
 [[nodiscard]] GUI_FORMS_API FormDocumentWindow load_form_document_window(const FormDocumentSchema& schema,
                                                                          const char* file, stxlib::usize file_bytes,
                                                                          const char* document,

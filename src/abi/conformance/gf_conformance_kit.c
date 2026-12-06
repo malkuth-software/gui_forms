@@ -104,7 +104,7 @@ static void copy_view(gf_utf8_view view, char* buffer, size_t capacity) {
 void GF_CALL gf_kit_record_invoke(void* context, gf_event* event) {
     gf_kit_recorder* recorder = (gf_kit_recorder*)context;
     ++(*recorder).invoked;
-    if (!pthread_equal(pthread_self(), (*(*recorder).kit).ui_thread)) {
+    if (!pthread_equal(pthread_self(), (*(*recorder).kit).window_thread)) {
         ++(*recorder).off_thread_calls;
     }
     (*recorder).last_sender = (*event).sender;
@@ -122,7 +122,7 @@ void GF_CALL gf_kit_record_invoke(void* context, gf_event* event) {
 void GF_CALL gf_kit_record_release(void* context) {
     gf_kit_recorder* recorder = (gf_kit_recorder*)context;
     ++(*recorder).released;
-    if (!pthread_equal(pthread_self(), (*(*recorder).kit).ui_thread)) {
+    if (!pthread_equal(pthread_self(), (*(*recorder).kit).window_thread)) {
         ++(*recorder).off_thread_calls;
     }
 }
@@ -142,7 +142,7 @@ uint32_t gf_conformance_run(FILE* out, gf_conformance_flags flags) {
     gf_kit kit;
     memset(&kit, 0, sizeof(kit));
     kit.out = out;
-    kit.ui_thread = pthread_self();
+    kit.window_thread = pthread_self();
     load_table(&kit, GF_TABLE_RUNTIME, &kit.runtime, sizeof(kit.runtime), "load the runtime table");
     load_table(&kit, GF_TABLE_OBJECTS, &kit.objects, sizeof(kit.objects), "load the objects table");
     load_table(&kit, GF_TABLE_PROPERTIES, &kit.properties, sizeof(kit.properties), "load the properties table");
@@ -181,11 +181,11 @@ uint32_t gf_conformance_run(FILE* out, gf_conformance_flags flags) {
         gf_kit_schema(&kit);
         gf_kit_callbacks(&kit);
         /* The thread handover needs an idle library, so it runs before the
-         * first window: the engine a window uses binds the UI thread for
+         * first window: the engine a window uses binds the window thread for
          * good. */
         gf_kit_threads(&kit);
         /* The application is made while the library holds no object, and
-         * after the thread handover: it binds the UI thread for good, as
+         * after the thread handover: it binds the window thread for good, as
          * the engine does. */
         gf_kit_application(&kit);
         gf_kit_create_with(&kit);

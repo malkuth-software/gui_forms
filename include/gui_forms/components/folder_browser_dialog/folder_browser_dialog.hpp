@@ -39,7 +39,7 @@ public:
     // disposed or destroyed while it was showing, and none when the dialog
     // could not be shown, with status() saying why. Only ok changes
     // selected_path. Throws std::logic_error for a disposed dialog, for one
-    // already showing, and off the window's UI thread.
+    // already showing, and off the window's thread.
     DialogResult show_dialog(Window& owner);
 
     // Restores every setting to its default and forgets the chosen folder.

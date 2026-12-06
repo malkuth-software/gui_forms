@@ -17,7 +17,7 @@
 // controls draw nothing themselves: the face (and the gauge's needle) is a
 // part painted through paint_part, drawn by the texture generator the theme
 // selects (part_generator.hpp; lcd_film.hpp, "one raster a control").
-// Execution: the UI thread.
+// Execution: the window thread.
 
 namespace gui_forms::detail {
 

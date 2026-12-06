@@ -33,7 +33,7 @@ struct CreateRequest final {
 // GF_STATUS_WRONG_HANDLE_KIND for an owner of the wrong type,
 // GF_STATUS_INVALID_ARGUMENT for arguments the type does not read or lacks,
 // and GF_STATUS_UNSUPPORTED_CAPABILITY for a type neither slot makes (binding,
-// live_surface). UI thread. Throws what the constructors throw.
+// live_surface). window thread. Throws what the constructors throw.
 [[nodiscard]] gf_status create_from_request(const CreateRequest& request, StableId stable_id, SlotIdentity slot,
                                             Component::Ptr& made);
 

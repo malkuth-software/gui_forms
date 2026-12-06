@@ -49,7 +49,7 @@ program_running
 Events
 ------
 status_changed
-    Raised on the UI thread with the new status.
+    Raised on the window thread with the new status.
 
 Methods
 -------

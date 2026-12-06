@@ -219,7 +219,7 @@ relay:
   acts exactly as if it came on the previous one. One command per
   connection is normal.
 - Several connections may be open at once. Their commands run one at a
-  time on the program's UI thread, in the order they arrive: one chained
+  time on the program's window thread, in the order they arrive: one chained
   sequence.
 - When the last connection closes, a question the program raises from then
   on (its save question as the user closes it) is the user's. Control stays

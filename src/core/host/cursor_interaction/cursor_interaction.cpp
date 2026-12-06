@@ -10,7 +10,7 @@
 
 namespace gui_forms {
 struct CursorLeaseState final {
-    // UI-thread observer, cleared only after native cleanup. Host retains this
+    // window-thread observer, cleared only after native cleanup. Host retains this
     // record too, so a mistaken wrong-thread lease destructor cannot destroy it.
     HostServices* owner{};
     stxlib::ThreadIdentity thread{};
@@ -88,12 +88,12 @@ CursorStatus HostServices::hide_cursor_impl() noexcept { return {CursorError::un
 CursorStatus HostServices::restore_cursor_impl() noexcept { return {CursorError::unsupported}; }
 CursorStatus HostServices::warp_cursor_impl(std::int32_t, std::int32_t) noexcept { return {CursorError::unsupported}; }
 CursorCapabilities HostServices::cursor_capabilities() const noexcept {
-    if (stxlib::current_thread() != ui_thread_ || snapshot_.shutdown) { return {}; }
+    if (stxlib::current_thread() != window_thread_ || snapshot_.shutdown) { return {}; }
     const CursorCapabilities result = cursor_capabilities_impl();
     return result;
 }
 CursorStatus HostServices::validate_cursor_request(const Window& window) const noexcept {
-    if (stxlib::current_thread() != ui_thread_) { return {CursorError::wrong_thread}; }
+    if (stxlib::current_thread() != window_thread_) { return {CursorError::wrong_thread}; }
     if (snapshot_.shutdown) { return {CursorError::closing}; }
     if (window.host_services() != this) { return {CursorError::stale_window}; }
     if (!window.active() || !modal_stack_.empty()) { return {CursorError::denied}; }
@@ -122,14 +122,14 @@ CursorLeaseResult HostServices::begin_cursor_hidden(Window& window) {
     const CursorStatus hidden = hide_cursor_impl();
     if (!hidden.accepted()) { return {{}, hidden}; }
     (*state).owner = this;
-    (*state).thread = ui_thread_;
+    (*state).thread = window_thread_;
     (*state).snapshot.phase = CursorLeasePhase::active;
     cursor_lease_ = state;
     CursorLeaseResult result{CursorHiddenLease(std::move(state)), {}};
     return result;
 }
 CursorStatus HostServices::release_cursor_lease(CursorLeaseState& state) noexcept {
-    if (stxlib::current_thread() != ui_thread_) { return {CursorError::wrong_thread}; }
+    if (stxlib::current_thread() != window_thread_) { return {CursorError::wrong_thread}; }
     if (cursor_lease_.get() != &state) { return {CursorError::revoked}; }
     state.snapshot.phase = CursorLeasePhase::released;
     state.snapshot.cause = {};
@@ -138,7 +138,7 @@ CursorStatus HostServices::release_cursor_lease(CursorLeaseState& state) noexcep
     return state.snapshot.restoration;
 }
 void HostServices::revoke_cursor_interaction(CursorError cause) noexcept {
-    if (stxlib::current_thread() != ui_thread_ || !cursor_lease_) { return; }
+    if (stxlib::current_thread() != window_thread_ || !cursor_lease_) { return; }
     CursorLeaseState& state = *cursor_lease_;
     if (state.snapshot.phase == CursorLeasePhase::active) {
         state.snapshot.phase = CursorLeasePhase::revoked;
@@ -154,12 +154,12 @@ void HostServices::revoke_cursor_interaction(CursorError cause) noexcept {
     }
 }
 CursorLeaseSnapshot HostServices::cursor_interaction_snapshot() const noexcept {
-    if (stxlib::current_thread() != ui_thread_) { return {CursorLeasePhase::empty, {CursorError::wrong_thread}, {}}; }
+    if (stxlib::current_thread() != window_thread_) { return {CursorLeasePhase::empty, {CursorError::wrong_thread}, {}}; }
     if (!cursor_lease_) { return {}; }
     return (*cursor_lease_).snapshot;
 }
 bool HostServices::cursor_hidden() const noexcept {
-    if (stxlib::current_thread() != ui_thread_) { return false; }
+    if (stxlib::current_thread() != window_thread_) { return false; }
     const bool hidden = cursor_lease_ && (*cursor_lease_).snapshot.phase == CursorLeasePhase::active;
     return hidden;
 }

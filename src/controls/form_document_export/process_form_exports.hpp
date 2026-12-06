@@ -1,7 +1,7 @@
 #pragma once
 
 // The process's FormExportRegistry (register_form_document's records), for
-// the automation's forms tools. Internal. UI thread.
+// the automation's forms tools. Internal. window thread.
 
 #include "../../core/form_language/form_export/form_export.hpp"
 

@@ -34,7 +34,7 @@ struct GUI_FORMS_API PlotCustomExtent final {
 // (pan, zoom, fit), legend entry, hiding and theme colour, and draws only
 // its marks. While installed, the item's points and `kind` are not drawn.
 //
-// The plot calls it on its UI thread, during its layout, paint and input:
+// The plot calls it on its window thread, during its layout, paint and input:
 // extent when it fits, mark_capacity before it paints, paint when the
 // series is visible, pick on a click or crosshair move. A live plot (`live`)
 // draws no custom series: its frame runs on another thread. After its

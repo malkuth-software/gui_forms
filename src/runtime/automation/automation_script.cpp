@@ -4,7 +4,7 @@
 // automation channel now do. Each line is one step: {"tool": name,
 // ...arguments} or {"expect": "node"|"visual", ...}; blank lines and lines
 // starting with '#' are skipped. The steps run as one batch (ruling 22), on
-// the script's own thread, which drives each step on the UI thread; the
+// the script's own thread, which drives each step on the window thread; the
 // reply goes to standard output, each image a capture step made is written
 // beside the script as <script>.<n>.png (numbered from 1, in step order) and
 // named on standard output, and every window is then asked to close.

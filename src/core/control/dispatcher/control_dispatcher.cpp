@@ -29,7 +29,7 @@ bool Control::invoke_required() const noexcept {
         const stxlib::ScopedLock lock(dispatcher_mutex_);
         state = dispatcher_state_;
     }
-    return state && stxlib::current_thread() != (*state).ui_thread;
+    return state && stxlib::current_thread() != (*state).window_thread;
 }
 
 DispatchOperation Control::begin_invoke(std::function<void()> callback) {
@@ -55,7 +55,7 @@ void Control::invoke(std::function<void()> callback) {
         throw std::logic_error(
             "GUI.Forms Invoke requires an attached live dispatcher");
     }
-    if (stxlib::current_thread() == (*state).ui_thread) {
+    if (stxlib::current_thread() == (*state).window_thread) {
         if (!is_alive()) {
             throw std::logic_error(
                 "GUI.Forms Invoke requires an attached live control");

@@ -36,7 +36,7 @@
 // by an apply. Applying is destructive for the tool's marks.
 //
 // Records hold the window's root weakly: a window that ends is forgotten
-// at the next call. UI thread.
+// at the next call. window thread.
 
 #include "../form_loader/form_loader.hpp"
 #include "../form_model/form_model.hpp"

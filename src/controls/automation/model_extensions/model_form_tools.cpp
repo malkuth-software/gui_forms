@@ -74,7 +74,7 @@ struct Arguments final {
     return ToolReply::failure(ToolError::invalid_arguments, std::move(message));
 }
 
-// ----- forms.* (UI thread) -----
+// ----- forms.* (window thread) -----
 
 // The window the call names (`window`: its stable ID or title; empty: the
 // active one), and its root control.

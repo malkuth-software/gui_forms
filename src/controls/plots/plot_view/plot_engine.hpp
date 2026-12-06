@@ -4,7 +4,7 @@
 // part painter, and turns pointer and key input into view, selection, pick,
 // cursor and legend outcomes, over a list of series the owner rebuilds for
 // each call (PlotEngineSeries borrows the owner's data for the call only).
-// Private: PlotView owns one on the UI thread; PlotLiveFrame owns one on its
+// Private: PlotView owns one on the window thread; PlotLiveFrame owns one on its
 // sub-surface's thread. One thread per engine.
 
 #include "gui_forms/binding/property_index/property_index.hpp"

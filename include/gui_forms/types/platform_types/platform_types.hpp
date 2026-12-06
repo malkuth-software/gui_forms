@@ -28,7 +28,7 @@ using Thread = stxlib::Thread;
 // A mutual-exclusion lock.
 using Mutex = stxlib::Mutex;
 
-// A thread's identity (an owner thread, a UI thread); default-constructed,
+// A thread's identity (an owner thread, a window thread); default-constructed,
 // no thread. Never reused, even after its thread ends.
 using ThreadId = stxlib::ThreadIdentity;
 

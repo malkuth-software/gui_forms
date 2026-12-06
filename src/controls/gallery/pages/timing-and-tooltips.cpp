@@ -130,7 +130,7 @@ void TimingPage::build_tooltips(PageContext& context) {
 }
 
 // A BackgroundWorker counting to 100 on a worker thread, its progress and
-// completion arriving on the UI thread.
+// completion arriving on the window thread.
 void TimingPage::build_worker() {
     run_work_.set_text("Run in background");
     cancel_work_.set_text("Cancel");

@@ -1,5 +1,5 @@
 /* Kit part: the host's services (GF_TABLE_HOST). The capability report is
- * read from the UI thread and from a worker; the running window's services
+ * read from the window thread and from a worker; the running window's services
  * are refused outside a run and checked during one (gf_kit_host_running,
  * called from the window part's ready callback). The kit never writes the
  * clipboard or shows a dialog: each such request it makes is refused before

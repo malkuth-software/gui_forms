@@ -9,7 +9,7 @@
 // or key event it dispatches, so a window that never sees input allocates
 // none. It observes controls through weak references only.
 //
-// Execution: every member runs on the window's UI thread and calls out to
+// Execution: every member runs on the window's thread and calls out to
 // nothing; the window raises the events.
 
 #include "gui_forms/control/control/control.hpp"

@@ -35,7 +35,7 @@ checks. Each failure is one line on `out`, followed by a summary; pass
 
 Two rules apply to the call:
 
-- **Run it first.** The calling thread becomes the library's UI thread, and
+- **Run it first.** The calling thread becomes the library's window thread, and
   no GUI.Forms object may exist when the kit starts. Give it a process of its
   own, which is what a test program is, and do not create GUI.Forms objects
   before it in that process.

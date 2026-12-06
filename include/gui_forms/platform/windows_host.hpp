@@ -53,16 +53,16 @@ struct GUI_FORMS_API WindowsHostOptions final {
     std::function<void(std::function<void()> show,
                        std::function<void()> hide)> visibility_ready;
     std::function<void(std::function<void()> toggle)> full_screen_ready;
-    // Published on the host UI thread during initialization. The returned title
+    // Published on the ATC thread during initialization. The returned title
     // operation borrows its UTF-8 input only through the call; empty is allowed,
     // NUL/malformed UTF-8/>65536 bytes are invalid_argument. Invoke on the host
-    // UI thread; wrong-thread calls are refused before native mutable access.
+    // ATC thread; wrong-thread calls are refused before native mutable access.
     // Copies do not own the host/window and may be discarded after run returns.
-    // Calls on the UI thread after native lifetime ends return after_shutdown.
+    // Calls on the ATC thread after native lifetime ends return after_shutdown.
     // Adapter/conversion exceptions become backend_failure; accepted means the
     // native request was submitted, not that title pixels were presented.
     std::function<void(std::function<HostServiceStatus(std::string_view)>)> title_ready;
-    // Published on the host UI thread during initialization, like title_ready.
+    // Published on the ATC thread during initialization, like title_ready.
     // The operation asks for a native client size in logical units; see
     // ApplicationWindowHandle::request_client_size. Sizes below minimum_size
     // are invalid_argument; full screen, maximized and minimized windows are
@@ -98,16 +98,16 @@ struct GUI_FORMS_API WindowsApplicationWindow final {
 
 // Opens one window while the application runs: the same entry, ownership
 // and readiness rules as an initial window, after HostWindowing::admit.
-// Callable on the UI thread while the run lives; afterwards it reports
+// Callable on the ATC thread while the run lives; afterwards it reports
 // after_shutdown. The window's host_ready and ready callbacks run before it
 // returns.
 using WindowsOpenWindow = std::function<HostWindowAdmission(WindowsApplicationWindow)>;
 
 struct GUI_FORMS_API WindowsApplicationOptions final {
-    // Published once on the UI thread before the first window is created.
+    // Published once on the ATC thread before the first window is created.
     // `windowing` lives until windowing_ended has been called.
     std::function<void(HostWindowing& windowing, WindowsOpenWindow open)> windowing_ready;
-    // Published once on the UI thread when the message loop ends, before
+    // Published once on the ATC thread when the message loop ends, before
     // the remaining windows are destroyed and before the windowing is shut
     // down and released.
     std::function<void()> windowing_ended;

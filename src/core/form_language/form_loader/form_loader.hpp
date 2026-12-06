@@ -98,7 +98,7 @@ enum class FormLoadOutcome : std::uint8_t {
 // Loads `model`, which build_form_model built from `source` against
 // `schema`, binding its bound properties to `sources`; the model's source
 // positions locate the diagnostics, and the source names the file.
-// Everything is borrowed for the call. UI thread. Throws
+// Everything is borrowed for the call. window thread. Throws
 // std::invalid_argument for a model with no objects (one that was never
 // built, or whose build was refused).
 [[nodiscard]] FormLoadOutcome load_form(const theme_language::ThemeSource& source, const FormSchema& schema,

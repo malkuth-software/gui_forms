@@ -294,7 +294,7 @@ bool valid_dialog_result(const HostDialogRequest& request,
 
 } // namespace
 HostServices::HostServices(HostCapabilities capabilities)
-    : ui_thread_(stxlib::current_thread()) {
+    : window_thread_(stxlib::current_thread()) {
     snapshot_.capabilities = std::move(capabilities);
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     // The services this build does not compile are never reported, whatever
@@ -357,7 +357,7 @@ HostWindowCornersResult HostServices::apply_window_corners_impl(WindowCornerPref
 }
 
 HostServiceStatus HostServices::apply_system_border_colour(stxlib::Optional<Color> colour) {
-    if (stxlib::current_thread() != ui_thread_) return reject(HostServiceError::wrong_thread);
+    if (stxlib::current_thread() != window_thread_) return reject(HostServiceError::wrong_thread);
     if (snapshot_.shutdown) return reject(HostServiceError::after_shutdown);
     const HostServiceStatus status = apply_system_border_colour_impl(colour);
     return status;
@@ -372,7 +372,7 @@ HostServiceStatus HostServices::apply_system_border_colour_impl(stxlib::Optional
 
 HostWindowChromeResult HostServices::apply_window_chrome(const WindowChrome& chrome, WindowChromeFields fields) {
     HostWindowChromeResult result{};
-    if (stxlib::current_thread() != ui_thread_) {
+    if (stxlib::current_thread() != window_thread_) {
         result.status = reject(HostServiceError::wrong_thread);
         return result;
     }
@@ -406,7 +406,7 @@ HostWindowChromeResult HostServices::apply_window_chrome_impl(const WindowChrome
 
 HostServiceStatus HostServices::validate_request(HostCapability capability) noexcept {
     HostServiceStatus status;
-    if (stxlib::current_thread() != ui_thread_) {
+    if (stxlib::current_thread() != window_thread_) {
         status.error = HostServiceError::wrong_thread;
         return status;
     } else if (snapshot_.shutdown) {
@@ -835,7 +835,7 @@ HostAutoCompleteResult HostServices::query_auto_complete(const HostAutoCompleteR
     HostAutoCompleteResult result;
     // No capability flag names these sources yet; the adapter's own answer
     // (unsupported by default) is the capability report.
-    if (stxlib::current_thread() != ui_thread_) {
+    if (stxlib::current_thread() != window_thread_) {
         result.status.error = HostServiceError::wrong_thread;
     } else if (snapshot_.shutdown) {
         result.status.error = HostServiceError::after_shutdown;
@@ -1277,7 +1277,7 @@ HostServiceStatus HostServices::withdraw_desktop_notification(HostDesktopNotific
 }
 
 void HostServices::publish_desktop_notification_event(const HostDesktopNotificationEvent& event) {
-    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_) return;
+    if (snapshot_.shutdown || stxlib::current_thread() != window_thread_) return;
     const std::vector<HostDesktopNotificationId>::iterator found =
         std::find(desktop_notifications_.begin(), desktop_notifications_.end(), event.notification_id);
     if (found == desktop_notifications_.end()) return;
@@ -1299,7 +1299,7 @@ void HostServices::withdraw_desktop_notification_impl(HostDesktopNotificationId)
 #endif
 
 bool HostServices::publish_dialog_help(const HostDialogHelpEvent& event) {
-    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_) return false;
+    if (snapshot_.shutdown || stxlib::current_thread() != window_thread_) return false;
     const bool open = std::find(modal_stack_.begin(), modal_stack_.end(), event.request_id) != modal_stack_.end();
     if (!open) return false;
     gui_forms::detail::call_out_last(dialog_help_requested_, event);
@@ -1307,7 +1307,7 @@ bool HostServices::publish_dialog_help(const HostDialogHelpEvent& event) {
 }
 
 void HostServices::publish_tray_icon_event(const HostTrayIconEvent& event) {
-    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_ || !tray_icon_live(event.icon_id)) return;
+    if (snapshot_.shutdown || stxlib::current_thread() != window_thread_ || !tray_icon_live(event.icon_id)) return;
     ++snapshot_.tray_events;
     gui_forms::detail::call_out_last(tray_icon_events_, event);
 }
@@ -1360,7 +1360,7 @@ HostDragSourceResult HostServices::start_drag(const HostDragSourceRequest& reque
 }
 
 void HostServices::publish_drag_source_end(const HostDragSourceEnd& event) {
-    if (stxlib::current_thread() != ui_thread_ || event.session_id == 0U ||
+    if (stxlib::current_thread() != window_thread_ || event.session_id == 0U ||
         event.session_id != active_drag_source_) {
         return;
     }
@@ -1402,7 +1402,7 @@ HostTrayMenuResult HostServices::show_tray_menu_impl(HostTrayIconId, const HostT
 }
 
 void HostServices::shutdown() noexcept {
-    if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_) {
+    if (snapshot_.shutdown || stxlib::current_thread() != window_thread_) {
         return;
     }
     revoke_cursor_interaction(CursorError::closing);

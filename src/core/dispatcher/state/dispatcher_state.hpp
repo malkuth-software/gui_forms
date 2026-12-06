@@ -221,7 +221,7 @@ private:
 };
 
 struct DispatcherState final {
-    explicit DispatcherState(stxlib::ThreadIdentity thread) : ui_thread(thread) {}
+    explicit DispatcherState(stxlib::ThreadIdentity thread) : window_thread(thread) {}
 
     // Orders the host's wake against its removal (wake_host_locked), and a
     // synchronous post against a removal of the wake handler. Nothing else.
@@ -229,7 +229,7 @@ struct DispatcherState final {
     DispatchPostQueue posts;
     // Under `mutex`.
     std::function<void()> wake;
-    stxlib::ThreadIdentity ui_thread;
+    stxlib::ThreadIdentity window_thread;
     DispatchCount sequences;
     DispatchCount posted;
     DispatchCount invoked;
@@ -261,7 +261,7 @@ struct DispatcherState final {
 };
 
 // The blocking invokes of one thread that its owner may revoke: a
-// sub-surface's thread, which its parent joins on the parent's UI thread
+// sub-surface's thread, which its parent joins on the parent's window thread
 // (SubSurfaceThread::stop). While the parent is in that join it cannot run a
 // synchronous invoke the sub-surface made onto it, so the stop revokes them:
 // the invoke waiting now is cancelled, and every later one is refused as

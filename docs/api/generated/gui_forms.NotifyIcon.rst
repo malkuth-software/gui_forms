@@ -116,7 +116,7 @@ gui_forms::NotifyIcon
 
    .. rubric:: Notes
 
-   Events arrive on the UI thread, from the host's own event loop. On the
+   Events arrive on the window thread, from the host's own event loop. On the
    context gesture the icon raises :cpp:func:`click <gui_forms::NotifyIcon::click>` with the secondary button first;
    then, where the host offers native tray menus (``notification_area_menus``), it
    shows the context menu's command, check and radio rows and separators
@@ -170,7 +170,7 @@ gui_forms::NotifyIcon
 
    .. cpp:function:: explicit NotifyIcon(Window& window)
 
-      Construct on the window's UI thread. The icon is shown through the HostServices the window has when it becomes visible.
+      Construct on the window's thread. The icon is shown through the HostServices the window has when it becomes visible.
 
 
    .. rubric:: Properties

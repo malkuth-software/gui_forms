@@ -50,8 +50,8 @@ struct PendingMark final {
     std::string how_to_settle{};
 };
 
-// One table for the process. Marks are set and read on the UI thread; the
-// mutex keeps a program with several UI threads safe, and nothing is called
+// One table for the process. Marks are set and read on the window thread; the
+// mutex keeps a program with several window threads safe, and nothing is called
 // while it is held.
 struct MarkTable final {
     stxlib::Mutex mutex{};

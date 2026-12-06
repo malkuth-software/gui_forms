@@ -12,7 +12,7 @@ namespace gui_forms::host::linux_detail {
 // Specification 1.2), with GIO's D-Bus client. Not compiled in a
 // high-integrity build (cmake/HighIntegrity.cmake).
 //
-// Execution context: every call and every reply runs on the UI thread. The
+// Execution context: every call and every reply runs on the ATC thread. The
 // replies and the service's signals are dispatched from the default GLib
 // main context, which the X11 host iterates on that thread
 // (accessibility_dispatch and accessibility_wait); each reaches `sink`

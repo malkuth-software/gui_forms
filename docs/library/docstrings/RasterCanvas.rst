@@ -128,7 +128,7 @@ gives the bitmap size and the zoom as a percentage, for example
 name or an accessible description.
 
 Every member that changes the canvas, `synchronize_bitmap` included, must be
-called on the UI thread of its window, and throws `std::logic_error` from any
+called on the window thread of its window, and throws `std::logic_error` from any
 other thread. `synchronize_bitmap` reads the bitmap, so do not edit the bitmap
 on a worker at the same time.
 

@@ -83,7 +83,7 @@ gui_forms::AboutDialog
 
    .. rubric:: Notes
 
-   The dialog is used on the UI thread of the window it is shown over.
+   The dialog is used on the window thread of the window it is shown over.
    Disposing or destroying a shown dialog closes it without raising :cpp:func:`closed <gui_forms::AboutDialog::closed>`.
 
 

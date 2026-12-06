@@ -51,7 +51,7 @@ struct GUI_FORMS_API WindowFrameDragStatistics final {
 // Escape or capture loss. Positions come from the desktop pointer, not from
 // the event's client position, because the window moves under the pointer.
 //
-// Every member runs on the run's UI thread. The drag holds a weak handle and
+// Every member runs on the ATC thread. The drag holds a weak handle and
 // a subscription to the run's frame reports; both end with the drag.
 class GUI_FORMS_API WindowFrameDrag final {
 public:

@@ -92,7 +92,7 @@ static void tools(gf_kit* kit) {
     off_thread.access = GF_AUTOMATION_TOOL_ACTING;
     off_thread.flags = GF_AUTOMATION_TOOL_ANY_THREAD;
     gf_kit_status(kit, (*kit).automation.register_tool(&off_thread), GF_STATUS_INVALID_ARGUMENT,
-                  "an acting tool runs on the UI thread");
+                  "an acting tool runs on the window thread");
     gf_automation_tool short_record = blank_tool("kit_automation_short", &counts);
     short_record.struct_size = 16u;
     gf_kit_status(kit, (*kit).automation.register_tool(&short_record), GF_STATUS_INVALID_ARGUMENT,

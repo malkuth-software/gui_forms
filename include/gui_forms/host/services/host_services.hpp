@@ -98,12 +98,12 @@ public:
     // or a control character, or does not begin "https://", "http://"
     // (each with something after it) or "mailto:" (with an address after
     // it). No other scheme reaches the platform: a file, a program or a
-    // custom handler is never opened this way. UI thread.
+    // custom handler is never opened this way. window thread.
     [[nodiscard]] HostServiceStatus open_url(std::string_view url_utf8);
     [[nodiscard]] HostClipboardTextResult read_clipboard_text();
     [[nodiscard]] HostServiceStatus write_clipboard_text(
         std::string_view text_utf8);
-    /// Reads an owned premultiplied BGRA8 image on the creating UI thread.
+    /// Reads an owned premultiplied BGRA8 image on the creating window thread.
     /// Successful absence is distinguished by an absent image.
     [[nodiscard]] HostClipboardImageResult read_clipboard_image();
     /// Reads local file references without opening or decoding their contents.
@@ -146,7 +146,7 @@ public:
     // returns when it closes, as show_dialog does.
     [[nodiscard]] HostTrayMenuResult show_tray_menu(HostTrayIconId icon_id,
                                                     const HostTrayMenuRequest& request);
-    // Raised on the UI thread for each user action on a live tray icon.
+    // Raised on the window thread for each user action on a live tray icon.
     [[nodiscard]] Event<const HostTrayIconEvent&>& tray_icon_events() noexcept {
         return tray_icon_events_;
     }
@@ -166,9 +166,9 @@ public:
     // from the run loop. The platform takes the press's release; on macOS
     // and X11 the window receives it right after the end is reported, so
     // pressed and capture state end as after any press (Windows ends the
-    // capture with WM_CAPTURECHANGED). UI thread.
+    // capture with WM_CAPTURECHANGED). window thread.
     [[nodiscard]] HostDragSourceResult start_drag(const HostDragSourceRequest& request);
-    // Raised on the UI thread once for each accepted start_drag.
+    // Raised on the window thread once for each accepted start_drag.
     [[nodiscard]] Event<const HostDragSourceEnd&>& drag_source_ended() noexcept {
         return drag_source_ended_;
     }
@@ -186,7 +186,7 @@ public:
     // text, a NUL, or an urgency outside the enumeration; backend_failure
     // when the platform's service could not take it. With
     // maximum_live_desktop_notifications live, the oldest is withdrawn
-    // first. UI thread.
+    // first. window thread.
     [[nodiscard]] HostDesktopNotificationResult show_desktop_notification(
         const HostDesktopNotificationRequest& request);
     // Takes a live notification back from the platform's list, raising no
@@ -196,13 +196,13 @@ public:
     // or withdrawn. Shutdown forgets every identity and leaves the
     // notifications in the platform's list, as platforms keep them.
     [[nodiscard]] bool desktop_notification_live(HostDesktopNotificationId notification_id) const noexcept;
-    // Raised on the UI thread, once per live notification, when it is
+    // Raised on the window thread, once per live notification, when it is
     // activated, dismissed or fails; the identity is no longer live when
     // the event is raised.
     [[nodiscard]] Event<const HostDesktopNotificationEvent&>& desktop_notification_events() noexcept {
         return desktop_notification_events_;
     }
-    // Raised on the UI thread when the user asks for help in an open message
+    // Raised on the window thread when the user asks for help in an open message
     // dialog (its Help button, or F1 where the host's dialog takes it), with
     // the dialog's request identity; the dialog stays open. Handlers run
     // inside the host's modal loop: they may open other windows but cannot
@@ -211,7 +211,7 @@ public:
         return dialog_help_requested_;
     }
     // Adapters report a help request in an open dialog here. Dropped (false)
-    // off the UI thread, after shutdown, and for a request that is not an
+    // off the window thread, after shutdown, and for a request that is not an
     // open dialog's.
     bool publish_dialog_help(const HostDialogHelpEvent& event);
     // Applies a window's backdrop grant to the native window (stage T5).
@@ -336,24 +336,24 @@ protected:
     // window_corners. The default refuses as unsupported with unknown
     // corners.
     [[nodiscard]] virtual HostWindowCornersResult apply_window_corners_impl(WindowCornerPreference preference);
-    // Called on the UI thread before shutdown. The default refuses as
+    // Called on the window thread before shutdown. The default refuses as
     // unsupported.
     [[nodiscard]] virtual HostServiceStatus apply_system_border_colour_impl(stxlib::Optional<Color> colour);
     // Called with fields the host supports (supported_window_chrome), at
     // least one. The default applies nothing.
     [[nodiscard]] virtual HostWindowChromeResult apply_window_chrome_impl(const WindowChrome& chrome,
                                                                           WindowChromeFields fields);
-    // Adapters report native tray events here, on the UI thread. Events for
+    // Adapters report native tray events here, on the window thread. Events for
     // identities that are not live are dropped.
     void publish_tray_icon_event(const HostTrayIconEvent& event);
     // Adapters report the end of the drag start_drag_impl started here.
-    // Dropped off the UI thread and for an identity that is not the running
+    // Dropped off the window thread and for an identity that is not the running
     // drag's; a performed effect outside the drag's allowed effects is
     // reported as none. Ends the drag before raising drag_source_ended, so
     // a handler may start another.
     void publish_drag_source_end(const HostDragSourceEnd& event);
     // Adapters report what became of a desktop notification here, on the
-    // UI thread. The identity stops being live before the event is raised;
+    // window thread. The identity stops being live before the event is raised;
     // events for identities that are not live are dropped (a second report,
     // or one for a withdrawn notification).
     void publish_desktop_notification_event(const HostDesktopNotificationEvent& event);
@@ -377,7 +377,7 @@ private:
     double active_cursor_scale_{};
     double failed_cursor_scale_{};
     bool cursor_applied_{};
-    ThreadId ui_thread_;
+    ThreadId window_thread_;
     HostServicesSnapshot snapshot_;
     Event<const HostModalTransition&> modal_changed_;
     std::vector<std::uint64_t> modal_stack_;

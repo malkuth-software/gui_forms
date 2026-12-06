@@ -14,7 +14,7 @@ typedef struct gf_kit {
     FILE* out;
     uint32_t checks;
     uint32_t failures;
-    pthread_t ui_thread;
+    pthread_t window_thread;
     gf_runtime_table runtime;
     gf_objects_table objects;
     gf_properties_table properties;

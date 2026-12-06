@@ -76,7 +76,7 @@ void PlotLiveFrame::take_state(PlotLiveState state) {
         ys[index].axis = state_.y_axes[index].axis;
         ys[index].label = state_.y_axes[index].label;
     }
-    // The UI thread's ranges replace the frame's own unless the frame's
+    // The window thread's ranges replace the frame's own unless the frame's
     // user moved the view since and the plot did not ask for a reset.
     if (!reset && view_moved_) {
         const std::span<const plots::Axis> current_x = engine_.model().x_axes();
@@ -221,7 +221,7 @@ const ControlAnatomy& PlotLiveFrame::anatomy() const noexcept {
 }
 
 SemanticDescriptor PlotLiveFrame::semantic_descriptor() const {
-    // The plot on the UI thread publishes the figure; the host does not
+    // The plot on the window thread publishes the figure; the host does not
     // publish the frame's tree.
     SemanticDescriptor descriptor;
     descriptor.exposed = false;

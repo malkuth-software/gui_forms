@@ -325,7 +325,7 @@ row's open remainder is named in its status.
 
 | Milestone | What it delivers | Status |
 |---|---|---|
-| Retained kernel and headless reference host | Component ownership apart from the visual tree, stable identity, transactional attach and detach, tokenized events, UI-thread enforcement, typed dirtiness, and a deterministic headless host whose trace is the ordering reference | done |
+| Retained kernel and headless reference host | Component ownership apart from the visual tree, stable identity, transactional attach and detach, tokenized events, window-thread enforcement, typed dirtiness, and a deterministic headless host whose trace is the ordering reference | done |
 | Display chunks, damage and the CPU renderer | Retained display chunks, bounded multi-rectangle damage per paint plane, a bounded PNG registry with a fuzz target, the renderer-free drawing core (paths, gradients, transforms, clips, images), and the private CPU-only Skia adapter behind symbol audits | done |
 | Portable host protocol and the macOS host | A versioned, capability-reported protocol; on AppKit: lifecycle and close cancellation, monitors, occlusion, capture, cursors, clipboard text and images, inbound typed drops, the five common dialogs, sound cues and IME composition | done; outbound drag and native menus are open |
 | Unicode text, shaping and editing | A strict UTF-8 text store with distinct position types, Unicode grapheme boundaries, STXlib's shaping over bundled faces with script fallback, bidirectional analysis, and single and multiline editing with selection, clipboard and undo | in progress: preedit on X11 remains |
@@ -370,7 +370,7 @@ row's open remainder is named in its status.
   every host and no frames once a window settles.
 - Forms-like focus, Tab order, focus scopes, mnemonics, accept/cancel
   targets, validation, pointer capture, deferred input during paint.
-- One UI thread per window, a bounded FIFO dispatcher, synchronous `invoke`,
+- One window thread per window, a bounded FIFO dispatcher, synchronous `invoke`,
   timers, cooperative workers and cancellation.
 - A portable host protocol with capability discovery; AppKit, Win32 and X11
   adapters plus a deterministic headless adapter that defines the reference

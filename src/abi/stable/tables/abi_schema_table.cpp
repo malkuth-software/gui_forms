@@ -57,7 +57,7 @@ constexpr SlotIdentity composite_choice_at_slot{GF_TABLE_SCHEMA, 28U};
 constexpr SlotIdentity composite_event_at_slot{GF_TABLE_SCHEMA, 29U};
 constexpr SlotIdentity composite_command_at_slot{GF_TABLE_SCHEMA, 30U};
 
-// One schema call on the UI thread. A library that had no UI thread binds
+// One schema call on the window thread. A library that had no window thread binds
 // the calling thread for the call and is unbound again when the call ends,
 // however it ends, unless the call left something that holds it.
 class SchemaCall final {
@@ -71,7 +71,7 @@ public:
         }
     }
 
-    // Enters the UI thread and builds the schema at the first call.
+    // Enters the window thread and builds the schema at the first call.
     [[nodiscard]] gf_status enter(SlotIdentity slot, const Schema*& built) {
         const gf_status entered = registry().enter_ui(slot, true);
         if (entered != GF_STATUS_OK) {
@@ -82,7 +82,7 @@ public:
         return GF_STATUS_OK;
     }
 
-    // Enters the UI thread only: the composite listings do not read the
+    // Enters the window thread only: the composite listings do not read the
     // registry's types.
     [[nodiscard]] gf_status enter_composites(SlotIdentity slot) {
         const gf_status entered = registry().enter_ui(slot, true);
@@ -942,7 +942,7 @@ gf_status GF_CALL schema_effect_at(std::uint64_t effect, gf_schema_effect* recor
     return call_slot(effect_at_slot, schema_effect_at_body, effect, record);
 }
 
-// The listed load of composite, entered on the UI thread by call. A
+// The listed load of composite, entered on the window thread by call. A
 // released load gives GF_STATUS_REMOVED and an identity no load had
 // GF_STATUS_INVALID_ARGUMENT (gf_schema_composite).
 gf_status find_composite(SchemaCall& call, std::uint64_t composite, SlotIdentity slot, const LoadedComposite*& found) {

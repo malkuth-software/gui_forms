@@ -40,7 +40,7 @@ namespace gui_forms {
 // Each is a whole replacement: the last call chooses. The item draws
 // nothing, takes no input, no focus and no space, and publishes no semantic
 // node; the plot reads it, and its legend entry toggles `hidden`. All of it
-// on the plot's UI thread, except the channel's write lease.
+// on the plot's window thread, except the channel's write lease.
 class GUI_FORMS_API PlotSeriesItem final : public Control, public PlotSeriesItemCapabilities<PlotSeriesItem> {
 public:
     explicit PlotSeriesItem(StableId stable_id);

@@ -1,4 +1,4 @@
-// GF_TABLE_DISPATCH: callbacks posted to the UI thread. See gf_abi.h.
+// GF_TABLE_DISPATCH: callbacks posted to the window thread. See gf_abi.h.
 
 #include "abi_tables.hpp"
 

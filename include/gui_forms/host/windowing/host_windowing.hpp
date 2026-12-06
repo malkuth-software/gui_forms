@@ -254,7 +254,7 @@ struct GUI_FORMS_API HostWindowingSnapshot final {
 // in desktop logical units, the pointer's desktop position, the window
 // under a desktop point and ordering within the application.
 //
-// The base class owns the UI-thread check, capability gating, identities,
+// The base class owns the window-thread check, capability gating, identities,
 // the bounds and validation, so every adapter applies the same rules; an
 // adapter implements the `*_impl` operations for its platform. A request a
 // host cannot perform reports `unsupported` (HostCapability bits
@@ -406,7 +406,7 @@ public:
     void shutdown() noexcept;
 
     // Adapter protocol: only the adapter that owns this object calls these,
-    // on the UI thread.
+    // on the window thread.
 
     // Validates and records a window before its native creation. Rules: the
     // stable id is 1 to 1024 bytes of UTF-8 without NUL and unique among
@@ -444,7 +444,7 @@ public:
 
 protected:
     // Called only after validation: a live identity, a finite request in
-    // range, the capability present, the UI thread.
+    // range, the capability present, the window thread.
     [[nodiscard]] virtual HostWindowFrameResult frame_impl(HostWindowId window) = 0;
     [[nodiscard]] virtual HostServiceStatus request_frame_impl(HostWindowId window,
                                                                Rect content) = 0;
@@ -553,7 +553,7 @@ private:
     [[nodiscard]] WindowRecord* record(HostWindowId window) noexcept;
     [[nodiscard]] const WindowRecord* record(HostWindowId window) const noexcept;
 
-    ThreadId ui_thread_;
+    ThreadId window_thread_;
     HostWindowingSnapshot snapshot_;
     // Live windows in admission order. Capacity maximum_windows is reserved
     // at construction; admission refuses beyond it, so the table never

@@ -23,7 +23,7 @@
 // in a read or write never crosses into the library and is not raised to a
 // caller either: the thunk returns a refusal and the source shows a cell
 // error (last_failure keeps the exception for diagnostics). Callbacks run on
-// the source's UI thread only.
+// the source's window thread only.
 using System;
 using System.Collections;
 using System.Collections.Generic;

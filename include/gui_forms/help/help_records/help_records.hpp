@@ -266,7 +266,7 @@ struct GUI_FORMS_API HelpResolvedRecord final {
 
 // The help text store of one program: the three layers, the rescue switch
 // and the language in force. The program owns it (HelpBookSystem holds one).
-// UI thread.
+// window thread.
 class GUI_FORMS_API HelpCatalog final {
 public:
     [[nodiscard]] const HelpRecordLayer& layer(HelpLayer which) const& noexcept;

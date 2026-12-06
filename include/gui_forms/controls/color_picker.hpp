@@ -56,7 +56,7 @@ struct GUI_FORMS_API ColorPickerHsv final {
 // edge, in forced high contrast; a theme without those rules draws plain
 // wells.
 //
-// Threads: the UI thread.
+// Threads: the window thread.
 class GUI_FORMS_API ColorPicker final : public Control, public ColorPickerCapabilities<ColorPicker> {
 public:
     explicit ColorPicker(StableId stable_id, Color initial_value = Color::rgba(255, 255, 255));

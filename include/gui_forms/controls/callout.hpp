@@ -66,7 +66,7 @@ public:
 
     // Opens the callout at `target`, which must be attached to a window;
     // false, changing nothing, when it is not or the callout is already
-    // shown or has a parent. UI thread.
+    // shown or has a parent. window thread.
     bool show(const Control::Ptr& target);
     // Closes a shown callout as programmatic; false when it is not shown.
     bool close();

@@ -2488,7 +2488,7 @@ Functions, constants and aliases
 
 .. cpp:function:: CompositeLoadResult load_composite_definition(std::string_view file, std::string_view document, std::span<const CompositeChildType> child_types)
 
-   Reads, checks and compiles ``document`` (named ``file`` in the diagnostics) against the base types and ``child_types``. Everything is borrowed for the call. UI thread: each child type is described from a prototype it makes and releases.
+   Reads, checks and compiles ``document`` (named ``file`` in the diagnostics) against the base types and ``child_types``. Everything is borrowed for the call. window thread: each child type is described from a prototype it makes and releases.
 
 .. cpp:function:: std::string_view composite_type_name(const CompositeDefinition& definition) noexcept
 

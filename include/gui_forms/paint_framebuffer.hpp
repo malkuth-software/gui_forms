@@ -10,7 +10,7 @@
 namespace gui_forms {
 class ImageRegistry;
 
-// Offscreen instance of the host's renderer, made on the UI thread
+// Offscreen instance of the host's renderer, made on the window thread
 // (SurfaceRoot::create_framebuffer). One thread uses it at a time: the
 // maker, or the one it hands it to whole, which then alone uses and
 // destroys it (a sub-surface's thread, SubSurfaceConfiguration). Pixels are

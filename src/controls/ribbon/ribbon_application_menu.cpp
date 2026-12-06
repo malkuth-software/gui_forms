@@ -459,7 +459,7 @@ bool RibbonApplicationMenu::forwarded_release(Point local) {
 // shows) or (re)starts it for the row it is on; a move toward the open
 // submenu across other rows (the safe triangle) leaves the hot row as it
 // is and restarts the wait from the row it ends on, for at least
-// minimum_aim_rest. The timer then settles on that row, on the UI thread,
+// minimum_aim_rest. The timer then settles on that row, on the window thread,
 // unless the wait was replaced or cancelled (the serial) or the pointer
 // reached the submenu meanwhile (the ribbon's menu's move count).
 

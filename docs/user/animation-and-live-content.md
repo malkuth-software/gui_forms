@@ -10,7 +10,7 @@ machinery underneath; this page is the how-to.
 
 | You want | Use | Runs on |
 |---|---|---|
-| Parts of a window move now and then: a spinner, a progress sweep, a hover fade | An `AnimationTimer` in a retained control | The window's UI thread |
+| Parts of a window move now and then: a spinner, a progress sweep, a hover fade | An `AnimationTimer` in a retained control | The window's thread |
 | A region that changes continuously, or work that should not load the window's thread: a ticker, a live board, a busy chart | A `SubSurfaceHost` with a control tree of its own | The sub-surface's own thread |
 | Pixels your code writes itself: a decoder, a waveform, a game view | A `LiveSurface` | Your producer thread |
 
@@ -212,7 +212,7 @@ When your code produces the pixels itself, use a `LiveSurface`
    pacing: the display time its frame will be shown at.
 4. With nothing to produce, call `idle()` on the pacer; any thread wakes it
    with `arm()`. To stop, request the stop token and join the producer from
-   the UI thread.
+   the window thread.
 
 [Pacing producers](painting-and-damage.md#pacing-producers) explains the
 pacer's reports.

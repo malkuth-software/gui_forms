@@ -30,7 +30,7 @@ void paint_data_grid_view_row_overlay_keyed(Painter& painter, const Control& own
 
 // The sub-surface's root: paints the newest snapshot it was given, nothing
 // else. It takes no input and is not exposed to accessibility: the grid on
-// the UI thread keeps the cells' events, focus and semantic nodes. It
+// the window thread keeps the cells' events, focus and semantic nodes. It
 // reports the grid's anatomy ID ("data_grid_view"), so the theme's rules
 // for the grid's parts select its parts too. Sub-surface thread.
 class DataGridViewCells final : public Control {

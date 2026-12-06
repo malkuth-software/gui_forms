@@ -36,7 +36,7 @@ struct GUI_FORMS_API MdiChildActivation final {
 // attached to (Window::bind_document_area) and unbinds it when it leaves;
 // the window's MDI calls go through it. A window holds at most one area,
 // and an area is bound to at most one window: binding elsewhere unbinds it
-// first. Destroying either side unbinds them. UI thread only.
+// first. Destroying either side unbinds them. window thread only.
 class GUI_FORMS_API WindowDocumentArea {
 public:
     WindowDocumentArea() = default;

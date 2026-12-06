@@ -99,7 +99,7 @@ HelpProvider::~HelpProvider() {
         try {
             dispose();
         } catch (...) {
-            // Disposal refused off the UI thread: the window still must not
+            // Disposal refused off the window thread: the window still must not
             // offer help to a destroyed provider.
             if (Window* owner = bound_window(); owner != nullptr && window_fallback_) {
                 detail::SurfaceHelpAccess::remove_help_fallback(*owner, *window_fallback_);

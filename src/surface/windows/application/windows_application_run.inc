@@ -903,7 +903,7 @@ void WindowsHostState::retire_from_run() noexcept {
     (*run_).retire(window_id_);
 }
 
-// The run's open operation. Only the UI thread reaches the run, and only
+// The run's open operation. Only the ATC thread reaches the run, and only
 // while it lives.
 struct WindowsRunOpenState final {
     const DWORD thread{GetCurrentThreadId()};

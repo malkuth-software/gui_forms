@@ -72,16 +72,16 @@ struct GUI_FORMS_API MacHostOptions {
     std::function<void(std::function<void()> show,
                        std::function<void()> hide)> visibility_ready;
     std::function<void(std::function<void()> toggle)> full_screen_ready;
-    // Published on the host UI thread during initialization. The returned title
+    // Published on the ATC thread during initialization. The returned title
     // operation borrows its UTF-8 input only through the call; empty is allowed,
     // NUL/malformed UTF-8/>65536 bytes are invalid_argument. Invoke on the host
-    // UI thread; wrong-thread calls are refused before native mutable access.
+    // ATC thread; wrong-thread calls are refused before native mutable access.
     // Copies do not own the host/window and may be discarded after run returns.
-    // Calls on the UI thread after native lifetime ends return after_shutdown.
+    // Calls on the ATC thread after native lifetime ends return after_shutdown.
     // Adapter/conversion exceptions become backend_failure; accepted means the
     // native request was submitted, not that title pixels were presented.
     std::function<void(std::function<HostServiceStatus(std::string_view)>)> title_ready;
-    // Published on the host UI thread during initialization, like title_ready.
+    // Published on the ATC thread during initialization, like title_ready.
     // The operation asks for a native client size in logical units; see
     // ApplicationWindowHandle::request_client_size. Sizes below minimum_size
     // are invalid_argument; full screen, maximized and minimized windows are

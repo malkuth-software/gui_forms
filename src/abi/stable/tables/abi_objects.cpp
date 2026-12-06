@@ -53,13 +53,13 @@ gf_status require_alive(const Control& control, SlotIdentity slot) noexcept {
     return GF_STATUS_OK;
 }
 
-// The live control behind object, on the UI thread.
+// The live control behind object, on the window thread.
 gf_status enter_with_object(gf_object object, SlotIdentity slot, Control::Ptr& control) {
     const gf_status found = registry().enter_object(object, slot, control);
     return found;
 }
 
-// The component (a control among them) behind object, on the UI thread.
+// The component (a control among them) behind object, on the window thread.
 gf_status enter_with_component(gf_object object, SlotIdentity slot, Component::Ptr& component) {
     const gf_status found = registry().enter_component(object, slot, component);
     return found;

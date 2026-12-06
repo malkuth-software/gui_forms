@@ -25,7 +25,7 @@ static void wait_one_millisecond(void) { Sleep(1); }
 static void wait_one_millisecond(void) { usleep(1000); }
 #endif
 
-/* How many times the UI thread looks for the sub-surface to reach a state,
+/* How many times the window thread looks for the sub-surface to reach a state,
  * one millisecond apart. */
 enum { poll_limit = 5000 };
 
@@ -37,8 +37,8 @@ enum {
     phase_done
 };
 
-/* The run's state. The UI thread writes the phase fields; the sub-surface's
- * thread writes the build_ and inside_ fields before the step the UI thread
+/* The run's state. The window thread writes the phase fields; the sub-surface's
+ * thread writes the build_ and inside_ fields before the step the window thread
  * waits for (its state becoming running, inside_runs growing), and the UI
  * thread reads them only after that step. */
 typedef struct subsurface_run {
@@ -66,7 +66,7 @@ typedef struct subsurface_run {
     gf_status inside_create;
     gf_status inside_window_call;
     uint32_t inside_releases;
-    /* What the UI thread saw. */
+    /* What the window thread saw. */
     gf_subsurface_state running_state;
     uint64_t running_epoch;
     gf_status ui_on_content;
@@ -84,7 +84,7 @@ typedef struct subsurface_run {
 } subsurface_run;
 
 static int off_ui(const subsurface_run* run) {
-    const int off = pthread_equal(pthread_self(), (*(*run).kit).ui_thread) == 0;
+    const int off = pthread_equal(pthread_self(), (*(*run).kit).window_thread) == 0;
     return off;
 }
 
@@ -95,7 +95,7 @@ static void GF_CALL build_content(void* context, gf_event* event) {
     ++(*run).builds;
     (*run).build_off_ui = off_ui(run);
     gf_object_state host_state = 0u;
-    /* The host is the UI thread's. */
+    /* The host is the window thread's. */
     (*run).build_ui_object = (*kit).objects.state((*run).host, &host_state);
     (*run).build_create =
         (*kit).objects.create(gf_kit_text("Label"), gf_kit_text("kit.subsurface.content"), &(*run).content_root);
@@ -126,7 +126,7 @@ static void GF_CALL inside_content(void* context, gf_event* event) {
     if ((*run).inside_create == GF_STATUS_OK) {
         (void)(*kit).objects.release(made);
     }
-    /* Windows stay on the UI thread. */
+    /* Windows stay on the window thread. */
     (*run).inside_window_call = (*kit).windows.request_close((*run).root);
     atomic_fetch_add_explicit(&(*run).inside_runs, 1u, memory_order_release);
 }
@@ -157,7 +157,7 @@ static void poll_again(subsurface_run* run) {
     (void)(*kit).dispatch.begin_invoke((*run).root, &(*run).poll_callback);
 }
 
-/* The sub-surface runs: what the UI thread may and may not do with it. */
+/* The sub-surface runs: what the window thread may and may not do with it. */
 static void on_running(subsurface_run* run) {
     gf_kit* kit = (*run).kit;
     (void)(*kit).subsurfaces.content_epoch((*run).host, &(*run).running_epoch);
@@ -289,14 +289,14 @@ void gf_kit_subsurfaces(gf_kit* kit) {
     gf_kit_check(kit, run.timed_out == 0, "the sub-surface reached each state in time");
     gf_kit_check(kit, run.builds == 1u && run.build_off_ui, "the build ran once, on the sub-surface's thread");
     gf_kit_status(kit, run.build_ui_object, GF_STATUS_WRONG_THREAD,
-                  "the UI thread's object is refused on the sub-surface's thread");
+                  "the window thread's object is refused on the sub-surface's thread");
     gf_kit_status(kit, run.build_create, GF_STATUS_OK, "the build creates a control");
     gf_kit_status(kit, run.build_set_root, GF_STATUS_OK, "the build hands over its root");
     gf_kit_check(kit, run.running_state == GF_SUBSURFACE_STATE_RUNNING, "the sub-surface runs");
     gf_kit_check(kit, run.running_epoch != 0u, "a configuration was sent");
     gf_kit_status(kit, run.ui_on_content, GF_STATUS_WRONG_THREAD,
-                  "the sub-surface's object is refused on the UI thread");
-    gf_kit_status(kit, run.ui_set_root, GF_STATUS_INVALID_STATE, "set_root on the UI thread is refused");
+                  "the sub-surface's object is refused on the window thread");
+    gf_kit_status(kit, run.ui_set_root, GF_STATUS_INVALID_STATE, "set_root on the window thread is refused");
     gf_kit_check(kit, atomic_load(&run.inside_runs) == 1u && run.inside_off_ui,
                  "a callback posted to the content runs on the sub-surface's thread");
     gf_kit_status(kit, run.inside_set_text, GF_STATUS_OK, "the sub-surface's thread sets its object's property");

@@ -195,7 +195,7 @@ tool_tip_text
 invoke_required
     Whether the calling thread must go through `begin_invoke` or `invoke`
     to touch the control: true when the control is attached and the caller
-    is not on its window's UI thread. A detached control always reports
+    is not on its window's thread. A detached control always reports
     false.
 dirty
     The invalidation flags pending on this control itself.
@@ -368,12 +368,12 @@ end_init
     then raises `initialization_completed`. An unmatched call throws
     `std::logic_error`.
 begin_invoke
-    Queues a callback to run on the window's UI thread in a later dispatch
+    Queues a callback to run on the window's thread in a later dispatch
     turn, from any thread, and returns a `DispatchOperation`. The callback is
     cancelled if the control is detached or disposed before its turn. Throws
     `std::logic_error` if the control is not attached.
 invoke
-    Runs a callback on the window's UI thread and waits for it. On the UI
+    Runs a callback on the window's thread and waits for it. On the UI
     thread it runs inline; from another thread it blocks until the host runs
     it, then rethrows its exception, or throws `DispatchCancelledError` if
     the control is detached or the window shuts down first.
@@ -441,7 +441,7 @@ on_detached_from_window
     notified before parents. It must not throw.
 require_mutable
     Throws `std::logic_error` if the control is disposed or the caller is not
-    on the window's UI thread. Call it first in a custom setter.
+    on the window's thread. Call it first in a custom setter.
 data_bindings
     The control's `ControlBindingsCollection`, created on first use.
 
@@ -460,11 +460,11 @@ own `std::shared_ptr` to a control is allowed and keeps it alive after it is
 removed. Create controls with `make_control<T>(StableId, ...)`, which returns
 a `std::shared_ptr`; tree operations need the control to be owned by one.
 
-A control that is attached to a window belongs to that window's UI thread.
+A control that is attached to a window belongs to that window's thread.
 Every setter and tree operation on it from another thread throws
 `std::logic_error`, changes nothing, and counts in
 `MetricsSnapshot::rejected_wrong_thread_operations`. A detached control has no
-UI thread yet, so the check applies only once it is attached. Disposed
+window thread yet, so the check applies only once it is attached. Disposed
 controls reject every setter with `std::logic_error`; their getters still
 work.
 

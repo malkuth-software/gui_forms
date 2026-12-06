@@ -25,7 +25,7 @@ gui_forms::AutoCompleteStringCollection
    owns an empty one, which a program fills through
    ``auto_complete_custom_source``; assigning another collection shares it, so
    one collection can serve several fields and lives while any of them, or the
-   program, holds it. Use it on the UI thread.
+   program, holds it. Use it on the window thread.
 
    :Properties:
 

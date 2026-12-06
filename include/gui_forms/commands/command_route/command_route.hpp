@@ -71,7 +71,7 @@ inline constexpr std::size_t maximum_command_route_depth = 8U;
 // docking workspace) decides its life; a window and its controls' focused
 // route only observe it, and a destroyed target drops out of the chain.
 //
-// A target belongs to the UI thread of the windows that route to it and is
+// A target belongs to the window thread of the windows that route to it and is
 // not synchronized.
 class GUI_FORMS_API CommandTarget final {
 public:

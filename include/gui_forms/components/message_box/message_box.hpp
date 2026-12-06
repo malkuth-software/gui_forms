@@ -119,7 +119,7 @@ private:
 // for text or a caption that is not valid UTF-8, contains NUL or is longer
 // than HostServices::maximum_dialog_text_bytes, and for an unknown button
 // set, icon, default button or option; throws std::logic_error off the
-// window's UI thread.
+// window's thread.
 GUI_FORMS_API MessageBoxResult show_message_box(Window& owner, const MessageBoxRequest& request);
 
 } // namespace gui_forms

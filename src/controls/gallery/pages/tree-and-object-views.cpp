@@ -317,7 +317,7 @@ public:
 
     // The message view borrows messages_source_'s targets; the view may
     // outlive the page in its surface, so the page takes them back first.
-    // A destructor never throws: taking the callbacks back off the UI thread
+    // A destructor never throws: taking the callbacks back off the window thread
     // or without memory is a defect, reported and stopped at the gate.
     ~TreeAndObjectViewsPage() override {
         if (messages_) {

@@ -280,7 +280,7 @@ The details are in [Retained tree](../user/retained-tree),
   the visual tree.
 - Subscriptions are tokens owned by a `Component`. Disposing the owner
   revokes them and its owned dispatcher work synchronously.
-- Attached state changes only on the window's UI thread. A wrong-thread
+- Attached state changes only on the window's thread. A wrong-thread
   setter throws and is counted; it never partially applies. Other threads
   post with `begin_invoke` or block with `invoke`. The check runs once, at
   the public entry (a handover point), for everything that entry reaches.

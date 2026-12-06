@@ -171,7 +171,7 @@ gf_status read_published_name(gf_utf8_view view, SlotIdentity slot, std::string_
 // (cmake/HighIntegrity.cmake), whose table has null slots there; a program
 // has the themes it embedded.
 // Compiles `made` and, when it compiles, makes it the theme: load's and
-// load_sheet's common path, entered on the UI thread by the caller's slot.
+// load_sheet's common path, entered on the window thread by the caller's slot.
 gf_status load_made_package(const ThemePackage& made, SlotIdentity slot, gf_theme_report* report) {
     const gf_status entered = registry().enter_ui(slot, true);
     if (entered != GF_STATUS_OK) {
@@ -315,7 +315,7 @@ gf_status GF_CALL themes_remove(gf_utf8_view name, std::uint32_t* removed) noexc
     return call_slot(remove_slot, themes_remove_body, name, removed);
 }
 
-// The finding at index, once the UI thread is entered.
+// The finding at index, once the window thread is entered.
 gf_status find_diagnostic(std::uint64_t index, SlotIdentity slot, const ThemeCompileDiagnostic*& finding) {
     const gf_status entered = registry().enter_ui(slot, true);
     if (entered != GF_STATUS_OK) {

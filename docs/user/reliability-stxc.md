@@ -196,7 +196,7 @@ are unchanged.
 
 | Gate | What it checks |
 |---|---|
-| Clang thread-safety analysis | `-Werror=thread-safety`. Fields guarded by a mutex say so, functions that need a lock say so, and the UI thread is modelled as a capability, so touching a control from another thread does not compile. The runtime `WrongThreadError` stays as the boundary check. |
+| Clang thread-safety analysis | `-Werror=thread-safety`. Fields guarded by a mutex say so, functions that need a lock say so, and the window thread is modelled as a capability, so touching a control from another thread does not compile. The runtime `WrongThreadError` stays as the boundary check. |
 | Lock-free protocols | The allocator's cross-thread ownership, channels, `AtomicPool` and atomic waits are model-checked: the existing interleaving checker, plus a checker for weak memory orderings. Each obligation is discharged in STXlib's `proofs/ic/GATE.md`. |
 | Globals | Every mutable global or static local is one of: atomic; `thread_local` and trivially destructible; guarded by an annotated lock; or written only before threads start, behind a constant-initialised flag. Covers JSF AV 207 and MISRA 6.7.1, 6.7.2. |
 | ThreadSanitizer | The whole test suite under TSan on every integration build. Evidence, not proof. |

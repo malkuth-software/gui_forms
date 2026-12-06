@@ -128,7 +128,7 @@ Related types
    * - :cpp:class:`HostDisplayEvent <gui_forms::HostDisplayEvent>`
      - HostDisplayEvent carries a complete validated unique-primary monitor set after display topology change.
    * - :cpp:class:`HostDragSourceEnd <gui_forms::HostDragSourceEnd>`
-     - How a drag to other programs ended (HostServices::drag_source_ended), raised once per started drag on the UI thread.
+     - How a drag to other programs ended (HostServices::drag_source_ended), raised once per started drag on the window thread.
    * - :cpp:class:`HostDragSourceRequest <gui_forms::HostDragSourceRequest>`
      - A drag to other programs (capability typed_drag_source, HostServices::start_drag): what the drag carries and the effects the destination may choose.
    * - :cpp:class:`HostDragSourceResult <gui_forms::HostDragSourceResult>`
@@ -1196,7 +1196,7 @@ Related types
 
    ``#include <gui_forms/host/types/host_types.hpp>`` (:src:`source <include/gui_forms/host/types/host_types.hpp>`)
 
-   How a drag to other programs ended (HostServices::drag_source_ended), raised once per started drag on the UI thread. ``performed_effect`` is the effect the destination took, one of the request's allowed effects, or none when the drag was cancelled (Escape, released over nothing, or refused by the destination). The program removes its own copy only on ``move``; a Windows shell destination that moves files itself (an optimized move) reports none, as it has already removed them.
+   How a drag to other programs ended (HostServices::drag_source_ended), raised once per started drag on the window thread. ``performed_effect`` is the effect the destination took, one of the request's allowed effects, or none when the drag was cancelled (Escape, released over nothing, or refused by the destination). The program removes its own copy only on ``move``; a Windows shell destination that moves files itself (an optimized move) reports none, as it has already removed them.
 
    .. cpp:member:: std::uint64_t session_id
 
@@ -1739,7 +1739,7 @@ Related types
 
    .. cpp:function:: explicit HostServices(HostCapabilities capabilities)
 
-      Binds immutable UI-thread affinity and seeds the capability snapshot; copying is prohibited.
+      Binds immutable window-thread affinity and seeds the capability snapshot; copying is prohibited.
 
 
    .. rubric:: Properties
@@ -1771,19 +1771,19 @@ Related types
 
    .. cpp:function:: Event<const HostTrayIconEvent&>& tray_icon_events() noexcept
 
-      Raised on the UI thread for each user action on a live tray icon.
+      Raised on the window thread for each user action on a live tray icon.
 
    .. cpp:function:: Event<const HostDragSourceEnd&>& drag_source_ended() noexcept
 
-      Raised on the UI thread once for each accepted start_drag.
+      Raised on the window thread once for each accepted start_drag.
 
    .. cpp:function:: Event<const HostDesktopNotificationEvent&>& desktop_notification_events() noexcept
 
-      Raised on the UI thread, once per live notification, when it is activated, dismissed or fails; the identity is no longer live when the event is raised.
+      Raised on the window thread, once per live notification, when it is activated, dismissed or fails; the identity is no longer live when the event is raised.
 
    .. cpp:function:: Event<const HostDialogHelpEvent&>& dialog_help_requested() noexcept
 
-      Raised on the UI thread when the user asks for help in an open message dialog (its Help button, or F1 where the host's dialog takes it), with the dialog's request identity; the dialog stays open. Handlers run inside the host's modal loop: they may open other windows but cannot close the dialog.
+      Raised on the window thread when the user asks for help in an open message dialog (its Help button, or F1 where the host's dialog takes it), with the dialog's request identity; the dialog stays open. Handlers run inside the host's modal loop: they may open other windows but cannot close the dialog.
 
    .. cpp:function:: Event<const HostModalTransition&>& modal_changed() noexcept
 
@@ -1810,7 +1810,7 @@ Related types
 
    .. cpp:function:: HostServiceStatus open_url(std::string_view url_utf8)
 
-      Hands ``url`` to the platform, which opens it in the user's browser or mail program (capability open_url); it returns once the platform has the address, not when anything opened. Refused, changing nothing: unsupported without open_url; invalid_argument for an address that is not valid UTF-8, is longer than maximum_url_bytes, holds a space or a control character, or does not begin "https://", "http://" (each with something after it) or "mailto:" (with an address after it). No other scheme reaches the platform: a file, a program or a custom handler is never opened this way. UI thread.
+      Hands ``url`` to the platform, which opens it in the user's browser or mail program (capability open_url); it returns once the platform has the address, not when anything opened. Refused, changing nothing: unsupported without open_url; invalid_argument for an address that is not valid UTF-8, is longer than maximum_url_bytes, holds a space or a control character, or does not begin "https://", "http://" (each with something after it) or "mailto:" (with an address after it). No other scheme reaches the platform: a file, a program or a custom handler is never opened this way. window thread.
 
    .. cpp:function:: HostClipboardTextResult read_clipboard_text()
 
@@ -1822,7 +1822,7 @@ Related types
 
    .. cpp:function:: HostClipboardImageResult read_clipboard_image()
 
-      Reads an owned premultiplied BGRA8 image on the creating UI thread. Successful absence is distinguished by an absent image.
+      Reads an owned premultiplied BGRA8 image on the creating window thread. Successful absence is distinguished by an absent image.
 
    .. cpp:function:: HostClipboardFilesResult read_clipboard_files()
 
@@ -1864,11 +1864,11 @@ Related types
 
    .. cpp:function:: HostDragSourceResult start_drag(const HostDragSourceRequest& request)
 
-      Starts a drag of ``request.items`` to other programs (capability typed_drag_source); the program's own windows are destinations too. Call it while handling a pointer press or move with a button held down, as the drag follows that button. Refused, starting nothing: unsupported without typed_drag_source; invalid_argument for items outside the bounds HostDragSourceRequest states or for allowed effects that are none or hold an unknown bit; modal_limit while another drag from these services runs; backend_failure when the platform refuses (no button held, no pointer event to start from). An accepted drag ends exactly once, through drag_source_ended. On Windows (DoDragDrop) and X11 (the XDND source's loop) the drag runs a modal loop and ends before start_drag returns; on macOS it ends later, from the run loop. The platform takes the press's release; on macOS and X11 the window receives it right after the end is reported, so pressed and capture state end as after any press (Windows ends the capture with WM_CAPTURECHANGED). UI thread.
+      Starts a drag of ``request.items`` to other programs (capability typed_drag_source); the program's own windows are destinations too. Call it while handling a pointer press or move with a button held down, as the drag follows that button. Refused, starting nothing: unsupported without typed_drag_source; invalid_argument for items outside the bounds HostDragSourceRequest states or for allowed effects that are none or hold an unknown bit; modal_limit while another drag from these services runs; backend_failure when the platform refuses (no button held, no pointer event to start from). An accepted drag ends exactly once, through drag_source_ended. On Windows (DoDragDrop) and X11 (the XDND source's loop) the drag runs a modal loop and ends before start_drag returns; on macOS it ends later, from the run loop. The platform takes the press's release; on macOS and X11 the window receives it right after the end is reported, so pressed and capture state end as after any press (Windows ends the capture with WM_CAPTURECHANGED). window thread.
 
    .. cpp:function:: HostDesktopNotificationResult show_desktop_notification(const HostDesktopNotificationRequest& request)
 
-      Desktop notifications (capability desktop_notifications), shown by the platform's notification service outside the application's windows. show_desktop_notification hands the request to the platform and returns its identity, assigned from 1 and never reused by this HostServices; the platform may still refuse it later, which arrives as a ``failed`` event. Refused, changing nothing: unsupported without the capability (always in a high-integrity build, which compiles the service out); too_large for a title or text past its maximum; invalid_utf8 for either not valid UTF-8; invalid_argument for empty text, a NUL, or an urgency outside the enumeration; backend_failure when the platform's service could not take it. With maximum_live_desktop_notifications live, the oldest is withdrawn first. UI thread.
+      Desktop notifications (capability desktop_notifications), shown by the platform's notification service outside the application's windows. show_desktop_notification hands the request to the platform and returns its identity, assigned from 1 and never reused by this HostServices; the platform may still refuse it later, which arrives as a ``failed`` event. Refused, changing nothing: unsupported without the capability (always in a high-integrity build, which compiles the service out); too_large for a title or text past its maximum; invalid_utf8 for either not valid UTF-8; invalid_argument for empty text, a NUL, or an urgency outside the enumeration; backend_failure when the platform's service could not take it. With maximum_live_desktop_notifications live, the oldest is withdrawn first. window thread.
 
    .. cpp:function:: HostServiceStatus withdraw_desktop_notification(HostDesktopNotificationId notification_id)
 
@@ -1880,7 +1880,7 @@ Related types
 
    .. cpp:function:: bool publish_dialog_help(const HostDialogHelpEvent& event)
 
-      Adapters report a help request in an open dialog here. Dropped (false) off the UI thread, after shutdown, and for a request that is not an open dialog's.
+      Adapters report a help request in an open dialog here. Dropped (false) off the window thread, after shutdown, and for a request that is not an open dialog's.
 
    .. cpp:function:: HostServiceStatus apply_window_backdrop(WindowBackdrop backdrop)
 
@@ -1900,7 +1900,7 @@ Related types
 
    .. cpp:function:: void shutdown() noexcept
 
-      Idempotently enters terminal state on the UI thread and invokes concrete adapter cleanup.
+      Idempotently enters terminal state on the window thread and invokes concrete adapter cleanup.
 
    .. cpp:function:: bool supports(HostCapability capability) const noexcept
 
@@ -2089,7 +2089,7 @@ Related types
 
       *Protected.*
 
-      Called on the UI thread before shutdown. The default refuses as unsupported.
+      Called on the window thread before shutdown. The default refuses as unsupported.
 
    .. cpp:function:: virtual HostWindowChromeResult apply_window_chrome_impl(const WindowChrome& chrome, WindowChromeFields fields)
 
@@ -2101,19 +2101,19 @@ Related types
 
       *Protected.*
 
-      Adapters report native tray events here, on the UI thread. Events for identities that are not live are dropped.
+      Adapters report native tray events here, on the window thread. Events for identities that are not live are dropped.
 
    .. cpp:function:: void publish_drag_source_end(const HostDragSourceEnd& event)
 
       *Protected.*
 
-      Adapters report the end of the drag start_drag_impl started here. Dropped off the UI thread and for an identity that is not the running drag's; a performed effect outside the drag's allowed effects is reported as none. Ends the drag before raising drag_source_ended, so a handler may start another.
+      Adapters report the end of the drag start_drag_impl started here. Dropped off the window thread and for an identity that is not the running drag's; a performed effect outside the drag's allowed effects is reported as none. Ends the drag before raising drag_source_ended, so a handler may start another.
 
    .. cpp:function:: void publish_desktop_notification_event(const HostDesktopNotificationEvent& event)
 
       *Protected.*
 
-      Adapters report what became of a desktop notification here, on the UI thread. The identity stops being live before the event is raised; events for identities that are not live are dropped (a second report, or one for a withdrawn notification).
+      Adapters report what became of a desktop notification here, on the window thread. The identity stops being live before the event is raised; events for identities that are not live are dropped (a second report, or one for a withdrawn notification).
 
    .. cpp:member:: constexpr std::size_t maximum_clipboard_text_bytes
 
@@ -2310,7 +2310,7 @@ Related types
 
    .. cpp:function:: HostSession(Window& window, HostCapabilities capabilities, HostServices* services = nullptr)
 
-      Binds one Window, capability set, optional service seam, UI thread, capture synchronization, and modal observation.
+      Binds one Window, capability set, optional service seam, window thread, capture synchronization, and modal observation.
 
 
    .. rubric:: Properties
@@ -2339,7 +2339,7 @@ Related types
 
    .. cpp:function:: HostDispatchResult dispatch_model_input(HostEventPayload payload, std::uint64_t timestamp_nanoseconds)
 
-      A model's input (notes:planning/studies/MCP_AUTOMATION_STUDY.md, section 8.1): the automation core builds a pointer, key, text, hover or context request event as a host would and delivers it through this same session, so the model's input and the user's go through one door in the order they arrive. It takes no sequence number (the host's own sequence stays the host's, so no later host event is refused as out of order) and is never held by the user input gate that model.directed and suspend_input install; a modal window over this one suppresses it exactly as it suppresses the user's input. Any other payload is refused as invalid_payload; the other refusals are dispatch's (wrong_thread, after_shutdown, the lifecycle, invalid UTF-8 text, an invalid pointer report). Counted in the snapshot's model_input_events. UI thread.
+      A model's input (notes:planning/studies/MCP_AUTOMATION_STUDY.md, section 8.1): the automation core builds a pointer, key, text, hover or context request event as a host would and delivers it through this same session, so the model's input and the user's go through one door in the order they arrive. It takes no sequence number (the host's own sequence stays the host's, so no later host event is refused as out of order) and is never held by the user input gate that model.directed and suspend_input install; a modal window over this one suppresses it exactly as it suppresses the user's input. Any other payload is refused as invalid_payload; the other refusals are dispatch's (wrong_thread, after_shutdown, the lifecycle, invalid UTF-8 text, an invalid pointer report). Counted in the snapshot's model_input_events. window thread.
 
    .. cpp:function:: void shutdown() noexcept
 
@@ -2682,7 +2682,7 @@ Related types
 
    ``#include <gui_forms/host/windowing/host_windowing.hpp>`` (:src:`source <include/gui_forms/host/windowing/host_windowing.hpp>`)
 
-   Application-scope windowing for one run (stage DK decisions 6 and 7): the table of the run's live windows, runtime destruction, window frames in desktop logical units, the pointer's desktop position, the window under a desktop point and ordering within the application. The base class owns the UI-thread check, capability gating, identities, the bounds and validation, so every adapter applies the same rules; an adapter implements the ``*_impl`` operations for its platform. A request a host cannot perform reports ``unsupported`` (HostCapability bits runtime_windows, window_frames, screen_pointer, window_at_point and window_ordering). Opening a window is not a member: it needs the window's model and callbacks, which each adapter receives in its own entry type. The adapter calls admit() before it creates the native window and retire() when the native window is gone, whatever closed it. The floating policy (HostWindowKindTraits) is carried out here too: the adapter reports application activation, the primary window's minimized state and every frame, and the base class decides which floating windows are shown and where they move, calling show_impl, hide_impl and request_frame_impl. Following works the same whether or not the platform also moves owned windows itself (macOS child windows do): a floating window's offset is learnt only from moves of the floating window itself, never from a move the primary window caused. Every member runs on the thread that constructed the object. Requests from another thread report wrong_thread; requests after shutdown() report after_shutdown; unknown or retired identities are invalid_argument.
+   Application-scope windowing for one run (stage DK decisions 6 and 7): the table of the run's live windows, runtime destruction, window frames in desktop logical units, the pointer's desktop position, the window under a desktop point and ordering within the application. The base class owns the window-thread check, capability gating, identities, the bounds and validation, so every adapter applies the same rules; an adapter implements the ``*_impl`` operations for its platform. A request a host cannot perform reports ``unsupported`` (HostCapability bits runtime_windows, window_frames, screen_pointer, window_at_point and window_ordering). Opening a window is not a member: it needs the window's model and callbacks, which each adapter receives in its own entry type. The adapter calls admit() before it creates the native window and retire() when the native window is gone, whatever closed it. The floating policy (HostWindowKindTraits) is carried out here too: the adapter reports application activation, the primary window's minimized state and every frame, and the base class decides which floating windows are shown and where they move, calling show_impl, hide_impl and request_frame_impl. Following works the same whether or not the platform also moves owned windows itself (macOS child windows do): a floating window's offset is learnt only from moves of the floating window itself, never from a move the primary window caused. Every member runs on the thread that constructed the object. Requests from another thread report wrong_thread; requests after shutdown() report after_shutdown; unknown or retired identities are invalid_argument.
 
 
    .. rubric:: Construction
@@ -2833,7 +2833,7 @@ Related types
 
       *Protected.*
 
-      Called only after validation: a live identity, a finite request in range, the capability present, the UI thread.
+      Called only after validation: a live identity, a finite request in range, the capability present, the window thread.
 
    .. cpp:function:: virtual HostServiceStatus request_frame_impl(HostWindowId window, Rect content) = 0
 
@@ -3002,11 +3002,11 @@ Related types
 
    .. cpp:member:: std::function<void(HostWindowing &windowing, LinuxOpenWindow open)> windowing_ready
 
-      Published once on the UI thread before the first window is created. ``windowing`` lives until windowing_ended has been called.
+      Published once on the ATC thread before the first window is created. ``windowing`` lives until windowing_ended has been called.
 
    .. cpp:member:: std::function<void()> windowing_ended
 
-      Published once on the UI thread when the event loop ends (or the run fails), before the windowing is shut down and released.
+      Published once on the ATC thread when the event loop ends (or the run fails), before the windowing is shut down and released.
 
 .. cpp:namespace:: gui_forms::host
 
@@ -3086,11 +3086,11 @@ Related types
 
    .. cpp:member:: std::function<void(std::function<HostServiceStatus(std::string_view)>)> title_ready
 
-      Published on the host UI thread during initialization. The returned title operation borrows its UTF-8 input only through the call; empty is allowed, NUL/malformed UTF-8/>65536 bytes are invalid_argument. Invoke on the host UI thread; wrong-thread calls are refused before native mutable access. Copies do not own the host/window and may be discarded after run returns. Calls on the UI thread after native lifetime ends return after_shutdown. Adapter/conversion exceptions become backend_failure; accepted means the native request was submitted, not that title pixels were presented.
+      Published on the ATC thread during initialization. The returned title operation borrows its UTF-8 input only through the call; empty is allowed, NUL/malformed UTF-8/>65536 bytes are invalid_argument. Invoke on the host ATC thread; wrong-thread calls are refused before native mutable access. Copies do not own the host/window and may be discarded after run returns. Calls on the ATC thread after native lifetime ends return after_shutdown. Adapter/conversion exceptions become backend_failure; accepted means the native request was submitted, not that title pixels were presented.
 
    .. cpp:member:: std::function<void(std::function<HostServiceStatus(Size)>)> client_size_ready
 
-      Published on the host UI thread during initialization, like title_ready. The operation asks for a native client size in logical units; see ApplicationWindowHandle::request_client_size. Sizes below minimum_size are invalid_argument; full screen, maximized and minimized windows are unsupported. The new size arrives through the host's resize event.
+      Published on the ATC thread during initialization, like title_ready. The operation asks for a native client size in logical units; see ApplicationWindowHandle::request_client_size. Sizes below minimum_size are invalid_argument; full screen, maximized and minimized windows are unsupported. The new size arrives through the host's resize event.
 
    .. cpp:member:: std::function<void(HostCloseRequest &)> close_request
 
@@ -3208,11 +3208,11 @@ Related types
 
    .. cpp:member:: std::function<void(std::function<HostServiceStatus(std::string_view)>)> title_ready
 
-      Published on the host UI thread during initialization. The returned title operation borrows its UTF-8 input only through the call; empty is allowed, NUL/malformed UTF-8/>65536 bytes are invalid_argument. Invoke on the host UI thread; wrong-thread calls are refused before native mutable access. Copies do not own the host/window and may be discarded after run returns. Calls on the UI thread after native lifetime ends return after_shutdown. Adapter/conversion exceptions become backend_failure; accepted means the native request was submitted, not that title pixels were presented.
+      Published on the ATC thread during initialization. The returned title operation borrows its UTF-8 input only through the call; empty is allowed, NUL/malformed UTF-8/>65536 bytes are invalid_argument. Invoke on the host ATC thread; wrong-thread calls are refused before native mutable access. Copies do not own the host/window and may be discarded after run returns. Calls on the ATC thread after native lifetime ends return after_shutdown. Adapter/conversion exceptions become backend_failure; accepted means the native request was submitted, not that title pixels were presented.
 
    .. cpp:member:: std::function<void(std::function<HostServiceStatus(Size)>)> client_size_ready
 
-      Published on the host UI thread during initialization, like title_ready. The operation asks for a native client size in logical units; see ApplicationWindowHandle::request_client_size. Sizes below minimum_size are invalid_argument; full screen, maximized and minimized windows are unsupported. The new size arrives through the host's resize event.
+      Published on the ATC thread during initialization, like title_ready. The operation asks for a native client size in logical units; see ApplicationWindowHandle::request_client_size. Sizes below minimum_size are invalid_argument; full screen, maximized and minimized windows are unsupported. The new size arrives through the host's resize event.
 
    .. cpp:member:: bool print_metrics_on_close
 
@@ -3712,7 +3712,7 @@ Related types
 
    ``#include <gui_forms/application/window_frame_drag/window_frame_drag.hpp>`` (:src:`source <include/gui_forms/application/window_frame_drag/window_frame_drag.hpp>`)
 
-   The framework's capture drag of one native window. The caption control that owns the drag calls begin on pointer down (with the pointer captured), move on every pointer move, end on pointer up and cancel on Escape or capture loss. Positions come from the desktop pointer, not from the event's client position, because the window moves under the pointer. Every member runs on the run's UI thread. The drag holds a weak handle and a subscription to the run's frame reports; both end with the drag.
+   The framework's capture drag of one native window. The caption control that owns the drag calls begin on pointer down (with the pointer captured), move on every pointer move, end on pointer up and cancel on Escape or capture loss. Positions come from the desktop pointer, not from the event's client position, because the window moves under the pointer. Every member runs on the ATC thread. The drag holds a weak handle and a subscription to the run's frame reports; both end with the drag.
 
 
    .. rubric:: Construction
@@ -3799,11 +3799,11 @@ Related types
 
    .. cpp:member:: std::function<void(HostWindowing& windowing, WindowsOpenWindow open)> windowing_ready
 
-      Published once on the UI thread before the first window is created. ``windowing`` lives until windowing_ended has been called.
+      Published once on the ATC thread before the first window is created. ``windowing`` lives until windowing_ended has been called.
 
    .. cpp:member:: std::function<void()> windowing_ended
 
-      Published once on the UI thread when the message loop ends, before the remaining windows are destroyed and before the windowing is shut down and released.
+      Published once on the ATC thread when the message loop ends, before the remaining windows are destroyed and before the windowing is shut down and released.
 
 .. cpp:namespace:: gui_forms::host
 
@@ -3935,11 +3935,11 @@ Related types
 
    .. cpp:member:: std::function<void(std::function<HostServiceStatus(std::string_view)>)> title_ready
 
-      Published on the host UI thread during initialization. The returned title operation borrows its UTF-8 input only through the call; empty is allowed, NUL/malformed UTF-8/>65536 bytes are invalid_argument. Invoke on the host UI thread; wrong-thread calls are refused before native mutable access. Copies do not own the host/window and may be discarded after run returns. Calls on the UI thread after native lifetime ends return after_shutdown. Adapter/conversion exceptions become backend_failure; accepted means the native request was submitted, not that title pixels were presented.
+      Published on the ATC thread during initialization. The returned title operation borrows its UTF-8 input only through the call; empty is allowed, NUL/malformed UTF-8/>65536 bytes are invalid_argument. Invoke on the host ATC thread; wrong-thread calls are refused before native mutable access. Copies do not own the host/window and may be discarded after run returns. Calls on the ATC thread after native lifetime ends return after_shutdown. Adapter/conversion exceptions become backend_failure; accepted means the native request was submitted, not that title pixels were presented.
 
    .. cpp:member:: std::function<void(std::function<HostServiceStatus(Size)>)> client_size_ready
 
-      Published on the host UI thread during initialization, like title_ready. The operation asks for a native client size in logical units; see ApplicationWindowHandle::request_client_size. Sizes below minimum_size are invalid_argument; full screen, maximized and minimized windows are unsupported. The new size arrives through the host's resize event.
+      Published on the ATC thread during initialization, like title_ready. The operation asks for a native client size in logical units; see ApplicationWindowHandle::request_client_size. Sizes below minimum_size are invalid_argument; full screen, maximized and minimized windows are unsupported. The new size arrives through the host's resize event.
 
    .. cpp:member:: Point initial_position
 
@@ -3959,7 +3959,7 @@ Related types
 
    ``#include <gui_forms/application/workspace_transaction/workspace_transaction.hpp>`` (:src:`source <include/gui_forms/application/workspace_transaction/workspace_transaction.hpp>`)
 
-   One coherent change across several windows of a run (stage DK decision 9, docking study 5.3): a move that empties one window and fills another lays out each window once, never shows a half-moved state, and tells observers once, at the end. While the transaction is open, every included window holds an update scope, so its layout waits; windows opened through the transaction are created hidden and included; shows, destructions and notifications are queued. commit() then runs, in this order: 1. close the update scopes, in inclusion order: each window lays out once; 2. show the windows queued for showing (opened visible, or show_window), without activating them; 3. destroy the windows queued for destruction, so a panel moving between two windows is never invisible; 4. run the queued notifications once each, in the order queued. A notification that changes windows starts a transaction of its own. The destructor commits a transaction left open. Every member runs on the run's UI thread. The transaction borrows the included Window models; a window destroyed through the transaction is destroyed only after its scope closed, and the hosts release a model no earlier than the end of the turn in which its window closed.
+   One coherent change across several windows of a run (stage DK decision 9, docking study 5.3): a move that empties one window and fills another lays out each window once, never shows a half-moved state, and tells observers once, at the end. While the transaction is open, every included window holds an update scope, so its layout waits; windows opened through the transaction are created hidden and included; shows, destructions and notifications are queued. commit() then runs, in this order: 1. close the update scopes, in inclusion order: each window lays out once; 2. show the windows queued for showing (opened visible, or show_window), without activating them; 3. destroy the windows queued for destruction, so a panel moving between two windows is never invisible; 4. run the queued notifications once each, in the order queued. A notification that changes windows starts a transaction of its own. The destructor commits a transaction left open. Every member runs on the ATC thread. The transaction borrows the included Window models; a window destroyed through the transaction is destroyed only after its scope closed, and the hosts release a model no earlier than the end of the turn in which its window closed.
 
 
    .. rubric:: Construction
@@ -4841,7 +4841,7 @@ Functions, constants and aliases
 
 .. cpp:function:: UserThemeScan scan_user_themes(const UserThemeFolders& folders, ApplicationResources& resources, const ThemeLibrary& program, const ThemeCompileOptions& options)
 
-   Reads both folders and compiles each theme found into ``resources`` (ApplicationResources::compile_user_theme, so its policy and icons) against the program's packages. Every theme is compiled, so a scan holds the images of all of them until it is released; select one and release the scan. Under the refused policy, nothing is read and the scan is empty. The resources' UI thread only.
+   Reads both folders and compiles each theme found into ``resources`` (ApplicationResources::compile_user_theme, so its policy and icons) against the program's packages. Every theme is compiled, so a scan holds the images of all of them until it is released; select one and release the scan. Under the refused policy, nothing is read and the scan is empty. The resources' ATC thread only.
 
 .. cpp:function:: ThemeCommandLine read_theme_command_line(std::span<const std::string_view> arguments)
 
@@ -4871,11 +4871,11 @@ Functions, constants and aliases
 
 .. cpp:function:: ThemeRequestReport apply_theme_request(ApplicationResources& resources, const ThemeRequest& request, const ThemeRequestContext& context)
 
-   Settles ``request`` on ``resources`` now, writing the report's log lines to stderr: under the refused policy, ignored with a warning; ``built-in`` selects no user theme; a name selects the theme of that name found in the context's folders; a sheet is read (at most 1 MiB) and compiled as a user theme whose header is implied (named ``theme-sheet``), at the levels the policy needs, onto the context's base. Nothing is selected when the request cannot be met, so the program's own choice stands. std::logic_error once a window shares ``resources`` (as set_user_theme). UI thread.
+   Settles ``request`` on ``resources`` now, writing the report's log lines to stderr: under the refused policy, ignored with a warning; ``built-in`` selects no user theme; a name selects the theme of that name found in the context's folders; a sheet is read (at most 1 MiB) and compiled as a user theme whose header is implied (named ``theme-sheet``), at the levels the policy needs, onto the context's base. Nothing is selected when the request cannot be met, so the program's own choice stands. std::logic_error once a window shares ``resources`` (as set_user_theme). ATC thread.
 
 .. cpp:function:: void hold_process_theme_request(ApplicationResources& resources, ThemeRequestContext context)
 
-   Holds the process's request (process_theme_request) on ``resources`` with ``context``, for their first window to settle; replaces a request held already. Nothing is held for a process started with none. std::logic_error once a window shares ``resources``. UI thread.
+   Holds the process's request (process_theme_request) on ``resources`` with ``context``, for their first window to settle; replaces a request held already. Nothing is held for a process started with none. std::logic_error once a window shares ``resources``. ATC thread.
 
 .. cpp:function:: ThemeExportReport export_user_themes(const ThemeLibrary& program, const ApplicationResources& resources, std::string_view folder)
 
@@ -5115,7 +5115,7 @@ Functions, constants and aliases
 
 .. cpp:type:: LinuxOpenWindow = std::function<HostWindowAdmission(LinuxApplicationWindow)>
 
-   Opens one window while the application runs: the same entry, ownership and readiness rules as an initial window, after HostWindowing::admit. Callable on the UI thread while the run lives; afterwards it reports after_shutdown. The window's host_ready and ready callbacks run before it returns.
+   Opens one window while the application runs: the same entry, ownership and readiness rules as an initial window, after HostWindowing::admit. Callable on the ATC thread while the run lives; afterwards it reports after_shutdown. The window's host_ready and ready callbacks run before it returns.
 
 .. cpp:namespace:: gui_forms::host
 
@@ -5175,4 +5175,4 @@ Functions, constants and aliases
 
 .. cpp:type:: WindowsOpenWindow = std::function<HostWindowAdmission(WindowsApplicationWindow)>
 
-   Opens one window while the application runs: the same entry, ownership and readiness rules as an initial window, after HostWindowing::admit. Callable on the UI thread while the run lives; afterwards it reports after_shutdown. The window's host_ready and ready callbacks run before it returns.
+   Opens one window while the application runs: the same entry, ownership and readiness rules as an initial window, after HostWindowing::admit. Callable on the ATC thread while the run lives; afterwards it reports after_shutdown. The window's host_ready and ready callbacks run before it returns.

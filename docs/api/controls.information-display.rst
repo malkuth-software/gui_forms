@@ -1244,7 +1244,7 @@ Related types
 
    ``#include <gui_forms/help/help_records/help_records.hpp>`` (:src:`source <include/gui_forms/help/help_records/help_records.hpp>`)
 
-   The help text store of one program: the three layers, the rescue switch and the language in force. The program owns it (HelpBookSystem holds one). UI thread.
+   The help text store of one program: the three layers, the rescue switch and the language in force. The program owns it (HelpBookSystem holds one). window thread.
 
 
    .. rubric:: Properties
@@ -1952,7 +1952,7 @@ Related types
 
    .. cpp:member:: std::size_t budget
 
-      The most postings and phrase words one search visits before it stops with the hits so far (status partial): the per-keystroke budget on the UI thread. Default: ``{200000U}``.
+      The most postings and phrase words one search visits before it stops with the hits so far (status partial): the per-keystroke budget on the window thread. Default: ``{200000U}``.
 
    .. cpp:member:: std::size_t maximum_hits
 
@@ -2038,7 +2038,7 @@ Related types
 
    ``#include <gui_forms/help/help_contents/help_contents.hpp>`` (:src:`source <include/gui_forms/help/help_contents/help_contents.hpp>`)
 
-   A stand-alone topic ("Make your first picture"): an ordinary help record that no control holds, declared like a message, inline const gui_forms::HelpTopic first_picture{ gui_forms::StableId("help.first-picture"), "Make your first picture", first_picture_body, gui_forms::HelpPlace::after("main")}; Its title is the record's ``text``, its body the record's ``help``. The text given here is the built-in language's; a language file translates it by the topic's stable ID. A declaration joins the process's topic list when it is made and leaves it when destroyed, so a topic at namespace scope is declared for the whole run. Declarations are made during static initialization or on the UI thread, never concurrently.
+   A stand-alone topic ("Make your first picture"): an ordinary help record that no control holds, declared like a message, inline const gui_forms::HelpTopic first_picture{ gui_forms::StableId("help.first-picture"), "Make your first picture", first_picture_body, gui_forms::HelpPlace::after("main")}; Its title is the record's ``text``, its body the record's ``help``. The text given here is the built-in language's; a language file translates it by the topic's stable ID. A declaration joins the process's topic list when it is made and leaves it when destroyed, so a topic at namespace scope is declared for the whole run. Declarations are made during static initialization or on the window thread, never concurrently.
 
 
    .. rubric:: Construction
@@ -3501,7 +3501,7 @@ Related types
 
    ``#include <gui_forms/controls/plot_series_item_custom.hpp>`` (:src:`source <include/gui_forms/controls/plot_series_item_custom.hpp>`)
 
-   A plot kind PlotView does not have, drawn inside PlotView's frame (the plot demonstrator's gap P1): installed on a PlotSeriesItem with set_custom, it gets the plot's margins, axes, ticks, grid, view model (pan, zoom, fit), legend entry, hiding and theme colour, and draws only its marks. While installed, the item's points and ``kind`` are not drawn. The plot calls it on its UI thread, during its layout, paint and input: extent when it fits, mark_capacity before it paints, paint when the series is visible, pick on a click or crosshair move. A live plot (``live``) draws no custom series: its frame runs on another thread. After its content changes, the owner calls PlotSeriesItem::custom_changed so that the plot fits and repaints.
+   A plot kind PlotView does not have, drawn inside PlotView's frame (the plot demonstrator's gap P1): installed on a PlotSeriesItem with set_custom, it gets the plot's margins, axes, ticks, grid, view model (pan, zoom, fit), legend entry, hiding and theme colour, and draws only its marks. While installed, the item's points and ``kind`` are not drawn. The plot calls it on its window thread, during its layout, paint and input: extent when it fits, mark_capacity before it paints, paint when the series is visible, pick on a click or crosshair move. A live plot (``live``) draws no custom series: its frame runs on another thread. After its content changes, the owner calls PlotSeriesItem::custom_changed so that the plot fits and repaints.
 
 
    .. rubric:: Extension points
@@ -5855,11 +5855,11 @@ Functions, constants and aliases
 
 .. cpp:function:: void append_help_skeleton(const SurfaceRoot& window, std::vector<HelpSkeletonNode>& nodes)
 
-   Appends ``window``'s structure to ``nodes``: its root as the window, then every control of its tree, depth first. Overlays and controls without a stable ID path under the root are not part of the structure. UI thread.
+   Appends ``window``'s structure to ``nodes``: its root as the window, then every control of its tree, depth first. Overlays and controls without a stable ID path under the root are not part of the structure. window thread.
 
 .. cpp:function:: void append_control_help_fields(const SurfaceRoot& window, LocaleLayer& layer)
 
-   Puts the help fields ``window``'s controls hold in code (Control::help_line, help and keywords; HelpProvider writes the first and last) into ``layer`` as program values, keyed by each control's stable ID: only the non-empty fields, over what ``layer`` held for that ID. The same walk as append_help_skeleton (an explicit stack, bounded by the window's own nesting limit). UI thread.
+   Puts the help fields ``window``'s controls hold in code (Control::help_line, help and keywords; HelpProvider writes the first and last) into ``layer`` as program values, keyed by each control's stable ID: only the non-empty fields, over what ``layer`` held for that ID. The same walk as append_help_skeleton (an explicit stack, bounded by the window's own nesting limit). window thread.
 
 .. cpp:function:: void build_help_contents(std::span<const HelpSkeletonNode> skeleton, std::span<const HelpTopicPlacement> topics, const HelpCatalog& catalog, HelpContentsTree& tree)
 

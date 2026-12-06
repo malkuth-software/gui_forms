@@ -26,7 +26,7 @@ namespace detail {
 struct OffscreenRasterAccess final {
     // Makes the raster over `fonts` (read from `directory`): fonts_refused
     // when the raster refuses the set, raster_refused when it cannot make
-    // its first surface. UI thread.
+    // its first surface. window thread.
     [[nodiscard]] static OffscreenRasterCreateResult make(std::shared_ptr<BundledFontSet> fonts,
                                                           std::filesystem::path directory);
 };

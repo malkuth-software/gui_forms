@@ -181,7 +181,7 @@ gui_forms::DataGridView
          What starts an edit (EditMode).
 
       **cells_on_sub_surface** : ``bool``
-         Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
+         Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the window thread. Owner drawing keeps the cells on the window thread.
 
       **allow_user_to_add_rows** : ``bool``, default ``true``
          Whether an unbound or bound grid shows the new row after the last row.
@@ -1151,7 +1151,7 @@ gui_forms::DataGridView
 
    .. cpp:member:: bool cells_on_sub_surface
 
-      Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
+      Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the window thread. Owner drawing keeps the cells on the window thread.
 
    .. cpp:member:: bool allow_user_to_add_rows
 

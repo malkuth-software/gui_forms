@@ -53,7 +53,7 @@ struct GUI_FORMS_API MotionStep final {
 };
 
 // A value's listener: a named member or function of the owner, bound with
-// Delegate::bind. It runs on the UI thread, from the clock's frame or from
+// Delegate::bind. It runs on the window thread, from the clock's frame or from
 // the window event that ended the motion, after the value moved and after
 // the owner was invalidated as declared. It may retarget, finish or jump
 // any value, its own included; a value it starts is first advanced on the

@@ -83,7 +83,7 @@ struct PreparedAct final {
     bool protected_target{};
 };
 
-// What a posted act did, read by the call that posted it. UI thread only.
+// What a posted act did, read by the call that posted it. window thread only.
 struct ActOutcome final {
     bool ran{};
     bool performed{};

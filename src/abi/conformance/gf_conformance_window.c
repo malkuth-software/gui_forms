@@ -107,7 +107,7 @@ static void GF_CALL on_closing(void* context, gf_event* event) {
     note(run, 'C');
     count_reason(run, event);
     if ((*run).request_count == 1u) {
-        /* Keep the window once, and ask again from the UI thread. */
+        /* Keep the window once, and ask again from the window thread. */
         (*event).cancel = 1u;
         note(run, 'X');
         (void)(*(*run).kit).dispatch.begin_invoke((*event).sender, &(*run).request_callback);

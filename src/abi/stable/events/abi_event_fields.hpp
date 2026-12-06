@@ -174,7 +174,7 @@ public:
     // "value" (a collection's element).
     [[nodiscard]] bool single(gf_value& value, std::string_view& text) const;
 
-    // The current frame for event (UI thread), or null.
+    // The current frame for event (window thread), or null.
     [[nodiscard]] static EventFields* frame_of(const gf_event* event) noexcept;
     // events.write_field and events.field_element on this frame.
     [[nodiscard]] gf_status write(std::uint64_t field, const gf_value* value, SlotIdentity slot);

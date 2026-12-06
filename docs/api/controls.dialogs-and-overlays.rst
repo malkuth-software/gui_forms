@@ -447,7 +447,7 @@ Related types
 
    ``#include <gui_forms/components/business_card/business_card.hpp>`` (:src:`source <include/gui_forms/components/business_card/business_card.hpp>`)
 
-   The optional remark source (decision 2a): a program that speaks through its card (PlaySuite's remarks, the ones made when such cards are compared) names a function that writes one remark into ``remark`` (cleared before the call; UTF-8; the card shows at most maximum_business_card_remark bytes, cut at a character boundary; text that is not UTF-8 is dropped). While the pointer is over the card in the hand, the card asks for a remark a moment after the pointer arrives and then every one to two and a half seconds, and shows each around the card (the remark part, clear of the card and of the others), rising and fading over two and a half to nine seconds, at most maximum_business_card_remarks at once. It is called on the UI thread; ``context`` is passed back and must stay valid until the source is replaced or cleared. An empty source gives no remarks, and the card shows its copyright line alone.
+   The optional remark source (decision 2a): a program that speaks through its card (PlaySuite's remarks, the ones made when such cards are compared) names a function that writes one remark into ``remark`` (cleared before the call; UTF-8; the card shows at most maximum_business_card_remark bytes, cut at a character boundary; text that is not UTF-8 is dropped). While the pointer is over the card in the hand, the card asks for a remark a moment after the pointer arrives and then every one to two and a half seconds, and shows each around the card (the remark part, clear of the card and of the others), rising and fading over two and a half to nine seconds, at most maximum_business_card_remarks at once. It is called on the window thread; ``context`` is passed back and must stay valid until the source is replaced or cleared. An empty source gives no remarks, and the card shows its copyright line alone.
 
    .. cpp:member:: void* context
 
@@ -671,7 +671,7 @@ Related types
 
    ``#include <gui_forms/controls/dialog_presentation.hpp>`` (:src:`source <include/gui_forms/controls/dialog_presentation.hpp>`)
 
-   Where a presented control is: closed, shown as an overlay in its owner's window, or shown in a native popup window with its layer still in the owner's window. One record holds every lease, subscription and scope a state needs, so a shown state without its layer, or a popup root without its popup token, cannot be represented; every query reads the state. Closing is two steps, so that no handler sees a half-closed control: take() leaves the record closed at once and hands back what it held, and the caller dismantles that (dismantle, or abandon where nothing may run). Handlers that run while it is dismantled (a focus handler, the lease's own closing) find the control closed already. UI thread only.
+   Where a presented control is: closed, shown as an overlay in its owner's window, or shown in a native popup window with its layer still in the owner's window. One record holds every lease, subscription and scope a state needs, so a shown state without its layer, or a popup root without its popup token, cannot be represented; every query reads the state. Closing is two steps, so that no handler sees a half-closed control: take() leaves the record closed at once and hands back what it held, and the caller dismantles that (dismantle, or abandon where nothing may run). Handlers that run while it is dismantled (a focus handler, the lease's own closing) find the control closed already. window thread only.
 
 
    .. rubric:: Construction
@@ -1142,7 +1142,7 @@ Related types
 
    ``#include <gui_forms/controls/overlay_presentation.hpp>`` (:src:`source <include/gui_forms/controls/overlay_presentation.hpp>`)
 
-   Where a popup, drop-down or overlay a control shows stands, with what each phase holds (owner, 2026-11-23: one presentation state instead of a flag beside the pointers and tokens it qualifies): - closed: nothing is held; - opening: ``Held`` is built and its overlay is in the window, and the control is beginning its focus scope, which runs focus and validation handlers; a second open is refused, a close is served; - open: ``Held`` is complete, its scope begun; - closing: ``Held`` is being dismantled; a second open or close is refused until it is closed, so a handler run by the teardown cannot open a second presentation over the first's remains. ``Held`` is the owner's record of one presentation (its layer, content, lease and subscriptions); a contradictory combination of those fields and the phase cannot be represented. Each control states which phases its public queries report as open. UI thread only.
+   Where a popup, drop-down or overlay a control shows stands, with what each phase holds (owner, 2026-11-23: one presentation state instead of a flag beside the pointers and tokens it qualifies): - closed: nothing is held; - opening: ``Held`` is built and its overlay is in the window, and the control is beginning its focus scope, which runs focus and validation handlers; a second open is refused, a close is served; - open: ``Held`` is complete, its scope begun; - closing: ``Held`` is being dismantled; a second open or close is refused until it is closed, so a handler run by the teardown cannot open a second presentation over the first's remains. ``Held`` is the owner's record of one presentation (its layer, content, lease and subscriptions); a contradictory combination of those fields and the phase cannot be represented. Each control states which phases its public queries report as open. window thread only.
 
 
    .. rubric:: Construction
@@ -2260,15 +2260,15 @@ Functions, constants and aliases
 
 .. cpp:function:: void set_program_identity(const ProgramIdentity& identity)
 
-   Sets the process's identity, read by every card when it lays out and paints. Validated whole before it replaces the previous identity: text that is not valid UTF-8, or a website that is neither empty nor an https:// address, throws std::invalid_argument and leaves the identity as it was. A program sets it before it shows a card; a card already shown shows the new identity when it next paints. UI thread.
+   Sets the process's identity, read by every card when it lays out and paints. Validated whole before it replaces the previous identity: text that is not valid UTF-8, or a website that is neither empty nor an https:// address, throws std::invalid_argument and leaves the identity as it was. A program sets it before it shows a card; a card already shown shows the new identity when it next paints. window thread.
 
 .. cpp:function:: const ProgramIdentity& program_identity() noexcept
 
-   The identity last set; every field empty before the first set. The reference stays valid until the next set_program_identity. UI thread.
+   The identity last set; every field empty before the first set. The reference stays valid until the next set_program_identity. window thread.
 
 .. cpp:function:: void set_business_card_remark_source(BusinessCardRemarkSource source) noexcept
 
-   UI thread.
+   window thread.
 
 .. cpp:function:: BusinessCardRemarkSource business_card_remark_source() noexcept
 
@@ -2284,7 +2284,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool show_business_card(Window& window)
 
-   show_business_card(window) shows the card in the hand over ``window``, in a modal layer of the window's own (so it works the same on every host): the window behind is dimmed and takes no input until the card is put away. It returns false, changing nothing, when the window already shows it. The window capsule's help entry (the surface manager's default capsule help target) and a page card's open_requested call it. hide_business_card(window) puts the card away (the card emits put_away, whose handlers may throw); it does nothing when the window shows none. Both UI thread.
+   show_business_card(window) shows the card in the hand over ``window``, in a modal layer of the window's own (so it works the same on every host): the window behind is dimmed and takes no input until the card is put away. It returns false, changing nothing, when the window already shows it. The window capsule's help entry (the surface manager's default capsule help target) and a page card's open_requested call it. hide_business_card(window) puts the card away (the card emits put_away, whose handlers may throw); it does nothing when the window shows none. Both window thread.
 
 .. cpp:function:: void hide_business_card(Window& window)
 
@@ -2292,7 +2292,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::shared_ptr<BusinessCard> shown_business_card(const Window& window) noexcept
 
-   The card the window shows in the hand, else null (for tests and inspection). UI thread.
+   The card the window shows in the hand, else null (for tests and inspection). window thread.
 
 .. cpp:var:: constexpr double maximum_business_card_pitch
 
@@ -2334,7 +2334,7 @@ Functions, constants and aliases
 
 .. cpp:function:: MessageBoxResult show_message_box(Window& owner, const MessageBoxRequest& request)
 
-   Shows a message box over ``owner``, modally, and returns when it closes (Windows Forms' MessageBox.Show). The host draws the box (owner decision W-Q3): MessageBoxW on Windows, NSAlert on macOS, and a dialog of GUI.Forms controls on X11, through the window's HostServices (capability ``dialogs``). TaskDialog stays the themed, richer dialog drawn in the window. The result is the chosen button. A box the user closes without choosing (Escape or the title bar's close button) returns cancel, or ok for a box whose only button is OK, as in Windows Forms; a Yes/No or Abort, Retry, Ignore box, which the user cannot close without choosing, returns none when the host closes it. The options are presentation: Windows honours both; on X11 either aligns the text to the right; macOS lays its alerts out in the system's own direction and shows the box as without them. Help: the Help button, or F1 while the box is open (with or without the button; macOS has no F1 help, so there only the button asks), raises the owner window's help_requested and then offers the request to its HelpProviders (Window::request_help); the box stays open. Its handlers run inside the host's modal loop: they may open other windows but cannot close the box. When a handler destroys the owner window or disposes a provider, later requests skip what is gone and the box still returns its result. An exception from a help handler is held and thrown by show_message_box once the box has closed. Without a host or without ``dialogs`` the result is refused, with HostServiceError::unsupported. Throws std::invalid_argument for text or a caption that is not valid UTF-8, contains NUL or is longer than HostServices::maximum_dialog_text_bytes, and for an unknown button set, icon, default button or option; throws std::logic_error off the window's UI thread.
+   Shows a message box over ``owner``, modally, and returns when it closes (Windows Forms' MessageBox.Show). The host draws the box (owner decision W-Q3): MessageBoxW on Windows, NSAlert on macOS, and a dialog of GUI.Forms controls on X11, through the window's HostServices (capability ``dialogs``). TaskDialog stays the themed, richer dialog drawn in the window. The result is the chosen button. A box the user closes without choosing (Escape or the title bar's close button) returns cancel, or ok for a box whose only button is OK, as in Windows Forms; a Yes/No or Abort, Retry, Ignore box, which the user cannot close without choosing, returns none when the host closes it. The options are presentation: Windows honours both; on X11 either aligns the text to the right; macOS lays its alerts out in the system's own direction and shows the box as without them. Help: the Help button, or F1 while the box is open (with or without the button; macOS has no F1 help, so there only the button asks), raises the owner window's help_requested and then offers the request to its HelpProviders (Window::request_help); the box stays open. Its handlers run inside the host's modal loop: they may open other windows but cannot close the box. When a handler destroys the owner window or disposes a provider, later requests skip what is gone and the box still returns its result. An exception from a help handler is held and thrown by show_message_box once the box has closed. Without a host or without ``dialogs`` the result is refused, with HostServiceError::unsupported. Throws std::invalid_argument for text or a caption that is not valid UTF-8, contains NUL or is longer than HostServices::maximum_dialog_text_bytes, and for an unknown button set, icon, default button or option; throws std::logic_error off the window's thread.
 
 .. cpp:namespace:: gui_forms
 

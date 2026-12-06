@@ -141,7 +141,7 @@ private:
 // the application's rebindings stay over them. Until a host seeds it, the
 // defaults are the PC convention's.
 //
-// Execution: the UI thread of the windows sharing it; not synchronized.
+// Execution: the window thread of the windows sharing it; not synchronized.
 class GUI_FORMS_API KeyBindings final {
 public:
     KeyBindings();

@@ -52,7 +52,7 @@
   </scaled-group-box>
 
   <scaled-group-box id="gallery.live-surfaces.producer"
-      text="Producer · UI-thread Timer ticks write one band per frame"
+      text="Producer · window-thread Timer ticks write one band per frame"
       design-size="930 170"
       bounds="24 450 930 170"
       classes="paper group-caption">

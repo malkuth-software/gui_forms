@@ -147,7 +147,7 @@ constexpr std::size_t counted_sources = 3U;
 //   2. H pressed while the pointer is over the target toggles `marked_`,
 //      which the Marked check box shows (a built-in toggle action);
 //   3. each MouseDoubleClick on the target is noted before its subscribers.
-// Every handler runs on the UI thread. The rules name this page as their
+// Every handler runs on the window thread. The rules name this page as their
 // program actions' context, so the page's disposal disarms them.
 class InputAndRulesPage final : public gui_forms::Component {
 public:

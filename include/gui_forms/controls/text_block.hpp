@@ -119,7 +119,7 @@ private:
     [[nodiscard]] Size content_size(double content_width, Workspace& workspace) const;
     [[nodiscard]] double line_x(const TextLine& line, double content_width) const noexcept;
 
-    // Owned by this control and used on its UI thread only; measure, the
+    // Owned by this control and used on its window thread only; measure, the
     // baselines and paint each refill it before reading it.
     Workspace workspace_{};
     Event<const std::string&> text_changed_;

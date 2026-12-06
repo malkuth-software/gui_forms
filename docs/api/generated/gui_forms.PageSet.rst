@@ -150,7 +150,7 @@ gui_forms::PageSet
    with that position; the set holds the pinned boundary on that path as on
    every other.
 
-   The set belongs to one UI thread. A handler may not destroy the set it is
+   The set belongs to one window thread. A handler may not destroy the set it is
    handling; if it does, publication stops.
 
    .. rubric:: Examples

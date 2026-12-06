@@ -53,7 +53,7 @@ struct LoadedWindowResult final {
 // Loads `document` (named `file` in the diagnostics) against `schema`,
 // binding to `sources`, into a window of `application`. Every argument is
 // borrowed for the call; the sources must outlive the controls bound to
-// them. Refusals are reported to `diagnostics`. UI thread; the Window
+// them. Refusals are reported to `diagnostics`. window thread; the Window
 // constructor's std::logic_error off the application's thread or once it
 // is closed, with nothing made.
 [[nodiscard]] LoadedWindowResult load_window(Application& application, std::string_view file,

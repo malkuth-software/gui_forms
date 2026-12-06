@@ -117,7 +117,7 @@ gui_forms::DockWorkspace
          The :cpp:class:`DockSite <gui_forms::DockSite>` showing the main site, or none.
 
       **document_presentation** : ``DockDocumentPresentation``
-         -- the frames presentation and the multiple document interface (DK decisions 60 to 63) -- The document area shows its documents as tabs in document stacks (the default) or as overlapping document frames, each placed by its DockFrameMemory; the layout keeps the presentation and the frames, and saves them. The main site realizes the frames (DockSite's document frames). The workspace is the document area of the window its main site is attached to (document_area, bound by the site), which gives that Window its WinForms MDI calls: an MDI child is a document of the area. UI thread. The presentation, and changing it (one set_document_presentation edit; the documents keep their stacks, and their frame memories wait while tabs show).
+         -- the frames presentation and the multiple document interface (DK decisions 60 to 63) -- The document area shows its documents as tabs in document stacks (the default) or as overlapping document frames, each placed by its DockFrameMemory; the layout keeps the presentation and the frames, and saves them. The main site realizes the frames (DockSite's document frames). The workspace is the document area of the window its main site is attached to (document_area, bound by the site), which gives that Window its WinForms MDI calls: an MDI child is a document of the area. window thread. The presentation, and changing it (one set_document_presentation edit; the documents keep their stacks, and their frame memories wait while tabs show).
 
       **frame_icons_at_bottom** : ``bool``
 
@@ -509,7 +509,7 @@ gui_forms::DockWorkspace
 
    .. cpp:function:: DockDocumentPresentation document_presentation() const noexcept
 
-      -- the frames presentation and the multiple document interface (DK decisions 60 to 63) -- The document area shows its documents as tabs in document stacks (the default) or as overlapping document frames, each placed by its DockFrameMemory; the layout keeps the presentation and the frames, and saves them. The main site realizes the frames (DockSite's document frames). The workspace is the document area of the window its main site is attached to (document_area, bound by the site), which gives that Window its WinForms MDI calls: an MDI child is a document of the area. UI thread. The presentation, and changing it (one set_document_presentation edit; the documents keep their stacks, and their frame memories wait while tabs show).
+      -- the frames presentation and the multiple document interface (DK decisions 60 to 63) -- The document area shows its documents as tabs in document stacks (the default) or as overlapping document frames, each placed by its DockFrameMemory; the layout keeps the presentation and the frames, and saves them. The main site realizes the frames (DockSite's document frames). The workspace is the document area of the window its main site is attached to (document_area, bound by the site), which gives that Window its WinForms MDI calls: an MDI child is a document of the area. window thread. The presentation, and changing it (one set_document_presentation edit; the documents keep their stacks, and their frame memories wait while tabs show).
 
    .. cpp:function:: DockTransactionResult set_document_presentation(DockDocumentPresentation presentation, DockEditOrigin origin = DockEditOrigin::program)
 

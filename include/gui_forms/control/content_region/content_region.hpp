@@ -36,7 +36,7 @@ struct GUI_FORMS_API ContentItemKey final {
 // drops the entries, which would damage rectangles about to move anyway.
 //
 // The owning control holds the region as a member; the region observes its
-// owner and is used only on the owner's UI thread.
+// owner and is used only on the owner's window thread.
 class GUI_FORMS_API ContentRegion final {
 public:
     // Up to `capacity` items are kept pending (at least one); the storage

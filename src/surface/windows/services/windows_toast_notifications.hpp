@@ -19,12 +19,12 @@ namespace gui_forms::host::detail {
 // host starts) that a Start menu shortcut carries; the application provides
 // both. The notifier is created for that ID, or for the package.
 //
-// Execution context: show and withdraw run on the UI thread, which this
+// Execution context: show and withdraw run on the ATC thread, which this
 // object pins in a single-threaded apartment the first time it shows a
 // toast (CoInitializeEx; never uninitialized). The toast's Activated,
 // Dismissed and Failed events arrive on a thread of the runtime's; each
 // handler only posts a message to a message-only window of this thread,
-// whose procedure reports to `sink` on the UI thread, through the
+// whose procedure reports to `sink` on the ATC thread, through the
 // fail-fast boundary. A dismissal the application caused (Hide) reports
 // nothing.
 class WindowsToastNotifications final {

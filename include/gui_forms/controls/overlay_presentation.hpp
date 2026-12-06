@@ -33,7 +33,7 @@ struct GUI_FORMS_API OverlayLease final {
 // `Held` is the owner's record of one presentation (its layer, content,
 // lease and subscriptions); a contradictory combination of those fields
 // and the phase cannot be represented. Each control states which phases
-// its public queries report as open. UI thread only.
+// its public queries report as open. window thread only.
 template <typename Held>
 class OverlayPresentation final {
 public:

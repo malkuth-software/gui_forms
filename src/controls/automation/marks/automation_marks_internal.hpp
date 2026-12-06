@@ -2,7 +2,7 @@
 
 // The automation core's reading of the program's marks
 // (gui_forms/automation/marks/automation_marks.hpp) beyond the public
-// queries: the text a pending user step shows. UI thread.
+// queries: the text a pending user step shows. window thread.
 
 #include "gui_forms/semantics/types/semantic_types.hpp"
 

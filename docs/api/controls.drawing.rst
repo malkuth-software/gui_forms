@@ -99,7 +99,7 @@ Related types
    * - :cpp:class:`NodeEditRequest <gui_forms::NodeEditRequest>`
      - The canvas's request to edit a node (double-click, F2, or begin_edit).
    * - :cpp:class:`NodeGraph <gui_forms::NodeGraph>`
-     - Owned by its consumer and borrowed by the canvases that draw it, on one thread (the consumer's UI thread).
+     - Owned by its consumer and borrowed by the canvases that draw it, on one thread (the consumer's window thread).
    * - :cpp:class:`NodeGraphEdited <gui_forms::NodeGraphEdited>`
      -  
    * - :cpp:class:`NodeId <gui_forms::NodeId>`
@@ -788,7 +788,7 @@ Related types
 
    ``#include <gui_forms/controls/node_graph.hpp>`` (:src:`source <include/gui_forms/controls/node_graph.hpp>`)
 
-   Owned by its consumer and borrowed by the canvases that draw it, on one thread (the consumer's UI thread). Not copyable: identities name slots of one graph.
+   Owned by its consumer and borrowed by the canvases that draw it, on one thread (the consumer's window thread). Not copyable: identities name slots of one graph.
 
 
    .. rubric:: Construction
@@ -1824,7 +1824,7 @@ Related types
 
    ``#include <gui_forms/surface_root/sub_surface/sub_surface_host.hpp>`` (:src:`source <include/gui_forms/surface_root/sub_surface/sub_surface_host.hpp>`)
 
-   Counters of a host's side of its sub-surface's requests (design note section 15). UI thread.
+   Counters of a host's side of its sub-surface's requests (design note section 15). window thread.
 
    .. cpp:member:: std::uint64_t received
 

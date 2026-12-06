@@ -1,8 +1,8 @@
-The retained model of one window: a tree of controls with its layout, focus, input, painting and UI thread.
+The retained model of one window: a tree of controls with its layout, focus, input, painting and window thread.
 
 A `Window` owns a root control and everything that belongs to the window as
 a whole: which control has focus, which holds the pointer, what needs to be
-laid out and repainted, the queue of work posted to the UI thread, overlays,
+laid out and repainted, the queue of work posted to the window thread, overlays,
 keyboard accelerators and the instrumentation counters. It is a complete
 model on its own; a native host presents it, and `Application::run` is the
 usual way to do that. Without a host the same object runs in tests and
@@ -96,13 +96,13 @@ DispatchOperation : The handle returned by `begin_invoke`.
 
 Notes
 -----
-The thread that constructs a window is its UI thread, and every control in
+The thread that constructs a window is its window thread, and every control in
 its tree belongs to that thread. Mutations, layout, input dispatch and
 painting from any other thread throw `std::logic_error` without changing
 anything, and count in `MetricsSnapshot::rejected_wrong_thread_operations`.
 Only `begin_invoke`, `invoke`, `check_access`, `invoke_required` and
 `dispatcher_snapshot` are meant to be called from other threads. Destroy the
-window on its UI thread too: its destructor detaches the tree, and doing that
+window on its window thread too: its destructor detaches the tree, and doing that
 from another thread terminates the program.
 
 Destroying a window cancels its queued work and removes its accelerators,
@@ -182,7 +182,7 @@ Click a button by dispatching pointer input, without a native host:
        window.dispatch_pointer(up);     // released over it: dialog.clicks == 1
    }
 
-Post work to the UI thread and run it. On a worker you would only call
+Post work to the window thread and run it. On a worker you would only call
 `begin_invoke`; the host runs the turn. Here the example runs it itself:
 
 .. code-block:: cpp

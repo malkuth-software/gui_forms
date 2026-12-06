@@ -92,6 +92,6 @@ drawing and releasing allocate nothing of the atlas's own. The tables are
 counted under `AllocationSubsystem::image_atlas` and the backing image under
 `AllocationSubsystem::image_resources`.
 
-Threads and lifetime: use the atlas on the resources' UI thread. It removes
+Threads and lifetime: use the atlas on the resources' ATC thread. It removes
 its image when destroyed. If the resources go first, mutations throw
 `std::logic_error` and draws draw nothing. It never keeps a control alive.

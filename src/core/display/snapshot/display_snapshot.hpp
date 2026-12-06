@@ -15,13 +15,13 @@ enum class DisplaySnapshotRefusal : std::uint8_t {
     // A live surface is mutable content owned by its producer.
     live_surface,
     // An image is named by its ImageId in the window's registry, which only
-    // the UI thread reads.
+    // the window thread reads.
     image,
     // Prepared text is laid out against the window's text authority.
     prepared_text,
 };
 
-// An immutable copy of one recording, made on the UI thread for a baker on
+// An immutable copy of one recording, made on the window thread for a baker on
 // another thread (APP_WINDOW_RULES_DESIGN Part S, phase 2: "baking on a
 // worker from an immutable display snapshot").
 //
@@ -34,7 +34,7 @@ enum class DisplaySnapshotRefusal : std::uint8_t {
 //   owns;
 // - a baked surface material is COPIED into a material the snapshot owns;
 // - strings and gradient stops are copied with their command.
-// A recording that names what only the UI thread may read (a live surface,
+// A recording that names what only the window thread may read (a live surface,
 // an image, prepared text) is refused instead (DisplaySnapshotRefusal).
 //
 // The snapshot is shared read-only (std::shared_ptr<const DisplaySnapshot>)
@@ -73,7 +73,7 @@ struct DisplaySnapshotResult final {
 // no command). Refused (no snapshot) for a chunk with neither commands nor
 // items, a live placeholder in its list, a logical size that is not finite and positive, a scale outside
 // [minimum_device_scale, maximum_device_scale], a device extent past
-// maximum_part_raster_side, or a command the rules refuse. UI thread.
+// maximum_part_raster_side, or a command the rules refuse. window thread.
 [[nodiscard]] DisplaySnapshotResult make_display_snapshot(const DisplayChunk& chunk, Size logical_size,
                                                           DeviceScale scale);
 

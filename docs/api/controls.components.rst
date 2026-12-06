@@ -16,9 +16,9 @@ Nonvisual components: bindings, providers, image lists, timers and semantic feed
    * - :cpp:class:`PlotLinkGroup <gui_forms::PlotLinkGroup>`
      - A group of :cpp:class:`PlotView <gui_forms::PlotView>` controls whose first x axes, first y axes or both share one range, such as linked subplots or a plot and its overview.
    * - :cpp:class:`Timer <gui_forms::Timer>`
-     - A component that raises ``tick`` at a fixed interval on a window's UI thread.
+     - A component that raises ``tick`` at a fixed interval on a window's thread.
    * - :cpp:class:`BackgroundWorker <gui_forms::BackgroundWorker>`
-     - Runs work on a worker thread and reports progress and completion on the UI thread.
+     - Runs work on a worker thread and reports progress and completion on the window thread.
    * - :cpp:class:`NotifyIcon <gui_forms::NotifyIcon>`
      - An icon in the desktop's notification area, with clicks, a menu and notification text.
    * - :cpp:class:`ToastNotification <gui_forms::ToastNotification>`
@@ -69,9 +69,9 @@ Related types
    :widths: 35 65
 
    * - :cpp:class:`BackgroundWorkerCompleted <gui_forms::BackgroundWorkerCompleted>`
-     - The end of a run, delivered on the UI thread.
+     - The end of a run, delivered on the window thread.
    * - :cpp:class:`BackgroundWorkerProgress <gui_forms::BackgroundWorkerProgress>`
-     - One progress report, delivered on the UI thread.
+     - One progress report, delivered on the window thread.
    * - :cpp:class:`BackgroundWorkerTask <gui_forms::BackgroundWorkerTask>`
      - The one object the work function may touch on the worker thread: the argument, the result, the cancellation request and progress reports.
    * - :cpp:class:`DockActivationChange <gui_forms::DockActivationChange>`
@@ -179,7 +179,7 @@ Related types
 
    ``#include <gui_forms/background_worker/background_worker.hpp>`` (:src:`source <include/gui_forms/background_worker/background_worker.hpp>`)
 
-   The end of a run, delivered on the UI thread. ``error`` holds the exception the work threw, if any, and ``error_message`` its what() text; ``result`` is then empty. ``cancelled`` is true when the work acknowledged a cancellation.
+   The end of a run, delivered on the window thread. ``error`` holds the exception the work threw, if any, and ``error_message`` its what() text; ``result`` is then empty. ``cancelled`` is true when the work acknowledged a cancellation.
 
    .. cpp:member:: BindingValue result
 
@@ -195,7 +195,7 @@ Related types
 
    ``#include <gui_forms/background_worker/background_worker.hpp>`` (:src:`source <include/gui_forms/background_worker/background_worker.hpp>`)
 
-   One progress report, delivered on the UI thread.
+   One progress report, delivered on the window thread.
 
    .. cpp:member:: std::int32_t percent
 
@@ -225,7 +225,7 @@ Related types
 
    .. cpp:function:: void report_progress(std::int32_t percent, BindingValue user_state = {})
 
-      Posts a progress report to the UI thread, where progress_changed raises it. Throws std::logic_error when the worker does not report progress and std::out_of_range for a percentage outside 0 to 100. A report the dispatcher no longer accepts (its window closed) is dropped.
+      Posts a progress report to the window thread, where progress_changed raises it. Throws std::logic_error when the worker does not report progress and std::out_of_range for a percentage outside 0 to 100. A report the dispatcher no longer accepts (its window closed) is dropped.
 
    .. cpp:function:: void set_result(BindingValue result)
 
@@ -845,7 +845,7 @@ Related types
 
    .. cpp:member:: std::vector<HostImage> icon
 
-      The icon at one or more sizes, premultiplied BGRA8 (HostImage). Throws std::invalid_argument for more than 8 images or an image that is malformed or larger than 256 pixels a side. A write updates a shown icon, even when unchanged. UI thread only (std::logic_error).
+      The icon at one or more sizes, premultiplied BGRA8 (HostImage). Throws std::invalid_argument for more than 8 images or an image that is malformed or larger than 256 pixels a side. A write updates a shown icon, even when unchanged. window thread only (std::logic_error).
 
    .. cpp:member:: std::string text
 
@@ -853,11 +853,11 @@ Related types
 
    .. cpp:member:: bool visible
 
-      Whether the application wants the icon shown. Every write shows or removes the icon, even when unchanged, and status() then holds the host's answer: unsupported without a host or without the notification_area capability, invalid_argument while there is no icon image. A visible icon without an image is shown once an image is set. UI thread only (std::logic_error).
+      Whether the application wants the icon shown. Every write shows or removes the icon, even when unchanged, and status() then holds the host's answer: unsupported without a host or without the notification_area capability, invalid_argument while there is no icon image. A visible icon without an image is shown once an image is set. window thread only (std::logic_error).
 
    .. cpp:member:: std::shared_ptr<ContextMenu> context_menu
 
-      The menu shown on the icon's context gesture. Hosts with native tray menus (notification_area_menus) show its rows natively; choosing a row executes its command and raises menu_item_invoked. Submenus are left out. Without native tray menus only click is raised. UI thread only (std::logic_error).
+      The menu shown on the icon's context gesture. Hosts with native tray menus (notification_area_menus) show its rows natively; choosing a row executes its command and raises menu_item_invoked. Submenus are left out. Without native tray menus only click is raised. window thread only (std::logic_error).
 
 .. cpp:namespace:: gui_forms
 
@@ -877,7 +877,7 @@ Related types
 
    ``#include <gui_forms/components/notify_icon/notify_icon_capabilities/notify_icon_capabilities.hpp>`` (:src:`source <include/gui_forms/components/notify_icon/notify_icon_capabilities/notify_icon_capabilities.hpp>`)
 
-   The menu shown on the icon's context gesture. Hosts with native tray menus (notification_area_menus) show its rows natively; choosing a row executes its command and raises menu_item_invoked. Submenus are left out. Without native tray menus only click is raised. UI thread only (std::logic_error).
+   The menu shown on the icon's context gesture. Hosts with native tray menus (notification_area_menus) show its rows natively; choosing a row executes its command and raises menu_item_invoked. Submenus are left out. Without native tray menus only click is raised. window thread only (std::logic_error).
 
 
    .. rubric:: Methods
@@ -892,7 +892,7 @@ Related types
 
    ``#include <gui_forms/components/notify_icon/notify_icon_capabilities/notify_icon_capabilities.hpp>`` (:src:`source <include/gui_forms/components/notify_icon/notify_icon_capabilities/notify_icon_capabilities.hpp>`)
 
-   The icon at one or more sizes, premultiplied BGRA8 (HostImage). Throws std::invalid_argument for more than 8 images or an image that is malformed or larger than 256 pixels a side. A write updates a shown icon, even when unchanged. UI thread only (std::logic_error).
+   The icon at one or more sizes, premultiplied BGRA8 (HostImage). Throws std::invalid_argument for more than 8 images or an image that is malformed or larger than 256 pixels a side. A write updates a shown icon, even when unchanged. window thread only (std::logic_error).
 
 
    .. rubric:: Methods
@@ -909,7 +909,7 @@ Related types
 
    ``#include <gui_forms/components/notify_icon/notify_icon_capabilities/notify_icon_capabilities.hpp>`` (:src:`source <include/gui_forms/components/notify_icon/notify_icon_capabilities/notify_icon_capabilities.hpp>`)
 
-   Whether the application wants the icon shown. Every write shows or removes the icon, even when unchanged, and status() then holds the host's answer: unsupported without a host or without the notification_area capability, invalid_argument while there is no icon image. A visible icon without an image is shown once an image is set. UI thread only (std::logic_error).
+   Whether the application wants the icon shown. Every write shows or removes the icon, even when unchanged, and status() then holds the host's answer: unsupported without a host or without the notification_area capability, invalid_argument while there is no icon image. A visible icon without an image is shown once an image is set. window thread only (std::logic_error).
 
 
    .. rubric:: Methods
@@ -1102,7 +1102,7 @@ Related types
 
    .. cpp:member:: std::string title
 
-      The notification's title, at most 255 bytes of UTF-8 without NUL (std::invalid_argument otherwise); empty shows the text alone. Read by the next show. UI thread only (std::logic_error).
+      The notification's title, at most 255 bytes of UTF-8 without NUL (std::invalid_argument otherwise); empty shows the text alone. Read by the next show. window thread only (std::logic_error).
 
    .. cpp:member:: std::string text
 
@@ -1110,11 +1110,11 @@ Related types
 
    .. cpp:member:: HostDesktopNotificationUrgency urgency
 
-      How much the notification asks for attention (HostDesktopNotificationUrgency): critical maps to the platform's insistent notification where it has one. Throws std::invalid_argument outside the enumeration. Read by the next show. UI thread only (std::logic_error).
+      How much the notification asks for attention (HostDesktopNotificationUrgency): critical maps to the platform's insistent notification where it has one. Throws std::invalid_argument outside the enumeration. Read by the next show. window thread only (std::logic_error).
 
    .. cpp:member:: bool silent
 
-      Whether the platform is asked not to play its notification sound. Read by the next show. UI thread only (std::logic_error).
+      Whether the platform is asked not to play its notification sound. Read by the next show. window thread only (std::logic_error).
 
 .. cpp:namespace:: gui_forms
 
@@ -1122,7 +1122,7 @@ Related types
 
    ``#include <gui_forms/components/toast_notification/toast_notification_capabilities/toast_notification_capabilities.hpp>`` (:src:`source <include/gui_forms/components/toast_notification/toast_notification_capabilities/toast_notification_capabilities.hpp>`)
 
-   Whether the platform is asked not to play its notification sound. Read by the next show. UI thread only (std::logic_error).
+   Whether the platform is asked not to play its notification sound. Read by the next show. window thread only (std::logic_error).
 
 
    .. rubric:: Methods
@@ -1137,7 +1137,7 @@ Related types
 
    ``#include <gui_forms/components/toast_notification/toast_notification_capabilities/toast_notification_capabilities.hpp>`` (:src:`source <include/gui_forms/components/toast_notification/toast_notification_capabilities/toast_notification_capabilities.hpp>`)
 
-   The notification's title, at most 255 bytes of UTF-8 without NUL (std::invalid_argument otherwise); empty shows the text alone. Read by the next show. UI thread only (std::logic_error).
+   The notification's title, at most 255 bytes of UTF-8 without NUL (std::invalid_argument otherwise); empty shows the text alone. Read by the next show. window thread only (std::logic_error).
 
 
    .. rubric:: Methods
@@ -1152,7 +1152,7 @@ Related types
 
    ``#include <gui_forms/components/toast_notification/toast_notification_capabilities/toast_notification_capabilities.hpp>`` (:src:`source <include/gui_forms/components/toast_notification/toast_notification_capabilities/toast_notification_capabilities.hpp>`)
 
-   How much the notification asks for attention (HostDesktopNotificationUrgency): critical maps to the platform's insistent notification where it has one. Throws std::invalid_argument outside the enumeration. Read by the next show. UI thread only (std::logic_error).
+   How much the notification asks for attention (HostDesktopNotificationUrgency): critical maps to the platform's insistent notification where it has one. Throws std::invalid_argument outside the enumeration. Read by the next show. window thread only (std::logic_error).
 
 
    .. rubric:: Methods

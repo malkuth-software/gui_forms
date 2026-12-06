@@ -38,7 +38,7 @@
  * bases, ending in the base raiser that emits the event). An entry that never
  * calls base suppresses the subscribers; calling it twice raises twice.
  * Nested raises are nested calls, and the subscription rules of
- * GF_TABLE_EVENTS hold. Everything runs on the UI thread. Once the object is
+ * GF_TABLE_EVENTS hold. Everything runs on the window thread. Once the object is
  * disposed no entry is called again; base after disposal gives
  * GF_STATUS_STALE_HANDLE and runs nothing, base from another thread
  * GF_STATUS_WRONG_THREAD. A property raiser's event is named after the
@@ -107,7 +107,7 @@ typedef uint32_t gf_class_id;
  * (or, called outside an entry, one the caller made). */
 typedef gf_status (GF_CALL* gf_base_raiser)(gf_object self, gf_event* event);
 /* One override: called where the raiser runs, with the instance the object
- * was made with. base is valid on the UI thread for the object's life. */
+ * was made with. base is valid on the window thread for the object's life. */
 typedef void (GF_CALL* gf_hook_entry)(void* instance, gf_object self, gf_event* event, gf_base_raiser base);
 
 /* The first eight bytes of every segment. */
@@ -123,7 +123,7 @@ typedef struct gf_segment_header {
  * compiled with (at least 3). class_id is the most derived class the table is
  * for; segment_count the segment pointers that follow (at most the class's
  * own count). release, which may be null, is called with the instance
- * exactly once, on the UI thread, when the object is destroyed.
+ * exactly once, on the window thread, when the object is destroyed.
  */
 typedef struct gf_class_header {
     uint32_t struct_size;

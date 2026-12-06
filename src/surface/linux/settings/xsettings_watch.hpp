@@ -24,7 +24,7 @@ namespace gui_forms::host::linux_detail {
 // PropertyNotify; a new manager, announced by a MANAGER client message on
 // the root window; and the manager's window being destroyed, after which
 // the setting falls back to the default. Made after the display opens and
-// destroyed before it closes; UI thread only.
+// destroyed before it closes; ATC thread only.
 class XSettingsWatch final {
 public:
   XSettingsWatch(Display *display, int screen);

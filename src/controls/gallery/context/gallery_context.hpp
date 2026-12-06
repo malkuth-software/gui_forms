@@ -49,7 +49,7 @@ public:
 
     // Shows `theme` in the Gallery window alone (Part K's per-window
     // override); null returns to the application's theme. The hook a
-    // settings page uses to preview a theme. UI thread.
+    // settings page uses to preview a theme. window thread.
     void show_window_theme(std::shared_ptr<const Theme> theme);
 
     // The rules' actions (attach() arms one each). Each reads what it needs

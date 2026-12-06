@@ -8,7 +8,7 @@
 // owns, and SET and TOGGLE become program actions over the target's
 // property. The rule set does the rest (validation, duplicates, evaluation,
 // disarming). Tokens are identities in a table of this file, used on the
-// UI thread only (every slot enters the UI first).
+// window thread only (every slot enters the UI first).
 
 #include "abi_records.hpp"
 #include "abi_tables.hpp"
@@ -80,7 +80,7 @@ struct TokenSlot final {
     RuleToken token{};
 };
 
-// The token table. UI thread only.
+// The token table. window thread only.
 struct TokenTable final {
     std::vector<TokenSlot> slots{};
     std::size_t occupied{};

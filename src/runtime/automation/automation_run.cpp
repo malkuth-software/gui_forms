@@ -71,7 +71,7 @@ std::string identity_part(std::string_view text) {
     return part;
 }
 
-// ---- the steps a driver runs on the UI thread -----------------------------------
+// ---- the steps a driver runs on the window thread -----------------------------------
 
 struct BeginWork final {
     AutomationCore* core{};
@@ -101,7 +101,7 @@ struct SyncWork final {
     void operator()() const { (*run).sync_tools(); }
 };
 
-// Serving starts at the UI thread's turn after a window joined
+// Serving starts at the window thread's turn after a window joined
 // (AutomationRun::window_ready).
 // The command folder's start-up text, at the first window's next turn.
 struct AnnounceWork final {
@@ -420,7 +420,7 @@ void AutomationRun::window_ready(void* context, SurfaceRoot& window, std::string
         if (!run.joins_windows_) {
             // No client yet (a program launched without a flag): the window
             // waits for the first attach connection, and only its
-            // dispatcher is kept, for posting work to the UI thread.
+            // dispatcher is kept, for posting work to the window thread.
             if (run.presenter_.presenter_window(*model)) return;
             // The presenter's windows (the connection question) are owned
             // by the first program window.
@@ -465,7 +465,7 @@ void AutomationRun::join_window(Window& window, std::string_view stable_id, bool
         // A client seen before this window joined (set_client ignores the
         // same client posted again).
         if (client_seen) run.core_.set_client(client);
-        // Serving starts at the UI thread's next turn after the first window
+        // Serving starts at the window thread's next turn after the first window
         // joined, not here: the hook runs before the window's ready callback,
         // which may register the program's tools, commands and note. Until
         // serving starts nothing reads the client's input, so initialize's
@@ -482,7 +482,7 @@ void AutomationRun::join_window(Window& window, std::string_view stable_id, bool
         }
         run.sync_tools();
         // The input closed before this window joined, so no close reached
-        // it: it closes at the UI thread's next turn, once it is running.
+        // it: it closes at the window thread's next turn, once it is running.
         if (closing) static_cast<void>((*model).dispatcher().begin_invoke(CloseAllWork{&run}));
     }
 }
@@ -839,7 +839,7 @@ private:
 } // namespace
 
 bool AutomationRun::begin_attached(const AttachClient& client, const CallStop* stop, std::string& refusal) {
-    // Live from here, before its session begins: a stdio end the UI thread
+    // Live from here, before its session begins: a stdio end the window thread
     // runs while it attaches drops the stdio client's work and leaves the
     // session to it (AttachSessionGate). A refusal below releases it.
     session_gate_.attaching();
@@ -914,7 +914,7 @@ void AutomationRun::end_attached(const McpTransport* transport) noexcept {
     if (!dispatcher.window_alive()) return;
     try {
         // Posted, never waited on: the connection's thread may be leaving
-        // while the UI thread stops the server.
+        // while the window thread stops the server.
         static_cast<void>(dispatcher.begin_invoke(IdleAttachWork{this}));
     } catch (...) {
         // The window closed meanwhile: nothing is left to answer for.
@@ -1323,7 +1323,7 @@ void require_library_allocator_if_asked() {
 } // namespace
 
 AutomationRunScope::AutomationRunScope() {
-    // Scopes open and close on the UI thread, outermost last.
+    // Scopes open and close on the window thread, outermost last.
     if (open_scopes.fetch_add(1) != 0) return;
     outermost_ = true;
     require_library_allocator_if_asked();

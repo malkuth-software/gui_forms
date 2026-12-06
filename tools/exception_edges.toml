@@ -296,9 +296,9 @@ path = "src/surface/**"
 function = ".*"
 reason = "host surface: platform callbacks, exempt from the exception checks (recorded deviation, STXC-EXC)"
 
-# Window::invoke and Control::invoke (the inline, UI-thread path): the
+# Window::invoke and Control::invoke (the inline, window-thread path): the
 # documented contract (docs/user/threading.md) gives the callback's
-# exception a channel, the caller: it propagates inline on the UI thread as
+# exception a channel, the caller: it propagates inline on the window thread as
 # it is rethrown on a worker for the posted path (DispatchOperation's
 # wait_and_rethrow). The callback's std::function call is therefore not
 # gated (owner ruling, 2026-11-30, "with clean goodbyes": deliver where

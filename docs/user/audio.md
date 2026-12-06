@@ -51,7 +51,7 @@ are decoded into memory, not streamed.
 
 All engine and voice calls belong to one control thread; the device callback
 is private. `load_ogg` is synchronous file I/O and decoding, so call it on a
-worker, never on the UI thread or the device callback. It accepts a
+worker, never on the window thread or the device callback. It accepts a
 `CancellationFlag` and checks it between reads, pages and decode blocks of at
 most 4,096 frames. [Threading](threading.md) shows the worker pattern, and
 `examples/reference/audio_worker.cpp` is a complete adapter that decodes on a

@@ -16,7 +16,7 @@ namespace gui_forms::host::linux_detail {
 // which most current desktops prefer, would need it). The protocol carries no
 // tooltip, notification text or menu: the tooltip is kept but not shown.
 // Events are read from the host's own event loop through handle_event, on
-// the UI thread, and reach `sink` there.
+// the ATC thread, and reach `sink` there.
 class X11TrayIcons final {
 public:
     using Sink = Delegate<const HostTrayIconEvent&>;

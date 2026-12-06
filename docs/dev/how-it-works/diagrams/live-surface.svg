@@ -16,7 +16,7 @@
 <polyline points="184,280 184,400" fill="none" stroke="#8c959f" stroke-width="1.0"/>
 <rect x="40" y="480" width="1350" height="136" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
 <text x="56" y="504" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">WINDOW</text>
-<text x="56" y="524" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">UI thread;</text>
+<text x="56" y="524" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">window thread;</text>
 <text x="56" y="539" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">per present tick,</text>
 <text x="56" y="554" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">per registered</text>
 <text x="56" y="569" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">surface</text>
