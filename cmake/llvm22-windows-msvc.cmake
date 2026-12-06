@@ -257,6 +257,16 @@ set(GUI_FORMS_WINDOWS_SDK_VERSION "${_gf_sdk_version}" CACHE STRING "Windows SDK
 set(_gf_roots "-Xmicrosoft-visualc-tools-root \"${_gf_vc_tools}\" -Xmicrosoft-windows-sdk-root \"${_gf_sdk_root}\" -Xmicrosoft-windows-sdk-version ${_gf_sdk_version}")
 set(CMAKE_C_FLAGS_INIT "${_gf_roots}")
 set(CMAKE_CXX_FLAGS_INIT "${_gf_roots}")
+# windows-arm64 keeps frame records: the arm64 ABI keeps the x29 chain for
+# fast stack walks, but clang omits frame pointers there (it counts on the
+# unwind data), and RtlCaptureStackBackTrace then returned only ntdll's
+# RtlUserThreadStart (STXlib's images_tests on windows-11-arm, run
+# 47604473048), so fail-fast traces showed no GUI.Forms frame. STXlib and
+# template_harness's llvm22-windows-arm64.cmake do the same.
+if(_gf_windows_arch STREQUAL "arm64")
+    string(APPEND CMAKE_C_FLAGS_INIT " -fno-omit-frame-pointer")
+    string(APPEND CMAKE_CXX_FLAGS_INIT " -fno-omit-frame-pointer")
+endif()
 # Resource scripts: CMake preprocesses them with clang and compiles them
 # with llvm-rc, passing the same flags to both, so the SDK's and the tools'
 # include directories are given as -I, which both read.
