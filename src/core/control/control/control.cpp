@@ -3632,10 +3632,15 @@ void Control::set_child_layout(const Ptr& child, Rect bounds) {
     if (!std::isfinite(bounds.x + bounds.width) || !std::isfinite(bounds.y + bounds.height)) {
         throw std::invalid_argument("GUI.Forms child layout bounds must have finite edges");
     }
-    if (detail::tracker::granted_by_tree(*child).layout_slot == stxlib::Optional<Rect>::of(bounds)) return;
-    detail::tracker::granted_by_tree(*child).layout_slot.set(bounds);
+    stxlib::Optional<Rect>& slot = detail::tracker::granted_by_tree(*child).layout_slot;
+    if (slot == stxlib::Optional<Rect>::of(bounds)) return;
+    // A slot of the same size is a move: the child's layout inputs are
+    // unchanged, so the pass places it without arranging it again.
+    const bool moved_only = slot.present() && (*slot.value()).width == bounds.width &&
+                            (*slot.value()).height == bounds.height;
+    slot.set(bounds);
     if (attached_root() != nullptr) {
-        detail::SurfaceTreeAccess::mark_child_layout_slot(*attached_root(), *child);
+        detail::SurfaceTreeAccess::mark_child_layout_slot(*attached_root(), *child, moved_only);
     } else {
         constexpr Dirty effects = Dirty::arrange | Dirty::hit_test |
                                   Dirty::semantics | Dirty::accessibility;

@@ -12935,10 +12935,6 @@ Functions, constants and aliases
 
 ``#include <gui_forms/engine/part_table/engine_part_table.hpp>`` (:src:`source <include/gui_forms/engine/part_table/engine_part_table.hpp>`)
 
-.. cpp:function:: constexpr std::uint64_t backplane_image_bytes(const DeviceExtent extent) noexcept
-
-   The bytes of a backplane image over ``extent`` (four per pixel): above shared_bake_budget_bytes it is a panel's, made by the settle (EnginePartRecord::panel_backplane).
-
 .. cpp:function:: std::size_t raster_cache_budget_for(Size client_size, double scale) noexcept
 
    The raster budget for a window whose client area is ``client_size`` logical units at ``scale`` device pixels per unit: raster_cache_window_multiple times the client's device bytes, at least raster_cache_budget_bytes and at most maximum_raster_cache_budget_bytes. A size or scale that is not finite and positive gives raster_cache_budget_bytes. (A 1450 x 894 client: 15 MB at scale 1, 35 MB at 1.5, 62 MB at 2.)

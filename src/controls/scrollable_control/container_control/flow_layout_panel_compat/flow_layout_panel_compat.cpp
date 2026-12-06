@@ -669,4 +669,11 @@ void FlowLayoutPanelCompat::written(const decltype(cross_alignment)&) {
 
 // property_codemod end FlowLayoutPanelCompat
 
+// The slots are offset by the exact scroll position, then mirrored about the
+// viewport under right to left (the flow's output).
+Point FlowLayoutPanelCompat::scrolled_slot_shift(const Point position) const noexcept {
+    const bool right_to_left = effective_layout_direction() == LayoutDirection::right_to_left;
+    return Point{right_to_left ? position.x : -position.x, -position.y};
+}
+
 } // namespace gui_forms

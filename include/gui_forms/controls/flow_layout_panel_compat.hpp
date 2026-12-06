@@ -65,6 +65,8 @@ public:
 
 protected:
     void child_leaving(const Control& child) noexcept override;
+    // Slots are published at the exact scroll position (publish_slots).
+    [[nodiscard]] Point scrolled_slot_shift(Point position) const noexcept override;
 
 private:
     friend struct FlowBreakCapability<FlowLayoutPanelCompat>;

@@ -927,4 +927,9 @@ void FlexPanel::written(const decltype(column_gap)&) {
 
 // property_codemod end FlexPanel
 
+// The slots are offset by the exact scroll position (publish_slots).
+Point FlexPanel::scrolled_slot_shift(const Point position) const noexcept {
+    return Point{-position.x, -position.y};
+}
+
 } // namespace gui_forms

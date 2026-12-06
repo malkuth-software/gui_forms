@@ -25,6 +25,7 @@ code-statistics
 retained-tree
 update-scopes-and-dirtiness
 layout
+retained-layout
 painting-and-damage
 animation-and-live-content
 debugging

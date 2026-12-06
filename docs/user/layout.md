@@ -452,6 +452,10 @@ Each of these is recorded once per control in `layout_diagnostics()`
 standard error stream as `gui-forms: layout diagnostic <code>: control
 '<id>'`. A control that trips one breaks the rules above; fix the control.
 
+[Retained-mode layout](retained-layout.md) says what a layout depends on,
+how the window places a moved control without arranging it, and how a
+control keeps a long text layout.
+
 To prove it in your own tests, call `measure_pointer_motion`
 (`gui_forms/layout/diagnostics/pointer_motion_probe.hpp`): open the largest
 content your application ships, scroll to its middle, and check that 100

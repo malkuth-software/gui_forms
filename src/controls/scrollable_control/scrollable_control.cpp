@@ -439,6 +439,30 @@ void ScrollableControl::invalidate_scroll_bar_ink(const Point moved) {
     }
 }
 
+Point ScrollableControl::scrolled_slot_shift(const Point position) const noexcept {
+    const double scale = surface_scale();
+    const Point rounded = scale > 0.0 ? Point{std::round(position.x * scale) / scale,
+                                              std::round(position.y * scale) / scale}
+                                      : position;
+    const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
+    return Point{mirrored ? rounded.x : -rounded.x, -rounded.y};
+}
+
+Point ScrollableControl::translate_scrolled_children(const Point before) {
+    const Point from = scrolled_slot_shift(before);
+    const Point to = scrolled_slot_shift(scroll_position_);
+    const Point moved{to.x - from.x, to.y - from.y};
+    painted_scroll_position_ = device_scroll_position();
+    if (moved == Point{}) return moved;
+    for (const Control::Ptr& child : children()) {
+        if (!child || !(*child).is_alive() || !(*child).visible.read() ||
+            (*child).dock.read() != DockStyle::none) continue;
+        const Rect placed = (*child).pending_layout_bounds();
+        set_child_layout(child, {placed.x + moved.x, placed.y + moved.y, placed.width, placed.height});
+    }
+    return moved;
+}
+
 // The scroll position rounded to whole device pixels, where the children are
 // placed (a scroll then moves their pixels exactly).
 Point ScrollableControl::device_scroll_position() const noexcept {
@@ -482,17 +506,28 @@ bool ScrollableControl::apply_axis_value(ScrollOrientation orientation,
         static_cast<void>(detail::SurfaceTreeAccess::report_if_arranging(
             *surface_root(), *this, LayoutDiagnosticCode::scroll_in_own_arrange));
     }
+    const Point before = scroll_position_;
     axis.value_ = next;
     if (orientation == ScrollOrientation::horizontal) scroll_position_.x = next;
     else scroll_position_.y = next;
     if (notify) scroll_state_ |= scroll_state_user_has_scrolled;
-    // The children this class arranges move by a copy of their pixels when
-    // the surface accepts one (arrange); otherwise the viewport repaints.
-    // The bars repaint now either way, which also asks the host for a frame.
-    Dirty effects = Dirty::arrange | Dirty::hit_test | Dirty::semantics | Dirty::accessibility;
+    // A scroll is a translation of placed content, not a layout input: the
+    // children move to their new origins at their size, which the layout
+    // pass places without arranging them or this control. Their pixels move
+    // by a copy the settle records when the surface accepts one
+    // (SurfaceRoot::owe_scroll_copy); otherwise the viewport repaints. The
+    // bars repaint now either way, which also asks the host for a frame.
+    Dirty effects = Dirty::hit_test | Dirty::semantics | Dirty::accessibility;
     const bool copy = scroll_copies_children() && (vscroll() || hscroll());
-    if (copy) scroll_copy_pending_ = true;
-    else effects |= Dirty::paint;
+    const Point moved = translate_scrolled_children(before);
+    if (copy && moved != Point{} && surface_root() != nullptr) {
+        detail::SurfaceTreeAccess::owe_scroll_copy(*surface_root(), *this, moved);
+        // The bars' ink over the viewport, where it is and where the copy
+        // moves it (repainted with the viewport when the copy is refused).
+        invalidate_scroll_bar_ink(moved);
+    } else if (!copy) {
+        effects |= Dirty::paint;
+    }
     invalidate(effects);
     if (copy) invalidate_scroll_bar_strips(viewport_rectangle_);
     on_scroll_position_changed();

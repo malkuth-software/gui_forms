@@ -138,7 +138,12 @@ public:
     // pixels; the bands it marks next are the copy's (null when done).
     static void note_scroll_copied(SurfaceRoot& root, Control& control) { root.note_scroll_copied(control); }
     static void set_scroll_bands(SurfaceRoot& root, const Control* control) noexcept { root.scroll_bands_ = control; }
-    static void mark_child_layout_slot(SurfaceRoot& root, Control& control) { root.mark_child_layout_slot(control); }
+    static void owe_scroll_copy(SurfaceRoot& root, Control& scroller, Point moved) {
+        root.owe_scroll_copy(scroller, moved);
+    }
+    static void mark_child_layout_slot(SurfaceRoot& root, Control& control, bool moved_only) {
+        root.mark_child_layout_slot(control, moved_only);
+    }
     // SurfaceRoot::refuse_arrange_outside_slot: Control::arrange and
     // arrange_self ask it first and change nothing when it refuses.
     [[nodiscard]] static bool refuse_arrange_outside_slot(SurfaceRoot& root, const Control& control) noexcept {
