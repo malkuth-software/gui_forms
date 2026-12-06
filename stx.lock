@@ -62,6 +62,10 @@
 #
 # 7f6f32c8 is bcd705aa with the windows-arm64 track (d6e6674: the arm64 Windows
 # switches and a windows-11-arm job) and STXlib e654467.
+#
+# ba27fd9 (stx_json, 2026-12-05) is a4054fd (7f6f32c, stx_svg, the batch queue,
+# STXlib 3dffef6) with stx_json over STXlib 4f079d4, whose stxlib::json is the
+# one JSON reader core. Local, unpushed.
 [stx]
 repository = "malkuth-software/stx"
-commit = "7f6f32c8bf0c2f860482da6be13facb66fa6020d"
+commit = "ba27fd94af45b09353fb58ce45af013f0bcd084e"
