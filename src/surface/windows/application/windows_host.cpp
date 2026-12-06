@@ -1196,7 +1196,12 @@ void enable_best_dpi_awareness() noexcept {
 // (GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY) the first of GUI_FORMS_FONT_DIR and the checkout's
 // assets/fonts that holds the required faces. None only when the pack does not open, which
 // locate_bundled_fonts counts and reports (bundled_font_diagnostics, bundled_font_refusal).
-gui_forms::detail::BundledFontLocation bundled_font_location() {
+//
+// Resolved once per process (Windows start-up): every window and offscreen
+// raster of the process asks for the same faces, and the lookup reads the
+// environment and probes the file system. The first caller resolves it;
+// a function-local static is initialized once even across threads.
+gui_forms::detail::BundledFontLocation resolve_bundled_font_location() {
     std::array<gui_forms::detail::BundledFontCandidate, 2> candidates{};
     candidates[0].source = gui_forms::BundledFontSource::environment;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -1209,6 +1214,10 @@ gui_forms::detail::BundledFontLocation bundled_font_location() {
     const gui_forms::detail::BundledFontLocation location =
         gui_forms::detail::locate_bundled_fonts(candidates);
     return location;
+}
+gui_forms::detail::BundledFontLocation bundled_font_location() {
+    static const gui_forms::detail::BundledFontLocation resolved = resolve_bundled_font_location();
+    return resolved;
 }
 
 // The bundled font set in gui_forms::detail::bundled_face_uses() order, as every host
@@ -5106,10 +5115,18 @@ void run_windows_dib_lifecycle_fixture() {
 void run_windows_prepared_text_fixture(const std::span<const std::byte> fonts) { PreparedHostFixture::run(fonts); }
 #endif
 
+namespace {
+
 // accessibility: MSAA and UI Automation publication of the semantic tree,
 // including the TextPattern, verified by the MSAA and UI Automation client
 // tests over the Gallery (stage A).
-HostCapabilities windows_capabilities() {
+//
+// Built once per process (Windows start-up): the run and every window ask
+// for them, and the locale and toast probes are system calls. Only the
+// presentation policy's host scroll is read again on each call, since a
+// process may change GUI_FORMS_PRESENT between runs (the scroll copy tests
+// do).
+HostCapabilities build_windows_capabilities() {
     HostCapabilities capabilities{HostCapabilities::current_protocol_version,
             "win32-dib",
             HostCapability::lifecycle |
@@ -5158,13 +5175,6 @@ HostCapabilities windows_capabilities() {
     // square before build 22000, and for a maximized, snapped or
     // full-screen window).
     capabilities.window_corner_shapes = WindowCornerShapes{true, true};
-#if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-    // Host scroll (ScrollWindowEx, WindowsCopyPath) while the process's
-    // policy turns it on (GUI_FORMS_PRESENT=scroll); the transactional
-    // profile records no scroll copies.
-    const presentation::PresentPolicy present_policy = presentation::present_policy_from_environment();
-    if (present_policy.host_scroll) capabilities.available = capabilities.available | HostCapability::host_scroll;
-#endif
     // The user's locale (GetLocaleInfoEx); not reported when it cannot be
     // read whole and valid. A high-integrity build reads none of the
     // user's settings (cmake/HighIntegrity.cmake): no locale is reported.
@@ -5184,6 +5194,21 @@ HostCapabilities windows_capabilities() {
     // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
     capabilities.available = without_capability(capabilities.available,
                                                 high_integrity_compiled_out_capabilities);
+#endif
+    return capabilities;
+}
+
+} // namespace
+
+HostCapabilities windows_capabilities() {
+    static const HostCapabilities built = build_windows_capabilities();
+    HostCapabilities capabilities = built;
+#if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
+    // Host scroll (ScrollWindowEx, WindowsCopyPath) while the process's
+    // policy turns it on (GUI_FORMS_PRESENT=scroll); the transactional
+    // profile records no scroll copies.
+    const presentation::PresentPolicy present_policy = presentation::present_policy_from_environment();
+    if (present_policy.host_scroll) capabilities.available = capabilities.available | HostCapability::host_scroll;
 #endif
     return capabilities;
 }
