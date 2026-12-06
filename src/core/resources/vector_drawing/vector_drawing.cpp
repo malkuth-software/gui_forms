@@ -10,6 +10,7 @@
 #include "stx_svg/pack.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/engine/part_raster/part_raster.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "stxlib/math.hpp"
@@ -19,6 +20,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <mutex>
 #include <span>
 #include <string>
 #include <vector>
@@ -267,6 +269,16 @@ PaintTransform bounds_local(const Rect bounds) noexcept {
     return map;
 }
 
+bool same_colours(const VectorColours& first, const VectorColours& second) noexcept {
+    if (!(first.current_color == second.current_color) || first.slots.size() != second.slots.size()) return false;
+    for (std::size_t index = 0U; index < first.slots.size(); ++index) {
+        const bool same = first.slots[index].name == second.slots[index].name &&
+                          first.slots[index].color == second.slots[index].color;
+        if (!same) return false;
+    }
+    return true;
+}
+
 // A stroke's outline kept for a mask shape (SharedPaintPath's owner).
 struct HeldOutline final {
     std::vector<PaintPathVerb> verbs{};
@@ -322,10 +334,17 @@ constexpr std::size_t maximum_outline_points = std::size_t{1} << 20U;
 // A masked group (SVG mask) is a group whose vector mask holds the mask's
 // content as shapes (strokes as their outlines), read by luminance or
 // alpha, its region, and the group's own clip chain (folded in, so that
-// no path clip stands around the group). Inside a mask's content, the
-// content's own clips and masks are not drawn: the raster emitters draw
-// them exactly; the painter's output is the content unclipped and
-// unmasked.
+// no path clip stands around the group); a group whose own clip has
+// overlapping shapes folds it into a coverage mask likewise.
+// Never a wrong picture silently: where the painter would not draw such a
+// group as given (it cannot isolate, the group is past
+// maximum_paint_group_depth, it would skip the effect: Painter::
+// group_support) or the mask cannot say it (a mask content's own clips,
+// masks or opacity groups; a mask past its shape cap), the group is baked
+// by the raster emitter at the painter's raster scale and drawn as a part
+// raster over its bounds, kept in the drawing's state while unchanged
+// (VectorPaintReport::raster_fallbacks). Only a painter that composites
+// no rasters gets the group as above (VectorPaintReport::unexpressed).
 class PainterPlayer final {
 public:
     PainterPlayer(std::shared_ptr<const detail::VectorDrawingState> owner, Painter& painter,
@@ -334,6 +353,7 @@ public:
           colours_(colours) {}
 
     void play(Rect destination);
+    [[nodiscard]] VectorPaintReport report() const noexcept { return report_; }
 
 private:
     [[nodiscard]] SharedPaintPath shared_path(std::uint32_t path) const noexcept;
@@ -343,10 +363,25 @@ private:
                          std::vector<Point>& points) const;
     [[nodiscard]] std::uint32_t split_level(std::uint32_t clip);
     void clip_to(std::uint32_t clip, std::uint32_t split, std::uint32_t shape);
-    void draw_item(const stx_svg::Draw& item);
+    void draw_item(const stx_svg::Draw& item, std::size_t index);
     void draw_once(const stx_svg::Draw& item);
-    // The item in a group masked by its clip chain (overlapping shapes).
-    void draw_masked(const stx_svg::Draw& item);
+    // The item (draw `index`) in a group masked by its clip chain
+    // (overlapping shapes).
+    void draw_masked(const stx_svg::Draw& item, std::size_t index);
+    // A coverage mask of `clip`'s chain over `bounds`.
+    [[nodiscard]] std::shared_ptr<const PaintGroupMask> clip_coverage_mask(std::uint32_t clip, Rect bounds) const;
+    // Whether mask `index`'s content can be said as shapes: no clips,
+    // masks or groups below full opacity inside it.
+    [[nodiscard]] bool mask_expressible(std::uint32_t index) const noexcept;
+    // The end_group closing the begin_group at `first`.
+    [[nodiscard]] std::size_t group_end(std::size_t first) const noexcept;
+    // Draws [first, last] baked by the raster emitter over `bounds` (user
+    // space) as a part raster; false when the painter composites no
+    // rasters or the bake is refused (the caller then draws them itself).
+    bool bake_fallback(std::size_t first, std::size_t last, Rect bounds);
+    // The host's units (the drawing's intrinsic size) in the frame's
+    // destination coordinates: non-scaling strokes' space.
+    [[nodiscard]] detail::VectorMap host_map() const noexcept;
     // Whether `clip`'s chain draws exactly through path clips, its level
     // `split` drawn shape by shape.
     [[nodiscard]] bool clip_exact(std::uint32_t clip, std::uint32_t split) const noexcept;
@@ -394,6 +429,7 @@ private:
     std::vector<Point> outline_points_{};
     std::vector<GradientStop> stops_{};
     std::vector<stx_svg::Colour> ramp_colours_{};
+    VectorPaintReport report_{};
 };
 
 SharedPaintPath PainterPlayer::shared_path(const std::uint32_t path) const noexcept {
@@ -572,6 +608,21 @@ void PainterPlayer::paint_gradient(const stx_svg::Draw& item, const detail::Vect
     if (transformed) painter_.end_transform();
 }
 
+detail::VectorMap PainterPlayer::host_map() const noexcept {
+    const stx_svg::Frame& frame = drawing_.frame();
+    const bool boxed = frame.has_view_box != 0U;
+    const double box_width = boxed ? static_cast<double>(frame.view_box.right - frame.view_box.left) : 0.0;
+    const double box_height = boxed ? static_cast<double>(frame.view_box.bottom - frame.view_box.top) : 0.0;
+    const double host_width = frame.width > 0.0F ? static_cast<double>(frame.width) : box_width;
+    const double host_height = frame.height > 0.0F ? static_cast<double>(frame.height) : box_height;
+    detail::VectorMap host{};
+    host.a = host_width > 0.0 ? destination_.width / host_width : 1.0;
+    host.d = host_height > 0.0 ? destination_.height / host_height : 1.0;
+    host.e = destination_.x;
+    host.f = destination_.y;
+    return host;
+}
+
 bool PainterPlayer::stroke_outline(const stx_svg::Draw& item, const detail::VectorMap& map) {
     const stx_svg::Stroke& stroke = drawing_.strokes()[item.stroke];
     // The stroke's space: the path's own for a scaling stroke, the host's
@@ -581,17 +632,7 @@ bool PainterPlayer::stroke_outline(const stx_svg::Draw& item, const detail::Vect
     detail::VectorMap to_stroke{};
     detail::VectorMap to_content = map;
     if (stroke.non_scaling != 0U) {
-        const stx_svg::Frame& frame = drawing_.frame();
-        const bool boxed = frame.has_view_box != 0U;
-        const double box_width = boxed ? static_cast<double>(frame.view_box.right - frame.view_box.left) : 0.0;
-        const double box_height = boxed ? static_cast<double>(frame.view_box.bottom - frame.view_box.top) : 0.0;
-        const double host_width = frame.width > 0.0F ? static_cast<double>(frame.width) : box_width;
-        const double host_height = frame.height > 0.0F ? static_cast<double>(frame.height) : box_height;
-        detail::VectorMap host{};
-        host.a = host_width > 0.0 ? destination_.width / host_width : 1.0;
-        host.d = host_height > 0.0 ? destination_.height / host_height : 1.0;
-        host.e = destination_.x;
-        host.f = destination_.y;
+        const detail::VectorMap host = host_map();
         detail::VectorMap host_inverse{};
         detail::VectorMap frame_inverse{};
         if (!inverted(host, host_inverse) || !inverted(frame_, frame_inverse)) return false;
@@ -738,15 +779,103 @@ void PainterPlayer::add_clip_chain(const std::uint32_t clip, PaintGroupMask& mas
     }
 }
 
-void PainterPlayer::draw_masked(const stx_svg::Draw& item) {
-    const Rect bounds = clip_chain_bounds(item.clip);
-    if (empty_rect(bounds)) return;
+std::shared_ptr<const PaintGroupMask> PainterPlayer::clip_coverage_mask(const std::uint32_t clip,
+                                                                        const Rect bounds) const {
     std::shared_ptr<PaintGroupMask> mask = detail::make_library_shared<PaintGroupMask>();
     (*mask).mode = PaintGroupMaskMode::coverage;
     (*mask).map = bounds_local(bounds);
-    add_clip_chain(item.clip, *mask);
+    add_clip_chain(clip, *mask);
+    std::shared_ptr<const PaintGroupMask> kept = std::move(mask);
+    return kept;
+}
+
+bool PainterPlayer::mask_expressible(const std::uint32_t index) const noexcept {
+    for (const stx_svg::Draw& item : drawing_.mask_content(index)) {
+        if (item.kind == stx_svg::DrawKind::begin_mask || item.mask != stx_svg::no_index) return false;
+        if (item.clip != stx_svg::no_index) return false;
+        if (item.kind == stx_svg::DrawKind::begin_group && item.opacity < 1.0F) return false;
+    }
+    return true;
+}
+
+std::size_t PainterPlayer::group_end(const std::size_t first) const noexcept {
+    const std::span<const stx_svg::Draw> draws = drawing_.draws();
+    std::size_t depth = 0U;
+    for (std::size_t index = first; index < draws.size(); ++index) {
+        if (draws[index].kind == stx_svg::DrawKind::begin_group) ++depth;
+        if (draws[index].kind == stx_svg::DrawKind::end_group) {
+            if (depth != 0U) --depth;
+            if (depth == 0U) return index;
+        }
+    }
+    return draws.empty() ? 0U : draws.size() - 1U;
+}
+
+bool PainterPlayer::bake_fallback(const std::size_t first, const std::size_t last, const Rect bounds) {
+    const PaintGroupSupport support = painter_.group_support();
+    const double scale = support.raster_scale;
+    if (!(scale > 0.0) || !std::isfinite(scale)) return false;
+    if (empty_rect(bounds)) {
+        ++report_.raster_fallbacks;
+        return true;
+    }
+    // The bounds at the raster scale through the frame (a scale and a
+    // translation), whole pixels covering them.
+    const double across = stxlib::math::hypot(frame_.a, frame_.b) * scale;
+    const double down = stxlib::math::hypot(frame_.c, frame_.d) * scale;
+    const double width = std::ceil(bounds.width * across - 1e-9);
+    const double height = std::ceil(bounds.height * down - 1e-9);
+    if (!(width >= 1.0 && height >= 1.0)) {
+        ++report_.raster_fallbacks;
+        return true;
+    }
+    const double side = static_cast<double>(maximum_vector_raster_side);
+    if (width > side || height > side) return false;
+    const DeviceExtent extent{static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
+    // User space onto the extent: the bounds stretched over it exactly.
+    detail::VectorMap bake{};
+    bake.a = width / bounds.width;
+    bake.d = height / bounds.height;
+    bake.e = -bounds.x * bake.a;
+    bake.f = -bounds.y * bake.d;
+    // The host's units reach the extent through the destination's
+    // coordinates, then user space.
+    detail::VectorMap frame_inverse{};
+    if (!inverted(frame_, frame_inverse)) return false;
+    const detail::VectorMap host = detail::vector_multiply(bake, detail::vector_multiply(frame_inverse, host_map()));
+    std::shared_ptr<const PartRaster> raster{};
+    {
+        const std::lock_guard<std::mutex> hold(state_.fallback_lock);
+        for (const detail::VectorFallbackRaster& kept : state_.fallbacks) {
+            const bool same = kept.first == first && kept.last == last && kept.bounds == bounds &&
+                              kept.extent == extent && kept.scale == scale && same_colours(kept.colours, colours_);
+            if (same) raster = kept.raster;
+        }
+    }
+    if (!raster) {
+        raster = detail::vector_bake_draws(state_, first, last, bake, host, extent, DeviceScale{scale}, colours_);
+        if (!raster) return false;
+        const std::lock_guard<std::mutex> hold(state_.fallback_lock);
+        if (state_.fallbacks.size() >= detail::maximum_vector_fallback_rasters) {
+            state_.fallbacks.erase(state_.fallbacks.begin());
+        }
+        state_.fallbacks.push_back(detail::VectorFallbackRaster{first, last, bounds, extent, scale, colours_, raster});
+    }
+    painter_.draw_part_raster_scaled(raster, bounds);
+    ++report_.raster_fallbacks;
+    return true;
+}
+
+void PainterPlayer::draw_masked(const stx_svg::Draw& item, const std::size_t index) {
+    const Rect bounds = clip_chain_bounds(item.clip);
+    if (empty_rect(bounds)) return;
+    const std::shared_ptr<const PaintGroupMask> mask = clip_coverage_mask(item.clip, bounds);
+    if (!painter_.group_support().effects || !valid_paint_group_mask(*mask)) {
+        if (bake_fallback(index, index, bounds)) return;
+        ++report_.unexpressed;
+    }
     std::shared_ptr<PaintGroupEffect> effect = detail::make_library_shared<PaintGroupEffect>();
-    (*effect).vector_mask = std::move(mask);
+    (*effect).vector_mask = mask;
     PaintGroup group{};
     group.bounds = bounds;
     group.isolated = true;
@@ -851,14 +980,14 @@ std::shared_ptr<const PaintGroupMask> PainterPlayer::svg_mask(const std::uint32_
     return kept;
 }
 
-void PainterPlayer::draw_item(const stx_svg::Draw& item) {
+void PainterPlayer::draw_item(const stx_svg::Draw& item, const std::size_t index) {
     if (item.clip == stx_svg::no_index) {
         draw_once(item);
         return;
     }
     const std::uint32_t split = split_level(item.clip);
     if (!clip_exact(item.clip, split)) {
-        draw_masked(item);
+        draw_masked(item, index);
         return;
     }
     const std::uint32_t shapes = split == stx_svg::no_index ? 1U : drawing_.clips()[split].shape_count;
@@ -887,17 +1016,18 @@ void PainterPlayer::play(const Rect destination) {
     // of several shapes is joined into one nonzero path: its content cannot
     // be drawn once per shape.
     std::vector<bool> clipped_groups;
-    for (const stx_svg::Draw& step : drawing_.draws()) {
+    const std::span<const stx_svg::Draw> draws = drawing_.draws();
+    for (std::size_t index = 0U; index < draws.size(); ++index) {
+        const stx_svg::Draw& step = draws[index];
         switch (step.kind) {
         case stx_svg::DrawKind::begin_group: {
-            // A masked group's clip goes into its mask: a path clip around
-            // it would keep a painter from isolating it.
+            // A masked group's clip, or a clip of overlapping shapes, goes
+            // into the group's vector mask: a path clip around the group
+            // would keep a painter from isolating it.
             const bool masked = step.mask < drawing_.masks().size();
-            const bool clipped = step.clip != stx_svg::no_index && !masked;
-            if (clipped) {
-                painter_.save();
-                clip_to(step.clip, stx_svg::no_index, 0U);
-            }
+            const bool clip_overlaps = step.clip != stx_svg::no_index && !clip_exact(step.clip, stx_svg::no_index);
+            const bool folded = masked || clip_overlaps;
+            const bool clipped = step.clip != stx_svg::no_index && !folded;
             PaintGroup paint_group{};
             const bool boxed = step.box.left <= step.box.right;
             paint_group.bounds = boxed ? Rect{step.box.left, step.box.top, step.box.right - step.box.left,
@@ -913,11 +1043,35 @@ void PainterPlayer::play(const Rect destination) {
                     const Rect region{box.left, box.top, box.right - box.left, box.bottom - box.top};
                     paint_group.bounds = intersected(paint_group.bounds, mapped_rect(region_map, region));
                 }
-                if (step.clip != stx_svg::no_index) {
-                    paint_group.bounds = intersected(paint_group.bounds, clip_chain_bounds(step.clip));
+            }
+            if (folded && step.clip != stx_svg::no_index) {
+                paint_group.bounds = intersected(paint_group.bounds, clip_chain_bounds(step.clip));
+            }
+            std::shared_ptr<const PaintGroupMask> mask{};
+            if (masked) {
+                mask = svg_mask(step.mask, step.clip, paint_group.bounds);
+            } else if (clip_overlaps) {
+                mask = clip_coverage_mask(step.clip, paint_group.bounds);
+            }
+            // Where the painter would not draw the group as given, or its
+            // mask cannot say the drawing's, the raster emitter bakes it.
+            const bool needs_isolation = folded || step.opacity < 1.0F;
+            const bool sayable = (!masked || mask_expressible(step.mask)) && (!mask || valid_paint_group_mask(*mask));
+            if (needs_isolation && (!painter_.group_support().effects || !sayable)) {
+                const std::size_t end = group_end(index);
+                if (bake_fallback(index, end, paint_group.bounds)) {
+                    index = end;
+                    break;
                 }
+                ++report_.unexpressed;
+            }
+            if (clipped) {
+                painter_.save();
+                clip_to(step.clip, stx_svg::no_index, 0U);
+            }
+            if (mask) {
                 std::shared_ptr<PaintGroupEffect> effect = detail::make_library_shared<PaintGroupEffect>();
-                (*effect).vector_mask = svg_mask(step.mask, step.clip, paint_group.bounds);
+                (*effect).vector_mask = std::move(mask);
                 paint_group.effect = std::move(effect);
             }
             painter_.begin_group(paint_group);
@@ -932,7 +1086,7 @@ void PainterPlayer::play(const Rect destination) {
             }
             break;
         case stx_svg::DrawKind::fill:
-        case stx_svg::DrawKind::stroke: draw_item(step); break;
+        case stx_svg::DrawKind::stroke: draw_item(step, index); break;
         default: break;
         }
     }
@@ -1047,9 +1201,10 @@ std::size_t VectorDrawing::draw_count() const noexcept {
     return count;
 }
 
-void VectorDrawing::paint(Painter& painter, const Rect destination, const VectorColours& colours) const {
+VectorPaintReport VectorDrawing::paint(Painter& painter, const Rect destination, const VectorColours& colours) const {
     PainterPlayer player(state_, painter, colours);
     player.play(destination);
+    return player.report();
 }
 
 } // namespace gui_forms

@@ -1062,6 +1062,13 @@ void RecordingPainter::fill_image_pattern(
     commands_.push_back(std::move(command));
 }
 
+PaintGroupSupport RecordingPainter::group_support() const {
+    PaintGroupSupport support{};
+    support.effects = state_.group_depth < maximum_paint_group_depth;
+    support.raster_scale = state_.raster_scale ? (*state_.raster_scale).value : 0.0;
+    return support;
+}
+
 void RecordingPainter::begin_group(const PaintGroup& group) {
     // A copy group replaces what lies beneath it, transparent included; an
     // effect may make what it covers translucent.

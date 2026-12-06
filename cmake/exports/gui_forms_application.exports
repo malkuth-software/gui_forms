@@ -928,6 +928,7 @@ __ZGVZN9gui_forms17MessageBoxRequest*
 __ZGVZN9gui_forms17NodeLinkConnected*
 __ZGVZN9gui_forms17ObjectDetailsCell*
 __ZGVZN9gui_forms17ObjectDetailsSort*
+__ZGVZN9gui_forms17PaintGroupSupport*
 __ZGVZN9gui_forms17PartGeneratorMemo*
 __ZGVZN9gui_forms17PartRasterRequest*
 __ZGVZN9gui_forms17PerceptualPalette*
@@ -973,6 +974,7 @@ __ZGVZN9gui_forms17ToastNotification*
 __ZGVZN9gui_forms17ToolStripItemSpec*
 __ZGVZN9gui_forms17TreeListRowSource*
 __ZGVZN9gui_forms17TreeListRowSplice*
+__ZGVZN9gui_forms17VectorPaintReport*
 __ZGVZN9gui_forms17ViewportPlacement*
 __ZGVZN9gui_forms17VirtualRowMeasure*
 __ZGVZN9gui_forms17VirtualRowsColumn*
@@ -2793,6 +2795,7 @@ __ZGVZNK9gui_forms17MessageBoxRequest*
 __ZGVZNK9gui_forms17NodeLinkConnected*
 __ZGVZNK9gui_forms17ObjectDetailsCell*
 __ZGVZNK9gui_forms17ObjectDetailsSort*
+__ZGVZNK9gui_forms17PaintGroupSupport*
 __ZGVZNK9gui_forms17PartGeneratorMemo*
 __ZGVZNK9gui_forms17PartRasterRequest*
 __ZGVZNK9gui_forms17PerceptualPalette*
@@ -2838,6 +2841,7 @@ __ZGVZNK9gui_forms17ToastNotification*
 __ZGVZNK9gui_forms17ToolStripItemSpec*
 __ZGVZNK9gui_forms17TreeListRowSource*
 __ZGVZNK9gui_forms17TreeListRowSplice*
+__ZGVZNK9gui_forms17VectorPaintReport*
 __ZGVZNK9gui_forms17ViewportPlacement*
 __ZGVZNK9gui_forms17VirtualRowMeasure*
 __ZGVZNK9gui_forms17VirtualRowsColumn*
@@ -5120,6 +5124,7 @@ __ZN9gui_forms17MessageBoxRequest*
 __ZN9gui_forms17NodeLinkConnected*
 __ZN9gui_forms17ObjectDetailsCell*
 __ZN9gui_forms17ObjectDetailsSort*
+__ZN9gui_forms17PaintGroupSupport*
 __ZN9gui_forms17PartGeneratorMemo*
 __ZN9gui_forms17PartRasterRequest*
 __ZN9gui_forms17PerceptualPalette*
@@ -5165,6 +5170,7 @@ __ZN9gui_forms17ToastNotification*
 __ZN9gui_forms17ToolStripItemSpec*
 __ZN9gui_forms17TreeListRowSource*
 __ZN9gui_forms17TreeListRowSplice*
+__ZN9gui_forms17VectorPaintReport*
 __ZN9gui_forms17ViewportPlacement*
 __ZN9gui_forms17VirtualRowMeasure*
 __ZN9gui_forms17VirtualRowsColumn*
@@ -8545,6 +8551,7 @@ __ZNK[RO]9gui_forms17MessageBoxRequest*
 __ZNK[RO]9gui_forms17NodeLinkConnected*
 __ZNK[RO]9gui_forms17ObjectDetailsCell*
 __ZNK[RO]9gui_forms17ObjectDetailsSort*
+__ZNK[RO]9gui_forms17PaintGroupSupport*
 __ZNK[RO]9gui_forms17PartGeneratorMemo*
 __ZNK[RO]9gui_forms17PartRasterRequest*
 __ZNK[RO]9gui_forms17PerceptualPalette*
@@ -8590,6 +8597,7 @@ __ZNK[RO]9gui_forms17ToastNotification*
 __ZNK[RO]9gui_forms17ToolStripItemSpec*
 __ZNK[RO]9gui_forms17TreeListRowSource*
 __ZNK[RO]9gui_forms17TreeListRowSplice*
+__ZNK[RO]9gui_forms17VectorPaintReport*
 __ZNK[RO]9gui_forms17ViewportPlacement*
 __ZNK[RO]9gui_forms17VirtualRowMeasure*
 __ZNK[RO]9gui_forms17VirtualRowsColumn*
@@ -10410,6 +10418,7 @@ __ZN[KRO]9gui_forms17MessageBoxRequest*
 __ZN[KRO]9gui_forms17NodeLinkConnected*
 __ZN[KRO]9gui_forms17ObjectDetailsCell*
 __ZN[KRO]9gui_forms17ObjectDetailsSort*
+__ZN[KRO]9gui_forms17PaintGroupSupport*
 __ZN[KRO]9gui_forms17PartGeneratorMemo*
 __ZN[KRO]9gui_forms17PartRasterRequest*
 __ZN[KRO]9gui_forms17PerceptualPalette*
@@ -10455,6 +10464,7 @@ __ZN[KRO]9gui_forms17ToastNotification*
 __ZN[KRO]9gui_forms17ToolStripItemSpec*
 __ZN[KRO]9gui_forms17TreeListRowSource*
 __ZN[KRO]9gui_forms17TreeListRowSplice*
+__ZN[KRO]9gui_forms17VectorPaintReport*
 __ZN[KRO]9gui_forms17ViewportPlacement*
 __ZN[KRO]9gui_forms17VirtualRowMeasure*
 __ZN[KRO]9gui_forms17VirtualRowsColumn*
@@ -12275,6 +12285,7 @@ __ZT[VIST]N9gui_forms17MessageBoxRequest*E
 __ZT[VIST]N9gui_forms17NodeLinkConnected*E
 __ZT[VIST]N9gui_forms17ObjectDetailsCell*E
 __ZT[VIST]N9gui_forms17ObjectDetailsSort*E
+__ZT[VIST]N9gui_forms17PaintGroupSupport*E
 __ZT[VIST]N9gui_forms17PartGeneratorMemo*E
 __ZT[VIST]N9gui_forms17PartRasterRequest*E
 __ZT[VIST]N9gui_forms17PerceptualPalette*E
@@ -12320,6 +12331,7 @@ __ZT[VIST]N9gui_forms17ToastNotification*E
 __ZT[VIST]N9gui_forms17ToolStripItemSpec*E
 __ZT[VIST]N9gui_forms17TreeListRowSource*E
 __ZT[VIST]N9gui_forms17TreeListRowSplice*E
+__ZT[VIST]N9gui_forms17VectorPaintReport*E
 __ZT[VIST]N9gui_forms17ViewportPlacement*E
 __ZT[VIST]N9gui_forms17VirtualRowMeasure*E
 __ZT[VIST]N9gui_forms17VirtualRowsColumn*E
@@ -14140,6 +14152,7 @@ __ZT[hvc]*9gui_forms17MessageBoxRequest*
 __ZT[hvc]*9gui_forms17NodeLinkConnected*
 __ZT[hvc]*9gui_forms17ObjectDetailsCell*
 __ZT[hvc]*9gui_forms17ObjectDetailsSort*
+__ZT[hvc]*9gui_forms17PaintGroupSupport*
 __ZT[hvc]*9gui_forms17PartGeneratorMemo*
 __ZT[hvc]*9gui_forms17PartRasterRequest*
 __ZT[hvc]*9gui_forms17PerceptualPalette*
@@ -14185,6 +14198,7 @@ __ZT[hvc]*9gui_forms17ToastNotification*
 __ZT[hvc]*9gui_forms17ToolStripItemSpec*
 __ZT[hvc]*9gui_forms17TreeListRowSource*
 __ZT[hvc]*9gui_forms17TreeListRowSplice*
+__ZT[hvc]*9gui_forms17VectorPaintReport*
 __ZT[hvc]*9gui_forms17ViewportPlacement*
 __ZT[hvc]*9gui_forms17VirtualRowMeasure*
 __ZT[hvc]*9gui_forms17VirtualRowsColumn*
@@ -16005,6 +16019,7 @@ __ZZN9gui_forms17MessageBoxRequest*
 __ZZN9gui_forms17NodeLinkConnected*
 __ZZN9gui_forms17ObjectDetailsCell*
 __ZZN9gui_forms17ObjectDetailsSort*
+__ZZN9gui_forms17PaintGroupSupport*
 __ZZN9gui_forms17PartGeneratorMemo*
 __ZZN9gui_forms17PartRasterRequest*
 __ZZN9gui_forms17PerceptualPalette*
@@ -16050,6 +16065,7 @@ __ZZN9gui_forms17ToastNotification*
 __ZZN9gui_forms17ToolStripItemSpec*
 __ZZN9gui_forms17TreeListRowSource*
 __ZZN9gui_forms17TreeListRowSplice*
+__ZZN9gui_forms17VectorPaintReport*
 __ZZN9gui_forms17ViewportPlacement*
 __ZZN9gui_forms17VirtualRowMeasure*
 __ZZN9gui_forms17VirtualRowsColumn*
@@ -17870,6 +17886,7 @@ __ZZNK9gui_forms17MessageBoxRequest*
 __ZZNK9gui_forms17NodeLinkConnected*
 __ZZNK9gui_forms17ObjectDetailsCell*
 __ZZNK9gui_forms17ObjectDetailsSort*
+__ZZNK9gui_forms17PaintGroupSupport*
 __ZZNK9gui_forms17PartGeneratorMemo*
 __ZZNK9gui_forms17PartRasterRequest*
 __ZZNK9gui_forms17PerceptualPalette*
@@ -17915,6 +17932,7 @@ __ZZNK9gui_forms17ToastNotification*
 __ZZNK9gui_forms17ToolStripItemSpec*
 __ZZNK9gui_forms17TreeListRowSource*
 __ZZNK9gui_forms17TreeListRowSplice*
+__ZZNK9gui_forms17VectorPaintReport*
 __ZZNK9gui_forms17ViewportPlacement*
 __ZZNK9gui_forms17VirtualRowMeasure*
 __ZZNK9gui_forms17VirtualRowsColumn*

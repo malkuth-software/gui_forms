@@ -6,17 +6,36 @@
 // drawing so that every emitter borrows the same geometry. Shared
 // read-only by every copy of the drawing's handle.
 
+#include "gui_forms/engine/types/engine_types.hpp"
 #include "gui_forms/resources/vector_drawing/vector_drawing.hpp"
 #include "gui_forms/types/paint_path/paint_path.hpp"
 
 #include "stx_svg/drawing.hpp"
 #include "stx_svg/reader.hpp"
 
+#include <cstddef>
 #include <memory>
+#include <mutex>
 #include <span>
 #include <vector>
 
 namespace gui_forms::detail {
+
+// A group the painter emitter baked with the raster emitter (a painter that
+// would not draw it as given), kept while the same draws, bounds, extent,
+// scale and colours return.
+struct VectorFallbackRaster final {
+    std::size_t first{};
+    std::size_t last{};
+    Rect bounds{};
+    DeviceExtent extent{};
+    double scale{};
+    VectorColours colours{};
+    std::shared_ptr<const PartRaster> raster{};
+};
+
+// The most fallback rasters a drawing keeps; the oldest goes first.
+inline constexpr std::size_t maximum_vector_fallback_rasters = 16U;
 
 struct VectorDrawingState final {
     stx_svg::OwnedDrawing owned{};
@@ -32,6 +51,12 @@ struct VectorDrawingState final {
     [[nodiscard]] PaintPathView path(std::uint32_t index) const noexcept;
     // Gradient `index`'s stop offsets (empty for an index out of range).
     [[nodiscard]] std::span<const float> gradient_offsets(std::uint32_t index) const noexcept;
+
+    // The fallback rasters (VectorFallbackRaster), shared by every paint of
+    // the drawing on any thread: kept state behind a lock, not part of the
+    // drawing's value.
+    mutable std::mutex fallback_lock{};
+    mutable std::vector<VectorFallbackRaster> fallbacks{};
 };
 
 struct VectorDrawingAccess final {
@@ -59,6 +84,16 @@ struct VectorMap final {
 [[nodiscard]] Point vector_apply(const VectorMap& map, Point point) noexcept;
 [[nodiscard]] double vector_area_scale(const VectorMap& map) noexcept;
 [[nodiscard]] VectorMap vector_frame_map(const stx_svg::Frame& frame, Rect destination) noexcept;
+
+// The draws [first, last] of `state`'s drawing (a group from its
+// begin_group to its end_group, or one draw) baked by the raster emitter:
+// user space through `frame` onto `extent` device pixels made at `scale`,
+// the host's units (non-scaling strokes) through `host`. Null for an
+// extent the raster emitter refuses.
+[[nodiscard]] std::shared_ptr<const PartRaster> vector_bake_draws(const VectorDrawingState& state, std::size_t first,
+                                                                  std::size_t last, const VectorMap& frame,
+                                                                  const VectorMap& host, DeviceExtent extent,
+                                                                  DeviceScale scale, const VectorColours& colours);
 
 // A slot's or a solid paint's colour under `colours` (straight).
 [[nodiscard]] Color vector_slot_colour(const stx_svg::Drawing& drawing, std::uint32_t slot,

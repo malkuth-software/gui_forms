@@ -166,6 +166,10 @@ public:
     // no_index-filtered, only draws painted by that slot, as opaque white
     // (role_coverage); `fixed_only`: only draws not painted by a slot.
     void run(std::span<std::byte> pixels, std::uint32_t role, bool fixed_only);
+    // `draws` alone into `pixels`, user space through `frame`, the host's
+    // units through `host` (a group baked for the painter emitter).
+    void run_draws(std::span<std::byte> pixels, std::span<const stx_svg::Draw> draws, const detail::VectorMap& frame,
+                   const detail::VectorMap& host);
 
 private:
     void prepare() {
@@ -197,6 +201,8 @@ private:
               std::size_t depth);
     // `layer` weighted by mask `mask` (played at `depth` + 1).
     void apply_mask(std::uint32_t mask, std::vector<double>& layer, std::size_t depth);
+    // The base layer into `pixels` as premultiplied BGRA bytes.
+    void write_out(const std::vector<double>& base, std::span<std::byte> pixels) const;
 
     const detail::VectorDrawingState& state_;
     const stx_svg::Drawing& drawing_;
@@ -204,6 +210,9 @@ private:
     std::uint32_t width_;
     std::uint32_t height_;
     detail::VectorMap frame_{};
+    // The host's units (the drawing's intrinsic size) to the device, for
+    // non-scaling strokes.
+    detail::VectorMap host_{};
     std::vector<Point> points_{};
     std::vector<FlattenedContour> contours_{};
     std::vector<FillEdge> edges_{};
@@ -335,19 +344,10 @@ PixelBox Rasterizer::stroke_coverage(const stx_svg::Draw& draw, const detail::Ve
     detail::VectorMap to_stroke{};
     detail::VectorMap from_stroke = device;
     if (stroke.non_scaling != 0U) {
-        const stx_svg::Frame& frame = drawing_.frame();
-        const bool boxed = frame.has_view_box != 0U;
-        const double box_width = boxed ? static_cast<double>(frame.view_box.right - frame.view_box.left) : 0.0;
-        const double box_height = boxed ? static_cast<double>(frame.view_box.bottom - frame.view_box.top) : 0.0;
-        const double host_width = frame.width > 0.0F ? static_cast<double>(frame.width) : box_width;
-        const double host_height = frame.height > 0.0F ? static_cast<double>(frame.height) : box_height;
-        detail::VectorMap host{};
-        host.a = host_width > 0.0 ? static_cast<double>(width_) / host_width : 1.0;
-        host.d = host_height > 0.0 ? static_cast<double>(height_) / host_height : 1.0;
         detail::VectorMap inverse{};
-        if (!inverted(host, inverse)) return PixelBox{};
+        if (!inverted(host_, inverse)) return PixelBox{};
         to_stroke = detail::vector_multiply(inverse, device);
-        from_stroke = host;
+        from_stroke = host_;
     }
     const FlattenedPath flattened = flatten(draw.path, device, to_stroke);
     std::array<double, stx_svg::maximum_dashes> dashes{};
@@ -636,13 +636,8 @@ void Rasterizer::play(const std::span<const stx_svg::Draw> draws, std::vector<do
     }
 }
 
-void Rasterizer::run(const std::span<std::byte> pixels, const std::uint32_t role, const bool fixed_only) {
-    prepare();
+void Rasterizer::write_out(const std::vector<double>& base, const std::span<std::byte> pixels) const {
     const std::size_t area = static_cast<std::size_t>(width_) * height_;
-    frame_ = detail::vector_frame_map(drawing_.frame(), Rect{0.0, 0.0, static_cast<double>(width_),
-                                                             static_cast<double>(height_)});
-    std::vector<double> base(area * 4U, 0.0);
-    play(drawing_.draws(), base, role, fixed_only, 0U);
     for (std::size_t cell = 0U; cell < area; ++cell) {
         const double* const source = base.data() + cell * 4U;
         const double alpha = std::clamp(source[3], 0.0, 1.0);
@@ -654,6 +649,36 @@ void Rasterizer::run(const std::span<std::byte> pixels, const std::uint32_t role
     }
 }
 
+void Rasterizer::run(const std::span<std::byte> pixels, const std::uint32_t role, const bool fixed_only) {
+    prepare();
+    const std::size_t area = static_cast<std::size_t>(width_) * height_;
+    frame_ = detail::vector_frame_map(drawing_.frame(), Rect{0.0, 0.0, static_cast<double>(width_),
+                                                             static_cast<double>(height_)});
+    const stx_svg::Frame& frame = drawing_.frame();
+    const bool boxed = frame.has_view_box != 0U;
+    const double box_width = boxed ? static_cast<double>(frame.view_box.right - frame.view_box.left) : 0.0;
+    const double box_height = boxed ? static_cast<double>(frame.view_box.bottom - frame.view_box.top) : 0.0;
+    const double host_width = frame.width > 0.0F ? static_cast<double>(frame.width) : box_width;
+    const double host_height = frame.height > 0.0F ? static_cast<double>(frame.height) : box_height;
+    host_ = detail::VectorMap{};
+    host_.a = host_width > 0.0 ? static_cast<double>(width_) / host_width : 1.0;
+    host_.d = host_height > 0.0 ? static_cast<double>(height_) / host_height : 1.0;
+    std::vector<double> base(area * 4U, 0.0);
+    play(drawing_.draws(), base, role, fixed_only, 0U);
+    write_out(base, pixels);
+}
+
+void Rasterizer::run_draws(const std::span<std::byte> pixels, const std::span<const stx_svg::Draw> draws,
+                           const detail::VectorMap& frame, const detail::VectorMap& host) {
+    prepare();
+    const std::size_t area = static_cast<std::size_t>(width_) * height_;
+    frame_ = frame;
+    host_ = host;
+    std::vector<double> base(area * 4U, 0.0);
+    play(draws, base, stx_svg::no_index, false, 0U);
+    write_out(base, pixels);
+}
+
 bool valid_extent(const std::uint32_t width, const std::uint32_t height) noexcept {
     const bool valid = width != 0U && height != 0U && width <= maximum_vector_raster_side &&
                        height <= maximum_vector_raster_side;
@@ -661,6 +686,32 @@ bool valid_extent(const std::uint32_t width, const std::uint32_t height) noexcep
 }
 
 } // namespace
+
+namespace detail {
+
+std::shared_ptr<const PartRaster> vector_bake_draws(const VectorDrawingState& state, const std::size_t first,
+                                                    const std::size_t last, const VectorMap& frame,
+                                                    const VectorMap& host, const DeviceExtent extent,
+                                                    const DeviceScale scale, const VectorColours& colours) {
+    const std::span<const stx_svg::Draw> draws = state.drawing().draws();
+    if (!valid_extent(extent.width, extent.height) || first > last || last >= draws.size()) return nullptr;
+    std::shared_ptr<PartRaster> raster = PartRaster::create(extent, scale);
+    if (!raster) return nullptr;
+    const std::size_t row = static_cast<std::size_t>(extent.width) * 4U;
+    std::vector<std::byte> pixels(row * extent.height);
+    Rasterizer rasterizer(state, colours, extent.width, extent.height);
+    rasterizer.run_draws(pixels, draws.subspan(first, last - first + 1U), frame, host);
+    const PartRasterView view = (*raster).view();
+    if (view.row_bytes < row || view.pixels.size() < view.row_bytes * (extent.height - 1U) + row) return nullptr;
+    for (std::size_t y = 0U; y < extent.height; ++y) {
+        std::memcpy(view.pixels.data() + y * view.row_bytes, pixels.data() + y * row, row);
+    }
+    (*raster).record_opacity();
+    std::shared_ptr<const PartRaster> shared = std::move(raster);
+    return shared;
+}
+
+} // namespace detail
 
 bool VectorDrawing::rasterize(const std::uint32_t width, const std::uint32_t height, const VectorColours& colours,
                               const std::span<std::byte> pixels) const {

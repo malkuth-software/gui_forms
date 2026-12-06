@@ -3910,6 +3910,19 @@ void SkiaRaster::draw_image(ImageId image, Rect destination, double opacity) {
     (*canvas).drawImageRect(drawn, to_sk_rect(destination), SkSamplingOptions(SkFilterMode::kLinear), &paint);
 }
 
+PaintGroupSupport SkiaRaster::group_support() const {
+    Impl& impl = *impl_;
+    PaintGroupSupport support{};
+    support.raster_scale = impl.scale;
+    SkCanvas* const canvas = impl.canvas();
+    if (canvas == nullptr || impl.group_depth >= maximum_paint_group_depth) return support;
+    // begin_group's own tests: a group under a path clip or unknown clips
+    // draws directly, and one under a turning map skips its effect.
+    const Impl::TextClipState* const state = impl.current_text_clip(*canvas);
+    support.effects = state != nullptr && !(*state).path_clipped && !(*state).transformed;
+    return support;
+}
+
 void SkiaRaster::begin_group(const PaintGroup& group) {
     Impl& impl = *impl_;
     if (impl.group_depth >= maximum_paint_group_depth) {

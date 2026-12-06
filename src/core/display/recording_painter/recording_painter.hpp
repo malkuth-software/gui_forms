@@ -180,6 +180,10 @@ public:
     // group are unbalanced; finish() throws for a group left open.
     void begin_group(const PaintGroup& group) override;
     void end_group() override;
+    // Isolated with its effect while within maximum_paint_group_depth (the
+    // replay's turn and clips are not known here); rasters at the raster
+    // scale, when the recording has one.
+    [[nodiscard]] PaintGroupSupport group_support() const override;
     [[nodiscard]] std::uint64_t group_refusals() const noexcept { return state_.group_refusals; }
     // Records the transform group. One that is not valid, begun deeper than
     // maximum_paint_transform_depth or inside one refused is recorded as

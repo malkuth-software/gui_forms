@@ -533,6 +533,12 @@ void Painter::begin_group(const PaintGroup& group) {
     if (!(group.opacity > 0.0)) clip_rect(Rect{});
 }
 
+PaintGroupSupport Painter::group_support() const {
+    // A minimal painter neither isolates nor composites rasters.
+    const PaintGroupSupport support{};
+    return support;
+}
+
 void Painter::begin_transform(const PaintTransformGroup& group) {
     save();
     if (!valid_paint_transform(group.transform) || !paint_transform_is_translation(group.transform)) {

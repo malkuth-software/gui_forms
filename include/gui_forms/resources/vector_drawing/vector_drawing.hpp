@@ -59,6 +59,18 @@ struct GUI_FORMS_API VectorColours final {
     std::vector<VectorSlotColour> slots{};
 };
 
+// What VectorDrawing::paint did besides the painter's own drawing: the
+// groups it baked with the raster emitter because the painter would not
+// draw them as given (a mask or overlapping clip it cannot isolate or say,
+// a group past maximum_paint_group_depth), and the groups it could do
+// neither for (a painter that composites no rasters, or a group too large
+// to bake: drawn as the painter draws them, which may differ). A metric:
+// a nonzero `unexpressed` names a picture that may be wrong.
+struct GUI_FORMS_API VectorPaintReport final {
+    std::size_t raster_fallbacks{};
+    std::size_t unexpressed{};
+};
+
 // What a read gave: the drawing, or null and the refusal's name
 // ("not_svg", "draws_exceeded", "xml at 3:14", ...).
 struct GUI_FORMS_API VectorReadResult final {
@@ -130,8 +142,11 @@ public:
     // stroke_path, gradients with the gradient fills under clip_path, clips
     // with clip_path, opacity groups with begin_group. Skews and
     // non-uniform scales are applied to the points; a stroke's width
-    // follows the map's area scale.
-    void paint(Painter& painter, Rect destination, const VectorColours& colours) const;
+    // follows the map's area scale. Masks and overlapping clips go as
+    // groups' vector masks; a group the painter would not draw as given
+    // is baked by the raster emitter and drawn as a part raster
+    // (VectorPaintReport).
+    VectorPaintReport paint(Painter& painter, Rect destination, const VectorColours& colours) const;
 
 private:
     friend struct detail::VectorDrawingAccess;

@@ -384,6 +384,22 @@ struct GUI_FORMS_API FrameBatch final {
     FrameGenerateCounts* generated{};
 };
 
+// What a painter would do with a paint group begun now, for a producer
+// that draws another way where the group would not be drawn as given
+// (VectorDrawing's masks and overlapping clips bake the group with their
+// raster emitter instead, so no wrong picture is drawn silently):
+// `effects`, whether the group would be isolated with its effect applied
+// (false for a painter that cannot isolate, past maximum_paint_group_depth,
+// and where the painter skips effects: under a turning map or a path
+// clip); `raster_scale`, the display scale it composites part rasters at
+// (draw_part_raster_scaled), 0 when it cannot. A recording answers for its
+// replay as far as it knows it: its group depth and its raster scale. The
+// base painter answers {false, 0}.
+struct GUI_FORMS_API PaintGroupSupport final {
+    bool effects{false};
+    double raster_scale{0.0};
+};
+
 class GUI_FORMS_API Painter : public TextMetricsProvider {
 public:
     virtual ~Painter() = default;
@@ -399,6 +415,8 @@ public:
     // save() and clip_rect(bounds), then restore().
     virtual void begin_group(const PaintGroup& group);
     virtual void end_group();
+    // What a group begun now would be drawn with (PaintGroupSupport).
+    [[nodiscard]] virtual PaintGroupSupport group_support() const;
     // Transform groups (see PaintTransformGroup). Between begin_transform
     // and its end_transform, coordinates are the group's content
     // coordinates: a point p drawn there lands at transform(p) in the

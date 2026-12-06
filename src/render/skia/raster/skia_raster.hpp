@@ -340,6 +340,10 @@ public:
     // the clip in force when it began, as part rasters are composited.
     void begin_group(const PaintGroup& group) override;
     void end_group() override;
+    // Isolated with its effect within maximum_paint_group_depth over a
+    // canvas whose clips are recorded, neither path clipped nor turned;
+    // rasters at the surface's scale.
+    [[nodiscard]] PaintGroupSupport group_support() const override;
     // Paint groups drawn without isolation although they asked for it:
     // begun deeper than maximum_paint_group_depth, over a parent whose clips
     // or pixels are unknown, or whose isolation surface could not be
