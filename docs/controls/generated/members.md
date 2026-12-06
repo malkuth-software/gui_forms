@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 2573 | 3 | 370 | 4140 | 2692 |
+| 2576 | 3 | 370 | 4141 | 2696 |
 
 ## GUI.Forms types
 
@@ -16,7 +16,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 |---|---|---|---|---|---|---|
 | `Control` | `Control` | 268 | 0 | 12 | 322 | 245 |
 | `Component` | `Component` | 11 | 0 | 0 | 9 | 11 |
-| `ButtonBase` | `ButtonBase` | 18 | 0 | 0 | 37 | 22 |
+| `ButtonBase` | `ButtonBase` | 19 | 0 | 0 | 36 | 22 |
 | `Button` | `Button` | 8 | 0 | 0 | 8 | 9 |
 | `DropDownButton` | `ToolStripSplitButton` | 6 | 0 | 0 | 18 | 5 |
 | `LinkLabel` | `LinkLabel` | 1 | 0 | 0 | 17 | 0 |
@@ -102,7 +102,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `Splitter` | `Splitter` | 9 | 0 | 0 | 19 | 5 |
 | `CommandOverflowPanel` | GUI.Forms-only | 2 | 0 | 0 | 4 | 6 |
 | `MasterDetailView` | GUI.Forms-only | 11 | 0 | 0 | 1 | 12 |
-| `ScrollableControl` | `ScrollableControl` | 18 | 0 | 0 | 19 | 18 |
+| `ScrollableControl` | `ScrollableControl` | 18 | 0 | 0 | 20 | 19 |
 | `ScrollBar` | `ScrollBar` | 19 | 0 | 0 | 17 | 6 |
 | `HScrollBar` | `HScrollBar` | 1 | 0 | 0 | 0 | 0 |
 | `VScrollBar` | `VScrollBar` | 1 | 0 | 0 | 1 | 0 |
@@ -177,7 +177,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ListControl` | `ListControl` | 2 | 0 | 0 | 33 | 1 |
 | `UpDownBase` | `UpDownBase` | 3 | 0 | 5 | 23 | 1 |
 | `BusinessCard` | GUI.Forms-only | 16 | 0 | 0 | 2 | 18 |
-| `Window` | `Form` | 287 | 0 | 13 | 136 | 296 |
+| `Window` | `Form` | 289 | 0 | 13 | 137 | 299 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -320,5 +320,5 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `no-entry` | 497 |
 | `review` | 13 |
 | `unmatched` | 1587 |
-| `untested` | 968 |
+| `untested` | 969 |
 | `w-open` | 5 |
