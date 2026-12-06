@@ -106,7 +106,7 @@ constexpr std::array<std::string_view, anatomy_state_count> anatomy_state_names{
 };
 static_assert(anatomy_state_names.size() == anatomy_state_count);
 
-constexpr std::array<std::string_view, 30> anatomy_defect_names{
+constexpr std::array<std::string_view, 41> anatomy_defect_names{
     "none",
     "control_id_not_snake_case",
     "no_parts",
