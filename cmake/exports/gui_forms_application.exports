@@ -1715,6 +1715,7 @@ __ZGVZN9gui_forms6String*
 __ZGVZN9gui_forms6Window*
 __ZGVZN9gui_forms6Wizard*
 __ZGVZN9gui_forms6detail10ExtentSize*
+__ZGVZN9gui_forms6detail10FrameState*
 __ZGVZN9gui_forms6detail10PaintScope*
 __ZGVZN9gui_forms6detail10RuleSource*
 __ZGVZN9gui_forms6detail11BorrowScope*
@@ -1744,6 +1745,7 @@ __ZGVZN9gui_forms6detail19NestedEmissionScope*
 __ZGVZN9gui_forms6detail19PositiveFiniteScale*
 __ZGVZN9gui_forms6detail20ControlStorageAccess*
 __ZGVZN9gui_forms6detail20RichTextSourceChange*
+__ZGVZN9gui_forms6detail22PaintControlCheckpoint*
 __ZGVZN9gui_forms6detail6Extent*
 __ZGVZN9gui_forms6detail7DrawHot*
 __ZGVZN9gui_forms6detail7tracker10StyleMarks*
@@ -3584,6 +3586,7 @@ __ZGVZNK9gui_forms6String*
 __ZGVZNK9gui_forms6Window*
 __ZGVZNK9gui_forms6Wizard*
 __ZGVZNK9gui_forms6detail10ExtentSize*
+__ZGVZNK9gui_forms6detail10FrameState*
 __ZGVZNK9gui_forms6detail10PaintScope*
 __ZGVZNK9gui_forms6detail10RuleSource*
 __ZGVZNK9gui_forms6detail11BorrowScope*
@@ -3613,6 +3616,7 @@ __ZGVZNK9gui_forms6detail19NestedEmissionScope*
 __ZGVZNK9gui_forms6detail19PositiveFiniteScale*
 __ZGVZNK9gui_forms6detail20ControlStorageAccess*
 __ZGVZNK9gui_forms6detail20RichTextSourceChange*
+__ZGVZNK9gui_forms6detail22PaintControlCheckpoint*
 __ZGVZNK9gui_forms6detail6Extent*
 __ZGVZNK9gui_forms6detail7DrawHot*
 __ZGVZNK9gui_forms6detail7tracker10StyleMarks*
@@ -7205,6 +7209,7 @@ __ZN9gui_forms6String*
 __ZN9gui_forms6Window*
 __ZN9gui_forms6Wizard*
 __ZN9gui_forms6detail10ExtentSize*
+__ZN9gui_forms6detail10FrameState*
 __ZN9gui_forms6detail10PaintScope*
 __ZN9gui_forms6detail10RuleSource*
 __ZN9gui_forms6detail11BorrowScope*
@@ -7302,6 +7307,7 @@ __ZN9gui_forms6detail21teardown_reserve_usedB*
 __ZN9gui_forms6detail21teardown_reserve_usedE*
 __ZN9gui_forms6detail21write_fail_fast_stackB*
 __ZN9gui_forms6detail21write_fail_fast_stackE*
+__ZN9gui_forms6detail22PaintControlCheckpoint*
 __ZN9gui_forms6detail22begin_library_teardownB*
 __ZN9gui_forms6detail22begin_library_teardownE*
 __ZN9gui_forms6detail22clear_failure_snapshotB*
@@ -9348,6 +9354,7 @@ __ZNK[RO]9gui_forms6String*
 __ZNK[RO]9gui_forms6Window*
 __ZNK[RO]9gui_forms6Wizard*
 __ZNK[RO]9gui_forms6detail10ExtentSize*
+__ZNK[RO]9gui_forms6detail10FrameState*
 __ZNK[RO]9gui_forms6detail10PaintScope*
 __ZNK[RO]9gui_forms6detail10RuleSource*
 __ZNK[RO]9gui_forms6detail11BorrowScope*
@@ -9377,6 +9384,7 @@ __ZNK[RO]9gui_forms6detail19NestedEmissionScope*
 __ZNK[RO]9gui_forms6detail19PositiveFiniteScale*
 __ZNK[RO]9gui_forms6detail20ControlStorageAccess*
 __ZNK[RO]9gui_forms6detail20RichTextSourceChange*
+__ZNK[RO]9gui_forms6detail22PaintControlCheckpoint*
 __ZNK[RO]9gui_forms6detail6Extent*
 __ZNK[RO]9gui_forms6detail7DrawHot*
 __ZNK[RO]9gui_forms6detail7tracker10StyleMarks*
@@ -11217,6 +11225,7 @@ __ZN[KRO]9gui_forms6String*
 __ZN[KRO]9gui_forms6Window*
 __ZN[KRO]9gui_forms6Wizard*
 __ZN[KRO]9gui_forms6detail10ExtentSize*
+__ZN[KRO]9gui_forms6detail10FrameState*
 __ZN[KRO]9gui_forms6detail10PaintScope*
 __ZN[KRO]9gui_forms6detail10RuleSource*
 __ZN[KRO]9gui_forms6detail11BorrowScope*
@@ -11246,6 +11255,7 @@ __ZN[KRO]9gui_forms6detail19NestedEmissionScope*
 __ZN[KRO]9gui_forms6detail19PositiveFiniteScale*
 __ZN[KRO]9gui_forms6detail20ControlStorageAccess*
 __ZN[KRO]9gui_forms6detail20RichTextSourceChange*
+__ZN[KRO]9gui_forms6detail22PaintControlCheckpoint*
 __ZN[KRO]9gui_forms6detail6Extent*
 __ZN[KRO]9gui_forms6detail7DrawHot*
 __ZN[KRO]9gui_forms6detail7tracker10StyleMarks*
@@ -13086,6 +13096,7 @@ __ZT[VIST]N9gui_forms6String*E
 __ZT[VIST]N9gui_forms6Window*E
 __ZT[VIST]N9gui_forms6Wizard*E
 __ZT[VIST]N9gui_forms6detail10ExtentSize*E
+__ZT[VIST]N9gui_forms6detail10FrameState*E
 __ZT[VIST]N9gui_forms6detail10PaintScope*E
 __ZT[VIST]N9gui_forms6detail10RuleSource*E
 __ZT[VIST]N9gui_forms6detail11BorrowScope*E
@@ -13115,6 +13126,7 @@ __ZT[VIST]N9gui_forms6detail19NestedEmissionScope*E
 __ZT[VIST]N9gui_forms6detail19PositiveFiniteScale*E
 __ZT[VIST]N9gui_forms6detail20ControlStorageAccess*E
 __ZT[VIST]N9gui_forms6detail20RichTextSourceChange*E
+__ZT[VIST]N9gui_forms6detail22PaintControlCheckpoint*E
 __ZT[VIST]N9gui_forms6detail6Extent*E
 __ZT[VIST]N9gui_forms6detail7DrawHot*E
 __ZT[VIST]N9gui_forms6detail7tracker10StyleMarks*E
@@ -14955,6 +14967,7 @@ __ZT[hvc]*9gui_forms6String*
 __ZT[hvc]*9gui_forms6Window*
 __ZT[hvc]*9gui_forms6Wizard*
 __ZT[hvc]*9gui_forms6detail10ExtentSize*
+__ZT[hvc]*9gui_forms6detail10FrameState*
 __ZT[hvc]*9gui_forms6detail10PaintScope*
 __ZT[hvc]*9gui_forms6detail10RuleSource*
 __ZT[hvc]*9gui_forms6detail11BorrowScope*
@@ -14984,6 +14997,7 @@ __ZT[hvc]*9gui_forms6detail19NestedEmissionScope*
 __ZT[hvc]*9gui_forms6detail19PositiveFiniteScale*
 __ZT[hvc]*9gui_forms6detail20ControlStorageAccess*
 __ZT[hvc]*9gui_forms6detail20RichTextSourceChange*
+__ZT[hvc]*9gui_forms6detail22PaintControlCheckpoint*
 __ZT[hvc]*9gui_forms6detail6Extent*
 __ZT[hvc]*9gui_forms6detail7DrawHot*
 __ZT[hvc]*9gui_forms6detail7tracker10StyleMarks*
@@ -16824,6 +16838,7 @@ __ZZN9gui_forms6String*
 __ZZN9gui_forms6Window*
 __ZZN9gui_forms6Wizard*
 __ZZN9gui_forms6detail10ExtentSize*
+__ZZN9gui_forms6detail10FrameState*
 __ZZN9gui_forms6detail10PaintScope*
 __ZZN9gui_forms6detail10RuleSource*
 __ZZN9gui_forms6detail11BorrowScope*
@@ -16853,6 +16868,7 @@ __ZZN9gui_forms6detail19NestedEmissionScope*
 __ZZN9gui_forms6detail19PositiveFiniteScale*
 __ZZN9gui_forms6detail20ControlStorageAccess*
 __ZZN9gui_forms6detail20RichTextSourceChange*
+__ZZN9gui_forms6detail22PaintControlCheckpoint*
 __ZZN9gui_forms6detail6Extent*
 __ZZN9gui_forms6detail7DrawHot*
 __ZZN9gui_forms6detail7tracker10StyleMarks*
@@ -18693,6 +18709,7 @@ __ZZNK9gui_forms6String*
 __ZZNK9gui_forms6Window*
 __ZZNK9gui_forms6Wizard*
 __ZZNK9gui_forms6detail10ExtentSize*
+__ZZNK9gui_forms6detail10FrameState*
 __ZZNK9gui_forms6detail10PaintScope*
 __ZZNK9gui_forms6detail10RuleSource*
 __ZZNK9gui_forms6detail11BorrowScope*
@@ -18722,6 +18739,7 @@ __ZZNK9gui_forms6detail19NestedEmissionScope*
 __ZZNK9gui_forms6detail19PositiveFiniteScale*
 __ZZNK9gui_forms6detail20ControlStorageAccess*
 __ZZNK9gui_forms6detail20RichTextSourceChange*
+__ZZNK9gui_forms6detail22PaintControlCheckpoint*
 __ZZNK9gui_forms6detail6Extent*
 __ZZNK9gui_forms6detail7DrawHot*
 __ZZNK9gui_forms6detail7tracker10StyleMarks*

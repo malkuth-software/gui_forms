@@ -3054,7 +3054,7 @@ Types
 
    .. cpp:function:: const WindowBackplane& window_backplane() const noexcept
 
-   .. cpp:function:: const std::vector<std::uint32_t>& backplane_reader_slots() const noexcept
+   .. cpp:function:: const std::vector<std::uint32_t>& backplane_reader_slots() const& noexcept
 
       The slots of the live records whose last paint sampled the backplane (note_backplane_reader), ascending: kept when a record notes it and when the record is released, so that backplane damage reads its readers alone rather than every slot. Valid until the next note_backplane_reader or release.
 

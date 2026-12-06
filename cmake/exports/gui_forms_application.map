@@ -1717,6 +1717,7 @@
     _ZGVZN9gui_forms6Window*;
     _ZGVZN9gui_forms6Wizard*;
     _ZGVZN9gui_forms6detail10ExtentSize*;
+    _ZGVZN9gui_forms6detail10FrameState*;
     _ZGVZN9gui_forms6detail10PaintScope*;
     _ZGVZN9gui_forms6detail10RuleSource*;
     _ZGVZN9gui_forms6detail11BorrowScope*;
@@ -1746,6 +1747,7 @@
     _ZGVZN9gui_forms6detail19PositiveFiniteScale*;
     _ZGVZN9gui_forms6detail20ControlStorageAccess*;
     _ZGVZN9gui_forms6detail20RichTextSourceChange*;
+    _ZGVZN9gui_forms6detail22PaintControlCheckpoint*;
     _ZGVZN9gui_forms6detail6Extent*;
     _ZGVZN9gui_forms6detail7DrawHot*;
     _ZGVZN9gui_forms6detail7tracker10StyleMarks*;
@@ -3586,6 +3588,7 @@
     _ZGVZNK9gui_forms6Window*;
     _ZGVZNK9gui_forms6Wizard*;
     _ZGVZNK9gui_forms6detail10ExtentSize*;
+    _ZGVZNK9gui_forms6detail10FrameState*;
     _ZGVZNK9gui_forms6detail10PaintScope*;
     _ZGVZNK9gui_forms6detail10RuleSource*;
     _ZGVZNK9gui_forms6detail11BorrowScope*;
@@ -3615,6 +3618,7 @@
     _ZGVZNK9gui_forms6detail19PositiveFiniteScale*;
     _ZGVZNK9gui_forms6detail20ControlStorageAccess*;
     _ZGVZNK9gui_forms6detail20RichTextSourceChange*;
+    _ZGVZNK9gui_forms6detail22PaintControlCheckpoint*;
     _ZGVZNK9gui_forms6detail6Extent*;
     _ZGVZNK9gui_forms6detail7DrawHot*;
     _ZGVZNK9gui_forms6detail7tracker10StyleMarks*;
@@ -7207,6 +7211,7 @@
     _ZN9gui_forms6Window*;
     _ZN9gui_forms6Wizard*;
     _ZN9gui_forms6detail10ExtentSize*;
+    _ZN9gui_forms6detail10FrameState*;
     _ZN9gui_forms6detail10PaintScope*;
     _ZN9gui_forms6detail10RuleSource*;
     _ZN9gui_forms6detail11BorrowScope*;
@@ -7304,6 +7309,7 @@
     _ZN9gui_forms6detail21teardown_reserve_usedE*;
     _ZN9gui_forms6detail21write_fail_fast_stackB*;
     _ZN9gui_forms6detail21write_fail_fast_stackE*;
+    _ZN9gui_forms6detail22PaintControlCheckpoint*;
     _ZN9gui_forms6detail22begin_library_teardownB*;
     _ZN9gui_forms6detail22begin_library_teardownE*;
     _ZN9gui_forms6detail22clear_failure_snapshotB*;
@@ -9350,6 +9356,7 @@
     _ZNK[RO]9gui_forms6Window*;
     _ZNK[RO]9gui_forms6Wizard*;
     _ZNK[RO]9gui_forms6detail10ExtentSize*;
+    _ZNK[RO]9gui_forms6detail10FrameState*;
     _ZNK[RO]9gui_forms6detail10PaintScope*;
     _ZNK[RO]9gui_forms6detail10RuleSource*;
     _ZNK[RO]9gui_forms6detail11BorrowScope*;
@@ -9379,6 +9386,7 @@
     _ZNK[RO]9gui_forms6detail19PositiveFiniteScale*;
     _ZNK[RO]9gui_forms6detail20ControlStorageAccess*;
     _ZNK[RO]9gui_forms6detail20RichTextSourceChange*;
+    _ZNK[RO]9gui_forms6detail22PaintControlCheckpoint*;
     _ZNK[RO]9gui_forms6detail6Extent*;
     _ZNK[RO]9gui_forms6detail7DrawHot*;
     _ZNK[RO]9gui_forms6detail7tracker10StyleMarks*;
@@ -11219,6 +11227,7 @@
     _ZN[KRO]9gui_forms6Window*;
     _ZN[KRO]9gui_forms6Wizard*;
     _ZN[KRO]9gui_forms6detail10ExtentSize*;
+    _ZN[KRO]9gui_forms6detail10FrameState*;
     _ZN[KRO]9gui_forms6detail10PaintScope*;
     _ZN[KRO]9gui_forms6detail10RuleSource*;
     _ZN[KRO]9gui_forms6detail11BorrowScope*;
@@ -11248,6 +11257,7 @@
     _ZN[KRO]9gui_forms6detail19PositiveFiniteScale*;
     _ZN[KRO]9gui_forms6detail20ControlStorageAccess*;
     _ZN[KRO]9gui_forms6detail20RichTextSourceChange*;
+    _ZN[KRO]9gui_forms6detail22PaintControlCheckpoint*;
     _ZN[KRO]9gui_forms6detail6Extent*;
     _ZN[KRO]9gui_forms6detail7DrawHot*;
     _ZN[KRO]9gui_forms6detail7tracker10StyleMarks*;
@@ -13088,6 +13098,7 @@
     _ZT[VIST]N9gui_forms6Window*E;
     _ZT[VIST]N9gui_forms6Wizard*E;
     _ZT[VIST]N9gui_forms6detail10ExtentSize*E;
+    _ZT[VIST]N9gui_forms6detail10FrameState*E;
     _ZT[VIST]N9gui_forms6detail10PaintScope*E;
     _ZT[VIST]N9gui_forms6detail10RuleSource*E;
     _ZT[VIST]N9gui_forms6detail11BorrowScope*E;
@@ -13117,6 +13128,7 @@
     _ZT[VIST]N9gui_forms6detail19PositiveFiniteScale*E;
     _ZT[VIST]N9gui_forms6detail20ControlStorageAccess*E;
     _ZT[VIST]N9gui_forms6detail20RichTextSourceChange*E;
+    _ZT[VIST]N9gui_forms6detail22PaintControlCheckpoint*E;
     _ZT[VIST]N9gui_forms6detail6Extent*E;
     _ZT[VIST]N9gui_forms6detail7DrawHot*E;
     _ZT[VIST]N9gui_forms6detail7tracker10StyleMarks*E;
@@ -14957,6 +14969,7 @@
     _ZT[hvc]*9gui_forms6Window*;
     _ZT[hvc]*9gui_forms6Wizard*;
     _ZT[hvc]*9gui_forms6detail10ExtentSize*;
+    _ZT[hvc]*9gui_forms6detail10FrameState*;
     _ZT[hvc]*9gui_forms6detail10PaintScope*;
     _ZT[hvc]*9gui_forms6detail10RuleSource*;
     _ZT[hvc]*9gui_forms6detail11BorrowScope*;
@@ -14986,6 +14999,7 @@
     _ZT[hvc]*9gui_forms6detail19PositiveFiniteScale*;
     _ZT[hvc]*9gui_forms6detail20ControlStorageAccess*;
     _ZT[hvc]*9gui_forms6detail20RichTextSourceChange*;
+    _ZT[hvc]*9gui_forms6detail22PaintControlCheckpoint*;
     _ZT[hvc]*9gui_forms6detail6Extent*;
     _ZT[hvc]*9gui_forms6detail7DrawHot*;
     _ZT[hvc]*9gui_forms6detail7tracker10StyleMarks*;
@@ -16826,6 +16840,7 @@
     _ZZN9gui_forms6Window*;
     _ZZN9gui_forms6Wizard*;
     _ZZN9gui_forms6detail10ExtentSize*;
+    _ZZN9gui_forms6detail10FrameState*;
     _ZZN9gui_forms6detail10PaintScope*;
     _ZZN9gui_forms6detail10RuleSource*;
     _ZZN9gui_forms6detail11BorrowScope*;
@@ -16855,6 +16870,7 @@
     _ZZN9gui_forms6detail19PositiveFiniteScale*;
     _ZZN9gui_forms6detail20ControlStorageAccess*;
     _ZZN9gui_forms6detail20RichTextSourceChange*;
+    _ZZN9gui_forms6detail22PaintControlCheckpoint*;
     _ZZN9gui_forms6detail6Extent*;
     _ZZN9gui_forms6detail7DrawHot*;
     _ZZN9gui_forms6detail7tracker10StyleMarks*;
@@ -18695,6 +18711,7 @@
     _ZZNK9gui_forms6Window*;
     _ZZNK9gui_forms6Wizard*;
     _ZZNK9gui_forms6detail10ExtentSize*;
+    _ZZNK9gui_forms6detail10FrameState*;
     _ZZNK9gui_forms6detail10PaintScope*;
     _ZZNK9gui_forms6detail10RuleSource*;
     _ZZNK9gui_forms6detail11BorrowScope*;
@@ -18724,6 +18741,7 @@
     _ZZNK9gui_forms6detail19PositiveFiniteScale*;
     _ZZNK9gui_forms6detail20ControlStorageAccess*;
     _ZZNK9gui_forms6detail20RichTextSourceChange*;
+    _ZZNK9gui_forms6detail22PaintControlCheckpoint*;
     _ZZNK9gui_forms6detail6Extent*;
     _ZZNK9gui_forms6detail7DrawHot*;
     _ZZNK9gui_forms6detail7tracker10StyleMarks*;

@@ -678,7 +678,7 @@ gui_forms::ButtonBase
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 18 supported, 0 deferred, 0 excluded, 37 unclassified; 22 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 supported, 0 deferred, 0 excluded, 36 unclassified; 22 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -716,7 +716,7 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 18 su
    * - property
      - ``Image``
      - ``image``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ImageAlign``
      - none
