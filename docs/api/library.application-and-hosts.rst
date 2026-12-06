@@ -696,7 +696,7 @@ Related types
 
    .. cpp:function:: explicit FirstFrameShowGate(FrameInterval ceiling = first_frame_show_ceiling) noexcept
 
-      ``ceiling`` is clamped to [0, maximum_first_frame_show_ceiling]; zero turns the gate off (every request shows at once).
+      ``ceiling`` is clamped to [first_frame_show_ceiling, maximum_first_frame_show_ceiling]: no ceiling turns the gate off.
 
 
    .. rubric:: Properties
@@ -716,7 +716,7 @@ Related types
 
    .. cpp:function:: FirstFrameShowStep request_show(FrameTime now) noexcept
 
-      The show is asked for at ``now``. Shows at once when a frame was already presented (frame_presented), the window was shown before or the ceiling is zero (immediate); otherwise starts the wait with the deadline ``now + ceiling`` and shows nothing. A request while waiting keeps the first deadline and shows nothing.
+      The show is asked for at ``now``. Shows at once when a frame was already presented (frame_presented) or the window was shown before (immediate); otherwise starts the wait with the deadline ``now + ceiling`` and shows nothing. A request while waiting keeps the first deadline and shows nothing.
 
    .. cpp:function:: FirstFrameShowStep report_frame_presented(FrameTime now) noexcept
 
@@ -3076,7 +3076,7 @@ Related types
 
    .. cpp:member:: std::chrono::milliseconds first_frame_show_ceiling
 
-      How long a newly shown window stays unmapped waiting for its first frame, painted into the raster and copied on the first Expose (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate). Zero maps at once. A popup is never gated. Default: ``{gui_forms::first_frame_show_ceiling}``.
+      How long a newly shown window stays unmapped waiting for its first frame, painted into the raster and copied on the first Expose (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate). Clamped as that option is; popups are gated too. Default: ``{gui_forms::first_frame_show_ceiling}``.
 
    .. cpp:member:: bool hide_on_close
 
@@ -3198,7 +3198,7 @@ Related types
 
    .. cpp:member:: std::chrono::milliseconds first_frame_show_ceiling
 
-      How long a newly shown window stays off screen waiting for its first presented frame (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate). Zero shows at once. A popup is never gated. Default: ``{gui_forms::first_frame_show_ceiling}``.
+      How long a newly shown window stays off screen waiting for its first presented frame (ApplicationWindowOptions::first_frame_show_ceiling; FirstFrameShowGate). Clamped as that option is; popups are gated too. Default: ``{gui_forms::first_frame_show_ceiling}``.
 
    .. cpp:member:: bool hide_on_close
 
@@ -5071,7 +5071,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::chrono::milliseconds first_frame_show_ceiling
 
-   The ceiling the owner chose: a window waits at most this long, from its show request, for its first frame (ApplicationWindowOptions:: first_frame_show_ceiling's default). Value: ``{300}``.
+   The ceiling the owner chose: a window waits at most this long, from its show request, for its first frame (ApplicationWindowOptions:: first_frame_show_ceiling's default). It is also the shortest ceiling: a shorter one (zero included) is raised to it, so no value shows at once. Value: ``{300}``.
 
 .. cpp:var:: constexpr std::chrono::milliseconds maximum_first_frame_show_ceiling
 

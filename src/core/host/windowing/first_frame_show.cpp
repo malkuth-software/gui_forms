@@ -4,9 +4,11 @@
 
 namespace gui_forms {
 namespace {
+// No ceiling turns the gate off: the shortest is the owner's default.
 FrameInterval clamp_ceiling(FrameInterval ceiling) noexcept {
+    const FrameInterval minimum = std::chrono::duration_cast<FrameInterval>(first_frame_show_ceiling);
     const FrameInterval maximum = std::chrono::duration_cast<FrameInterval>(maximum_first_frame_show_ceiling);
-    const FrameInterval clamped = std::clamp(ceiling, FrameInterval::zero(), maximum);
+    const FrameInterval clamped = std::clamp(ceiling, minimum, maximum);
     return clamped;
 }
 } // namespace
@@ -60,7 +62,7 @@ FirstFrameShowStep FirstFrameShowGate::request_show(FrameTime now) noexcept {
         step = show(FirstFrameShowCause::frame_presented, now);
         return step;
     }
-    if (snapshot_.ceiling == FrameInterval::zero()) {
+    if (at_once_for_testing_) {
         step = show(FirstFrameShowCause::immediate, now);
         return step;
     }

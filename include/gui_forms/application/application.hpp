@@ -177,10 +177,11 @@ struct GUI_FORMS_API ApplicationWindowOptions final {
     // presented frame, from the show request, so that it appears already
     // drawn (FirstFrameShowGate, gui_forms/host/windowing/
     // first_frame_show.hpp). After it the window is shown with whatever
-    // frame exists. Zero shows at once; longer than
-    // maximum_first_frame_show_ceiling is clamped to it. Honoured by the
-    // macOS and Linux X11 hosts; the Windows host shows at once until it
-    // reports presented frames to the gate.
+    // frame exists. Clamped to [first_frame_show_ceiling,
+    // maximum_first_frame_show_ceiling]: a program can lengthen the wait
+    // but not shorten it or turn it off. Honoured by the macOS and Linux
+    // X11 hosts; the Windows host paints the first frame before its show
+    // and keeps the window cloaked until that frame is on it.
     std::chrono::milliseconds first_frame_show_ceiling{gui_forms::first_frame_show_ceiling};
     // Runs after this model has an attached host and services. Other windows
     // may not be ready yet. Keep a weak handle for native window requests.

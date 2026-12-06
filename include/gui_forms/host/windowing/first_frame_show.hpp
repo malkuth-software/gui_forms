@@ -36,7 +36,9 @@
 // wait is cancelled and the deadline forgotten; the closed callback runs as
 // for any close. The fallback when the deadline passes: the window is shown
 // with whatever its storage holds (the frame presented so far, possibly
-// none), and painting continues as for any visible window.
+// none), and painting continues as for any visible window. No program can
+// turn the gate off: the ceiling is clamped to [first_frame_show_ceiling,
+// maximum_first_frame_show_ceiling] (coordinator ruling, 2026-12-06).
 //
 // The gate gates the first show only. A later show (after a hide that
 // followed a show) is at once: the window has been on screen before.
@@ -54,9 +56,15 @@
 
 namespace gui_forms {
 
+namespace detail {
+// Test-only access (src/core/host/windowing/first_frame_show_testing.hpp).
+struct FirstFrameShowGateTesting;
+} // namespace detail
+
 // The ceiling the owner chose: a window waits at most this long, from its
 // show request, for its first frame (ApplicationWindowOptions::
-// first_frame_show_ceiling's default).
+// first_frame_show_ceiling's default). It is also the shortest ceiling: a
+// shorter one (zero included) is raised to it, so no value shows at once.
 inline constexpr std::chrono::milliseconds first_frame_show_ceiling{300};
 // The longest ceiling a program may ask for; a longer one is clamped to it,
 // so that no option keeps a window off screen for long.
@@ -83,7 +91,8 @@ enum class FirstFrameShowCause : std::uint8_t {
     frame_presented,
     // The ceiling passed without a presented frame.
     deadline,
-    // Not gated: a ceiling of zero, or a window that was shown before.
+    // At once: a window that was shown before (or a test's show-at-once
+    // hook, detail::FirstFrameShowGateTesting).
     immediate,
 };
 
@@ -122,13 +131,13 @@ struct GUI_FORMS_API FirstFrameShowSnapshot final {
 // bounded by the ceiling, as described at the top of this header.
 class GUI_FORMS_API FirstFrameShowGate final {
 public:
-    // `ceiling` is clamped to [0, maximum_first_frame_show_ceiling]; zero
-    // turns the gate off (every request shows at once).
+    // `ceiling` is clamped to [first_frame_show_ceiling,
+    // maximum_first_frame_show_ceiling]: no ceiling turns the gate off.
     explicit FirstFrameShowGate(FrameInterval ceiling = first_frame_show_ceiling) noexcept;
 
     // The show is asked for at `now`. Shows at once when a frame was
-    // already presented (frame_presented), the window was shown before or
-    // the ceiling is zero (immediate); otherwise starts the wait with the
+    // already presented (frame_presented) or the window was shown before
+    // (immediate); otherwise starts the wait with the
     // deadline `now + ceiling` and shows nothing. A request while waiting
     // keeps the first deadline and shows nothing.
     [[nodiscard]] FirstFrameShowStep request_show(FrameTime now) noexcept;
@@ -156,6 +165,8 @@ public:
     [[nodiscard]] const FirstFrameShowSnapshot& snapshot() const noexcept { return snapshot_; }
 
 private:
+    friend struct detail::FirstFrameShowGateTesting;
+
     // Ends a wait or a request in the shown state with `cause`, at `now`
     // (the request time when shown at once).
     [[nodiscard]] FirstFrameShowStep show(FirstFrameShowCause cause, FrameTime now) noexcept;
@@ -164,6 +175,9 @@ private:
     // Read only while waiting.
     FrameTime requested_at_{};
     FrameTime deadline_{};
+    // Set only by detail::FirstFrameShowGateTesting (tests of a host's
+    // show-at-once path): every first request shows at once (immediate).
+    bool at_once_for_testing_{};
 };
 
 } // namespace gui_forms
