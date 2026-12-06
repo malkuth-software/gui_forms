@@ -332,6 +332,12 @@ struct GUI_FORMS_API ApplicationThemeConfig final {
     // against the process's installed registry (install_effect_registry)
     // whatever this holds.
     const EffectRegistry* effects{};
+    // The primitives the packages' `primitive:` may name
+    // (ThemeCompileOptions::primitives): null, the built-in ones. Held by
+    // the compiled theme, so it must outlive the application. A user theme
+    // and a control's own sheet compile against the process's installed
+    // registry (install_primitive_registry).
+    const PrimitiveRegistry* primitives{};
 };
 
 // Everything an application is made with. Move-only (it holds a library).

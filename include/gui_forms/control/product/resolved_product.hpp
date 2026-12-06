@@ -14,6 +14,7 @@
 // Threads: the control's. A returned reference is the theme's, valid while
 // the theme the control is drawn in lives (as effective_theme's is).
 
+#include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/engine/canvas_look/canvas_look.hpp"
@@ -22,6 +23,7 @@
 #include "gui_forms/theme/types/theme_types.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string_view>
 
@@ -30,6 +32,27 @@
 namespace gui_forms {
 
 class Control;
+
+// The resolved value of a style property a control type registered
+// (StylePropertyDeclaration; product::part_value). `kind` is the
+// declaration's; the field it names holds the value: `number` for number,
+// length (logical units), angle (degrees) and integer (a whole number),
+// `colour` for colour, `choice` (a position among the declaration's
+// keywords) for choice, `boolean` for boolean. The other fields are zero.
+struct GUI_FORMS_API StyleValue final {
+    StylePropertyKind kind{StylePropertyKind::number};
+    double number{};
+    Color colour{};
+    std::uint32_t choice{};
+    bool boolean{};
+    // false: no rule defines it, this is the declaration's initial value.
+    bool authored{};
+
+    friend bool operator==(const StyleValue& left, const StyleValue& right) noexcept {
+        return left.kind == right.kind && left.number == right.number && left.colour == right.colour &&
+               left.choice == right.choice && left.boolean == right.boolean && left.authored == right.authored;
+    }
+};
 
 namespace product {
 
@@ -59,6 +82,20 @@ namespace product {
 [[nodiscard]] GUI_FORMS_API ResolvedFont part_font(const Control& control, FontSpec own) noexcept;
 [[nodiscard]] GUI_FORMS_API ResolvedFont part_font(const Control& control, FontSpec own, std::string_view part,
                                                    AnatomyStateSet states) noexcept;
+// The control's resolved value of a style property its type registered
+// (ControlAnatomy::style_properties), for the control itself (`part`
+// empty) or one of its parts, in the control's published states, or in
+// `states`: the winning definition among the rules that match the control
+// and part in those states (theme, user theme, inline style and look, as
+// for a recipe), or the declaration's initial value where none defines it.
+// While a transition drives the property (an `animatable` one), the value
+// it has reached. Kept with the control's other resolutions and current
+// under the same marks. A name the control's type did not register for
+// that part is the caller's bug and fails fast ("product.part_value").
+[[nodiscard]] GUI_FORMS_API StyleValue part_value(const Control& control, std::string_view part,
+                                                  std::string_view name);
+[[nodiscard]] GUI_FORMS_API StyleValue part_value(const Control& control, std::string_view part,
+                                                  std::string_view name, AnatomyStateSet states);
 // A drawing canvas's look (resolve_canvas_look) in `context`, or an item's.
 [[nodiscard]] GUI_FORMS_API CanvasLook canvas_look(const Control& control, ControlVisualContext context);
 [[nodiscard]] GUI_FORMS_API CanvasLook canvas_look(const Control& control, ControlVisualContext context,

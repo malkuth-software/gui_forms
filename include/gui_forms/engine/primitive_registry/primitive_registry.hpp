@@ -607,4 +607,35 @@ private:
 // The registry and its primitives live for the rest of the program.
 [[nodiscard]] GUI_FORMS_API const PrimitiveRegistry& builtin_primitive_registry();
 
+// Application primitives (the theme extension). A program writes a
+// primitive by deriving EnginePrimitive and registers it in a registry of
+// its own that starts as a copy of builtin_primitive_registry(), so every
+// built-in primitive stays available and none of the program's takes a
+// built-in's name (duplicate_name):
+//
+//     PrimitiveRegistry primitives = builtin_primitive_registry();
+//     static_cast<void>(primitives.register_primitive(scale_arc));
+//
+// The registry reaches the theme compile through ThemeCompileOptions::
+// primitives and ApplicationThemeConfig::primitives; installed, it serves
+// the user themes the process compiles and a control's own sheets, as the
+// installed effect registry does.
+//
+// Whether `registry` holds every built-in primitive, at its built-in
+// position. A registry passed to a compile that does not is the program's
+// bug and fails fast ("theme.primitives").
+[[nodiscard]] GUI_FORMS_API bool holds_builtin_primitives(const PrimitiveRegistry& registry) noexcept;
+
+// The process's installed primitive registry: the one a theme compiled
+// without a registry of its own (a user theme, a control's own sheet, a
+// composite control's look) compiles against. gui_forms_core holds only the
+// address: the installer owns the registry, which must stay alive until the
+// process ends, as every theme compiled against it holds it. None is
+// installed until a program installs one; with none, the built-in registry
+// serves. Installing one that does not hold the built-ins fails fast.
+// Replacing it does not reach a compile already done. Any thread; the
+// compiles read it on the UI thread.
+GUI_FORMS_API void install_primitive_registry(const PrimitiveRegistry* registry) noexcept;
+[[nodiscard]] GUI_FORMS_API const PrimitiveRegistry* installed_primitive_registry() noexcept;
+
 } // namespace gui_forms

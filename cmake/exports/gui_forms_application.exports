@@ -136,6 +136,7 @@ __ZGVZN9gui_forms10ScrollCopy*
 __ZGVZN9gui_forms10SheetDepth*
 __ZGVZN9gui_forms10StaticNode*
 __ZGVZN9gui_forms10StrokeTrim*
+__ZGVZN9gui_forms10StyleValue*
 __ZGVZN9gui_forms10SubSurface*
 __ZGVZN9gui_forms10SweepScope*
 __ZGVZN9gui_forms10TabControl*
@@ -1507,6 +1508,7 @@ __ZGVZN9gui_forms24RelativePointerEventArgs*
 __ZGVZN9gui_forms24ResponsiveLayoutSnapshot*
 __ZGVZN9gui_forms24RibbonDropDownInvocation*
 __ZGVZN9gui_forms24RibbonToolTipHelpRequest*
+__ZGVZN9gui_forms24StylePropertyDeclaration*
 __ZGVZN9gui_forms24SubSurfaceSemanticAction*
 __ZGVZN9gui_forms24VisualInspectionSnapshot*
 __ZGVZN9gui_forms24WindowBackdropConditions*
@@ -2003,6 +2005,7 @@ __ZGVZNK9gui_forms10ScrollCopy*
 __ZGVZNK9gui_forms10SheetDepth*
 __ZGVZNK9gui_forms10StaticNode*
 __ZGVZNK9gui_forms10StrokeTrim*
+__ZGVZNK9gui_forms10StyleValue*
 __ZGVZNK9gui_forms10SubSurface*
 __ZGVZNK9gui_forms10SweepScope*
 __ZGVZNK9gui_forms10TabControl*
@@ -3374,6 +3377,7 @@ __ZGVZNK9gui_forms24RelativePointerEventArgs*
 __ZGVZNK9gui_forms24ResponsiveLayoutSnapshot*
 __ZGVZNK9gui_forms24RibbonDropDownInvocation*
 __ZGVZNK9gui_forms24RibbonToolTipHelpRequest*
+__ZGVZNK9gui_forms24StylePropertyDeclaration*
 __ZGVZNK9gui_forms24SubSurfaceSemanticAction*
 __ZGVZNK9gui_forms24VisualInspectionSnapshot*
 __ZGVZNK9gui_forms24WindowBackdropConditions*
@@ -3924,6 +3928,7 @@ __ZN9gui_forms10ScrollCopy*
 __ZN9gui_forms10SheetDepth*
 __ZN9gui_forms10StaticNode*
 __ZN9gui_forms10StrokeTrim*
+__ZN9gui_forms10StyleValue*
 __ZN9gui_forms10SubSurface*
 __ZN9gui_forms10SweepScope*
 __ZN9gui_forms10TabControl*
@@ -5688,6 +5693,8 @@ __ZN9gui_forms19find_property_entryB*
 __ZN9gui_forms19find_property_entryE*
 __ZN9gui_forms19find_stock_specimenB*
 __ZN9gui_forms19find_stock_specimenE*
+__ZN9gui_forms19find_style_propertyB*
+__ZN9gui_forms19find_style_propertyE*
 __ZN9gui_forms19flatten_scene_cubicB*
 __ZN9gui_forms19flatten_scene_cubicE*
 __ZN9gui_forms19hatch_square_markedB*
@@ -6465,6 +6472,8 @@ __ZN9gui_forms23stock_control_anatomiesB*
 __ZN9gui_forms23stock_control_anatomiesE*
 __ZN9gui_forms23stroke_trim_keeps_wholeB*
 __ZN9gui_forms23stroke_trim_keeps_wholeE*
+__ZN9gui_forms23style_property_use_nameB*
+__ZN9gui_forms23style_property_use_nameE*
 __ZN9gui_forms23surface_material_opaqueB*
 __ZN9gui_forms23surface_material_opaqueE*
 __ZN9gui_forms23surface_material_shapedB*
@@ -6505,6 +6514,7 @@ __ZN9gui_forms24RelativePointerEventArgs*
 __ZN9gui_forms24ResponsiveLayoutSnapshot*
 __ZN9gui_forms24RibbonDropDownInvocation*
 __ZN9gui_forms24RibbonToolTipHelpRequest*
+__ZN9gui_forms24StylePropertyDeclaration*
 __ZN9gui_forms24SubSurfaceSemanticAction*
 __ZN9gui_forms24VisualInspectionSnapshot*
 __ZN9gui_forms24WindowBackdropConditions*
@@ -6534,6 +6544,8 @@ __ZN9gui_forms24grapheme_unicode_versionB*
 __ZN9gui_forms24grapheme_unicode_versionE*
 __ZN9gui_forms24helpbook_read_error_nameB*
 __ZN9gui_forms24helpbook_read_error_nameE*
+__ZN9gui_forms24holds_builtin_primitivesB*
+__ZN9gui_forms24holds_builtin_primitivesE*
 __ZN9gui_forms24host_accent_gui_materialB*
 __ZN9gui_forms24host_accent_gui_materialE*
 __ZN9gui_forms24host_dialog_outcome_nameB*
@@ -6568,6 +6580,8 @@ __ZN9gui_forms24resolve_anchored_overlayB*
 __ZN9gui_forms24resolve_anchored_overlayE*
 __ZN9gui_forms24rule_condition_kind_nameB*
 __ZN9gui_forms24rule_condition_kind_nameE*
+__ZN9gui_forms24style_property_kind_nameB*
+__ZN9gui_forms24style_property_kind_nameE*
 __ZN9gui_forms24transformed_paint_boundsB*
 __ZN9gui_forms24transformed_paint_boundsE*
 __ZN9gui_forms24valid_live_pacing_policyB*
@@ -6736,6 +6750,8 @@ __ZN9gui_forms26hold_process_theme_requestB*
 __ZN9gui_forms26hold_process_theme_requestE*
 __ZN9gui_forms26host_tray_icon_action_nameB*
 __ZN9gui_forms26host_tray_icon_action_nameE*
+__ZN9gui_forms26install_primitive_registryB*
+__ZN9gui_forms26install_primitive_registryE*
 __ZN9gui_forms26invalidation_outline_styleB*
 __ZN9gui_forms26invalidation_outline_styleE*
 __ZN9gui_forms26key_code_from_physical_keyB*
@@ -6847,6 +6863,8 @@ __ZN9gui_forms28effect_verification_recordedB*
 __ZN9gui_forms28effect_verification_recordedE*
 __ZN9gui_forms28form_border_style_is_sizableB*
 __ZN9gui_forms28form_border_style_is_sizableE*
+__ZN9gui_forms28installed_primitive_registryB*
+__ZN9gui_forms28installed_primitive_registryE*
 __ZN9gui_forms28invalidation_overlay_defaultB*
 __ZN9gui_forms28invalidation_overlay_defaultE*
 __ZN9gui_forms28material_declaration_coloursB*
@@ -6857,6 +6875,8 @@ __ZN9gui_forms28recipe_field_colour_positionB*
 __ZN9gui_forms28recipe_field_colour_positionE*
 __ZN9gui_forms28register_sweep_scope_effectsB*
 __ZN9gui_forms28register_sweep_scope_effectsE*
+__ZN9gui_forms28style_property_use_from_nameB*
+__ZN9gui_forms28style_property_use_from_nameE*
 __ZN9gui_forms28surface_material_resize_bandB*
 __ZN9gui_forms28surface_material_resize_bandE*
 __ZN9gui_forms28thread_allocation_statisticsB*
@@ -6890,6 +6910,8 @@ __ZN9gui_forms29register_progress_bar_effectsB*
 __ZN9gui_forms29register_progress_bar_effectsE*
 __ZN9gui_forms29stock_specimen_dominant_shareB*
 __ZN9gui_forms29stock_specimen_dominant_shareE*
+__ZN9gui_forms29style_property_kind_from_nameB*
+__ZN9gui_forms29style_property_kind_from_nameE*
 __ZN9gui_forms29surface_material_paint_boundsB*
 __ZN9gui_forms29surface_material_paint_boundsE*
 __ZN9gui_forms29valid_scene_detail_thresholdsB*
@@ -6922,6 +6944,8 @@ __ZN9gui_forms30scene_polyline_crosses_segmentB*
 __ZN9gui_forms30scene_polyline_crosses_segmentE*
 __ZN9gui_forms30set_recipe_declaration_lengthsB*
 __ZN9gui_forms30set_recipe_declaration_lengthsE*
+__ZN9gui_forms30style_property_kind_animatableB*
+__ZN9gui_forms30style_property_kind_animatableE*
 __ZN9gui_forms30valid_property_enum_descriptorB*
 __ZN9gui_forms30valid_property_enum_descriptorE*
 __ZN9gui_forms30validate_presentation_settingsB*
@@ -7402,6 +7426,8 @@ __ZN9gui_forms7builtin6invokeB*
 __ZN9gui_forms7builtin6invokeE*
 __ZN9gui_forms7builtin6toggleB*
 __ZN9gui_forms7builtin6toggleE*
+__ZN9gui_forms7product10part_valueB*
+__ZN9gui_forms7product10part_valueE*
 __ZN9gui_forms7product10typographyB*
 __ZN9gui_forms7product10typographyE*
 __ZN9gui_forms7product11basic_styleB*
@@ -7761,6 +7787,7 @@ __ZNK[RO]9gui_forms10ScrollCopy*
 __ZNK[RO]9gui_forms10SheetDepth*
 __ZNK[RO]9gui_forms10StaticNode*
 __ZNK[RO]9gui_forms10StrokeTrim*
+__ZNK[RO]9gui_forms10StyleValue*
 __ZNK[RO]9gui_forms10SubSurface*
 __ZNK[RO]9gui_forms10SweepScope*
 __ZNK[RO]9gui_forms10TabControl*
@@ -9132,6 +9159,7 @@ __ZNK[RO]9gui_forms24RelativePointerEventArgs*
 __ZNK[RO]9gui_forms24ResponsiveLayoutSnapshot*
 __ZNK[RO]9gui_forms24RibbonDropDownInvocation*
 __ZNK[RO]9gui_forms24RibbonToolTipHelpRequest*
+__ZNK[RO]9gui_forms24StylePropertyDeclaration*
 __ZNK[RO]9gui_forms24SubSurfaceSemanticAction*
 __ZNK[RO]9gui_forms24VisualInspectionSnapshot*
 __ZNK[RO]9gui_forms24WindowBackdropConditions*
@@ -9628,6 +9656,7 @@ __ZN[KRO]9gui_forms10ScrollCopy*
 __ZN[KRO]9gui_forms10SheetDepth*
 __ZN[KRO]9gui_forms10StaticNode*
 __ZN[KRO]9gui_forms10StrokeTrim*
+__ZN[KRO]9gui_forms10StyleValue*
 __ZN[KRO]9gui_forms10SubSurface*
 __ZN[KRO]9gui_forms10SweepScope*
 __ZN[KRO]9gui_forms10TabControl*
@@ -10999,6 +11028,7 @@ __ZN[KRO]9gui_forms24RelativePointerEventArgs*
 __ZN[KRO]9gui_forms24ResponsiveLayoutSnapshot*
 __ZN[KRO]9gui_forms24RibbonDropDownInvocation*
 __ZN[KRO]9gui_forms24RibbonToolTipHelpRequest*
+__ZN[KRO]9gui_forms24StylePropertyDeclaration*
 __ZN[KRO]9gui_forms24SubSurfaceSemanticAction*
 __ZN[KRO]9gui_forms24VisualInspectionSnapshot*
 __ZN[KRO]9gui_forms24WindowBackdropConditions*
@@ -11495,6 +11525,7 @@ __ZT[VIST]N9gui_forms10ScrollCopy*E
 __ZT[VIST]N9gui_forms10SheetDepth*E
 __ZT[VIST]N9gui_forms10StaticNode*E
 __ZT[VIST]N9gui_forms10StrokeTrim*E
+__ZT[VIST]N9gui_forms10StyleValue*E
 __ZT[VIST]N9gui_forms10SubSurface*E
 __ZT[VIST]N9gui_forms10SweepScope*E
 __ZT[VIST]N9gui_forms10TabControl*E
@@ -12866,6 +12897,7 @@ __ZT[VIST]N9gui_forms24RelativePointerEventArgs*E
 __ZT[VIST]N9gui_forms24ResponsiveLayoutSnapshot*E
 __ZT[VIST]N9gui_forms24RibbonDropDownInvocation*E
 __ZT[VIST]N9gui_forms24RibbonToolTipHelpRequest*E
+__ZT[VIST]N9gui_forms24StylePropertyDeclaration*E
 __ZT[VIST]N9gui_forms24SubSurfaceSemanticAction*E
 __ZT[VIST]N9gui_forms24VisualInspectionSnapshot*E
 __ZT[VIST]N9gui_forms24WindowBackdropConditions*E
@@ -13362,6 +13394,7 @@ __ZT[hvc]*9gui_forms10ScrollCopy*
 __ZT[hvc]*9gui_forms10SheetDepth*
 __ZT[hvc]*9gui_forms10StaticNode*
 __ZT[hvc]*9gui_forms10StrokeTrim*
+__ZT[hvc]*9gui_forms10StyleValue*
 __ZT[hvc]*9gui_forms10SubSurface*
 __ZT[hvc]*9gui_forms10SweepScope*
 __ZT[hvc]*9gui_forms10TabControl*
@@ -14733,6 +14766,7 @@ __ZT[hvc]*9gui_forms24RelativePointerEventArgs*
 __ZT[hvc]*9gui_forms24ResponsiveLayoutSnapshot*
 __ZT[hvc]*9gui_forms24RibbonDropDownInvocation*
 __ZT[hvc]*9gui_forms24RibbonToolTipHelpRequest*
+__ZT[hvc]*9gui_forms24StylePropertyDeclaration*
 __ZT[hvc]*9gui_forms24SubSurfaceSemanticAction*
 __ZT[hvc]*9gui_forms24VisualInspectionSnapshot*
 __ZT[hvc]*9gui_forms24WindowBackdropConditions*
@@ -15229,6 +15263,7 @@ __ZZN9gui_forms10ScrollCopy*
 __ZZN9gui_forms10SheetDepth*
 __ZZN9gui_forms10StaticNode*
 __ZZN9gui_forms10StrokeTrim*
+__ZZN9gui_forms10StyleValue*
 __ZZN9gui_forms10SubSurface*
 __ZZN9gui_forms10SweepScope*
 __ZZN9gui_forms10TabControl*
@@ -16600,6 +16635,7 @@ __ZZN9gui_forms24RelativePointerEventArgs*
 __ZZN9gui_forms24ResponsiveLayoutSnapshot*
 __ZZN9gui_forms24RibbonDropDownInvocation*
 __ZZN9gui_forms24RibbonToolTipHelpRequest*
+__ZZN9gui_forms24StylePropertyDeclaration*
 __ZZN9gui_forms24SubSurfaceSemanticAction*
 __ZZN9gui_forms24VisualInspectionSnapshot*
 __ZZN9gui_forms24WindowBackdropConditions*
@@ -17096,6 +17132,7 @@ __ZZNK9gui_forms10ScrollCopy*
 __ZZNK9gui_forms10SheetDepth*
 __ZZNK9gui_forms10StaticNode*
 __ZZNK9gui_forms10StrokeTrim*
+__ZZNK9gui_forms10StyleValue*
 __ZZNK9gui_forms10SubSurface*
 __ZZNK9gui_forms10SweepScope*
 __ZZNK9gui_forms10TabControl*
@@ -18467,6 +18504,7 @@ __ZZNK9gui_forms24RelativePointerEventArgs*
 __ZZNK9gui_forms24ResponsiveLayoutSnapshot*
 __ZZNK9gui_forms24RibbonDropDownInvocation*
 __ZZNK9gui_forms24RibbonToolTipHelpRequest*
+__ZZNK9gui_forms24StylePropertyDeclaration*
 __ZZNK9gui_forms24SubSurfaceSemanticAction*
 __ZZNK9gui_forms24VisualInspectionSnapshot*
 __ZZNK9gui_forms24WindowBackdropConditions*
