@@ -76,6 +76,10 @@ Related types
      - A theme's drawing for one stock icon variant (ThemeDefinition::stock_icons): shown wherever ``icon`` would be, in the same colour.
    * - :cpp:class:`StockIconVectors <gui_forms::StockIconVectors>`
      - An icon's drawing on its grid: layers of curved paths (PaintPath's verbs and points, in grid units with y down), each filled or stroked.
+   * - :cpp:class:`ThemeChangeReport <gui_forms::ThemeChangeReport>`
+     - One theme change's answers from the windows on other threads.
+   * - :cpp:class:`ThemeRefusal <gui_forms::ThemeRefusal>`
+     - One window that refused a theme set from another thread.
    * - :cpp:class:`VectorColours <gui_forms::VectorColours>`
      - The colours a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
    * - :cpp:class:`VectorDrawing <gui_forms::VectorDrawing>`
@@ -119,11 +123,15 @@ Related types
 
    .. cpp:function:: const Theme& theme() const noexcept
 
-   .. cpp:function:: void set_theme(std::shared_ptr<const Theme> theme)
+   .. cpp:function:: std::uint64_t set_theme(std::shared_ptr<const Theme> theme)
 
-      Replaces the theme of every window sharing these resources; each remeasures and repaints, and publishes its theme_changed. The same as Window::set_theme on any of them. Null is invalid_argument, and so is a theme against which an inline style defining custom properties, of a control taking the windows' theme, does not compile: each such style is compiled against the new theme first, and nothing changes where one fails (P12b). A user theme (Theme with ThemeRuleSet::user) is invalid_argument. While a user theme replaces the program's (UserThemePolicy::replaces_program_sheet), the program's theme is kept (program_theme) and the windows keep the user theme.
+      Replaces the theme of every window sharing these resources; each remeasures and repaints, and publishes its theme_changed. The same as Window::set_theme on any of them. Null is invalid_argument, and so is a theme against which an inline style defining custom properties, of a control taking the windows' theme, does not compile: each such style is compiled against the new theme first, and nothing changes where one fails (P12b). A user theme (Theme with ThemeRuleSet::user) is invalid_argument. While a user theme replaces the program's (UserThemePolicy::replaces_program_sheet), the program's theme is kept (program_theme) and the windows keep the user theme. Those checks cover the windows on this thread. A window on another thread takes the theme at its next turn and may refuse it there: it keeps its theme and the refusal reaches the setter through the change's report (theme_change_report.hpp). Returns the change's number, which the report carries; 0 when no window's theme changed (the same theme, or the program theme kept under a user theme).
 
    .. cpp:function:: std::shared_ptr<const Theme> theme_ptr() const noexcept
+
+   .. cpp:function:: std::shared_ptr<const ThemeChangeReport> theme_change_report() const
+
+      The report of the last theme change as answered so far: which windows on other threads were asked, answered and refused, and why. Any thread. Never null (an empty report, change 0, before any change).
 
    .. cpp:function:: const Theme& program_theme() const noexcept
 
@@ -189,6 +197,10 @@ Related types
 
 
    .. rubric:: Events
+
+   .. cpp:function:: Event<const ThemeChangeReport&>& theme_change_reported() noexcept
+
+      Raised on this (the ATC) thread, after the last answer, with the completed report of a change that asked windows on other threads, or at the end of set_theme for a change that asked none. A later change supersedes an earlier one still answering: the earlier is not raised. Raised only while a window on this thread lives to receive the answer; the report is published either way.
 
    .. cpp:function:: Event<const SystemColourHints&>& system_colour_hints_changed() noexcept
 
@@ -915,6 +927,55 @@ Related types
       Layer ``index`` (below layer_count()) and its path, borrowed from these vectors: valid while they live. Not for a temporary.
 
    .. cpp:function:: PaintPathView layer_path(std::size_t index) const& noexcept
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: ThemeChangeReport final
+
+   ``#include <gui_forms/resources/application_resources/theme_change_report.hpp>`` (:src:`source <include/gui_forms/resources/application_resources/theme_change_report.hpp>`)
+
+   One theme change's answers from the windows on other threads.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: bool complete() const noexcept
+
+   .. cpp:member:: std::uint64_t change
+
+      ApplicationResources::set_theme's return; 0 before any change.
+
+   .. cpp:member:: std::size_t windows_asked
+
+      The windows on other threads the theme was posted to, and of those the ones that answered (took it, refused it, or were gone before their turn, counted in unreached as well).
+
+   .. cpp:member:: std::size_t windows_answered
+
+   .. cpp:member:: std::size_t windows_unreached
+
+   .. cpp:member:: std::vector<ThemeRefusal> refusals
+
+      Those that refused, in the order they answered.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: ThemeRefusal final
+
+   ``#include <gui_forms/resources/application_resources/theme_change_report.hpp>`` (:src:`source <include/gui_forms/resources/application_resources/theme_change_report.hpp>`)
+
+   One window that refused a theme set from another thread.
+
+   .. cpp:member:: const SurfaceRoot* window
+
+      The window, for comparison only (``&window == refusal.window``): it may be gone by the time the report is read, so never dereference it.
+
+   .. cpp:member:: std::string message
+
+      As a refusal on the setter's thread would have thrown it.
+
+   .. cpp:member:: std::vector<ThemeCompileDiagnostic> diagnostics
+
+      The findings of the inline styles that did not compile against it.
 
 .. cpp:namespace:: gui_forms
 

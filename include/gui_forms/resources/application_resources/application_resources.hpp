@@ -35,6 +35,7 @@ namespace detail {
 class SurfaceFrameAccess;
 }
 struct DeferredThemeRequest;
+struct ThemeChangeReport;
 struct ThemeCompileOptions;
 struct ThemePackage;
 struct ThemeRequestReport;
@@ -45,6 +46,9 @@ struct ImageAtlasLink;
 // One change ApplicationResources::deliver carries to each root
 // (application_resources.cpp).
 struct ResourceChange;
+// The report of the theme change in progress, shared with the work posted
+// to windows on other threads (application_resources.cpp).
+struct ThemeReportCell;
 } // namespace detail
 
 // How a program admits user themes (T3 user themes, notes:planning/stages/
@@ -137,7 +141,26 @@ public:
     // While a user theme replaces the program's
     // (UserThemePolicy::replaces_program_sheet), the program's theme is
     // kept (program_theme) and the windows keep the user theme.
-    void set_theme(std::shared_ptr<const Theme> theme);
+    // Those checks cover the windows on this thread. A window on another
+    // thread takes the theme at its next turn and may refuse it there: it
+    // keeps its theme and the refusal reaches the setter through the
+    // change's report (theme_change_report.hpp). Returns the change's
+    // number, which the report carries; 0 when no window's theme changed
+    // (the same theme, or the program theme kept under a user theme).
+    std::uint64_t set_theme(std::shared_ptr<const Theme> theme);
+    // The report of the last theme change as answered so far: which windows
+    // on other threads were asked, answered and refused, and why. Any
+    // thread. Never null (an empty report, change 0, before any change).
+    [[nodiscard]] std::shared_ptr<const ThemeChangeReport> theme_change_report() const;
+    // Raised on this (the ATC) thread, after the last answer, with the
+    // completed report of a change that asked windows on other threads, or
+    // at the end of set_theme for a change that asked none. A later change
+    // supersedes an earlier one still answering: the earlier is not raised.
+    // Raised only while a window on this thread lives to receive the
+    // answer; the report is published either way.
+    [[nodiscard]] Event<const ThemeChangeReport&>& theme_change_reported() noexcept {
+        return theme_change_reported_;
+    }
     // The program's own theme: theme() but while a user theme replaces it.
     [[nodiscard]] const Theme& program_theme() const noexcept { return *program_theme_; }
     // The program's theme shared, for other resources (a window of the same
@@ -340,6 +363,15 @@ private:
     // may create or destroy roots, so the walk is over a copy and skips a
     // root that left the list meanwhile.
     void deliver(const detail::ResourceChange& change) STXLIB_EXCLUDES(windows_mutex_);
+    // As deliver, over `listed` (a copy of the list the caller took).
+    // Returns the roots on other threads posted to.
+    struct ListedWindow;
+    std::size_t deliver_to(const std::vector<ListedWindow>& listed, const detail::ResourceChange& change);
+    // Takes a copy of the list under its lock.
+    [[nodiscard]] std::vector<ListedWindow> listed_windows() const STXLIB_EXCLUDES(windows_mutex_);
+    // Raises theme_change_reported with the report of `change` when it is
+    // the last change and complete. This (the ATC) thread.
+    void raise_theme_report(std::uint64_t change);
     [[nodiscard]] bool has_windows() const noexcept STXLIB_EXCLUDES(windows_mutex_);
     [[nodiscard]] bool still_listed(const SurfaceRoot* root) const noexcept STXLIB_EXCLUDES(windows_mutex_);
     // A window shows the fallback for `theme` in `scheme`: writes W403
@@ -411,6 +443,12 @@ private:
     // reenter these resources.
     mutable stxlib::Mutex windows_mutex_{};
     std::vector<ListedWindow> windows_ STXLIB_GUARDED_BY(windows_mutex_);
+    // The theme changes made here, numbered from 1, and the report of the
+    // last (theme_change_report): shared with the work posted to windows on
+    // other threads, which answer into it.
+    std::uint64_t theme_changes_{};
+    std::shared_ptr<detail::ThemeReportCell> theme_reports_;
+    Event<const ThemeChangeReport&> theme_change_reported_{};
     // The stock icon set's refusal (static text), empty when it loaded.
     std::string_view stock_icons_refusal_{};
     // The atlases made with these resources, observed; an expired link is an

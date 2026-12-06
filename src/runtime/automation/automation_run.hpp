@@ -74,7 +74,7 @@ struct AutomationLaunch final {
     // running instance's) or would be, and exit (owner, attach revision 3).
     bool print_socket{};
     // --mcp-diagnostics or GUI_FORMS_MCP_DIAGNOSTICS=1: a release build
-    // serves inspect's diagnostics sections (versions, frame, parts); a
+    // serves inspect's diagnostics sections (versions, frame, themes, parts); a
     // debug build always does. Opens no door by itself.
     bool diagnostics{};
     // --help: what the program's GUI.Forms options do and how to talk to it

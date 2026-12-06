@@ -8,6 +8,8 @@
 #include "gui_forms/theme/theme_rules/cascade_facts.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
 #include "gui_forms/metrics/types/metrics_types.hpp"
+#include "gui_forms/resources/application_resources/application_resources.hpp"
+#include "gui_forms/resources/application_resources/theme_change_report.hpp"
 #include "gui_forms/surface_material/material_fill_layer/material_fill_layer.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
@@ -20,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <memory>
 #include <string>
 #include <string_view>
 
@@ -232,6 +235,40 @@ void frame_section(void* context, const InspectRequest& request, std::string& te
             count_text(cache.evictions) + "\n";
 }
 
+// The last theme change's report (theme_change_report.hpp): the windows on
+// other threads asked, answered and unreached, and each refusal with its
+// findings. The window inspected is named "this window" where it refused.
+void themes_section(void* context, const InspectRequest& request, std::string& text) {
+    static_cast<void>(context);
+    if (!automation_diagnostics_served()) {
+        text += diagnostics_off;
+        return;
+    }
+    if (request.window == nullptr) {
+        text += "no window\n";
+        return;
+    }
+    const std::shared_ptr<ApplicationResources> resources = (*request.window).resources();
+    const std::shared_ptr<const ThemeChangeReport> report = (*resources).theme_change_report();
+    if ((*report).change == 0U) {
+        text += "no theme change yet\n";
+        return;
+    }
+    text += "theme change " + std::to_string((*report).change) + ": windows on other threads asked " +
+            count_text((*report).windows_asked) + ", answered " + count_text((*report).windows_answered) +
+            ", unreached " + count_text((*report).windows_unreached) + ", refused " +
+            count_text((*report).refusals.size()) + ((*report).complete() ? "\n" : " (still answering)\n");
+    const SurfaceRoot* const inspected = request.window;
+    for (const ThemeRefusal& refusal : (*report).refusals) {
+        text += refusal.window == inspected ? "refused by this window: " : "refused by another window: ";
+        text += refusal.message + "\n";
+        for (const ThemeCompileDiagnostic& finding : refusal.diagnostics) {
+            text += "  " + finding.code + " " + finding.name + " " + finding.file + ":" +
+                    std::to_string(finding.line) + ":" + std::to_string(finding.column) + "\n";
+        }
+    }
+}
+
 void parts_section(void* context, const InspectRequest& request, std::string& text) {
     static_cast<void>(context);
     if (!automation_diagnostics_served()) {
@@ -335,6 +372,12 @@ std::size_t register_diagnostic_sections(ToolRegistry& tools) {
                                   "the frame meter, the last frame's route (planned or transaction) and draw counts, "
                                   "the engines' counts and the part raster cache",
                                   &string_section<&frame_section>, context) == ToolRegistration::added) {
+        added = added + 1U;
+    }
+    if (tools.add_inspect_section("themes",
+                                  "the last theme change: the windows on other threads it asked, which refused it "
+                                  "and why",
+                                  &string_section<&themes_section>, context) == ToolRegistration::added) {
         added = added + 1U;
     }
     if (tools.add_inspect_section("parts",
