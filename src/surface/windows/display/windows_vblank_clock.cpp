@@ -160,9 +160,13 @@ void WindowsVBlankClock::run(const stxlib::StopSignal& stop) {
     const CreateFactoryFunction create_factory = reinterpret_cast<CreateFactoryFunction>(
         reinterpret_cast<void*>(GetProcAddress(dxgi, "CreateDXGIFactory1")));
     if (create_factory == nullptr) return;
+    // The factory comes back as void* (the declaration's out parameter) and
+    // is owned from here.
+    void* made = nullptr;
+    const HRESULT created = (*create_factory)(dxgi_factory1_interface, &made);
     ComReference<IDXGIFactory1> factory;
-    if ((*create_factory)(dxgi_factory1_interface, reinterpret_cast<void**>(&factory.pointer)) != S_OK ||
-        factory.pointer == nullptr) {
+    factory.pointer = static_cast<IDXGIFactory1*>(made);
+    if (created != S_OK || factory.pointer == nullptr) {
         return;
     }
     ComReference<IDXGIOutput> output;
