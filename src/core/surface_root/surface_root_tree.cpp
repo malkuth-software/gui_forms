@@ -5165,7 +5165,11 @@ void SurfaceRoot::settle_dirty() {
     // the descendants' touches it covers, whose later take_touch is empty.
     settle_indices_.clear();
     static_cast<void>(segment_.take(detail::tracker::DirtyKind::subtree, settle_indices_));
-    for (const std::uint32_t index : settle_indices_) {
+    // The settle's loops over settle_indices_ go by position: settling a
+    // control can attach one (a geometry report's handler), and attach
+    // reserves this list (attach_subtree), which reallocates it.
+    for (std::size_t position = 0U; position < settle_indices_.size(); ++position) {
+        const std::uint32_t index = settle_indices_[position];
         Control* const control = control_in(segment_.record_at_index(index));
         if (control == nullptr) continue;
         const detail::tracker::PendingTouch pending =
@@ -5176,7 +5180,8 @@ void SurfaceRoot::settle_dirty() {
             segment_.touch(detail::ControlTreeAccess::link_slot(*control), Dirty::none, reduced);
         }
     }
-    for (const std::uint32_t index : settle_indices_) {
+    for (std::size_t position = 0U; position < settle_indices_.size(); ++position) {
+        const std::uint32_t index = settle_indices_[position];
         Control* const control = control_in(segment_.record_at_index(index));
         if (control == nullptr) continue;
         detail::tracker::PendingTouch pending = segment_.take_touch(index);
@@ -5193,7 +5198,8 @@ void SurfaceRoot::settle_dirty() {
         if (static_cast<detail::tracker::DirtyKind>(kind) == detail::tracker::DirtyKind::subtree) continue;
         settle_indices_.clear();
         static_cast<void>(segment_.take(static_cast<detail::tracker::DirtyKind>(kind), settle_indices_));
-        for (const std::uint32_t index : settle_indices_) {
+        for (std::size_t position = 0U; position < settle_indices_.size(); ++position) {
+            const std::uint32_t index = settle_indices_[position];
             const detail::tracker::PendingTouch owed = segment_.take_touch(index);
             Control* const control = control_in(segment_.record_at_index(index));
             if (control == nullptr) continue;
@@ -5204,7 +5210,15 @@ void SurfaceRoot::settle_dirty() {
     // Localized damage after the controls' own, in mark order. A slot
     // released since its mark has nothing to place (a detach settles first,
     // so this is a slot released by a failed attach).
-    for (const PendingLocalDamage& pending : pending_local_damage_) {
+    // By index, re-reading the size, and each entry copied out: placing
+    // damage on the backplane plane presents its readers again
+    // (damage_backplane_readers -> mark_present_again), which appends
+    // their regions to this list and can reallocate it. Those regions are
+    // placed in this pass too; a reader never paints in the backplane plane
+    // (theme_engine: samples_backplane), so its own region damages no
+    // reader and the pass ends.
+    for (std::size_t position = 0U; position < pending_local_damage_.size(); ++position) {
+        const PendingLocalDamage pending = pending_local_damage_[position];
         const Control* const control = control_in(segment_.record_at(pending.slot));
         if (control == nullptr) continue;
         const ScaleFrame frame = local_frame_of(*control);
