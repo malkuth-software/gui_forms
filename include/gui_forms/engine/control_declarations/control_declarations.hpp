@@ -2,6 +2,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
+#include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 
 #include <cstddef>
@@ -39,9 +40,16 @@ namespace gui_forms {
 //         [states=<state>,...] [inputs=<input>,...] [outsets=<l>,<t>,<r>,<b>] [prepared=<n>]
 //   parameter <name> <number|colour|choice> [minimum=<n> maximum=<n>]
 //         [default=<n>|#rrggbbaa|<choice>] [choices=<choice>,...] [animated=yes]
+//   effect <name> parent=<type> version=<n> rate=<frames per second>
+//         [outsets=<l>,<t>,<r>,<b>] [backdrop=<margin>]
+//   published-value <name>                 a value the program publishes
+//                                          (Window::publish_value), as written
 //
-// A `parameter` belongs to the `primitive` above it; every other entry to
-// the `control` above it. Numbers are written as the shortest text that
+// A `parameter` belongs to the `primitive` above it; `effect` and
+// `published-value` belong to no control; every other entry to the
+// `control` above it. A theme compile checks an effect by its name alone
+// (E417); the rest of the line is what EffectRegistry::add checks of a
+// declaration, so a stand-in registers as the program's entry does. Numbers are written as the shortest text that
 // reads back the same double. The first line is `# gui-forms control
 // declarations 1`, which the reader requires.
 
@@ -52,9 +60,28 @@ namespace gui_forms {
 [[nodiscard]] GUI_FORMS_API std::string write_control_declarations(std::span<const ControlAnatomy> controls,
                                                                   const PrimitiveRegistry* primitives);
 
+// Everything a theme compile needs of a program, for the fuller writer
+// below: its control types, its primitive registry (null: none of its
+// own), its effect registry with the entries of `built_in_effects` left out
+// (pass built_in_effect_registry(), which gui_forms_core cannot name; null
+// for either: no effects, or every entry of `effects`), and the values it
+// publishes. All borrowed for the call.
+struct GUI_FORMS_API ControlDeclarationsSource final {
+    std::span<const ControlAnatomy> controls{};
+    const PrimitiveRegistry* primitives{};
+    const EffectRegistry* effects{};
+    const EffectRegistry* built_in_effects{};
+    std::span<const std::string> published_values{};
+};
+
+// The text of `source`, ending in a line feed; the two-argument form is
+// this with no effects and no published values.
+[[nodiscard]] GUI_FORMS_API std::string write_control_declarations(const ControlDeclarationsSource& source);
+
 namespace detail {
 struct DeclaredControl;
 struct DeclaredPrimitive;
+struct DeclaredEffect;
 } // namespace detail
 
 // Read declarations: the control types, each an anatomy whose views refer
@@ -62,7 +89,12 @@ struct DeclaredPrimitive;
 // holding the built-in primitives and, after them, one stand-in for each
 // declared primitive. A stand-in has the declared descriptor, so a sheet
 // naming the primitive checks by name and parameter as the program's own
-// would, and draws nothing (blank). Immutable once read; not copied.
+// would, and draws nothing (blank); a registry of stand-ins for the
+// declared effects alone (EffectRegistry::add checked each; none is
+// verified, since verification is a record in the program's binary, so
+// each counts as unverified and the first writes its one line to standard
+// error, as any unverified registration does); and the published values.
+// Immutable once read; not copied.
 class GUI_FORMS_API ControlDeclarations final {
 public:
     ControlDeclarations();
@@ -76,20 +108,28 @@ public:
     std::span<const ControlAnatomy> controls() const&& = delete;
     [[nodiscard]] const PrimitiveRegistry& primitives() const& noexcept { return registry_; }
     const PrimitiveRegistry& primitives() const&& = delete;
+    [[nodiscard]] const EffectRegistry& effects() const& noexcept { return effects_; }
+    const EffectRegistry& effects() const&& = delete;
+    [[nodiscard]] std::span<const std::string> published_values() const& noexcept { return published_values_; }
+    std::span<const std::string> published_values() const&& = delete;
 
 private:
     friend struct ControlDeclarationsReader;
     std::vector<std::unique_ptr<detail::DeclaredControl>> storage_{};
     std::vector<std::unique_ptr<detail::DeclaredPrimitive>> declared_primitives_{};
+    std::vector<std::unique_ptr<detail::DeclaredEffect>> declared_effects_{};
     std::vector<ControlAnatomy> anatomies_{};
     PrimitiveRegistry registry_{};
+    EffectRegistry effects_{};
+    std::vector<std::string> published_values_{};
 };
 
 // What reading gave: the declarations, or none with the first defect's
 // line (from 1) and what it is: an entry that is not of the grammar above,
 // a name of no vocabulary (role, state, kind, input), an anatomy
-// validate_control_anatomy refuses (its defect's name), or a primitive the
-// registry refuses (its outcome's name).
+// validate_control_anatomy refuses (its defect's name), a primitive the
+// registry refuses (its outcome's name), an effect EffectRegistry::add
+// refuses, or a published value named twice.
 struct GUI_FORMS_API ControlDeclarationsRead final {
     std::unique_ptr<const ControlDeclarations> declarations{};
     std::size_t line{};

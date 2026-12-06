@@ -338,6 +338,12 @@ one of its keywords, `boolean` `true` or `false`. A wrong kind is `E402`,
 out of range `E403`, a unit the kind does not take `E404`, an unknown
 keyword `E406`, more than one value `E401`, and `inherit`, `unset` or
 `revert` `E405`; `initial` defines the registered initial value. A
+registered colour keeps the role it was written with, and under forced
+colours is the palette's, as a primitive's colour parameter is (a literal
+takes the state's plate). `transition: --name <time> <easing>` moves a
+property registered `animatable` when its value changes, on the rule of
+the state entered; a transition naming one the rule's type does not
+register for the part, or not as animatable, is `E405`. A
 property registered for `arrangement` in a rule naming a state is dropped
 (`W107`), as a font is. The same name in a rule naming no type, or
 another type, is an untyped custom property as before; `var()` reads a
@@ -1085,8 +1091,9 @@ a still frame draws the marks at rest.
 ## Motion
 
 `transition` (shorthand and longhands) animates `opacity`, `scale`,
-`translate`, `face` and a primitive's animated parameters between the
-states its rules name. Timing functions: `linear`, `ease`, `ease-in`,
+`translate`, `face`, a primitive's animated parameters, and a control
+type's registered `animatable` custom properties between the states its
+rules name. Timing functions: `linear`, `ease`, `ease-in`,
 `ease-out`, `ease-in-out`, `cubic-bezier()`, `steps(n, jump-start |
 jump-end)`, and the engine's `follow(<time>)`, `spring(<time>, <damping>)`
 and `decay(<time>)`. Every duration is clamped to the engine's 400 ms
@@ -1396,10 +1403,6 @@ rewrite it. A program that parses its own arguments passes them over with
 
 ## Not yet built
 
-- A `transition` naming a registered custom property is refused (`E405`):
-  a transition drives a value the engine draws, while a registered value
-  is read by the control's own routine, which would have to run again on
-  every frame the value moves.
 - A registered custom property whose value reads an engine input or a
   published value (an expression the engine evaluates per frame) is
   refused (`E405`).

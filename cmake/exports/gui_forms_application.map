@@ -701,6 +701,7 @@
     _ZGVZN9gui_forms15SharedPaintPath*;
     _ZGVZN9gui_forms15SourceByteRange*;
     _ZGVZN9gui_forms15StableIdLiteral*;
+    _ZGVZN9gui_forms15StyleTransition*;
     _ZGVZN9gui_forms15SubSurfaceInput*;
     _ZGVZN9gui_forms15SurfaceMaterial*;
     _ZGVZN9gui_forms15TabControlEvent*;
@@ -1521,6 +1522,7 @@
     _ZGVZN9gui_forms25BackgroundWorkerCompleted*;
     _ZGVZN9gui_forms25ControlAvailabilityChange*;
     _ZGVZN9gui_forms25ControlBindingsCollection*;
+    _ZGVZN9gui_forms25ControlDeclarationsSource*;
     _ZGVZN9gui_forms25DataGridViewCellsProvided*;
     _ZGVZN9gui_forms25DataGridViewCellsSnapshot*;
     _ZGVZN9gui_forms25DataGridViewRowPaintParts*;
@@ -2573,6 +2575,7 @@
     _ZGVZNK9gui_forms15SharedPaintPath*;
     _ZGVZNK9gui_forms15SourceByteRange*;
     _ZGVZNK9gui_forms15StableIdLiteral*;
+    _ZGVZNK9gui_forms15StyleTransition*;
     _ZGVZNK9gui_forms15SubSurfaceInput*;
     _ZGVZNK9gui_forms15SurfaceMaterial*;
     _ZGVZNK9gui_forms15TabControlEvent*;
@@ -3393,6 +3396,7 @@
     _ZGVZNK9gui_forms25BackgroundWorkerCompleted*;
     _ZGVZNK9gui_forms25ControlAvailabilityChange*;
     _ZGVZNK9gui_forms25ControlBindingsCollection*;
+    _ZGVZNK9gui_forms25ControlDeclarationsSource*;
     _ZGVZNK9gui_forms25DataGridViewCellsProvided*;
     _ZGVZNK9gui_forms25DataGridViewCellsSnapshot*;
     _ZGVZNK9gui_forms25DataGridViewRowPaintParts*;
@@ -4767,6 +4771,7 @@
     _ZN9gui_forms15SharedPaintPath*;
     _ZN9gui_forms15SourceByteRange*;
     _ZN9gui_forms15StableIdLiteral*;
+    _ZN9gui_forms15StyleTransition*;
     _ZN9gui_forms15SubSurfaceInput*;
     _ZN9gui_forms15SurfaceMaterial*;
     _ZN9gui_forms15TabControlEvent*;
@@ -6611,6 +6616,7 @@
     _ZN9gui_forms25BackgroundWorkerCompleted*;
     _ZN9gui_forms25ControlAvailabilityChange*;
     _ZN9gui_forms25ControlBindingsCollection*;
+    _ZN9gui_forms25ControlDeclarationsSource*;
     _ZN9gui_forms25DataGridViewCellsProvided*;
     _ZN9gui_forms25DataGridViewCellsSnapshot*;
     _ZN9gui_forms25DataGridViewRowPaintParts*;
@@ -8365,6 +8371,7 @@
     _ZNK[RO]9gui_forms15SharedPaintPath*;
     _ZNK[RO]9gui_forms15SourceByteRange*;
     _ZNK[RO]9gui_forms15StableIdLiteral*;
+    _ZNK[RO]9gui_forms15StyleTransition*;
     _ZNK[RO]9gui_forms15SubSurfaceInput*;
     _ZNK[RO]9gui_forms15SurfaceMaterial*;
     _ZNK[RO]9gui_forms15TabControlEvent*;
@@ -9185,6 +9192,7 @@
     _ZNK[RO]9gui_forms25BackgroundWorkerCompleted*;
     _ZNK[RO]9gui_forms25ControlAvailabilityChange*;
     _ZNK[RO]9gui_forms25ControlBindingsCollection*;
+    _ZNK[RO]9gui_forms25ControlDeclarationsSource*;
     _ZNK[RO]9gui_forms25DataGridViewCellsProvided*;
     _ZNK[RO]9gui_forms25DataGridViewCellsSnapshot*;
     _ZNK[RO]9gui_forms25DataGridViewRowPaintParts*;
@@ -10237,6 +10245,7 @@
     _ZN[KRO]9gui_forms15SharedPaintPath*;
     _ZN[KRO]9gui_forms15SourceByteRange*;
     _ZN[KRO]9gui_forms15StableIdLiteral*;
+    _ZN[KRO]9gui_forms15StyleTransition*;
     _ZN[KRO]9gui_forms15SubSurfaceInput*;
     _ZN[KRO]9gui_forms15SurfaceMaterial*;
     _ZN[KRO]9gui_forms15TabControlEvent*;
@@ -11057,6 +11066,7 @@
     _ZN[KRO]9gui_forms25BackgroundWorkerCompleted*;
     _ZN[KRO]9gui_forms25ControlAvailabilityChange*;
     _ZN[KRO]9gui_forms25ControlBindingsCollection*;
+    _ZN[KRO]9gui_forms25ControlDeclarationsSource*;
     _ZN[KRO]9gui_forms25DataGridViewCellsProvided*;
     _ZN[KRO]9gui_forms25DataGridViewCellsSnapshot*;
     _ZN[KRO]9gui_forms25DataGridViewRowPaintParts*;
@@ -12109,6 +12119,7 @@
     _ZT[VIST]N9gui_forms15SharedPaintPath*E;
     _ZT[VIST]N9gui_forms15SourceByteRange*E;
     _ZT[VIST]N9gui_forms15StableIdLiteral*E;
+    _ZT[VIST]N9gui_forms15StyleTransition*E;
     _ZT[VIST]N9gui_forms15SubSurfaceInput*E;
     _ZT[VIST]N9gui_forms15SurfaceMaterial*E;
     _ZT[VIST]N9gui_forms15TabControlEvent*E;
@@ -12929,6 +12940,7 @@
     _ZT[VIST]N9gui_forms25BackgroundWorkerCompleted*E;
     _ZT[VIST]N9gui_forms25ControlAvailabilityChange*E;
     _ZT[VIST]N9gui_forms25ControlBindingsCollection*E;
+    _ZT[VIST]N9gui_forms25ControlDeclarationsSource*E;
     _ZT[VIST]N9gui_forms25DataGridViewCellsProvided*E;
     _ZT[VIST]N9gui_forms25DataGridViewCellsSnapshot*E;
     _ZT[VIST]N9gui_forms25DataGridViewRowPaintParts*E;
@@ -13981,6 +13993,7 @@
     _ZT[hvc]*9gui_forms15SharedPaintPath*;
     _ZT[hvc]*9gui_forms15SourceByteRange*;
     _ZT[hvc]*9gui_forms15StableIdLiteral*;
+    _ZT[hvc]*9gui_forms15StyleTransition*;
     _ZT[hvc]*9gui_forms15SubSurfaceInput*;
     _ZT[hvc]*9gui_forms15SurfaceMaterial*;
     _ZT[hvc]*9gui_forms15TabControlEvent*;
@@ -14801,6 +14814,7 @@
     _ZT[hvc]*9gui_forms25BackgroundWorkerCompleted*;
     _ZT[hvc]*9gui_forms25ControlAvailabilityChange*;
     _ZT[hvc]*9gui_forms25ControlBindingsCollection*;
+    _ZT[hvc]*9gui_forms25ControlDeclarationsSource*;
     _ZT[hvc]*9gui_forms25DataGridViewCellsProvided*;
     _ZT[hvc]*9gui_forms25DataGridViewCellsSnapshot*;
     _ZT[hvc]*9gui_forms25DataGridViewRowPaintParts*;
@@ -15853,6 +15867,7 @@
     _ZZN9gui_forms15SharedPaintPath*;
     _ZZN9gui_forms15SourceByteRange*;
     _ZZN9gui_forms15StableIdLiteral*;
+    _ZZN9gui_forms15StyleTransition*;
     _ZZN9gui_forms15SubSurfaceInput*;
     _ZZN9gui_forms15SurfaceMaterial*;
     _ZZN9gui_forms15TabControlEvent*;
@@ -16673,6 +16688,7 @@
     _ZZN9gui_forms25BackgroundWorkerCompleted*;
     _ZZN9gui_forms25ControlAvailabilityChange*;
     _ZZN9gui_forms25ControlBindingsCollection*;
+    _ZZN9gui_forms25ControlDeclarationsSource*;
     _ZZN9gui_forms25DataGridViewCellsProvided*;
     _ZZN9gui_forms25DataGridViewCellsSnapshot*;
     _ZZN9gui_forms25DataGridViewRowPaintParts*;
@@ -17725,6 +17741,7 @@
     _ZZNK9gui_forms15SharedPaintPath*;
     _ZZNK9gui_forms15SourceByteRange*;
     _ZZNK9gui_forms15StableIdLiteral*;
+    _ZZNK9gui_forms15StyleTransition*;
     _ZZNK9gui_forms15SubSurfaceInput*;
     _ZZNK9gui_forms15SurfaceMaterial*;
     _ZZNK9gui_forms15TabControlEvent*;
@@ -18545,6 +18562,7 @@
     _ZZNK9gui_forms25BackgroundWorkerCompleted*;
     _ZZNK9gui_forms25ControlAvailabilityChange*;
     _ZZNK9gui_forms25ControlBindingsCollection*;
+    _ZZNK9gui_forms25ControlDeclarationsSource*;
     _ZZNK9gui_forms25DataGridViewCellsProvided*;
     _ZZNK9gui_forms25DataGridViewCellsSnapshot*;
     _ZZNK9gui_forms25DataGridViewRowPaintParts*;

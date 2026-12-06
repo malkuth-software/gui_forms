@@ -268,6 +268,36 @@ changes without a layout (a definition in a state rule is dropped with
 `W107`). Read an arrangement property in `measure` and `arrange` and keep
 the layout keyed by it, as you key it by the font.
 
+A property registered `animatable` (number, length, angle, colour) may be
+moved by a transition, written as any transition is:
+
+```css
+process-tank::part(liquid) { transition: --liquid-colour 200ms ease-out; }
+```
+
+When the value `part_value` answers for your published states changes
+(a state, a class, a theme), it moves from the value last answered to the
+new one on the window's motion clock, on the curve of the rule that
+matches the new states. Each step marks your control's paint (a layout
+too for an `arrangement` property); you are described again and read the
+moving value. The move lands exactly on the new value, and its last step
+is the last mark: a control at rest has nothing on the clock. Numbers move
+along the curve; colours cross-fade in premultiplied sRGB, as
+`transition: face` composites. Reduced motion and an occluded window make
+it land at once; the application's ambient-motion switch does not stop it,
+as it stops no transition. The form taking `states` answers the resolved
+value, never a moving one. A transition naming a property the rule's type
+does not register for the part, or registers without `animatable`, is
+refused (`E405`).
+
+Under forced high contrast a colour is the palette's, as a primitive's
+colour parameter is: a `role()` colour (an application role through its
+fallback) takes the colour of its role's side, and a literal or the
+initial value takes the state's plate. `StyleValue::origin` holds the
+role it was written with, so a routine drawing the colour as an edge or
+text can map it itself with `high_contrast_colour(origin, position,
+state, selected)`.
+
 ## Primitives of your own
 
 A program draws a part its own way by deriving `EnginePrimitive` and
@@ -293,29 +323,32 @@ and your own, the installed effects and these primitives.
 ## Declarations tools can read
 
 Tools that do not run your program read a control declarations file:
-`write_control_declarations(anatomies, &primitives)`
+`write_control_declarations(source)`
 (`gui_forms/engine/control_declarations/control_declarations.hpp`) writes
-your types (parts, states, item systems, style properties) and your
-primitives' descriptors as text; `read_control_declarations` reads it
-back. Write it from a small build step and commit or generate it, then:
+your types (parts, states, item systems, style properties), your
+primitives' descriptors, your effects (beside the built-in ones) and the
+values you publish as text; `read_control_declarations` reads it back. Write it from a small build step and commit or generate it, then:
 
 ```cmake
 gui_forms_add_theme_check(my_app themes/plant CONTROLS my_app.controls)
 gui_forms_add_form_schema(my_app TYPES ... CONTROLS my_app.controls)
 ```
 
-The theme check then compiles packages naming your types, properties and
-primitives as your program will (a declared primitive is checked by name
-and parameter, and draws nothing there); the form schema lists each type's
+The theme check then compiles packages naming your types, properties,
+primitives, effects and published values as your program will (a declared
+primitive is checked by name and parameter, and draws nothing there; an
+effect is checked by name, `E417`, as the compile checks it, and is
+registered as a stand-in the check cannot verify: verification is a
+record in your binary, so the registry counts it unverified and writes its
+one line about that to standard error, which is not a finding); the form schema lists each type's
 style properties. A composite declares its own with
 `<style-property name="--thumb-travel" part="thumb" kind="length"
 minimum="0" maximum="64" initial="16"/>` beside `<part>` and `<state>`;
 its lock gains `style thumb.--thumb-travel length`, and the kind may not
 change within a major version.
 
-Not yet built: `transition:` naming a registered property (refused,
-`E405`), and a registered value that reads an engine input or a published
-value (refused, `E405`); see
+Not yet built: a registered value that reads an engine input or a
+published value (refused, `E405`); see
 [the theme language](theme-language.md#not-yet-built).
 
 ## Following the framework's states

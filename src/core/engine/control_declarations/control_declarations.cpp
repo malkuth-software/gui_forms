@@ -212,9 +212,43 @@ private:
     PrimitiveDescriptor descriptor_{};
 };
 
+// A declared effect's stand-in: its declaration over text it owns, and an
+// entry whose thunks do nothing (a one-byte state constructed in place, a
+// frame that draws nothing), so EffectRegistry::add checks it as it checks
+// the program's own entry. Never attached: a theme check only finds it.
+struct DeclaredEffect final {
+    std::size_t line{};
+    std::string name{};
+    std::string parent{};
+    EffectDeclaration declaration{};
+    EffectEntry entry{};
+};
+
 } // namespace detail
 
 namespace {
+
+void* stand_in_construct(void* const storage) noexcept {
+    return storage;
+}
+
+void stand_in_run(void* const, const void* const, const EffectFrame&, EffectCanvas&) noexcept {}
+
+std::string_view effect_outcome_name(const EffectRegistrationOutcome outcome) noexcept {
+    switch (outcome) {
+    case EffectRegistrationOutcome::registered: return "registered";
+    case EffectRegistrationOutcome::registry_full: return "registry_full";
+    case EffectRegistrationOutcome::name_not_snake_case: return "name_not_snake_case";
+    case EffectRegistrationOutcome::duplicate_name: return "duplicate_name";
+    case EffectRegistrationOutcome::no_parent: return "no_parent";
+    case EffectRegistrationOutcome::setup_without_budget: return "setup_without_budget";
+    case EffectRegistrationOutcome::frame_rate_out_of_range: return "frame_rate_out_of_range";
+    case EffectRegistrationOutcome::outsets_out_of_range: return "outsets_out_of_range";
+    case EffectRegistrationOutcome::backdrop_out_of_range: return "backdrop_out_of_range";
+    case EffectRegistrationOutcome::vocabulary_version_unknown: return "vocabulary_version_unknown";
+    }
+    return "unknown";
+}
 
 constexpr std::string_view declarations_header = "# gui-forms control declarations 1";
 
@@ -412,6 +446,24 @@ void append_primitive(std::string& text, const PrimitiveDescriptor& descriptor) 
         if (parameter.animated) text += " animated=yes";
         text += '\n';
     }
+}
+
+void append_effect(std::string& text, const EffectEntry& entry) {
+    const EffectDeclaration& declaration = *entry.declaration;
+    text += "effect ";
+    text += kebab_of(declaration.name);
+    text += " parent=";
+    text += kebab_of(entry.parent);
+    text += " version=" + std::to_string(declaration.engine_version);
+    text += " rate=" + number_text(declaration.frames_per_second);
+    const Insets& outsets = declaration.outsets;
+    const bool outside = outsets.left != 0.0 || outsets.top != 0.0 || outsets.right != 0.0 || outsets.bottom != 0.0;
+    if (outside) {
+        text += " outsets=" + number_text(outsets.left) + "," + number_text(outsets.top) + "," +
+                number_text(outsets.right) + "," + number_text(outsets.bottom);
+    }
+    if (declaration.backdrop) text += " backdrop=" + number_text(declaration.backdrop_margin);
+    text += '\n';
 }
 
 // -- reading -------------------------------------------------------------------
@@ -702,6 +754,48 @@ struct ControlDeclarationsReader final {
         return true;
     }
 
+    bool read_effect() {
+        constexpr std::array<std::string_view, 5> admitted{"parent", "version", "rate", "outsets", "backdrop"};
+        if (words.size() < 2U) return fail("an effect is `<name> parent=<type> version=<n> rate=<n> ...`");
+        if (!attributes_known(2U, admitted)) return false;
+        std::unique_ptr<detail::DeclaredEffect> made = std::make_unique<detail::DeclaredEffect>();
+        detail::DeclaredEffect& declared = *made;
+        declared.line = line;
+        declared.name = snake_of(words[1]);
+        const std::optional<std::string_view> parent = attribute(2U, "parent");
+        const std::optional<std::string_view> version = attribute(2U, "version");
+        const std::optional<std::string_view> rate = attribute(2U, "rate");
+        if (!parent || !version || !rate) return fail("an effect needs parent=, version= and rate=");
+        declared.parent = snake_of(*parent);
+        const std::optional<std::uint32_t> read_version = read_unsigned(*version);
+        const std::optional<double> read_rate = read_number(*rate);
+        if (!read_version || !read_rate) return fail("a malformed number");
+        declared.declaration.engine_version = *read_version;
+        declared.declaration.frames_per_second = *read_rate;
+        const std::optional<std::string_view> outsets = attribute(2U, "outsets");
+        if (outsets) {
+            split_list(*outsets, items);
+            if (items.size() != 4U) return fail("outsets is <left>,<top>,<right>,<bottom>");
+            const std::optional<double> left = read_number(items[0]);
+            const std::optional<double> top = read_number(items[1]);
+            const std::optional<double> right = read_number(items[2]);
+            const std::optional<double> bottom = read_number(items[3]);
+            if (!left || !top || !right || !bottom) return fail("a malformed number");
+            declared.declaration.outsets = Insets{*left, *top, *right, *bottom};
+        }
+        const std::optional<std::string_view> backdrop = attribute(2U, "backdrop");
+        if (backdrop) {
+            const std::optional<double> margin = read_number(*backdrop);
+            if (!margin) return fail("a malformed number");
+            declared.declaration.backdrop = true;
+            declared.declaration.backdrop_margin = *margin;
+        }
+        output.declared_effects_.push_back(std::move(made));
+        control = nullptr;
+        primitive = nullptr;
+        return true;
+    }
+
     bool read_parameter() {
         constexpr std::array<std::string_view, 5> admitted{"minimum", "maximum", "default", "choices", "animated"};
         if (primitive == nullptr) return fail("a parameter before any primitive");
@@ -755,6 +849,18 @@ struct ControlDeclarationsReader final {
             return true;
         }
         if (category == "primitive") return read_primitive();
+        if (category == "effect") return read_effect();
+        if (category == "published-value") {
+            if (words.size() != 2U) return fail("`published-value <name>`");
+            const std::string name(words[1]);
+            const bool repeated = std::find(output.published_values_.begin(), output.published_values_.end(), name) !=
+                                  output.published_values_.end();
+            if (repeated) return fail("published value '" + name + "' is named twice");
+            output.published_values_.push_back(name);
+            control = nullptr;
+            primitive = nullptr;
+            return true;
+        }
         if (category == "parameter") return read_parameter();
         if (category == "style") return read_style();
         if (control == nullptr) return fail("'" + std::string(category) + "' before any control");
@@ -808,16 +914,35 @@ struct ControlDeclarationsReader final {
 
 std::string write_control_declarations(const std::span<const ControlAnatomy> controls,
                                        const PrimitiveRegistry* const primitives) {
+    ControlDeclarationsSource source{};
+    source.controls = controls;
+    source.primitives = primitives;
+    std::string text = write_control_declarations(source);
+    return text;
+}
+
+std::string write_control_declarations(const ControlDeclarationsSource& source) {
     std::string text(declarations_header);
     text += '\n';
-    for (const ControlAnatomy& anatomy : controls) append_control(text, anatomy);
-    if (primitives == nullptr) return text;
-    const std::span<const EnginePrimitive* const> builtin = builtin_primitive_registry().primitives();
-    for (const EnginePrimitive* const primitive : (*primitives).primitives()) {
-        const bool built_in = std::find(builtin.begin(), builtin.end(), primitive) != builtin.end();
-        if (built_in) continue;
-        append_primitive(text, (*primitive).descriptor());
+    for (const ControlAnatomy& anatomy : source.controls) append_control(text, anatomy);
+    if (source.primitives != nullptr) {
+        const std::span<const EnginePrimitive* const> builtin = builtin_primitive_registry().primitives();
+        for (const EnginePrimitive* const primitive : (*source.primitives).primitives()) {
+            const bool built_in = std::find(builtin.begin(), builtin.end(), primitive) != builtin.end();
+            if (built_in) continue;
+            append_primitive(text, (*primitive).descriptor());
+        }
     }
+    if (source.effects != nullptr) {
+        for (std::size_t index = 0U; index < (*source.effects).count(); ++index) {
+            const EffectEntry& entry = (*source.effects).at(index);
+            const std::string_view name = (*entry.declaration).name;
+            const bool built_in = source.built_in_effects != nullptr && (*source.built_in_effects).find(name) != nullptr;
+            if (built_in) continue;
+            append_effect(text, entry);
+        }
+    }
+    for (const std::string& value : source.published_values) text += "published-value " + value + "\n";
     return text;
 }
 
@@ -880,6 +1005,24 @@ ControlDeclarationsRead read_control_declarations(const std::string_view text) {
         if (outcome != RegistrationOutcome::registered) {
             result.line = (*primitive).line;
             result.error = std::string(registration_outcome_name(outcome));
+            return result;
+        }
+    }
+    // The declared effects' stand-ins, each checked as the registry checks
+    // a program's entry.
+    for (const std::unique_ptr<detail::DeclaredEffect>& effect : made.declared_effects_) {
+        detail::DeclaredEffect& declared = *effect;
+        declared.declaration.name = declared.name;
+        declared.entry.declaration = &declared.declaration;
+        declared.entry.parent = declared.parent;
+        declared.entry.size = 1U;
+        declared.entry.alignment = 1U;
+        declared.entry.construct = &stand_in_construct;
+        declared.entry.run = &stand_in_run;
+        const EffectRegistrationOutcome outcome = made.effects_.add(declared.entry);
+        if (outcome != EffectRegistrationOutcome::registered) {
+            result.line = declared.line;
+            result.error = "effect " + declared.name + ": " + std::string(effect_outcome_name(outcome));
             return result;
         }
     }
