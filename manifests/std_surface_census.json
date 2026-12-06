@@ -2,16 +2,16 @@
   "description": "Qualified std:: names at GUI.Forms' C++ surface (include/gui_forms/ without c/), tools/std_surface_census.py: a change report, not a goal. Rebaselined to the shipped 1.0 surface in 1.0.4 under the owner's ruling of 2026-11-17, restated 2026-11-24 (D15 V2 to V6 dropped): std types in public signatures are fine; the STXlib shield keeps GUI.Forms' std on its own side, and no public signature changes type for the census. Occurrences are compared; headers are reported.",
   "names": {
     "string": {
-      "occurrences": 1835,
-      "headers": 288
+      "occurrences": 1842,
+      "headers": 289
     },
     "vector": {
-      "occurrences": 1438,
-      "headers": 254
+      "occurrences": 1450,
+      "headers": 255
     },
     "shared_ptr": {
-      "occurrences": 830,
-      "headers": 191
+      "occurrences": 837,
+      "headers": 192
     },
     "weak_ptr": {
       "occurrences": 101,
@@ -34,7 +34,7 @@
       "headers": 0
     },
     "unique_ptr": {
-      "occurrences": 162,
+      "occurrences": 163,
       "headers": 79
     },
     "make_unique": {
@@ -42,20 +42,20 @@
       "headers": 1
     },
     "optional": {
-      "occurrences": 101,
-      "headers": 36
+      "occurrences": 106,
+      "headers": 37
     },
     "nullopt": {
-      "occurrences": 2,
-      "headers": 1
+      "occurrences": 5,
+      "headers": 2
     },
     "string_view": {
-      "occurrences": 991,
+      "occurrences": 993,
       "headers": 217
     },
     "span": {
-      "occurrences": 894,
-      "headers": 243
+      "occurrences": 898,
+      "headers": 244
     },
     "thread": {
       "occurrences": 0,
@@ -125,8 +125,5 @@
       "occurrences": 0,
       "headers": 0
     }
-  },
-  "notes": [
-    "2026-12-04 legacy R1 writer C: shared_ptr +2, SurfaceRoot's private veil_recorded_ and band_recorded_ (the window pieces' last recordings, kept so the next one reuses their material rasters)."
-  ]
+  }
 }
