@@ -195,27 +195,27 @@
       "proved_against": {
         "proofs/genmc/gui_forms_live_surface_slots.c": "2d2c295f02bcb6c0b7ce8d031846954436b18d28fb1cbc239110d7b9bb25c533",
         "src/core/live_surface/slots/live_surface_slots.hpp": "73bced714a4adb0c67eaad9b5e2e899b795958ef506793747c1c824a59b8f4a8",
-        "src/core/live_surface/surface/live_surface.cpp": "cf73e1a09d52973274f5b018bd9dedc13a3e2522277640da598301eaeff3a5f0",
-        "src/core/live_surface/write_lease/live_surface_write_lease.cpp": "a4d738e1cf7f674b425483439366efa56f195673b64fac585587777617c64ad2"
+        "src/core/live_surface/surface/live_surface.cpp": "9a52111314f13194e751adc49a12b4e6afba8f5584b0d1a06a13048b7ffd4cd8",
+        "src/core/live_surface/write_lease/live_surface_write_lease.cpp": "44ca4db8c44f165ae95a220cd8c69df7ea541690b926cb563a7193dec76dc15c"
       },
       "runs": [
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.60s"
+          "last_line": "Total wall-clock time: 0.58s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.37s"
+          "last_line": "Total wall-clock time: 0.36s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.60s"
+          "last_line": "Total wall-clock time: 0.59s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_RETIRE_LATEST proofs/genmc/gui_forms_live_surface_slots.c",
