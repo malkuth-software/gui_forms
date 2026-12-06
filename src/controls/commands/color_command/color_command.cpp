@@ -1,4 +1,5 @@
 #include "gui_forms/commands/color_command/color_command.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include <algorithm>
 #include <array>
@@ -16,14 +17,15 @@ ColorCommand::ColorCommand(std::shared_ptr<Command> command) : command_(std::mov
 void ColorCommand::set_value(stxlib::Optional<Color> value) {
     if (value_ == value) return;
     value_ = value;
-    value_changed_.emit(value_);
+    gui_forms::detail::call_out_last(value_changed_, value_);
 }
 
 bool ColorCommand::commit(stxlib::Optional<Color> value, std::string_view source_id) {
     if (!is_alive() || !(*command_).state().enabled) return false;
     if (value_ != value) {
         value_ = value;
-        value_changed_.emit(value_);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         value_changed_, value_)) return false;
     }
     // The colour moves to the front of the recent colours; the oldest falls
     // off past maximum_recent_colors.

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/tool_strip.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../menu/menu_utilities.hpp"
 #include "strip_merge.hpp"
@@ -869,7 +870,7 @@ void ToolStrip::focus_item(stxlib::Optional<std::size_t> index) {
     const std::size_t* const focused = index.value();
     if (!focused_ || focused == nullptr) return;
     const ToolStripItemFocus moved{std::string(stable_id().value()), items_[*focused].stable_id};
-    item_focus_changed_.emit(moved);
+    gui_forms::detail::call_out_last(item_focus_changed_, moved);
 }
 
 std::string ToolStrip::item_id_at(Point window_point) const {
@@ -926,7 +927,7 @@ void ToolStrip::click(std::size_t index) {
         static_cast<void>((*item.command).execute(stable_id().value()));
     }
     const ToolStripItemClick clicked{std::string(stable_id().value()), item.stable_id};
-    item_clicked_.emit(clicked);
+    gui_forms::detail::call_out_last(item_clicked_, clicked);
 }
 
 void ToolStrip::on_mouse_down(MouseEventArgs& arguments) {
@@ -1061,7 +1062,7 @@ void ToolStrip::on_focus_changed(bool focused) {
     const std::size_t* const hot = hot_index_.value();
     if (focused_ && hot != nullptr) {
         const ToolStripItemFocus moved{std::string(stable_id().value()), items_[*hot].stable_id};
-        item_focus_changed_.emit(moved);
+        gui_forms::detail::call_out_last(item_focus_changed_, moved);
     }
 }
 
@@ -1214,7 +1215,7 @@ void ToolStrip::on_overlay_item_invoked(const MenuItemInvocation& invocation) {
     if (open != nullptr) {
         if (*open >= items_.size()) return;
         const ToolStripDropDownInvocation chosen{strip_id, items_[*open].stable_id, invocation};
-        drop_down_item_invoked_.emit(chosen);
+        gui_forms::detail::call_out_last(drop_down_item_invoked_, chosen);
         return;
     }
     if (!overflow_open_) return;
@@ -1234,13 +1235,13 @@ void ToolStrip::on_overlay_item_invoked(const MenuItemInvocation& invocation) {
             if (!is_alive()) return;
         }
         const ToolStripItemClick clicked{strip_id, item_id};
-        item_clicked_.emit(clicked);
+        gui_forms::detail::call_out_last(item_clicked_, clicked);
         return;
     }
     for (const ToolStripItemSpec& item : items_) {
         if (has_menu(item.kind) && menu_contains(item.drop_down, invocation.item_id)) {
             const ToolStripDropDownInvocation chosen{strip_id, item.stable_id, invocation};
-            drop_down_item_invoked_.emit(chosen);
+            gui_forms::detail::call_out_last(drop_down_item_invoked_, chosen);
             return;
         }
     }

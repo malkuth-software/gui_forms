@@ -1,4 +1,5 @@
 #include "gui_forms/controls/drop_down_button.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
@@ -94,7 +95,7 @@ void DropDownButton::set_drop_down_open(const bool open) {
 
 bool DropDownButton::perform_drop_down() {
     if (!prepare_command_activation()) return false;
-    drop_down_requested_.emit(*this);
+    gui_forms::detail::call_out_last(drop_down_requested_, *this);
     return true;
 }
 
@@ -349,7 +350,7 @@ bool DropDownButton::on_semantic_action(const SemanticAction action,
         return perform_drop_down();
     }
     if (action == SemanticAction::collapse && drop_down_open_) {
-        drop_down_close_requested_.emit(*this);
+        gui_forms::detail::call_out_last(drop_down_close_requested_, *this);
         return true;
     }
     return Button::on_semantic_action(action, value);

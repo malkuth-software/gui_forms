@@ -1,4 +1,5 @@
 #include "gui_forms/binding.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/control.hpp"
 #include "gui_forms/text.hpp"
@@ -192,7 +193,8 @@ bool Binding::update_control(bool automatic) {
                 proposed, (*property).kind, false};
             // A format handler that throws completes the binding with its
             // error (the catch below): emit_delivering returns it here.
-            format_.emit_delivering(event);
+            if (!gui_forms::detail::call_out_delivering(gui_forms::detail::CallOutCaller::of(*this),
+                                                        format_, event)) return false;
             proposed = std::move(event.value);
             if (!event.handled && !options_.format_string.empty()) {
                 proposed = detail::format_binding_value(
@@ -268,7 +270,8 @@ bool Binding::update_source(bool automatic) {
             BindingConvertEvent event{proposed, desired, false};
             // A parse handler that throws completes the binding with its
             // error (the catch below): emit_delivering returns it here.
-            parse_.emit_delivering(event);
+            if (!gui_forms::detail::call_out_delivering(gui_forms::detail::CallOutCaller::of(*this),
+                                                        parse_, event)) return false;
             const bool handled = event.handled;
             proposed = std::move(event.value);
             // Text shown under a number format ("1,234.50", "12.5 %") goes
@@ -313,14 +316,17 @@ bool Binding::complete(BindingCompleteContext context,
                        BindingCompleteState state, std::string error) {
     BindingCompleteEvent completion{this, context, state, std::move(error), false};
     if (options_.formatting_enabled) {
-        binding_complete_.emit(completion);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         binding_complete_, completion)) return false;
         if (const std::shared_ptr<gui_forms::BindingSource> source = source_.lock(); source && (*source).is_alive()) {
-            (*source).binding_complete().emit(completion);
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             (*source).binding_complete(), completion)) return false;
         }
     }
     if (!completion.error_text.empty()) {
         if (const std::shared_ptr<gui_forms::BindingSource> source = source_.lock()) {
-            try { (*source).data_error().emit(completion.error_text); } catch (...) {}
+            try { if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                   (*source).data_error(), completion.error_text)) return false; } catch (...) {}
         }
     }
     return state == BindingCompleteState::success && !completion.cancel;

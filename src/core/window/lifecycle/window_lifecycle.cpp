@@ -148,6 +148,14 @@ Window::Window(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationR
     if (application != nullptr) (*application).join(*this);
 }
 Window::~Window() {
+    // Destroying the window from inside its own layout pass (a measure,
+    // arrange or on_layout override, or a handler of an event the pass
+    // raises) is refused at this edge (callback lifetimes): the pass's
+    // frames, up to the public call that flushed the layout, hold the
+    // window, and none of them can sensibly continue without it.
+    if (laying_out()) {
+        detail::fail_fast("window.destroyed_in_layout", "a window was destroyed inside its own layout pass");
+    }
     // The bound document area stops observing this window.
     release_document_area();
     // The tooltip presenter goes first: it holds an overlay and a wake, and

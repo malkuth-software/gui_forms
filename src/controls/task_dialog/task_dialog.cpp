@@ -1,4 +1,5 @@
 #include "gui_forms/controls/task_dialog.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../frame_chrome/frame_chrome.hpp"
 #include "../dialog_presentation/provisional_child.hpp"
 
@@ -373,7 +374,7 @@ void TaskDialog::set_page(TaskDialogPage page) {
     Window* const host = attached_window();
     const std::shared_ptr<Button> preferred = button(State::default_button_id(*this));
     if (host != nullptr && preferred) static_cast<void>((*host).request_focus(preferred));
-    navigated_.emit();
+    gui_forms::detail::call_out_last(navigated_);
 }
 
 void TaskDialog::clear_children_of_page() noexcept {
@@ -545,7 +546,7 @@ void TaskDialog::write_view(const decltype(expanded)&, bool incoming) {
     // The layer centres the dialog again at its new height.
     const Control::Ptr layer = presentation_.layer();
     if (layer) (*layer).invalidate(Dirty::arrange);
-    expanded_changed_.emit(incoming);
+    gui_forms::detail::call_out_last(expanded_changed_, incoming);
 }
 
 bool TaskDialog::read_view(const decltype(verification_checked)&) const {
@@ -593,7 +594,8 @@ bool TaskDialog::click(std::string_view button_id) {
     // A handler may drop the dialog's last other reference; it stays alive
     // for the checks below (A-gf-controls-13-F6).
     const Control::Ptr lifetime = weak_from_this().lock();
-    button_clicked_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     button_clicked_, request)) return false;
     // A handler may have navigated to another page or closed the dialog.
     if (!is_alive() || request.keep_open || !presentation_.shown()) return true;
     State::finish(*this, request.button_id);
@@ -607,7 +609,7 @@ void TaskDialog::on_expander(ButtonBase&) {
 void TaskDialog::on_verification(bool checked) {
     if (page_.verification_checked == checked) return;
     page_.verification_checked = checked;
-    verification_changed_.emit(checked);
+    gui_forms::detail::call_out_last(verification_changed_, checked);
 }
 
 void TaskDialog::on_radio(bool) {
@@ -619,7 +621,7 @@ void TaskDialog::on_radio(bool) {
         if (checked && !page_.radio_buttons[index].checked) newly_checked = page_.radio_buttons[index].stable_id;
         page_.radio_buttons[index].checked = checked;
     }
-    if (!newly_checked.empty()) state.radio_button_changed_.emit(newly_checked);
+    if (!newly_checked.empty()) gui_forms::detail::call_out_last(state.radio_button_changed_, newly_checked);
 }
 
 void TaskDialog::on_key_preview(KeyEvent& event) {
@@ -804,7 +806,7 @@ void TaskDialog::State::finish(TaskDialog& self, std::string button_id) {
                              self.input_text()};
     closing.dismantle(self, FocusScopeCloseReason::explicit_close);
     (*self.state_).result_.set(outcome);
-    self.closed_.emit(outcome);
+    gui_forms::detail::call_out_last(self.closed_, outcome);
 }
 
 void TaskDialog::on_dispose() noexcept {

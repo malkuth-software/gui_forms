@@ -20,20 +20,20 @@ Findings, over src/ and include/ with comments and literals masked:
   that implement an emission, are exempt (EXEMPT below).
 - tail: a tail form (`call_out_last...(`) not in tail position. After its
   statement only closing braces and a return of nothing the caller owns
-  (`return;`, or a literal: true, false, nullptr, a number, `{}`) may
-  follow before the end of
+  (`return;`, a literal: true, false, nullptr, a number, `{}`, or a local
+  or parameter by name: house style ends every member's name with `_`)
+  may follow before the end of
   the function, and none of the blocks closed may be a loop (the body would
   run again) or be followed by `else` (another branch of the same statement
   does not run, but the rule keeps the form simple: write the guarded form
   there).
-- stale: a baseline line naming no site.
+  A tail form inside the condition of an if, while, for or switch is not
+  in tail position either: the statement it heads goes on to run.
 
-Sites not yet converted are listed in tools/call_out_baseline.txt, one per
-line: `path<TAB>kind<TAB>the site's line, stripped`, the same text once
-per occurrence. The baseline only shrinks: a new raw site fails, and a
-converted one must leave the baseline (--write-baseline rewrites it from
-the tree, for the conversion passes that remove lines; never to admit a
-new site).
+There is no baseline: every raw site fails. Code that runs no application
+code calls detail::call_library_failing_fast (fail_fast_gate.hpp); code
+whose caller cannot be destroyed by the code it runs uses a held form
+(call_out_held...), with a comment saying who holds the caller.
 
 A heuristic over source text; review still required.
 """
@@ -42,11 +42,9 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from collections import Counter
 from pathlib import Path
 
 ROOT: Path = Path(__file__).resolve().parent.parent
-BASELINE: Path = ROOT / "tools" / "call_out_baseline.txt"
 SCANNED: tuple[str, ...] = ("src", "include")
 EXTENSIONS: tuple[str, ...] = (".cpp", ".hpp", ".mm", ".inc", ".h")
 EXEMPT: frozenset[str] = frozenset(
@@ -70,13 +68,14 @@ LEXEMES: re.Pattern[str] = re.compile(
 )
 RAW: re.Pattern[str] = re.compile(
     r"\.emit\s*\(|\.emit_delivering\s*\(|\bcall_object_failing_fast\s*\(|\bcall_object_delivering\s*\(|"
-    r"\bemit_failing_fast\s*\(|"
+    r"\bemit_failing_fast\s*\(|\bcall_object_relaying\s*\(|"
     r"\bControlTreeAccess::on_[a-z_0-9]+\s*\("
 )
-TAIL: re.Pattern[str] = re.compile(r"\bcall_out_last(?:_delivering|_to|_gated)?\s*\(")
+TAIL: re.Pattern[str] = re.compile(r"\bcall_out_last\w*\s*\(")
 # A return of nothing the caller owns: no value, or a literal.
 RETURN_NOTHING_OWNED: re.Pattern[str] = re.compile(
-    r"return\s*(?:true|false|nullptr|[0-9][0-9A-Za-z']*|\{\s*\})?\s*;")
+    r"return\s*(?:true|false|nullptr|[0-9][0-9A-Za-z']*|\{\s*\}|(?!this\b)[a-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*)?\s*;")
+CONDITION_HEAD: re.Pattern[str] = re.compile(r"\b(?:if|while|for|switch)\s*$")
 CONTROL_HEAD: re.Pattern[str] = re.compile(r"\b(if|else|for|while|do|switch|try|catch)\b")
 LOOP_HEAD: re.Pattern[str] = re.compile(r"\b(for|while|do)\b")
 SCOPE_HEAD: re.Pattern[str] = re.compile(r"\b(namespace|class|struct|union|enum)\b")
@@ -133,7 +132,7 @@ def statement_end(masked: str, start: int) -> int:
             depth += 1
         elif character in ")]}":
             depth -= 1
-        elif character == ";" and depth == 0:
+        elif character == ";" and depth <= 0:
             return index + 1
         index += 1
     return len(masked)
@@ -152,7 +151,27 @@ def opened_blocks(masked: str, offset: int) -> list[int]:
     return stack
 
 
+def in_condition(masked: str, offset: int) -> bool:
+    """Whether `offset` lies inside the parenthesised head of an if, while, for or switch."""
+    depth: int = 0
+    index: int = offset - 1
+    while index >= 0:
+        character: str = masked[index]
+        if character in ";{}" and depth == 0:
+            return False
+        if character == ")":
+            depth += 1
+        elif character == "(":
+            if depth == 0 and CONDITION_HEAD.search(masked[max(0, index - 16):index]):
+                return True
+            depth = max(0, depth - 1)
+        index -= 1
+    return False
+
+
 def tail_ok(masked: str, offset: int) -> bool:
+    if in_condition(masked, offset):
+        return False
     stack: list[int] = opened_blocks(masked, offset)
     kinds: list[str] = [block_kind(masked, brace) for brace in stack]
     if "function" not in kinds:
@@ -201,8 +220,7 @@ def findings_of(path: Path, relative: str) -> tuple[list[tuple[str, str]], list[
     return raws, tails
 
 
-def scan(root: Path) -> tuple[Counter[str], list[str]]:
-    sites: Counter[str] = Counter()
+def scan(root: Path) -> list[str]:
     problems: list[str] = []
     top: str
     for top in SCANNED:
@@ -220,53 +238,20 @@ def scan(root: Path) -> tuple[Counter[str], list[str]]:
             kind: str
             text: str
             for kind, text in raws:
-                sites[f"{relative}\t{kind}\t{text}"] += 1
+                problems.append(f"{relative}: {kind}: application code invoked outside the call-out primitive: {text}")
             problems.extend(tails)
-    return sites, problems
-
-
-def read_baseline(path: Path) -> Counter[str]:
-    admitted: Counter[str] = Counter()
-    if not path.exists():
-        return admitted
-    line: str
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line or line.startswith("#"):
-            continue
-        admitted[line] += 1
-    return admitted
+    return problems
 
 
 def main() -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
-    parser.add_argument("--baseline", type=Path, default=BASELINE)
-    parser.add_argument("--write-baseline", action="store_true",
-                        help="rewrite the baseline from the tree (conversion passes only)")
     arguments: argparse.Namespace = parser.parse_args()
-    sites, problems = scan(arguments.root)
-    if arguments.write_baseline:
-        header: str = ("# Raw invocations of application code not yet converted to the call-out primitive\n"
-                       "# (tools/check_call_outs.py). Only shrinks.\n")
-        body: list[str] = sorted(sites.elements())
-        arguments.baseline.write_text(header + "".join(entry + "\n" for entry in body), encoding="utf-8")
-        print(f"check_call_outs: baseline written, {len(body)} site(s)")
-        return 0
-    admitted: Counter[str] = read_baseline(arguments.baseline)
-    key: str
-    for key, count in sorted(sites.items()):
-        extra: int = count - admitted.get(key, 0)
-        if extra > 0:
-            relative, kind, text = key.split("\t", 2)
-            problems.append(f"{relative}: {kind}: application code invoked outside the call-out primitive "
-                            f"({extra} new): {text}")
-    for key, count in sorted(admitted.items()):
-        if count > sites.get(key, 0):
-            problems.append(f"stale: baseline line names no site: {key.replace(chr(9), ' | ')}")
+    problems: list[str] = scan(arguments.root)
+    problem: str
     for problem in problems:
         print(problem)
-    total: int = sum(sites.values())
-    print(f"check_call_outs: {total} raw site(s) in the baseline's keeping, {len(problems)} problem(s)")
+    print(f"check_call_outs: {len(problems)} problem(s)")
     return 1 if problems else 0
 
 

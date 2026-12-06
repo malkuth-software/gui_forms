@@ -1,4 +1,5 @@
 #include "gui_forms/components/context_menu/context_menu.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "../menu_utilities.hpp"
@@ -169,7 +170,9 @@ struct ContextMenu::Impl final {
             Impl* const impl = live();
             if (impl == nullptr || !(*impl).outside_pointer_handler) return false;
             const PointerEvent event = pointer_event_of(arguments);
-            const bool taken = detail::call_object_relaying("context_menu.outside_pointer",
+            // Nothing of the layer is read after the handler (the arguments
+            // are the caller's): held for the call.
+            const bool taken = detail::call_out_held_relaying("context_menu.outside_pointer",
                                                             (*impl).outside_pointer_handler, event);
             if (taken) arguments.handled = true;
             return taken;
@@ -924,7 +927,7 @@ struct ContextMenu::Impl final {
             if (!keep_scope(shown_in, scope, gone, closes)) return;
         }
         open = true;
-        owner.open_changed_.emit(true);
+        gui_forms::detail::call_out_last(owner.open_changed_, true);
     }
 
     // Keeps the focus scope show began, unless the menu was destroyed or
@@ -956,7 +959,7 @@ struct ContextMenu::Impl final {
         // Released when close returns, after the menu's last use here.
         const Control::Ptr invoker = reset_visual_state();
         closing = false;
-        if (changed && owner.is_alive()) detail::emit_failing_fast("context_menu.close", owner.open_changed_, false);
+        if (changed && owner.is_alive()) detail::call_out_last_failing_fast("context_menu.close", owner.open_changed_, false);
     }
 
     void on_overlay_revoked() noexcept {
@@ -973,7 +976,7 @@ struct ContextMenu::Impl final {
         // Released when this returns, after the menu's last use here.
         const Control::Ptr invoker = reset_visual_state();
         if (changed && owner.is_alive()) {
-            detail::emit_failing_fast("context_menu.overlay_revoked", owner.open_changed_, false);
+            detail::call_out_last_failing_fast("context_menu.overlay_revoked", owner.open_changed_, false);
         }
     }
 
@@ -1667,7 +1670,9 @@ struct ContextMenu::Impl final {
         if (executed && owner.is_alive()) {
             MenuItemInvocation invocation{owner.stable_id_, item_id,
                                           command_id, source_id};
-            owner.item_invoked_.emit(invocation);
+            // The menu owns this state: its survival is this state's.
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(owner),
+                                             owner.item_invoked_, invocation)) return;
         }
         if (*gone) return;
         close();
@@ -1729,7 +1734,7 @@ struct ContextMenu::Impl final {
 
     [[nodiscard]] bool navigate_root(std::int32_t direction) {
         return root_navigation_handler &&
-               detail::call_object_relaying("context_menu.root_navigation", root_navigation_handler, direction);
+               detail::call_out_last_relaying("context_menu.root_navigation", root_navigation_handler, direction);
     }
 
     ContextMenu& owner;

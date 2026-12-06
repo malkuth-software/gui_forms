@@ -1,4 +1,5 @@
 #include "gui_forms/controls/scrollable_control.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/property_binding_adapters.hpp"
 #include "scrolling_utilities.hpp"
 #include "scrollable_anatomy.hpp"
@@ -727,7 +728,7 @@ void ScrollableControl::notify_scroll(ScrollOrientation orientation,
     ScrollEvent event{type, old_value, new_value, orientation};
     last_scroll_event_.set(event);
     ++scroll_event_revision_;
-    scroll_event_.emit(event);
+    gui_forms::detail::call_out_last(scroll_event_, event);
 }
 
 ScrollableControl::AxisGeometry ScrollableControl::axis_geometry(

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/backstage_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/text.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -165,7 +166,7 @@ void BackstageView::activate_item(std::size_t item) {
     const bool definitive = items_[item].definitive;
     const Control::Ptr lifetime = shared_from_this();
     static_cast<void>((*command).execute(stable_id().value()));
-    if (is_alive() && definitive) close_requested_.emit();
+    if (is_alive() && definitive) gui_forms::detail::call_out_last(close_requested_);
 }
 
 // -- layout --------------------------------------------------------------------
@@ -395,7 +396,7 @@ void BackstageView::on_key_down(KeyEventArgs& arguments) {
     } else if ((key == PhysicalKey::enter || key == PhysicalKey::space) && focus_item_.present()) {
         activate_item(*focus_item_.value());
     } else if (key == PhysicalKey::escape) {
-        close_requested_.emit();
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), close_requested_)) return;
     } else {
         return;
     }

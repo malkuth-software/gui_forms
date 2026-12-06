@@ -1,4 +1,5 @@
 #include "gui_forms/components/notify_icon/notify_icon.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
@@ -205,26 +206,26 @@ void NotifyIcon::on_tray_event(const HostTrayIconEvent& event) {
     switch (event.action) {
     case HostTrayIconAction::click: {
         const NotifyIconClick clicked{PointerButton::primary};
-        click_.emit(clicked);
+        gui_forms::detail::call_out_last(click_, clicked);
         return;
     }
     case HostTrayIconAction::double_click:
-        double_click_.emit();
+        gui_forms::detail::call_out_last(double_click_);
         return;
     case HostTrayIconAction::context: {
         const NotifyIconClick clicked{PointerButton::secondary};
         const std::weak_ptr<Presence> presence = presence_;
-        click_.emit(clicked);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), click_, clicked)) return;
         // A click handler may have destroyed the icon: nothing of it is
         // read unless it is still present.
         if (!presence.expired() && is_alive()) show_menu();
         return;
     }
     case HostTrayIconAction::notification_clicked:
-        balloon_tip_clicked_.emit();
+        gui_forms::detail::call_out_last(balloon_tip_clicked_);
         return;
     case HostTrayIconAction::notification_closed:
-        balloon_tip_closed_.emit();
+        gui_forms::detail::call_out_last(balloon_tip_closed_);
         return;
     }
     // An action outside the enumeration raises nothing.
@@ -289,7 +290,7 @@ void NotifyIcon::show_menu() {
                                         std::string(notify_icon_source)};
     if (!command) {
         // An item without a Command (GAPS E9) is reported, not executed.
-        menu_item_invoked_.emit(invocation);
+        gui_forms::detail::call_out_last(menu_item_invoked_, invocation);
         return;
     }
     // Through the bound window's command chain (owner decision DK-47).
@@ -301,7 +302,7 @@ void NotifyIcon::show_menu() {
         executed = (*command).execute(notify_icon_source);
     }
     if (!executed || presence.expired() || !is_alive()) return;
-    menu_item_invoked_.emit(invocation);
+    gui_forms::detail::call_out_last(menu_item_invoked_, invocation);
 }
 
 void NotifyIcon::verify_dispose_thread() {

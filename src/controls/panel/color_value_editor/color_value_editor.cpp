@@ -1,4 +1,5 @@
 #include "gui_forms/controls/color_value_editor.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/weak_member_callback.hpp"
 #include "../panel_anatomy.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -141,7 +142,7 @@ void ColorValueEditor::commit(std::string_view text) {
         if (editor_) (*editor_).set_visual_status(ControlVisualStatus::invalid);
         const PropertyEditorInputError failure{
             std::string(text), "Color must be #RRGGBB or #RRGGBBAA"};
-        edit_failed_.emit(failure);
+        gui_forms::detail::call_out_last(edit_failed_, failure);
         return;
     }
     accept_colour(*parsed.value());

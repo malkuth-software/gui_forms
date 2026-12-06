@@ -2668,7 +2668,9 @@ private:
                               const Control::WeakPtr& parent,
                               ControlList& attached);
     void detach_subtree(const Control::Ptr& control);
-    void detach_subtree_state(const Control::Ptr& control,
+    // False when application code it ran (on_detaching_from_window)
+    // destroyed the window: nothing more of it is touched.
+    [[nodiscard]] bool detach_subtree_state(const Control::Ptr& control,
                               ControlList& detached);
     // The backstop for a control destroyed while still attached (owner,
     // 2026-11-05), called from ~Control: the window forgets it and every

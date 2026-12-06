@@ -1,4 +1,5 @@
 #include "gui_forms/controls/wizard.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/controls/step_indicator.hpp"
@@ -145,7 +146,8 @@ bool Wizard::go_to(std::uint32_t index) {
     // remove pages: the wizard stays alive and the target is checked again
     // before it is written (A-gf-controls-14-F8).
     const Control::Ptr lifetime = weak_from_this().lock();
-    page_changing_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     page_changing_, request)) return false;
     if (request.cancel || !is_alive() || current_page.read() != from) return false;
     if (index >= page_count()) return false;
     current_page = index;
@@ -157,7 +159,7 @@ bool Wizard::go_next() {
     if (!can_go_next()) return false;
     const std::size_t count = page_count();
     if (static_cast<std::size_t>(current_page.read()) + 1U >= count) {
-        finished_.emit();
+        gui_forms::detail::call_out_last(finished_);
         return true;
     }
     const bool moved = go_to(current_page.read() + 1U);
@@ -173,7 +175,7 @@ bool Wizard::go_back() {
 
 void Wizard::cancel() {
     require_mutable();
-    cancelled_.emit();
+    gui_forms::detail::call_out_last(cancelled_);
 }
 
 void Wizard::on_back(ButtonBase&) {
@@ -403,7 +405,7 @@ void Wizard::prepare_write(const decltype(current_page)&, std::uint32_t& incomin
 void Wizard::written(const decltype(current_page)&) {
     sync();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
-    page_changed_.emit(current_page.read());
+    gui_forms::detail::call_out_last(page_changed_, current_page.read());
 }
 
 void Wizard::prepare_write(const decltype(show_step_indicator)&, bool&) {

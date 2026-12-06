@@ -1,4 +1,5 @@
 #include "gui_forms/control.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "stxlib/math.hpp"
@@ -2309,7 +2310,7 @@ bool Control::compile_theme_sheet() {
             result = ThemeCompileResult::refused(std::move(diagnostics));
         }
     }
-    sheet.compiled.emit(result);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), sheet.compiled, result)) return false;
     return applied;
 }
 
@@ -2877,7 +2878,10 @@ std::optional<BindingValue> Control::property_value(std::string_view name) const
     const PropertyRegistration::Getter getter = (*found).second.get;
     // The getter is application code: its std::exception reaches the caller
     // (the gate relays it); anything else fails fast.
-    const BindingValue value = detail::call_object_relaying("control.property_get", getter);
+    BindingValue value{};
+    if (!detail::call_out_relaying_for(detail::CallOutCaller::of(*this), value, "control.property_get", getter)) {
+        return std::nullopt;
+    }
     // The getter is application code and may have removed or redefined this
     // registration (A-gf-core-03-F4), so `found` is not read after it: the
     // property is looked up again and the value checked against what is
@@ -2925,7 +2929,7 @@ void Control::set_property_value(std::string_view name, BindingValue value) {
     const PropertyRegistration::Setter setter = registration.set;
     // Application code: a setter refusing the value with a std::exception
     // refuses it to the caller (relayed through the gate).
-    detail::call_object_relaying("control.property_set", setter, *converted);
+    detail::call_out_last_relaying("control.property_set", setter, *converted);
 }
 
 SubscriptionToken Control::subscribe_property_changed(
@@ -2946,7 +2950,7 @@ SubscriptionToken Control::subscribe_property_changed(
         (*found).second.connect_changed;
     if (!connector || !changed) return SubscriptionToken{};
     // Application code: its std::exception reaches the caller (relayed).
-    SubscriptionToken token = detail::call_object_relaying("control.property_connect", connector, owner, changed);
+    SubscriptionToken token = detail::call_out_last_relaying("control.property_connect", connector, owner, changed);
     return token;
 }
 
@@ -2963,7 +2967,7 @@ bool Control::reset_property(std::string_view name) {
     const PropertyRegistration& registration = (*found).second;
     if (registration.reset) {
         const PropertyRegistration::Resetter resetter = registration.reset;
-        detail::call_object_relaying("control.property_reset", resetter);
+        detail::call_out_last_relaying("control.property_reset", resetter);
         return true;
     }
     if (!registration.descriptor.writable || !registration.set ||
@@ -2972,7 +2976,7 @@ bool Control::reset_property(std::string_view name) {
     }
     const PropertyRegistration::Setter setter = registration.set;
     BindingValue default_value = *registration.descriptor.default_value;
-    detail::call_object_relaying("control.property_set", setter, default_value);
+    detail::call_out_last_relaying("control.property_set", setter, default_value);
     return true;
 }
 
@@ -3002,14 +3006,14 @@ bool Control::should_serialize_property(std::string_view name) const {
     }
     if (registration.should_serialize) {
         const PropertyRegistration::ShouldSerialize decide = registration.should_serialize;
-        const bool serialized = detail::call_object_relaying("control.property_should_serialize", decide);
+        const bool serialized = detail::call_out_last_relaying("control.property_should_serialize", decide);
         return serialized;
     }
     if (!registration.descriptor.readable || !registration.get) return false;
     if (!registration.descriptor.default_value) return true;
     const BindingValue default_value = *registration.descriptor.default_value;
     const PropertyRegistration::Getter getter = registration.get;
-    const bool serialized = detail::call_object_relaying("control.property_get", getter) != default_value;
+    const bool serialized = detail::call_out_last_relaying("control.property_get", getter) != default_value;
     return serialized;
 }
 
@@ -3036,14 +3040,14 @@ PropertyValueOrigin Control::property_value_origin(
     const PropertyRegistration& registration = (*found).second;
     if (registration.origin) {
         const PropertyRegistration::OriginProvider provider = registration.origin;
-        const PropertyValueOrigin origin = detail::call_object_relaying("control.property_origin", provider);
+        const PropertyValueOrigin origin = detail::call_out_last_relaying("control.property_origin", provider);
         return origin;
     }
     if (registration.descriptor.readable && registration.get &&
         registration.descriptor.default_value) {
         const BindingValue default_value = *registration.descriptor.default_value;
         const PropertyRegistration::Getter getter = registration.get;
-        const PropertyValueOrigin origin = detail::call_object_relaying("control.property_get", getter) == default_value
+        const PropertyValueOrigin origin = detail::call_out_last_relaying("control.property_get", getter) == default_value
                                                ? PropertyValueOrigin::defaulted
                                                : PropertyValueOrigin::local;
         return origin;
@@ -4409,7 +4413,7 @@ ScaleFrame Control::committed_window_frame() const noexcept {
     const SurfaceRoot* const root = attached_root();
     if (root != nullptr) {
         const CommittedFrameRead read{this, root};
-        const ScaleFrame placed = detail::call_object_failing_fast("control.committed_window_frame", read);
+        const ScaleFrame placed = detail::call_library_failing_fast("control.committed_window_frame", read);
         return placed;
     }
     ScaleFrame frame{Point{arranged_bounds_.x, arranged_bounds_.y}, 1.0};
@@ -4424,7 +4428,7 @@ ScaleFrame Control::committed_window_frame() const noexcept {
 stxlib::Optional<ScaleFrame> Control::hit_frame() const noexcept {
     if (!is_alive()) return stxlib::Optional<ScaleFrame>::none();
     const WindowFrameRead read{this};
-    const ScaleFrame frame = detail::call_object_failing_fast("control.hit_frame", read);
+    const ScaleFrame frame = detail::call_library_failing_fast("control.hit_frame", read);
     return stxlib::Optional<ScaleFrame>::of(frame);
 }
 
@@ -4962,7 +4966,7 @@ void Control::invalidate(Dirty requested_dirty) {
 void Control::invalidate_if_alive(Dirty requested_dirty) noexcept {
     if (!is_alive()) return;
     const InvalidationCall call{this, requested_dirty};
-    detail::call_object_failing_fast("control.invalidate", call);
+    detail::call_out_last_gated("control.invalidate", call);
 }
 
 namespace {
@@ -5165,7 +5169,7 @@ void Control::publish_change(const void* event_key,
     if (initialization_depth_ == 0) {
         // A change publication emits an event; what it throws reaches the
         // caller as before (relayed), anything else fails fast.
-        detail::call_object_relaying("control.publish_change", publication);
+        detail::call_out_last_relaying("control.publish_change", publication);
         return;
     }
     DeferredInitializationChangeList::iterator pending =
@@ -5206,7 +5210,10 @@ void Control::end_init() {
     std::vector<gui_forms::Control::DeferredInitializationChange> changes = std::exchange(pending_initialization_changes_, {});
     for (std::size_t index = 0; index < changes.size(); ++index) {
         if (!is_alive()) return;
-        detail::call_object_relaying("control.publish_change", changes[index].publication);
+        if (!detail::call_out_relaying(detail::CallOutCaller::of(*this), "control.publish_change",
+                                       changes[index].publication)) {
+            return;
+        }
         // A callback may deliberately begin a new initialization transaction.
         // Do not deliver the previous transaction's remaining observers into
         // that newly partial state; retain them in original order instead.
@@ -5219,7 +5226,7 @@ void Control::end_init() {
         }
     }
     if (!is_alive()) return;
-    initialization_completed_.emit(pending, subtree);
+    gui_forms::detail::call_out_last(initialization_completed_, pending, subtree);
 }
 
 // recursion-bound: maximum_control_tree_depth; stack 256 bytes per level
@@ -5873,22 +5880,22 @@ void Control::on_mouse_down(MouseEventArgs& arguments) {
     SurfaceRoot* const owning_root = attached_root();
     const bool consumed = owning_root != nullptr &&
         detail::SurfaceMouseRuleAccess::offer(*owning_root, detail::MouseRuleEvent::mouse_down, *this, arguments);
-    if (!consumed && mouse_events_) (*mouse_events_).mouse_down.emit(arguments);
+    if (!consumed && mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_down, arguments);
 }
 
 void Control::on_mouse_up(MouseEventArgs& arguments) {
     SurfaceRoot* const owning_root = attached_root();
     const bool consumed = owning_root != nullptr &&
         detail::SurfaceMouseRuleAccess::offer(*owning_root, detail::MouseRuleEvent::mouse_up, *this, arguments);
-    if (!consumed && mouse_events_) (*mouse_events_).mouse_up.emit(arguments);
+    if (!consumed && mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_up, arguments);
 }
 
 void Control::on_mouse_move(MouseEventArgs& arguments) {
-    if (mouse_events_) (*mouse_events_).mouse_move.emit(arguments);
+    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_move, arguments);
 }
 
 void Control::on_mouse_wheel(MouseEventArgs& arguments) {
-    if (mouse_events_) (*mouse_events_).mouse_wheel.emit(arguments);
+    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_wheel, arguments);
 }
 
 void Control::set_gesture_input(bool requested) noexcept {
@@ -5899,81 +5906,83 @@ void Control::set_gesture_input(bool requested) noexcept {
 }
 
 void Control::on_gesture(GestureEventArgs& arguments) {
-    if (mouse_events_) (*mouse_events_).gesture.emit(arguments);
+    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).gesture, arguments);
 }
 
 void Control::on_mouse_enter() {
-    if (mouse_events_) (*mouse_events_).mouse_enter.emit();
+    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_enter);
 }
 
 void Control::on_mouse_hover() {
-    if (mouse_events_) (*mouse_events_).mouse_hover.emit();
+    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_hover);
 }
 
 void Control::on_mouse_leave() {
-    if (mouse_events_) (*mouse_events_).mouse_leave.emit();
+    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_leave);
 }
 
 void Control::on_mouse_capture_changed() {
-    if (mouse_events_) (*mouse_events_).mouse_capture_changed.emit();
+    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_capture_changed);
 }
 
 void Control::on_click() {
-    if (mouse_events_) (*mouse_events_).click.emit();
+    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).click);
 }
 
 void Control::on_double_click() {
-    if (mouse_events_) (*mouse_events_).double_click.emit();
+    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).double_click);
 }
 
 void Control::on_mouse_click(MouseEventArgs& arguments) {
-    if (mouse_events_) (*mouse_events_).mouse_click.emit(arguments);
+    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_click, arguments);
 }
 
 void Control::on_mouse_double_click(MouseEventArgs& arguments) {
-    if (mouse_events_) (*mouse_events_).mouse_double_click.emit(arguments);
+    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_double_click, arguments);
 }
 
 void Control::on_preview_key_down(PreviewKeyDownEventArgs& arguments) {
-    if (key_events_) (*key_events_).preview_key_down.emit(arguments);
+    if (key_events_) gui_forms::detail::call_out_last((*key_events_).preview_key_down, arguments);
 }
 
 void Control::on_key_down(KeyEventArgs& arguments) {
-    if (key_events_) (*key_events_).key_down.emit(arguments);
+    if (key_events_ && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                    (*key_events_).key_down, arguments)) return;
     if (arguments.suppress_key_press) arguments.handled = true;
 }
 
 void Control::on_key_press(KeyPressEventArgs& arguments) {
-    if (key_events_) (*key_events_).key_press.emit(arguments);
+    if (key_events_) gui_forms::detail::call_out_last((*key_events_).key_press, arguments);
 }
 
 void Control::on_key_up(KeyEventArgs& arguments) {
-    if (key_events_) (*key_events_).key_up.emit(arguments);
+    if (key_events_ && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                    (*key_events_).key_up, arguments)) return;
     if (arguments.suppress_key_press) arguments.handled = true;
 }
 
 void Control::on_enter() {}
 
 void Control::on_got_focus() {
-    focus_observed_.emit(true);
+    gui_forms::detail::call_out_last(focus_observed_, true);
 }
 
 void Control::on_lost_focus() {
-    focus_observed_.emit(false);
+    gui_forms::detail::call_out_last(focus_observed_, false);
 }
 
 void Control::on_leave() {}
 
 void Control::on_validating(ControlValidationEvent& event) {
-    validating_.emit(event);
+    gui_forms::detail::call_out_last(validating_, event);
 }
 
 void Control::on_validated() {
-    validated_.emit();
+    gui_forms::detail::call_out_last(validated_);
 }
 
 void Control::on_help_requested(HelpRequestEvent& request) {
-    help_requested_.emit(request);
+    gui_forms::detail::call_out_last(help_requested_, request);
 }
 
 void Control::on_drag_enter(DragEvent& event) {

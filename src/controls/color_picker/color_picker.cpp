@@ -1,4 +1,5 @@
 #include "gui_forms/controls/color_picker.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -356,7 +357,8 @@ void ColorPicker::on_mouse_up(MouseEventArgs& arguments) {
         pick(part, arguments.location);
         invalidate(Dirty::paint);
         arguments.handled = true;
-        value_committed_.emit(value.read());
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         value_committed_, value.read())) return;
     }
     Control::on_mouse_up(arguments);
 }
@@ -403,7 +405,7 @@ void ColorPicker::on_key_down(KeyEventArgs& arguments) {
     if (!recognized) return;
     apply(next, static_cast<std::uint8_t>(alpha));
     arguments.handled = true;
-    value_committed_.emit(value.read());
+    gui_forms::detail::call_out_last(value_committed_, value.read());
 }
 
 void ColorPicker::on_focus_changed(bool focused) {

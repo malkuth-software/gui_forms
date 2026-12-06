@@ -1,4 +1,5 @@
 #include "gui_forms/window.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/window/document_area/window_document_area.hpp"
 
 #include <stxlib/optional.hpp>
@@ -17,7 +18,7 @@ WindowDocumentArea::~WindowDocumentArea() {
 
 void WindowDocumentArea::raise_document_activated(const MdiChildActivation& activation) {
     if (window_ == nullptr) return;
-    (*window_).mdi_child_activate_.emit(activation);
+    gui_forms::detail::call_out_last((*window_).mdi_child_activate_, activation);
 }
 
 bool Window::is_mdi_container() const {

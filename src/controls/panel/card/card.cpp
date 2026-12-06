@@ -1,4 +1,5 @@
 #include "gui_forms/controls/card.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "card_anatomy.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -336,7 +337,7 @@ void Card::on_activate() {
                CardSelectionBehavior::toggle_on_activation) {
         selected = !selected.read();
     }
-    if (is_alive()) activated_.emit(*this);
+    if (is_alive()) gui_forms::detail::call_out_last(activated_, *this);
 }
 
 SemanticDescriptor Card::semantic_descriptor() const {

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/help_book_viewer.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "gui_forms/controls/button.hpp"
@@ -497,7 +498,7 @@ void HelpBookViewer::navigate_to(std::string_view stable_id, std::string_view an
     locate();
     ++navigations_;
     refresh_buttons();
-    navigated_.emit(page);
+    gui_forms::detail::call_out_last(navigated_, page);
 }
 
 void HelpBookViewer::locate() {
@@ -575,7 +576,7 @@ struct SelectedTabRead final {
 
 HelpNavigationTab HelpBookViewer::selected_tab() const noexcept {
     const SelectedTabRead read{tabs_.get()};
-    const stxlib::Optional<std::size_t> selected = detail::call_object_failing_fast("help_book_viewer.selected_tab", read);
+    const stxlib::Optional<std::size_t> selected = detail::call_library_failing_fast("help_book_viewer.selected_tab", read);
     if (selected.absent() || *selected.value() > static_cast<std::size_t>(HelpNavigationTab::bookmarks)) {
         return HelpNavigationTab::contents;
     }
@@ -794,7 +795,7 @@ void HelpBookViewer::publish_bookmarks() {
     // A copy (A-gf-abi-02-F7): the C ABI's collection field borrows the
     // argument for the whole callback, and a handler may change bookmarks_.
     const std::vector<std::string> published = bookmarks_;
-    bookmarks_changed_.emit(published);
+    gui_forms::detail::call_out_last(bookmarks_changed_, published);
 }
 
 void HelpBookViewer::on_bookmark_activated(std::size_t entry) {
@@ -835,7 +836,7 @@ void HelpBookViewer::on_print_clicked(ButtonBase& button) {
     HelpPrintRequest request{};
     request.page = current_page();
     if (request.page.empty()) return;
-    print_requested_.emit(request);
+    gui_forms::detail::call_out_last(print_requested_, request);
 }
 
 void HelpBookViewer::on_hide_clicked(ButtonBase& button) {
@@ -850,7 +851,7 @@ void HelpBookViewer::on_locate_clicked(ButtonBase& button) {
 
 void HelpBookViewer::on_language_clicked(ButtonBase& button) {
     static_cast<void>(button);
-    built_in_language_requested_.emit();
+    gui_forms::detail::call_out_last(built_in_language_requested_);
 }
 
 void HelpBookViewer::refresh_buttons() {
@@ -938,10 +939,10 @@ void HelpBookViewer::on_link(HelpLinkActivation& activation) {
         return;
     case HelpLinkKind::popup:
         (*book_).mark_visited(activation.target);
-        popup_requested_.emit(activation);
+        gui_forms::detail::call_out_last(popup_requested_, activation);
         return;
     case HelpLinkKind::external:
-        external_link_.emit(activation);
+        gui_forms::detail::call_out_last(external_link_, activation);
         return;
     case HelpLinkKind::image:
         return;
@@ -1004,7 +1005,8 @@ void HelpBookViewer::on_key_preview(KeyEvent& event) {
     if (event.modifiers == Modifier::control && key == PhysicalKey::p) {
         HelpPrintRequest request{};
         request.page = current_page();
-        if (!request.page.empty()) print_requested_.emit(request);
+        if (!request.page.empty() && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                                  print_requested_, request)) return;
         event.handled = true;
         return;
     }

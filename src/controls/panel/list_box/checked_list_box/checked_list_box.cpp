@@ -1,4 +1,5 @@
 #include "gui_forms/controls/checked_list_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../list_box_anatomy.hpp"
 #include "../../../../core/failure/proven_calls.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -117,7 +118,7 @@ void CheckedListBox::set_item_check_state(std::size_t index,
     // `self` keeps it alive (none while it is not shared yet).
     const std::uint64_t revision = TextItemsCapability<ListBox>::items_revision(*this);
     const Ptr self = weak_from_this().lock();
-    item_checking_.emit(change);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), item_checking_, change)) return;
     if (!is_alive() || change.cancel) return;
     if (TextItemsCapability<ListBox>::items_revision(*this) != revision || index >= check_states_.size()) return;
     if (change.new_state != CheckState::unchecked &&

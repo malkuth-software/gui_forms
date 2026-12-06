@@ -1,4 +1,5 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/application/user_themes/user_themes.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
@@ -145,7 +146,7 @@ void ApplicationResources::note_system_colour_hints(const SystemColourHints& hin
     system_colour_hints_ = hints;
     follow_host_accent();
     const SystemColourHints current = system_colour_hints_;
-    system_colour_hints_changed_.emit(current);
+    gui_forms::detail::call_out_last(system_colour_hints_changed_, current);
 }
 
 // A program theme derived from an accent that follows the host (lodestone,

@@ -1,4 +1,5 @@
 #include "gui_forms/live_surface/surface/live_surface.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "../buffer/live_surface_buffer.hpp"
@@ -129,7 +130,7 @@ bool LiveSurface::reconfigure(LiveSurfaceDescription description) {
         // Wakes are host and core housekeeping (a posted message, a
         // re-armed drain): no-throw by construction, so one that throws is
         // a defect, reported and stopped at the gate.
-        detail::call_object_failing_fast("live_surface.wake", (*wake).callback);
+        detail::call_library_failing_fast("live_surface.wake", (*wake).callback);
     }
     return true;
 }
@@ -261,7 +262,8 @@ LiveSurfaceFrame LiveSurface::acquire_for_presentation(const void* const present
         if (!wake || !(*wake).connected.load(std::memory_order_acquire) || !(*wake).callback) continue;
         // As in notify_presented: application code behind the fail-fast
         // gate (STXC A5, class (b)).
-        detail::call_object_failing_fast("live_surface.presented_wake", (*wake).callback);
+        // Over a copied list; nothing of the surface is read after: held.
+        detail::call_out_held_gated("live_surface.presented_wake", (*wake).callback);
     }
     return frame;
 }
@@ -346,7 +348,8 @@ void LiveSurface::notify_presented(const std::uint64_t generation, const LiveDis
         // any callable), called from this noexcept path: behind the fail-fast
         // gate, so its exception is reported and ends the process (STXC A5,
         // class (b)) instead of escaping noexcept.
-        detail::call_object_failing_fast("live_surface.presented_wake", (*wake).callback);
+        // Over a copied list; nothing of the surface is read after: held.
+        detail::call_out_held_gated("live_surface.presented_wake", (*wake).callback);
     }
 }
 

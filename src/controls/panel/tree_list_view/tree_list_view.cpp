@@ -1,4 +1,5 @@
 #include "gui_forms/controls/tree_list_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../collection_control_utilities.hpp"
 #include "../details_columns.hpp"
@@ -1086,7 +1087,7 @@ void TreeListView::activate_row(std::size_t row) {
     const TreeListNode& node = row_node(row, scratch);
     if (!node.enabled) return;
     const TreeListActivation activation{node.stable_id};
-    item_activated_.emit(activation);
+    gui_forms::detail::call_out_last(item_activated_, activation);
 }
 
 // -- sorting -----------------------------------------------------------------------
@@ -1853,7 +1854,7 @@ void TreeListView::finish_column_resize() {
     invalidate(Dirty::paint | Dirty::semantics);
     if (column >= columns_.size() || columns_[column].width == resize_start_width_) return;
     const TreeListColumnWidthChange change{column, columns_[column].width};
-    column_width_changed_.emit(change);
+    gui_forms::detail::call_out_last(column_width_changed_, change);
 }
 
 void TreeListView::end_header_press() {

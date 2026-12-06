@@ -1,4 +1,5 @@
 #include "automation_tools.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
@@ -383,7 +384,8 @@ struct ToolCallTurn final {
         try {
             ModelToolReply reply(state);
             const ToolHandlerRun run{entry, call, &reply};
-            gui_forms::detail::call_object_relaying("automation.tool_handler", run);
+            // The turn holds pointers its caller keeps for the call: held.
+            gui_forms::detail::call_out_held_relaying("automation.tool_handler", run);
         } catch (const std::exception& failure) {
             ToolReply failed =
                 ToolReply::failure(ToolError::internal, (*entry).spec.name + " failed: " + failure.what());
@@ -398,7 +400,7 @@ struct ToolCallTurn final {
 
 ToolReply call_tool_handler(const ToolEntry& entry, const ModelToolCall& call) {
     const ToolCallTurn turn{&entry, &call};
-    ToolReply reply = gui_forms::detail::call_object_failing_fast("automation.tool_call", turn);
+    ToolReply reply = gui_forms::detail::call_out_last_gated("automation.tool_call", turn);
     return reply;
 }
 
@@ -437,7 +439,8 @@ struct InspectTurn final {
         try {
             ModelInspectText text(state);
             const InspectHandlerRun run{entry, request, &text};
-            gui_forms::detail::call_object_relaying("automation.inspect_section", run);
+            // The turn holds pointers its caller keeps for the call: held.
+            gui_forms::detail::call_out_held_relaying("automation.inspect_section", run);
         } catch (const std::exception& failure) {
             state.text += "(the section failed: ";
             state.text += failure.what();
@@ -452,7 +455,7 @@ struct InspectTurn final {
 
 std::string call_inspect_section(const InspectSectionEntry& entry, const InspectRequest& request) {
     const InspectTurn turn{&entry, &request};
-    std::string text = gui_forms::detail::call_object_failing_fast("automation.inspect_section_call", turn);
+    std::string text = gui_forms::detail::call_out_last_gated("automation.inspect_section_call", turn);
     return text;
 }
 

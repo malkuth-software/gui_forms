@@ -1,4 +1,5 @@
 #include "gui_forms/controls/ribbon_font_control.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/text.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -164,7 +165,7 @@ void RibbonFontControl::write_view(const decltype(value)&, FontChoice incoming) 
     if (own_value_ == incoming) return;
     own_value_ = std::move(incoming);
     show(own_value_);
-    value_changed_.emit(own_value_);
+    gui_forms::detail::call_out_last(value_changed_, own_value_);
 }
 
 // -- synchronization ---------------------------------------------------------------
@@ -178,7 +179,7 @@ void RibbonFontControl::CommandValueChanged::operator()(const FontChoice& value)
     const std::shared_ptr<RibbonFontControl> control = target.lock();
     if (!control || !(*control).is_alive()) return;
     (*control).show(value);
-    (*control).value_changed_.emit(value);
+    gui_forms::detail::call_out_last((*control).value_changed_, value);
 }
 
 void RibbonFontControl::CommandStateChanged::operator()(const CommandState&) const {
@@ -208,7 +209,7 @@ void RibbonFontControl::field_changed(Field field, stxlib::Optional<std::size_t>
     }
     if (own_value_ == chosen) return;
     own_value_ = std::move(chosen);
-    value_changed_.emit(own_value_);
+    gui_forms::detail::call_out_last(value_changed_, own_value_);
 }
 
 // Shows `value` in the fields; a half that is unknown or not listed shows

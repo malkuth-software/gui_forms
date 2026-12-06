@@ -1,4 +1,5 @@
 #include "gui_forms/application.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../core/application/application_state.hpp"
 #include "../../core/application/splashscreen_surface.hpp"
@@ -398,7 +399,8 @@ struct RuntimeOpen final {
         result.consumed = true;
         const std::shared_ptr<detail::ApplicationWindowState> window = (*(*scope).windows.back()).state;
         const NativeOpenCall<NativeWindow> open{&native_open, &native};
-        const HostWindowAdmission admission = detail::call_object_relaying("application.native_open", open);
+        // The runtime outlives the open (held).
+        const HostWindowAdmission admission = detail::call_out_held_relaying("application.native_open", open);
         if (!admission.status.accepted()) {
             detail::revoke_window_state(*window);
             result.status = admission.status;

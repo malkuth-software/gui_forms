@@ -1,4 +1,5 @@
 #include "gui_forms/host/windowing/host_windowing.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../json/json_text/json_text.hpp"
 #include "gui_forms/host/windowing/desktop_coordinates.hpp"
@@ -592,7 +593,9 @@ void HostWindowing::report_frame(HostWindowId window, const HostWindowFrame& fra
     (*entry).frame.set(frame);
     ++snapshot_.frame_reports;
     const HostWindowFrameEvent event{window, frame};
-    frame_changed_.emit(event);
+    // The host's windowing outlives its windows (held); a handler may have
+    // destroyed the window, which is looked up again below.
+    detail::call_out_held(frame_changed_, event);
     // A handler may have destroyed the window; look it up again.
     WindowRecord* reported = record(window);
     if (reported == nullptr || snapshot_.shutdown) return;

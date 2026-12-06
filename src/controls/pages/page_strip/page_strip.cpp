@@ -1,4 +1,5 @@
 #include "gui_forms/controls/page_strip.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "../../panel/details_columns.hpp"
 
@@ -1440,7 +1441,7 @@ bool PageStrip::choose(std::size_t position, PageSelectionCause cause) {
     if (pages_ == nullptr || !is_alive()) return false;
     if (focused_) keyboard_page_.set(page);
     const PageInvocation invoked{page, cause};
-    page_invoked_.emit(invoked);
+    gui_forms::detail::call_out_last(page_invoked_, invoked);
     return true;
 }
 
@@ -1479,7 +1480,7 @@ bool PageStrip::choose_from_list(std::size_t position) {
     if (!is_alive() || pages_ == nullptr) return false;
     if (focused_) keyboard_page_.set(page);
     const PageInvocation invoked{page, PageSelectionCause::pointer};
-    page_invoked_.emit(invoked);
+    gui_forms::detail::call_out_last(page_invoked_, invoked);
     return true;
 }
 
@@ -1592,7 +1593,8 @@ bool PageStrip::request_close(const PageId& page, PageCloseCause cause) {
     // the page `page` refers to.
     PageCloseRequest request{page, cause, false};
     const Control::Ptr keep = shared_from_this();
-    page_close_requested_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     page_close_requested_, request)) return false;
     if (!is_alive()) return request.handled;
     if (!request.handled) close_unhandled(request);
     return request.handled;
@@ -1604,7 +1606,7 @@ void PageStrip::request_pin(std::size_t position, bool pinned) {
     if (pages_ == nullptr || position >= (*pages_).count()) return;
     PagePinRequest request{(*pages_).record_at(PagePosition{position}).id, pinned, false};
     const Control::Ptr keep = shared_from_this();
-    page_pin_requested_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), page_pin_requested_, request)) return;
     if (!is_alive() || pages_ == nullptr || request.handled) return;
     static_cast<void>((*pages_).set_pinned(request.page, request.pinned));
 }
@@ -1675,7 +1677,8 @@ void PageStrip::on_drag_move(Point window_point) {
         if (dx < page_drag_threshold && dy < page_drag_threshold) return;
         PageDragStart start{drag_.page, drag_.press, window_point, false};
         const Control::Ptr keep = shared_from_this();
-        page_drag_started_.emit(start);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         page_drag_started_, start)) return;
         if (!is_alive() || pages_ == nullptr) return;
         if (start.claimed) {
             drag_.phase = DragState::Phase::claimed;
@@ -1838,7 +1841,7 @@ void PageStrip::request_context_menu(std::size_t position, Point anchor, PageCon
     if (pages_ == nullptr || position >= (*pages_).count()) return;
     PageContextMenuRequest request{(*pages_).record_at(PagePosition{position}).id, anchor, cause, false};
     const Control::Ptr keep = shared_from_this();
-    page_context_menu_requested_.emit(request);
+    gui_forms::detail::call_out_last(page_context_menu_requested_, request);
 }
 
 // The keyboard context menu's anchor for the tab at `position`, in window
@@ -2066,7 +2069,7 @@ void PageStrip::handle_pointer(PointerEvent& event) {
     if (found.present()) arm_drag((*found.value()).value, event.position);
     if (event.click_count == 2U && found.present()) {
         const PageDoubleClick doubled{page};
-        page_double_clicked_.emit(doubled);
+        gui_forms::detail::call_out_last(page_double_clicked_, doubled);
     }
 }
 
@@ -2174,7 +2177,7 @@ bool PageStrip::mnemonic_matches(char32_t character) const noexcept {
     const std::size_t count = (*pages_).count();
     for (std::size_t position = 0; position < count; ++position) {
         const PageTitleRead read{pages_, position};
-        if (is_mnemonic(character, detail::call_object_failing_fast("page_strip.mnemonic", read))) return true;
+        if (is_mnemonic(character, detail::call_library_failing_fast("page_strip.mnemonic", read))) return true;
     }
     return false;
 }

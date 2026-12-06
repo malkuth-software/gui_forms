@@ -1,4 +1,5 @@
 #include "gui_forms/controls/help_book_system.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/components/help_provider/help_provider.hpp"
 #include "gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp"
@@ -165,7 +166,9 @@ HostServiceStatus HelpBookWindow::open(Window& owner, const ApplicationWindowHan
     // The viewer is wired (its section, labels and events) before the
     // window exists, so its first frame shows the page.
     state.viewer = viewer;
-    created_.emit(*viewer);
+    // Nothing of this HelpBookWindow is read after the handlers: the state
+    // is held by the entry (HelpWindowClosed) and `windows` is the caller's.
+    detail::call_out_held(created_, *viewer);
     const ApplicationWindowOpenResult opened = windows.open_window(std::move(entry));
     if (!opened.status.accepted()) {
         state.viewer.reset();
@@ -636,7 +639,7 @@ std::shared_ptr<HelpBook> HelpBookSystem::popup_book() const noexcept {
 void HelpBookSystem::on_popup_link(HelpLinkActivation& activation) {
     if (activation.kind == HelpLinkKind::external) {
         ++counters_.external_links;
-        external_link_.emit(activation);
+        gui_forms::detail::call_out_last(external_link_, activation);
         return;
     }
     if (activation.kind != HelpLinkKind::topic && activation.kind != HelpLinkKind::popup) return;
@@ -814,7 +817,7 @@ void HelpBookSystem::on_ribbon_button_help(const RibbonHelpRequest& request) {
 
 void HelpBookSystem::on_viewer_external(HelpLinkActivation& activation) {
     ++counters_.external_links;
-    external_link_.emit(activation);
+    gui_forms::detail::call_out_last(external_link_, activation);
 }
 
 void HelpBookSystem::on_viewer_popup(HelpLinkActivation& activation) {
@@ -823,14 +826,14 @@ void HelpBookSystem::on_viewer_popup(HelpLinkActivation& activation) {
     activation.handled = show_popup(activation.target, (*viewer).book());
 }
 
-void HelpBookSystem::on_viewer_print(HelpPrintRequest& request) { print_requested_.emit(request); }
+void HelpBookSystem::on_viewer_print(HelpPrintRequest& request) { gui_forms::detail::call_out_last(print_requested_, request); }
 
 void HelpBookSystem::on_viewer_bookmarks(const std::vector<std::string>& bookmarks) {
     bookmarks_ = bookmarks;
     // A copy (A-gf-abi-02-F7): the C ABI's collection field borrows the
     // argument for the whole callback, and a handler may change bookmarks_.
     const std::vector<std::string> published = bookmarks_;
-    bookmarks_changed_.emit(published);
+    gui_forms::detail::call_out_last(bookmarks_changed_, published);
 }
 
 void HelpBookSystem::on_viewer_built_in_language() { use_built_in_language(true); }

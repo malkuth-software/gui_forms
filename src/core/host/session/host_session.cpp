@@ -1,4 +1,5 @@
 #include "gui_forms/host.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/window.hpp"
 #include "../../failure/fail_fast.hpp"
@@ -397,7 +398,9 @@ void HostSession::DispatchVisitor::operator()(
         ++(*session).snapshot_.close_requests;
         const bool hide_on_accept = payload.hide_on_accept;
         const bool asked_only = payload.query_only;
-        (*session).closing_.emit(payload);
+        // The session outlives the window's close handlers (the host owns
+        // it); the window is checked by the visitor's caller: held.
+        detail::call_out_held((*session).closing_, payload);
         (*result).close_allowed = !payload.cancel;
         (*session).snapshot_.close_cancellations += payload.cancel ? 1U : 0U;
         // An allowed session-end request stays attached: the platform may
@@ -503,7 +506,7 @@ HostDispatchResult HostSession::dispatch(HostEvent event) {
     }
     if (!result.accepted()) {
         ++snapshot_.events_rejected;
-        observed_.emit(event, result);
+        gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
     result = admit(event, InputOrigin::user);
@@ -621,7 +624,7 @@ HostDispatchResult HostSession::dispatch_model_input(HostEventPayload payload, s
     }
     if (!result.accepted()) {
         ++snapshot_.events_rejected;
-        observed_.emit(event, result);
+        gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
     result = admit(event, InputOrigin::model);
@@ -651,7 +654,7 @@ HostDispatchResult HostSession::admit(HostEvent& event, InputOrigin origin) {
     if (invalid_geometry) {
         result.error = HostDispatchError::invalid_geometry;
         ++snapshot_.events_rejected;
-        observed_.emit(event, result);
+        gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
     // A compositor report is usable only when its opaque backdrop is
@@ -662,14 +665,14 @@ HostDispatchResult HostSession::admit(HostEvent& event, InputOrigin origin) {
          !((*window_.get()).compositor_state().generation < (*compositor).state.generation))) {
         result.error = HostDispatchError::invalid_payload;
         ++snapshot_.events_rejected;
-        observed_.emit(event, result);
+        gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
     if (const gui_forms::DragEvent* drag = std::get_if<DragEvent>(&event.payload);
         drag != nullptr && !valid_drag_event(*drag)) {
         result.error = HostDispatchError::invalid_payload;
         ++snapshot_.events_rejected;
-        observed_.emit(event, result);
+        gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
     // Typed text enters the text pipeline as UTF-8; a host that passes
@@ -679,20 +682,20 @@ HostDispatchResult HostSession::admit(HostEvent& event, InputOrigin origin) {
         typed != nullptr && !valid_utf8((*typed).text_utf8)) {
         result.error = HostDispatchError::invalid_payload;
         ++snapshot_.events_rejected;
-        observed_.emit(event, result);
+        gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
     if (!valid_pointer_report(event.payload)) {
         result.error = HostDispatchError::invalid_payload;
         ++snapshot_.events_rejected;
-        observed_.emit(event, result);
+        gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
     if (const HostInputSettingsEvent* input = std::get_if<HostInputSettingsEvent>(&event.payload);
         input != nullptr && !valid_input_settings(*input)) {
         result.error = HostDispatchError::invalid_payload;
         ++snapshot_.events_rejected;
-        observed_.emit(event, result);
+        gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
 
@@ -706,7 +709,7 @@ HostDispatchResult HostSession::admit(HostEvent& event, InputOrigin origin) {
     const bool modal_input = snapshot_.modal_depth != 0 && input;
     if (modal_input) {
         ++snapshot_.modal_input_suppressions;
-        observed_.emit(event, result);
+        gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
     // A model holds control (the owner's control model, 2026-11-24): the
@@ -718,7 +721,7 @@ HostDispatchResult HostSession::admit(HostEvent& event, InputOrigin origin) {
     if (origin == InputOrigin::user && input && gated != nullptr &&
         detail::user_input_held(*gated, offers_take_back(*gated, event.payload))) {
         ++snapshot_.user_input_held;
-        observed_.emit(event, result);
+        gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
     if (input && gated != nullptr) {
@@ -733,7 +736,7 @@ HostDispatchResult HostSession::admit(HostEvent& event, InputOrigin origin) {
             } else {
                 ++snapshot_.modal_input_suppressions;
             }
-            observed_.emit(event, result);
+            gui_forms::detail::call_out_last(observed_, event, result);
             return result;
         }
         if (verdict == detail::GestureVerdict::cancel_model_gesture) {
@@ -758,7 +761,7 @@ void HostSession::deliver(HostEvent& event, HostDispatchResult& result) {
     if (window == nullptr) {
         end_without_window();
         result.error = HostDispatchError::after_shutdown;
-        observed_.emit(event, result);
+        gui_forms::detail::call_out_last(observed_, event, result);
         return;
     }
     std::visit(DispatchVisitor{this, window, &result, &event}, event.payload);
@@ -774,7 +777,7 @@ void HostSession::deliver(HostEvent& event, HostDispatchResult& result) {
     if (services_ != nullptr && attached != nullptr && std::holds_alternative<HostAttachEvent>(event.payload)) {
         (*attached).apply_window_chrome(WindowChromeFields{WindowChromeFields::all_bits});
     }
-    observed_.emit(event, result);
+    gui_forms::detail::call_out_last(observed_, event, result);
 }
 
 void HostSession::shutdown() noexcept {

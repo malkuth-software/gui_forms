@@ -539,7 +539,7 @@ void RibbonToolTip::show_now(const std::shared_ptr<Control>& target, const std::
     }
     const RibbonToolTipEvent change{std::string((*target).stable_id().value()), item_id, resolved, true,
                                     keyboard_initiated};
-    visibility_changed_.emit(change);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), visibility_changed_, change)) return;
     if (auto_pop_delay.read().count() > 0) arm(auto_pop_delay.read(), PendingAction::auto_hide);
 }
 
@@ -582,7 +582,7 @@ void RibbonToolTip::close_overlay(bool emit_change) {
     if (emit_change && was_visible && target) {
         const RibbonToolTipEvent change{std::string((*target).stable_id().value()), item_id, std::move(content),
                                         false, keyboard_initiated_};
-        visibility_changed_.emit(change);
+        gui_forms::detail::call_out_last(visibility_changed_, change);
     }
 }
 
@@ -598,7 +598,7 @@ void RibbonToolTip::overlay_revoked() {
     if (target) {
         const RibbonToolTipEvent change{std::string((*target).stable_id().value()), item_id, std::move(content),
                                         false, keyboard_initiated_};
-        visibility_changed_.emit(change);
+        gui_forms::detail::call_out_last(visibility_changed_, change);
     }
 }
 
@@ -612,7 +612,7 @@ bool RibbonToolTip::request_help() {
                                            shown_content_.help_topic};
     // The help surface the application opens replaces the tooltip.
     hide();
-    help_requested_.emit(request);
+    gui_forms::detail::call_out_last(help_requested_, request);
     return true;
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/window.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../access/surface_handle_access.hpp"
 
@@ -35,7 +36,9 @@ public:
         window_ = nullptr;
         // Revocation is teardown: a closed listener's exception is reported
         // and stops the process (STXC A5, class (b)).
-        if (publish_closed) detail::emit_failing_fast("overlay.revoke", closed_);
+        // The attachment is held by its caller (the window's list or a
+        // token) across the revocation: held.
+        if (publish_closed) detail::call_out_held_failing_fast("overlay.revoke", closed_);
         owner_.reset();
         overlay_.reset();
     }

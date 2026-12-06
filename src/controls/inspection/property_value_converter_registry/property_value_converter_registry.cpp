@@ -1,4 +1,5 @@
 #include "gui_forms/inspection/property_value_converter_registry/property_value_converter_registry.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/controls/color_value_editor.hpp"
@@ -154,13 +155,14 @@ std::string PropertyValueConverterRegistry::format(
         if (mapped.present()) service = (*mapped.value());
     }
     const PropertyValueConverter* converter = find(service);
-    // A converter is application code, called behind the fail-fast gate.
+    // A converter is application code, called behind the fail-fast gate. The held form: the
+    // registry is owned by the property grid that asked for the text, which holds it across.
     std::string result = (converter != nullptr)
         ? ((*converter).format_with_context
-               ? detail::call_object_failing_fast("property_converter.format", (*converter).format_with_context,
-                                                  value, descriptor, context_)
-               : detail::call_object_failing_fast("property_converter.format", (*converter).format, value,
-                                                  descriptor))
+               ? detail::call_out_held_gated("property_converter.format", (*converter).format_with_context,
+                                             value, descriptor, context_)
+               : detail::call_out_held_gated("property_converter.format", (*converter).format, value,
+                                             descriptor))
         : binding_value_to_string(value);
     if (result.size() > 64U * 1024U || !validate_utf8(result).valid()) {
         throw std::invalid_argument(
@@ -188,11 +190,12 @@ std::optional<BindingValue> PropertyValueConverterRegistry::parse(
     }
     const PropertyValueConverter* converter = find(service);
     if (converter == nullptr) return {};
-    // A converter is application code, called behind the fail-fast gate.
+    // A converter is application code, called behind the fail-fast gate;
+    // the registry is a value its caller holds across it (held).
     const std::optional<BindingValue> result = (*converter).parse_with_context
-        ? detail::call_object_failing_fast("property_converter.parse", (*converter).parse_with_context, text, current,
+        ? detail::call_out_held_gated("property_converter.parse", (*converter).parse_with_context, text, current,
                                            descriptor, context_)
-        : detail::call_object_failing_fast("property_converter.parse", (*converter).parse, text, current, descriptor);
+        : detail::call_out_held_gated("property_converter.parse", (*converter).parse, text, current, descriptor);
     const std::optional<BindingValue> converted = result
         ? convert_property_value(*result, descriptor)
         : std::optional<BindingValue>{};

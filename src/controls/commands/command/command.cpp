@@ -1,4 +1,5 @@
 #include "gui_forms/commands/command/command.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
@@ -34,7 +35,7 @@ void Command::on_dispose() noexcept {
 
 void Command::publish_state() {
     ++state_.generation;
-    state_changed_.emit(state_);
+    gui_forms::detail::call_out_last(state_changed_, state_);
 }
 
 void Command::set_text(std::string text) {
@@ -156,7 +157,7 @@ bool Command::execute(std::string_view source_id) {
     }
     CommandInvocation invocation{stable_id_, std::string(source_id),
                                  next_sequence_++};
-    invoked_.emit(invocation);
+    gui_forms::detail::call_out_last(invoked_, invocation);
     return true;
 }
 
@@ -168,7 +169,7 @@ bool Command::execute_routed(SurfaceRoot& window, std::string_view source_id) {
     const CommandRouteResult routed = window.route_command(invocation);
     if (routed.outcome == CommandRouteOutcome::refused) return false;
     if (routed.outcome == CommandRouteOutcome::handled) return true;
-    invoked_.emit(invocation);
+    gui_forms::detail::call_out_last(invoked_, invocation);
     return true;
 }
 

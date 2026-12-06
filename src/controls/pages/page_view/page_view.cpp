@@ -1,4 +1,5 @@
 #include "gui_forms/controls/page_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -326,7 +327,8 @@ void PageView::on_selection_changed(const PageSelectionChange& change) {
             slots_[index].content_requested = true;
             const PageContentRequest request{(*change.new_page.value())};
             const Control::Ptr keep = shared_from_this();
-            content_requested_.emit(request);
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             content_requested_, request)) return;
             if (!is_alive()) return;
         }
     }

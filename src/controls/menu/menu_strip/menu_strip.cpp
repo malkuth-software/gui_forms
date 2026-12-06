@@ -1,4 +1,5 @@
 #include "gui_forms/controls/menu_strip.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
 #include "../menu_utilities.hpp"
@@ -200,7 +201,7 @@ void MenuStrip::on_overlay_item_invoked(
     MenuStripInvocation forwarded{
         std::string(stable_id().value()),
         items_[*active].stable_id, invocation};
-    item_invoked_.emit(forwarded);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), item_invoked_, forwarded)) return;
     // A command chosen from a menu entered from the keyboard gives the
     // focus back, unless a handler moved it or dropped the strip.
     if (is_alive() && focused_ && !focus_return_.expired()) leave_menu_bar();
@@ -640,7 +641,8 @@ void MenuStrip::on_mouse_up(MouseEventArgs& arguments) {
         if (frame_button_at(arguments.location) == pressed && effectively_enabled()) {
             const Control::Ptr lifetime = shared_from_this();
             const MenuStripFrameButton button = static_cast<MenuStripFrameButton>(pressed - 1U);
-            frame_button_pressed_.emit(button);
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             frame_button_pressed_, button)) return;
         }
     }
     Control::on_mouse_up(arguments);
@@ -944,7 +946,7 @@ bool MenuStrip::on_semantic_child_action(std::string_view id,
             const std::string button_id = std::string(stable_id().value()) + "." + std::string(frame_button_names[index]);
             if (id != button_id) continue;
             const Control::Ptr lifetime = shared_from_this();
-            frame_button_pressed_.emit(frame_buttons[index]);
+            gui_forms::detail::call_out_last(frame_button_pressed_, frame_buttons[index]);
             return true;
         }
     }

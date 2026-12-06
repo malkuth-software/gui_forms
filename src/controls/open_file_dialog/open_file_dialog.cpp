@@ -1,4 +1,5 @@
 #include "gui_forms/components/open_file_dialog/open_file_dialog.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../file_dialog/file_dialog_support.hpp"
 #include "gui_forms/window.hpp"
@@ -127,8 +128,9 @@ DialogResult OpenFileDialog::show_dialog(Window& owner) {
         const detail::BorrowScope raise;
         const std::span<const std::string> chosen((*paths).paths.data(), (*paths).paths.size());
         FileDialogOk ok{raise.lend_view(chosen), false};
-        file_ok_.emit(ok);
-        if (presence.expired() || !is_alive()) return DialogResult::cancel;
+        if (!detail::call_out(detail::CallOutCaller::of(*this), file_ok_, ok) || presence.expired() || !is_alive()) {
+            return DialogResult::cancel;
+        }
         if (!ok.cancel) {
             file_names_ = (*paths).paths;
             const std::size_t* const chosen_filter = (*paths).chosen_filter.value();

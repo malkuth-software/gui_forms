@@ -1,4 +1,5 @@
 #include "gui_forms/controls/tool_strip_container.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../drag_gesture/drag_gesture.hpp"
 #include "gui_forms/controls/status_strip.hpp"
@@ -354,7 +355,7 @@ void ToolStripContainer::move_to(const std::shared_ptr<ToolStrip>& strip, StripP
     moved.to = to.edge;
     moved.to_row = now != nullptr ? (*now).row : to.row;
     moved.to_position = now != nullptr ? (*now).position : to.position;
-    strip_moved_.emit(moved);
+    gui_forms::detail::call_out_last(strip_moved_, moved);
 }
 
 // -- dragging strips -----------------------------------------------------------

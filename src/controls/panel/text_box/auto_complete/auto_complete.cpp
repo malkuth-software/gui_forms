@@ -1,4 +1,5 @@
 #include "gui_forms/controls/auto_complete.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/text.hpp"
 #include "../../../../core/failure/proven_calls.hpp"
@@ -103,7 +104,7 @@ std::size_t AutoCompleteStringCollection::add(std::string value) {
     require_utf8(value);
     items_.push_back(std::move(value));
     const std::size_t index = items_.size() - 1U;
-    changed_.emit();
+    gui_forms::detail::call_out_last(changed_);
     return index;
 }
 
@@ -112,7 +113,7 @@ void AutoCompleteStringCollection::add_range(std::vector<std::string> values) {
     if (values.empty()) return;
     detail::reserve_more(items_, values.size());
     for (std::string& value : values) items_.push_back(std::move(value));
-    changed_.emit();
+    gui_forms::detail::call_out_last(changed_);
 }
 
 void AutoCompleteStringCollection::insert(std::size_t index, std::string value) {
@@ -121,7 +122,7 @@ void AutoCompleteStringCollection::insert(std::size_t index, std::string value) 
     }
     require_utf8(value);
     items_.insert(items_.begin() + static_cast<std::ptrdiff_t>(index), std::move(value));
-    changed_.emit();
+    gui_forms::detail::call_out_last(changed_);
 }
 
 void AutoCompleteStringCollection::set(std::size_t index, std::string value) {
@@ -130,7 +131,7 @@ void AutoCompleteStringCollection::set(std::size_t index, std::string value) {
     }
     require_utf8(value);
     items_[index] = std::move(value);
-    changed_.emit();
+    gui_forms::detail::call_out_last(changed_);
 }
 
 bool AutoCompleteStringCollection::remove(std::string_view value) {
@@ -138,7 +139,7 @@ bool AutoCompleteStringCollection::remove(std::string_view value) {
     const std::size_t* const found = held.value();
     if (found == nullptr) return false;
     items_.erase(items_.begin() + static_cast<std::ptrdiff_t>(*found));
-    changed_.emit();
+    gui_forms::detail::call_out_last(changed_);
     return true;
 }
 
@@ -147,13 +148,13 @@ void AutoCompleteStringCollection::remove_at(std::size_t index) {
         throw std::out_of_range("AutoCompleteStringCollection index is past the end");
     }
     items_.erase(items_.begin() + static_cast<std::ptrdiff_t>(index));
-    changed_.emit();
+    gui_forms::detail::call_out_last(changed_);
 }
 
 void AutoCompleteStringCollection::clear() {
     if (items_.empty()) return;
     items_.clear();
-    changed_.emit();
+    gui_forms::detail::call_out_last(changed_);
 }
 
 } // namespace gui_forms

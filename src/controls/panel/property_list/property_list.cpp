@@ -1,4 +1,5 @@
 #include "gui_forms/controls/property_list.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
 #include "property_list_utilities.hpp"
@@ -87,8 +88,10 @@ struct PropertyList::Impl final {
                 model.validation_message = model.name + " is required";
             }
             (*implementation).recompute_geometry();
-            (*implementation).owner.value_committed_.emit(
-                {row_id, previous, value, true});
+            if (!detail::call_out(detail::CallOutCaller::of((*implementation).owner),
+                                  (*implementation).owner.value_committed_, {row_id, previous, value, true})) {
+                return;
+            }
             (*implementation).owner.invalidate(
                 Dirty::measure | Dirty::layout | Dirty::paint |
                 Dirty::semantics);
@@ -129,7 +132,7 @@ struct PropertyList::Impl final {
                 row_id, previous, model.value, true};
             (*implementation).owner.publish_change(
                 (*implementation).owner.value_changed_, change);
-            (*implementation).owner.value_committed_.emit(change);
+            gui_forms::detail::call_out_last((*implementation).owner.value_committed_, change);
         }
     };
 
@@ -151,7 +154,7 @@ struct PropertyList::Impl final {
                 row_id, previous, model.value, true};
             (*implementation).owner.publish_change(
                 (*implementation).owner.value_changed_, change);
-            (*implementation).owner.value_committed_.emit(change);
+            gui_forms::detail::call_out_last((*implementation).owner.value_committed_, change);
         }
     };
 
@@ -167,7 +170,7 @@ struct PropertyList::Impl final {
         Impl* implementation{};
         std::string row_id;
         void operator()(ButtonBase&) const {
-            (*implementation).owner.reset_requested_.emit({row_id});
+            gui_forms::detail::call_out_last((*implementation).owner.reset_requested_, {row_id});
         }
     };
 

@@ -620,7 +620,7 @@ void DockSite::end_drag(DockDragEnd end) {
     } else if (ending == DockDragEnd::floated) {
         outcome = DockDragOutcome::floated(subject, result, (*float_frame.value()));
     }
-    drag_ended_.emit(outcome);
+    gui_forms::detail::call_out_last(drag_ended_, outcome);
 }
 
 // At the layout pass after the end: the stamp grows from where the drag
@@ -1308,7 +1308,7 @@ void DockSite::end_window_move(bool cancelled) {
     // A window moved onto another site's target is always across windows.
     DockDragOutcome outcome = DockDragOutcome::ended(DockDragEnd::rejected, subject);
     if (result.applied) outcome = DockDragOutcome::dropped(subject, (*target.value()), result, true);
-    drag_ended_.emit(outcome);
+    gui_forms::detail::call_out_last(drag_ended_, outcome);
 }
 
 // -- the drop-cue pulse ---------------------------------------------------------

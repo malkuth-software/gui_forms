@@ -1,4 +1,5 @@
 #include "gui_forms/controls/quick_access_toolbar.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../scrollable_control/scrolling_utilities.hpp"
 
@@ -183,7 +184,7 @@ void QuickAccessToolbar::set_command_shown(std::string_view command_id, bool sho
     rebuild_items();
     rebuild_menu();
     const QuickAccessToolbarCustomization change{std::string(stable_id().value()), id, shown};
-    customized_.emit(change);
+    gui_forms::detail::call_out_last(customized_, change);
 }
 
 void QuickAccessToolbar::rebuild_items() {
@@ -240,7 +241,7 @@ void QuickAccessToolbar::prepare_write(const decltype(placement)&, QuickAccessTo
 void QuickAccessToolbar::written(const decltype(placement)&) {
     rebuild_menu();
     const QuickAccessToolbarPlacementChange change{std::string(stable_id().value()), placement.read()};
-    placement_changed_.emit(change);
+    gui_forms::detail::call_out_last(placement_changed_, change);
 }
 
 // -- customize menu ------------------------------------------------------------

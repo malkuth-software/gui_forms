@@ -1,4 +1,5 @@
 #include "gui_forms/commands/font_command/font_command.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/text.hpp"
 
@@ -23,7 +24,7 @@ void FontCommand::set_value(FontChoice value) {
     if (!valid_value(value)) throw std::invalid_argument("FontCommand value is not a valid font choice");
     if (value_ == value) return;
     value_ = std::move(value);
-    value_changed_.emit(value_);
+    gui_forms::detail::call_out_last(value_changed_, value_);
 }
 
 bool FontCommand::commit(FontChoice value, std::string_view source_id) {
@@ -31,7 +32,8 @@ bool FontCommand::commit(FontChoice value, std::string_view source_id) {
     if (value.family.empty() && value.size == 0.0) return false;
     if (!(value_ == value)) {
         value_ = std::move(value);
-        value_changed_.emit(value_);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         value_changed_, value_)) return false;
     }
     // The Command is shared and may outlive a handler's changes; hold it.
     const std::shared_ptr<Command> command = command_;

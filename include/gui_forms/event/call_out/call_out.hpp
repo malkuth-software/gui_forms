@@ -34,6 +34,7 @@
 
 #include <functional>
 #include <memory>
+#include <type_traits>
 #include <utility>
 
 namespace gui_forms {
@@ -59,6 +60,12 @@ public:
     // window reads afterwards).
     [[nodiscard]] CallOutCaller with(const Component& component) const;
 
+    // A caller that application code cannot destroy during the call: a
+    // value its own caller holds across it (a registry or resolver on the
+    // stack or in an object the caller keeps), or a free function holding
+    // nothing. Always survives; the site's comment says who holds it.
+    [[nodiscard]] static CallOutCaller held_by_caller() noexcept { return CallOutCaller{}; }
+
     // Whether everything the caller names still exists.
     [[nodiscard]] bool survived() const noexcept;
 
@@ -71,19 +78,22 @@ private:
 };
 
 // Raises `event` with `arguments` (Event::emit); whether `caller` survived.
-template <typename... EventArguments, typename... Passed>
-[[nodiscard]] bool call_out(const CallOutCaller& caller, Event<EventArguments...>& event, Passed&&... arguments) {
-    event.emit(std::forward<Passed>(arguments)...);
+// The arguments take the event's own parameter types (not deduced), as
+// Event::emit does, so a braced argument names the event's type.
+template <typename... EventArguments>
+[[nodiscard]] bool call_out(const CallOutCaller& caller, Event<EventArguments...>& event,
+                            std::type_identity_t<EventArguments>... arguments) {
+    event.emit(std::forward<EventArguments>(arguments)...);
     const bool survived = caller.survived();
     return survived;
 }
 
 // As call_out, through Event::emit_delivering: a handler's std::exception is
 // rethrown here for the caller to deliver (the caller then did survive).
-template <typename... EventArguments, typename... Passed>
+template <typename... EventArguments>
 [[nodiscard]] bool call_out_delivering(const CallOutCaller& caller, Event<EventArguments...>& event,
-                                       Passed&&... arguments) {
-    event.emit_delivering(std::forward<Passed>(arguments)...);
+                                       std::type_identity_t<EventArguments>... arguments) {
+    event.emit_delivering(std::forward<EventArguments>(arguments)...);
     const bool survived = caller.survived();
     return survived;
 }
@@ -120,15 +130,70 @@ template <typename Target, typename... Arguments>
     return survived;
 }
 
-// The tail forms: nothing of the caller is used after them (the header).
-template <typename... EventArguments, typename... Passed>
-void call_out_last(Event<EventArguments...>& event, Passed&&... arguments) {
-    event.emit(std::forward<Passed>(arguments)...);
+// As call_out_gated, for a target that returns a value: written to `result`.
+template <typename Result, typename Target, typename... Arguments>
+[[nodiscard]] bool call_out_gated_for(const CallOutCaller& caller, Result& result, const GateSite site, Target& target,
+                                      Arguments&... arguments) noexcept(std::is_nothrow_move_assignable_v<Result>) {
+    result = call_object_failing_fast(site, target, arguments...);
+    const bool survived = caller.survived();
+    return survived;
 }
 
-template <typename... EventArguments, typename... Passed>
-void call_out_last_delivering(Event<EventArguments...>& event, Passed&&... arguments) {
-    event.emit_delivering(std::forward<Passed>(arguments)...);
+// As call_out_gated, through call_object_relaying: a std::exception from the
+// target is rethrown here for the caller to deliver (the caller survived).
+template <typename Target, typename... Arguments>
+[[nodiscard]] bool call_out_relaying(const CallOutCaller& caller, const GateSite site, Target& target,
+                                     Arguments&... arguments) {
+    call_object_relaying(site, target, arguments...);
+    const bool survived = caller.survived();
+    return survived;
+}
+
+template <typename Result, typename Target, typename... Arguments>
+[[nodiscard]] bool call_out_relaying_for(const CallOutCaller& caller, Result& result, const GateSite site,
+                                         Target& target, Arguments&... arguments) {
+    result = call_object_relaying(site, target, arguments...);
+    const bool survived = caller.survived();
+    return survived;
+}
+
+// The held forms: application code called from a caller that the code
+// cannot destroy (CallOutCaller::held_by_caller: a value its own caller
+// holds across the call, or a free function or functor holding nothing of
+// its own). No token; each site says who holds the caller.
+template <typename... EventArguments>
+void call_out_held(Event<EventArguments...>& event, std::type_identity_t<EventArguments>... arguments) {
+    event.emit(std::forward<EventArguments>(arguments)...);
+}
+
+template <typename... EventArguments>
+void call_out_held_delivering(Event<EventArguments...>& event, std::type_identity_t<EventArguments>... arguments) {
+    event.emit_delivering(std::forward<EventArguments>(arguments)...);
+}
+
+template <typename Target, typename... Arguments>
+std::invoke_result_t<Target&, Arguments&...> call_out_held_gated(const GateSite site, Target& target,
+                                                                 Arguments&... arguments) noexcept {
+    return call_object_failing_fast(site, target, arguments...);
+}
+
+template <typename Target, typename... Arguments>
+std::invoke_result_t<Target&, Arguments&...> call_out_held_relaying(const GateSite site, Target& target,
+                                                                    Arguments&... arguments) {
+    return call_object_relaying(site, target, arguments...);
+}
+
+// The tail forms: nothing of the caller is used after them (the header).
+// call_out_last_gated and call_out_last_relaying give the target's result,
+// which the caller may return (`return call_out_last_gated(...);`).
+template <typename... EventArguments>
+void call_out_last(Event<EventArguments...>& event, std::type_identity_t<EventArguments>... arguments) {
+    event.emit(std::forward<EventArguments>(arguments)...);
+}
+
+template <typename... EventArguments>
+void call_out_last_delivering(Event<EventArguments...>& event, std::type_identity_t<EventArguments>... arguments) {
+    event.emit_delivering(std::forward<EventArguments>(arguments)...);
 }
 
 template <typename Function, typename... Passed>
@@ -137,8 +202,15 @@ void call_out_last_to(Function&& function, Passed&&... arguments) {
 }
 
 template <typename Target, typename... Arguments>
-void call_out_last_gated(const GateSite site, Target& target, Arguments&... arguments) noexcept {
-    static_cast<void>(call_object_failing_fast(site, target, arguments...));
+std::invoke_result_t<Target&, Arguments&...> call_out_last_gated(const GateSite site, Target& target,
+                                                                 Arguments&... arguments) noexcept {
+    return call_object_failing_fast(site, target, arguments...);
+}
+
+template <typename Target, typename... Arguments>
+std::invoke_result_t<Target&, Arguments&...> call_out_last_relaying(const GateSite site, Target& target,
+                                                                    Arguments&... arguments) {
+    return call_object_relaying(site, target, arguments...);
 }
 
 } // namespace gui_forms::detail

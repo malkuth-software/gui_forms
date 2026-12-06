@@ -5,6 +5,7 @@
 // window.cpp.
 
 #include "gui_forms/window.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "interaction_state.hpp"
 #include "../../control/control/control_tree_access.hpp"
@@ -93,7 +94,7 @@ void SurfaceRoot::interaction_hover_due(FrameTime now) {
 void SurfaceRoot::raise_mouse_hover(const Control::Ptr& control) {
     if (!control || !eligible(control) || !detail::ControlTreeAccess::mouse_events_(*control)) return;
     metrics_.record_callback_emitted();
-    detail::ControlTreeAccess::on_mouse_hover(*control);
+    detail::call_out_last_to(&detail::ControlTreeAccess::on_mouse_hover, *control);
 }
 
 void SurfaceRoot::dispatch_host_hover(Point position) {

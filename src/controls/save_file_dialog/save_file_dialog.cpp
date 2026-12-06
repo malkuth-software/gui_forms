@@ -1,4 +1,5 @@
 #include "gui_forms/components/save_file_dialog/save_file_dialog.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../file_dialog/file_dialog_support.hpp"
 #include "gui_forms/window.hpp"
@@ -146,8 +147,9 @@ DialogResult SaveFileDialog::show_dialog(Window& owner) {
         // The raise owns the payload's view of the chosen path.
         const detail::BorrowScope raise;
         FileDialogOk ok{raise.lend_view(std::span<const std::string>(chosen.data(), chosen.size())), false};
-        file_ok_.emit(ok);
-        if (presence.expired() || !is_alive()) return DialogResult::cancel;
+        if (!detail::call_out(detail::CallOutCaller::of(*this), file_ok_, ok) || presence.expired() || !is_alive()) {
+            return DialogResult::cancel;
+        }
         if (!ok.cancel) {
             file_names_ = std::move(chosen);
             const std::size_t* const chosen_filter = (*paths).chosen_filter.value();

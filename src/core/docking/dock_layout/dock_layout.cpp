@@ -1,4 +1,5 @@
 #include "gui_forms/docking/dock_layout/dock_layout.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/docking/dock_split_solver/dock_split_solver.hpp"
 #include "dock_layout_internal.hpp"
@@ -150,7 +151,7 @@ void DockLayout::commit(DockLayoutState&& replacement, DockEditOrigin origin, st
     change.frames_only = frames_only;
     // Emitted after the commit: a handler sees the new layout and may apply
     // a further transaction, which publishes its own change.
-    changed_.emit(change);
+    gui_forms::detail::call_out_last(changed_, change);
 }
 
 DockTransactionResult DockLayout::apply(const DockTransaction& transaction) {

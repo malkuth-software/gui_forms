@@ -562,22 +562,25 @@ bool DockSite::sync_pages(const DockNodeId stack) {
 // makes (show_panel, activate_panel, hide_panel, add_panels) realizes the
 // site again, which replaces stacks_. The view is held across the
 // factory, and the content is given only if the stack's slot still holds
-// that view (A-gf-controls-03-F2).
-void DockSite::supply_content(DockNodeId stack) {
+// that view (A-gf-controls-03-F2). Whether the site survived the factory.
+bool DockSite::supply_content(DockNodeId stack) {
     const StackSlot* const slot = slot_for(stack);
     if (workspace_ == nullptr || slot == nullptr || !(*slot).view || ((*slot).collapsed && !(*slot).in_flyout)) {
-        return;
+        return true;
     }
     const stxlib::Optional<DockPanelId> panel = selected_panel(*slot);
-    if (panel.absent()) return;
+    if (panel.absent()) return true;
     const std::shared_ptr<StackView> view = (*slot).view;
     const PageId page{((*panel.value())).value};
-    if ((*view).page_content(page)) return;
+    if ((*view).page_content(page)) return true;
+    const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
     const Control::Ptr content = (*workspace_).create_panel_content((*panel.value()));
-    if (!content) return;
+    if (!caller.survived()) return false;
+    if (!content || workspace_ == nullptr) return true;
     const StackSlot* const after = slot_for(stack);
-    if (after == nullptr || (*after).view != view) return;
+    if (after == nullptr || (*after).view != view) return true;
     static_cast<void>((*view).set_page_content(page, content));
+    return true;
 }
 
 // The stacks are the window's F6 regions in tree order, where the site's
@@ -678,8 +681,7 @@ void DockSite::on_layout_changed(const DockLayoutChange&) {
             StackSlot* const again = slot_for(stack);
             if (again == nullptr || (*again).view != held || workspace_ == nullptr) return;
             set_slot_title(*again, (*workspace_).panel_title(shown));
-            supply_content(stack);
-            if (!caller.survived()) return;
+            if (!supply_content(stack)) return;
             place_flyout();
         }
     }
@@ -749,7 +751,8 @@ void DockSite::on_view_selection(DockNodeId stack, const PageSelectionChange& ch
 
 void DockSite::on_view_content(DockNodeId stack, const PageContentRequest&) {
     if (syncing_) return;
-    supply_content(stack);
+    // Nothing of the site is used after it.
+    static_cast<void>(supply_content(stack));
 }
 
 // A document tab's close (the accessibility action until the document
@@ -849,7 +852,7 @@ void DockSite::focus_panel(const DockPanelId& panel) {
         return;
     }
     if ((*slot).collapsed && !(*slot).in_flyout) return;
-    supply_content(location.stack);
+    if (!supply_content(location.stack)) return;
     // The factory may have edited the layout: the slot is found again.
     slot = slot_for(location.stack);
     if (slot == nullptr || !(*slot).view) return;
@@ -1026,7 +1029,8 @@ void DockSite::move_view_to_flyout(StackSlot& slot) {
     StackSlot* const again = slot_for(stack);
     if (again == nullptr || (*again).view != held || workspace_ == nullptr) return;
     set_slot_title(*again, (*workspace_).panel_title(shown));
-    supply_content(stack);
+    // Nothing of the site is used after it.
+    static_cast<void>(supply_content(stack));
 }
 
 void DockSite::move_view_to_site(StackSlot& slot) {
@@ -1410,12 +1414,16 @@ void DockSite::finish_layout_pass(const PreviousPass& previous, Size surface, bo
     std::vector<DockNodeId> shown_stacks;
     shown_stacks.reserve(stacks_.size());
     for (const StackSlot& slot : stacks_) shown_stacks.push_back(slot.stack);
-    for (const DockNodeId stack : shown_stacks) supply_content(stack);
+    for (const DockNodeId stack : shown_stacks) {
+        if (!supply_content(stack)) return;
+    }
     // The frames' content likewise, over their documents copied first.
     std::vector<DockPanelId> framed{};
     framed.reserve(frames_.size());
     for (const FrameSlot& slot : frames_) framed.push_back(slot.panel);
-    for (const DockPanelId& panel : framed) supply_frame_content(panel);
+    for (const DockPanelId& panel : framed) {
+        if (!supply_frame_content(panel)) return;
+    }
     if (drag_layer_) set_child_layout(drag_layer_, Rect{0.0, 0.0, surface.width, surface.height});
     if (drag_.phase == DockDragPhase::dragging) plan_drag_targets();
     if (drag_.phase == DockDragPhase::settling) place_settle_target();

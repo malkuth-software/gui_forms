@@ -1,4 +1,5 @@
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "anchored_overlay_placement_utilities.hpp"
 #include "gui_forms/window.hpp"
@@ -115,7 +116,8 @@ bool AnchoredOverlayLayer::hit_test_local(Point local_point) const {
 
 void AnchoredOverlayLayer::on_mouse_down(MouseEventArgs& arguments) {
     if (dismiss_on_click_away.read() && arguments.button == PointerButton::primary) {
-        dismiss_requested_.emit(OverlayDismissReason::click_away);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         dismiss_requested_, OverlayDismissReason::click_away)) return;
         arguments.handled = true;
     }
     Control::on_mouse_down(arguments);
@@ -124,7 +126,8 @@ void AnchoredOverlayLayer::on_mouse_down(MouseEventArgs& arguments) {
 void AnchoredOverlayLayer::on_key_preview(KeyEvent& event) {
     if (dismiss_on_escape.read() && event.action == KeyAction::down &&
         event.physical_key == PhysicalKey::escape) {
-        dismiss_requested_.emit(OverlayDismissReason::escape_key);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         dismiss_requested_, OverlayDismissReason::escape_key)) return;
         event.handled = true;
     }
 }

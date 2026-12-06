@@ -872,7 +872,8 @@ private:
     // (an application handler may edit the layout, which realizes the site
     // and replaces stacks_). False when the site did not survive them.
     [[nodiscard]] bool sync_pages(DockNodeId stack);
-    void supply_content(DockNodeId stack);
+    // Whether the site survived (the panel's factory is application code).
+    [[nodiscard]] bool supply_content(DockNodeId stack);
     void update_focus_regions();
     void on_layout_changed(const DockLayoutChange& change);
     // The views' events, bound to the stack's node identity.
@@ -1100,7 +1101,8 @@ private:
     void arrange_frames();
     // A shown frame's content, created by the panel's factory the first
     // time (named by the panel, since the factory may edit the layout).
-    void supply_frame_content(const DockPanelId& panel);
+    // Whether the site survived (the panel's factory is application code).
+    [[nodiscard]] bool supply_frame_content(const DockPanelId& panel);
     void focus_frame(const DockPanelId& panel);
     // Brings a document's frame to the front (a select edit) unless it is.
     void raise_frame(const DockPanelId& panel, DockEditOrigin origin);

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/dock_navigator.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../panel/details_columns.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -133,13 +134,13 @@ bool DockNavigator::choose() {
     if (panel.absent()) return false;
     const DockNavigatorChoice choice{(*panel.value()), list_};
     const Control::Ptr keep = shared_from_this();
-    chosen_.emit(choice);
+    gui_forms::detail::call_out_last(chosen_, choice);
     return true;
 }
 
 void DockNavigator::cancel() {
     const Control::Ptr keep = shared_from_this();
-    cancelled_.emit();
+    gui_forms::detail::call_out_last(cancelled_);
 }
 
 // -- layout --------------------------------------------------------------------
