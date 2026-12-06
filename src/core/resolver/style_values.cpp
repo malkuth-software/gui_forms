@@ -102,10 +102,11 @@ StyleValue declared_value(const Control& control, const StylePropertyDeclaration
     return value;
 }
 
-// The cascade of `registered` for `control` in `states`, run afresh from
-// the rules of `theme` (the control's effective theme).
-StyleValue resolve_fresh(const Control& control, const Theme& theme, const StylePropertyDeclaration& registered,
-                         const AnatomyStateSet states) {
+// The cascade of `registered` for `control` in `states` over the rules of
+// `theme`, its ancestors' facts attached into `ancestors` where read.
+CompiledThemeRules::StyleResolution style_cascade(const Control& control, const Theme& theme,
+                                                  const StylePropertyDeclaration& registered,
+                                                  const AnatomyStateSet states, std::vector<AncestorFacts>& ancestors) {
     const ControlAnatomy& anatomy = control.anatomy();
     CompiledThemeRules::PartFacts facts{};
     facts.control_type = anatomy.control_id;
@@ -121,9 +122,17 @@ StyleValue resolve_fresh(const Control& control, const Theme& theme, const Style
     if (window != nullptr) facts.media = window_media_facts(*window);
     if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
     const CompiledThemeRules& rules = theme.engine().rules();
-    std::vector<AncestorFacts> ancestors{};
     detail::attach_ancestor_facts(control, rules, ancestors, facts);
     const CompiledThemeRules::StyleResolution resolved = rules.resolve_style_value(facts, registered.name);
+    return resolved;
+}
+
+// The cascade of `registered` for `control` in `states`, run afresh from
+// the rules of `theme` (the control's effective theme).
+StyleValue resolve_fresh(const Control& control, const Theme& theme, const StylePropertyDeclaration& registered,
+                         const AnatomyStateSet states) {
+    std::vector<AncestorFacts> ancestors{};
+    const CompiledThemeRules::StyleResolution resolved = style_cascade(control, theme, registered, states, ancestors);
     if (resolved.declaration == nullptr) return initial_value(registered);
     const StyleValue value = declared_value(control, registered, *resolved.declaration);
     return value;
@@ -180,6 +189,17 @@ StyleValue kept_or_resolved(const Control& control, const StylePropertyDeclarati
 }
 
 } // namespace
+
+CompiledThemeRules::FieldProvenance Theme::style_provenance(const Control& control, const std::string_view part,
+                                                           const std::string_view name,
+                                                           const AnatomyStateSet states) const {
+    const stxlib::Optional<std::size_t> found = find_style_property(control.anatomy(), part, name);
+    if (found.absent()) return CompiledThemeRules::FieldProvenance{};
+    const StylePropertyDeclaration& registered = control.anatomy().style_properties[*found.value()];
+    std::vector<AncestorFacts> ancestors{};
+    const CompiledThemeRules::StyleResolution resolved = style_cascade(control, *this, registered, states, ancestors);
+    return resolved.provenance;
+}
 
 namespace product {
 

@@ -329,23 +329,6 @@ public:
     // rule sets a recipe field.
     [[nodiscard]] RecipeResolution resolve_recipe_fields(const PartFacts& facts) const noexcept;
 
-    // A registered style property's cascade (StyleDeclaration): the winning
-    // declaration of `name` among the rules matching `facts`, the last in
-    // ascending precedence, with its rule's level, provenance and selector
-    // (all belonging to the compiled rules, or to the facts' user theme,
-    // look or inline style), or a null declaration where no matching rule
-    // defines it. Forced high contrast passes over nothing: a style
-    // property is the control's own, as its font is. Linear in the number
-    // of rules, and at once when no rule set holds a style declaration.
-    struct GUI_FORMS_API StyleResolution final {
-        const StyleDeclaration* declaration{};
-        CascadeLevel level{CascadeLevel::built_in};
-        const RuleProvenance* source{};
-        const RuleSelector* selector{};
-    };
-    [[nodiscard]] StyleResolution resolve_style_value(const PartFacts& facts, std::string_view name) const noexcept;
-    // Whether any rule holds a style declaration.
-    [[nodiscard]] bool has_style_values() const noexcept { return style_values_set_; }
 
     // Where one resolved field came from (T4 cascade spec, item 5).
     // `authored` is whether a rule set it; where none did, the built-in
@@ -363,6 +346,23 @@ public:
         RuleSpecificity specificity{};
         ColourOrigin origin{};
     };
+
+    // A registered style property's cascade (StyleDeclaration): the winning
+    // declaration of `name` among the rules matching `facts`, the last in
+    // ascending precedence, and where it came from (FieldProvenance: its
+    // rule's level, layer, provenance and selector, belonging to the
+    // compiled rules or to the facts' user theme, look or inline style), or
+    // a null declaration, unauthored, where no matching rule defines it.
+    // Forced high contrast passes over nothing: a style property is the
+    // control's own, as its font is. Linear in the number of rules, and at
+    // once when no rule set holds a style declaration.
+    struct GUI_FORMS_API StyleResolution final {
+        const StyleDeclaration* declaration{};
+        FieldProvenance provenance{};
+    };
+    [[nodiscard]] StyleResolution resolve_style_value(const PartFacts& facts, std::string_view name) const noexcept;
+    // Whether any rule holds a style declaration.
+    [[nodiscard]] bool has_style_values() const noexcept { return style_values_set_; }
 
     // The provenance of every field of the part `facts` name: its
     // primitive parameters (by position; `parameter_count` are the chosen

@@ -2063,9 +2063,7 @@ CompiledThemeRules::StyleResolution CompiledThemeRules::resolve_style_value(cons
         for (const StyleDeclaration& declaration : rule.style_values) {
             if (declaration.name != name) continue;
             result.declaration = &declaration;
-            result.level = rule.level;
-            result.source = &rule.provenance;
-            result.selector = &rule.selector;
+            result.provenance = field_provenance(rule, declaration.origin);
         }
     }
     return result;

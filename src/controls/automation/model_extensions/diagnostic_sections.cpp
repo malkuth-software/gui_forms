@@ -232,6 +232,41 @@ void frame_section(void* context, const InspectRequest& request, std::string& te
             count_text(cache.evictions) + "\n";
 }
 
+// A registered style property's resolved value (StyleValue) as text.
+std::string style_value_text(const StylePropertyDeclaration& registered, const StyleValue& value) {
+    switch (registered.kind) {
+    case StylePropertyKind::number:
+    case StylePropertyKind::integer: return number_text(value.number);
+    case StylePropertyKind::length: return number_text(value.number) + "px";
+    case StylePropertyKind::angle: return number_text(value.number) + "deg";
+    case StylePropertyKind::colour: return colour_text(value.colour);
+    case StylePropertyKind::choice:
+        if (value.choice < registered.choices.size()) return std::string(registered.choices[value.choice]);
+        return std::string("?");
+    case StylePropertyKind::boolean: return value.boolean ? std::string("true") : std::string("false");
+    }
+    return std::string("?");
+}
+
+// The control's registered style properties (the theme extension), each
+// with its resolved value in the control's published states and the rule
+// that set it, as the parts' fields list theirs.
+void style_properties_text(const Control& control, const Theme& theme, std::string& text) {
+    const ControlAnatomy& anatomy = control.anatomy();
+    if (anatomy.style_properties.empty()) return;
+    const AnatomyStateSet states = control.anatomy_states();
+    for (const StylePropertyDeclaration& registered : anatomy.style_properties) {
+        const StyleValue value = product::part_value(control, registered.part, registered.name);
+        const CompiledThemeRules::FieldProvenance field =
+            theme.style_provenance(control, registered.part, registered.name, states);
+        text += "style " + std::string(registered.name);
+        if (!registered.part.empty()) text += " of " + std::string(registered.part);
+        text += " (" + std::string(style_property_kind_name(registered.kind)) + ", " +
+                std::string(style_property_use_name(registered.use)) + "): " + style_value_text(registered, value) +
+                "; " + (value.authored ? field_source(field) : std::string("initial")) + "\n";
+    }
+}
+
 void parts_section(void* context, const InspectRequest& request, std::string& text) {
     static_cast<void>(context);
     if (!automation_diagnostics_served()) {
@@ -303,6 +338,7 @@ void parts_section(void* context, const InspectRequest& request, std::string& te
     }
     if (listed == 0U) text += "no part painted by the theme engine is recorded for it\n";
     if (left_out != 0U) text += "... and " + std::to_string(left_out) + " more parts\n";
+    style_properties_text(control, theme, text);
 }
 
 } // namespace
@@ -339,7 +375,8 @@ std::size_t register_diagnostic_sections(ToolRegistry& tools) {
     }
     if (tools.add_inspect_section("parts",
                                   "the target's painted parts: states, what drew each, its material and the rule "
-                                  "each field came from",
+                                  "each field came from; and its type's registered style properties with their "
+                                  "resolved values and the rule that set each",
                                   &string_section<&parts_section>, context) == ToolRegistration::added) {
         added = added + 1U;
     }
