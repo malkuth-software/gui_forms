@@ -110,16 +110,24 @@ void AutomationControl::request_take(FrameTime now) {
 }
 
 void AutomationControl::answer_take(bool allow) {
-    // Only the question asked is answered.
-    if (state_ != ControlState::asking) return;
-    last_take_allowed_ = allow;
-    ++counters_.takes_answered;
     if (!allow) {
-        state_ = ControlState::user_control;
+        refuse_take();
         return;
     }
+    // Only the question asked is answered.
+    if (state_ != ControlState::asking) return;
+    last_take_allowed_ = true;
+    ++counters_.takes_answered;
     session_consent_ = true;
     enter_model_control(last_call_);
+}
+
+void AutomationControl::refuse_take() noexcept {
+    // Only the question asked is answered.
+    if (state_ != ControlState::asking) return;
+    last_take_allowed_ = false;
+    ++counters_.takes_answered;
+    state_ = ControlState::user_control;
 }
 
 void AutomationControl::begin_ai_led(FrameTime now) {

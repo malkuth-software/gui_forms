@@ -219,6 +219,10 @@ public:
     void request_take(FrameTime now);
     // The take question's answer (the dialog, or its countdown's end).
     void answer_take(bool allow);
+    // Don't Allow, or a question that could not be shown: answer_take(false),
+    // which only changes the state and allocates nothing, so noexcept
+    // callers (the presenter's countdown and closes) answer it.
+    void refuse_take() noexcept;
     // How the last take question was answered: true allowed, false refused
     // or never shown. Read by the act that waited on it.
     [[nodiscard]] bool last_take_allowed() const noexcept { return last_take_allowed_; }
