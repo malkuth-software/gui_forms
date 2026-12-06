@@ -36,6 +36,9 @@ class Application;
 namespace detail {
 // A window's toasts (src/core/window/toasts/toast_presenter.hpp).
 class ToastPresenter;
+// A window's warm Popup windows (src/core/window/native_popup/popup_standby.hpp),
+// held only by pointer here.
+class PopupStandby;
 }
 
 // A top-level window: a SurfaceRoot (its control tree, thread and
