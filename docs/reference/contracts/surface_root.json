@@ -73,10 +73,6 @@
       "reviewed": false,
       "summary": "Runs the retained layout barrier; paint remains host-demand driven."
     },
-    "gui_forms::SurfaceRoot::paint|stxlib::Optional<PaintReceipt> (Painter &, Rect)": {
-      "reviewed": false,
-      "summary": "Acquires the exclusive revision/epoch lease, applies bounded layout, replays damaged retained planes, produces an exact receipt only for a coherent current result, and defers reentrant input/paint."
-    },
     "gui_forms::SurfaceRoot::notify_presented|bool (PaintReceipt, std::uint64_t)": {
       "reviewed": false,
       "summary": "Validates an exact receipt or uses the synchronous compatibility receipt, advances presentation metrics only in order, and rejects duplicates or retired epochs."

@@ -58,6 +58,10 @@
     "gui_forms::Window::has_live_surface_presentations|bool () const noexcept": {
       "reviewed": false,
       "summary": "Reports whether durable live-layer registrations keep a native display clock relevant."
+    },
+    "gui_forms::Window::paint|stxlib::Optional<PaintReceipt> (Painter &, Rect)": {
+      "reviewed": false,
+      "summary": "Acquires the exclusive revision/epoch lease, applies bounded layout, replays damaged retained planes, produces an exact receipt only for a coherent current result, and defers reentrant input/paint."
     }
   }
 }
