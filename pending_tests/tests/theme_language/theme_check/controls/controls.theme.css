@@ -1,0 +1,3 @@
+process-tank { --wall-thickness: 3px; --level-marks: 5; --head-shape: dished; }
+process-tank::part(liquid) { --liquid-colour: #3080c0; primitive: scale-arc; reach: 0.7; }
+process-tank::part(liquid):state(high-level) { --liquid-colour: #c08030; }

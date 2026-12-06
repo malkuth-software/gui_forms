@@ -1,0 +1,7 @@
+{
+  "format": "gui-forms-theme/1",
+  "name": "theme-check-controls",
+  "version": "1.0.0",
+  "engine": ">=0.3",
+  "sheet": {"path": "controls.theme.css", "sha256": "613b1531991daf3d45c91c271619974be08c0d8f7c7e8aa70075b2cb1cdbda91"}
+}
