@@ -12,106 +12,15 @@
       "id": "gui_forms.bundledfontset.face_once_weak_memory",
       "kind": "stated",
       "statement": "Under every execution RC11 and IMM allow, the font set's protocol (a face's pointer loaded acquire; a group decoded through its own once gate, entered by an acquire compare-exchange from open to running and finished by a release store of done that waiters await; a face kept by the winner of a compare-exchange of its claim, which writes the result, publishes the pointer with release and marks the claim kept, while a loser awaits the mark) decodes each group once however many requests race, answers every request with its face's whole result, keeps a face held by two groups once, and never makes a request for one group's face wait on another group's decode.",
-      "level": "model-checked",
-      "tool": "GenMC",
+      "level": "none",
+      "tool": null,
       "premises": [
-        "the model's steps are the code's (result_of, enter_gate, GateRun::finish, decode_group and keep in bundled_font_set.cpp); a decode's own work is outside the model",
-        "a wait is modelled as an await (GenMC's assume); the model's decoders do not throw",
+        "the model's steps are the code's (each names the member of bundled_font_set.cpp it copies); a decode's own work (stx_fontpack, the shared pool) is outside the model, which writes each face's result in its place",
+        "a wait (AtomicWord::wait in enter_gate and keep) is modelled as an await (GenMC's assume); a decoder that throws reopens its gate (GateRun), outside the model, whose decoders do not throw",
         "GenMC explores every execution RC11 (the default) and IMM (--imm) allow"
       ],
-      "status": "discharged",
-      "method": "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_font_once.c: three scenarios pass and four broken variants fail, under each model.",
-      "proved_against": {
-        "proofs/genmc/gui_forms_font_once.c": "eed36e302e0c734816316262eb1d5a2709b0d4aff907aa25cbeff16e1d1216cd",
-        "src/core/resources/fonts/bundled_font_set.hpp": "1c5e97863ef2a243a2bafae13f4812512422646f07f1abbe26ddac8e48d5c81b",
-        "src/core/resources/fonts/bundled_font_set.cpp": "bad0965a34eab96ca9076f5451cbe0147cb6fc02986dbd7b68051971aab9717e"
-      },
-      "runs": [
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_font_once.c",
-          "expect": "pass",
-          "ended": "pass",
-          "last_line": "Total wall-clock time: 0.03s"
-        },
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_font_once.c",
-          "expect": "pass",
-          "ended": "pass",
-          "last_line": "Total wall-clock time: 0.02s"
-        },
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_font_once.c",
-          "expect": "pass",
-          "ended": "pass",
-          "last_line": "Total wall-clock time: 0.02s"
-        },
-        {
-          "command": "genmc --disable-estimation --imm -- -DSCENARIO=1 proofs/genmc/gui_forms_font_once.c",
-          "expect": "pass",
-          "ended": "pass",
-          "last_line": "WARNING: In-place revisiting and symmetry reduction have no effect under dependency-tracking models"
-        },
-        {
-          "command": "genmc --disable-estimation --imm -- -DSCENARIO=2 proofs/genmc/gui_forms_font_once.c",
-          "expect": "pass",
-          "ended": "pass",
-          "last_line": "WARNING: In-place revisiting and symmetry reduction have no effect under dependency-tracking models"
-        },
-        {
-          "command": "genmc --disable-estimation --imm -- -DSCENARIO=3 proofs/genmc/gui_forms_font_once.c",
-          "expect": "pass",
-          "ended": "pass",
-          "last_line": "WARNING: In-place revisiting and symmetry reduction have no effect under dependency-tracking models"
-        },
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=1 -DBROKEN_RELAXED_PUBLISH proofs/genmc/gui_forms_font_once.c",
-          "expect": "fail",
-          "ended": "fail",
-          "last_line": "Total wall-clock time: 0.03s"
-        },
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=1 -DBROKEN_CHECK_THEN_RUN proofs/genmc/gui_forms_font_once.c",
-          "expect": "fail",
-          "ended": "fail",
-          "last_line": "Total wall-clock time: 0.02s"
-        },
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_ONE_GATE proofs/genmc/gui_forms_font_once.c",
-          "expect": "fail",
-          "ended": "fail",
-          "last_line": "Total wall-clock time: 0.02s"
-        },
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_CHECK_THEN_KEEP proofs/genmc/gui_forms_font_once.c",
-          "expect": "fail",
-          "ended": "fail",
-          "last_line": "Total wall-clock time: 0.02s"
-        },
-        {
-          "command": "genmc --disable-estimation --imm -- -DSCENARIO=1 -DBROKEN_RELAXED_PUBLISH proofs/genmc/gui_forms_font_once.c",
-          "expect": "fail",
-          "ended": "fail",
-          "last_line": "WARNING: In-place revisiting and symmetry reduction have no effect under dependency-tracking models"
-        },
-        {
-          "command": "genmc --disable-estimation --imm -- -DSCENARIO=1 -DBROKEN_CHECK_THEN_RUN proofs/genmc/gui_forms_font_once.c",
-          "expect": "fail",
-          "ended": "fail",
-          "last_line": "WARNING: In-place revisiting and symmetry reduction have no effect under dependency-tracking models"
-        },
-        {
-          "command": "genmc --disable-estimation --imm -- -DSCENARIO=2 -DBROKEN_ONE_GATE proofs/genmc/gui_forms_font_once.c",
-          "expect": "fail",
-          "ended": "fail",
-          "last_line": "WARNING: In-place revisiting and symmetry reduction have no effect under dependency-tracking models"
-        },
-        {
-          "command": "genmc --disable-estimation --imm -- -DSCENARIO=3 -DBROKEN_CHECK_THEN_KEEP proofs/genmc/gui_forms_font_once.c",
-          "expect": "fail",
-          "ended": "fail",
-          "last_line": "WARNING: In-place revisiting and symmetry reduction have no effect under dependency-tracking models"
-        }
-      ]
+      "status": "open",
+      "method": "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_font_once.c, a step-for-step model of result_of, enter_gate, GateRun::finish, decode_group and keep, with each face's result as plain memory, in three scenarios (three requests racing on one group; a request for another group's face while a decode holds its gate; two groups holding one face decoded at once), and four deliberately broken variants that must fail (a relaxed publication; a gate entered by load then store; one gate for every group, as the mutex was; a keep that tests the pointer then writes)."
     }
   ]
 }

@@ -291,7 +291,7 @@
       "declaration_sha256": "8a8d9e4097459c34ad7dbdf34fb676e00b1c1c814225804cb0fee2b019cddea0",
       "sources": {
         "proofs/genmc/gui_forms_wake_list.c": "9df1ffce30444121a7fde46e5a0b7b48a2b6854fede2d5609ce2f991a4c08e96",
-        "src/core/live_surface/state/live_surface_wake_list.hpp": "2a22c30b45d74f413320203f20f78979137db35db572aeac7c518c7ae7d7433f"
+        "src/core/live_surface/state/live_surface_wake_list.hpp": "77c5a48132d871141cafffd5a354558f18c4b2c9749bec62dcaf3e192de381cb"
       },
       "level": "model-checked",
       "tool": "GenMC",
@@ -307,13 +307,13 @@
           "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_wake_list.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.23s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_wake_list.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.04s"
+          "last_line": "Total wall-clock time: 0.03s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_wake_list.c",
