@@ -154,7 +154,7 @@ stxlib::Optional<DisplayTiming> WindowsVBlankClock::timing(HMONITOR monitor) con
 void WindowsVBlankClock::run(const stxlib::StopSignal& stop) {
     // DXGI is loaded here, on this thread, so a window's start never waits
     // for it; it stays loaded for the process, as before.
-    using CreateFactoryFunction = decltype(&::CreateDXGIFactory1);
+    using CreateFactoryFunction = HRESULT(WINAPI*)(REFIID, void**);
     const HMODULE dxgi = LoadLibraryExW(L"dxgi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (dxgi == nullptr) return;
     const CreateFactoryFunction create_factory = reinterpret_cast<CreateFactoryFunction>(
