@@ -32,7 +32,7 @@ transfers = [{ what = "a reference to the wake", from = "caller", to = "list" }]
 # under the surface's mutex
 [[call]]
 name = "remove"
-declarations = ["void remove(const std::uint64_t sequence) {"]
+declarations = ["void remove(const std::uint64_t sequence) noexcept {"]
 kind = "member"
 
 # The reclamation of replaced lists, discharged by the runs

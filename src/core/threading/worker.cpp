@@ -173,8 +173,12 @@ struct SharedPool final {
 
 // Never destroyed (exit releases nothing): a process that wants its workers
 // joined calls shutdown_shared; at exit, idle workers end with the process.
+// Made in static storage, so the first call allocates nothing and cannot
+// throw (SharedPool's construction is noexcept).
 SharedPool& shared_pool() noexcept {
-    static SharedPool* const shared = new SharedPool();
+    static_assert(__is_nothrow_constructible(SharedPool), "the shared pool is made without throwing");
+    alignas(SharedPool) static unsigned char storage[sizeof(SharedPool)];
+    static SharedPool* const shared = ::new (static_cast<void*>(storage)) SharedPool();
     return *shared;
 }
 
