@@ -476,6 +476,18 @@ struct WithdrawnToolReply final {
     }
 };
 
+// Lists a call with its registry, behind the fail-fast gate: the listing
+// allocates, and running out of memory there is a defect, as in the turn.
+struct BeginToolCall final {
+    ToolRegistry* registry;
+    RunningToolCall* running;
+
+    bool operator()() const {
+        const bool listed = (*registry).begin_call(*running);
+        return listed;
+    }
+};
+
 } // namespace
 
 ToolReply call_tool_handler(const ToolEntry& entry, const ModelToolCall& call) {
@@ -491,7 +503,10 @@ ToolReply call_tool_handler(const ToolEntry& entry, const ModelToolCall& call) {
     RunningToolCall running{};
     running.serial = entry.serial;
     running.thread = stxlib::current_thread();
-    if (!(*registry).begin_call(running)) {
+    // The begin holds the registry and this frame's call, both kept for it: held.
+    const BeginToolCall begin{registry, &running};
+    const bool listed = gui_forms::detail::call_out_held_gated("automation.tool_begin", begin);
+    if (!listed) {
         const WithdrawnToolReply withdrawn{&entry};
         ToolReply reply = gui_forms::detail::call_out_last_gated("automation.tool_withdrawn", withdrawn);
         return reply;
