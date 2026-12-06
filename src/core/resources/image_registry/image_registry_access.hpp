@@ -3,12 +3,10 @@
 #include "gui_forms/resources/image_registry/image_registry.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
 
-#include <stxlib/thread_safety.hpp>
+#include <stxlib/detail/batch_queue.hpp>
 #include <stxlib/threads.hpp>
 
-#include <atomic>
 #include <memory>
-#include <vector>
 
 // Internal: a registry's identity for owners of its images that may
 // outlive it (a compiled theme, which removes its images when released).
@@ -25,25 +23,36 @@ namespace gui_forms::detail {
 // image there: release queues the removal, and the registry's thread
 // applies it before its next publication (ImageRegistry::apply_released,
 // called by ApplicationResources::refresh_images).
+// One image removal queued from another thread: the node of the
+// liveness' batch queue (stxlib::detail::BatchQueue, the security rounds'
+// lock-free MPSC queue). Made with the owner of the image (a theme's image
+// lease), so queuing it allocates nothing; while queued it holds itself
+// (`queued`), and the registry's thread releases it once applied.
+struct ReleasedImage final {
+    ImageId image{};
+    ReleasedImage* batch_next{};
+    std::shared_ptr<ReleasedImage> queued{};
+};
+
 struct ImageRegistryLiveness final {
     explicit ImageRegistryLiveness(ImageRegistry* const held) noexcept
         : registry(held), owner(stxlib::current_thread()) {}
+    ImageRegistryLiveness(const ImageRegistryLiveness&) = delete;
+    ImageRegistryLiveness& operator=(const ImageRegistryLiveness&) = delete;
+    // Releases what is still queued. The last owner runs it, after every
+    // lease that pushed let go of its lock on this, so no push races it.
+    ~ImageRegistryLiveness();
 
-    // Removes `image` from the registry now on the owner thread, else
-    // queues the removal for it. A queue that cannot grow fails fast: the
-    // caller is a destructor, and a lost removal would hold the image for
-    // the registry's life.
-    void release(ImageId image) noexcept;
-    // The removals queued from other threads, taken (owner thread).
-    [[nodiscard]] std::vector<ImageId> take_released() STXLIB_EXCLUDES(mutex);
+    // Removes `removal`'s image from the registry now on the owner thread,
+    // else queues it for that thread (lock-free, allocating nothing).
+    void release(const std::shared_ptr<ReleasedImage>& removal) noexcept;
+    // The removals queued from other threads, applied (owner thread: the
+    // queue's one consumer).
+    void apply_released() noexcept;
 
     ImageRegistry* registry{};
     const ThreadId owner;
-    stxlib::Mutex mutex{};
-    std::vector<ImageId> released STXLIB_GUARDED_BY(mutex){};
-    // Whether `released` may hold an entry: a hint the owner reads with no
-    // lock before it takes.
-    std::atomic<bool> released_pending{false};
+    stxlib::detail::BatchQueue<ReleasedImage> released{};
 };
 
 struct ImageRegistryAccess final {

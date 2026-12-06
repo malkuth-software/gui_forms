@@ -100,7 +100,7 @@ tool = "GenMC"
 level = "model-checked"
 method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_font_once.c: three scenarios pass and four broken variants fail, under each model."
 premises = [
-  "the model's steps are the code's (result_of, enter_gate, GateRun::finish, decode_group and keep in bundled_font_set.cpp); a decode's own work is outside the model",
+  "the model's steps are the code's (result_of, decode_group and keep in bundled_font_set.cpp; enter_gate and GateRun::finish in src/core/threading/once_gate.hpp, shared with the light-plane cache); a decode's own work is outside the model",
   "a wait is modelled as an await (GenMC's assume); the model's decoders do not throw",
   "GenMC explores every execution RC11 (the default) and IMM (--imm) allow",
 ]
@@ -108,6 +108,7 @@ sources = [
   "proofs/genmc/gui_forms_font_once.c",
   "src/core/resources/fonts/bundled_font_set.hpp",
   "src/core/resources/fonts/bundled_font_set.cpp",
+  "src/core/threading/once_gate.hpp",
 ]
 passing_text = "No errors were detected"
 # A broken variant fails on the assertion it names or on GenMC's race report

@@ -343,7 +343,8 @@ std::shared_ptr<detail::ThemeImageLease> lease_image(const std::string& encoded,
     }
     const Size pixel_size{static_cast<double>(((*view.value())).metadata.width), static_cast<double>(((*view.value())).metadata.height)};
     std::shared_ptr<detail::ThemeImageLease> made =
-        gui_forms::detail::make_library_shared<detail::ThemeImageLease>(registry, image.image, pixel_size);
+        gui_forms::detail::make_library_shared<detail::ThemeImageLease>(
+            registry, image.image, pixel_size, gui_forms::detail::make_library_shared<detail::ReleasedImage>());
     shares.entries.push_back(ThemeImageShares::Entry{digest, made});
     return made;
 }

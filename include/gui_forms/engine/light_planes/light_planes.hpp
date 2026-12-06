@@ -540,10 +540,11 @@ private:
 //
 // Threads: any. Windows on different window threads share one cache (an
 // application's resources hold it). Each name is read once: the first
-// thread to ask for it reads it, holding that name's own lock through the
-// read, and a thread asking for the same name meanwhile waits for that
-// read and takes its result (a bounded file read; a name already read
-// costs two short locks). The list of names is guarded by a leaf lock
+// thread to ask for it reads it behind that name's once gate (the font
+// set's, src/core/threading/once_gate.hpp), and a thread asking for the
+// same name meanwhile waits on that gate for the read and takes its result
+// (a bounded file read; a name already read costs one short lock to find
+// it and an acquire load). The list of names is guarded by a leaf lock
 // held only to find or add an entry. A bake once read never changes, so
 // what lend returns is read with no lock.
 class GUI_FORMS_API LightPlaneCache final {
@@ -564,15 +565,9 @@ public:
     [[nodiscard]] LightPlanesDefect defect(std::string_view name) const;
 
 private:
-    struct CachedBake final {
-        explicit CachedBake(std::string bake_name) : name(std::move(bake_name)) {}
-        const std::string name;
-        // Held through this name's read, and to read what it found.
-        stxlib::Mutex read{};
-        bool done STXLIB_GUARDED_BY(read){};
-        std::shared_ptr<const LightPlanes> planes STXLIB_GUARDED_BY(read){};
-        LightPlanesDefect defect STXLIB_GUARDED_BY(read){LightPlanesDefect::none};
-    };
+    // One name's bake behind its once gate (application_resources' light
+    // planes, src/core/threading/once_gate.hpp).
+    struct CachedBake;
     // The entry for `name`, made when there is none. Throws std::bad_alloc.
     [[nodiscard]] std::shared_ptr<CachedBake> entry(std::string_view name, bool make) const STXLIB_EXCLUDES(mutex_);
 

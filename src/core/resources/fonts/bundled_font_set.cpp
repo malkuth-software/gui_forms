@@ -1,6 +1,7 @@
 #include "bundled_font_set.hpp"
 #include "program_typefaces.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "../../threading/once_gate.hpp"
 
 #include "gui_forms/threading.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -350,11 +351,6 @@ std::uint32_t decode_workers() noexcept {
 #endif
 }
 
-// A once gate's states (BundledFontSet::OnceGate).
-constexpr std::uint32_t gate_open = 0U;
-constexpr std::uint32_t gate_running = 1U;
-constexpr std::uint32_t gate_done = 2U;
-
 } // namespace
 
 std::span<const BundledFaceRecord> bundled_face_manifest() noexcept {
@@ -573,50 +569,8 @@ struct BundledFontSet::FaceSlot final {
     std::atomic<const FontFaceLoad*> published{nullptr};
 };
 
-namespace {
-
-// True when the caller is to run the gate's work (it then finishes the gate or opens it
-// again, GateRun); false once the work is done.
-bool enter_gate(stxlib::AtomicWord& state) noexcept {
-    for (;;) {
-        std::uint32_t seen = state.load(stxlib::MemoryOrder::acquire);
-        if (seen == gate_done) return false;
-        if (seen == gate_open) {
-            if (state.compare_exchange(seen, gate_running, stxlib::MemoryOrder::acquire,
-                                       stxlib::MemoryOrder::acquire)) {
-                return true;
-            }
-            continue;
-        }
-        // stxc-wait: lock the running thread's read or decode ends it (GateRun finishes or reopens the gate, also on unwinding)
-        static_cast<void>(state.wait(gate_running, stxlib::MemoryOrder::acquire));
-    }
-}
-
-// A gate the caller entered: opened again if the work unwinds (the next request tries
-// again), finished by name once the work is kept.
-class GateRun final {
-public:
-    explicit GateRun(stxlib::AtomicWord& state) noexcept : state_(&state) {}
-    GateRun(const GateRun&) = delete;
-    GateRun& operator=(const GateRun&) = delete;
-    ~GateRun() {
-        if (finished_) return;
-        (*state_).store(gate_open, stxlib::MemoryOrder::release);
-        (*state_).notify_all();
-    }
-    void finish() noexcept {
-        finished_ = true;
-        (*state_).store(gate_done, stxlib::MemoryOrder::release);
-        (*state_).notify_all();
-    }
-
-private:
-    stxlib::AtomicWord* state_;
-    bool finished_{};
-};
-
-} // namespace
+// The gate and its run are the shared once gate (src/core/threading/once_gate.hpp),
+// lifted from here unchanged.
 
 BundledFontSet::BundledFontSet(std::filesystem::path directory, const SealedPageFunctions& pages)
     : BundledFontSet(std::move(directory), bundled_face_manifest(), pages) {}

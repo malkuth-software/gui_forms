@@ -19,11 +19,16 @@ namespace gui_forms::detail {
 // publishes.
 class ThemeImageLease final {
 public:
-    ThemeImageLease(std::weak_ptr<ImageRegistryLiveness> registry, ImageId image, Size pixel_size) noexcept
-        : registry_(std::move(registry)), image_(image), pixel_size_(pixel_size) {}
+    // `removal` is the node that queues this image's removal (made with the
+    // lease, so the release allocates nothing).
+    ThemeImageLease(std::weak_ptr<ImageRegistryLiveness> registry, ImageId image, Size pixel_size,
+                    std::shared_ptr<ReleasedImage> removal) noexcept
+        : registry_(std::move(registry)), image_(image), pixel_size_(pixel_size), removal_(std::move(removal)) {
+        (*removal_).image = image;
+    }
     ~ThemeImageLease() {
         const std::shared_ptr<ImageRegistryLiveness> live = registry_.lock();
-        if (live != nullptr) (*live).release(image_);
+        if (live != nullptr) (*live).release(removal_);
     }
     ThemeImageLease(const ThemeImageLease&) = delete;
     ThemeImageLease& operator=(const ThemeImageLease&) = delete;
@@ -36,6 +41,7 @@ private:
     std::weak_ptr<ImageRegistryLiveness> registry_;
     ImageId image_{};
     Size pixel_size_{};
+    std::shared_ptr<ReleasedImage> removal_;
 };
 
 } // namespace gui_forms::detail
