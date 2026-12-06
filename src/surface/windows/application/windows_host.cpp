@@ -4214,14 +4214,24 @@ private:
     // stages its unmapped first frame: the first WM_PAINT copies exactly it
     // (first_show_copy_pending_). A frame that does not begin or that the
     // model declines leaves the first WM_PAINT to paint, as before.
+    //
+    // It is a host draw, so it holds the re-entry guard (callback
+    // lifetimes) over its frame: a draw of this window entered from a nested
+    // event loop during it ends the process, as in paint(). show_with runs inside
+    // program callbacks, though, and one of this window's own draws may be
+    // running then (a callback run from a live presentation of the hidden
+    // window that shows it): that show leaves the raster and the damage
+    // alone, paints nothing ahead and lets the first WM_PAINT paint, rather
+    // than resize or replace them under the draw.
     void paint_before_show(int command) {
-        if (hwnd_ == nullptr) return;
+        if (hwnd_ == nullptr || drawing_) return;
         size_for_first_show(command);
         if (hwnd_ == nullptr || raster_.width() <= 0 || raster_.height() <= 0) return;
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         // Scroll copies move pixels a window shows; it shows none yet.
         if (!pending_copies_.empty()) return;
 #endif
+        const gui_forms::host::DrawReentryGuard reentry(drawing_, "windows.paint_before_show");
         collect_damage();
         if (hwnd_ == nullptr) return;
         RECT client{};
