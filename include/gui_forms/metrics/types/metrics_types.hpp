@@ -66,6 +66,9 @@ struct GUI_FORMS_API MetricsSnapshot {
     // Arranges that changed a control's size, after its first, along an
     // axis its children's layout follows (Control::layout_resize_response).
     std::uint64_t resize_relayouts{};
+    // Controls the layout pass placed at a moved slot of the same size
+    // without calling their arrange (a scroll, a sibling's shift).
+    std::uint64_t layout_placements{};
     std::uint64_t paint_invalidations_consumed{};
     std::uint64_t display_chunks_rebuilt{};
     std::uint64_t display_chunks_reused{};

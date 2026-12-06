@@ -160,6 +160,15 @@ protected:
     // would not move: its scrolls repaint the viewport. False by default:
     // the scroll position moves only the children this class arranges.
     [[nodiscard]] virtual bool paints_scrolled_content() const noexcept { return false; }
+    // What a scroll position adds to an unscrolled child slot, as this
+    // control's arrange places its children: by default the position
+    // rounded to whole device pixels, negated (mirrored across under right
+    // to left). A scroll is a translation (docs/user/retained-layout.md):
+    // each placed child moves by the difference between the shifts at the
+    // old and the new position, at its size, and the layout pass places it
+    // without arranging it or this control. A derived control that
+    // publishes its children's slots at another offset overrides this.
+    [[nodiscard]] virtual Point scrolled_slot_shift(Point position) const noexcept;
     // The extent of the content this control paints itself (with
     // paints_scrolled_content), in its own unscrolled coordinates. The
     // base arrange scrolls over the larger of it, auto_scroll_min_size and
@@ -390,6 +399,10 @@ private:
     bool copy_arranged_{};
     [[nodiscard]] Point device_scroll_position() const noexcept;
     [[nodiscard]] bool scroll_copies_children() const noexcept;
+    // Moves the placed children from the scroll position `before` to the
+    // current one (scrolled_slot_shift) and returns how far their pixels
+    // moved.
+    Point translate_scrolled_children(Point before);
     // The smooth scroll on each axis, in logical units of scroll position.
     // Owned here and naming this control as their owner; the clock's
     // records of them end with them. Settled whenever no smooth scroll

@@ -764,4 +764,9 @@ void BlockPanel::written(const decltype(line_strut)&) {
 
 // property_codemod end BlockPanel
 
+// The slots are offset by the exact scroll position (publish_slots).
+Point BlockPanel::scrolled_slot_shift(const Point position) const noexcept {
+    return Point{-position.x, -position.y};
+}
+
 } // namespace gui_forms

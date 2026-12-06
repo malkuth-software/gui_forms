@@ -3705,7 +3705,8 @@
       {"kind": "method", "winforms": null, "gui_forms": "paints_scrolled_content", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/layout_liveness_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "scroll_by", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/linux_host_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "scroll_to", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/doc_examples_tests.cpp"},
-      {"kind": "method", "winforms": null, "gui_forms": "scrollable_control_property_entries", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"}
+      {"kind": "method", "winforms": null, "gui_forms": "scrollable_control_property_entries", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
+      {"kind": "method", "winforms": null, "gui_forms": "scrolled_slot_shift", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"}
     ]},
     {"type": "ScrollBar", "winforms": "ScrollBar", "gui_forms_base": "RangeControl", "winforms_base": "Control", "status": "supported", "basis": "test", "evidence": "tests/anatomy_tests.cpp", "members": [
       {"kind": "constructor", "winforms": "ScrollBar", "scope": "admitted", "gui_forms": "ScrollBar", "status": "supported", "basis": "test", "evidence": "tests/anatomy_tests.cpp"},
@@ -5603,6 +5604,7 @@
       {"kind": "property", "winforms": null, "gui_forms": "document_area", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/mdi_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "drag_engine_if_made", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/scrub_gesture_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "dropped_layout_diagnostics", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/positioning_tests.cpp"},
+      {"kind": "property", "winforms": null, "gui_forms": "dropped_layout_runs", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "property", "winforms": null, "gui_forms": "dropped_overflow_records", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "property", "winforms": null, "gui_forms": "engine_parts", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/backplane_replay_scene.hpp"},
       {"kind": "property", "winforms": null, "gui_forms": "focus_cue_visible", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/basic_controls_tests.cpp"},
@@ -5629,6 +5631,7 @@
       {"kind": "property", "winforms": null, "gui_forms": "key_bindings", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/application_instance_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "key_map", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/application_instance_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "last_press_trace", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/control_language/composite_control_tests.cpp"},
+      {"kind": "property", "winforms": null, "gui_forms": "layout_audit", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/scrollable_control_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "layout_diagnostics", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/invalidation_damage_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "layout_pass_sequence", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "property", "winforms": null, "gui_forms": "metrics_snapshot", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/animation_tests.cpp"},
@@ -5855,6 +5858,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "snapshot_control", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/control_snapshot_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "take_band_presentation", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/window_band_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "take_damage", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/animation_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "take_layout_runs", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/scrollable_control_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "take_live_surface_presentations", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/content_text_editor_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "take_scroll_copies", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/content_scroll_raster_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "text_input_caret", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/content_text_editor_tests.cpp"},

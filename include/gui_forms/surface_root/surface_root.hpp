@@ -2047,6 +2047,15 @@ public:
     [[nodiscard]] std::span<const LayoutDiagnostic> layout_diagnostics() const&& = delete;
     [[nodiscard]] std::uint64_t dropped_layout_diagnostics() const noexcept { return dropped_layout_diagnostics_; }
     void clear_layout_diagnostics() noexcept;
+    // The layout audit (LayoutAuditRun): while on, each measure and arrange the
+    // layout pass calls is recorded, up to maximum_layout_runs between
+    // takes. Turning it on or off empties the record. Root thread.
+    void set_layout_audit(bool on);
+    [[nodiscard]] bool layout_audit() const noexcept { return layout_audit_; }
+    // The runs recorded since the last take, oldest first, and empties the
+    // record.
+    [[nodiscard]] std::vector<LayoutAuditRun> take_layout_runs();
+    [[nodiscard]] std::uint64_t dropped_layout_runs() const noexcept { return dropped_layout_runs_; }
     // The overflows this window knows of now (stage VA), one record per
     // viewport owner and kind of overflow, in the order they appeared: at
     // most maximum_overflow_records, later ones counted in
@@ -3146,7 +3155,20 @@ private:
     // is refreshed, and the damage its old reach spread over is added when
     // the reach moved (stage C, 2.6).
     void refresh_presented_effect(Control& control);
-    void mark_child_layout_slot(Control& control);
+    // A new layout slot for `control`. `moved_only`: the slot keeps its
+    // size, so the control's layout inputs are unchanged and the pass
+    // places it at the new origin without calling its arrange (its subtree
+    // is reached, its own arrange mark is not set).
+    void mark_child_layout_slot(Control& control, bool moved_only = false);
+    // A scroll moved `scroller`'s placed content by `moved` (a translation,
+    // ScrollableControl::translate_scrolled_children): the copy of its
+    // viewport's pixels is owed to the settle, where the layout pass reaches
+    // the scroller and records the copy (request_scroll_copy), or repaints
+    // the scroller when the copy is refused or the scroller was arranged in
+    // the same pass. Moves before the settle add up.
+    void owe_scroll_copy(Control& scroller, Point moved);
+    // The owed copy of `scroller`, taken by the layout pass as it reaches it.
+    void take_owed_scroll_copy(Control& scroller, bool arranged);
     void change_paint_plane(Control& control, PaintPlane plane);
     void add_damage(Rect damage, PaintPlane plane);
     // Damages, in every plane, what differs between two rectangles with one
@@ -3759,6 +3781,9 @@ private:
     // resolution to its parent is remembered and not recorded.
     void note_containing_block(const Control& child, const Control& ancestor);
     void record_layout_diagnostic(LayoutDiagnostic diagnostic);
+    // Records one layout run while the audit is on; a run that cannot be
+    // stored is counted in dropped_layout_runs.
+    void note_layout_run(const Control& control, LayoutAuditKind kind, Size before) noexcept;
     // Records `code` (one of the layout liveness codes, layout_loop to
     // scroll_in_own_arrange) against `control`, and writes its one
     // line to the standard error stream, the first time this window meets
@@ -4557,6 +4582,30 @@ private:
     std::uint64_t containing_block_subtree_arranges_{};
     std::vector<LayoutDiagnostic> layout_diagnostics_{};
     std::uint64_t dropped_layout_diagnostics_{};
+    // The scroll copies owed to the settle (owe_scroll_copy), by the
+    // scroller's runtime id; few at once.
+    struct OwedScrollCopy final {
+        std::uint64_t scroller{};
+        Point moved{};
+    };
+    std::vector<OwedScrollCopy> owed_scroll_copies_{};
+    // The layout audit (set_layout_audit).
+    bool layout_audit_{};
+    std::vector<LayoutAuditRun> layout_runs_{};
+    std::uint64_t dropped_layout_runs_{};
+    // The exact text extents the provider measured, kept per window and
+    // keyed on its measurement identity, the text and the font
+    // (measure_text_extent_utf8), so text measured again with nothing it
+    // depends on changed is not shaped again; emptied when it holds
+    // maximum_kept_text_extents entries or maximum_kept_text_bytes of text.
+    struct KeptTextExtent final {
+        std::uint64_t identity{};
+        std::string text{};
+        FontSpec font{};
+        TextExtent extent{};
+    };
+    mutable std::unordered_multimap<std::uint64_t, KeptTextExtent> kept_text_extents_{};
+    mutable std::size_t kept_text_bytes_{};
     // The visible-area guarantee (stage VA). The owners queued for this
     // flush's check (observing references, cleared after it, capacity
     // kept; each queued owner's slot carries the segment's

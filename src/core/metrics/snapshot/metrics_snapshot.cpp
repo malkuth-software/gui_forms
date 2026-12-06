@@ -51,6 +51,7 @@ std::string MetricsSnapshot::to_json() const {
            << "\"layout_boundary_stops\":" << layout_boundary_stops << ','
            << "\"layout_measure_clamps\":" << layout_measure_clamps << ','
            << "\"resize_relayouts\":" << resize_relayouts << ','
+           << "\"layout_placements\":" << layout_placements << ','
            << "\"paint_invalidations_consumed\":" << paint_invalidations_consumed << ','
            << "\"display_chunks_rebuilt\":" << display_chunks_rebuilt << ','
            << "\"display_chunks_reused\":" << display_chunks_reused << ','

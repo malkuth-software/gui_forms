@@ -379,6 +379,10 @@ gui_forms::SurfaceRoot
 
       **dropped_layout_diagnostics** : ``std::uint64_t``, read-only
 
+      **layout_audit** : ``bool``
+
+      **dropped_layout_runs** : ``std::uint64_t``, read-only
+
       **overflow_records** : ``stxlib::View<OverflowRecord>``, read-only
          The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow_* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
 
@@ -699,6 +703,8 @@ gui_forms::SurfaceRoot
         - The value published under a name, or none.
       * - :cpp:func:`clear_layout_diagnostics <gui_forms::SurfaceRoot::clear_layout_diagnostics>`
         -  
+      * - :cpp:func:`take_layout_runs <gui_forms::SurfaceRoot::take_layout_runs>`
+        - The runs recorded since the last take, oldest first, and empties the record.
       * - :cpp:func:`overflow_owner <gui_forms::SurfaceRoot::overflow_owner>`
         - The control a record names, while it is attached to this window; empty otherwise.
       * - :cpp:func:`draw_order <gui_forms::SurfaceRoot::draw_order>`
@@ -1243,6 +1249,14 @@ gui_forms::SurfaceRoot
       Nonfatal layout diagnostics (stage L, phase L5; PLAN section 2.5), in the order the layout passes recorded them: at most maximum_layout_diagnostics, the later ones counted in dropped_layout_diagnostics(). Clearing empties both. The span is valid until the next layout pass or clear.
 
    .. cpp:function:: std::uint64_t dropped_layout_diagnostics() const noexcept
+
+   .. cpp:function:: bool layout_audit() const noexcept
+
+   .. cpp:function:: void set_layout_audit(bool on)
+
+      The layout audit (LayoutAuditRun): while on, each measure and arrange the layout pass calls is recorded, up to maximum_layout_runs between takes. Turning it on or off empties the record. Root thread.
+
+   .. cpp:function:: std::uint64_t dropped_layout_runs() const noexcept
 
    .. cpp:function:: stxlib::View<OverflowRecord> overflow_records() const& noexcept
 
@@ -1874,6 +1888,10 @@ gui_forms::SurfaceRoot
       The value published under a name, or none.
 
    .. cpp:function:: void clear_layout_diagnostics() noexcept
+
+   .. cpp:function:: std::vector<LayoutAuditRun> take_layout_runs()
+
+      The runs recorded since the last take, oldest first, and empties the record.
 
    .. cpp:function:: Control::Ptr overflow_owner(const OverflowRecord& record) const
 

@@ -4122,12 +4122,17 @@ void SurfaceRoot::mark_paint_dirty(Control& control, Rect local_damage) {
     if (laying_out() || routines_running()) settle_dirty();
 }
 
-void SurfaceRoot::mark_child_layout_slot(Control& control) {
+void SurfaceRoot::mark_child_layout_slot(Control& control, const bool moved_only) {
     // No check of its own (stage C, 2.5): reached from Control::
     // set_child_layout (require_mutable) and the root's checked entries.
     constexpr Dirty effects = Dirty::arrange | Dirty::hit_test |
                               Dirty::semantics | Dirty::accessibility;
-    detail::ControlTreeAccess::root_dirty(control) |= effects;
+    // A move (a scroll's translation, a sibling's growth that shifts it)
+    // leaves the control's layout inputs as they were: its own arrange mark
+    // is not set, only the subtree flag that brings the pass to it, which
+    // places it (arrange_dirty_recursive). A mark already standing stays.
+    const Dirty own = moved_only ? without_dirty(effects, Dirty::arrange) : effects;
+    detail::ControlTreeAccess::root_dirty(control) |= own;
     detail::ControlTreeAccess::root_subtree_dirty(control) |= effects;
     // The suspended-layout notes and the ancestors' flags are owed, the
     // layout ancestors are not: the slot's parent is laying out already.
@@ -5513,6 +5518,9 @@ void SurfaceRoot::flush_layout_in_frame() {
         } while (has_any_runnable_layout_dirty() &&
                  pass < maximum_layout_passes);
         ++layout_pass_sequence_;
+        // A copy owed by a scroller the passes did not reach (detached, or
+        // hidden since its scroll) is not made: it repaints when shown.
+        owed_scroll_copies_.clear();
         // Every pass of this flush has placed what it will: the owners it
         // arranged are checked against their viewports (stage VA).
         check_viewports();
@@ -5679,6 +5687,8 @@ void SurfaceRoot::measure_dirty_recursive(const Control::Ptr& control,
         }
         ++callbacks;
         if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment())) return;
+        const Rect measured_at = detail::ControlTreeAccess::arranged_bounds_(*control);
+        note_layout_run(*control, LayoutAuditKind::measure, Size{measured_at.width, measured_at.height});
     }
 }
 
@@ -5723,12 +5733,32 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
         return;
     }
 
-    if (has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::arrange)) {
+    // The control's layout runs only when its inputs changed: its own
+    // layout marks (a property, its content, its fonts and text metrics, a
+    // descendant's measure) or the size of its slot. A slot moved at the
+    // same size (mark_child_layout_slot) is a placement: the control's
+    // origin follows the slot and its arrange is not called, so scrolling
+    // and a sibling's shift never re-run a control's layout.
+    const bool arrange_owed = has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::arrange);
+    const Rect placed_from = detail::ControlTreeAccess::arranged_bounds_(*control);
+    const bool place_owed = !arrange_owed && detail::ControlTreeAccess::granted_layout_slot(*control).present() &&
+                            placed_from.width == final_bounds.width && placed_from.height == final_bounds.height &&
+                            (placed_from.x != final_bounds.x || placed_from.y != final_bounds.y);
+    if (arrange_owed || place_owed) {
         const Rect old_bounds = visual_bounds_of(
             *control, detail::ControlTreeAccess::root_last_painted_visual_outsets(*control));
         const Rect old_arranged = detail::ControlTreeAccess::arranged_bounds_(*control);
-        detail::ControlTreeAccess::clear_dirty(*control, Dirty::arrange | Dirty::hit_test);
+        detail::ControlTreeAccess::clear_dirty(*control, Dirty::hit_test);
+        if (place_owed) {
+            Rect& arranged = detail::ControlTreeAccess::arranged_bounds_(*control);
+            arranged.x = final_bounds.x;
+            arranged.y = final_bounds.y;
+            metrics_.record_layout_placement();
+        }
+        if (arrange_owed) {
+        detail::ControlTreeAccess::clear_dirty(*control, Dirty::arrange);
         detail::ControlTreeAccess::note_arrange_called(*control);
+        const Size arranged_from{old_arranged.width, old_arranged.height};
         {
             // While the control arranges, arranging any other control of
             // this window is refused: the descent below places each child
@@ -5765,6 +5795,8 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
                 report_layout_liveness(*control, LayoutDiagnosticCode::layout_loop);
                 detail::ControlTreeAccess::clear_dirty(*control, Dirty::layout);
             }
+        }
+        note_layout_run(*control, LayoutAuditKind::arrange, arranged_from);
         }
         // The visible-area check after the passes (stage VA): this control
         // as a viewport owner, and its parent, whose child it placed.
@@ -5818,6 +5850,10 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
                                     new_bounds);
         }
     }
+    // A scroll's owed copy, before the children it moved are placed (their
+    // pixels are then in the copy).
+    take_owed_scroll_copy(*control, arrange_owed);
+    if (!(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment())) return;
     std::uint64_t revision = detail::ControlTreeAccess::children_revision_(*control);
     const std::uint64_t walk_start = revision;
     for (std::size_t position = 0U; position < detail::ControlTreeAccess::children_(*control).size();) {
@@ -5900,6 +5936,84 @@ void SurfaceRoot::mark_layout_ancestors(Control& control) noexcept {
 void SurfaceRoot::clear_layout_diagnostics() noexcept {
     layout_diagnostics_.clear();
     dropped_layout_diagnostics_ = 0U;
+}
+
+void SurfaceRoot::owe_scroll_copy(Control& scroller, const Point moved) {
+    const std::uint64_t id = scroller.runtime_id().value;
+    bool added = false;
+    for (OwedScrollCopy& owed : owed_scroll_copies_) {
+        if (owed.scroller != id) continue;
+        owed.moved = {owed.moved.x + moved.x, owed.moved.y + moved.y};
+        added = true;
+        break;
+    }
+    if (!added) {
+        try {
+            owed_scroll_copies_.push_back(OwedScrollCopy{id, moved});
+        } catch (...) {
+            // No copy owed: the scroller repaints.
+            scroller.invalidate(Dirty::paint);
+            return;
+        }
+    }
+    // The pass reaches the scroller (its subtree flag), whose own layout
+    // stays unmarked.
+    detail::ControlTreeAccess::root_subtree_dirty(scroller) |= Dirty::arrange;
+    for (Control* ancestor = detail::ControlTreeAccess::parent_link_(scroller); ancestor != nullptr;
+         ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
+        detail::ControlTreeAccess::root_subtree_dirty(*ancestor) |= Dirty::arrange;
+    }
+    layout_dirty_ = true;
+}
+
+void SurfaceRoot::take_owed_scroll_copy(Control& scroller, const bool arranged) {
+    if (owed_scroll_copies_.empty()) return;
+    const std::uint64_t id = scroller.runtime_id().value;
+    for (std::size_t index = 0U; index < owed_scroll_copies_.size(); ++index) {
+        if (owed_scroll_copies_[index].scroller != id) continue;
+        const Point moved = owed_scroll_copies_[index].moved;
+        owed_scroll_copies_.erase(owed_scroll_copies_.begin() + static_cast<std::ptrdiff_t>(index));
+        // A scroller arranged in this pass may have changed its viewport:
+        // its pixels are not the ones to move.
+        const bool copied = !arranged && (moved == Point{} || request_scroll_copy(scroller, moved));
+        if (!copied) scroller.invalidate(Dirty::paint);
+        return;
+    }
+}
+
+void SurfaceRoot::set_layout_audit(const bool on) {
+    require_root_thread("set_layout_audit");
+    layout_audit_ = on;
+    layout_runs_.clear();
+    dropped_layout_runs_ = 0U;
+}
+
+std::vector<LayoutAuditRun> SurfaceRoot::take_layout_runs() {
+    require_root_thread("take_layout_runs");
+    std::vector<LayoutAuditRun> taken = std::move(layout_runs_);
+    layout_runs_.clear();
+    dropped_layout_runs_ = 0U;
+    return taken;
+}
+
+void SurfaceRoot::note_layout_run(const Control& control, const LayoutAuditKind kind, const Size before) noexcept {
+    if (!layout_audit_) return;
+    if (layout_runs_.size() >= maximum_layout_runs) {
+        ++dropped_layout_runs_;
+        return;
+    }
+    try {
+        const Rect after = detail::ControlTreeAccess::arranged_bounds_(control);
+        LayoutAuditRun run{};
+        run.stable_id = std::string(control.stable_id().value());
+        run.runtime_id = control.runtime_id().value;
+        run.kind = kind;
+        run.before = before;
+        run.after = {after.width, after.height};
+        layout_runs_.push_back(std::move(run));
+    } catch (...) {
+        ++dropped_layout_runs_;
+    }
 }
 
 void SurfaceRoot::record_layout_diagnostic(LayoutDiagnostic diagnostic) {

@@ -246,6 +246,8 @@ Related types
      - Where the control sits across its layout region's inline axis (CSS justify-self).
    * - :cpp:class:`KeywordsCapability <gui_forms::KeywordsCapability>`
      - The control's help index keywords: ';' separates keywords and ',' a keyword from its subkeyword.
+   * - :cpp:class:`LayoutAuditRun <gui_forms::LayoutAuditRun>`
+     -  
    * - :cpp:class:`LayoutConstraint <gui_forms::LayoutConstraint>`
      - A measure query on both axes.
    * - :cpp:class:`LayoutDiagnostic <gui_forms::LayoutDiagnostic>`
@@ -2766,6 +2768,26 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: LayoutAuditRun final
+
+   ``#include <gui_forms/layout/diagnostics/layout_diagnostics.hpp>`` (:src:`source <include/gui_forms/layout/diagnostics/layout_diagnostics.hpp>`)
+
+   .. cpp:member:: std::string stable_id
+
+   .. cpp:member:: std::uint64_t runtime_id
+
+   .. cpp:member:: LayoutAuditKind kind
+
+      Default: ``{LayoutAuditKind::arrange}``.
+
+   .. cpp:member:: Size before
+
+      The control's arranged size before and after the run.
+
+   .. cpp:member:: Size after
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: LayoutConstraint final
 
    ``#include <gui_forms/layout/types/layout_types.hpp>`` (:src:`source <include/gui_forms/layout/types/layout_types.hpp>`)
@@ -4231,6 +4253,16 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: LayoutAuditKind
+
+   ``#include <gui_forms/layout/diagnostics/layout_diagnostics.hpp>`` (:src:`source <include/gui_forms/layout/diagnostics/layout_diagnostics.hpp>`)
+
+   .. cpp:enumerator:: measure
+
+   .. cpp:enumerator:: arrange
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: LayoutDiagnosticCode
 
    ``#include <gui_forms/layout/diagnostics/layout_diagnostics.hpp>`` (:src:`source <include/gui_forms/layout/diagnostics/layout_diagnostics.hpp>`)
@@ -4989,6 +5021,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_layout_diagnostics
 
    The most records a window keeps; later ones are counted. Value: ``1000U``.
+
+.. cpp:var:: constexpr std::size_t maximum_layout_runs
+
+   The most runs a window's audit keeps between takes; later ones are counted (SurfaceRoot::dropped_layout_runs). Value: ``100000U``.
 
 .. cpp:var:: constexpr std::size_t maximum_containing_block_dependents
 
