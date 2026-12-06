@@ -6928,20 +6928,29 @@ typedef struct gf_automation_table {
      * name taken, GF_STATUS_LIMIT_EXCEEDED past 256 tools. On a refusal
      * release is not called. */
     gf_status (GF_CALL* register_tool)(const gf_automation_tool* tool);
-    /* Withdraws the tool name; GF_STATUS_NOT_FOUND when none has it. */
+    /* Withdraws the tool name; GF_STATUS_NOT_FOUND when none has it. No
+     * call of it starts after this begins, and this returns once its calls
+     * on other threads returned; a call must not wait for the thread that
+     * withdraws its tool. */
     gf_status (GF_CALL* unregister_tool)(gf_utf8_view name);
-    /* Appends UTF-8 text to a call's reply (at most 4 MiB in all).
-     * GF_STATUS_INVALID_ARGUMENT for text that is not UTF-8, too much text,
-     * or a reply already failed. */
+    /* Appends UTF-8 text to a call's reply (at most 4 MiB in all), a
+     * failed reply too (sent after the error's text).
+     * GF_STATUS_INVALID_ARGUMENT for text that is not UTF-8 or too much
+     * text. */
     gf_status (GF_CALL* reply_text)(void* reply, gf_utf8_view text);
     /* Sets the reply's structured content, one JSON object matching the
-     * tool's declared output. */
+     * tool's declared output, sent as the result's structuredContent with
+     * the reply's text beside it (the object as text when there is none).
+     * GF_STATUS_INVALID_ARGUMENT for anything else or a reply already
+     * failed. */
     gf_status (GF_CALL* reply_structured)(void* reply, gf_utf8_view json);
     /* Adds an image, count bytes (at most 16 MiB) of mime_type (empty for
      * image/png; image/ types only). */
     gf_status (GF_CALL* reply_image)(void* reply, const uint8_t* bytes, uint64_t count, gf_utf8_view mime_type);
     /* Fails the call with error, a message and a hint (either may be
-     * empty); what the reply held is dropped and later fills are refused. */
+     * empty); the reply's text, given before or after, is kept after the
+     * error's text; its structured content and images are dropped and later
+     * ones refused. */
     gf_status (GF_CALL* reply_fail)(void* reply, gf_automation_tool_error error, gf_utf8_view message,
                                     gf_utf8_view hint);
     /* Declares an inspect section (see gf_automation_inspect_section);

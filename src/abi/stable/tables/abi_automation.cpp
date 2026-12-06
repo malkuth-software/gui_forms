@@ -541,11 +541,14 @@ gf_status unregister_tool_body(gf_utf8_view name) {
         for (const std::unique_ptr<ToolAdapter>& candidate : held.tools) {
             if ((*candidate).registered && (*candidate).name == text) adapter = candidate.get();
         }
-        if (adapter == nullptr || !automation::unregister_model_tool(text.c_str())) {
-            return fail(GF_STATUS_NOT_FOUND, unregister_tool_slot, "no C tool has that name");
-        }
+        if (adapter == nullptr) return fail(GF_STATUS_NOT_FOUND, unregister_tool_slot, "no C tool has that name");
+        // Claimed: no other unregister finds it now.
         (*adapter).registered = false;
     }
+    // Outside the adapters' lock: the withdrawal waits for the tool's calls
+    // on other threads, whose handlers may register or withdraw C tools.
+    // The adapter was registered, so the registry has the tool.
+    static_cast<void>(automation::unregister_model_tool(text.c_str()));
     if (drop_reference((*adapter).references)) release_tool(*adapter);
     return GF_STATUS_OK;
 }
@@ -566,7 +569,7 @@ gf_status reply_text_body(void* reply, gf_utf8_view text) {
         return fail(GF_STATUS_STALE_HANDLE, reply_text_slot, "the call's token is not live");
     }
     if (!(*(*entry).reply).text(read.data(), read.size())) {
-        return fail(GF_STATUS_INVALID_ARGUMENT, reply_text_slot, "the reply failed already or is full");
+        return fail(GF_STATUS_INVALID_ARGUMENT, reply_text_slot, "the reply is full");
     }
     return GF_STATUS_OK;
 }
