@@ -21,8 +21,7 @@ toolchain headers, and headers generated at build time.
 The map is one script with its data inside; it makes no network request and
 follows the site's light or dark theme. [Code map
 statistics](code-map-statistics.md) gives the same scan as tables: files,
-lines and include edges per repository and per area, the largest files, and
-a comparison with the tree before the restructure.
+lines and include edges per repository and per area, and the largest files.
 
 ## How it is made
 
