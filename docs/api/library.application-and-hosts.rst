@@ -421,6 +421,10 @@ Related types
 
       The effects the packages' ``effect`` may name (EP-3), usually built_in_effect_registry(); a name it does not hold refuses the theme (E417). Borrowed for the call to create only. Null, only the names' form is checked. A user theme the process is started with is checked against the process's installed registry (install_effect_registry) whatever this holds.
 
+   .. cpp:member:: const PrimitiveRegistry* primitives
+
+      The primitives the packages' ``primitive:`` may name (ThemeCompileOptions::primitives): null, the built-in ones. Held by the compiled theme, so it must outlive the application. A user theme and a control's own sheet compile against the process's installed registry (install_primitive_registry).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: ApplicationWindow final
@@ -3521,6 +3525,10 @@ Related types
    .. cpp:member:: const EffectRegistry* effects
 
       The effects a theme's ``effect`` may name; it must outlive the request. Null: the process's installed registry when the request is settled (installed_effect_registry); with none installed either, only the names' form is checked and the report says so.
+
+   .. cpp:member:: const PrimitiveRegistry* primitives
+
+      The primitives a theme's ``primitive:`` may name (ThemeCompileOptions:: primitives); it must outlive every theme compiled from the request. Null: the process's installed registry when the request is settled (installed_primitive_registry); with none installed either, the built-in ones.
 
 .. cpp:namespace:: gui_forms
 

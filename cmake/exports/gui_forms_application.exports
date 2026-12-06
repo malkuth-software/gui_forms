@@ -1058,6 +1058,7 @@ __ZGVZN9gui_forms18MenuItemInvocation*
 __ZGVZN9gui_forms18MotionRecordHandle*
 __ZGVZN9gui_forms18NativePopupOptions*
 __ZGVZN9gui_forms18NodePaletteRequest*
+__ZGVZN9gui_forms18ObservedStyleValue*
 __ZGVZN9gui_forms18PageContentRequest*
 __ZGVZN9gui_forms18PageControlContent*
 __ZGVZN9gui_forms18PageSelectingEvent*
@@ -2932,6 +2933,7 @@ __ZGVZNK9gui_forms18MenuItemInvocation*
 __ZGVZNK9gui_forms18MotionRecordHandle*
 __ZGVZNK9gui_forms18NativePopupOptions*
 __ZGVZNK9gui_forms18NodePaletteRequest*
+__ZGVZNK9gui_forms18ObservedStyleValue*
 __ZGVZNK9gui_forms18PageContentRequest*
 __ZGVZNK9gui_forms18PageControlContent*
 __ZGVZNK9gui_forms18PageSelectingEvent*
@@ -5368,6 +5370,7 @@ __ZN9gui_forms18MenuItemInvocation*
 __ZN9gui_forms18MotionRecordHandle*
 __ZN9gui_forms18NativePopupOptions*
 __ZN9gui_forms18NodePaletteRequest*
+__ZN9gui_forms18ObservedStyleValue*
 __ZN9gui_forms18PageContentRequest*
 __ZN9gui_forms18PageControlContent*
 __ZN9gui_forms18PageSelectingEvent*
@@ -7461,6 +7464,8 @@ __ZN9gui_forms7product12make_currentB*
 __ZN9gui_forms7product12make_currentE*
 __ZN9gui_forms7product13accent_colourB*
 __ZN9gui_forms7product13accent_colourE*
+__ZN9gui_forms7product13observe_valueB*
+__ZN9gui_forms7product13observe_valueE*
 __ZN9gui_forms7product13scroll_arrowsB*
 __ZN9gui_forms7product13scroll_arrowsE*
 __ZN9gui_forms7product14content_effectB*
@@ -8728,6 +8733,7 @@ __ZNK[RO]9gui_forms18MenuItemInvocation*
 __ZNK[RO]9gui_forms18MotionRecordHandle*
 __ZNK[RO]9gui_forms18NativePopupOptions*
 __ZNK[RO]9gui_forms18NodePaletteRequest*
+__ZNK[RO]9gui_forms18ObservedStyleValue*
 __ZNK[RO]9gui_forms18PageContentRequest*
 __ZNK[RO]9gui_forms18PageControlContent*
 __ZNK[RO]9gui_forms18PageSelectingEvent*
@@ -10602,6 +10608,7 @@ __ZN[KRO]9gui_forms18MenuItemInvocation*
 __ZN[KRO]9gui_forms18MotionRecordHandle*
 __ZN[KRO]9gui_forms18NativePopupOptions*
 __ZN[KRO]9gui_forms18NodePaletteRequest*
+__ZN[KRO]9gui_forms18ObservedStyleValue*
 __ZN[KRO]9gui_forms18PageContentRequest*
 __ZN[KRO]9gui_forms18PageControlContent*
 __ZN[KRO]9gui_forms18PageSelectingEvent*
@@ -12476,6 +12483,7 @@ __ZT[VIST]N9gui_forms18MenuItemInvocation*E
 __ZT[VIST]N9gui_forms18MotionRecordHandle*E
 __ZT[VIST]N9gui_forms18NativePopupOptions*E
 __ZT[VIST]N9gui_forms18NodePaletteRequest*E
+__ZT[VIST]N9gui_forms18ObservedStyleValue*E
 __ZT[VIST]N9gui_forms18PageContentRequest*E
 __ZT[VIST]N9gui_forms18PageControlContent*E
 __ZT[VIST]N9gui_forms18PageSelectingEvent*E
@@ -14350,6 +14358,7 @@ __ZT[hvc]*9gui_forms18MenuItemInvocation*
 __ZT[hvc]*9gui_forms18MotionRecordHandle*
 __ZT[hvc]*9gui_forms18NativePopupOptions*
 __ZT[hvc]*9gui_forms18NodePaletteRequest*
+__ZT[hvc]*9gui_forms18ObservedStyleValue*
 __ZT[hvc]*9gui_forms18PageContentRequest*
 __ZT[hvc]*9gui_forms18PageControlContent*
 __ZT[hvc]*9gui_forms18PageSelectingEvent*
@@ -16224,6 +16233,7 @@ __ZZN9gui_forms18MenuItemInvocation*
 __ZZN9gui_forms18MotionRecordHandle*
 __ZZN9gui_forms18NativePopupOptions*
 __ZZN9gui_forms18NodePaletteRequest*
+__ZZN9gui_forms18ObservedStyleValue*
 __ZZN9gui_forms18PageContentRequest*
 __ZZN9gui_forms18PageControlContent*
 __ZZN9gui_forms18PageSelectingEvent*
@@ -18098,6 +18108,7 @@ __ZZNK9gui_forms18MenuItemInvocation*
 __ZZNK9gui_forms18MotionRecordHandle*
 __ZZNK9gui_forms18NativePopupOptions*
 __ZZNK9gui_forms18NodePaletteRequest*
+__ZZNK9gui_forms18ObservedStyleValue*
 __ZZNK9gui_forms18PageContentRequest*
 __ZZNK9gui_forms18PageControlContent*
 __ZZNK9gui_forms18PageSelectingEvent*
