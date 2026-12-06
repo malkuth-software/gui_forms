@@ -394,68 +394,33 @@ void PlanLevelGrid::cover(const Rect bounds, const double cell_width, const doub
     rows = static_cast<std::int64_t>(down);
 }
 
-void FramePlanList::fill_level_grid(PlanLevelGrid& grid, const std::uint8_t wanted) {
-    const std::size_t cells = static_cast<std::size_t>(grid.columns * grid.rows);
-    grid.first.assign(cells + 1U, 0U);
-    grid.above.assign(cells, 0U);
-    grid.seen.assign(cells, 0U);
-    // Two passes: count each cell's items, then lay them out ascending.
-    for (std::size_t pass = 0U; pass < 2U; ++pass) {
-        if (pass == 1U) {
-            for (std::size_t cell = 0U; cell < cells; ++cell) grid.first[cell + 1U] += grid.first[cell];
-            grid.items.assign(grid.first[cells], 0U);
-            grid.fill.assign(grid.first.begin(), grid.first.end() - 1);
-        }
-        for (std::size_t index = 0U; index < items_.size(); ++index) {
-            if (level_class_[index] != wanted) continue;
-            std::int64_t left = 0;
-            std::int64_t top = 0;
-            std::int64_t right = 0;
-            std::int64_t bottom = 0;
-            if (!grid.cells_of(outer_[index], left, top, right, bottom)) continue;
-            for (std::int64_t row = top; row < bottom; ++row) {
-                for (std::int64_t column = left; column < right; ++column) {
-                    const std::size_t cell = static_cast<std::size_t>(row * grid.columns + column);
-                    if (pass == 0U) {
-                        ++grid.first[cell + 1U];
-                    } else {
-                        grid.items[grid.fill[cell]] = static_cast<std::uint32_t>(index);
-                        ++grid.fill[cell];
-                    }
-                }
-            }
-        }
-    }
-}
-
-std::uint32_t FramePlanList::level_in(const PlanLevelGrid& grid, const Rect outer, std::uint32_t level) {
+std::uint32_t FramePlanList::level_in(const PlanLevelGrid& grid, const Rect outer, const Rect reach,
+                                      std::uint32_t level) {
     std::int64_t left = 0;
     std::int64_t top = 0;
     std::int64_t right = 0;
     std::int64_t bottom = 0;
-    if (!grid.cells_of(outer, left, top, right, bottom)) return level;
+    if (!grid.cells_of(reach, left, top, right, bottom)) return level;
     for (std::int64_t row = top; row < bottom; ++row) {
         for (std::int64_t column = left; column < right; ++column) {
-            const std::size_t cell = static_cast<std::size_t>(row * grid.columns + column);
-            const std::uint32_t above = grid.above[cell];
-            if (level >= above) continue;
-            // Every item a cell lists reaches inside it: a box holding the
+            const PlanLevelCell& cell = grid.cells[static_cast<std::size_t>(row * grid.columns + column)];
+            if (level >= cell.above) continue;
+            // Every item a cell notes reaches inside it: a box holding the
             // cell whole overlaps them all.
             if (outer.contains(grid.cell_rect(column, row))) {
                 ++settle_checks_;
-                level = above;
+                level = cell.above;
                 continue;
             }
             // Its earlier items, newest first, until the level is above
             // every level in the cell.
-            const std::uint32_t first = grid.first[cell];
-            std::uint32_t at = first + grid.seen[cell];
-            while (at > first && level < above) {
-                --at;
-                const std::uint32_t other = grid.items[at];
+            std::uint32_t at = cell.newest;
+            while (at != no_plan_index && level < cell.above) {
+                const PlanLevelNode& node = grid.nodes[at];
+                at = node.earlier;
                 ++settle_checks_;
-                if (items_[other].level + 1U > level && overlaps(outer_[other], outer)) {
-                    level = items_[other].level + 1U;
+                if (items_[node.item].level + 1U > level && overlaps(outer_[node.item], outer)) {
+                    level = items_[node.item].level + 1U;
                 }
             }
         }
@@ -463,7 +428,34 @@ std::uint32_t FramePlanList::level_in(const PlanLevelGrid& grid, const Rect oute
     return level;
 }
 
-void FramePlanList::note_level(PlanLevelGrid& grid, const Rect outer, const std::uint32_t level) {
+std::uint32_t FramePlanList::small_level_under(const Rect outer, std::uint32_t level) {
+    std::int64_t left = 0;
+    std::int64_t top = 0;
+    std::int64_t right = 0;
+    std::int64_t bottom = 0;
+    if (!large_.cells_of(outer, left, top, right, bottom)) return level;
+    for (std::int64_t row = top; row < bottom; ++row) {
+        for (std::int64_t column = left; column < right; ++column) {
+            const std::size_t cell = static_cast<std::size_t>(row * large_.columns + column);
+            const std::uint32_t above = large_.small_above[cell];
+            if (level >= above) continue;
+            const Rect rect = large_.cell_rect(column, row);
+            // A small item noted in a large cell reaches inside it: a box
+            // holding the cell whole overlaps them all. Elsewhere only the
+            // fine cells under the box's part of the cell are read.
+            if (outer.contains(rect)) {
+                ++settle_checks_;
+                level = above;
+                continue;
+            }
+            level = level_in(fine_, outer, Rect::intersection(outer, rect), level);
+        }
+    }
+    return level;
+}
+
+void FramePlanList::note_level(PlanLevelGrid& grid, const std::uint32_t item, const Rect outer,
+                               const std::uint32_t level) {
     std::int64_t left = 0;
     std::int64_t top = 0;
     std::int64_t right = 0;
@@ -471,9 +463,25 @@ void FramePlanList::note_level(PlanLevelGrid& grid, const Rect outer, const std:
     if (!grid.cells_of(outer, left, top, right, bottom)) return;
     for (std::int64_t row = top; row < bottom; ++row) {
         for (std::int64_t column = left; column < right; ++column) {
-            const std::size_t cell = static_cast<std::size_t>(row * grid.columns + column);
-            grid.above[cell] = std::max(grid.above[cell], level + 1U);
-            ++grid.seen[cell];
+            PlanLevelCell& cell = grid.cells[static_cast<std::size_t>(row * grid.columns + column)];
+            cell.above = std::max(cell.above, level + 1U);
+            const PlanLevelNode node{item, cell.newest};
+            cell.newest = static_cast<std::uint32_t>(grid.nodes.size());
+            grid.nodes.push_back(node);
+        }
+    }
+}
+
+void FramePlanList::note_small_level(PlanLevelGrid& grid, const Rect outer, const std::uint32_t level) {
+    std::int64_t left = 0;
+    std::int64_t top = 0;
+    std::int64_t right = 0;
+    std::int64_t bottom = 0;
+    if (!grid.cells_of(outer, left, top, right, bottom)) return;
+    for (std::int64_t row = top; row < bottom; ++row) {
+        for (std::int64_t column = left; column < right; ++column) {
+            std::uint32_t& above = grid.small_above[static_cast<std::size_t>(row * grid.columns + column)];
+            above = std::max(above, level + 1U);
         }
     }
 }
@@ -498,6 +506,10 @@ void FramePlanList::compute_levels() {
     if (!any) return;
     large_.cover(bounds, cell_, cell_, maximum_plan_cells);
     fine_.cover(bounds, cell_ * 0.25, 1.0, maximum_fine_plan_cells);
+    // The grids' notes, counted as the items are classed, so that each
+    // grid's cells and nodes are sized once.
+    std::size_t fine_notes = 0U;
+    std::size_t large_notes = 0U;
     for (std::size_t index = 0U; index < items_.size(); ++index) {
         std::int64_t left = 0;
         std::int64_t top = 0;
@@ -510,17 +522,32 @@ void FramePlanList::compute_levels() {
         }
         if (!fine_.cells_of(outer_[index], left, top, right, bottom)) continue;
         const std::size_t reached = static_cast<std::size_t>((right - left) * (bottom - top));
-        level_class_[index] = reached <= small_plan_cells ? level_small : level_large;
+        if (reached <= small_plan_cells) {
+            level_class_[index] = level_small;
+            fine_notes += reached;
+            continue;
+        }
+        level_class_[index] = level_large;
+        if (!large_.cells_of(outer_[index], left, top, right, bottom)) continue;
+        large_notes += static_cast<std::size_t>((right - left) * (bottom - top));
     }
-    fill_level_grid(fine_, level_small);
-    fill_level_grid(large_, level_large);
+    fine_.cells.assign(static_cast<std::size_t>(fine_.columns * fine_.rows), PlanLevelCell{});
+    fine_.nodes.clear();
+    fine_.nodes.reserve(fine_notes);
+    const std::size_t large_cells = static_cast<std::size_t>(large_.columns * large_.rows);
+    large_.cells.assign(large_cells, PlanLevelCell{});
+    large_.small_above.assign(large_cells, 0U);
+    large_.nodes.clear();
+    large_.nodes.reserve(large_notes);
+    // One sweep in drawing order: each item's level from the earlier items
+    // noted so far, then the item noted.
     for (std::size_t index = 0U; index < items_.size(); ++index) {
         const std::uint8_t kind = level_class_[index];
         std::uint32_t level = 0U;
         if (kind != level_none) {
             const Rect outer = outer_[index];
-            level = level_in(fine_, outer, level);
-            level = level_in(large_, outer, level);
+            level = kind == level_small ? level_in(fine_, outer, outer, level) : small_level_under(outer, level);
+            level = level_in(large_, outer, outer, level);
             for (const std::uint32_t other : wide_) {
                 if (other >= index) break;
                 ++settle_checks_;
@@ -528,8 +555,12 @@ void FramePlanList::compute_levels() {
                     level = items_[other].level + 1U;
                 }
             }
-            if (kind == level_small) note_level(fine_, outer, level);
-            if (kind == level_large) note_level(large_, outer, level);
+            const std::uint32_t item = static_cast<std::uint32_t>(index);
+            if (kind == level_small) {
+                note_level(fine_, item, outer, level);
+                note_small_level(large_, outer, level);
+            }
+            if (kind == level_large) note_level(large_, item, outer, level);
         }
         items_[index].level = level;
         levels_ = std::max(levels_, level + 1U);

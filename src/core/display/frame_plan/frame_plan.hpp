@@ -171,12 +171,30 @@ struct PlanGatherCounts final {
     double hidden_area{};
 };
 
+// A cell of one of settle's level grids while the levels are worked out:
+// its newest noted item (a node of PlanLevelGrid::nodes; no_plan_index for
+// none) and the highest level among its noted items, plus one (0 for none).
+struct PlanLevelCell final {
+    std::uint32_t newest{no_plan_index};
+    std::uint32_t above{};
+};
+
+// An item noted in a level grid's cell, and the node of the item noted in
+// that cell before it (no_plan_index for none).
+struct PlanLevelNode final {
+    std::uint32_t item{};
+    std::uint32_t earlier{no_plan_index};
+};
+
 // One of settle's level grids: cells `width` by `height` device pixels
-// from (left, top), each listing the items of its class whose whole-pixel
-// box reaches it, ascending ([first[c], first[c + 1]) of items), and per
-// cell while the levels are worked out the highest level among its items
-// so far plus one (above; 0 for none) and how many of them are done
-// (seen).
+// from (left, top). Settle sweeps the items once in drawing order and
+// notes each item of the grid's class in the cells its whole-pixel box
+// reaches, after its level is known, so that a cell's nodes read newest
+// first are its earlier items. The cells are sized once per settle from
+// the plane's bounds and the nodes from its items' reach. The large grid
+// also keeps, per cell, the highest level of the small items reaching it,
+// plus one (small_above): a large box holding a large cell whole takes it
+// without walking the fine cells inside.
 struct PlanLevelGrid final {
     double left{};
     double top{};
@@ -184,11 +202,9 @@ struct PlanLevelGrid final {
     double height{plan_cell_size};
     std::int64_t columns{};
     std::int64_t rows{};
-    std::vector<std::uint32_t> first;
-    std::vector<std::uint32_t> items;
-    std::vector<std::uint32_t> fill;
-    std::vector<std::uint32_t> above;
-    std::vector<std::uint32_t> seen;
+    std::vector<PlanLevelCell> cells;
+    std::vector<PlanLevelNode> nodes;
+    std::vector<std::uint32_t> small_above;
 
     // The cells `box` reaches, as [left, right) x [top, bottom); false when
     // it reaches none.
@@ -271,13 +287,17 @@ private:
     void build_grid();
     void compute_levels();
     void compute_hidden();
-    // Settle's levels: lays the items of class `wanted` (level_class_) into
-    // `grid`; the highest level, plus one, among the earlier items of
-    // `grid` whose box overlaps `outer` (an item's whole-pixel box), from
-    // `level` up; and an item's level noted in the cells it reaches.
-    void fill_level_grid(PlanLevelGrid& grid, std::uint8_t wanted);
-    [[nodiscard]] std::uint32_t level_in(const PlanLevelGrid& grid, Rect outer, std::uint32_t level);
-    static void note_level(PlanLevelGrid& grid, Rect outer, std::uint32_t level);
+    // Settle's levels: the highest level, plus one, among the earlier items
+    // of `grid` whose box overlaps `outer` (an item's whole-pixel box), from
+    // `level` up, read in the cells `reach` reaches; the same over the fine
+    // grid for a large or wide box, through the large grid's small_above
+    // where the box holds a large cell whole; and an item's level noted in
+    // the cells it reaches (with its node), or a small item's in the large
+    // grid's small_above.
+    [[nodiscard]] std::uint32_t level_in(const PlanLevelGrid& grid, Rect outer, Rect reach, std::uint32_t level);
+    [[nodiscard]] std::uint32_t small_level_under(Rect outer, std::uint32_t level);
+    static void note_level(PlanLevelGrid& grid, std::uint32_t item, Rect outer, std::uint32_t level);
+    static void note_small_level(PlanLevelGrid& grid, Rect outer, std::uint32_t level);
     // The grid cells `box` reaches, as [left, right) x [top, bottom); false
     // when it reaches none.
     [[nodiscard]] bool cells_of(Rect box, std::int64_t& left, std::int64_t& top, std::int64_t& right,
