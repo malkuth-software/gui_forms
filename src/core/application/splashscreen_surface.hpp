@@ -10,6 +10,8 @@
 
 namespace gui_forms {
 
+class ImageIndex;
+
 namespace detail {
 
 // One splashscreen frame, borrowed for one present: the window's size in

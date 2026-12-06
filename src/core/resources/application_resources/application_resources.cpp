@@ -207,13 +207,9 @@ struct detail::ResourceChange final {
     ImageId image{};
 };
 
-namespace {
-
-using ResourceChangeKind = detail::ResourceChange::Kind;
-
 // The reply that raises theme_change_reported, run on the setter's thread
 // once a change's last answer is in.
-struct ThemeReportReply final {
+struct detail::ThemeReportReply final {
     std::shared_ptr<detail::ThemeReportCell> cell{};
     std::uint64_t change{};
 
@@ -228,6 +224,10 @@ struct ThemeReportReply final {
         if (resources != nullptr) (*resources).raise_theme_report(change);
     }
 };
+
+namespace {
+
+using ResourceChangeKind = detail::ResourceChange::Kind;
 
 // Records one window's answer to theme change `change`: published at once,
 // and, when it is the last, the reply posted to the setter's thread. An
@@ -250,7 +250,7 @@ void record_theme_answer(const std::shared_ptr<detail::ThemeReportCell>& cell, s
     }
     if (!complete || reply.state() == WindowDispatcherState::unbound) return;
     try {
-        static_cast<void>(reply.begin_invoke(ThemeReportReply{cell, change}));
+        static_cast<void>(reply.begin_invoke(detail::ThemeReportReply{cell, change}));
     } catch (const std::length_error&) {
         // The setter's queue is full: theme_change_report holds the answer.
         return;
