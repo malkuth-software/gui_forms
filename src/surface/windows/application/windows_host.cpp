@@ -1994,7 +1994,8 @@ public:
         accessibility_.detach();
         // The vertical-blank thread reads nothing of the window, but goes
         // first: it outlives no state it was started with.
-        vblank_clock_.stop();
+        (*vblank_clock_).forget(this);
+        own_vblank_clock_.stop();
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
         drop_registration_.revoke();
 #endif
@@ -2050,8 +2051,8 @@ public:
         hwnd_ = window;
         // The monitors DWM does not time are timed by their own vertical
         // blanks (report_display_timing); without DXGI they keep their mode
-        // rate.
-        static_cast<void>(vblank_clock_.start());
+        // rate. A run's shared clock is started by the run.
+        if (vblank_clock_ == &own_vblank_clock_) static_cast<void>(own_vblank_clock_.start());
         const std::optional<gui_forms::detail::PositiveFiniteScale> own = gui_forms::detail::PositiveFiniteScale::of(options_.scale_override);
         scale_ = own ? (*own).value() : query_scale(window);
         const gui_forms::detail::BundledFontLocation font_location = bundled_font_location();
@@ -2235,6 +2236,12 @@ public:
     void attach_run(WindowsApplicationRun& run, HostWindowId window) noexcept {
         run_ = &run;
         window_id_ = window;
+    }
+    // The run's vertical-blank clock, shared by its windows, in place of
+    // this window's own. Before initialize; `clock` outlives this state.
+    void use_vblank_clock(windows_detail::WindowsVBlankClock& clock) noexcept {
+        if (native_phase_ != NativePhase::creating) return;
+        vblank_clock_ = &clock;
     }
     [[nodiscard]] HWND native_window() const noexcept { return hwnd_; }
     // The client area's least size: Window's MinimumSize where a side is
@@ -3639,7 +3646,7 @@ private:
         const bool dwm_times = composed && !other_rate;
         const HMONITOR monitor = MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST);
         const bool frames_wanted = (*model_).wants_display_frames() || (*model_).has_live_surface_presentations();
-        vblank_clock_.want(monitor, frames_wanted && !dwm_times);
+        (*vblank_clock_).want(this, monitor, frames_wanted && !dwm_times);
         if (dwm_times) {
             const FrameInterval period = std::chrono::duration_cast<FrameInterval>(
                 std::chrono::nanoseconds(qpc_nanoseconds(composed_period)));
@@ -3650,7 +3657,7 @@ private:
             static_cast<void>((*model_).set_display_timing(reported));
             return;
         }
-        const stxlib::Optional<DisplayTiming> blanks = vblank_clock_.timing(monitor);
+        const stxlib::Optional<DisplayTiming> blanks = (*vblank_clock_).timing(monitor);
         if (blanks.present()) {
             static_cast<void>((*model_).set_display_timing(*blanks.value()));
             return;
@@ -4995,8 +5002,13 @@ private:
     LONGLONG live_timing_period_{};
     LiveTimingSource live_timing_source_{LiveTimingSource::none};
     // The vertical blanks of a monitor DWM does not time
-    // (report_display_timing); stopped first in the destructor.
-    windows_detail::WindowsVBlankClock vblank_clock_;
+    // (report_display_timing): the run's clock, shared by its windows
+    // (use_vblank_clock), else this window's own, started at initialize.
+    // The run's clock is borrowed and outlives every window of the run;
+    // this window is forgotten by it, and its own stopped, first in the
+    // destructor.
+    windows_detail::WindowsVBlankClock own_vblank_clock_;
+    windows_detail::WindowsVBlankClock* vblank_clock_{&own_vblank_clock_};
     DwmCompositionTimingFunction dwm_composition_timing_{};
     bool live_frame_due_{};
     // An inline composition is open in the model (audit N61): the last
