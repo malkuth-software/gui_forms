@@ -1,5 +1,6 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/resources/application_resources/theme_change_report.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/application/user_themes/user_themes.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
@@ -13,6 +14,7 @@
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/access/surface_resource_access.hpp"
 #include "../image_registry/image_registry_access.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "gui_forms/resources/image_atlas/image_atlas.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
@@ -25,6 +27,7 @@
 #include <stxlib/threads.hpp>
 
 #include <stdexcept>
+#include <new>
 #include <string>
 #include <utility>
 #include <vector>
@@ -33,12 +36,33 @@ namespace gui_forms {
 namespace {
 } // namespace
 
+// The report of the theme change in progress (theme_change_report.hpp),
+// shared by the resources and the work posted to windows on other threads.
+// A window answers into it on its own thread; the reply that raises
+// theme_change_reported runs on the ATC thread, where `resources` is
+// cleared by the resources' destructor, so the reply finds them alive or
+// not under the same lock.
+struct detail::ThemeReportCell final {
+    explicit ThemeReportCell(ApplicationResources* owner)
+        : resources(owner), published(gui_forms::detail::make_library_shared<ThemeChangeReport>()) {}
+
+    // Leaf: held to update the report in progress and publish a copy.
+    mutable stxlib::Mutex mutex{};
+    ThemeChangeReport pending STXLIB_GUARDED_BY(mutex){};
+    // A dispatcher on the setter's thread for the reply; unbound when no
+    // window lives there.
+    WindowDispatcher reply STXLIB_GUARDED_BY(mutex){};
+    ApplicationResources* resources STXLIB_GUARDED_BY(mutex);
+    gui_forms::detail::PublishedValue<ThemeChangeReport> published;
+};
+
 ApplicationResources::ApplicationResources(ImageRegistryLimits limits)
     : atc_thread_(stxlib::current_thread()),
       images_(limits),
       published_images_(images_.publish()),
       theme_(default_theme()),
       program_theme_(theme_),
+      theme_reports_(gui_forms::detail::make_library_shared<detail::ThemeReportCell>(this)),
       light_planes_(gui_forms::detail::make_library_shared<engine_light::LightPlaneCache>(std::filesystem::path{})) {
     images_published_here_ = published_images_.take().value;
     // The stock icon set is loaded here, at a point every program reaches
@@ -63,7 +87,23 @@ void ApplicationResources::refresh_images(detail::PublishedReader<ImageIndex>& r
     static_cast<void>(reader.refresh(published_images_));
 }
 
-ApplicationResources::~ApplicationResources() = default;
+ApplicationResources::~ApplicationResources() {
+    // A reply still posted to this thread finds the resources gone.
+    const stxlib::ScopedLock lock((*theme_reports_).mutex);
+    (*theme_reports_).resources = nullptr;
+}
+
+std::shared_ptr<const ThemeChangeReport> ApplicationResources::theme_change_report() const {
+    std::shared_ptr<const ThemeChangeReport> report = (*theme_reports_).published.take().value;
+    return report;
+}
+
+void ApplicationResources::raise_theme_report(std::uint64_t change) {
+    const std::shared_ptr<const ThemeChangeReport> report = theme_change_report();
+    if ((*report).change != change || !(*report).complete()) return;
+    const ThemeChangeReport raised = *report;
+    gui_forms::detail::call_out_last(theme_change_reported_, raised);
+}
 
 void ApplicationResources::require_access(const char* operation) const {
     if (check_access()) return;
@@ -160,6 +200,9 @@ struct detail::ResourceChange final {
     };
     Kind kind{Kind::relayout};
     std::shared_ptr<const Theme> theme{};
+    // For a theme: the change's number and its report.
+    std::uint64_t theme_change{};
+    std::shared_ptr<ThemeReportCell> theme_reports{};
     bool automatic{};
     ImageId image{};
 };
@@ -168,21 +211,98 @@ namespace {
 
 using ResourceChangeKind = detail::ResourceChange::Kind;
 
+// The reply that raises theme_change_reported, run on the setter's thread
+// once a change's last answer is in.
+struct ThemeReportReply final {
+    std::shared_ptr<detail::ThemeReportCell> cell{};
+    std::uint64_t change{};
+
+    void operator()() const {
+        ApplicationResources* resources = nullptr;
+        {
+            const stxlib::ScopedLock lock((*cell).mutex);
+            resources = (*cell).resources;
+        }
+        // Same thread as the resources' destructor: alive here means alive
+        // for the call.
+        if (resources != nullptr) (*resources).raise_theme_report(change);
+    }
+};
+
+// Records one window's answer to theme change `change`: published at once,
+// and, when it is the last, the reply posted to the setter's thread. An
+// answer to a superseded change is dropped. Returns nothing; a full queue on
+// the setter's thread loses the event, not the report.
+void record_theme_answer(const std::shared_ptr<detail::ThemeReportCell>& cell, std::uint64_t change,
+                         ThemeRefusal* refusal, bool unreached) {
+    WindowDispatcher reply{};
+    bool complete = false;
+    {
+        const stxlib::ScopedLock lock((*cell).mutex);
+        ThemeChangeReport& pending = (*cell).pending;
+        if (pending.change != change || pending.complete()) return;
+        pending.windows_answered = pending.windows_answered + 1U;
+        if (unreached) pending.windows_unreached = pending.windows_unreached + 1U;
+        if (refusal != nullptr) pending.refusals.push_back(std::move(*refusal));
+        (*cell).published.publish(gui_forms::detail::make_library_shared<ThemeChangeReport>(pending));
+        complete = pending.complete();
+        if (complete) reply = (*cell).reply;
+    }
+    if (!complete || reply.state() == WindowDispatcherState::unbound) return;
+    try {
+        static_cast<void>(reply.begin_invoke(ThemeReportReply{cell, change}));
+    } catch (const std::length_error&) {
+        // The setter's queue is full: theme_change_report holds the answer.
+        return;
+    }
+}
+
+// One window's answer to a theme change, given exactly once: by the posted
+// work when it runs, else by the last copy's release (the work cancelled
+// with its window, or refused at the post), as unreached.
+struct ThemeAnswerToken final {
+    ThemeAnswerToken(std::shared_ptr<detail::ThemeReportCell> reports, std::uint64_t number) noexcept
+        : cell(std::move(reports)), change(number) {}
+    ThemeAnswerToken(const ThemeAnswerToken&) = delete;
+    ThemeAnswerToken& operator=(const ThemeAnswerToken&) = delete;
+    ~ThemeAnswerToken() {
+        if (answered.load(std::memory_order_acquire)) return;
+        try {
+            record_theme_answer(cell, change, nullptr, true);
+        } catch (const std::bad_alloc&) {
+            detail::fail_fast("application_resources.theme_answer", "GUI.Forms: no storage to record a theme answer");
+        }
+    }
+
+    void answer(ThemeRefusal* refusal) {
+        record_theme_answer(cell, change, refusal, false);
+        answered.store(true, std::memory_order_release);
+    }
+
+    std::shared_ptr<detail::ThemeReportCell> cell;
+    std::uint64_t change{};
+    std::atomic<bool> answered{false};
+};
+
 // A theme reaching a root on another thread: its inline styles are compiled
-// against the theme there, on the root's own thread, and a root whose
-// styles refuse it keeps the theme it shows and says so on stderr. The
-// refusal cannot reach the setter, which returned on the ATC thread.
-void apply_posted_theme(SurfaceRoot& root, const std::shared_ptr<const Theme>& theme) {
+// against the theme there, on the root's own thread. A root whose styles
+// refuse it keeps the theme it shows, and the refusal is its answer to the
+// change's report, the declared edge back to the setter (which returned on
+// its own thread).
+void apply_posted_theme(SurfaceRoot& root, const std::shared_ptr<const Theme>& theme, ThemeAnswerToken& token) {
     std::vector<detail::InlineRestyle> restyles{};
     std::vector<ThemeCompileDiagnostic> diagnostics{};
     if (!detail::SurfaceResourceAccess::collect_inline_restyles(root, *theme, restyles, diagnostics)) {
-        const std::string refusal = detail::inline_restyle_refusal("application theme", diagnostics);
-        static_cast<void>(std::fputs(refusal.c_str(), stderr));
-        static_cast<void>(std::fputc('\n', stderr));
+        ThemeRefusal refusal{};
+        refusal.window = &root;
+        refusal.message = detail::inline_restyle_refusal("application theme", diagnostics);
+        refusal.diagnostics = std::move(diagnostics);
+        token.answer(&refusal);
         return;
     }
     detail::SurfaceResourceAccess::commit_inline_restyles(restyles);
     detail::SurfaceResourceAccess::apply_theme(root, theme);
+    token.answer(nullptr);
 }
 
 // Applies `change` to `root` on the root's thread.
@@ -212,10 +332,12 @@ void apply_resource_change(SurfaceRoot& root, const detail::ResourceChange& chan
 struct PostedResourceChange final {
     SurfaceRoot* root{};
     detail::ResourceChange change{};
+    // A theme's answer (null for other changes).
+    std::shared_ptr<ThemeAnswerToken> token{};
 
     void operator()() const {
-        if (change.kind == ResourceChangeKind::theme) {
-            apply_posted_theme(*root, change.theme);
+        if (change.kind == ResourceChangeKind::theme && token != nullptr) {
+            apply_posted_theme(*root, change.theme, *token);
             return;
         }
         apply_resource_change(*root, change);
@@ -224,26 +346,51 @@ struct PostedResourceChange final {
 
 } // namespace
 
-void ApplicationResources::deliver(const detail::ResourceChange& change) {
+std::vector<ApplicationResources::ListedWindow> ApplicationResources::listed_windows() const {
     std::vector<ListedWindow> listed{};
-    {
-        const stxlib::ScopedLock lock(windows_mutex_);
-        listed = windows_;
-    }
+    const stxlib::ScopedLock lock(windows_mutex_);
+    listed = windows_;
+    return listed;
+}
+
+void ApplicationResources::deliver(const detail::ResourceChange& change) {
+    const std::vector<ListedWindow> listed = listed_windows();
+    static_cast<void>(deliver_to(listed, change));
+}
+
+std::size_t ApplicationResources::deliver_to(const std::vector<ListedWindow>& listed,
+                                             const detail::ResourceChange& change) {
     const ThreadId caller = stxlib::current_thread();
+    std::size_t posted = 0U;
     for (std::size_t index = 0U; index < listed.size(); ++index) {
         const ListedWindow& window = listed[index];
         if (window.thread == caller) {
             if (still_listed(window.root)) apply_resource_change(*window.root, change);
             continue;
         }
-        // A root gone meanwhile refuses: the operation comes back cancelled
-        // and the change is released.
-        static_cast<void>(window.dispatcher.begin_invoke(PostedResourceChange{window.root, change}));
+        posted = posted + 1U;
+        if (change.kind != ResourceChangeKind::theme) {
+            // A root gone meanwhile refuses: the operation comes back
+            // cancelled and the change is released.
+            static_cast<void>(window.dispatcher.begin_invoke(PostedResourceChange{window.root, change, nullptr}));
+            continue;
+        }
+        // A theme is answered: a refused or cancelled post answers as
+        // unreached when the token's last copy goes, and so does one the
+        // full queue refused, so the report still completes.
+        std::shared_ptr<ThemeAnswerToken> token =
+            gui_forms::detail::make_library_shared<ThemeAnswerToken>(change.theme_reports, change.theme_change);
+        try {
+            static_cast<void>(
+                window.dispatcher.begin_invoke(PostedResourceChange{window.root, change, std::move(token)}));
+        } catch (const std::length_error&) {
+            continue;
+        }
     }
+    return posted;
 }
 
-void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
+std::uint64_t ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
     require_access("theme mutation");
     if (!theme) throw std::invalid_argument("application theme may not be null");
     if ((*theme).definition().rule_set != ThemeRuleSet::program) {
@@ -252,23 +399,25 @@ void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
     // A user theme replacing the program's stays in force.
     if (user_theme_ != nullptr && user_theme_policy_ == UserThemePolicy::replaces_program_sheet) {
         program_theme_ = std::move(theme);
-        return;
+        return 0U;
     }
-    if (theme_ == theme) return;
+    if (theme_ == theme) return 0U;
     std::vector<detail::InlineRestyle> restyles{};
     std::vector<ThemeCompileDiagnostic> diagnostics{};
     // The roots on this thread are asked first and refuse for all: a theme
     // one of them cannot compile its inline styles against changes nothing.
     // A root on another thread is asked on its own thread when the theme
     // reaches it (deliver).
-    std::vector<ListedWindow> listed{};
-    {
-        const stxlib::ScopedLock lock(windows_mutex_);
-        listed = windows_;
-    }
+    const std::vector<ListedWindow> listed = listed_windows();
     const ThreadId caller = stxlib::current_thread();
+    std::size_t elsewhere = 0U;
+    WindowDispatcher reply{};
     for (const ListedWindow& window : listed) {
-        if (window.thread != caller) continue;
+        if (window.thread != caller) {
+            elsewhere = elsewhere + 1U;
+            continue;
+        }
+        if (reply.state() == WindowDispatcherState::unbound) reply = window.dispatcher;
         if (!detail::SurfaceResourceAccess::collect_inline_restyles(*window.root, *theme, restyles, diagnostics)) {
             throw std::invalid_argument(detail::inline_restyle_refusal("application theme", diagnostics));
         }
@@ -276,14 +425,33 @@ void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
     detail::SurfaceResourceAccess::commit_inline_restyles(restyles);
     theme_ = std::move(theme);
     program_theme_ = theme_;
+    // The report is opened before any post, so no answer can overtake it;
+    // an answer to the change it replaces is dropped from here on.
+    theme_changes_ = theme_changes_ + 1U;
+    const std::uint64_t number = theme_changes_;
+    {
+        const stxlib::ScopedLock lock((*theme_reports_).mutex);
+        ThemeChangeReport opened{};
+        opened.change = number;
+        opened.windows_asked = elsewhere;
+        (*theme_reports_).pending = opened;
+        (*theme_reports_).reply = reply;
+        (*theme_reports_).published.publish(gui_forms::detail::make_library_shared<ThemeChangeReport>(opened));
+    }
     detail::ResourceChange change{};
     change.kind = detail::ResourceChange::Kind::theme;
     change.theme = theme_;
-    deliver(change);
+    change.theme_change = number;
+    change.theme_reports = theme_reports_;
+    static_cast<void>(deliver_to(listed, change));
+    // A change that asked no window elsewhere is complete now.
+    if (elsewhere == 0U) raise_theme_report(number);
     // A theme that follows the host's accent takes it at once when the host
     // has already reported one (the rebuilt theme's own set_theme does not
-    // follow again).
+    // follow again). Its change supersedes this one, and its number is the
+    // one returned.
     if (!following_host_accent_) follow_host_accent();
+    return theme_changes_;
 }
 
 void ApplicationResources::set_automatic_colour_scheme(bool automatic) {

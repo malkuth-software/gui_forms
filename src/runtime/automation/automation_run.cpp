@@ -1255,7 +1255,7 @@ void require_library_allocator_if_asked() {
                                    "                  print the help tree (the top, a group, one tool by dotted path,\n"
                                    "                  a topic) and exit, connecting to nothing\n"
                                    "  --mcp-diagnostics\n"
-                                   "                  serve inspect's diagnostics (versions, frame, parts) in a\n"
+                                   "                  serve inspect's diagnostics (versions, frame, themes, parts) in a\n"
                                    "                  release build; a debug build always serves them\n"
                                    "  --help          print this and exit\n"
                                    "GUI_FORMS_MCP_ATTACH=0 turns the socket off; GUI_FORMS_MCP_DIAGNOSTICS=1 is\n"
