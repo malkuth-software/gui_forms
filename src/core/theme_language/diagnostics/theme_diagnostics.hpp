@@ -159,7 +159,7 @@ enum class DiagnosticCode : std::uint16_t {
     // More than maximum_scoped_custom_properties names that some rule's
     // selector redefines read in one sheet (P12, PLAN.md section 1.11).
     too_many_scoped_variables = 515,
-    // A sheet whose lowering would take more than maximum_lowering_steps:
+    // A sheet whose lowering would take more than its lowering_budget:
     // its rules lowered over every `@media` query, variable world and
     // palette variant (audit H8).
     compile_work_exceeded = 516,

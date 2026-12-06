@@ -351,7 +351,7 @@ struct ThemeCompileWork final {
     std::uint64_t rules_emitted{};
     std::uint64_t emitted_bytes{};
     // The rules' lowerings, each charged its syntax nodes and selector
-    // tokens (CompilePass::charge_lowering), against maximum_lowering_steps.
+    // tokens (CompilePass::charge_lowering), against lowering_budget.
     std::uint64_t lowering_steps{};
 
     // The sum of the counts.
@@ -364,10 +364,22 @@ struct ThemeCompileWork final {
 
 // The work budget of one compilation's lowering (audit H8): the rules'
 // lowerings over every `@media` query, variable world and palette variant,
-// each charged its syntax nodes and selector tokens. A sheet within
-// maximum_sheet_bytes lowered once per rule costs at most a few hundred
-// thousand; past this the compilation is refused (compile_work_exceeded).
+// each charged its syntax nodes and selector tokens. The budget is
+// lowering_steps_per_byte for each byte of the sheet plus
+// lowering_steps_allowance, and never more than maximum_lowering_steps, so
+// the work stays bounded per input byte (PLAN section 6 item 3) and in
+// all. A sheet lowered once per rule costs about one step a byte; past the
+// budget the compilation is refused (compile_work_exceeded).
+inline constexpr std::uint64_t lowering_steps_per_byte = 192U;
+inline constexpr std::uint64_t lowering_steps_allowance = 4096U;
 inline constexpr std::uint64_t maximum_lowering_steps = 16777216U;
+
+// The lowering budget of a sheet of `bytes` bytes.
+[[nodiscard]] constexpr std::uint64_t lowering_budget(std::uint64_t bytes) noexcept {
+    const std::uint64_t scaled = lowering_steps_per_byte * bytes + lowering_steps_allowance;
+    const std::uint64_t budget = scaled < maximum_lowering_steps ? scaled : maximum_lowering_steps;
+    return budget;
+}
 
 // The most depth relations one sheet states (audit
 // M35): each is checked against up to ten families in four states at every

@@ -518,8 +518,8 @@ private:
     [[nodiscard]] bool lower_rule_palette(std::size_t rule_index);
     [[nodiscard]] bool lower_rule_once(std::size_t rule_index);
     // Charges one lowering of the rule at `rule_index` to the compilation's
-    // work budget (audit H8): its syntax nodes and selector tokens. False,
-    // with compile_work_exceeded reported, once the budget is spent.
+    // work budget (audit H8, lowering_budget): its syntax nodes and selector
+    // tokens. False, with compile_work_exceeded reported, once it is spent.
     [[nodiscard]] bool charge_lowering(std::size_t rule_index);
     // The rule's ordinary or its `!important` declarations (P9) into
     // declarations_, materials_, recipe_fields_ and motion_, parameters
@@ -1592,8 +1592,9 @@ bool CompilePass::charge_lowering(std::size_t rule_index) {
     const std::uint64_t nodes = rule.subtree_end.value - rule_index;
     const std::uint64_t selector_tokens = rule.content.end.value - rule.content.first.value;
     work_.lowering_steps += nodes + selector_tokens;
-    if (work_.lowering_steps <= maximum_lowering_steps) return true;
-    report(DiagnosticCode::compile_work_exceeded, rule.content.first.value, std::to_string(maximum_lowering_steps));
+    const std::uint64_t budget = lowering_budget(input_.source.text.size());
+    if (work_.lowering_steps <= budget) return true;
+    report(DiagnosticCode::compile_work_exceeded, rule.content.first.value, std::to_string(budget));
     return false;
 }
 
