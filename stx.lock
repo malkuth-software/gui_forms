@@ -59,6 +59,7 @@
 # bcd705aa is 90446d5f with the lab's 55c97fd (stx_skia gradients: a row
 # constant along x shades once, lane blend) and 6730130 (macOS CI jobs name
 # Xcode 16.4, which carries the macOS 15 SDK); STXlib stays ff5d61f.
+# Then claude/stx-svg: stx_svg, the SVG reader (STXlib b63b6bd, path_data).
 [stx]
 repository = "malkuth-software/stx"
-commit = "bcd705aa5feab3e8ea782317014ac452bf12172c"
+commit = "10a5de1cd926bfc8403a72ac8ef2c7cf97dc79d7"

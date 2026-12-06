@@ -277,7 +277,9 @@ enum class MaterialClipRule : std::uint8_t {
 // and every coordinate is finite with units at most maximum_units and
 // fractions at most maximum_fraction in size.
 struct GUI_FORMS_API MaterialClipPath final {
-    static constexpr std::size_t maximum_points = 256U;
+    // Raised from 256 with the move of the path reader to STXlib (owner,
+    // 2026-12-02: "accepted on increasing the cap").
+    static constexpr std::size_t maximum_points = 16384U;
     static constexpr double maximum_units = 100000.0;
     static constexpr double maximum_fraction = 100.0;
     std::vector<MaterialClipVerb> verbs;
