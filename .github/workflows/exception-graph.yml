@@ -236,6 +236,13 @@ jobs:
           cmake --build tools-build --target gui_forms_stock_icon_generator gui_forms_form_compiler \
             gui_forms_form_compiler_lab gui_forms_theme_check
           ccache --show-stats
+      # Custom commands depend only on what they name
+      # (CMAKE_ADD_CUSTOM_COMMAND_DEPENDS_EXPLICIT_ONLY, CMake 3.27): with Ninja a
+      # generated header otherwise waits for every library its target links, so
+      # building the 62 headers compiled the core, controls and lab libraries
+      # (684 units, about 24 min on the M4; the step hit the job's 50-minute limit
+      # on gui_forms#517). With it they build in about a minute, compiling
+      # nothing, byte-identical.
       # Configure only: the extractor reads the tree's compile commands, and
       # only the generated headers are built, by the tools above, except the
       # stx package's (stx_fontpack, the font pack and its embedding), which
@@ -252,6 +259,7 @@ jobs:
         run: |
           cmake -S gui_forms -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm22.cmake" \
+            -DCMAKE_ADD_CUSTOM_COMMAND_DEPENDS_EXPLICIT_ONLY=ON \
             -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package" \
             -DGUI_FORMS_HOST_TOOLS_DIR="$PWD/.ci/stx-package/stx;$PWD/tools-build" \
             -DGUI_FORMS_BUILD_GALLERY_MODEL=ON -DGUI_FORMS_BUILD_AUDIO=ON \
