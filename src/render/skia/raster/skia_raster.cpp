@@ -79,6 +79,7 @@
 #include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace gui_forms::render {
@@ -124,41 +125,54 @@ BundledDecoded decode_bundled(const ImageResourceView& resource) {
     return record;
 }
 
-// Every bundled image, decoded; keyed by ImageId value.
-using BundledDecodedTable = std::unordered_map<std::uint64_t, BundledDecoded>;
+// The decode of bundled image `image`, or a record not decoded for an id
+// that names none.
+BundledDecoded decode_bundled_image(const ImageId image) {
+    const stxlib::Optional<ImageResourceView> resource = gui_forms::detail::bundled_image_view(image);
+    if (resource.absent()) return BundledDecoded{};
+    BundledDecoded decoded = decode_bundled(*resource.value());
+    return decoded;
+}
 
-// The table, built in full on the first call and read-only after. Built
-// once, not filled image by image under a lock: the set of bundled images
-// is fixed at build time, and SkiaRaster::synchronize_images asks for every
-// one of them on a raster's first synchronization anyway, so building them
-// all at that first call decodes the same images at the same moment as
-// filling on demand did. After the build no thread writes the table, so
-// rasters on any thread read it without a lock; the build itself is the
-// language's once-only initialization of a local static (process_static.hpp).
-BundledDecodedTable make_bundled_table() {
-    BundledDecodedTable table;
-    const std::vector<ImageId> ids = gui_forms::detail::bundled_image_ids();
-    table.reserve(ids.size());
-    for (const ImageId id : ids) {
-        const stxlib::Optional<ImageResourceView> resource = gui_forms::detail::bundled_image_view(id);
-        if (resource.absent()) continue;
-        table.emplace(id.value, decode_bundled(*resource.value()));
-    }
+// Each bundled image's decode, in a slot of its own (bundled_image_slot): a
+// function-local static per slot, built by the language's once-only
+// initialization (process_static.hpp) when a raster first synchronizes with
+// the image named (SkiaRaster::synchronize_images walks
+// named_bundled_image_ids), and read-only after, so rasters on any thread
+// read it without a lock. A slot's id is fixed (the tag and the slot), so
+// the first caller's id is every caller's. An image no theme names is never
+// decoded: the first-paint audit (2026-12-05) found the table built in full
+// at every program's first frame, 125 to 150 ms and 37 MB on the M4, for
+// images only the candy and gui.material themes draw.
+using HeldBundledDecoded = gui_forms::detail::ProcessStatic<const BundledDecoded>;
+static_assert(std::is_trivially_destructible_v<HeldBundledDecoded>);
+
+template <std::size_t Slot>
+const BundledDecoded& bundled_slot(const ImageId image) {
+    static const HeldBundledDecoded held{decode_bundled_image, image};
+    return held.get();
+}
+
+using BundledSlot = const BundledDecoded& (*)(ImageId);
+
+template <std::size_t... Slots>
+constexpr std::array<BundledSlot, sizeof...(Slots)> bundled_slot_table(std::index_sequence<Slots...>) noexcept {
+    const std::array<BundledSlot, sizeof...(Slots)> table{{&bundled_slot<Slots>...}};
     return table;
 }
 
-using HeldBundledTable = gui_forms::detail::ProcessStatic<const BundledDecodedTable>;
-static_assert(std::is_trivially_destructible_v<HeldBundledTable>);
+constexpr std::array<BundledSlot, gui_forms::detail::maximum_bundled_images> bundled_slots =
+    bundled_slot_table(std::make_index_sequence<gui_forms::detail::maximum_bundled_images>{});
 
 // The decoded bundled image `image`, or null for one that is not shipped or
 // could not be decoded. Never destroyed (rule 1: no static is destroyed at
 // exit): a raster may draw during static destruction.
 const BundledDecoded* bundled_decoded(const ImageId image) {
-    static const HeldBundledTable held{make_bundled_table};
-    const BundledDecodedTable& table = held.get();
-    const BundledDecodedTable::const_iterator found = table.find(image.value);
-    if (found == table.end() || !(*found).second.decoded) return nullptr;
-    return &(*found).second;
+    const std::size_t slot = gui_forms::detail::bundled_image_slot(image);
+    if (slot >= bundled_slots.size()) return nullptr;
+    const BundledDecoded& decoded = bundled_slots[slot](image);
+    if (!decoded.decoded) return nullptr;
+    return &decoded;
 }
 
 // Every raster is premultiplied BGRA8 (SK2), which stx_skia's build makes
@@ -1400,6 +1414,9 @@ public:
     }
     const ImageRegistry* image_registry{};
     std::uint64_t image_registry_revision{std::numeric_limits<std::uint64_t>::max()};
+    // The bundled images named when the registry was last walked
+    // (bundled_images_named).
+    std::uint64_t bundled_images_named{};
     // Patch runs applied by copying their rectangle only (D4).
     std::uint64_t image_patches_applied{};
     bool image_registry_synchronized{true};
@@ -2332,7 +2349,11 @@ std::uint64_t SkiaRaster::image_patches_applied() const noexcept {
 bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
     const ImageRegistrySnapshot snapshot = registry.snapshot();
     const bool same_registry = &registry == (*impl_).image_registry;
-    if (same_registry && snapshot.revision == (*impl_).image_registry_revision) {
+    // A bundled image named since the last walk (a theme compiled later) is
+    // walked to, though the registry did not change.
+    const std::uint64_t bundled_named = gui_forms::detail::bundled_images_named();
+    if (same_registry && snapshot.revision == (*impl_).image_registry_revision &&
+        bundled_named == (*impl_).bundled_images_named) {
         return (*impl_).image_registry_synchronized;
     }
     if (!same_registry) {
@@ -2344,12 +2365,13 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
     // One shared owned decoder for the batch (src/core/image/resource_pixels).
     gui_forms::image::ResourcePixelDecoder decoder{};
     std::unordered_set<std::uint64_t> active;
-    // The registry's own images, then those that ship with GUI.Forms, which
-    // no registry lists but every registry finds by id (bundled_images.hpp):
-    // a theme's overlay image draws one by id. A bundled one is decoded once
-    // for the process, on first need, and shared (bundled_decoded).
+    // The registry's own images, then those that ship with GUI.Forms and a
+    // theme has named, which no registry lists but every registry finds by
+    // id (bundled_images.hpp): a theme's overlay image draws one by id. A
+    // bundled one is decoded once for the process, at the first walk after
+    // it is named, and shared (bundled_decoded).
     std::vector<ImageId> ids = registry.image_ids();
-    const std::vector<ImageId> bundled = gui_forms::detail::bundled_image_ids();
+    const std::vector<ImageId> bundled = gui_forms::detail::named_bundled_image_ids();
     ids.insert(ids.end(), bundled.begin(), bundled.end());
     for (const ImageId id : ids) {
         active.insert(id.value);
@@ -2480,6 +2502,7 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
         }
     }
     (*impl_).image_registry_revision = snapshot.revision;
+    (*impl_).bundled_images_named = bundled_named;
     (*impl_).image_registry = &registry;
     (*impl_).image_registry_synchronized = synchronized;
     return synchronized;
