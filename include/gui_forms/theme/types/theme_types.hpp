@@ -22,6 +22,10 @@
 
 namespace gui_forms {
 
+// The primitives a theme's rules may select (engine/primitive_registry);
+// the theme only borrows one.
+class PrimitiveRegistry;
+
 struct GUI_FORMS_API BasicControlStyle final {
     Color face{Color::rgba(229, 234, 239)};
     Color face_light{Color::rgba(247, 249, 251)};
