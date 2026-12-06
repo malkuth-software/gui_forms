@@ -401,9 +401,16 @@ void SearchField::on_mouse_capture_changed() {
 // Whether a window point lies on the clear button, which shows only while
 // there is text.
 bool SearchField::over_clear(Point window_position) const {
+    if (text.read().empty()) return false;
+    // The placement is in the control's own coordinates: the window point
+    // is mapped into them first (it was compared as it came, so the mark
+    // hit-tested right only for a field at the window's origin).
+    const stxlib::Optional<Point> local = hit_point_from_window(window_position);
+    if (local.absent()) return false;
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
-    return !text.read().empty() && placed.clear.contains(window_position);
+    const bool over = placed.clear.contains(*local.value());
+    return over;
 }
 
 void SearchField::set_hot_clear(bool hot) {
