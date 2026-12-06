@@ -3,6 +3,7 @@
 #include "../../../host/draw/draw_reentry_guard.hpp"
 #include "windows_host.hpp"
 #include "windows_host_start.hpp"
+#include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../../../runtime/automation/automation_run.hpp"
@@ -2392,6 +2393,7 @@ public:
             // before its first WM_PAINT (the staged frame's copy, or a paint
             // when nothing was staged) has run; paint() uncloaks it after.
             if (!minimizing_show(command)) first_show_cloaked_ = set_window_cloak(hwnd_, true);
+            first_paint_pending_ = true;
         }
         // first-frame-show: the first frame is painted into the raster
         // above and the window cloaked until its first WM_PAINT (paint()).
@@ -4256,7 +4258,21 @@ private:
             first_show_copy_pending_ = false;
             copied_first = copy_first_frame();
         }
-        if (!copied_first) paint_frame();
+        const bool first_paint = first_paint_pending_;
+        first_paint_pending_ = false;
+        const std::chrono::steady_clock::time_point painting = std::chrono::steady_clock::now();
+        const bool presented = copied_first || paint_frame();
+        // A first paint that presented nothing shows the window without a
+        // frame: an error, logged as on the other hosts (first_frame_show_log.hpp).
+        if (first_paint && !presented) {
+            gui_forms::FirstFrameShowStep failed{};
+            failed.show = true;
+            failed.cause = gui_forms::FirstFrameShowCause::deadline;
+            gui_forms::FirstFrameShowSnapshot snapshot{};
+            snapshot.last_wait = std::chrono::duration_cast<gui_forms::FrameInterval>(
+                std::chrono::steady_clock::now() - painting);
+            gui_forms::detail::log_first_frame_show("windows", failed, snapshot);
+        }
         // The first frame is on the window: DWM may show it now.
         if (first_show_cloaked_ && hwnd_ != nullptr) {
             first_show_cloaked_ = false;
@@ -4430,7 +4446,9 @@ private:
         return true;
     }
 
-    void paint_frame() {
+    // Paints what is owed and presents it; returns whether a frame reached
+    // the window (paint() logs a first paint that presented nothing).
+    [[nodiscard]] bool paint_frame() {
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         const bool update_region_read = add_update_region_damage();
         PAINTSTRUCT paint_state{};
@@ -4439,9 +4457,9 @@ private:
         if (recovery_expose_pending_ ||
             (pending_damage_.empty() && raster_.matches_front(before))) {
             recovery_expose_pending_ = false;
-            static_cast<void>(raster_.present(dc, paint_state.rcPaint));
+            const bool front_presented = raster_.present(dc, paint_state.rcPaint);
             EndPaint(hwnd_, &paint_state);
-            return;
+            return front_presented;
         }
         const std::chrono::steady_clock::time_point started = std::chrono::steady_clock::now();
         // Windows exposes whole device pixels. Include its complete update
@@ -4512,9 +4530,10 @@ private:
         }
         // A paint that closed the window leaves nothing to present or
         // collect (A-gf-host-03-F8).
-        if (hwnd_ == nullptr) return;
+        if (hwnd_ == nullptr) return presented;
         present_invalidation_overlay();
         collect_damage();
+        return presented;
 #else
         // After a resize the raster is current outside the pending damage, so
         // the window's update region (what Windows invalidated) is copied
@@ -4528,14 +4547,14 @@ private:
             HDC copy_dc = BeginPaint(hwnd_, &copy_state);
             const bool copied = copy_dc != nullptr && raster_.present(copy_dc, copy_state.rcPaint);
             EndPaint(hwnd_, &copy_state);
-            if (copied) return;
+            if (copied) return true;
             // A copy that failed is painted: the whole client is owed.
             raster_holds_frame_ = false;
             RECT client{};
             GetClientRect(hwnd_, &client);
             pending_damage_.add(logical_rect(client));
             InvalidateRect(hwnd_, nullptr, FALSE);
-            return;
+            return false;
         }
         const bool update_region_read = expose_whole || add_update_region_damage();
         PAINTSTRUCT paint_state{};
@@ -4648,6 +4667,7 @@ private:
         }
         present_invalidation_overlay();
         collect_damage();
+        return presented;
 #endif
     }
 
@@ -5378,6 +5398,9 @@ private:
     // The first show cloaked the window (set_window_cloak) and its first
     // WM_PAINT has not run yet.
     bool first_show_cloaked_{};
+    // The first show happened and its first WM_PAINT has not run (a failed
+    // first paint is logged, cloak or not).
+    bool first_paint_pending_{};
     // The start-up work that waits for the first frame (finish_start_up):
     // still to do, and posted (post_start_up).
     bool start_up_pending_{true};
