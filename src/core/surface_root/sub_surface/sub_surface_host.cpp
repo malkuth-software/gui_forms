@@ -203,6 +203,11 @@ private:
     SubSurfaceHost* host_{};
 };
 
+std::weak_ptr<LiveSurfacePairingListener> SubSurfaceHost::pairing_listener() const noexcept {
+    const std::shared_ptr<LiveSurfacePairingListener> listener = notices_;
+    return listener;
+}
+
 // Posted by the host to the window's dispatcher when it stopped its
 // thread: raises `stopped` after the stop, unless the host went first.
 class SubSurfaceHost::PostedStop final {
@@ -1068,10 +1073,7 @@ void SubSurfaceHost::configure_region() {
     pixel_height_ = pixel_height;
     configured_scale_ = scale;
     configured_logical_ = logical;
-    const Control::Ptr self = shared_from_this();
-    static_cast<void>((*window).queue_live_surface_presentation(self, surface_));
-    static_cast<void>((*window).require_live_surface_content(self, content_epoch_));
-    static_cast<void>((*window).set_live_surface_pairing_listener(self, notices_));
+    pair_with_window(*window);
     // Only a new surface or device size repaints the host: the window
     // composes each new frame through the live surface path, and a
     // redraw-all sent while its owner paints (a DataGridView's cell region)

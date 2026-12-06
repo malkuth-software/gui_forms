@@ -3,7 +3,7 @@
 // The window's plan (drawing plan, sub-plans 2 and 5): every shown
 // picture's list placed in drawing order, one list per plane of the root's
 // tree, with window device boxes. Kept beside the kept draw order
-// (SurfaceRoot::draw_order_) and brought up to date by the same triggers:
+// (detail::FrameState::draw_order) and brought up to date by the same triggers:
 // a draw order built whole builds the plan whole; a subtree's range
 // rewritten in place rewrites the same range of entries here; a picture
 // recorded again rewrites its entry's items. The frame is Gather (select
@@ -33,7 +33,7 @@
 // times the device scale it is placed at; it is placed by its device
 // origin (PlanPicture::origin).
 //
-// Owner: the surface root (SurfaceRoot::frame_plan_), on the root thread.
+// Owner: the surface root (detail::FrameState::frame_plan), on the root thread.
 // The lists it borrows (PlanPicture::list) are read only during the call
 // that places them: an item keeps its picture's index, never a pointer.
 

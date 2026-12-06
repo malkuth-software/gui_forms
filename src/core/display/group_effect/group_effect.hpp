@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 
 #include "../../engine/primitives/kernel/box_blur.hpp"

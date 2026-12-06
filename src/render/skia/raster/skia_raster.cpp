@@ -2,7 +2,7 @@
 #include "../../frame/frame_generate.hpp"
 #include "paint_product_maker_skia.hpp"
 #include "stxlib/math.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
 #include "gui_forms/types/linear_light/linear_light_stops.hpp"
 #include "gui_forms/paint_framebuffer.hpp"

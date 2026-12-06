@@ -23,7 +23,7 @@
 // and counted (skipped_summary). No stx_svg type is public.
 
 #include "gui_forms/export/application_export.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
 

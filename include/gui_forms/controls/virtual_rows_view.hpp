@@ -7,7 +7,7 @@
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/theme/owner_draw/owner_draw.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <cstddef>
 #include <cstdint>

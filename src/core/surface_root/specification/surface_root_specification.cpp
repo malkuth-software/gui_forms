@@ -6,7 +6,7 @@
 
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include "../../control/control/control_tree_access.hpp"
 #include "../../display/paint_list/direct_emission.hpp"
@@ -65,18 +65,6 @@ bool retained_presenting_from_environment() noexcept {
 
 std::atomic<bool> retained_presenting_flag{retained_presenting_from_environment()};
 
-// Whether GUI_FORMS_NO_ITEM_PIECES was unset when the statics were made.
-bool item_pieces_from_environment() noexcept {
-#if defined(GUI_FORMS_HIGH_INTEGRITY)
-    return true;
-#else
-    const bool off = std::getenv("GUI_FORMS_NO_ITEM_PIECES") != nullptr;
-    return !off;
-#endif
-}
-
-std::atomic<bool> item_pieces_flag{item_pieces_from_environment()};
-
 // The control a record the segment holds belongs to; null for a slot
 // released since.
 [[nodiscard]] const Control* control_in(const detail::tracker::Record* record) noexcept {
@@ -113,15 +101,6 @@ void append_rect(std::array<char, 320>& message, std::size_t& length, const Rect
 
 void detail::set_retained_presenting(bool retained) noexcept {
     retained_presenting_flag.store(retained, std::memory_order_relaxed);
-}
-
-void detail::set_item_pieces(const bool pieces) noexcept {
-    item_pieces_flag.store(pieces, std::memory_order_relaxed);
-}
-
-bool detail::item_pieces() noexcept {
-    const bool pieces = item_pieces_flag.load(std::memory_order_relaxed);
-    return pieces;
 }
 
 bool detail::retained_presenting() noexcept {
@@ -245,7 +224,7 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
         detail::fail_fast("surface_root.specification", "a specification run was opened inside another");
     }
     if (checkpointing_paint()) {
-        paint_checkpoints_.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
+        frame_.paint_checkpoints.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
     }
     detail::ControlTreeAccess::clear_dirty(control, Dirty::paint);
     // The description it owed is this one (E-1): cleared with the paint
@@ -681,7 +660,7 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
     // runs no control code (part painting runs the theme's engine), and its
     // callers (specify_display_chunk after its run has ended, present_again
     // from the present engine) are never inside it.
-    if (presenting_recorder_open_) {
+    if (frame_.presenting_recorder_open) {
         detail::fail_fast("surface_root.specification", "a presenting recording was opened inside another");
     }
     // A recording begins (the light-plane composites' ordinals).
@@ -700,14 +679,14 @@ std::shared_ptr<const detail::DisplayChunk> SurfaceRoot::present_from_specificat
         explicit PresentingMark(SurfaceRoot& root_in) noexcept
             : root(root_in), previous_control(root_in.recording_control_),
               previous_painter(root_in.recording_painter_), previous_parts(root_in.specifying_parts_) {
-            root.presenting_recorder_open_ = true;
+            root.frame_.presenting_recorder_open = true;
         }
         PresentingMark(const PresentingMark&) = delete;
         PresentingMark& operator=(const PresentingMark&) = delete;
         PresentingMark(PresentingMark&&) = delete;
         PresentingMark& operator=(PresentingMark&&) = delete;
         ~PresentingMark() {
-            root.presenting_recorder_open_ = false;
+            root.frame_.presenting_recorder_open = false;
             root.recording_control_ = previous_control;
             root.recording_painter_ = previous_painter;
             root.specifying_parts_ = previous_parts;
@@ -972,7 +951,7 @@ bool SurfaceRoot::present_again(Control& control, const double frame_scale, cons
         return false;
     }
     if (checkpointing_paint()) {
-        paint_checkpoints_.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
+        frame_.paint_checkpoints.push_back({control.shared_from_this(), detail::ControlTreeAccess::root_display_chunk(control)});
     }
     segment_.reset_frame_bit(detail::ControlTreeAccess::link_slot(control), detail::tracker::FrameBit::present_owed);
     const bool had_chunk = detail::ControlTreeAccess::root_display_chunk(control) != nullptr;

@@ -8,7 +8,7 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/window/window.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 

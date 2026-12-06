@@ -10,7 +10,7 @@
 #include "stx_svg/pack.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "stxlib/math.hpp"

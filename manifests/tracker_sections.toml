@@ -123,8 +123,8 @@ reason = "Made and read by the tracker's parts block only (specified_parts_of, e
 [[name]]
 name = "specified_parts_of"
 declared_in = "src/core/tracker/parts/specified_parts.hpp"
-areas = ["core/tracker", "core/surface_root"]
-reason = "The retained specification is written by the root's specification pass and read by its presenter"
+areas = ["core/tracker", "core/surface_root", "core/window"]
+reason = "The retained specification is written by the root's specification pass and read by its presenter; the window's frame sequence (window_frame.cpp) runs the describe engine"
 
 [[name]]
 name = "ensure_specified_parts"
@@ -135,7 +135,7 @@ reason = "Made on first use by the root's specification pass"
 [[name]]
 name = "SpecifiedParts"
 declared_in = "src/core/tracker/parts/specified_parts.hpp"
-areas = ["core/tracker", "core/surface_root"]
+areas = ["core/tracker", "core/surface_root", "core/window"]
 reason = "The retained specification's type, as specified_parts_of"
 
 # presenter: what the presenter keeps per control (stage C, 2.7), held

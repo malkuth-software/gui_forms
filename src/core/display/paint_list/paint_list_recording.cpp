@@ -9,6 +9,7 @@
 #include "../../types/paint_marks/grid_lines.hpp"
 #include "../../types/painter/painter_support.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/published_checking/published_checking.hpp"
 
 #include <stxlib/math.hpp>
 

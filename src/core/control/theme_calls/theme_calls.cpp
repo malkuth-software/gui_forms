@@ -6,8 +6,8 @@
 // engine area defines (src/core/engine/part_painting/record_painting.hpp).
 // The theme area's own sources name no control.
 
-#include "gui_forms/theme/canvas_look/canvas_look.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/canvas_look/canvas_look.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "../control/control_tree_access.hpp"
 #include "../../engine/part_painting/record_painting.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"

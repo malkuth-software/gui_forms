@@ -383,16 +383,16 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             // their fills' ground, or no finish, until theirs are made.
             if (motion_clock_.armed() || paint_pending()) continue;
             if (engine_parts_.patterns_waiting()) {
-                const PatternGeneration generation = engine_parts_.generate_pattern(paint_leases_completed_);
+                const PatternGeneration generation = engine_parts_.generate_pattern(frame_.paint_leases_completed);
                 damage_pattern_waiters(generation);
                 continue;
             }
             if (engine_parts_.finish_tiles_waiting()) {
-                const bool drained = engine_parts_.generate_finish_tiles(paint_leases_completed_);
+                const bool drained = engine_parts_.generate_finish_tiles(frame_.paint_leases_completed);
                 if (drained) damage_finish_tile_waiters();
                 continue;
             }
-            const bool waiting = engine_parts_.bake_idle_keyframe(&image_resources(), paint_leases_completed_);
+            const bool waiting = engine_parts_.bake_idle_keyframe(&image_resources(), frame_.paint_leases_completed);
             if (!waiting) (*request).disconnect();
             continue;
         }

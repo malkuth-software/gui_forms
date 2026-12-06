@@ -112,15 +112,15 @@ void Window::declare_band(const WindowBandOptions& options) {
         throw std::invalid_argument(
             "GUI.Forms band widths must be finite from 0 to 32 with a known full-screen choice");
     }
-    band_.declared = true;
-    band_.options = options;
+    owned_band().declared = true;
+    owned_band().options = options;
     refresh_band();
 }
 
 void Window::undeclare_band() {
     require_root_thread("band removal");
-    if (!band_.declared) return;
-    band_.declared = false;
+    if (!owned_band().declared) return;
+    owned_band().declared = false;
     refresh_band();
 }
 
@@ -131,40 +131,40 @@ void Window::set_band_appearance(const WindowBandAppearance& appearance) {
             "GUI.Forms band appearance needs a known state and role, a finite frequency not below 0 and a valid "
             "texture");
     }
-    if (band_.appearance == appearance) return;
-    band_.appearance = appearance;
+    if (owned_band().appearance == appearance) return;
+    owned_band().appearance = appearance;
     refresh_band();
 }
 
 WindowBandSnapshot Window::band_snapshot() const noexcept {
     WindowBandSnapshot snapshot{};
-    snapshot.declared = band_.declared;
-    snapshot.reserved = any_edge(band_.reserved);
-    snapshot.width = widest_edge(band_.reserved);
-    snapshot.edges = band_.reserved;
-    snapshot.options = band_.options;
-    snapshot.appearance = band_.appearance;
-    snapshot.drawn = band_.drawn;
-    snapshot.flashing = band_.flashing;
-    snapshot.cycling = band_.cycling;
-    snapshot.frequency = band_.frequency;
-    snapshot.textured = band_.textured;
-    snapshot.corners = band_.corners;
-    snapshot.flash_changes = band_.flash_changes;
-    snapshot.cycle_frames = band_.cycle_frames;
-    snapshot.moving = band_.moving;
-    snapshot.motion_phase = band_.motion_phase;
-    snapshot.motion_frames = band_.motion_frames;
+    snapshot.declared = owned_band().declared;
+    snapshot.reserved = any_edge(owned_band().reserved);
+    snapshot.width = widest_edge(owned_band().reserved);
+    snapshot.edges = owned_band().reserved;
+    snapshot.options = owned_band().options;
+    snapshot.appearance = owned_band().appearance;
+    snapshot.drawn = owned_band().drawn;
+    snapshot.flashing = owned_band().flashing;
+    snapshot.cycling = owned_band().cycling;
+    snapshot.frequency = owned_band().frequency;
+    snapshot.textured = owned_band().textured;
+    snapshot.corners = owned_band().corners;
+    snapshot.flash_changes = owned_band().flash_changes;
+    snapshot.cycle_frames = owned_band().cycle_frames;
+    snapshot.moving = owned_band().moving;
+    snapshot.motion_phase = owned_band().motion_phase;
+    snapshot.motion_frames = owned_band().motion_frames;
     return snapshot;
 }
 
 WindowShapingReport Window::shaping_report() const {
     WindowShapingReport report{};
-    report.full_screen = band_.full_screen;
-    report.preference = band_.corner_preference;
-    report.corners = band_.corners;
-    if (host_services_ == nullptr) return report;
-    const HostServicesSnapshot services = (*host_services_).snapshot();
+    report.full_screen = owned_band().full_screen;
+    report.preference = owned_band().corner_preference;
+    report.corners = owned_band().corners;
+    if (owned_host_services() == nullptr) return report;
+    const HostServicesSnapshot services = (*owned_host_services()).snapshot();
     const HostCapabilities& capabilities = services.capabilities;
     report.host_attached = true;
     report.corners_reported = capabilities.supports(HostCapability::window_corners);
@@ -184,8 +184,8 @@ void Window::report_native_window_state(NativeWindowState state) {
     const bool full_screen = state == NativeWindowState::full_screen;
     // Minimised is a model state: the window rests while it holds.
     set_native_window_state(state);
-    if (band_.full_screen == full_screen) return;
-    band_.full_screen = full_screen;
+    if (owned_band().full_screen == full_screen) return;
+    owned_band().full_screen = full_screen;
     refresh_band();
 }
 
@@ -194,32 +194,32 @@ void Window::set_corner_preference(WindowCornerPreference preference) {
     const bool known = preference == WindowCornerPreference::system || preference == WindowCornerPreference::square ||
                        preference == WindowCornerPreference::round;
     if (!known) throw std::invalid_argument("GUI.Forms corner preference is not a WindowCornerPreference");
-    if (band_.corner_preference == preference) return;
-    band_.corner_preference = preference;
+    if (owned_band().corner_preference == preference) return;
+    owned_band().corner_preference = preference;
     apply_corner_preference();
 }
 
 void Window::set_system_border_colour(stxlib::Optional<Color> colour) {
     require_root_thread("system border colour");
     system_border_colour_ = colour;
-    if (host_services_ != nullptr) static_cast<void>((*host_services_).apply_system_border_colour(colour));
+    if (owned_host_services() != nullptr) static_cast<void>((*owned_host_services()).apply_system_border_colour(colour));
 }
 
 void Window::apply_corner_preference() {
     WindowCornerReport report{};
     // A border colour set before the host attached reaches it now.
-    if (host_services_ != nullptr && system_border_colour_.present()) {
-        static_cast<void>((*host_services_).apply_system_border_colour(system_border_colour_));
+    if (owned_host_services() != nullptr && system_border_colour_.present()) {
+        static_cast<void>((*owned_host_services()).apply_system_border_colour(system_border_colour_));
     }
-    if (host_services_ != nullptr) {
-        const HostWindowCornersResult applied = (*host_services_).apply_window_corners(band_.corner_preference);
+    if (owned_host_services() != nullptr) {
+        const HostWindowCornersResult applied = (*owned_host_services()).apply_window_corners(owned_band().corner_preference);
         report = applied.report;
     }
-    if (report == band_.corners) return;
+    if (report == owned_band().corners) return;
     // The old corners' reach and the new: each repaints its strips.
-    damage_band_strips(band_.reserved);
-    band_.corners = report;
-    damage_band_strips(band_.reserved);
+    damage_band_strips(owned_band().reserved);
+    owned_band().corners = report;
+    damage_band_strips(owned_band().reserved);
 }
 
 } // namespace gui_forms

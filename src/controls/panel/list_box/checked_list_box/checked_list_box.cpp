@@ -2,7 +2,7 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../list_box_anatomy.hpp"
 #include "../../../../core/failure/proven_calls.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include "gui_forms/detail/algorithm/binary_search.hpp"
 #include "gui_forms/window.hpp"

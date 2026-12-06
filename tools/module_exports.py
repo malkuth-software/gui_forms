@@ -64,8 +64,11 @@ INTERNAL_AREAS: tuple[str, ...] = (
     'gui_forms/visual_inspection/', 'gui_forms/xml/')
 # Public folders inside an internal area, exported as before: the window's
 # interaction, tool-tip and update-scope headers, which R1 of the restructure
-# moved under surface_root/ (roadmap RESTRUCTURE_PLAN_R1_R5.md section 2.2).
+# moved under surface_root/ (roadmap RESTRUCTURE_PLAN_R1_R5.md section 2.2),
+# and part painting and the canvas look, which the layer order moved from
+# theme/ to engine/.
 PUBLIC_IN_INTERNAL: tuple[str, ...] = (
+    'gui_forms/engine/canvas_look/', 'gui_forms/engine/part_painting/',
     'gui_forms/surface_root/interaction/', 'gui_forms/surface_root/live_surface_pairing/',
     'gui_forms/surface_root/tool_tips/', 'gui_forms/surface_root/update_scope/')
 INTERNAL_NAMESPACES: frozenset[str] = frozenset(('detail', 'internal', 'impl'))

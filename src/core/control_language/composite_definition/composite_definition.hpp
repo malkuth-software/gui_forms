@@ -47,7 +47,7 @@
 #include "gui_forms/dirty.hpp"
 #include "gui_forms/events/input_events/input_events.hpp"
 #include "gui_forms/semantics/types/semantic_types.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/types/control_visual_types.hpp"
 
 #include <cstddef>

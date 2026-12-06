@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gui_forms/control.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 
 #include <memory>
 #include <string>

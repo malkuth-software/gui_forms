@@ -44,12 +44,10 @@ forbidden = [
     "core/theme -> core/resolver",
 ]
 
-# The upward pairs left, each held at its baseline (no pair may rise):
-# core/* -> controls (ContentSurface, ErrorProvider), core/control ->
-# controls (ContainerControl, ErrorProvider, HelpProvider), core/control ->
-# core/surface_root (three includes; its names are E1's) and
-# core/surface_root -> controls (CaretBlinkSchedule, NotifyIcon,
-# RibbonToolTip, ToolTip).
+# The upward pair left, held at its baseline (it may not rise):
+# core/control -> core/surface_root (three includes; its names are E1's).
+# No core area names a control type: each reaches core through a capability
+# (src/core/*/access/) or a general mechanism, and core holds none of them.
 
 [paths]
 # src/<top>/ and src/core/<sub>/ map by these rules; a longer prefix wins.
@@ -140,8 +138,8 @@ id = "E7"
 from = "core/theme"
 to = "core/control"
 names = ["Control"]
-headers = ["include/gui_forms/theme/theme/theme.hpp", "include/gui_forms/theme/owner_draw/owner_draw.hpp", "include/gui_forms/theme/part_painting/part_painting.hpp", "include/gui_forms/theme/canvas_look/canvas_look.hpp"]
-reason = "core/theme names Control in public declarations whose definitions are in core/control (part painting, canvas look: src/core/control/theme_calls) or core/resolver (Theme's members, item_content_text); consumers call them there"
+headers = ["include/gui_forms/theme/theme/theme.hpp", "include/gui_forms/theme/owner_draw/owner_draw.hpp"]
+reason = "core/theme names Control in public declarations whose definitions are in core/control (src/core/control/theme_calls) or core/resolver (Theme's members, item_content_text); consumers call them there"
 
 [[exception]]
 id = "E7"
@@ -165,3 +163,10 @@ from = "threading"
 to = "core/*"
 include = "src/core/threading/start_thread.hpp -> src/core/failure/fail_fast.hpp"
 reason = "Header-only fail-fast used by the thread start"
+
+[[exception]]
+id = "E6b"
+from = "threading"
+to = "core/*"
+include = "src/core/threading/worker.cpp -> src/core/failure/fail_fast.hpp"
+reason = "Header-only fail-fast used by the worker pool (step 11), as E6"

@@ -1,6 +1,6 @@
 #include "gui_forms_demo/easing_preview.hpp"
 
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "easing_preview_ic_checks.hpp"

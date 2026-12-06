@@ -42,7 +42,7 @@
 #include "skia_splash_bake.hpp"
 #include "../../../core/application/splashscreen_surface.hpp"
 
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/live_surface.hpp"
 #include "gui_forms/types/extent/extent.hpp"
 #include "gui_forms/text.hpp"

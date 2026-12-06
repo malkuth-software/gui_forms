@@ -7,7 +7,7 @@
 
 #include "gui_forms/allocation/statistics/allocation_statistics.hpp"
 #include "gui_forms/control/control/control.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"

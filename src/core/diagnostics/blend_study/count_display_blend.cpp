@@ -1,7 +1,7 @@
 #include "count_display_blend.hpp"
 #include "../../display/extent/display_extent.hpp"
 
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 
 #include <algorithm>
 #include <cmath>

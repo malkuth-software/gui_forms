@@ -1,4 +1,4 @@
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 

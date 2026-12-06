@@ -105,7 +105,7 @@
 #include "gui_forms/event/subscription_token/subscription_token.hpp"
 #include "gui_forms/scene/scene_view/scene_view.hpp"
 #include "gui_forms/scene/spatial_index/spatial_index.hpp"
-#include "gui_forms/theme/canvas_look/canvas_look.hpp"
+#include "gui_forms/engine/canvas_look/canvas_look.hpp"
 
 #include <array>
 #include <cstddef>

@@ -1,6 +1,6 @@
 #include "gui_forms/controls/label.hpp"
 #include "horizontal_alignment_property.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "../basic/basic_control_rendering.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"

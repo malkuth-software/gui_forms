@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/resources/stock_icons/stock_icon_vectors.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"

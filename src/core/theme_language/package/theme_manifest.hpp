@@ -39,7 +39,7 @@
 #include "../../json/json_reader/json_reader.hpp"
 #include "../diagnostics/theme_diagnostics.hpp"
 #include "../syntax_tree/theme_syntax_tree.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 
 #include <cstddef>
 #include <cstdint>

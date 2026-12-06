@@ -3,7 +3,7 @@
 #include "../progress_ring/ring_dots.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
 #include "gui_forms/window.hpp"
 

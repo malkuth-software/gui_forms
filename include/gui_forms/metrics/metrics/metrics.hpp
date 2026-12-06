@@ -126,6 +126,15 @@ public:
     // identity's value.
     void record_stale_image_refusals(std::string_view operation, std::uint64_t image,
                                      std::uint64_t refusals) noexcept;
+    // A read that found no resolution the settle wrote, resolved fresh and
+    // kept nothing (MetricsSnapshot::fresh_resolutions). True when the
+    // count reached a new power of two (1, 2, 4, 8...): the caller then
+    // reports the read's key with report_fresh_resolution, which prints one
+    // diagnostic line naming the kind (recipe, plan, font, clarity), the
+    // control's stable identity and the key.
+    [[nodiscard]] bool record_fresh_resolution() noexcept;
+    void report_fresh_resolution(std::string_view kind, std::string_view control,
+                                 std::string_view key) const noexcept;
     // Counts a missed housekeeping expectation and, rate-limited, prints
     // one telemetry line: `expected` and `observed` are in the
     // expectation's unit (nanoseconds, frames or rectangles).

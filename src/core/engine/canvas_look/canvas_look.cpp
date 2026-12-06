@@ -1,4 +1,4 @@
-#include "gui_forms/theme/canvas_look/canvas_look.hpp"
+#include "gui_forms/engine/canvas_look/canvas_look.hpp"
 #include "../part_painting/record_painting.hpp"
 #include "../../control/control/control_tree_access.hpp"
 

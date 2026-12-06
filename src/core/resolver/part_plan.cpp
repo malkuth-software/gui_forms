@@ -2,7 +2,7 @@
 
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "ancestor_facts.hpp"
 #include "../control/control/control_tree_access.hpp"
@@ -32,7 +32,7 @@
 #pragma clang fp contract(off)
 #endif
 
-// A part's plan for one control (style resolver): the text role and em a
+// A part's plan for one control (style resolver): the text role a
 // control's font resolves to, and ThemeEngine::plan, kept per control
 // (kept_resolutions.hpp), with the cascade it runs. Moved from
 // src/core/engine/theme_engine/theme_engine.cpp, whose painting draws
@@ -69,23 +69,6 @@ TextRole resolved_text_role(const Control& control, FontDeclaration font) {
     return font.role;
 }
 
-double text_role_em(const Control& control, TextRole role) noexcept {
-    const ThemeTypographyTokens& tokens = control.effective_theme().structure().typography;
-    double size = tokens.control.size;
-    switch (role) {
-    case TextRole::ui: size = tokens.control.size; break;
-    case TextRole::field: size = tokens.field.size; break;
-    case TextRole::caption: size = tokens.caption.size; break;
-    case TextRole::heading: size = tokens.heading.size; break;
-    case TextRole::title: size = tokens.title.size; break;
-    case TextRole::monospace: size = tokens.monospace.size; break;
-    case TextRole::count:
-    default: break; // Not a role: the ui role's size.
-    }
-    const double em = size * control.effective_text_scale();
-    return em;
-}
-
 ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint& part) const noexcept {
     bool reads_ancestor_states = false;
     const SurfaceRoot* const window = control.attached_surface_root();
@@ -94,15 +77,21 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
         return unkept;
     }
     // The control's kept plan in these facts (N1), else the cascade's, kept
-    // for the next call: each paint asks for the same part's plan.
-    // Keeping allocates; where it cannot, the plan is made and not kept.
+    // only inside the resolution writing scope (the settle and the frame):
+    // each paint asks for the same part's plan. A read outside it resolves
+    // fresh, keeps nothing and is counted (kept_resolutions.hpp). Keeping
+    // allocates; where it cannot, the plan is made and not kept.
     try {
-        detail::KeptResolutions& kept = detail::kept_resolutions_of(control);
+        const bool writing = detail::resolution_writing(control);
+        const detail::KeptResolutions* const found =
+            writing ? &detail::kept_resolutions_of(control) : detail::current_kept_resolutions(control);
+        const std::vector<detail::KeptPlan> none{};
+        const std::vector<detail::KeptPlan>& entries = found == nullptr ? none : (*found).plans;
         const detail::KeptPlacement placement = detail::kept_placement_of(control, rules_);
         const std::string_view control_type = part.control_type;
         const std::string_view part_name = part.key.present() ? (*part.key.value()).part : std::string_view{};
         const ControlVisualContext context = part_visual_context(control, part.states);
-        for (const detail::KeptPlan& entry : kept.plans) {
+        for (const detail::KeptPlan& entry : entries) {
             const bool same = entry.resolver == this && entry.placement == placement && entry.role == part.role &&
                               entry.states == part.states && entry.family == part.family &&
                               entry.context == context && entry.width == part.bounds.width &&
@@ -123,6 +112,11 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
             return entry.plan;
         }
         const PartPlan made = plan_from_rules(control, part, reads_ancestor_states);
+        if (!writing) {
+            detail::note_fresh_resolution(control, "plan", part_name, control_type, part.states);
+            return made;
+        }
+        detail::KeptResolutions& kept = detail::kept_storage_of(control);
         if (kept.plans.size() >= detail::maximum_kept_plans) detail::clear_full_entries(kept, kept.plans);
         detail::KeptPlan entry{};
         entry.resolver = this;

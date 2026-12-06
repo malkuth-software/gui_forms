@@ -2,7 +2,7 @@
 
 #include "../../text/prepared/prepared_storage.hpp"
 #include "../paint_list/paint_list_writer.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/prepared_text/layout/prepared_text_layout.hpp"
 
 #include <stxlib/math.hpp>

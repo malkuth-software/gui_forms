@@ -70,13 +70,10 @@ namespace gui_forms {
 class UpdateScope;
 class Timer;
 class BackgroundWorker;
-class ToolTip;
-class RibbonToolTip;
 class ImageList;
 class HostServices;
 class HostSession;
 class BindingSource;
-class NotifyIcon;
 class BindingContext;
 class LiveSurface;
 class PaintFramebuffer;
@@ -101,7 +98,7 @@ struct EngineRecorders;
 GUI_FORMS_API void destroy_engine_recorders(EngineRecorders* recorders) noexcept;
 // The window's plan (drawing plan, sub-plans 2 and 5;
 // src/core/display/frame_plan), private to the library: owned by the
-// surface root (SurfaceRoot::frame_plan_), destroyed through this.
+// surface root (detail::FrameState::frame_plan), destroyed through this.
 struct FramePlan;
 struct PlanPicture;
 struct PlanGatherCounts;
@@ -121,7 +118,7 @@ inline constexpr std::uint32_t no_draw_entry = 0xffffffffU;
 // The cold row of one entry of the window's kept draw order (the draw
 // engine, D-2): fixed size, owning nothing, read only for an entry the
 // scan draws (its hot row, DrawHot, at the same index, is what the scan
-// tests). Owner: the surface root (draw_order_), which builds the lists in
+// tests). Owner: the surface root (frame_.draw_order), which builds the lists in
 // prepare_frame. A control entry names the control by slot and holds where
 // it is drawn (its local frame in the window, its visual bounds and
 // outsets, its clip: the intersection of its ancestors' child viewports)
@@ -169,7 +166,7 @@ struct GUI_FORMS_API DrawListTargets final {
     std::array<std::vector<DrawEntry>*, paint_plane_count> cold{};
     std::array<std::vector<DrawHot>*, paint_plane_count> hot{};
 };
-// A run of the overlay list (SurfaceRoot::overlay_draw_segments_): one
+// A run of the overlay list (detail::FrameState::overlay_draw_segments): one
 // overlay's entries of one plane, [begin, end).
 struct GUI_FORMS_API DrawSegment final {
     PaintPlane plane{PaintPlane::control};
@@ -190,7 +187,6 @@ class SpecifiedParts;
 GUI_FORMS_API void set_retained_presenting(bool retained) noexcept;
 [[nodiscard]] GUI_FORMS_API bool retained_presenting() noexcept;
 class ToolTipPresenter;
-class PopupStandby;
 class ToolTipRoute;
 class SubSurfaceToolTipRequester;
 class AlertRoute;
@@ -198,7 +194,6 @@ class WindowAlerts;
 class SubSurfaceAlertRequester;
 class MessageBoxHelpRoute;
 class InteractionState;
-struct CaretBlinkSchedule;
 // SurfaceRoot's named capabilities (src/core/surface_root/access/).
 class SurfaceTreeAccess;
 class StyleRows;
@@ -213,6 +208,7 @@ class SurfaceEngineAccess;
 class SurfaceHandleAccess;
 class SurfaceHelpAccess;
 class SurfaceMouseRuleAccess;
+class SurfaceFrameAccess;
 
 // The WinForms mouse events whose raising offers the window's rules first
 // (SurfaceRoot::offer_mouse_rules_): MouseDown and MouseUp from Control's
@@ -244,6 +240,20 @@ public:
 
 protected:
     ~WindowHelpFallback() {}
+};
+
+// Where a window forwards its keys and text while a lifted drop-down or
+// picker's Popup window holds them (Window::forward_input_to_popup_window):
+// the window's popup standby, which offers each event to the forwarded
+// slot's model. True when that model handled it; false leaves the event to
+// the window's own routes.
+class GUI_FORMS_API PopupInputForward {
+public:
+    virtual bool forward_key(const KeyEvent& event) = 0;
+    virtual bool forward_text(const TextInputEvent& event) = 0;
+
+protected:
+    ~PopupInputForward() {}
 };
 }
 
@@ -726,6 +736,241 @@ private:
 // owned inside it, recurses at most this many levels (STXC E1).
 inline constexpr std::size_t maximum_overlay_depth = 16U;
 
+namespace detail {
+
+// A paint pass's checkpoint: a control whose chunk the pass replaced and
+// its chunk from before (SurfaceRoot::abandon_paint restores them).
+struct PaintControlCheckpoint final {
+    Control::Ptr control;
+    std::shared_ptr<const detail::DisplayChunk> chunk;
+};
+using PaintControlCheckpointList = std::vector<PaintControlCheckpoint>;
+
+// A surface root's paint and frame state (layer order, ruling C): the
+// paint pass's leases and revisions, the kept draw order, the frame batch,
+// the window's plan and what the last frame counted. The root holds one
+// (SurfaceRoot::frame_) and is its owner; its own frame code and the frame
+// sequence the presenting surfaces share (src/core/window/frame/
+// frame_sequence.cpp, through SurfaceFrameAccess) read and write it, on
+// the root's thread only.
+struct FrameState final {
+    // The rectangles a paint requested from inside a routine while the
+    // engines described, owed to the next frame (advance_frame_bits drains
+    // them into the plane damage). A batch list (audit H1's class): read
+    // only by draining, never walked while it is pushed to.
+    stxlib::detail::BatchList<Rect> next_frame_damage{};
+    // The time take_damage spent preparing frames since the last paint
+    // tick (prepare_frame_in_shadow_frame), added to that tick's measure
+    // against the paint budget (paint_timed) and zeroed there.
+    std::uint64_t prepared_nanoseconds{};
+    // A host frame is open: take_damage began it (advance_frame_bits), and
+    // the completed paint pass that follows ends it. A paint with no frame
+    // open begins its own.
+    bool frame_open{};
+    // Holes the draw walk found and repaired (check_frame_hole).
+    std::uint64_t frame_holes{};
+    // What the last completed paint pass drew (frame_draw_counts); written
+    // at the end of paint_rectangles_in_frame.
+    FrameDrawCounts frame_draw{};
+    // The state calls the draw walk issued in the current paint pass (its
+    // saves, translations, clips and restores, and the chunks' own).
+    std::uint64_t frame_state_calls{};
+    // The kept draw order (D-2): one list per plane for the root's tree,
+    // one list for the overlays (overlay by overlay, plane by plane). Owner:
+    // this root; rebuilt by refresh_draw_order when draw_order_stale, the
+    // lists cleared and refilled (capacity kept).
+    std::array<std::vector<detail::DrawEntry>, paint_plane_count> draw_order{};
+    std::vector<detail::DrawEntry> overlay_draw_order{};
+    // The hot rows of the same lists (D-2b), index for index.
+    std::array<std::vector<detail::DrawHot>, paint_plane_count> draw_hot{};
+    std::vector<detail::DrawHot> overlay_draw_hot{};
+    // A rewrite's scratch lists, reused (rewrite_draw_subtree).
+    std::array<std::vector<detail::DrawEntry>, paint_plane_count> draw_scratch_cold{};
+    std::array<std::vector<detail::DrawHot>, paint_plane_count> draw_scratch_hot{};
+    // The subtree whose geometry is stale (mark_draw_geometry_stale), when
+    // draw_geometry_stale; its slot, checked by generation.
+    detail::tracker::Slot draw_geometry_slot{};
+    bool draw_geometry_stale{};
+    // The entries the rewrites wrote since the last completed paint pass
+    // (FrameDrawCounts::entries_rewritten).
+    std::uint64_t draw_entries_rewritten{};
+    // The chunks the frame's batches prepared, and the time
+    // (FrameDrawCounts::chunks_prepared, prepare_nanoseconds).
+    std::uint64_t frame_chunks_prepared{};
+    // The painter the chunks were last prepared with and its preparation
+    // epoch (DisplayChunk::prepared_for): a new epoch for another painter,
+    // and for each capture's framebuffer painter (`preparing_capture`, set
+    // where a capture makes its framebuffer: a new one may sit where the
+    // last one was freed). Epochs count up across windows from 1.
+    const Painter* preparing_painter{};
+    std::uint64_t preparing_epoch{};
+    bool preparing_capture{};
+    std::uint64_t frame_prepare_nanoseconds{};
+    // The host painter of the paint pass under way, which Gather asks
+    // whether a live surface's newest frame covers
+    // (live_surface_window_cover); null outside a pass's draw.
+    Painter* frame_host_painter{};
+    // The frame batch (D-3). Owner: this root, reused across frames and
+    // cleared by begin_frame_batch. Index for index with frame_items: the
+    // chunk each item draws, held until end_frame_batch so that the items'
+    // borrowed pointers stay valid through the call (a capture's transient
+    // chunks have no other holder), and the slot of the control it belongs
+    // to (unassigned for the window's own and for groups), for the stale
+    // prepared texts; and the stale bytes draw_frame writes. Beside them
+    // the group effects the items name, the open groups' begin indices,
+    // and the first item not yet executed.
+    std::vector<FrameBatchItem> frame_items{};
+    std::vector<std::shared_ptr<const detail::DisplayChunk>> frame_chunks{};
+    std::vector<detail::tracker::Slot> frame_item_slots{};
+    std::vector<std::uint8_t> frame_stale{};
+    std::vector<std::shared_ptr<const PaintGroupEffect>> frame_effects{};
+    std::vector<std::uint32_t> frame_open_groups{};
+    std::size_t frame_flushed{};
+    // What the frame batch's executions replayed, and its high-water item
+    // count, in the current pass (FrameDrawCounts::commands, items).
+    std::uint64_t frame_batch_commands{};
+    std::uint64_t frame_batch_items{};
+    // The backplane's window chunks, one per painted rectangle recently
+    // drawn, re-recorded only when the rectangle or the key changes (the
+    // material, the client size, the recording scale, starting clear).
+    struct BackplaneChunk final {
+        Rect rectangle{};
+        std::shared_ptr<const detail::DisplayChunk> chunk{};
+    };
+    std::vector<BackplaneChunk> backplane_chunks{};
+    std::optional<SurfaceMaterial> backplane_chunk_material{};
+    Size backplane_chunk_size{};
+    double backplane_chunk_scale{};
+    bool backplane_chunk_clear{};
+    // The model veil's and the textured band's last recordings (the
+    // fallbacks of veil_items_chunk and band_items_chunk), held only so the
+    // next recording takes their material rasters again (inherit_caches);
+    // released when the pieces are written as items.
+    std::shared_ptr<const detail::DisplayChunk> veil_recorded{};
+    std::shared_ptr<const detail::DisplayChunk> band_recorded{};
+    // The overlay list's runs of one overlay in one plane, in drawing order.
+    std::vector<detail::DrawSegment> overlay_draw_segments{};
+    // By slot index: the list (a plane's, or paint_plane_count for the
+    // overlays') and the index of the slot's control entry, or
+    // no_draw_entry; written with the lists (collect_region reads a
+    // control's frame from its entry).
+    std::vector<std::uint8_t> draw_entry_list{};
+    std::vector<std::uint32_t> draw_entry_index{};
+    // The draw's scratch, reused across frames: per rectangle, its
+    // first-covering plane, its start in that plane, and a plane's bounds
+    // and starts.
+    std::vector<std::size_t> draw_first_plane{};
+    std::vector<std::uint32_t> draw_first_entry{};
+    std::vector<Rect> draw_bounds{};
+    std::vector<std::uint32_t> draw_starts{};
+    bool draw_order_stale{true};
+    // Descriptions found stale twice in a row (E-3 fix): counted, not owed
+    // again until the control is next marked.
+    std::uint64_t frame_stale_texts{};
+    // The engine's presenting recorder is in use (present_from_specification).
+    bool presenting_recorder_open{};
+    // The engines' indices taken from the segment's bitsets, reused.
+    std::vector<std::uint32_t> engine_indices{};
+    std::unique_ptr<detail::EngineRecorders, void (*)(detail::EngineRecorders*) noexcept> engine_recorders{
+    nullptr, &detail::destroy_engine_recorders};
+    // The window's plan (drawing plan, sub-plans 2 and 5), made at the first
+    // frame that gathers from it, kept beside the draw order (its triggers
+    // in note_frame_plan_range) and placed in refresh_frame_plan.
+    std::unique_ptr<detail::FramePlan, void (*)(detail::FramePlan*) noexcept> frame_plan{
+    nullptr, &detail::destroy_frame_plan};
+    // What the current pass's Gather and Generate did (FrameDrawCounts),
+    // zeroed by begin_frame_batch: Generate's own counts (the batch lends
+    // them to draw_frame), and the plan's side.
+    FrameGenerateCounts frame_generated{};
+    std::array<std::uint64_t, 16> frame_kinds{};
+    std::uint64_t frame_plan_placed{};
+    std::uint64_t frame_gather_touched{};
+    std::uint64_t frame_gathered{};
+    std::uint64_t frame_hidden{};
+    double frame_hidden_area{};
+    std::uint64_t frame_levels{};
+    bool frame_planned{};
+    // What the engines did in the last prepare_frame, for the counters:
+    // controls described (routines run), presented again, and visited by
+    // the describe loop (described, deferred or skipped).
+    std::uint64_t frame_described{};
+    std::uint64_t frame_presented{};
+    std::uint64_t frame_visited{};
+    // The window's paint counters as the engines feed them (MetricsSnapshot
+    // display_chunks_rebuilt, paint_invalidations_consumed,
+    // display_chunks_reused): chunks the describe and present engines
+    // recorded and the marks they consumed since the last completed paint
+    // pass, and chunks that pass drew that no engine recorded in its frame.
+    // Recorded by the paint pass and zeroed there.
+    std::uint64_t engine_chunks_rebuilt{};
+    std::uint64_t engine_invalidations_consumed{};
+    std::uint64_t frame_chunks_reused{};
+    // display_generation_ when the open frame began: a chunk of a later
+    // generation was recorded in this frame (not reused by its draw).
+    std::uint64_t frame_generation_floor{};
+    // The paint pass (PaintPhase): idle, the window's pass or a capture's
+    // lease, each before or after the handover. Presenting (structure
+    // refactor stage C, 2.3) begins when settle_for_presenting returns, in
+    // retained presenting at the surface's own scale, and ends with the
+    // frame's (or the capture's) presenting. In it no control code runs and
+    // no control memory is written; the pass also covers the specification
+    // before it. ensure_layout does not lay out while presenting and counts
+    // the read (layout_reads_while_presenting).
+    detail::PaintPhase paint_phase{detail::PaintPhase::idle};
+    std::uint64_t layout_reads_while_presenting{};
+    // Zero, except while a capture at another scale than the window's
+    // records (CapturePaintLease): paint_recursive then records every
+    // control it reaches afresh at this scale into a chunk the capture alone
+    // replays, so part rasters and text are drawn at the capture's scale,
+    // and leaves the retained chunks, the paint dirt and the cache counts as
+    // they were (exhibit gap E2; before, a capture replayed chunks recorded
+    // at the window's scale).
+    double transient_recording_scale{};
+    // Paint-pass scratch, reused by every pass so that a frame allocates
+    // nothing once they have grown to the window's size (paint_rectangles
+    // is not reentrant: paint_phase guards both). paint_checkpoints holds,
+    // only during a pass, each control whose chunk the pass replaced and its
+    // chunk from before (audit C1; checkpointing_paint() while the pass
+    // records them), and is cleared, keeping its capacity, when the
+    // pass completes or is abandoned; painted_rectangles is the pass's
+    // merged window-space rectangles.
+    PaintControlCheckpointList paint_checkpoints{};
+    // The controls the reference path recorded ahead in this pass
+    // (record_ahead), sorted by address; cleared when the pass ends or is
+    // abandoned.
+    std::vector<const Control*> recorded_ahead{};
+    std::vector<Rect> painted_rectangles{};
+    bool inline_with_theme_reported{};
+    std::uint64_t content_revision{1U};
+    std::uint64_t rendered_revision{};
+    std::uint64_t presented_revision{};
+    // take_damage handed the host a region no paint pass has rendered yet:
+    // that paint's receipt presents the revision, so present_unchanged_revision
+    // must not (set by a take_damage that returns damage, cleared when a
+    // paint pass renders).
+    bool damage_awaiting_paint{};
+    std::uint64_t surface_epoch{1U};
+    std::uint64_t paint_leases_started{};
+    std::uint64_t paint_leases_completed{};
+    std::uint64_t paint_leases_abandoned{};
+    std::uint64_t reentrant_paint_requests_deferred{};
+    std::uint64_t paint_wakes_queued{};
+    std::uint64_t paint_wakes_coalesced{};
+    std::uint64_t presentation_receipts_accepted{};
+    std::uint64_t presentation_receipts_rejected{};
+    bool dirty_after_render{};
+    // The resolution writing scope (settle-time resolutions): above zero
+    // while a frame sequence runs on the root (paint, take_damage, a
+    // capture), the only time the
+    // resolver keeps what it resolves for the root's controls. A read
+    // outside it finds what the settle wrote, or resolves fresh, keeps
+    // nothing, and is counted (MetricsSnapshot::fresh_resolutions). Root
+    // thread only; nested scopes add.
+    std::uint32_t resolution_writing{};
+};
+
+} // namespace detail
+
 // LibraryAllocated (allocation/library_memory): every window, and every
 // class derived from it, takes its storage from GUI.Forms' allocator
 // whoever creates it, and its delete releases it there. SegmentOwner
@@ -878,80 +1123,7 @@ public:
     // renderer-neutral seam. Replacing it invalidates measurement so controls
     // never retain geometry produced by a previous font/raster profile.
     void set_text_metrics_provider(TextMetricsProvider* provider);
-    // Native host borrows its painter until shutdown; clear before destroying it.
-    // Created framebuffers own their rendering state independently of the host.
-    void set_framebuffer_painter(Painter* painter);
     [[nodiscard]] std::unique_ptr<PaintFramebuffer> create_framebuffer(Size logical_size, double scale);
-    // A picture of a control and its descendants as the window last laid
-    // them out (stage DK phase D3: the drag stamp, owner decision D1): the
-    // subtree's retained display chunks are replayed, every paint plane in
-    // order, into an offscreen framebuffer of the host's own CPU raster at
-    // `scale` device pixels per logical unit, and the pixels are registered
-    // as one of this window's images (its application's, where it shares
-    // ApplicationResources; premultiplied BGRA). The in-surface overlays a
-    // control of the subtree owns (an ErrorProvider's icons, an open
-    // drop-down; exhibit gap E3) are drawn over it, clipped to its bounds.
-    // Areas the subtree does not paint stay transparent; the window's
-    // backplane is not drawn.
-    // None, changing nothing, while no framebuffer painter is installed (a
-    // headless window, a host whose fonts are not ready), during a paint,
-    // for a control of another window or not shown, for a scale outside
-    // (0, 8], or when the framebuffer or the image registry refuses.
-    // Cost: one replay of the subtree into ceil(width * scale) by
-    // ceil(height * scale) pixels and one copy of them into the registry;
-    // chunks the replay had to rebuild damage the window for its next paint;
-    // at another scale than the window's every control is recorded afresh
-    // at `scale` (exhibit gap E2) and the retained chunks are untouched.
-    // The image lives until release_control_snapshot or the window's end.
-    // The window is painting while it records and replays, as
-    // capture_window says.
-    [[nodiscard]] stxlib::Optional<ControlSnapshot> snapshot_control(const Control::Ptr& control, double scale);
-    // The whole window as it presents itself (owner request 2026-11-09):
-    // its backplane (the theme's window material, cleared where a
-    // non-opaque backdrop is granted), every paint plane of its content,
-    // its in-surface overlays unless `options` leaves them out, and its
-    // outer band, replayed from the retained display after any pending
-    // layout into an offscreen framebuffer of the host's own CPU raster,
-    // as snapshot_control does. What the host composites outside the
-    // window's pixels (the system backdrop, native frame and shadow) is not
-    // drawn. Callable whenever the window is not painting, at any time
-    // after the host attached, so a screenshot or a test needs no timer.
-    // None, changing nothing, while no framebuffer painter is installed (a
-    // headless window, a host whose fonts are not ready), during a paint,
-    // for an empty window, for a scale outside (0, 8], or when the
-    // framebuffer refuses. Cost: one replay of the window into
-    // ceil(width * scale) by ceil(height * scale) pixels and one copy of
-    // them; chunks the replay had to rebuild damage the window for its next
-    // paint, and at another scale every control is recorded afresh at it,
-    // as snapshot_control says. While it records and replays, the window is painting, as in
-    // paint: an ImageAtlas fill made by a paint callback is deferred and
-    // written when the capture ends (so the capture shows the slot's old
-    // pixels and the next paint or capture the new ones), and input
-    // dispatched meanwhile is deferred. On the UI thread (std::logic_error
-    // elsewhere).
-    [[nodiscard]] std::optional<WindowCapture> capture_window(const WindowCaptureOptions& options = {});
-    // One control and its descendants as the window presents them (owner
-    // request 2026-11-11, the theme palette): after any pending layout, the
-    // backplane (unless `options` leaves it out) and every paint plane of
-    // the subtree over the control's bounds grown by `options.margin` and
-    // clipped to the window, replayed into an offscreen framebuffer of the
-    // window's CPU raster, as capture_window does; the capture owns its
-    // pixels (no image is registered, unlike snapshot_control). The
-    // in-surface overlays a control of the subtree owns are drawn over it
-    // unless `options` leaves them out (exhibit gap E3); siblings,
-    // ancestors' own paint and other overlays are not drawn. `logical_size` is
-    // the area's size. None, changing nothing, while no framebuffer
-    // painter is installed (a headless window without an
-    // OffscreenAttachment, a host whose fonts are not ready), during a
-    // paint, for a control of another window or not shown, for an empty
-    // area, for a scale outside (0, 8] or a refused margin, or when the
-    // framebuffer refuses. Cost: one replay of the subtree into the area's
-    // device pixels and one copy of them; rebuilt chunks and other scales
-    // as snapshot_control says. The window is painting while it
-    // records and replays, as capture_window says. On the UI thread
-    // (std::logic_error elsewhere).
-    [[nodiscard]] std::optional<WindowCapture> capture_control(const Control::Ptr& control,
-                                                             const ControlCaptureOptions& options = {});
 
     // The invalidation overlay (owner request 2026-11-09; see
     // invalidation_overlay.hpp). The window's own setting: on, off, or none
@@ -1101,7 +1273,7 @@ public:
     // Whether the window has drawn a control's inline style under a theme
     // with rules of its own: the warning W401 `inline_with_theme` (T3, the
     // owner's rule E1), written to the log once per window.
-    [[nodiscard]] bool inline_with_theme_reported() const noexcept { return inline_with_theme_reported_; }
+    [[nodiscard]] bool inline_with_theme_reported() const noexcept { return frame_.inline_with_theme_reported; }
     // The image registry and theme this window shares; pass it to another
     // Window's constructor to share them with that window too.
     [[nodiscard]] std::shared_ptr<ApplicationResources> resources() const noexcept {
@@ -1258,19 +1430,6 @@ public:
     [[nodiscard]] UpdateScope begin_update();
     void perform_layout();
     void flush();
-    // Returns an exact presentation receipt only when a complete candidate
-    // replay remains current for its surface epoch. Ignoring the result is
-    // valid for renderer-neutral inspection; a native host must require it.
-    stxlib::Optional<PaintReceipt> paint(
-        Painter& painter, Rect requested_damage = {});
-    // Damage-preserving paint (stage DP): one lease and one receipt for a
-    // bounded set of rectangles, each painted under its own clip so pixels
-    // between them are untouched. Rectangles that overlap or nearly touch are
-    // merged first; more than DamageRegion::maximum_rectangles collapse to
-    // their bounds. An empty set paints the accumulated damage rectangles
-    // rather than their bounding box.
-    stxlib::Optional<PaintReceipt> paint(
-        Painter& painter, std::span<const Rect> requested_damage);
     // Preferred host release. Returns false for a duplicate, out-of-order, or
     // replaced-epoch receipt and never advances the presentation revision in
     // that case.
@@ -1284,8 +1443,6 @@ public:
     // exact-receipt overload above.
     void notify_presented(std::uint64_t duration_nanoseconds = 0U);
     [[nodiscard]] PaintLeaseSnapshot paint_lease_snapshot() const noexcept;
-    [[nodiscard]] DamageRegion take_damage();
-    [[nodiscard]] DamageRegion take_damage(PaintPlane plane);
     // Scroll copies (ScrollCopy). A host that can move the pixels it holds
     // turns them on; then a scroll that only translates a viewport's children
     // by whole device pixels damages the band it exposed and records a copy
@@ -1922,31 +2079,31 @@ public:
     [[nodiscard]] const detail::tracker::Segment& segment() const&& = delete;
     // How many times the draw walk found a control the engines should have
     // described and did not (a hole; repaired at the next frame).
-    [[nodiscard]] std::uint64_t frame_holes() const noexcept { return frame_holes_; }
+    [[nodiscard]] std::uint64_t frame_holes() const noexcept { return frame_.frame_holes; }
     // How many times a control's description came out with a stale
     // prepared text twice in a row (it is then not owed again until it is
     // next marked).
-    [[nodiscard]] std::uint64_t frame_stale_texts() const noexcept { return frame_stale_texts_; }
+    [[nodiscard]] std::uint64_t frame_stale_texts() const noexcept { return frame_.frame_stale_texts; }
     // The kept draw order of `plane` (D-2), for inspection and tests: the
     // root tree's entries in drawing order. Current after a frame was
     // prepared.
     [[nodiscard]] std::span<const detail::DrawEntry> draw_order(PaintPlane plane) const noexcept {
-        return std::span<const detail::DrawEntry>(draw_order_[paint_plane_index(plane)]);
+        return std::span<const detail::DrawEntry>(frame_.draw_order[paint_plane_index(plane)]);
     }
     // Its hot rows (D-2b), at the same indices.
     [[nodiscard]] std::span<const detail::DrawHot> draw_order_hot(PaintPlane plane) const noexcept {
-        return std::span<const detail::DrawHot>(draw_hot_[paint_plane_index(plane)]);
+        return std::span<const detail::DrawHot>(frame_.draw_hot[paint_plane_index(plane)]);
     }
     // The window's plan (drawing plan, sub-plan 2), for inspection and
     // tests (src/core/display/frame_plan/frame_plan.hpp): null before the
     // first frame that gathered from it. Current after such a frame.
-    [[nodiscard]] const detail::FramePlan* frame_plan() const noexcept { return frame_plan_.get(); }
+    [[nodiscard]] const detail::FramePlan* frame_plan() const noexcept { return frame_.frame_plan.get(); }
     // What the last completed paint pass drew (FrameDrawCounts).
-    [[nodiscard]] FrameDrawCounts frame_draw_counts() const noexcept { return frame_draw_; }
+    [[nodiscard]] FrameDrawCounts frame_draw_counts() const noexcept { return frame_.frame_draw; }
     // What the frame's engines did when the frame was last prepared, for
     // inspection and the cost benchmarks.
     [[nodiscard]] FrameEngineCounts frame_engine_counts() const noexcept {
-        const FrameEngineCounts counts{frame_visited_, frame_described_, frame_presented_};
+        const FrameEngineCounts counts{frame_.frame_visited, frame_.frame_described, frame_.frame_presented};
         return counts;
     }
     // Containing-block dependencies (PLAN section 3.3), for inspection: how
@@ -2071,15 +2228,131 @@ protected:
     // the dispatcher down, cancelling what they posted.
     void release_tree() noexcept;
 
+    // The primitives the derived roots call (layer order, ruling C): Window
+    // and SubSurface are not the root's friends; what their own code needs of
+    // the root is named here. Their frame code reaches the root through
+    // detail::SurfaceFrameAccess instead.
+    // std::logic_error naming `operation`, counted as a wrong-thread
+    // rejection, off the root's thread.
+    void require_root_thread(std::string_view operation);
+    void add_damage_all_planes(Rect damage);
+    void attach_subtree(const Control::Ptr& control, const Control::WeakPtr& parent);
+    [[nodiscard]] bool eligible(const Control::Ptr& control) const noexcept;
+    // Resolves the band against its declaration and appearance, the
+    // theme's `window` rule, the presentation (high contrast, motion), the
+    // scale and full screen. A changed reserved width lays the window out
+    // again (the whole client area is damaged and the root marked, as for
+    // set_chrome_insets); otherwise a changed drawn colour or corner
+    // damages the four strips only. Arms the flash wake while a flash runs
+    // and disconnects it otherwise. Root thread; does nothing on a root
+    // with no Window.
+    void refresh_band();
+    // Damages the four strips of a band `widths` wide along the client
+    // area's edges, in the overlay plane (the band is drawn after it), and
+    // asks for a paint.
+    void damage_band_strips(Insets widths);
+    // The in-use sign's state, made on first use (out of memory throws
+    // std::bad_alloc).
+    [[nodiscard]] detail::ModelSignState& model_sign_state();
+    // Resolves the grant from the request, the compositor state, the
+    // declaration and the presentation settings, applies a changed backdrop
+    // through the host services, and raises backdrop_changed when it changed.
+    // False when a handler of it destroyed the window (call_out.hpp).
+    [[nodiscard]] bool refresh_backdrop();
+    // Puts `settings`, valid, in force (presentation_settings_), with every
+    // consequence: remeasure, motion, backdrop, the scheme's theme and
+    // presentation_changed. False when a handler it raised destroyed the
+    // window (call_out.hpp): nothing of it may be touched then.
+    [[nodiscard]] bool apply_presentation(PresentationSettings settings);
+    // The table the window holds, else the application's it reads; made
+    // (one allocation) for a window with neither, which then holds it.
+    // Used to seed or share a table.
+    [[nodiscard]] KeyBindings& held_key_bindings();
+    // The theme's chain for this window (Theme::window_backdrop_chain), put
+    // in force unless the application set its own. False when a
+    // backdrop_changed handler destroyed the window.
+    [[nodiscard]] bool lower_theme_backdrop_chain();
+    // The input state, made on first use (a window that sees no input
+    // allocates none).
+    detail::InteractionState& interaction_state();
+    // The AI-mode veil (Window::set_model_veil, model_veil.cpp): gathers
+    // the control surfaces it stripes; damages them when it shows or
+    // hides; and paints its still stripes over the application's planes,
+    // clipped to each painted rectangle.
+    void gather_veil_surfaces(detail::ModelSignState& sign);
+    void damage_veil(const detail::ModelSignState& sign);
+    [[nodiscard]] Rect paint_damage_bounds_of(const Control& control) const;
+    void touch_paint() noexcept;
+    [[nodiscard]] Rect absolute_bounds_of(const Control& control) const;
+    // `control`'s child viewport in window coordinates.
+    [[nodiscard]] Rect absolute_child_viewport_of(const Control& control) const;
+    // The root's own state the derived roots read and write with it, one
+    // accessor per member (`owned_` and the member's name). Root thread,
+    // as the member's own documentation says.
+    [[nodiscard]] HostServices*& owned_host_services() noexcept { return host_services_; }
+    [[nodiscard]] HostServices* owned_host_services() const noexcept { return host_services_; }
+    [[nodiscard]] stxlib::Unique<detail::ModelSignState>& owned_model_sign() noexcept { return model_sign_; }
+    [[nodiscard]] const stxlib::Unique<detail::ModelSignState>& owned_model_sign() const noexcept { return model_sign_; }
+    [[nodiscard]] std::unique_ptr<detail::ToolTipRoute>& owned_tool_tips() noexcept { return tool_tips_; }
+    [[nodiscard]] const std::unique_ptr<detail::ToolTipRoute>& owned_tool_tips() const noexcept { return tool_tips_; }
+    [[nodiscard]] detail::ExtentSize& owned_client_extent() noexcept { return client_extent_; }
+    [[nodiscard]] const detail::ExtentSize& owned_client_extent() const noexcept { return client_extent_; }
+    [[nodiscard]] std::shared_ptr<ApplicationResources>& owned_resources() noexcept { return resources_; }
+    [[nodiscard]] const std::shared_ptr<ApplicationResources>& owned_resources() const noexcept { return resources_; }
+    [[nodiscard]] std::shared_ptr<detail::WindowLifetime>& owned_lifetime() noexcept { return lifetime_; }
+    [[nodiscard]] const std::shared_ptr<detail::WindowLifetime>& owned_lifetime() const noexcept { return lifetime_; }
+    [[nodiscard]] WindowBackdropRequest& owned_backdrop_request() noexcept { return backdrop_request_; }
+    [[nodiscard]] const WindowBackdropRequest& owned_backdrop_request() const noexcept { return backdrop_request_; }
+    [[nodiscard]] PresentationSettings& owned_presentation_settings() noexcept { return presentation_settings_; }
+    [[nodiscard]] const PresentationSettings& owned_presentation_settings() const noexcept { return presentation_settings_; }
+    [[nodiscard]] Control::Ptr& owned_root() noexcept { return root_; }
+    [[nodiscard]] const Control::Ptr& owned_root() const noexcept { return root_; }
+    [[nodiscard]] PresentationSettings& owned_presentation_base() noexcept { return presentation_base_; }
+    [[nodiscard]] const PresentationSettings& owned_presentation_base() const noexcept { return presentation_base_; }
+    [[nodiscard]] std::shared_ptr<KeyBindings>& owned_inherited_key_bindings() noexcept { return inherited_key_bindings_; }
+    [[nodiscard]] const std::shared_ptr<KeyBindings>& owned_inherited_key_bindings() const noexcept { return inherited_key_bindings_; }
+    [[nodiscard]] detail::LendingPointer<Window>& owned_presenting_window() noexcept { return presenting_window_; }
+    [[nodiscard]] const detail::LendingPointer<Window>& owned_presenting_window() const noexcept { return presenting_window_; }
+    [[nodiscard]] std::shared_ptr<const std::atomic<bool>>& owned_application_tool_tips_shown() noexcept { return application_tool_tips_shown_; }
+    [[nodiscard]] const std::shared_ptr<const std::atomic<bool>>& owned_application_tool_tips_shown() const noexcept { return application_tool_tips_shown_; }
+    [[nodiscard]] Metrics& owned_metrics() noexcept { return metrics_; }
+    [[nodiscard]] const Metrics& owned_metrics() const noexcept { return metrics_; }
+    [[nodiscard]] std::unique_ptr<detail::AlertRoute>& owned_alerts() noexcept { return alerts_; }
+    [[nodiscard]] const std::unique_ptr<detail::AlertRoute>& owned_alerts() const noexcept { return alerts_; }
+    [[nodiscard]] std::shared_ptr<const Theme>& owned_theme() noexcept { return theme_; }
+    [[nodiscard]] const std::shared_ptr<const Theme>& owned_theme() const noexcept { return theme_; }
+    [[nodiscard]] std::uint64_t& owned_semantic_generation() noexcept { return semantic_generation_; }
+    [[nodiscard]] const std::uint64_t& owned_semantic_generation() const noexcept { return semantic_generation_; }
+    [[nodiscard]] std::uint64_t& owned_layout_pass_sequence() noexcept { return layout_pass_sequence_; }
+    [[nodiscard]] const std::uint64_t& owned_layout_pass_sequence() const noexcept { return layout_pass_sequence_; }
+    [[nodiscard]] std::uint64_t& owned_mutation_sequence() noexcept { return mutation_sequence_; }
+    [[nodiscard]] const std::uint64_t& owned_mutation_sequence() const noexcept { return mutation_sequence_; }
+    [[nodiscard]] bool& owned_occluded() noexcept { return occluded_; }
+    [[nodiscard]] const bool& owned_occluded() const noexcept { return occluded_; }
+    [[nodiscard]] double& owned_content_wash() noexcept { return content_wash_; }
+    [[nodiscard]] const double& owned_content_wash() const noexcept { return content_wash_; }
+    [[nodiscard]] std::weak_ptr<detail::ApplicationWindowState>& owned_application_window() noexcept { return application_window_; }
+    [[nodiscard]] const std::weak_ptr<detail::ApplicationWindowState>& owned_application_window() const noexcept { return application_window_; }
+    [[nodiscard]] detail::PopupInputForward*& owned_popup_input_forward() noexcept { return popup_input_forward_; }
+    [[nodiscard]] detail::PopupInputForward* owned_popup_input_forward() const noexcept { return popup_input_forward_; }
+    [[nodiscard]] bool& owned_active() noexcept { return active_; }
+    [[nodiscard]] const bool& owned_active() const noexcept { return active_; }
+    [[nodiscard]] bool& owned_focus_wraps() noexcept { return focus_wraps_; }
+    [[nodiscard]] const bool& owned_focus_wraps() const noexcept { return focus_wraps_; }
+    [[nodiscard]] Control::WeakPtr& owned_focused() noexcept { return focused_; }
+    [[nodiscard]] const Control::WeakPtr& owned_focused() const noexcept { return focused_; }
+    // Whether the layout flush is running, for the derived roots' teardown
+    // checks.
+    [[nodiscard]] bool layout_flush_running() const noexcept { return laying_out(); }
+
 private:
-    // Authority over the root's private state (B10). The derived roots are
-    // the root's owners and share its authority whole. Every other party,
-    // Control included, reaches the root through one of the named
-    // capabilities in src/core/surface_root/access/, each a set of static
-    // functions exposing only its group's operations, with its holders and
-    // its stale-use rule stated in its header.
-    friend class Window;
-    friend class SubSurface;
+    // Authority over the root's private state (B10). No party is the root's
+    // friend by name, the derived roots included (layer order, ruling C):
+    // they call the protected primitives above. Every other party, Control
+    // and the frame sequence included, reaches the root through one of the
+    // named capabilities in src/core/surface_root/access/, each a set of
+    // static functions exposing only its group's operations, with its
+    // holders and its stale-use rule stated in its header.
     friend class detail::SurfaceTreeAccess;
     friend class detail::SurfaceLifetimeAccess;
     friend class detail::SurfaceScheduleAccess;
@@ -2092,6 +2365,7 @@ private:
     friend class detail::SurfaceHandleAccess;
     friend class detail::SurfaceHelpAccess;
     friend class detail::SurfaceMouseRuleAccess;
+    friend class detail::SurfaceFrameAccess;
     friend struct detail::SurfaceRootLayoutProbe;
     // The root's kept cascades (style resolver; style_rows.hpp,
     // style_place.hpp): made on first use by const resolution calls on the
@@ -2124,20 +2398,14 @@ private:
     mutable std::unique_ptr<detail::StyleRows, StyleRowsDelete> style_rows_{};
     // Key and text forwarding to a warm Popup window (Window::
     // forward_input_to_popup_window): while set, dispatch_key and
-    // dispatch_text offer each event to the model of slot
-    // key_forward_slot_ first, and route it here only when the Popup leaves
-    // it unhandled. The standby is the Window's own, alive as long as it.
-    detail::PopupStandby* key_forward_standby_{};
-    std::size_t key_forward_slot_{};
-    [[nodiscard]] bool forward_to_popup(const KeyEvent& event);
-    [[nodiscard]] bool forward_to_popup(const TextInputEvent& event);
+    // dispatch_text offer each event to it first, and route it here only
+    // when the Popup leaves it unhandled. It is the Window's own popup
+    // standby, alive as long as the Window, which keeps the forwarded slot.
+    detail::PopupInputForward* popup_input_forward_{};
     // How the newest focus change came about, for a control that forwards
     // focus to another tree (SubSurfaceHost): through Tab, Shift+Tab, or
     // anything else (none).
     enum class FocusTraversal : std::uint8_t { none, forward, backward };
-    // std::logic_error naming `operation`, counted as a wrong-thread
-    // rejection, off the root's thread.
-    void require_root_thread(std::string_view operation);
     // The first step of the owner's teardown: stops host wakes, so that a
     // post reaching the dispatcher after shutdown is refused by name instead
     // of throwing (DispatcherState::closing).
@@ -2149,7 +2417,10 @@ private:
 
     ThreadId root_thread_;
     std::shared_ptr<detail::DispatcherState> dispatcher_state_;
-    Metrics metrics_;
+    // Mutable for the resolver's count of fresh resolutions, made from
+    // const reads of a control (SurfaceTreeAccess::note_fresh_resolution):
+    // a measure, not a fact of the root.
+    mutable Metrics metrics_;
     // Called through detail::CaretBlinkSchedule (the text controls' caret
     // blink): schedule_ui_timer's timer, except that it rests while this
     // window is occluded. It neither ticks nor holds a wake then, so a host
@@ -2274,9 +2545,6 @@ private:
     // request_one_shot_wake for an ambient effect (ScheduledFrameRequest::
     // ambient): next_settling_wake leaves it out.
     [[nodiscard]] FrameRequestToken request_ambient_wake(FrameTime deadline, std::function<void(FrameTime)> callback);
-    // The input state, made on first use (a window that sees no input
-    // allocates none).
-    detail::InteractionState& interaction_state();
     // Whether this window has dispatched a pointer event (pointer_location
     // is all zero before one).
     [[nodiscard]] bool pointer_seen() const noexcept;
@@ -2383,11 +2651,6 @@ private:
     // `application` where it has the variant, else GUI.Forms' own theme,
     // noting theme_fallback_ (and the resources' warning) either way.
     [[nodiscard]] std::shared_ptr<const Theme> scheme_theme(const std::shared_ptr<const Theme>& application);
-    // Puts `settings`, valid, in force (presentation_settings_), with every
-    // consequence: remeasure, motion, backdrop, the scheme's theme and
-    // presentation_changed. False when a handler it raised destroyed the
-    // window (call_out.hpp): nothing of it may be touched then.
-    [[nodiscard]] bool apply_presentation(PresentationSettings settings);
     // A host's report of the system's settings, as the window's own: for a
     // window joined to an application, the application's, reaching every
     // window joined to it (Application::set_presentation_settings).
@@ -2565,12 +2828,6 @@ private:
     // and presented after the backplane plane's descriptions
     // (present_backplane_readers).
     void damage_backplane_readers(const Rect* damage);
-    // The backplane readers the backplane plane's descriptions damaged,
-    // presented in the same frame after the window's image is made, so
-    // glass shows the backplane as drawn (E9-B); never described a second
-    // time. Readers damaged later in the frame (a routine marking the
-    // backplane plane) are presented at the next frame's.
-    void present_backplane_readers();
     // After the engine made a procedural pattern (E10): invalidates the
     // extent of every keyed part whose raster drew a fill's ground in its
     // place, or, for made_unrecorded, every control and the backplane.
@@ -2698,7 +2955,6 @@ private:
         void operator()(InputEvent&& event) const;
     };
 
-    void attach_subtree(const Control::Ptr& control, const Control::WeakPtr& parent);
     void attach_subtree_state(const Control::Ptr& control,
                               const Control::WeakPtr& parent,
                               ControlList& attached);
@@ -2832,7 +3088,11 @@ private:
     // thread returns the stored value, never changing the root's state);
     // `geometry` is the layout read barrier, ensure_layout(true); and
     // `layout_now` lays out now, ensure_layout(false). Reached only through
-    // SurfaceTreeAccess::settle_for_read.
+    // SurfaceTreeAccess::settle_for_read. It writes no resolutions: the
+    // controls owing theirs keep resolve_owed until the window area's frame
+    // sequence takes the slots (through the frame capability) and writes
+    // them; a read before then takes a current entry or resolves fresh
+    // (MetricsSnapshot::fresh_resolutions).
     void settle_for_read(detail::ReadSettle kind);
     // Whether a touch is waiting for settle_dirty.
     [[nodiscard]] bool settle_pending() const noexcept;
@@ -2889,7 +3149,6 @@ private:
     void mark_child_layout_slot(Control& control);
     void change_paint_plane(Control& control, PaintPlane plane);
     void add_damage(Rect damage, PaintPlane plane);
-    void add_damage_all_planes(Rect damage);
     // Damages, in every plane, what differs between two rectangles with one
     // origin: the strips of the larger extent past the smaller, on each
     // axis that changed, widened inward by `band` logical units on that
@@ -2906,7 +3165,6 @@ private:
     // poll is running or a wake is already owed. Never throws.
     void request_schedule_wake() noexcept;
     void acknowledge_paint_wake_if_damage_drained() noexcept;
-    void touch_paint() noexcept;
     // The paint lease's state, derived from the facts each time (in paint,
     // a change during render, occlusion, what is owed, the revisions), so
     // it can never report a queued paint with nothing to paint.
@@ -2987,8 +3245,6 @@ private:
     // iterates instead of overlays_ (audit M3).
     [[nodiscard]] ControlList overlay_roots_now() const;
     void flush_layout_in_frame();
-    stxlib::Optional<PaintReceipt> paint_rectangles_in_frame(Painter& painter, std::span<const Rect> rectangles,
-                                                          bool explicit_request);
     void leave_update_scope();
     void flush_if_outermost();
     [[nodiscard]] std::vector<Control::Ptr> route_to(const Control::Ptr& target) const;
@@ -3079,8 +3335,6 @@ private:
                           std::uint64_t& consumed_invalidations,
                           std::uint64_t& chunks_rebuilt,
                           std::uint64_t& chunks_reused);
-    // `control`'s child viewport in window coordinates.
-    [[nodiscard]] Rect absolute_child_viewport_of(const Control& control) const;
     // Records `control`'s chunk for `plane` afresh on the reference path
     // (retained presenting off) and for a capture at another scale, as
     // paint_recursive does before replaying it: into its retained chunk,
@@ -3092,13 +3346,6 @@ private:
                                             bool transient, bool invalidated,
                                             std::shared_ptr<const detail::DisplayChunk>& transient_chunk,
                                             std::uint64_t& consumed_invalidations, std::uint64_t& chunks_rebuilt);
-    // A capture at the surface's own scale in retained presenting (E-4):
-    // every control under `roots` (a subtree and the overlays it owns, or
-    // the root and the window's overlays) that is not hidden and owes a
-    // description (owed or deferred: shown is forced for what the capture
-    // shows), has none, or has one at another size or frame scale, is
-    // described through the describe engine's path, its region collected.
-    void describe_for_capture(std::span<const Control::Ptr> roots);
     // The describe engine's step (stage B, 2.2 to 2.4; E-3): runs the
     // control's paint routines in a specification run (its retained
     // specification written, parts stored, not painted), then records its
@@ -3191,7 +3438,7 @@ private:
     //   subtrees take their nearest common ancestor's; a rewrite whose
     //   entries come out different (or that reaches another list) builds
     //   whole instead.
-    void mark_draw_order_stale() noexcept { draw_order_stale_ = true; }
+    void mark_draw_order_stale() noexcept { frame_.draw_order_stale = true; }
     void mark_draw_geometry_stale(const Control& control) noexcept;
     void refresh_draw_order();
     // Rewrites the stale subtree's range in place; false when it cannot
@@ -3233,7 +3480,6 @@ private:
     // [begin, end) of plane `list` for placing.
     void note_frame_plan_range(std::size_t list, std::size_t begin, std::size_t end) noexcept;
     void note_frame_plan_picture(const Control& control) noexcept;
-    void refresh_frame_plan();
     void plan_pictures_of(std::size_t list, std::size_t begin, std::size_t end,
                           std::vector<detail::PlanPicture>& into) const;
     // Gather (drawing plan, sub-plan 2) of plane `plane_index` over
@@ -3296,18 +3542,6 @@ private:
     void draw_entries(const std::vector<detail::DrawEntry>& entries, const std::vector<detail::DrawHot>& hot,
                       std::size_t begin, std::size_t end, std::span<const Rect> rectangles,
                       std::span<const std::uint32_t> starts, std::uint64_t& scanned, std::uint64_t& painted_controls);
-    // The frame's planes and overlays drawn from the kept draw order
-    // (retained presenting; the reference path walks the tree instead):
-    // the covers decided per rectangle from the lists, the backplane where
-    // none covers, each plane's list scanned once (draw_entries), the wash,
-    // the veil, then the overlays' segments in order, all into the frame
-    // batch (`direct` as the emit_ calls take it). A capture leaves out the
-    // wash and the veil unless `with_sign`, and the overlays unless
-    // `with_overlays` (WindowCaptureOptions); a frame draws both.
-    void draw_from_order(Painter* direct, std::span<const Rect> painted, bool explicit_request,
-                         const SurfaceMaterial& backplane, bool starts_clear, Rect paint_bounds,
-                         std::uint64_t& scanned, std::uint64_t& painted_controls, bool with_sign,
-                         bool with_overlays);
     // One control entry drawn in one window rectangle (already within its
     // clip and visual bounds): the hole check, then its chunk appended to
     // the frame batch clipped to its extent, as paint_recursive appends it.
@@ -3319,9 +3553,9 @@ private:
     // The frame boundary (E-3 fix): what was owed to the next frame
     // (describe_next) becomes owed (describe_owed). At the start of
     // take_damage, and at the start of a paint pass when no take_damage
-    // opened the frame (frame_open_); never for a capture.
+    // opened the frame (frame_.frame_open); never for a capture.
     void advance_frame_bits();
-    // Opens the host frame when none is open (frame_open_): advances the
+    // Opens the host frame when none is open (frame_.frame_open): advances the
     // frame bits and sets the reuse floor. Called by paint before its first
     // preparation, so that a paint with no take_damage before it prepares
     // inside its own frame once, and a mark a routine makes while that
@@ -3337,8 +3571,6 @@ private:
     // frame's end (the paint pass's end, or take_damage's when it returns
     // no damage).
     void apply_frame_end_fills() noexcept;
-    // prepare_frame inside a paint-pass shadow frame (take_damage's).
-    void prepare_frame_in_shadow_frame();
     void note_resolve_owed(const Control& control) noexcept;
     // Whether `control` hides itself (its own visible is false, or its
     // parent collapsed it).
@@ -3373,43 +3605,6 @@ private:
     // Writes the frame scale of `top` and its descendants again, in
     // pre-order; a control whose scale changed owes its description.
     void refresh_frame_scale(Control& top) noexcept;
-    // The three engines (E-3). prepare_frame runs, in order: the settle; the
-    // resolve engine over resolve_owed; layout; and, in retained presenting,
-    // the describe engine over describe_owed and the present engine over
-    // present_owed, each collecting its controls' regions. take_damage and
-    // paint run it first. A frame already being prepared, painted or
-    // described returns at once.
-    void prepare_frame();
-    // Each control owing its resolution: its kept resolutions made current
-    // for what its parts are made of now (product::make_current).
-    void run_resolve_engine();
-    // Which controls an engine run takes (prepare_frame): those placed in
-    // the backplane plane, whose chunks the window's backplane image is
-    // made of, or every other one, which may read that image.
-    enum class EnginePlanes : std::uint8_t {
-        backplane,
-        rest,
-    };
-    // Each control owing its description among `planes`, in slot order: not
-    // shown or being initialized, it is deferred (describe_deferred); else
-    // its routines specify it (specify_display_chunk, inputs from its
-    // record) and collect takes its region. The others keep their bit.
-    void run_describe_engine(EnginePlanes planes);
-    // Each control owing a presentation from its specification among
-    // `planes`, not shown or described this frame: recorded again
-    // (present_again), its region collected. The others keep their bit; the
-    // run over the rest clears the presentation requests.
-    void run_present_engine(EnginePlanes planes);
-    // Clears every slot's present_explicit, present_whole and present_variant
-    // frame bits (how its presentation was asked for).
-    void clear_presentation_requests() noexcept;
-    // Describes one control (E-3): its previous chunk, committed size,
-    // frame scale and plane read from its record, specify_display_chunk,
-    // collect_region. A routine that throws leaves its old chunk, its paint
-    // bit and describe_owed on `slot` (the slot it held before), then the
-    // exception goes on. False when a routine took it from its place. The
-    // describe engine and describe_for_capture both describe through here.
-    [[nodiscard]] bool describe_control(Control& control, detail::tracker::Slot slot, bool invalidated);
     // The describe engine's unwinding (surface_root_engines.cpp), scope
     // guards with no catch: DescribeUnwind puts a control's description, paint
     // bit and describe_owed bit back when its routines throw;
@@ -3417,13 +3612,6 @@ private:
     // snapshot their describe_owed bits back. Each is dismissed on success.
     class DescribeUnwind;
     class SnapshotUnwind;
-    // Published checking's test of a localized description (E-3 fix): the
-    // old and the new chunk draw the same outside `area` (the union of the
-    // localized rectangles, in the control's coordinates); a difference
-    // fails fast naming the control, whose invalidate(Rect) understated its
-    // change.
-    void check_localized_claim(const Control& control, const detail::DisplayChunk& previous,
-                               const detail::DisplayChunk& current, Rect area);
     // Collect (decision 6): the union of `previous`'s and `current`'s
     // extents through `control`'s window frame, each within the visual
     // bounds it was or is drawn with, grown by the content effects above
@@ -3468,12 +3656,12 @@ private:
     [[nodiscard]] bool routines_running() const noexcept {
         return in_paint_pass() || frame_phases_.within(detail::FramePhase::describing);
     }
-    // The paint phase, read (paint_phase_): a pass or a capture is under
+    // The paint phase, read (frame_.paint_phase): a pass or a capture is under
     // way; presenting (stage C, 2.3) inside one; the window's pass is
     // recording its checkpoints (audit C1).
-    [[nodiscard]] bool in_paint_pass() const noexcept { return detail::paint_phase_in_paint(paint_phase_); }
-    [[nodiscard]] bool presenting_now() const noexcept { return detail::paint_phase_presenting(paint_phase_); }
-    [[nodiscard]] bool checkpointing_paint() const noexcept { return detail::paint_phase_checkpointing(paint_phase_); }
+    [[nodiscard]] bool in_paint_pass() const noexcept { return detail::paint_phase_in_paint(frame_.paint_phase); }
+    [[nodiscard]] bool presenting_now() const noexcept { return detail::paint_phase_presenting(frame_.paint_phase); }
+    [[nodiscard]] bool checkpointing_paint() const noexcept { return detail::paint_phase_checkpointing(frame_.paint_phase); }
     // The layout flush is running (FramePhase::laying_out).
     [[nodiscard]] bool laying_out() const noexcept { return frame_phases_.within(detail::FramePhase::laying_out); }
     [[nodiscard]] bool describing_now() const noexcept { return frame_phases_.within(detail::FramePhase::describing); }
@@ -3487,17 +3675,12 @@ private:
     // described, its regions collected); it settles what arrived since,
     // gathers the model veil when due, and under published checking verifies
     // what the presenter will reach; then, in retained presenting at the
-    // surface's own scale, presenting begins (paint_phase_).
+    // surface's own scale, presenting begins (frame_.paint_phase).
     // The thread check ("paint") and the layout flush (ensure_layout(true))
     // precede it in paint_rectangles, before the pass begins, so that a
     // layout mark made while laying out is not taken for one made in paint.
     // It runs inside the pass (PaintPhase::painting).
     void settle_for_presenting();
-    // The handover of a capture at the surface's own scale: the subtrees in
-    // `roots` described (describe_for_capture), the veil gathered when
-    // `with_veil`, the check, presenting. A capture at another scale
-    // records as it paints and does not present.
-    void settle_capture_for_presenting(std::span<const Control::Ptr> roots, bool with_veil);
     // Published checking's verification at the handover (stage C, 2.3):
     // nothing pending in the segment, and every control the presenter will
     // reach holding published states and geometry reports equal to its
@@ -3525,7 +3708,7 @@ private:
     // the pass will reach and that owes a recording, as the describe engine
     // describes ahead of the retained draw: so that both paths decide their
     // covers from the frame's own chunks and issue the same calls. Each is
-    // recorded once a frame (recorded_ahead_); paint_recursive then replays
+    // recorded once a frame (frame_.recorded_ahead); paint_recursive then replays
     // it. Culled as paint_recursive culls; nothing is replayed here.
     void record_ahead(std::span<const Rect> painted, bool explicit_request, std::uint64_t& consumed_invalidations,
                       std::uint64_t& chunks_rebuilt);
@@ -3691,7 +3874,6 @@ private:
     // Keeps gesture_input_controls_ as `control`'s gesture_input_ changes.
     void note_gesture_input_change(const Control& control) noexcept;
     void compact_frame_requests() noexcept;
-    [[nodiscard]] Rect absolute_bounds_of(const Control& control) const;
     // Whether `control` and every ancestor have been arranged (non-empty
     // arranged bounds): before that a control has painted nothing and its
     // window position is not known, so its invalidation damages nothing;
@@ -3699,7 +3881,6 @@ private:
     [[nodiscard]] bool arranged_in_window(const Control& control) const;
     [[nodiscard]] Rect visual_bounds_of(const Control& control,
                                         Insets outsets) const;
-    [[nodiscard]] Rect paint_damage_bounds_of(const Control& control) const;
     // The sum of the content-effect reaches (paint_group_effect_reach) of
     // `control` and its ancestors, each the larger of its shown effect's and
     // its last painted one's: how far a damage inside the control spreads
@@ -3724,10 +3905,6 @@ private:
     // The wash's group over `bounds`, written to `group`, or false when no
     // wash is drawn (begin_content_wash's decision).
     [[nodiscard]] bool content_wash_group(Rect bounds, PaintGroup& group);
-    // The in-use sign's state, made on first use (out of memory throws
-    // std::bad_alloc).
-    [[nodiscard]] detail::ModelSignState& model_sign_state();
-    [[nodiscard]] bool eligible(const Control::Ptr& control) const noexcept;
     [[nodiscard]] bool move_focus_after(const Control::Ptr& origin);
     void set_focus_cue_visible(bool visible);
     [[nodiscard]] bool validate_command_activation(
@@ -4168,19 +4345,11 @@ private:
     [[nodiscard]] bool accept_scroll_copy(Control& source, Rect clip, Point offset, bool covered, bool translating);
     // Scratch for request_scroll_copy's overlay crossings.
     std::vector<Rect> scroll_overlay_crossings_;
-    struct PaintControlCheckpoint final {
-        Control::Ptr control;
-        std::shared_ptr<const detail::DisplayChunk> chunk;
-    };
-    using PaintControlCheckpointList =
-        std::vector<PaintControlCheckpoint>;
+    using PaintControlCheckpoint = detail::PaintControlCheckpoint;
+    using PaintControlCheckpointList = detail::PaintControlCheckpointList;
     // Restores the paint pass's checkpoints, re-damages its rectangles and
-    // releases the checkpoints (paint_checkpoints_ is left empty).
+    // releases the checkpoints (frame_.paint_checkpoints is left empty).
     void abandon_paint(std::uint64_t generation_before);
-    // paint_rectangles timed against the paint budget
-    // (HousekeepingExpectation::paint_within_budget).
-    stxlib::Optional<PaintReceipt> paint_timed(Painter& painter, std::span<const Rect> rectangles,
-                                            bool explicit_request);
     // The blend study's count of the frame just replayed into `painter`
     // (count_display_blend): the frame's painted rectangles (window
     // coordinates) and the window's bounds as the replay's clip. Never
@@ -4199,12 +4368,6 @@ private:
     BlendFrameCounters blend_last_{};
     BlendFrameCounters blend_totals_{};
     bool blend_frame_pending_{};
-    // One paint pass over `rectangles` (window coordinates, disjoint after
-    // merging). With `explicit_request`, every plane paints each rectangle;
-    // otherwise each plane paints only where it holds damage.
-    stxlib::Optional<PaintReceipt> paint_rectangles(
-        Painter& painter, std::span<const Rect> rectangles,
-        bool explicit_request);
     [[nodiscard]] Rect plane_paint_bounds(std::size_t index, Rect rectangle,
                                           bool explicit_request) const;
     [[nodiscard]] bool has_plane_damage() const noexcept;
@@ -4277,7 +4440,7 @@ private:
     // the frame poll, the layout flush, prepare_frame, the engines, the
     // semantic snapshot, lifecycle notifications). Each is held by a
     // FramePhaseScope, so an exception leaves them as it found them; the
-    // paint pass is paint_phase_.
+    // paint pass is frame_.paint_phase.
     detail::FramePhaseStack frame_phases_{};
     // Reports into the base's metrics, which outlive it.
     MotionClock motion_clock_{*this};
@@ -4407,177 +4570,13 @@ private:
     stxlib::Vector<OverflowRecord> overflow_records_{};
     stxlib::Vector<OverflowRecordKey> overflow_record_keys_{};
     std::uint64_t dropped_overflow_records_{};
-    // The rectangles a paint requested from inside a routine while the
-    // engines described, owed to the next frame (advance_frame_bits drains
-    // them into the plane damage). A batch list (audit H1's class): read
-    // only by draining, never walked while it is pushed to.
-    stxlib::detail::BatchList<Rect> next_frame_damage_{};
-    // The time take_damage spent preparing frames since the last paint
-    // tick (prepare_frame_in_shadow_frame), added to that tick's measure
-    // against the paint budget (paint_timed) and zeroed there.
-    std::uint64_t prepared_nanoseconds_{};
-    // A host frame is open: take_damage began it (advance_frame_bits), and
-    // the completed paint pass that follows ends it. A paint with no frame
-    // open begins its own.
-    bool frame_open_{};
-    // Holes the draw walk found and repaired (check_frame_hole).
-    std::uint64_t frame_holes_{};
-    // What the last completed paint pass drew (frame_draw_counts); written
-    // at the end of paint_rectangles_in_frame.
-    FrameDrawCounts frame_draw_{};
-    // The state calls the draw walk issued in the current paint pass (its
-    // saves, translations, clips and restores, and the chunks' own).
-    std::uint64_t frame_state_calls_{};
-    // The kept draw order (D-2): one list per plane for the root's tree,
-    // one list for the overlays (overlay by overlay, plane by plane). Owner:
-    // this root; rebuilt by refresh_draw_order when draw_order_stale_, the
-    // lists cleared and refilled (capacity kept).
-    std::array<std::vector<detail::DrawEntry>, paint_plane_count> draw_order_{};
-    std::vector<detail::DrawEntry> overlay_draw_order_{};
-    // The hot rows of the same lists (D-2b), index for index.
-    std::array<std::vector<detail::DrawHot>, paint_plane_count> draw_hot_{};
-    std::vector<detail::DrawHot> overlay_draw_hot_{};
-    // A rewrite's scratch lists, reused (rewrite_draw_subtree).
-    std::array<std::vector<detail::DrawEntry>, paint_plane_count> draw_scratch_cold_{};
-    std::array<std::vector<detail::DrawHot>, paint_plane_count> draw_scratch_hot_{};
-    // The subtree whose geometry is stale (mark_draw_geometry_stale), when
-    // draw_geometry_stale_; its slot, checked by generation.
-    detail::tracker::Slot draw_geometry_slot_{};
-    bool draw_geometry_stale_{};
-    // The entries the rewrites wrote since the last completed paint pass
-    // (FrameDrawCounts::entries_rewritten).
-    std::uint64_t draw_entries_rewritten_{};
-    // The chunks the frame's batches prepared, and the time
-    // (FrameDrawCounts::chunks_prepared, prepare_nanoseconds).
-    std::uint64_t frame_chunks_prepared_{};
-    // The painter the chunks were last prepared with and its preparation
-    // epoch (DisplayChunk::prepared_for): a new epoch for another painter,
-    // and for each capture's framebuffer painter (`preparing_capture_`, set
-    // where a capture makes its framebuffer: a new one may sit where the
-    // last one was freed). Epochs count up across windows from 1.
-    const Painter* preparing_painter_{};
-    std::uint64_t preparing_epoch_{};
-    bool preparing_capture_{};
-    std::uint64_t frame_prepare_nanoseconds_{};
-    // The host painter of the paint pass under way, which Gather asks
-    // whether a live surface's newest frame covers
-    // (live_surface_window_cover); null outside a pass's draw.
-    Painter* frame_host_painter_{};
-    // The frame batch (D-3). Owner: this root, reused across frames and
-    // cleared by begin_frame_batch. Index for index with frame_items_: the
-    // chunk each item draws, held until end_frame_batch so that the items'
-    // borrowed pointers stay valid through the call (a capture's transient
-    // chunks have no other holder), and the slot of the control it belongs
-    // to (unassigned for the window's own and for groups), for the stale
-    // prepared texts; and the stale bytes draw_frame writes. Beside them
-    // the group effects the items name, the open groups' begin indices,
-    // and the first item not yet executed.
-    std::vector<FrameBatchItem> frame_items_{};
-    std::vector<std::shared_ptr<const detail::DisplayChunk>> frame_chunks_{};
-    std::vector<detail::tracker::Slot> frame_item_slots_{};
-    std::vector<std::uint8_t> frame_stale_{};
-    std::vector<std::shared_ptr<const PaintGroupEffect>> frame_effects_{};
-    std::vector<std::uint32_t> frame_open_groups_{};
-    std::size_t frame_flushed_{};
-    // What the frame batch's executions replayed, and its high-water item
-    // count, in the current pass (FrameDrawCounts::commands, items).
-    std::uint64_t frame_batch_commands_{};
-    std::uint64_t frame_batch_items_{};
-    // The backplane's window chunks, one per painted rectangle recently
-    // drawn, re-recorded only when the rectangle or the key changes (the
-    // material, the client size, the recording scale, starting clear).
-    struct BackplaneChunk final {
-        Rect rectangle{};
-        std::shared_ptr<const detail::DisplayChunk> chunk{};
-    };
-    std::vector<BackplaneChunk> backplane_chunks_{};
-    std::optional<SurfaceMaterial> backplane_chunk_material_{};
-    Size backplane_chunk_size_{};
-    double backplane_chunk_scale_{};
-    bool backplane_chunk_clear_{};
-    // The model veil's and the textured band's last recordings (the
-    // fallbacks of veil_items_chunk and band_items_chunk), held only so the
-    // next recording takes their material rasters again (inherit_caches);
-    // released when the pieces are written as items.
-    std::shared_ptr<const detail::DisplayChunk> veil_recorded_{};
-    std::shared_ptr<const detail::DisplayChunk> band_recorded_{};
-    // The overlay list's runs of one overlay in one plane, in drawing order.
-    std::vector<detail::DrawSegment> overlay_draw_segments_{};
-    // By slot index: the list (a plane's, or paint_plane_count for the
-    // overlays') and the index of the slot's control entry, or
-    // no_draw_entry; written with the lists (collect_region reads a
-    // control's frame from its entry).
-    std::vector<std::uint8_t> draw_entry_list_{};
-    std::vector<std::uint32_t> draw_entry_index_{};
-    // The draw's scratch, reused across frames: per rectangle, its
-    // first-covering plane, its start in that plane, and a plane's bounds
-    // and starts.
-    std::vector<std::size_t> draw_first_plane_{};
-    std::vector<std::uint32_t> draw_first_entry_{};
-    std::vector<Rect> draw_bounds_{};
-    std::vector<std::uint32_t> draw_starts_{};
-    bool draw_order_stale_{true};
-    // Descriptions found stale twice in a row (E-3 fix): counted, not owed
-    // again until the control is next marked.
-    std::uint64_t frame_stale_texts_{};
-    // The engine's presenting recorder is in use (present_from_specification).
-    bool presenting_recorder_open_{};
-    // The engines' indices taken from the segment's bitsets, reused.
-    std::vector<std::uint32_t> engine_indices_{};
-    std::unique_ptr<detail::EngineRecorders, void (*)(detail::EngineRecorders*) noexcept> engine_recorders_{
-        nullptr, &detail::destroy_engine_recorders};
-    // The window's plan (drawing plan, sub-plans 2 and 5), made at the first
-    // frame that gathers from it, kept beside the draw order (its triggers
-    // in note_frame_plan_range) and placed in refresh_frame_plan.
-    std::unique_ptr<detail::FramePlan, void (*)(detail::FramePlan*) noexcept> frame_plan_{
-        nullptr, &detail::destroy_frame_plan};
-    // What the current pass's Gather and Generate did (FrameDrawCounts),
-    // zeroed by begin_frame_batch: Generate's own counts (the batch lends
-    // them to draw_frame), and the plan's side.
-    FrameGenerateCounts frame_generated_{};
-    std::array<std::uint64_t, 16> frame_kinds_{};
-    std::uint64_t frame_plan_placed_{};
-    std::uint64_t frame_gather_touched_{};
-    std::uint64_t frame_gathered_{};
-    std::uint64_t frame_hidden_{};
-    double frame_hidden_area_{};
-    std::uint64_t frame_levels_{};
-    bool frame_planned_{};
-    // What the engines did in the last prepare_frame, for the counters:
-    // controls described (routines run), presented again, and visited by
-    // the describe loop (described, deferred or skipped).
-    std::uint64_t frame_described_{};
-    std::uint64_t frame_presented_{};
-    std::uint64_t frame_visited_{};
-    // The window's paint counters as the engines feed them (MetricsSnapshot
-    // display_chunks_rebuilt, paint_invalidations_consumed,
-    // display_chunks_reused): chunks the describe and present engines
-    // recorded and the marks they consumed since the last completed paint
-    // pass, and chunks that pass drew that no engine recorded in its frame.
-    // Recorded by the paint pass and zeroed there.
-    std::uint64_t engine_chunks_rebuilt_{};
-    std::uint64_t engine_invalidations_consumed_{};
-    std::uint64_t frame_chunks_reused_{};
-    // display_generation_ when the open frame began: a chunk of a later
-    // generation was recorded in this frame (not reused by its draw).
-    std::uint64_t frame_generation_floor_{};
-    // The paint pass (PaintPhase): idle, the window's pass or a capture's
-    // lease, each before or after the handover. Presenting (structure
-    // refactor stage C, 2.3) begins when settle_for_presenting returns, in
-    // retained presenting at the surface's own scale, and ends with the
-    // frame's (or the capture's) presenting. In it no control code runs and
-    // no control memory is written; the pass also covers the specification
-    // before it. ensure_layout does not lay out while presenting and counts
-    // the read (layout_reads_while_presenting_).
-    detail::PaintPhase paint_phase_{detail::PaintPhase::idle};
-    std::uint64_t layout_reads_while_presenting_{};
     // Holds PaintPhase::capturing for an offscreen capture's recording and
     // replay (capture_window, capture_control, snapshot_control), as paint
     // holds PaintPhase::painting for its pass. Begun only while no pass
     // runs. Its end returns the phase to idle, writes the image atlas fills deferred meanwhile and
     // schedules the input deferred meanwhile, as paint's end does; it never
     // throws. A capture at another scale than the window's sets
-    // transient_recording_scale_ to it for the lease (exhibit gap E2).
+    // frame_.transient_recording_scale to it for the lease (exhibit gap E2).
     class CapturePaintLease final {
     public:
         CapturePaintLease(SurfaceRoot& root, double capture_scale) noexcept;
@@ -4590,58 +4589,17 @@ private:
     private:
         SurfaceRoot& root_;
     };
-    // Zero, except while a capture at another scale than the window's
-    // records (CapturePaintLease): paint_recursive then records every
-    // control it reaches afresh at this scale into a chunk the capture alone
-    // replays, so part rasters and text are drawn at the capture's scale,
-    // and leaves the retained chunks, the paint dirt and the cache counts as
-    // they were (exhibit gap E2; before, a capture replayed chunks recorded
-    // at the window's scale).
-    double transient_recording_scale_{};
     // The roots of the in-surface overlays whose owner is `subtree` or one
     // of its descendants, in the window's overlay order, into `roots`
     // (cleared first): what snapshot_control and capture_control draw over
     // the subtree (exhibit gap E3).
     void gather_owned_overlays(const Control& subtree, std::vector<Control::Ptr>& roots) const;
-    // Paint-pass scratch, reused by every pass so that a frame allocates
-    // nothing once they have grown to the window's size (paint_rectangles
-    // is not reentrant: paint_phase_ guards both). paint_checkpoints_ holds,
-    // only during a pass, each control whose chunk the pass replaced and its
-    // chunk from before (audit C1; checkpointing_paint() while the pass
-    // records them), and is cleared, keeping its capacity, when the
-    // pass completes or is abandoned; painted_rectangles_ is the pass's
-    // merged window-space rectangles.
-    PaintControlCheckpointList paint_checkpoints_{};
-    // The controls the reference path recorded ahead in this pass
-    // (record_ahead), sorted by address; cleared when the pass ends or is
-    // abandoned.
-    std::vector<const Control*> recorded_ahead_{};
-    std::vector<Rect> painted_rectangles_{};
-    bool inline_with_theme_reported_{};
-    std::uint64_t content_revision_{1U};
-    std::uint64_t rendered_revision_{};
-    std::uint64_t presented_revision_{};
-    // take_damage handed the host a region no paint pass has rendered yet:
-    // that paint's receipt presents the revision, so present_unchanged_revision
-    // must not (set by a take_damage that returns damage, cleared when a
-    // paint pass renders).
-    bool damage_awaiting_paint_{};
-    std::uint64_t surface_epoch_{1U};
-    // A scale change waits for the settle's scale step (settle_scale_change,
-    // run by ensure_layout before the layout pass).
-    bool scale_settle_owed_{};
-    std::uint64_t paint_leases_started_{};
-    std::uint64_t paint_leases_completed_{};
-    std::uint64_t paint_leases_abandoned_{};
-    std::uint64_t reentrant_paint_requests_deferred_{};
-    std::uint64_t paint_wakes_queued_{};
-    std::uint64_t paint_wakes_coalesced_{};
-    std::uint64_t presentation_receipts_accepted_{};
-    std::uint64_t presentation_receipts_rejected_{};
-    bool dirty_after_render_{};
     std::deque<DeferredInput> deferred_inputs_;
     std::uint64_t deferred_inputs_received_{};
     std::uint64_t deferred_inputs_delivered_{};
+    // A scale change waits for the settle's scale step (settle_scale_change,
+    // run by ensure_layout before the layout pass).
+    bool scale_settle_owed_{};
     std::uint64_t deferred_input_moves_coalesced_{};
     std::uint64_t deferred_drag_overs_coalesced_{};
     std::uint64_t deferred_inputs_rejected_{};
@@ -4717,22 +4675,6 @@ private:
     // backplane and the repaint (set_backdrop_chain's effects). False when
     // a backdrop_changed handler destroyed the window.
     [[nodiscard]] bool apply_backdrop_chain(const stxlib::Optional<BackdropChain>& chain);
-    // The theme's chain for this window (Theme::window_backdrop_chain), put
-    // in force unless the application set its own. False as above.
-    [[nodiscard]] bool lower_theme_backdrop_chain();
-    // Resolves the band against its declaration and appearance, the
-    // theme's `window` rule, the presentation (high contrast, motion), the
-    // scale and full screen. A changed reserved width lays the window out
-    // again (the whole client area is damaged and the root marked, as for
-    // set_chrome_insets); otherwise a changed drawn colour or corner
-    // damages the four strips only. Arms the flash wake while a flash runs
-    // and disconnects it otherwise. Root thread; does nothing on a root
-    // with no Window.
-    void refresh_band();
-    // Damages the four strips of a band `widths` wide along the client
-    // area's edges, in the overlay plane (the band is drawn after it), and
-    // asks for a paint.
-    void damage_band_strips(Insets widths);
     // Whether the band is composed at present time (asked for, and a
     // framebuffer painter installed).
     [[nodiscard]] bool band_composed_at_present() const noexcept;
@@ -4768,12 +4710,6 @@ private:
     void band_flash_due(FrameTime now);
     // The flash wake's target (window_band.cpp).
     struct BandFlashWake;
-    // The AI-mode veil (Window::set_model_veil, model_veil.cpp): gathers
-    // the control surfaces it stripes; damages them when it shows or
-    // hides; and paints its still stripes over the application's planes,
-    // clipped to each painted rectangle.
-    void gather_veil_surfaces(detail::ModelSignState& sign);
-    void damage_veil(const detail::ModelSignState& sign);
     // Draws what the last gather found; gathers nothing (stage C, 2.3: the
     // gather runs in settle_for_presenting, before presenting).
     void paint_model_veil(Painter& candidate, std::span<const Rect> painted);
@@ -4781,11 +4717,6 @@ private:
     // the semantic generation or the layout pass count moved since the last
     // one): called by the handover, never while presenting.
     void gather_model_veil_if_due();
-    // Resolves the grant from the request, the compositor state, the
-    // declaration and the presentation settings, applies a changed backdrop
-    // through the host services, and raises backdrop_changed when it changed.
-    // False when a handler of it destroyed the window (call_out.hpp).
-    [[nodiscard]] bool refresh_backdrop();
     // The material the window's backplane is drawn from (PLAN.md §4.1), by
     // the presentation and the engine's backplane image alike: the theme's
     // base for the granted backdrop when it has one, else the window
@@ -4805,10 +4736,6 @@ private:
     // (no allocation), and kept if the application goes first, as its
     // resources are. Null for a window that joined none.
     std::shared_ptr<KeyBindings> inherited_key_bindings_{};
-    // The table the window holds, else the application's it reads; made
-    // (one allocation) for a window with neither, which then holds it.
-    // Used to seed or share a table.
-    [[nodiscard]] KeyBindings& held_key_bindings();
     // The window's rules (rules()), null until first used. Made by the
     // rules library (gui_forms_controls), whose deleter the pointer carries,
     // so the core never names RuleSet's members. offer_key_rules_ is the key
@@ -4820,6 +4747,16 @@ private:
     bool (*offer_key_rules_)(RuleSet& rules, KeyEvent& event){};
     bool (*offer_mouse_rules_)(RuleSet& rules, detail::MouseRuleEvent event, Control& control,
                                const MouseEventArgs* arguments){};
+    // The paint and frame state (detail::FrameState).
+    detail::FrameState frame_{};
+
+protected:
+    // The owned_ accessors of the two members whose types are declared
+    // with them above (as the protected primitives' owned_ accessors).
+    [[nodiscard]] BandRecord& owned_band() noexcept { return band_; }
+    [[nodiscard]] const BandRecord& owned_band() const noexcept { return band_; }
+    [[nodiscard]] OverlayList& owned_overlays() noexcept { return overlays_; }
+    [[nodiscard]] const OverlayList& owned_overlays() const noexcept { return overlays_; }
 };
 
 namespace detail {

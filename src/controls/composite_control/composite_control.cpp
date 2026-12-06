@@ -12,7 +12,7 @@
 #include "gui_forms/detail/property_binding_adapters.hpp"
 #include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>

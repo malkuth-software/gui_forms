@@ -1,37 +1,10 @@
 {
  "format": 1,
  "pairs": {
-  "core/* -> controls": {
-   "include_edges": 0,
-   "name_edges": 2,
-   "names": [
-    "ContentSurface",
-    "ErrorProvider"
-   ]
-  },
-  "core/control -> controls": {
-   "include_edges": 0,
-   "name_edges": 3,
-   "names": [
-    "ContainerControl",
-    "ErrorProvider",
-    "HelpProvider"
-   ]
-  },
   "core/control -> core/surface_root": {
    "include_edges": 3,
    "name_edges": 0,
    "names": []
-  },
-  "core/surface_root -> controls": {
-   "include_edges": 0,
-   "name_edges": 4,
-   "names": [
-    "CaretBlinkSchedule",
-    "NotifyIcon",
-    "RibbonToolTip",
-    "ToolTip"
-   ]
   }
  }
 }

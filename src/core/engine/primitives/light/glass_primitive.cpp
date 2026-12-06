@@ -6,7 +6,7 @@
 #include "../material/material_bake_policy.hpp"
 #include "../material/material_primitive.hpp"
 
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"

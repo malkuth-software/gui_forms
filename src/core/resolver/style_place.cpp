@@ -162,15 +162,21 @@ KeptPlaceKey StylePlaceAccess::key_of(const Control& control, const Theme& effec
     return key;
 }
 
+bool StylePlaceAccess::answers_stand(const StylePlace& place, const Control& control) {
+    const MediaFacts media = window_media_facts(*place.root);
+    const std::uint64_t look = serial_of(control.look_rules());
+    const std::uint64_t owned = serial_of(control.inline_style_rules());
+    const bool same = place.answers_media == media && place.answers_look == look && place.answers_inline == owned;
+    return same;
+}
+
 StylePlace* StylePlaceAccess::answers_of(const Control& control) {
     StylePlace* const place = place_of(control);
     if (place == nullptr) return nullptr;
-    const MediaFacts media = window_media_facts(*(*place).root);
-    const std::uint64_t look = serial_of(control.look_rules());
-    const std::uint64_t owned = serial_of(control.inline_style_rules());
-    const bool same = (*place).answers_media == media && (*place).answers_look == look &&
-                      (*place).answers_inline == owned;
-    if (!same) {
+    if (!answers_stand(*place, control)) {
+        const MediaFacts media = window_media_facts(*(*place).root);
+        const std::uint64_t look = serial_of(control.look_rules());
+        const std::uint64_t owned = serial_of(control.inline_style_rules());
         (*place).clarity_known = false;
         (*place).font_known = false;
         (*place).answers_media = media;
@@ -182,8 +188,8 @@ StylePlace* StylePlaceAccess::answers_of(const Control& control) {
 
 bool StylePlaceAccess::kept_clarity(const Control& control, bool& clear) noexcept {
     try {
-        const StylePlace* const place = answers_of(control);
-        if (place == nullptr || !(*place).clarity_known) return false;
+        const StylePlace* const place = place_of(control);
+        if (place == nullptr || !(*place).clarity_known || !answers_stand(*place, control)) return false;
         clear = (*place).clarity;
         return true;
     } catch (const std::exception&) {
@@ -204,8 +210,9 @@ void StylePlaceAccess::keep_clarity(const Control& control, const bool clear) no
 
 bool StylePlaceAccess::kept_font(const Control& control, const FontSpec& own, ResolvedFont& resolved) noexcept {
     try {
-        const StylePlace* const place = answers_of(control);
+        const StylePlace* const place = place_of(control);
         if (place == nullptr || !(*place).font_known || !((*place).font_own == own)) return false;
+        if (!answers_stand(*place, control)) return false;
         resolved = (*place).font;
         return true;
     } catch (const std::exception&) {
@@ -220,6 +227,19 @@ void StylePlaceAccess::keep_font(const Control& control, const FontSpec& own, co
         (*place).font_own = own;
         (*place).font = resolved;
         (*place).font_known = true;
+        (*place).font_asked = true;
+    } catch (const std::exception&) {
+        return;
+    }
+}
+
+void StylePlaceAccess::ask_font(const Control& control, const FontSpec& own) noexcept {
+    try {
+        StylePlace* const place = place_of(control);
+        if (place == nullptr || ((*place).font_asked && (*place).font_own == own)) return;
+        (*place).font_own = own;
+        (*place).font_known = false;
+        (*place).font_asked = true;
     } catch (const std::exception&) {
         return;
     }

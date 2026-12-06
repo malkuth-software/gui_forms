@@ -3,7 +3,7 @@
 #include "gui_forms/controls/plot_view_palette.hpp"
 #include "gui_forms/plots/colormap/colormap.hpp"
 
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../../basic/number_text.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"

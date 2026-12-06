@@ -15,8 +15,8 @@
 // ControlTreeAccess::control_of for what its record does not hold yet; the
 // close moves those reads to the record's sections (SC_BUILD_NOTES, SC-7).
 
-#include "gui_forms/theme/canvas_look/canvas_look.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/canvas_look/canvas_look.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/tracker/record/record.hpp"
 
 namespace gui_forms::detail {

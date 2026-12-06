@@ -3,7 +3,7 @@
 #include "gui_forms/allocation/counted_allocator/counted_allocator.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/display.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 
 #include <cstdint>

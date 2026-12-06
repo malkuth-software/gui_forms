@@ -7,7 +7,7 @@
 #include "../access/surface_application_access.hpp"
 #include "gui_forms/application.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
 #include "../../display/snapshot/display_snapshot.hpp"
 #include "../../application/native_popup_record.hpp"
@@ -428,18 +428,6 @@ void ToolTipPresenter::replace(ToolTipOrigin origin, ToolTipSubject subject,
 // the same way without the client clamp, then kept inside the monitor's
 // work area (detail::desktop_placement), the window holding the face and
 // its shadow's outsets.
-// The width the work area of the monitor under the subject leaves for a
-// bubble, less a 4-unit inset each side; the client's width where the run
-// cannot say (no Popup windows: the bubble is then an overlay in the
-// client).
-double ToolTipPresenter::wrap_room(const ToolTipSubject& subject) {
-    const Point centre{subject.anchor.x + subject.anchor.width * 0.5, subject.anchor.y + subject.anchor.height * 0.5};
-    const stxlib::Optional<Rect> area = window_.popup_work_area(centre);
-    const double width = area.present() ? (*area.value()).width : window_.client_size().width;
-    const double room = width - 8.0;
-    return room;
-}
-
 bool ToolTipPresenter::position(Showing& showing) {
     const bool anchored = showing.origin != ToolTipOrigin::pointer;
     const Rect anchor = showing.subject.anchor;

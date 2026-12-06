@@ -4,7 +4,7 @@
 #include "../../../core/failure/proven_calls.hpp"
 #include "../../scrollable_control/scrollable_anatomy.hpp"
 #include "gui_forms/anatomy.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/typography/types/typography_types.hpp"
 #include "gui_forms/window.hpp"

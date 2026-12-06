@@ -1,6 +1,6 @@
 #include "splitter_grip.hpp"
 #include "gui_forms/window.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <algorithm>
 #include <cmath>

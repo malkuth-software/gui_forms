@@ -122,18 +122,18 @@ bool valid_minimum_extent(double extent) noexcept {
 } // namespace
 
 WindowChromeFields Window::supported_chrome() const noexcept {
-    if (host_services_ == nullptr) {
+    if (owned_host_services() == nullptr) {
         const WindowChromeFields none{};
         return none;
     }
-    const WindowChromeFields supported = (*host_services_).supported_window_chrome();
+    const WindowChromeFields supported = (*owned_host_services()).supported_window_chrome();
     return supported;
 }
 
 WindowChrome Window::chrome() const {
     WindowChrome request{};
     request.text = text.read();
-    if (model_sign_) request.text += (*model_sign_).title_note;
+    if (owned_model_sign()) request.text += (*owned_model_sign()).title_note;
     if (icon.read().value != 0U) {
         const stxlib::Optional<ImageResourceView> found = image_resources().find(icon.read());
         if (found.present()) request.icon = decode_icon((*found.value()));
@@ -153,9 +153,9 @@ WindowChrome Window::chrome() const {
 
 void Window::apply_window_chrome(WindowChromeFields fields) {
     const WindowChromeFields wanted{fields.bits & written_chrome_.bits};
-    if (host_services_ == nullptr || wanted.empty()) return;
+    if (owned_host_services() == nullptr || wanted.empty()) return;
     const WindowChrome request = chrome();
-    const HostWindowChromeResult result = (*host_services_).apply_window_chrome(request, wanted);
+    const HostWindowChromeResult result = (*owned_host_services()).apply_window_chrome(request, wanted);
     // The fields asked for now leave the applied set, then those the host
     // applied join it.
     applied_chrome_.bits = (applied_chrome_.bits & ~wanted.bits) | result.applied.bits;
@@ -168,7 +168,7 @@ void Window::set_title_note(const char* note) {
     if (given.size() > maximum_note_bytes || !valid_window_text(given)) {
         throw std::invalid_argument("GUI.Forms window title note must be UTF-8 without NUL, at most 1024 bytes");
     }
-    if (!model_sign_ && given.empty()) return;
+    if (!owned_model_sign() && given.empty()) return;
     detail::ModelSignState& sign = model_sign_state();
     if (given == sign.title_note) return;
     sign.title_note = std::move(given);
@@ -179,8 +179,8 @@ void Window::set_title_note(const char* note) {
 }
 
 const char* Window::title_note() const noexcept {
-    if (!model_sign_) return "";
-    return (*model_sign_).title_note.c_str();
+    if (!owned_model_sign()) return "";
+    return (*owned_model_sign()).title_note.c_str();
 }
 
 // The hooks: each validates (std::invalid_argument, changing nothing) or,

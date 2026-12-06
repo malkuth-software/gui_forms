@@ -122,7 +122,7 @@ bool SurfaceRoot::resize_surface(Size client_size) {
     const Rect new_slot = root_slot();
     const bool width_changed = old_slot.width != new_slot.width;
     const bool height_changed = old_slot.height != new_slot.height;
-    ++surface_epoch_;
+    ++frame_.surface_epoch;
     apply_client_resize(old_bounds, new_bounds, width_changed, height_changed);
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) {
@@ -294,7 +294,7 @@ bool SurfaceRoot::set_surface_scale(double scale) {
     if (!lower_theme_backdrop_chain()) return true;
     // The band is snapped to whole device pixels of the new scale.
     refresh_band();
-    ++surface_epoch_;
+    ++frame_.surface_epoch;
     mark_subtree_dirty(*root_, invalidation::conservative_subtree);
     mark_draw_order_stale();
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {

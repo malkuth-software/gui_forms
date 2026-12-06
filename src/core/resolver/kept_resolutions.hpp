@@ -38,6 +38,19 @@
 // ActivityReading), which the surface root reads at the settle of an
 // activation mark.
 //
+// When a table is written (settle-time resolutions): only inside its
+// root's resolution writing scope (detail::FrameState::resolution_writing),
+// which a frame sequence holds open: the settle's resolve pass
+// (write_settled_resolutions, from product::make_current for each control
+// owing its resolution) writes again every key the control's table held,
+// under the facts as they are now, with its clarity and its primary font;
+// the frame's describe and paint write what they ask first. A read outside
+// the scope never writes: it takes a current entry, or resolves fresh,
+// keeps nothing, and is counted in its root's metrics
+// (MetricsSnapshot::fresh_resolutions, note_fresh_resolution), which names
+// a key the settle is missing. A control outside a root keeps its table on
+// the process's style epoch as before: no settle runs for it.
+//
 // Ownership: the control's tracker record owns its table, in the record's
 // resolver slot (tracker::resolver_slot), which ends with the control. Only
 // this area makes, reads and converts what the slot holds. The table is
@@ -176,6 +189,26 @@ void clear_full_entries(KeptResolutions& kept, Entries& entries) noexcept {
 // `control`'s table as it is, made empty on first use (in the record's
 // resolver slot), without the check kept_resolutions_of makes.
 [[nodiscard]] KeptResolutions& kept_storage_of(const Control& control);
+
+// `control`'s table if it holds one made under the facts that stand now,
+// else null; it neither makes nor clears a table (a read outside the
+// writing scope).
+[[nodiscard]] const KeptResolutions* current_kept_resolutions(const Control& control);
+// Whether the resolver keeps what it resolves for `control` now: its root's
+// resolution writing scope is open, or it has no root.
+[[nodiscard]] bool resolution_writing(const Control& control) noexcept;
+// A read of `control` that found no entry the settle wrote and resolved
+// fresh: counted in its root's metrics, and at each new power of two the
+// key is reported (`kind` is recipe, plan, font or clarity). Nothing for a
+// control outside a root.
+void note_fresh_resolution(const Control& control, std::string_view kind, std::string_view part,
+                           std::string_view control_type, AnatomyStateSet states) noexcept;
+// The settle's resolve pass for `control` (product::make_current), inside
+// the writing scope: every key its table held (recipes and plans of its
+// effective theme) is resolved again under
+// the facts now and kept, with its clarity and, once asked, its primary
+// text font.
+void write_settled_resolutions(const Control& control);
 
 // Under published checking: fails fast, naming `control` and the entry,
 // when a kept recipe or plan differs from the one resolved fresh in the

@@ -1,9 +1,9 @@
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 
 #include "gui_forms/control/control/control.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/window/window.hpp"
 #include "../part_painting/built_in_recipe.hpp"
@@ -44,6 +44,26 @@
 #endif
 
 namespace gui_forms {
+
+// The em of `role` in `control`'s theme and text scale (theme_engine.hpp):
+// the theme's typography token for the role, scaled.
+double text_role_em(const Control& control, TextRole role) noexcept {
+    const ThemeTypographyTokens& tokens = control.effective_theme().structure().typography;
+    double size = tokens.control.size;
+    switch (role) {
+    case TextRole::ui: size = tokens.control.size; break;
+    case TextRole::field: size = tokens.field.size; break;
+    case TextRole::caption: size = tokens.caption.size; break;
+    case TextRole::heading: size = tokens.heading.size; break;
+    case TextRole::title: size = tokens.title.size; break;
+    case TextRole::monospace: size = tokens.monospace.size; break;
+    case TextRole::count:
+    default: break; // Not a role: the ui role's size.
+    }
+    const double em = size * control.effective_text_scale();
+    return em;
+}
+
 namespace detail {
 
 // Whether `theme` derives its dark variant (T4 phase 5): its rules are then

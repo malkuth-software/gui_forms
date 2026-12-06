@@ -1292,6 +1292,7 @@
       }
     },
     "SurfaceRoot": {
+      "declaration_header": "include/gui_forms/surface_root/surface_root.hpp",
       "status": "OBSERVED: threaded sub-surfaces stages S1.1 (thread identity, dispatcher and metrics) and S1.2 (the control root, in place) moved out of Window; Windows build and focused tests pass",
       "method_scope": "all",
       "summary": "SurfaceRoot is the root of one retained control tree and the thread that owns it: the thread identity every mutation is checked against, the bounded dispatcher queue that thread drains, and the structured metrics its work reports into. Since stage S1.2 it also holds the control tree with its layout, focus, input, painting, overlays, accelerators, tooltips and command routing. Window is a SurfaceRoot presented through a native host and adds only the host binding: resizing and scale, the cursor, the presentation declaration and the live-surface presentation queue.",
@@ -1325,10 +1326,8 @@
         "begin_update": "Enters a nestable update transaction, records depth metrics, and returns the sole close token for that level.",
         "perform_layout": "Runs the bounded retained layout barrier even inside an update scope without publishing paint.",
         "flush": "Runs the retained layout barrier; paint remains host-demand driven.",
-        "paint": "Acquires the exclusive revision/epoch lease, applies bounded layout, replays damaged retained planes, produces an exact receipt only for a coherent current result, and defers reentrant input/paint.",
         "notify_presented": "Validates an exact receipt or uses the synchronous compatibility receipt, advances presentation metrics only in order, and rejects duplicates or retired epochs.",
         "paint_lease_snapshot": "Returns revision, epoch, lease, wake, deferral, and receipt counters plus current lease state.",
-        "take_damage": "Moves pending aggregate or named-plane damage to the host and acknowledges the paint wake when every plane drains.",
         "needs_frame": "Reports retained damage or due scheduled work without polling controls.",
         "next_wake": "Returns the earliest eligible frame/timer deadline, respecting occlusion.",
         "schedule_paint": "Adds one bounded, revocable deadline request for an attached control.",
@@ -1464,6 +1463,8 @@
         "operator=": "Is deleted so retained identity, UI-thread affinity, leases, and native-host association cannot be duplicated.",
         "resize": "Validates nonnegative logical extent, advances the surface epoch, damages the old extent, and invalidates root and overlay geometry.",
         "set_scale": "Validates a finite positive device scale, advances the surface epoch, and conservatively invalidates all retained roots.",
+        "paint": "Acquires the exclusive revision/epoch lease, applies bounded layout, replays damaged retained planes, produces an exact receipt only for a coherent current result, and defers reentrant input/paint.",
+        "take_damage": "Moves pending aggregate or named-plane damage to the host and acknowledges the paint wake when every plane drains.",
         "queue_live_surface_presentation": "Registers or refreshes one attached control's durable producer surface without converting producer publication into retained repaint callbacks.",
         "take_live_surface_presentations": "Samples registered live surfaces into immutable geometry/clip placements for native composition and retires dead registrations.",
         "has_live_surface_presentations": "Reports whether durable live-layer registrations keep a native display clock relevant."

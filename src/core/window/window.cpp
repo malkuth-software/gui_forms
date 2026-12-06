@@ -1,6 +1,6 @@
 #include "../failure/fail_fast.hpp"
 #include "../surface_root/model_sign/model_sign_state.hpp"
-#include "../surface_root/native_popup/popup_standby.hpp"
+#include "native_popup/popup_standby.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
@@ -20,9 +20,9 @@
 #include "../surface_root/accelerator/accelerator_attachment.hpp"
 #include "../surface_root/overlay/overlay_attachment.hpp"
 #include "../surface_root/interaction/interaction_state.hpp"
-#include "../theme/theme_compiler/control_inline_style.hpp"
+#include "../engine/theme_compiler/control_inline_style.hpp"
 #include "../host/session/session_directory.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
@@ -51,14 +51,14 @@ void Window::set_content_wash(double saturation) {
     require_root_thread("content wash");
     if (!std::isfinite(saturation)) throw std::invalid_argument("GUI.Forms content wash must be finite");
     const double clamped = std::clamp(saturation, 0.0, 1.0);
-    if (clamped == content_wash_) return;
-    content_wash_ = clamped;
-    if (model_sign_) (*model_sign_).wash_effect.reset();
-    add_damage_all_planes({0.0, 0.0, client_extent_.width(), client_extent_.height()});
+    if (clamped == owned_content_wash()) return;
+    owned_content_wash() = clamped;
+    if (owned_model_sign()) (*owned_model_sign()).wash_effect.reset();
+    add_damage_all_planes({0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
 }
 
 double Window::content_wash() const noexcept {
-    return content_wash_;
+    return owned_content_wash();
 }
 
 stxlib::Optional<HostCloseReason> Window::host_close_reason() const noexcept {

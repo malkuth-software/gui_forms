@@ -17,13 +17,13 @@
 #include "../../display/chunk/display_chunk.hpp"
 #include "control_tree_access.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "control_tree_walk.hpp"
 #include "../active_border/control_active_border.hpp"
 #include "../../surface_root/access/surface_mouse_rule_access.hpp"
 #include "../../surface_root/access/surface_tree_access.hpp"
 #include "inline_restyle.hpp"
-#include "../../theme/theme_compiler/control_inline_style.hpp"
+#include "../../engine/theme_compiler/control_inline_style.hpp"
 #include "style_epoch.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
@@ -2056,8 +2056,8 @@ stxlib::Optional<ThemeRoleColours> Control::theme_role_colours(std::string_view 
     MediaFacts facts{};
     const detail::tracker::SurfaceFacts* const surface = surface_facts();
     if (surface != nullptr) facts = (*surface).media;
-    const Theme& effective = product::theme_of(*this);
-    const stxlib::Optional<ThemeRoleColours> from_effective = product::application_role(*this, name, facts);
+    const Theme& effective = effective_theme();
+    const stxlib::Optional<ThemeRoleColours> from_effective = effective_theme().application_role(name, facts);
     if (from_effective.present()) return from_effective;
     const Theme& chosen = chosen_theme();
     if (&chosen == &effective) return stxlib::Optional<ThemeRoleColours>::none();
@@ -2190,7 +2190,7 @@ void Control::commit_inline_restyles(std::vector<detail::InlineRestyle>& restyle
 void Control::refresh_inline_style() {
     if (inline_style_ == nullptr || !(*inline_style_).theme_bound) return;
     // The theme the inline style compiles against (its own work, not a look).
-    const Theme& theme = product::theme_of(*this);
+    const Theme& theme = effective_theme();
     if ((*inline_style_).rules.theme_serial() == theme.engine().rules().serial()) return;
     const std::string file = "inline:" + std::string(stable_id().value());
     std::vector<ThemeCompileDiagnostic> diagnostics{};
@@ -4597,7 +4597,7 @@ void Control::written(const decltype(classes)&) {
 }
 
 bool Control::reads_ancestors() const noexcept {
-    if (product::rules_use_ancestors(*this)) return true;
+    if (effective_theme().engine().rules().uses_ancestors()) return true;
     const CompiledThemeRules* const look = look_rules();
     if (look != nullptr && (*look).uses_ancestors()) return true;
     SurfaceRoot* const owning_root = attached_root();
@@ -4677,7 +4677,7 @@ InlineStyleResult Control::set_inline_style(std::string_view text) {
     const std::string file = "inline:" + std::string(stable_id().value());
     std::vector<ThemeCompileDiagnostic> diagnostics{};
     std::shared_ptr<const detail::ControlInlineStyle> compiled =
-        detail::compile_inline_style(text, anatomy(), stable_id().value(), file, product::theme_of(*this), diagnostics);
+        detail::compile_inline_style(text, anatomy(), stable_id().value(), file, effective_theme(), diagnostics);
     // A refused style changes nothing (B2).
     if (compiled == nullptr) return InlineStyleResult::refused(std::move(diagnostics));
     inline_style_ = std::move(compiled);
@@ -4699,7 +4699,7 @@ const CompiledThemeRules* Control::inline_style_rules() const noexcept {
 
 const CompiledThemeRules* Control::look_rules() const noexcept {
     if (composite_look_ == nullptr) return nullptr;
-    const CompiledThemeRules* const rules = (*composite_look_).rules_for(product::theme_of(*this));
+    const CompiledThemeRules* const rules = (*composite_look_).rules_for(effective_theme());
     return rules;
 }
 
@@ -4716,7 +4716,7 @@ void Control::set_composite_look(std::shared_ptr<detail::CompositeLook> look) {
 
 void Control::prepare_composite_look() {
     if (composite_look_ == nullptr) return;
-    (*composite_look_).prepare(product::theme_of(*this), composite_look_held_);
+    (*composite_look_).prepare(effective_theme(), composite_look_held_);
 }
 
 void Control::release_composite_look() noexcept {
@@ -6534,31 +6534,7 @@ std::atomic<std::uint64_t> unkept_layout_count{};
 
 namespace {
 std::atomic<bool> resolution_keeping_flag{true};
-
-// Whether GUI_FORMS_PUBLISHED_CHECKING was set when the library's statics
-// were made: how the whole suite is run with published checking on. A
-// high-integrity build reads no environment variable.
-bool published_checking_from_environment() noexcept {
-#if defined(GUI_FORMS_HIGH_INTEGRITY)
-    return false;
-#else
-    const bool checking = std::getenv("GUI_FORMS_PUBLISHED_CHECKING") != nullptr;
-    return checking;
-#endif
-}
 } // namespace
-
-// Read inline by ControlTreeAccess::type_constants on the root's walks.
-std::atomic<bool> detail::published_checking_flag{published_checking_from_environment()};
-
-void detail::set_published_checking(bool checking) noexcept {
-    published_checking_flag.store(checking, std::memory_order_relaxed);
-}
-
-bool detail::published_checking() noexcept {
-    const bool checking = published_checking_flag.load(std::memory_order_relaxed);
-    return checking;
-}
 
 void detail::set_resolution_keeping(bool keeping) noexcept {
     resolution_keeping_flag.store(keeping, std::memory_order_relaxed);

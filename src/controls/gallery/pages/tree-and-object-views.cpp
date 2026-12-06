@@ -9,7 +9,7 @@
 #include "gui_forms/controls/tree_view.hpp"
 #include "gui_forms/controls/virtual_rows_view.hpp"
 #include "gui_forms/delegate.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "tree-and-object-views_form.hpp"

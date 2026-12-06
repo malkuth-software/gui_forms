@@ -1,7 +1,7 @@
 #include "gui_forms/controls/content_surface.hpp"
 
 #include "gui_forms/events/key_events/key_events.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/events/mouse_events/mouse_events.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"

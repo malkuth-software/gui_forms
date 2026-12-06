@@ -169,7 +169,7 @@ OffscreenAttachment::OffscreenAttachment(OffscreenRaster& raster, Window& window
 OffscreenAttachment::~OffscreenAttachment() {
     SurfaceRoot& root = window_;
     Painter* const no_painter = nullptr;
-    detail::call_failing_fast("offscreen.detach", &SurfaceRoot::set_framebuffer_painter, root, no_painter);
+    detail::call_failing_fast("offscreen.detach", &Window::set_framebuffer_painter, window_, no_painter);
     detail::call_failing_fast("offscreen.detach", &SurfaceRoot::set_text_metrics_provider, root, previous_provider_);
     raster_.attachments_ = raster_.attachments_ - 1U;
 }

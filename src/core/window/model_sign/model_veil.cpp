@@ -31,7 +31,7 @@ namespace gui_forms {
 
 void Window::set_model_veil(bool shown) {
     require_root_thread("model veil");
-    if (!shown && !model_sign_) return;
+    if (!shown && !owned_model_sign()) return;
     detail::ModelSignState& sign = model_sign_state();
     if (sign.veil_shown == shown) return;
     sign.veil_shown = shown;
@@ -41,7 +41,7 @@ void Window::set_model_veil(bool shown) {
 }
 
 bool Window::model_veil() const noexcept {
-    const bool shown = model_sign_ && (*model_sign_).veil_shown;
+    const bool shown = owned_model_sign() && (*owned_model_sign()).veil_shown;
     return shown;
 }
 

@@ -11,7 +11,7 @@
 #include "../procedural/procedural_pattern.hpp"
 
 #include "stxlib/math.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"

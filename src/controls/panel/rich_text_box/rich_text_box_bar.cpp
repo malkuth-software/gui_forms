@@ -3,7 +3,7 @@
 #include "../text_editing/text_editing_engine.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 

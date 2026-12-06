@@ -3,16 +3,23 @@
 #include "style_place.hpp"
 #include "../failure/fail_fast.hpp"
 #include "../control/control/control_tree_access.hpp"
+#include "../surface_root/access/surface_tree_access.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
+#include <cinttypes>
 #include <cstdint>
+#include <cstdio>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // A control's kept cascade results (kept_resolutions.hpp): its table, made
@@ -62,6 +69,96 @@ KeptResolutions& kept_resolutions_of(const Control& control) {
         kept.epoch = epoch;
     }
     return kept;
+}
+
+namespace {
+
+// Whether `kept` was filled under the facts that stand now for `control`
+// (kept_resolutions_of's test).
+[[nodiscard]] bool kept_facts_stand(const Control& control, const KeptResolutions& kept) {
+    const std::uint64_t marks = tracker::style_marks(ControlTreeAccess::record(control)).content_marks;
+    const SurfaceRoot* const root = control.attached_surface_root();
+    const std::uint64_t inherited = ControlTreeAccess::inherited_generation();
+    const std::uint64_t epoch = root == nullptr ? style_epoch() : 0U;
+    const bool same = kept.root == root && kept.marks == marks && kept.inherited == inherited && kept.epoch == epoch;
+    return same && resolution_keeping();
+}
+
+} // namespace
+
+const KeptResolutions* current_kept_resolutions(const Control& control) {
+    const tracker::OwnedSlot& slot = tracker::resolver_slot(ControlTreeAccess::record(control));
+    if (slot.get() == nullptr) return nullptr;
+    const KeptResolutions& kept = *static_cast<const KeptResolutions*>(slot.get());
+    if (!kept_facts_stand(control, kept)) return nullptr;
+    return &kept;
+}
+
+bool resolution_writing(const Control& control) noexcept {
+    const SurfaceRoot* const root = control.attached_surface_root();
+    if (root == nullptr) return true;
+    const bool writing = SurfaceTreeAccess::resolution_writing(*root);
+    return writing;
+}
+
+void note_fresh_resolution(const Control& control, const std::string_view kind, const std::string_view part,
+                           const std::string_view control_type, const AnatomyStateSet states) noexcept {
+    const SurfaceRoot* const root = control.attached_surface_root();
+    if (root == nullptr) return;
+    if (!SurfaceTreeAccess::note_fresh_resolution(*root)) return;
+    // The key as the diagnostic line gives it; a fixed buffer, since the
+    // report must not allocate or throw. Each name is cut at 96 bytes.
+    const int part_shown = static_cast<int>(std::min<std::size_t>(part.size(), 96U));
+    const int type_shown = static_cast<int>(std::min<std::size_t>(control_type.size(), 96U));
+    const std::uint64_t standard = states.standard_bits();
+    const std::uint32_t custom = states.custom_bits();
+    std::array<char, 320U> key{};
+    const int written = std::snprintf(key.data(), key.size(), "part=%.*s;type=%.*s;states=%016" PRIx64 ".%04" PRIx32,
+                                      part_shown, part.data(), type_shown, control_type.data(), standard, custom);
+    const std::size_t length = written <= 0 ? 0U : std::min(static_cast<std::size_t>(written), key.size() - 1U);
+    SurfaceTreeAccess::report_fresh_resolution(*root, kind, control.stable_id().value(),
+                                               std::string_view(key.data(), length));
+}
+
+void write_settled_resolutions(const Control& control) {
+    KeptResolutions& stored = kept_storage_of(control);
+    // Every key written again: the control owes its resolution because
+    // what its parts are made of, or where it stands, has moved, and an
+    // entry made under the old facts would not be found.
+    std::vector<KeptRecipe> recipes = std::move(stored.recipes);
+    std::vector<KeptPlan> plans = std::move(stored.plans);
+    stored.recipes.clear();
+    stored.plans.clear();
+    // The table's facts brought to now.
+    static_cast<void>(kept_resolutions_of(control));
+    static_cast<void>(StylePlaceAccess::place_of(control));
+    const Theme& theme = control.effective_theme();
+    // Each key again, under the facts now. An entry of another theme or
+    // engine (the control's effective theme has changed since) names one
+    // no read asks for now.
+    for (const KeptRecipe& entry : recipes) {
+        if (entry.resolver != &theme) continue;
+        static_cast<void>(
+            theme.resolve(control, entry.role, entry.context, entry.states, entry.part, entry.control_type));
+    }
+    const ThemeEngine& engine = theme.engine();
+    for (const KeptPlan& entry : plans) {
+        if (entry.resolver != &engine) continue;
+        PartPaint part{};
+        part.role = entry.role;
+        part.bounds = Rect{0.0, 0.0, entry.width, entry.height};
+        part.states = entry.states;
+        part.family = entry.family;
+        part.control_type = entry.control_type;
+        if (!entry.part.empty()) part.key = stxlib::Optional<PartKey>::of(PartKey{entry.part});
+        static_cast<void>(engine.plan(control, part));
+    }
+    static_cast<void>(theme.declares_clarity(control));
+    const StylePlace& place = stored.place;
+    if (place.font_asked) static_cast<void>(theme.resolve_font(control, place.font_own));
+    // Whether what was written reads the window's activity (an empty table
+    // is taken to).
+    publish_activity_reading(control, stored);
 }
 
 void fill_ancestor_states(const Control& control, std::vector<AnatomyStateSet>& states) {

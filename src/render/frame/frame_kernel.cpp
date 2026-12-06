@@ -10,7 +10,7 @@
 #include "../skia/raster/skia_map_scale.hpp"
 #include "../skia/raster/skia_paint_path.hpp"
 #include "../text/glyph_run/glyph_run_raster.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 
 #include "stx_skia/blit_kernels.hpp"
 #include "stx_skia/draw_kernels.hpp"

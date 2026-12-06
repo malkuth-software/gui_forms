@@ -76,7 +76,7 @@ void Control::paint_active_border(Painter& painter) {
     ActiveBorderState& state = *active_border_;
     // The timer waits for this paint after each damaging tick.
     state.timer.note_painted();
-    const BasicControlStyle& style = product::basic_style(*this);
+    const BasicControlStyle& style = effective_theme().basic_style();
     ActiveBorderConditions conditions{};
     conditions.theme_colour = style.accent;
     conditions.high_contrast_colour = style.text;

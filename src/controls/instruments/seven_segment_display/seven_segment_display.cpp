@@ -1,7 +1,7 @@
 #include "gui_forms/controls/seven_segment_display.hpp"
 
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "seven_segment_display_ic_checks.hpp"
 

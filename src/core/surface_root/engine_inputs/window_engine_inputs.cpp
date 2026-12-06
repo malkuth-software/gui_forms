@@ -187,18 +187,6 @@ void SurfaceRoot::damage_backplane_readers(const Rect* damage) {
     if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
 }
 
-void SurfaceRoot::present_backplane_readers() {
-    if (backplane_readers_owed_.empty()) return;
-    std::vector<std::size_t> owed{};
-    owed.swap(backplane_readers_owed_);
-    EngineDamage damaged{};
-    for (const std::size_t slot : owed) {
-        const EnginePartRecord* const record = engine_parts_.record_in_slot(slot);
-        if (record == nullptr || !(*record).reads_backplane) continue;
-        static_cast<void>(damage_engine_part(*record, damaged));
-    }
-    if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
-}
 
 void SurfaceRoot::damage_pattern_waiters(PatternGeneration generation) {
     switch (generation) {

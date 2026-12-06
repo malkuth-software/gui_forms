@@ -66,6 +66,24 @@ resize
     Changes the client size and marks the whole tree for layout, which runs
     at the next flush or geometry read. A negative size throws
     `std::invalid_argument`.
+snapshot_control
+    A picture of a control and its descendants as last laid out: their
+    retained painting is replayed, every paint plane in order, into an
+    offscreen framebuffer of the host's own CPU raster at the given scale,
+    and the pixels are registered as one of the window's images
+    (premultiplied BGRA). Areas the subtree does not paint stay
+    transparent. Returns the image, its logical size, scale and pixel size,
+    or none without a framebuffer painter (headless windows), during a
+    paint, for a control of another window or not shown, or a scale outside
+    (0, 8]. It costs one replay of the subtree and one copy of its pixels;
+    the image lives until `release_control_snapshot` or the window's end.
+    The docking drag's stamp uses it.
+paint
+    Paints pending damage with a `Painter`. Native hosts call it; tests can
+    call it with their own painter.
+take_damage
+    Runs pending layout, then returns and clears the accumulated damage of
+    every paint plane.
 
 See Also
 --------

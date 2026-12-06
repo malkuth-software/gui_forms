@@ -5,7 +5,7 @@
 #include "gui_forms/controls/status_strip.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/events/key_commands/key_commands.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include <algorithm>

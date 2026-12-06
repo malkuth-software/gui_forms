@@ -676,6 +676,8 @@ add_library(gui_forms_core STATIC
     src/core/types/rect/rect.cpp
     src/core/types/string/string.cpp
     src/core/types/linear_light/linear_light.cpp
+    src/core/types/published_checking/published_checking.cpp
+    src/core/types/item_pieces/item_pieces.cpp
     src/core/theme/theme/theme.cpp
     src/core/theme/contrast/theme_contrast.cpp
     src/core/theme/dark_variant/dark_variant.cpp
@@ -688,13 +690,13 @@ add_library(gui_forms_core STATIC
     src/core/theme/stock_anatomies/stock_anatomies.cpp
     src/core/theme/theme_overrides/theme_overrides.cpp
     src/core/engine/canvas_look/canvas_look.cpp
-    src/core/theme/theme_compiler/theme_compiler.cpp
+    src/core/theme/theme_compiler/theme_compile_values.cpp
     src/core/engine/part_painting/part_painting.cpp
     src/core/control/theme_calls/theme_calls.cpp
     src/core/theme/owner_draw/owner_draw.cpp
-    src/core/engine/types/engine_types.cpp
-    src/core/engine/authored_gradient/authored_gradient.cpp
-    src/core/engine/engine_expression/engine_expression.cpp
+    src/core/types/engine_types/engine_types.cpp
+    src/core/theme/authored_gradient/authored_gradient.cpp
+    src/core/theme/engine_expression/engine_expression.cpp
     src/core/engine/primitive_registry/primitive_registry.cpp
     src/core/engine/feature_samples/engine_feature_samples.cpp
     src/core/engine/primitives/bulge/bulge_primitives.cpp
@@ -736,9 +738,12 @@ add_library(gui_forms_core STATIC
     src/core/engine/part_shape/part_shape.cpp
     src/core/engine/part_table/engine_part_table.cpp
     src/core/engine/part_table/slice_assembly.cpp
-    src/core/engine/part_raster/part_raster.cpp
+    src/core/types/part_raster/part_raster.cpp
     src/core/engine/theme_engine/theme_engine.cpp
     src/core/engine/theme_rules/theme_rules.cpp
+    src/core/engine/theme_compiler/theme_compiler.cpp
+    src/core/engine/theme_recipes/theme_recipes.cpp
+    src/core/theme/theme_rules/theme_rules_values.cpp
     src/core/engine/theme_rules/rule_match_index.cpp
     src/core/engine/style_rows/style_rows.cpp
     src/core/resolver/style_place.cpp
@@ -747,7 +752,7 @@ add_library(gui_forms_core STATIC
     src/core/resolver/part_plan.cpp
     src/core/resolver/resolved_product.cpp
     src/core/resolver/item_content_text.cpp
-    src/core/engine/theme_rules/colour_roles.cpp
+    src/core/theme/theme_rules/colour_roles.cpp
     src/core/engine/theme_rules/built_in_rules.cpp
     src/core/engine/motion_value/motion_value.cpp
     src/core/engine/motion_clock/motion_clock.cpp
@@ -968,6 +973,11 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/typography/window_typography.cpp
     src/core/surface_root/update_scope/update_scope.cpp
     src/core/window/presentation/window_presentation.cpp
+    src/core/window/frame/frame_sequence.cpp
+    src/core/window/frame/sub_surface_frame.cpp
+    src/core/window/frame/window_frame.cpp
+    src/core/window/live_surface/sub_surface_host_pairing.cpp
+    src/core/window/tool_tips/tool_tip_wrap_room.cpp
     src/core/surface_root/presentation/surface_root_presentation.cpp
     src/core/surface_root/presentation/surface_root_direct_items.cpp
     src/core/surface_root/specification/surface_root_specification.cpp
@@ -3310,7 +3320,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     # - theme_motion_lowering and motion_value: motion parameters and samples,
     #   whose settling decides when an animation ends.
     set_source_files_properties(
-        src/core/engine/engine_expression/engine_expression.cpp
+        src/core/theme/engine_expression/engine_expression.cpp
         src/core/theme_language/value/theme_value.cpp
         src/controls/range_control/value_bar/value_text.cpp
         src/core/drag_engine/scrub_gesture.cpp

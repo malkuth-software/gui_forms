@@ -66,9 +66,8 @@ CanvasLook canvas_look(const Control& control, const ControlVisualContext contex
 }
 
 void make_current(const Control& control) {
-    static_cast<void>(detail::kept_resolutions_of(control));
-    static_cast<void>(detail::StylePlaceAccess::place_of(control));
-    static_cast<void>(declares_clarity(control));
+    // The settle writes what the control's reads use (kept_resolutions.hpp).
+    detail::write_settled_resolutions(control);
 }
 
 bool declares_clarity(const Control& control) noexcept {
