@@ -114,7 +114,11 @@ cmake --build .build/web --target gui_forms_application
 - `index.html`, `shell.css` and `shell.js`;
 - `page.json`, listing the program, its asset packs (file_packager
   `--js-output`) and its font groups;
-- `.htaccess`, for COOP/COEP, MIME types and caching;
+- `.htaccess`, for COOP/COEP, MIME types, caching and the gzip copies:
+  `cmake/web_precompress.cmake` writes `<file>.gz` beside the files a
+  program names (the module, the asset packs, the scripts), and a client
+  that accepts gzip is sent the copy with `Content-Encoding: gzip`
+  (mod_rewrite and mod_headers; without them the files go as they are);
 - `coi-serviceworker.js`, the fallback where the front proxy drops the
   isolation headers.
 

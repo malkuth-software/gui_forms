@@ -15,6 +15,35 @@ AddType application/wasm .wasm
 AddType application/octet-stream .data
 AddType application/json .json
 AddType text/javascript .js
+# The build writes a gzip copy beside the module, the asset pack and the
+# scripts (cmake/web_precompress.cmake). A client that accepts gzip is sent
+# the copy in place of the file, with the file's type and Content-Encoding
+# gzip: the 27 MB module travels as about 17 MB. Without mod_rewrite the
+# files are sent as they are.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP:Accept-Encoding} gzip
+  RewriteCond %{REQUEST_FILENAME}.gz -f
+  RewriteRule ^(.+)\.(wasm|data|js)$ $1.$2.gz [L]
+</IfModule>
+<FilesMatch "\.wasm\.gz$">
+  ForceType application/wasm
+</FilesMatch>
+<FilesMatch "\.data\.gz$">
+  ForceType application/octet-stream
+</FilesMatch>
+<FilesMatch "\.js\.gz$">
+  ForceType text/javascript
+</FilesMatch>
+<FilesMatch "\.(wasm|data|js)\.gz$">
+  # No second compression by mod_deflate, and caches keep one copy per
+  # encoding.
+  SetEnv no-gzip 1
+  <IfModule mod_headers.c>
+    Header set Content-Encoding gzip
+    Header append Vary Accept-Encoding
+  </IfModule>
+</FilesMatch>
 # page.json is read on every load (the shell fetches it with no-cache):
 # its version, appended to every other URL, names the build.
 <Files "page.json">
