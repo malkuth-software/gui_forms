@@ -1828,7 +1828,7 @@ void ContextMenu::prepare_write(const decltype(preferred_width)&, double& incomi
         throw std::invalid_argument(
             "ContextMenu preferred width must be finite and between 120 and 1024");
     }
-    if (preferred_width.read() == incoming) return;
+    if (same_value(preferred_width.read(), incoming)) return;
     close();
 }
 

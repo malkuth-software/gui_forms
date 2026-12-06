@@ -31,7 +31,7 @@ void Control::set_active_border(stxlib::Optional<ActiveBorder> border) {
         invalidate(Dirty::paint);
         return;
     }
-    if (active_border_ && (*active_border_).border == *border.value()) return;
+    if (active_border_ && same_value((*active_border_).border, *border.value())) return;
     if (!active_border_) active_border_ = std::make_unique<ActiveBorderState>();
     ActiveBorderState& state = *active_border_;
     state.border = *border.value();

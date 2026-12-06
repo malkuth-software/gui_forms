@@ -112,7 +112,7 @@ void WindowCapsule::set_colors(const WindowCapsuleColors& colors) {
 
 void WindowCapsule::set_help_width(double width) {
     const double kept = std::isfinite(width) && width > 0.0 ? width : 20.0;
-    if (kept == help_width_) return;
+    if (same_value(kept, help_width_)) return;
     help_width_ = kept;
     invalidate(Dirty::paint | Dirty::semantics);
 }

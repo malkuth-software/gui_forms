@@ -920,7 +920,7 @@ void HelpBookViewer::set_navigation_width(double width) {
     // (state hunt O6): refused before anything changes.
     if (std::isnan(width)) throw std::invalid_argument("help navigation width must be a number");
     const double clamped = std::clamp(width, minimum_navigation_width, maximum_navigation_width);
-    if (clamped == navigation_width_) return;
+    if (same_value(clamped, navigation_width_)) return;
     navigation_width_ = clamped;
     invalidate(Dirty::layout);
 }

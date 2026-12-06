@@ -118,7 +118,7 @@ void ImageList::validate_image_size(Size image_size) {
 void ImageList::set_image_size(Size image_size) {
     require_access("ImageList image-size mutation");
     validate_image_size(image_size);
-    if (image_size_ == image_size) return;
+    if (same_value(image_size_, image_size)) return;
     image_size_ = image_size;
     emit_change(ImageListChangeKind::layout, 0U, {});
 }

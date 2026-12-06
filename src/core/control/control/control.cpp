@@ -1075,8 +1075,10 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         tab_index.default_value = BindingValue{std::uint64_t{0}};
         tab_index.invalidation_effects = Dirty::semantics | Dirty::accessibility;
         tab_index.bindable = false;
-        // Any order is a traversal order: the type is the range.
-        tab_index.range = PropertyRange::whole_type();
+        // Any order is a traversal order: every std::uint32_t, the stored
+        // type (a binding value's wider unsigned or signed integer beyond it
+        // is refused).
+        tab_index.range = PropertyRange::between(0.0, 4294967295.0);
         return tab_index;
     }
     case RegisteredProperty::tab_stop: {
@@ -3714,7 +3716,7 @@ void Control::set_auto_scroll_offset(Point offset) {
         throw std::invalid_argument(
             "GUI.Forms AutoScrollOffset must be finite");
     }
-    if (auto_scroll_offset_ == offset) return;
+    if (same_value(auto_scroll_offset_, offset)) return;
     auto_scroll_offset_ = offset;
     invalidate(Dirty::semantics | Dirty::accessibility);
 }

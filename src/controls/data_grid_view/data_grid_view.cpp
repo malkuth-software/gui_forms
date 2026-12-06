@@ -2277,7 +2277,7 @@ void DataGridView::set_horizontal_scroll_offset(double offset) {
     if (!std::isfinite(offset) || offset < 0.0) {
         throw std::invalid_argument("DataGridView horizontal offset must be finite and not negative");
     }
-    if (horizontal_offset_ == offset) return;
+    if (same_value(horizontal_offset_, offset)) return;
     const GridLayout layout = grid_layout();
     const double former_offset = horizontal_offset_;
     horizontal_offset_ = offset;

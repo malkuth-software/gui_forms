@@ -35,7 +35,7 @@ void ScrollProperties::set_minimum(double minimum) {
             "scroll minimum must be finite and nonnegative");
     }
     if (owner_ != nullptr && (*owner_).auto_scroll.read()) return;
-    if (minimum_ == minimum) return;
+    if (same_value(minimum_, minimum)) return;
     minimum_ = minimum;
     maximum_ = std::max(maximum_, minimum_);
     value_ = std::clamp(value_, minimum_, maximum_);
@@ -46,7 +46,7 @@ void ScrollProperties::set_maximum(double maximum) {
     ScrollableControl::validate_axis_value(
         maximum, "scroll maximum must be finite");
     if (owner_ != nullptr && (*owner_).auto_scroll.read()) return;
-    if (maximum_ == maximum) return;
+    if (same_value(maximum_, maximum)) return;
     maximum_ = maximum;
     if (minimum_ > maximum_) minimum_ = maximum_;
     value_ = std::clamp(value_, minimum_, maximum_);
@@ -64,7 +64,7 @@ void ScrollProperties::set_large_change(double value) {
         throw std::invalid_argument(
             "scroll large change must be finite and nonnegative");
     }
-    if (large_change_ == value) return;
+    if (same_value(large_change_, value)) return;
     large_change_ = value;
     large_change_authored_ = true;
     (*owner_).axis_properties_changed(orientation_, true);
@@ -81,7 +81,7 @@ void ScrollProperties::set_small_change(double value) {
         throw std::invalid_argument(
             "scroll small change must be finite and nonnegative");
     }
-    if (small_change_ == value) return;
+    if (same_value(small_change_, value)) return;
     small_change_ = value;
     small_change_authored_ = true;
     (*owner_).axis_properties_changed(orientation_, false);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/types/same_representation/same_representation.hpp"
 #include <cmath>
 
 namespace gui_forms {
@@ -12,6 +13,10 @@ struct GUI_FORMS_API Point {
                                      const Point& right) noexcept {
         return left.x == right.x && left.y == right.y;
     }
+    // Bit-equal fields (same_representation.hpp): a compare-and-skip test.
+    friend constexpr bool same_representation(const Point& left, const Point& right) noexcept {
+        return same_representation(left.x, right.x) && same_representation(left.y, right.y);
+    }
 };
 
 struct GUI_FORMS_API Size {
@@ -20,6 +25,9 @@ struct GUI_FORMS_API Size {
     friend constexpr bool operator==(const Size& left,
                                      const Size& right) noexcept {
         return left.width == right.width && left.height == right.height;
+    }
+    friend constexpr bool same_representation(const Size& left, const Size& right) noexcept {
+        return same_representation(left.width, right.width) && same_representation(left.height, right.height);
     }
 };
 
@@ -32,6 +40,10 @@ struct GUI_FORMS_API Rect {
                                      const Rect& right) noexcept {
         return left.x == right.x && left.y == right.y &&
                left.width == right.width && left.height == right.height;
+    }
+    friend constexpr bool same_representation(const Rect& left, const Rect& right) noexcept {
+        return same_representation(left.x, right.x) && same_representation(left.y, right.y) &&
+               same_representation(left.width, right.width) && same_representation(left.height, right.height);
     }
 
     [[nodiscard]] constexpr bool empty() const noexcept {
@@ -70,6 +82,10 @@ struct GUI_FORMS_API Insets {
                                      const Insets& right) noexcept {
         return left.left == right.left && left.top == right.top &&
                left.right == right.right && left.bottom == right.bottom;
+    }
+    friend constexpr bool same_representation(const Insets& left, const Insets& right) noexcept {
+        return same_representation(left.left, right.left) && same_representation(left.top, right.top) &&
+               same_representation(left.right, right.right) && same_representation(left.bottom, right.bottom);
     }
 };
 
