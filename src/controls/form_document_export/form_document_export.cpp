@@ -15,6 +15,8 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <stxlib/thread_safety.hpp>
+#include <stxlib/threads.hpp>
 #include <utility>
 #include <vector>
 
@@ -29,9 +31,13 @@ struct OwnedSources final {
     std::unique_ptr<form_language::FormSources> sources{};
 };
 
+// Windows on different window threads register here. `mutex` guards the
+// owned sources and is taken before the registry's own leaf lock (the one
+// lock order); sources let go are released after it.
 struct ProcessExports final {
     form_language::FormExportRegistry registry{};
-    std::vector<OwnedSources> sources{};
+    stxlib::Mutex mutex{};
+    std::vector<OwnedSources> sources STXLIB_GUARDED_BY(mutex){};
 };
 
 [[nodiscard]] ProcessExports& process_exports() {
@@ -145,24 +151,37 @@ FormDocumentRegistration register_form_document(const Control::Ptr& root, const 
         if (!add_source(*made, source)) return FormDocumentRegistration::refused;
     }
     ProcessExports& exports = process_exports();
-    // Forget the sources of forms that ended or were disposed (whose records
-    // the registry drops), and any earlier record of root.
-    std::vector<OwnedSources> kept{};
-    for (OwnedSources& owned : exports.sources) {
-        const Control::Ptr held = owned.root.lock();
-        if (held == nullptr || !(*held).is_alive() || held == root) continue;
+    // Released after the lock: a FormSources holds the program's binding
+    // sources, whose destructors may take any lock.
+    std::vector<OwnedSources> released{};
+    {
+        const stxlib::ScopedLock lock(exports.mutex);
+        // Forget the sources of forms that ended, and any earlier record of
+        // root. A root disposed but still held keeps its sources until it
+        // ends: its record borrows them until the registry drops it, on the
+        // root's own window thread.
+        std::vector<OwnedSources> kept{};
+        kept.reserve(exports.sources.size() + 1U);
+        released.reserve(exports.sources.size());
+        for (OwnedSources& owned : exports.sources) {
+            const Control::Ptr held = owned.root.lock();
+            if (held == nullptr || held == root) {
+                released.push_back(std::move(owned));
+                continue;
+            }
+            kept.push_back(std::move(owned));
+        }
+        const form_language::FormSources& borrowed = *made;
+        if (!exports.registry.add(root, std::string(file_text), std::string(document_text), borrowed)) {
+            exports.sources = std::move(kept);
+            return FormDocumentRegistration::full;
+        }
+        OwnedSources owned{};
+        owned.root = root;
+        owned.sources = std::move(made);
         kept.push_back(std::move(owned));
-    }
-    const form_language::FormSources& borrowed = *made;
-    if (!exports.registry.add(root, std::string(file_text), std::string(document_text), borrowed)) {
         exports.sources = std::move(kept);
-        return FormDocumentRegistration::full;
     }
-    OwnedSources owned{};
-    owned.root = root;
-    owned.sources = std::move(made);
-    kept.push_back(std::move(owned));
-    exports.sources = std::move(kept);
     // The forms.* tools serve registered documents only, so they join the
     // process's model tools with the first one: a program built without
     // GUI_FORMS_FORM_EXPORT carries neither them nor the registry catalog.

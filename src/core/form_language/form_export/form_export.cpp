@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <exception>
+#include <memory>
+#include <new>
 #include <string>
 #include <vector>
 #include <optional>
@@ -135,57 +137,100 @@ std::string_view form_export_outcome_name(FormExportOutcome outcome) noexcept {
     return "unknown";
 }
 
-void FormExportRegistry::prune() noexcept {
+void FormExportRegistry::prune_locked(std::vector<std::shared_ptr<Record>>& ended) {
+    // Only ended roots are dropped here: another window's root is on
+    // another window thread, and its lifecycle state is that thread's to
+    // read. A disposed root is dropped by find, on its own thread.
     std::size_t kept = 0U;
     for (std::size_t index = 0U; index < records_.size(); ++index) {
-        // A disposed root ends its registration as an ended one does: the
-        // sources borrow program members that need outlive the form's
-        // controls only until those are disposed (form_loader.hpp), so a
-        // root kept past its disposal by another holder (an inspection, a C
-        // ABI handle) must not load a candidate against members the program
-        // may already have destroyed (state hunt S2).
-        const Control::Ptr held = records_[index].root.lock();
-        if (held == nullptr || !(*held).is_alive()) continue;
+        if ((*records_[index]).root.expired()) {
+            ended.push_back(std::move(records_[index]));
+            continue;
+        }
         if (kept != index) records_[kept] = std::move(records_[index]);
         kept = kept + 1U;
     }
     shrink_to(records_, kept, "form_export.prune");
 }
 
-FormExportRegistry::Record* FormExportRegistry::find(const Control& root) {
-    prune();
-    for (Record& record : records_) {
-        const Control::Ptr held = record.root.lock();
-        if (held.get() == &root) return &record;
+std::shared_ptr<FormExportRegistry::Record> FormExportRegistry::find(const Control& root) {
+    // Released after the lock: an ended record's applied objects are the
+    // program's components, whose destructors may take any lock.
+    std::vector<std::shared_ptr<Record>> ended{};
+    std::shared_ptr<Record> found{};
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        ended.reserve(records_.size());
+        prune_locked(ended);
+        for (std::size_t index = 0U; index < records_.size(); ++index) {
+            const Control::Ptr held = (*records_[index]).root.lock();
+            if (held.get() != &root) continue;
+            // A disposed root ends its registration as an ended one does:
+            // the sources borrow program members that need outlive the
+            // form's controls only until those are disposed (form_loader.hpp),
+            // so a root kept past its disposal by another holder (an
+            // inspection, a C ABI handle) must not load a candidate against
+            // members the program may already have destroyed (state hunt
+            // S2). The caller is on the root's window thread, so its state
+            // is read here.
+            if (!(*held).is_alive()) {
+                ended.push_back(std::move(records_[index]));
+                records_.erase(records_.begin() + static_cast<std::ptrdiff_t>(index));
+                break;
+            }
+            found = records_[index];
+            break;
+        }
     }
-    return nullptr;
+    return found;
 }
 
 bool FormExportRegistry::add(const Control::Ptr& root, std::string file, std::string document,
                              const FormSources& sources) {
     if (root == nullptr) return false;
-    Record made{};
-    made.root = root;
-    made.file = std::move(file);
-    made.current_document = document;
-    made.registered_document = std::move(document);
-    made.sources = &sources;
-    Record* const existing = find(*root);
-    if (existing != nullptr) {
-        *existing = std::move(made);
-        return true;
+    std::shared_ptr<Record> made = std::make_shared<Record>();
+    (*made).root = root;
+    (*made).file = std::move(file);
+    (*made).current_document = document;
+    (*made).registered_document = std::move(document);
+    (*made).sources = &sources;
+    // The replaced record and the ended ones are released after the lock.
+    std::shared_ptr<Record> replaced{};
+    std::vector<std::shared_ptr<Record>> ended{};
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        ended.reserve(records_.size());
+        prune_locked(ended);
+        for (std::shared_ptr<Record>& record : records_) {
+            const Control::Ptr held = (*record).root.lock();
+            if (held != root) continue;
+            replaced = std::move(record);
+            record = std::move(made);
+            return true;
+        }
+        if (records_.size() >= maximum_exported_windows) return false;
+        records_.push_back(std::move(made));
     }
-    if (records_.size() >= maximum_exported_windows) return false;
-    records_.push_back(std::move(made));
     return true;
 }
 
 void FormExportRegistry::forget(const Control& root) noexcept {
-    for (Record& record : records_) {
-        const Control::Ptr held = record.root.lock();
-        if (held.get() == &root) record.root.reset();
+    std::vector<std::shared_ptr<Record>> ended{};
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        for (const std::shared_ptr<Record>& record : records_) {
+            const Control::Ptr held = (*record).root.lock();
+            if (held.get() == &root) (*record).root.reset();
+        }
+        // prune_locked's pushes must not throw here: a failed reservation
+        // skips the prune, and the next call prunes.
+        try {
+            ended.reserve(records_.size());
+        } catch (const std::bad_alloc&) {
+            return;
+        }
+        prune_locked(ended);
     }
-    prune();
 }
 
 bool FormExportRegistry::registered(const Control& root) {
@@ -199,13 +244,13 @@ bool FormExportRegistry::replaced(const Control& root) {
 }
 
 FormExportState FormExportRegistry::state(const Control& root) {
-    const Record* const record = find(root);
+    const std::shared_ptr<Record> record = find(root);
     if (record == nullptr) return FormExportState::registered;
     return (*record).state;
 }
 
 FormExportOutcome FormExportRegistry::export_document(const Control& root, std::string& document) {
-    const Record* const record = find(root);
+    const std::shared_ptr<Record> record = find(root);
     if (record == nullptr) return FormExportOutcome::not_registered;
     document = (*record).current_document;
     return FormExportOutcome::done;
@@ -214,7 +259,7 @@ FormExportOutcome FormExportRegistry::export_document(const Control& root, std::
 FormExportOutcome FormExportRegistry::validate(const Control& root, const FormSchema& schema, std::string_view file,
                                                std::string_view candidate,
                                                theme_language::ThemeDiagnosticList& diagnostics) {
-    const Record* const record = find(root);
+    const std::shared_ptr<Record> record = find(root);
     if (record == nullptr) return FormExportOutcome::not_registered;
     theme_language::ThemeSource source{};
     source.file = file;
@@ -238,10 +283,11 @@ FormExportOutcome FormExportRegistry::validate(const Control& root, const FormSc
 FormExportOutcome FormExportRegistry::apply(const Control& root, const FormSchema& schema, std::string_view file,
                                             std::string_view candidate, std::string_view target,
                                             theme_language::ThemeDiagnosticList& diagnostics) {
-    // validate first: it prunes, so a record found before it could move.
+    // validate first: it prunes, and a record found again after it is the
+    // one still listed.
     const FormExportOutcome checked = validate(root, schema, file, candidate, diagnostics);
     if (checked != FormExportOutcome::done) return checked;
-    Record* const record = find(root);
+    const std::shared_ptr<Record> record = find(root);
     if (record == nullptr) return FormExportOutcome::not_registered;
     const Control::Ptr window_root = (*record).root.lock();
     Control::Ptr into = window_root;
@@ -277,7 +323,7 @@ FormExportOutcome FormExportRegistry::apply(const Control& root, const FormSchem
     } catch (const std::exception& error) {
         // A handler run by the window may have ended it; the record is found
         // again (find prunes).
-        Record* const refused = find(root);
+        const std::shared_ptr<Record> refused = find(root);
         if (!restored && refused != nullptr) (*refused).state = FormExportState::patched;
         report(diagnostics, file,
                std::string(restored ? "the window refused the candidate and is as it was: "
@@ -286,7 +332,7 @@ FormExportOutcome FormExportRegistry::apply(const Control& root, const FormSchem
         return FormExportOutcome::refused;
     }
     // Found again: the transplant ran the window's handlers.
-    Record* const applied = find(root);
+    const std::shared_ptr<Record> applied = find(root);
     if (applied == nullptr) return FormExportOutcome::not_registered;
     (*applied).applied_objects = std::move(loaded.objects);
     if (!target.empty()) {
@@ -301,13 +347,13 @@ FormExportOutcome FormExportRegistry::apply(const Control& root, const FormSchem
 
 FormExportOutcome FormExportRegistry::revert(const Control& root, const FormSchema& schema,
                                              theme_language::ThemeDiagnosticList& diagnostics) {
-    const Record* const record = find(root);
+    const std::shared_ptr<Record> record = find(root);
     if (record == nullptr) return FormExportOutcome::not_registered;
     const std::string original = (*record).registered_document;
     const std::string file = (*record).file;
     const FormExportOutcome outcome = apply(root, schema, file, original, std::string_view(), diagnostics);
     // Found again: apply prunes.
-    Record* const reverted = find(root);
+    const std::shared_ptr<Record> reverted = find(root);
     if (outcome == FormExportOutcome::done && reverted != nullptr) (*reverted).state = FormExportState::registered;
     return outcome;
 }
