@@ -221,8 +221,8 @@ void FrameGenerator::resolve_image(FrameKernelInput& input) {
         const double bottom = (input.rect.y + input.rect.height) * input.map_d + input.map_f;
         const bool whole_edges = whole_device_edge(left) && whole_device_edge(top) && whole_device_edge(right) &&
                                  whole_device_edge(bottom);
-        if (whole_edges && std::llround(right - left) == static_cast<long long>(whole.width) &&
-            std::llround(bottom - top) == static_cast<long long>(whole.height)) {
+        if (whole_edges && std::llround(right - left) == static_cast<std::int64_t>(whole.width) &&
+            std::llround(bottom - top) == static_cast<std::int64_t>(whole.height)) {
             input.left = std::llround(left);
             input.top = std::llround(top);
             input.one_to_one = true;
@@ -235,10 +235,10 @@ void FrameGenerator::resolve_image(FrameKernelInput& input) {
             const bool shrinks = device_width >= 0.5 && device_height >= 0.5 &&
                                  device_width <= static_cast<double>(whole.width) &&
                                  device_height <= static_cast<double>(whole.height);
-            const long long reduced_width = std::llround(device_width);
-            const long long reduced_height = std::llround(device_height);
-            const bool reduced = shrinks && (reduced_width != static_cast<long long>(whole.width) ||
-                                             reduced_height != static_cast<long long>(whole.height));
+            const std::int64_t reduced_width = std::llround(device_width);
+            const std::int64_t reduced_height = std::llround(device_height);
+            const bool reduced = shrinks && (reduced_width != static_cast<std::int64_t>(whole.width) ||
+                                             reduced_height != static_cast<std::int64_t>(whole.height));
             if (reduced) {
                 FrameImagePixels copy{};
                 if (!image_source_(image_context_, input.image, static_cast<std::uint32_t>(reduced_width),

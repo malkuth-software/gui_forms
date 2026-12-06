@@ -99,10 +99,10 @@ struct PixelsPayload final {
 // Kept 8-bit coverage: a producer's mask, or a kept product (a kept shape's
 // or a kept shadow's, paint_keeper.hpp).
 struct CoverageMask final {
-    int width{};
-    int height{};
+    std::int32_t width{};
+    std::int32_t height{};
     // Bytes from one row to the next (at least width).
-    int stride{};
+    std::int32_t stride{};
     std::vector<std::uint8_t> coverage;
 };
 

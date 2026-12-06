@@ -2536,14 +2536,14 @@ void NativeWindow::frame_capture_if_due(bool covers_window) {
   // 2026-12-04), it is composed over a copy, as the present showed it.
   std::vector<std::byte> encoded;
   if ((*entry.model).band_presented() && raster.pixels() != nullptr) {
-    gui_forms::image::PngEncodeInput input{};
-    input.width = raster.pixel_width();
-    input.height = raster.pixel_height();
-    input.row_bytes = raster.row_bytes();
-    input.pixels = std::span<const std::byte>(static_cast<const std::byte*>(raster.pixels()), raster.byte_size());
-    input.order = gui_forms::image::PngChannelOrder::bgra;
-    input.alpha = gui_forms::image::PngSourceAlpha::premultiplied;
-    encoded = gui_forms::host::detail::encode_presented_frame(*entry.model, scale(), input);
+    gui_forms::image::PngEncodeInput png_input{};
+    png_input.width = raster.pixel_width();
+    png_input.height = raster.pixel_height();
+    png_input.row_bytes = raster.row_bytes();
+    png_input.pixels = std::span<const std::byte>(static_cast<const std::byte*>(raster.pixels()), raster.byte_size());
+    png_input.order = gui_forms::image::PngChannelOrder::bgra;
+    png_input.alpha = gui_forms::image::PngSourceAlpha::premultiplied;
+    encoded = gui_forms::host::detail::encode_presented_frame(*entry.model, scale(), png_input);
   } else {
     encoded = raster.encode_png();
   }
@@ -3184,9 +3184,9 @@ void NativeWindow::apply_scale(double next) {
     (*runtime.windowing).report_native_frame(*this);
 }
 HostInputSettingsEvent NativeWindow::input_settings_event() const {
-  HostInputSettingsEvent reported{};
+  HostInputSettingsEvent settings_event{};
   if (!runtime.input_settings)
-    return reported;
+    return settings_event;
   const XSettingsWatch &watch = *runtime.input_settings;
   PointerSettings pointer = watch.pointer_settings();
   // The desktop's drag rectangle is in device pixels; the defaults are
@@ -3195,11 +3195,11 @@ HostInputSettingsEvent NativeWindow::input_settings_event() const {
     pointer.drag_width = pointer.drag_width / scale();
     pointer.drag_height = pointer.drag_height / scale();
   }
-  reported.double_click_milliseconds = watch.double_click_milliseconds();
-  reported.double_click_origin = watch.double_click_origin();
-  reported.pointer = pointer;
-  reported.caret = watch.caret_settings();
-  return reported;
+  settings_event.double_click_milliseconds = watch.double_click_milliseconds();
+  settings_event.double_click_origin = watch.double_click_origin();
+  settings_event.pointer = pointer;
+  settings_event.caret = watch.caret_settings();
+  return settings_event;
 }
 void NativeWindow::write_minimum_hint() {
   const Size minimum = minimum_size();

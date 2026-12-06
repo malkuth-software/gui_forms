@@ -52,6 +52,9 @@ public:
     LiveSurfaceWakeList() = default;
     LiveSurfaceWakeList(const LiveSurfaceWakeList&) = delete;
     LiveSurfaceWakeList& operator=(const LiveSurfaceWakeList&) = delete;
+    // Readers hold the list's address (ReadWindow): it never moves.
+    LiveSurfaceWakeList(LiveSurfaceWakeList&&) = delete;
+    LiveSurfaceWakeList& operator=(LiveSurfaceWakeList&&) = delete;
     ~LiveSurfaceWakeList() {
         // No reader is left: the list's owner (the surface's state) is going.
         std::unique_ptr<Node> current(current_.exchange(nullptr, std::memory_order_acquire));
@@ -108,7 +111,7 @@ private:
         std::size_t count{};
         // The counts (bit 0 for parity 0, bit 1 for parity 1) read at 0
         // since the list was retired.
-        unsigned quiet_counts{};
+        std::uint32_t quiet_counts{};
         Node* next_retired{};
     };
 
@@ -158,6 +161,9 @@ private:
         }
         ReadWindow(const ReadWindow&) = delete;
         ReadWindow& operator=(const ReadWindow&) = delete;
+        // One registration, left once: a moved-from window would leave twice.
+        ReadWindow(ReadWindow&&) = delete;
+        ReadWindow& operator=(ReadWindow&&) = delete;
         ~ReadWindow() { (*list_).readers_[parity_].fetch_sub(1U, std::memory_order_release); }
         [[nodiscard]] const Node* node() const noexcept { return node_; }
 
@@ -183,7 +189,7 @@ private:
     // Notes the counts at 0 now on every retired list, and frees each that
     // has seen both at 0 since it was retired.
     void free_quiet() noexcept {
-        unsigned quiet = 0U;
+        std::uint32_t quiet = 0U;
         if (readers_[0].load(std::memory_order_seq_cst) == 0U) quiet |= 1U;
         if (readers_[1].load(std::memory_order_seq_cst) == 0U) quiet |= 2U;
         Node** link = &retired_;

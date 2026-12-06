@@ -1418,7 +1418,7 @@ void detail::FrameSequence::check_localized_claim(const Control& control, const 
         message += "; first differing before: #";
         message += std::to_string(before[at].index);
         message += " op ";
-        message += std::to_string(static_cast<unsigned>(previous.commands()[before[at].index].operation));
+        message += std::to_string(static_cast<std::uint32_t>(previous.commands()[before[at].index].operation));
         message += " at ";
         append_rect_text(message, before[at].placed);
     }
@@ -1426,7 +1426,7 @@ void detail::FrameSequence::check_localized_claim(const Control& control, const 
         message += "; after: #";
         message += std::to_string(after[at].index);
         message += " op ";
-        message += std::to_string(static_cast<unsigned>(current.commands()[after[at].index].operation));
+        message += std::to_string(static_cast<std::uint32_t>(current.commands()[after[at].index].operation));
         message += " at ";
         append_rect_text(message, after[at].placed);
     }
@@ -1440,7 +1440,7 @@ void detail::FrameSequence::check_localized_claim(const Control& control, const 
             message += "; first: #";
             message += std::to_string(after[position].index);
             message += " op ";
-            message += std::to_string(static_cast<unsigned>(current.commands()[after[position].index].operation));
+            message += std::to_string(static_cast<std::uint32_t>(current.commands()[after[position].index].operation));
             message += " at ";
             append_rect_text(message, after[position].placed);
             message += ", its ";
