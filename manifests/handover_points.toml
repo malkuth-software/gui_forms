@@ -15,12 +15,16 @@ file = "src/core/surface_root/backdrop/surface_root_backdrop_grant.cpp"
 functions = ["SurfaceRoot::declare_content_surface", "SurfaceRoot::declare_non_opaque", "SurfaceRoot::request_backdrop", "SurfaceRoot::set_backdrop_chain", "SurfaceRoot::set_compositor_state"]
 
 [[point]]
+file = "src/core/surface_root/band/surface_root_band.cpp"
+functions = ["SurfaceRoot::compose_band", "SurfaceRoot::compose_band_region", "SurfaceRoot::set_band_presented", "SurfaceRoot::take_band_presentation"]
+
+[[point]]
 file = "src/core/surface_root/command_route/window_command_route.cpp"
 functions = ["SurfaceRoot::route_command", "SurfaceRoot::set_command_target"]
 
 [[point]]
 file = "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp"
-functions = ["SurfaceRoot::drain_posted_work", "SurfaceRoot::set_dispatch_wake_handler"]
+functions = ["SurfaceRoot::drain_posted_work"]
 
 [[point]]
 file = "src/core/surface_root/engine_inputs/window_engine_inputs.cpp"
