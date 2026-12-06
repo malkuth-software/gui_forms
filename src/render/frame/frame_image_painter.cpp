@@ -1,5 +1,7 @@
 #include "frame_image_painter.hpp"
 
+#include <stxlib/require.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -391,6 +393,9 @@ bool paint_frame_image(const FrameImageView& source, const FrameImagePlan& plan,
     const std::size_t channels = static_cast<std::size_t>(last_column - first_column + 1U) * 4U;
     scratch.vertical.resize(channels);
     const std::size_t row_bytes = width * 4U;
+    // Nonzero: the empty span returned above, and width is at most
+    // maximum_extent, so the product does not wrap.
+    STXLIB_REQUIRE(row_bytes != 0U, "paint_frame_image: an empty row past the span test");
     const std::size_t band_rows = std::max<std::size_t>(1U, std::min(height, band_bytes / row_bytes));
     std::size_t band_size = 0U;
     if (__builtin_mul_overflow(band_rows, row_bytes, &band_size)) return false;

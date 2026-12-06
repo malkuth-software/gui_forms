@@ -141,8 +141,8 @@ Premultiplied ramp_colour(const std::span<const float> offsets, const std::span<
     if (t >= static_cast<double>(offsets[offsets.size() - 1U])) return unpack(samples[samples.size() - 1U]);
     std::size_t span = 0U;
     while (span + 2U < offsets.size() && t > static_cast<double>(offsets[span + 1U])) ++span;
-    const double low = offsets[span];
-    const double high = offsets[span + 1U];
+    const double low = static_cast<double>(offsets[span]);
+    const double high = static_cast<double>(offsets[span + 1U]);
     const double local = high > low ? (t - low) / (high - low) : 1.0;
     const double place = std::clamp(local, 0.0, 1.0) * static_cast<double>(stx_svg::ramp_steps);
     const std::size_t index = std::min(static_cast<std::size_t>(place), static_cast<std::size_t>(stx_svg::ramp_steps) - 1U);
@@ -414,7 +414,7 @@ void Rasterizer::prepare_paint(const stx_svg::Draw& draw) {
     if (!gradient_) {
         Color colour{paint.colour.red, paint.colour.green, paint.colour.blue, paint.colour.alpha};
         if (paint.kind == stx_svg::PaintKind::slot) colour = detail::vector_slot_colour(drawing_, paint.slot, colours_);
-        solid_ = premultiplied(colour, draw.opacity);
+        solid_ = premultiplied(colour, static_cast<double>(draw.opacity));
         return;
     }
     const detail::VectorMap draw_map = detail::vector_map_of(drawing_.maps()[draw.map]);
@@ -462,27 +462,31 @@ bool Rasterizer::paint_at(const stx_svg::Draw& draw, const std::size_t x, const 
     const Point p = detail::vector_apply(to_gradient_, Point{static_cast<double>(x) + 0.5, static_cast<double>(y) + 0.5});
     double t = 0.0;
     if (gradient.kind == stx_svg::GradientKind::linear) {
-        const double dx = gradient.x2 - gradient.x1;
-        const double dy = gradient.y2 - gradient.y1;
+        const double x1 = static_cast<double>(gradient.x1);
+        const double y1 = static_cast<double>(gradient.y1);
+        const double dx = static_cast<double>(gradient.x2) - x1;
+        const double dy = static_cast<double>(gradient.y2) - y1;
         const double length_squared = dx * dx + dy * dy;
-        t = length_squared > 0.0 ? ((p.x - gradient.x1) * dx + (p.y - gradient.y1) * dy) / length_squared : 1.0;
+        t = length_squared > 0.0 ? ((p.x - x1) * dx + (p.y - y1) * dy) / length_squared : 1.0;
     } else {
         // Two-point conical: the largest t whose circle, centred at
         // f + t (c - f) with radius fr + t (r - fr), passes through p; a
         // focus outside the circle is moved just inside it (SVG 1.1 13.2.3).
-        double fx = gradient.fx;
-        double fy = gradient.fy;
-        const double r = gradient.r;
-        const double offset_x = fx - gradient.cx;
-        const double offset_y = fy - gradient.cy;
+        const double cx = static_cast<double>(gradient.cx);
+        const double cy = static_cast<double>(gradient.cy);
+        double fx = static_cast<double>(gradient.fx);
+        double fy = static_cast<double>(gradient.fy);
+        const double r = static_cast<double>(gradient.r);
+        const double offset_x = fx - cx;
+        const double offset_y = fy - cy;
         const double distance = stxlib::math::hypot(offset_x, offset_y);
         if (distance > r * 0.99 && distance > 0.0) {
-            fx = gradient.cx + offset_x * (r * 0.99 / distance);
-            fy = gradient.cy + offset_y * (r * 0.99 / distance);
+            fx = cx + offset_x * (r * 0.99 / distance);
+            fy = cy + offset_y * (r * 0.99 / distance);
         }
-        const double fr = gradient.fr;
-        const double cdx = gradient.cx - fx;
-        const double cdy = gradient.cy - fy;
+        const double fr = static_cast<double>(gradient.fr);
+        const double cdx = cx - fx;
+        const double cdy = cy - fy;
         const double dr = r - fr;
         const double pdx = p.x - fx;
         const double pdy = p.y - fy;
@@ -546,10 +550,14 @@ void Rasterizer::apply_mask(const std::uint32_t mask, std::vector<double>& layer
         const detail::VectorMap map =
             detail::vector_multiply(frame_, detail::vector_map_of(drawing_.maps()[record.region_map]));
         const stx_svg::Box& box = record.region;
-        const std::array<Point, 4> corners{detail::vector_apply(map, Point{box.left, box.top}),
-                                           detail::vector_apply(map, Point{box.right, box.top}),
-                                           detail::vector_apply(map, Point{box.right, box.bottom}),
-                                           detail::vector_apply(map, Point{box.left, box.bottom})};
+        const double left = static_cast<double>(box.left);
+        const double top = static_cast<double>(box.top);
+        const double right = static_cast<double>(box.right);
+        const double bottom = static_cast<double>(box.bottom);
+        const std::array<Point, 4> corners{detail::vector_apply(map, Point{left, top}),
+                                           detail::vector_apply(map, Point{right, top}),
+                                           detail::vector_apply(map, Point{right, bottom}),
+                                           detail::vector_apply(map, Point{left, bottom})};
         const std::array<FlattenedContour, 1> contour{FlattenedContour{4U, true}};
         const PixelBox covered = fill_coverage(corners, contour, PolygonFillRule::nonzero);
         region.assign(area, 0.0);

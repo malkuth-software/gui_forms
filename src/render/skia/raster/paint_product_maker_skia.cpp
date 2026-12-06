@@ -52,8 +52,7 @@ namespace kernels = stx_skia::kernels;
 
 // A keeper's storage for this maker: the generators' scratch and prepared
 // ramp, kept at their largest size.
-class SkiaProductScratch final : public detail::PaintProductScratch {
-public:
+struct SkiaProductScratch final : public detail::PaintProductScratch {
     kernels::CoverageScratch coverage{};
     kernels::CoverageScratch outline{};
     stx_skia::shadow::ShadowScratch shadow{};

@@ -28,6 +28,22 @@
 
 namespace gui_forms {
 
+namespace {
+
+// stx_svg's float coordinates as GUI.Forms' double ones (exact widenings).
+[[nodiscard]] Point point_of(const float x, const float y) noexcept {
+    return Point{static_cast<double>(x), static_cast<double>(y)};
+}
+
+// A box's edges as a Rect; the extent is taken in float, as the box
+// spells it, and then widened.
+[[nodiscard]] Rect rect_of(const stx_svg::Box& box) noexcept {
+    return Rect{static_cast<double>(box.left), static_cast<double>(box.top), static_cast<double>(box.right - box.left),
+                static_cast<double>(box.bottom - box.top)};
+}
+
+} // namespace
+
 namespace detail {
 
 PaintPathView VectorDrawingState::path(const std::uint32_t index) const noexcept {
@@ -72,7 +88,8 @@ std::shared_ptr<const VectorDrawing> VectorDrawingAccess::make(stx_svg::OwnedDra
 }
 
 VectorMap vector_map_of(const stx_svg::Map& map) noexcept {
-    const VectorMap result{map.a, map.b, map.c, map.d, map.e, map.f};
+    const VectorMap result{static_cast<double>(map.a), static_cast<double>(map.b), static_cast<double>(map.c),
+                           static_cast<double>(map.d), static_cast<double>(map.e), static_cast<double>(map.f)};
     return result;
 }
 
@@ -525,7 +542,8 @@ PreparedGradientRamp PainterPlayer::prepared_ramp(const stx_svg::Paint& paint, c
     for (const stx_svg::Stop& stop : stops) {
         Color colour{stop.colour.red, stop.colour.green, stop.colour.blue, stop.colour.alpha};
         if (stop.slot != stx_svg::no_index) {
-            colour = with_opacity(detail::vector_slot_colour(drawing_, stop.slot, colours_), stop.opacity);
+            colour = with_opacity(detail::vector_slot_colour(drawing_, stop.slot, colours_),
+                                  static_cast<double>(stop.opacity));
         }
         ramp_colours_.push_back(stx_svg::Colour{colour.red, colour.green, colour.blue, colour.alpha});
         if (stops_.size() < maximum_gradient_stops) {
@@ -559,8 +577,8 @@ PreparedGradientRamp PainterPlayer::prepared_ramp(const stx_svg::Paint& paint, c
 bool PainterPlayer::gradient_geometry(const stx_svg::Gradient& gradient, PreparedGradientFill& fill) const noexcept {
     if (gradient.kind == stx_svg::GradientKind::linear) {
         fill.kind = PreparedGradientKind::linear;
-        fill.start = Point{gradient.x1, gradient.y1};
-        fill.end = Point{gradient.x2, gradient.y2};
+        fill.start = point_of(gradient.x1, gradient.y1);
+        fill.end = point_of(gradient.x2, gradient.y2);
         return true;
     }
     // In the gradient's own space the ellipse is a circle. A focus on or
@@ -569,10 +587,10 @@ bool PainterPlayer::gradient_geometry(const stx_svg::Gradient& gradient, Prepare
     // the painter's form needs the focal circle inside the end circle,
     // so a larger one is held just inside (the raster draws the open
     // cone exactly).
-    const Point centre{gradient.cx, gradient.cy};
-    const double radius = gradient.r;
+    const Point centre = point_of(gradient.cx, gradient.cy);
+    const double radius = static_cast<double>(gradient.r);
     if (!(radius > 0.0)) return false;
-    Point focus{gradient.fx, gradient.fy};
+    Point focus = point_of(gradient.fx, gradient.fy);
     double distance = stxlib::math::hypot(focus.x - centre.x, focus.y - centre.y);
     if (distance > radius * 0.99 && distance > 0.0) {
         focus = Point{centre.x + (focus.x - centre.x) * (radius * 0.99 / distance),
@@ -688,7 +706,7 @@ void PainterPlayer::draw_once(const stx_svg::Draw& item) {
             paint_gradient(item, detail::vector_map_of(paint.map), bounds);
             painter_.restore();
         } else {
-            painter_.fill_shared_path(path, paint_colour(paint, item.opacity), rule_of(item.rule));
+            painter_.fill_shared_path(path, paint_colour(paint, static_cast<double>(item.opacity)), rule_of(item.rule));
         }
         if (transformed) painter_.end_transform();
         return;
@@ -699,10 +717,10 @@ void PainterPlayer::draw_once(const stx_svg::Draw& item) {
         // The painter's stroke, in the path's own space under its map: the
         // width, joins, caps and dashes all scale with it, as SVG's do.
         StrokeStyle style{};
-        style.color = paint_colour(paint, item.opacity);
+        style.color = paint_colour(paint, static_cast<double>(item.opacity));
         style.width = static_cast<double>(stroke.width);
         style.join = join_of(stroke.join);
-        style.miter_limit = stroke.miter_limit;
+        style.miter_limit = static_cast<double>(stroke.miter_limit);
         style.cap = cap_of(stroke.cap);
         style.dash_count = std::min<std::size_t>(stroke.dash_count, maximum_dash_intervals);
         for (std::size_t index = 0U; index < style.dash_count; ++index) {
@@ -719,7 +737,7 @@ void PainterPlayer::draw_once(const stx_svg::Draw& item) {
     if (!stroke_outline(item, map)) return;
     const PaintPathView outline{outline_verbs_, outline_points_};
     if (!gradient) {
-        painter_.fill_path(outline, paint_colour(paint, item.opacity), PolygonFillRule::nonzero);
+        painter_.fill_path(outline, paint_colour(paint, static_cast<double>(item.opacity)), PolygonFillRule::nonzero);
         return;
     }
     painter_.save();
@@ -941,10 +959,10 @@ std::shared_ptr<const PaintGroupMask> PainterPlayer::svg_mask(const std::uint32_
     if (record.has_region != 0U && record.region_map < drawing_.maps().size()) {
         const detail::VectorMap map = detail::vector_map_of(drawing_.maps()[record.region_map]);
         const stx_svg::Box& box = record.region;
-        (*mask).region = std::array<Point, 4>{detail::vector_apply(map, Point{box.left, box.top}),
-                                              detail::vector_apply(map, Point{box.right, box.top}),
-                                              detail::vector_apply(map, Point{box.right, box.bottom}),
-                                              detail::vector_apply(map, Point{box.left, box.bottom})};
+        (*mask).region = std::array<Point, 4>{detail::vector_apply(map, point_of(box.left, box.top)),
+                                              detail::vector_apply(map, point_of(box.right, box.top)),
+                                              detail::vector_apply(map, point_of(box.right, box.bottom)),
+                                              detail::vector_apply(map, point_of(box.left, box.bottom))};
         (*mask).has_region = true;
     }
     if (clip != stx_svg::no_index) add_clip_chain(clip, *mask);
@@ -1007,10 +1025,9 @@ void PainterPlayer::play(const Rect destination) {
     PaintTransformGroup group{};
     group.transform = transform_of(frame_);
     if (frame.has_view_box != 0U) {
-        group.bounds = Rect{frame.view_box.left, frame.view_box.top, frame.view_box.right - frame.view_box.left,
-                            frame.view_box.bottom - frame.view_box.top};
+        group.bounds = rect_of(frame.view_box);
     } else {
-        group.bounds = Rect{0.0, 0.0, frame.width, frame.height};
+        group.bounds = Rect{0.0, 0.0, static_cast<double>(frame.width), static_cast<double>(frame.height)};
     }
     painter_.begin_transform(group);
     // Each begin_group's clip, to restore at its end_group. A group's clip
@@ -1031,17 +1048,15 @@ void PainterPlayer::play(const Rect destination) {
             const bool clipped = step.clip != stx_svg::no_index && !folded;
             PaintGroup paint_group{};
             const bool boxed = step.box.left <= step.box.right;
-            paint_group.bounds = boxed ? Rect{step.box.left, step.box.top, step.box.right - step.box.left,
-                                              step.box.bottom - step.box.top}
-                                       : group.bounds;
-            paint_group.opacity = step.opacity;
+            paint_group.bounds = boxed ? rect_of(step.box) : group.bounds;
+            paint_group.opacity = static_cast<double>(step.opacity);
             paint_group.isolated = true;
             if (masked) {
                 const stx_svg::Mask& record = drawing_.masks()[step.mask];
                 if (record.has_region != 0U && record.region_map < drawing_.maps().size()) {
                     const detail::VectorMap region_map = detail::vector_map_of(drawing_.maps()[record.region_map]);
                     const stx_svg::Box& box = record.region;
-                    const Rect region{box.left, box.top, box.right - box.left, box.bottom - box.top};
+                    const Rect region = rect_of(box);
                     paint_group.bounds = intersected(paint_group.bounds, mapped_rect(region_map, region));
                 }
             }
@@ -1156,7 +1171,7 @@ std::shared_ptr<const VectorDrawing> VectorPack::drawing(const std::string_view 
 
 Size VectorDrawing::intrinsic_size() const noexcept {
     const stx_svg::Frame& frame = (*state_).drawing().frame();
-    const Size size{frame.width, frame.height};
+    const Size size{static_cast<double>(frame.width), static_cast<double>(frame.height)};
     return size;
 }
 

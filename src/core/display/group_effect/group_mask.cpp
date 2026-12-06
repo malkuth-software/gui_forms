@@ -115,8 +115,8 @@ Premultiplied ramp_colour(const PreparedGradientRamp& ramp, const double t) noex
     if (t >= static_cast<double>(offsets[offsets.size() - 1U])) return unpack(samples[samples.size() - 1U]);
     std::size_t span = 0U;
     while (span + 2U < offsets.size() && t > static_cast<double>(offsets[span + 1U])) ++span;
-    const double low = offsets[span];
-    const double high = offsets[span + 1U];
+    const double low = static_cast<double>(offsets[span]);
+    const double high = static_cast<double>(offsets[span + 1U]);
     const double local = high > low ? (t - low) / (high - low) : 1.0;
     const double place = std::clamp(local, 0.0, 1.0) * static_cast<double>(gradient_ramp_steps);
     const std::size_t index =
@@ -330,7 +330,7 @@ void MaskRaster::paint_shape(const PaintGroupMaskShape& shape, const PaintTransf
     for (std::size_t y = box.top; y < box.bottom; ++y) {
         for (std::size_t x = box.left; x < box.right; ++x) {
             const std::size_t cell = y * width_ + x;
-            const double covered = work_.coverage[cell];
+            const double covered = static_cast<double>(work_.coverage[cell]);
             if (covered <= 0.0) continue;
             Premultiplied colour = solid;
             if (graded) {
@@ -346,10 +346,10 @@ void MaskRaster::paint_shape(const PaintGroupMaskShape& shape, const PaintTransf
             if (source_alpha <= 0.0) continue;
             float* const pixel = work_.layer.data() + cell * 4U;
             const double keep = 1.0 - source_alpha;
-            pixel[0] = static_cast<float>(colour.red * covered + pixel[0] * keep);
-            pixel[1] = static_cast<float>(colour.green * covered + pixel[1] * keep);
-            pixel[2] = static_cast<float>(colour.blue * covered + pixel[2] * keep);
-            pixel[3] = static_cast<float>(source_alpha + pixel[3] * keep);
+            pixel[0] = static_cast<float>(colour.red * covered + static_cast<double>(pixel[0]) * keep);
+            pixel[1] = static_cast<float>(colour.green * covered + static_cast<double>(pixel[1]) * keep);
+            pixel[2] = static_cast<float>(colour.blue * covered + static_cast<double>(pixel[2]) * keep);
+            pixel[3] = static_cast<float>(source_alpha + static_cast<double>(pixel[3]) * keep);
         }
     }
 }
@@ -403,7 +403,11 @@ void MaskRaster::draw(const PaintGroupMask& mask) {
         const bool luminance = mask.mode == PaintGroupMaskMode::luminance;
         for (std::size_t cell = 0U; cell < area; ++cell) {
             const float* const pixel = work_.layer.data() + cell * 4U;
-            const double read = luminance ? 0.2126 * pixel[0] + 0.7152 * pixel[1] + 0.0722 * pixel[2] : pixel[3];
+            const double red = static_cast<double>(pixel[0]);
+            const double green = static_cast<double>(pixel[1]);
+            const double blue = static_cast<double>(pixel[2]);
+            const double read =
+                luminance ? 0.2126 * red + 0.7152 * green + 0.0722 * blue : static_cast<double>(pixel[3]);
             weight_[cell] = static_cast<float>(std::clamp(read, 0.0, 1.0));
         }
     }
