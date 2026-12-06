@@ -4853,7 +4853,7 @@ Types
 
    .. cpp:member:: constexpr std::size_t maximum_points
 
-      Default: ``256U``.
+      Raised from 256 with the move of the path reader to STXlib (owner, 2026-12-02: "accepted on increasing the cap"). Default: ``16384U``.
 
    .. cpp:member:: constexpr double maximum_units
 

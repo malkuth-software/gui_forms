@@ -72,6 +72,16 @@ Related types
      - A theme's drawing for one stock icon variant (ThemeDefinition::stock_icons): shown wherever ``icon`` would be, in the same colour.
    * - :cpp:class:`StockIconVectors <gui_forms::StockIconVectors>`
      - An icon's drawing on its grid: layers of curved paths (PaintPath's verbs and points, in grid units with y down), each filled or stroked.
+   * - :cpp:class:`VectorColours <gui_forms::VectorColours>`
+     - The colours a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
+   * - :cpp:class:`VectorDrawing <gui_forms::VectorDrawing>`
+     -  
+   * - :cpp:class:`VectorReadResult <gui_forms::VectorReadResult>`
+     - What a read gave: the drawing, or null and the refusal's name ("not_svg", "draws_exceeded", "xml at 3:14", ...).
+   * - :cpp:class:`VectorRoleCoverage <gui_forms::VectorRoleCoverage>`
+     - One role's coverage (role_coverage): 0 to 255 per pixel, row by row.
+   * - :cpp:class:`VectorSlotColour <gui_forms::VectorSlotColour>`
+     - One role's colour.
 
 .. cpp:namespace:: gui_forms
 
@@ -819,6 +829,110 @@ Related types
 
    .. cpp:function:: PaintPathView layer_path(std::size_t index) const& noexcept
 
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: VectorColours final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   The colours a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
+
+   .. cpp:member:: Color current_color
+
+      Default: ``{0U, 0U, 0U, 255U}``.
+
+   .. cpp:member:: std::vector<VectorSlotColour> slots
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: VectorDrawing final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: Size intrinsic_size() const noexcept
+
+      The intrinsic size in logical units (width and height, or the viewBox's size).
+
+   .. cpp:function:: std::vector<std::string> slot_names() const
+
+      The roles the file leaves open, in first-use order ("currentColor" among them when it paints with it).
+
+   .. cpp:function:: bool skipped_content() const noexcept
+
+      Whether anything was skipped, and what ("text x2, image x1").
+
+   .. cpp:function:: std::string skipped_summary() const
+
+   .. cpp:function:: bool has_text() const noexcept
+
+   .. cpp:function:: bool has_images() const noexcept
+
+   .. cpp:function:: bool has_filters() const noexcept
+
+   .. cpp:function:: std::size_t draw_count() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static VectorReadResult read(std::span<const std::byte> svg, bool icon = false)
+
+      Reads an SVG file. Never throws for the file's content: a refusal is the result's error.
+
+   .. cpp:function:: bool rasterize(std::uint32_t width, std::uint32_t height, const VectorColours& colours, std::span<std::byte> pixels) const
+
+      Emitter 3: the drawing fitted to ``width`` x ``height`` pixels by its viewBox and preserveAspectRatio, into ``pixels`` (premultiplied BGRA, rows of width * 4 bytes, at least width * height * 4 bytes; cleared first). False, writing nothing, for a side of 0 or above maximum_vector_raster_side or short storage.
+
+   .. cpp:function:: std::shared_ptr<const PartRaster> bake(DeviceExtent extent, DeviceScale scale, const VectorColours& colours) const
+
+      The same into a part raster for Painter::draw_part_raster; null for an extent out of range.
+
+   .. cpp:function:: std::vector<VectorRoleCoverage> role_coverage(std::uint32_t width, std::uint32_t height, std::vector<std::byte>& fixed) const
+
+      Emitter 1: one mask per role (role_coverage()[i].role is a slot name), each the coverage of what that role paints alone, and the fixed-colour rest baked in ``fixed`` (premultiplied BGRA, may be left empty when everything is a role). Meant for icons, whose roles do not overlap; where they do, the masks lose the order between them.
+
+   .. cpp:function:: void paint(Painter& painter, Rect destination, const VectorColours& colours) const
+
+      Emitter 2: the drawing through ``painter``, fitted to ``destination`` by its viewBox and preserveAspectRatio: paths with fill_path and stroke_path, gradients with the gradient fills under clip_path, clips with clip_path, opacity groups with begin_group. Skews and non-uniform scales are applied to the points; a stroke's width follows the map's area scale.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: VectorReadResult final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   What a read gave: the drawing, or null and the refusal's name ("not_svg", "draws_exceeded", "xml at 3:14", ...).
+
+   .. cpp:member:: std::shared_ptr<const VectorDrawing> drawing
+
+   .. cpp:member:: std::string error
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: VectorRoleCoverage final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   One role's coverage (role_coverage): 0 to 255 per pixel, row by row.
+
+   .. cpp:member:: std::string role
+
+   .. cpp:member:: std::vector<std::uint8_t> coverage
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: VectorSlotColour final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   One role's colour.
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: Color color
+
 Enumerations
 ------------
 
@@ -1156,3 +1270,11 @@ Functions, constants and aliases
 .. cpp:function:: std::string_view image_resource_error_name(ImageResourceError error) noexcept
 
 .. cpp:function:: PngValidationResult validate_png(std::span<const std::byte> encoded, const ImageRegistryLimits& limits = {}) noexcept
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+.. cpp:var:: constexpr std::uint32_t maximum_vector_raster_side
+
+   The largest raster side a drawing bakes to. Value: ``8192U``.

@@ -744,7 +744,7 @@ gui_forms::Window
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Form``. Members declared here and by the counterpart: 280 supported, 0 deferred, 13 excluded, 137 unclassified; 290 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Form``. Members declared here and by the counterpart: 284 supported, 0 deferred, 13 excluded, 138 unclassified; 295 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1313,6 +1313,14 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 280 support
      - supported
    * - property
      - GUI.Forms-only
+     - ``band_presented``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``band_presented_requested``
+     - supported
+   * - property
+     - GUI.Forms-only
      - ``band_snapshot``
      - supported
    * - property
@@ -1861,6 +1869,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 280 support
      - supported
    * - method
      - GUI.Forms-only
+     - ``band_device_strips``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``begin_cursor_hidden``
      - supported
    * - method
@@ -1914,6 +1926,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 280 support
    * - method
      - GUI.Forms-only
      - ``command_target``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``compose_band``
      - supported
    * - method
      - GUI.Forms-only
@@ -2406,6 +2422,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 280 support
    * - method
      - GUI.Forms-only
      - ``snapshot_control``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``take_band_presentation``
      - supported
    * - method
      - GUI.Forms-only
