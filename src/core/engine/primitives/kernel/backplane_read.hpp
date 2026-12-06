@@ -18,17 +18,45 @@
 
 namespace gui_forms::engine_primitives {
 
+// Where the rectangle lent at (start_column, start_row) lies in an image,
+// as values: what backplane_offset reads from the image, taken once before
+// a loop. The copies below store bytes or lanes, which may alias the
+// raster's extent and the target, so read through them every pixel would
+// load the extent, the row bytes and the start again.
+struct BackplaneWindow final {
+    std::int64_t start_column{};
+    std::int64_t start_row{};
+    std::int64_t last_column{};
+    std::int64_t last_row{};
+    std::size_t row_bytes{};
+
+    // The byte offset of pixel (column, row) of the rectangle, clamped to
+    // the image's edges.
+    [[nodiscard]] std::size_t offset(const std::size_t column, const std::size_t row) const noexcept {
+        const std::int64_t x = std::clamp(start_column + static_cast<std::int64_t>(column), std::int64_t{0}, last_column);
+        const std::int64_t y = std::clamp(start_row + static_cast<std::int64_t>(row), std::int64_t{0}, last_row);
+        const std::size_t at = static_cast<std::size_t>(y) * row_bytes + static_cast<std::size_t>(x) * 4U;
+        return at;
+    }
+};
+
+// The window of the rectangle lent at (start_column, start_row) in
+// `image`, which holds at least one pixel.
+[[nodiscard]] inline BackplaneWindow backplane_window(const PartRaster& image, const std::int64_t start_column,
+                                                      const std::int64_t start_row) noexcept {
+    const DeviceExtent extent = image.extent();
+    const BackplaneWindow window{start_column, start_row, static_cast<std::int64_t>(extent.width) - 1,
+                                 static_cast<std::int64_t>(extent.height) - 1, image.row_bytes()};
+    return window;
+}
+
 // The byte offset in `image` of pixel (column, row) of the rectangle lent
 // at (start_column, start_row), clamped to the image's edges. The image
 // holds at least one pixel.
 [[nodiscard]] inline std::size_t backplane_offset(const PartRaster& image, const std::int64_t start_column,
                                                   const std::int64_t start_row, const std::size_t column,
                                                   const std::size_t row) noexcept {
-    const std::int64_t last_column = static_cast<std::int64_t>(image.extent().width) - 1;
-    const std::int64_t last_row = static_cast<std::int64_t>(image.extent().height) - 1;
-    const std::int64_t x = std::clamp(start_column + static_cast<std::int64_t>(column), std::int64_t{0}, last_column);
-    const std::int64_t y = std::clamp(start_row + static_cast<std::int64_t>(row), std::int64_t{0}, last_row);
-    const std::size_t offset = static_cast<std::size_t>(y) * image.row_bytes() + static_cast<std::size_t>(x) * 4U;
+    const std::size_t offset = backplane_window(image, start_column, start_row).offset(column, row);
     return offset;
 }
 
@@ -59,11 +87,11 @@ inline void copy_backplane_lanes(const PrimitiveTarget& target, const std::size_
                                  const std::span<std::uint32_t> out, const std::size_t stride) noexcept {
     const PartRaster& image = *target.backplane;
     const std::span<const std::uint8_t> bytes = image.pixels();
+    const BackplaneWindow window = backplane_window(image, target.backplane_column, target.backplane_row);
     for (std::size_t row = 0U; row < rows; ++row) {
         const std::size_t write = row * stride;
         for (std::size_t column = 0U; column < columns; ++column) {
-            const std::size_t read =
-                backplane_offset(image, target.backplane_column, target.backplane_row, column, row);
+            const std::size_t read = window.offset(column, row);
             const std::size_t at = write + column * 4U;
             out[at] = bytes[read];
             out[at + 1U] = bytes[read + 1U];
@@ -78,11 +106,11 @@ inline void copy_backplane_bytes(const PrimitiveTarget& target, const std::size_
                                  const std::span<std::uint8_t> out, const std::size_t stride) noexcept {
     const PartRaster& image = *target.backplane;
     const std::span<const std::uint8_t> bytes = image.pixels();
+    const BackplaneWindow window = backplane_window(image, target.backplane_column, target.backplane_row);
     for (std::size_t row = 0U; row < rows; ++row) {
         const std::size_t write = row * stride;
         for (std::size_t column = 0U; column < columns; ++column) {
-            const std::size_t read =
-                backplane_offset(image, target.backplane_column, target.backplane_row, column, row);
+            const std::size_t read = window.offset(column, row);
             const std::size_t at = write + column * 4U;
             out[at] = bytes[read];
             out[at + 1U] = bytes[read + 1U];

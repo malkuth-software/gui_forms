@@ -5205,9 +5205,12 @@ bool SkiaRaster::Impl::clip_skia_by_mask(SkCanvas& target, const ClipMaskStore& 
     }
     if (clip_alpha_scratch.size() < entries) clip_alpha_scratch.resize(entries);
     const std::uint16_t* const coverage = mask.data();
+    // The scratch's storage, read once: the byte stores may alias this
+    // object, so through the vector every entry would load it again.
+    std::uint8_t* const alpha = clip_alpha_scratch.data();
     for (std::size_t at = 0U; at < entries; ++at) {
         const std::uint32_t covered = coverage[at];
-        clip_alpha_scratch[at] = static_cast<std::uint8_t>((covered * 255U + 128U) >> 8U);
+        alpha[at] = static_cast<std::uint8_t>((covered * 255U + 128U) >> 8U);
     }
     const SkImageInfo info =
         SkImageInfo::MakeA8(static_cast<std::int32_t>(bounds.width), static_cast<std::int32_t>(bounds.height));
