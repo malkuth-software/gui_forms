@@ -16,8 +16,9 @@ Findings, over src/ and include/ with comments and literals masked:
   `Control...Access::on_<name>(`, `::measure...(` and `::arrange(` (a
   control's overridable handler called through an access shim),
   `emit_failing_fast(` (an event raised behind the library's fail-fast
-  gate), and `.call(` and `.call_delivering(` (a delegate's target, or a
-  callback held as a function pointer, called directly). The primitive's
+  gate). A delegate needs no rule: its call is itself the call-out and
+  returns, [[nodiscard]], whether the caller survived, so the compiler
+  holds every raise to the check. The primitive's
   own header, the Event, Delegate and fail-fast gate internals, and the
   property adapter and Value internals that implement an emission, are
   exempt (EXEMPT below).
@@ -78,8 +79,7 @@ LEXEMES: re.Pattern[str] = re.compile(
 RAW: re.Pattern[str] = re.compile(
     r"\.emit\s*\(|\.emit_delivering\s*\(|\bcall_object_failing_fast\s*\(|\bcall_object_delivering\s*\(|"
     r"\bemit_failing_fast\s*\(|\bcall_object_relaying\s*\(|"
-    r"\bControl\w*Access::(?:on_\w+|arrange|measure\w*)\s*\(|"
-    r"(?:\.|->)call(?:_delivering)?\s*\("
+    r"\bControl\w*Access::(?:on_\w+|arrange|measure\w*)\s*\("
 )
 # The overridable handlers: Control's virtual on_*, arrange and measure*
 # members, read from its header, with the argument counts they take.

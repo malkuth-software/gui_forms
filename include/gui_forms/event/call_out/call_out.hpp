@@ -46,6 +46,13 @@ class Window;
 
 namespace gui_forms::detail {
 
+// A delegate goes through its own forms below, never the generic ones.
+template <typename Type>
+inline constexpr bool is_delegate_v = false;
+
+template <typename... DelegateArguments>
+inline constexpr bool is_delegate_v<Delegate<DelegateArguments...>> = true;
+
 class GUI_FORMS_API CallOutCaller final {
 public:
     CallOutCaller() noexcept = default;
@@ -107,7 +114,7 @@ template <typename... EventArguments>
 // function's own result, where it has one, is written to `*result` by the
 // overload below.
 template <typename Function, typename... Passed>
-    requires std::is_invocable_v<Function, Passed...>
+    requires std::is_invocable_v<Function, Passed...> && (!is_delegate_v<std::remove_cvref_t<Function>>)
 [[nodiscard]] bool call_out_to(const CallOutCaller& caller, Function&& function, Passed&&... arguments) {
     std::invoke(std::forward<Function>(function), std::forward<Passed>(arguments)...);
     const bool survived = caller.survived();
@@ -115,7 +122,7 @@ template <typename Function, typename... Passed>
 }
 
 template <typename Result, typename Function, typename... Passed>
-    requires std::is_invocable_v<Function, Passed...>
+    requires std::is_invocable_v<Function, Passed...> && (!is_delegate_v<std::remove_cvref_t<Function>>)
 [[nodiscard]] bool call_out_for(const CallOutCaller& caller, Result& result, Function&& function,
                                 Passed&&... arguments) {
     result = std::invoke(std::forward<Function>(function), std::forward<Passed>(arguments)...);
@@ -123,15 +130,13 @@ template <typename Result, typename Function, typename... Passed>
     return survived;
 }
 
-// A delegate's target (Delegate::call, behind the delegate's own gate);
+// A delegate's target (the delegate's own call-out, behind its gate);
 // whether `caller` survived. The arguments take the delegate's parameter
-// types, as Delegate::call does.
+// types, as the delegate does.
 template <typename... DelegateArguments>
 [[nodiscard]] bool call_out_to(const CallOutCaller& caller, const Delegate<DelegateArguments...>& delegate,
                                std::type_identity_t<DelegateArguments>... arguments) {
-    delegate.call(std::forward<DelegateArguments>(arguments)...);
-    const bool survived = caller.survived();
-    return survived;
+    return delegate(caller, std::forward<DelegateArguments>(arguments)...);
 }
 
 // As call_out_to for a delegate, through Delegate::call_delivering: a
@@ -141,9 +146,7 @@ template <typename... DelegateArguments>
 [[nodiscard]] bool call_out_delivering(const CallOutCaller& caller, const Delegate<DelegateArguments...>& delegate,
                                        std::exception_ptr& delivered,
                                        std::type_identity_t<DelegateArguments>... arguments) {
-    delegate.call_delivering(delivered, std::forward<DelegateArguments>(arguments)...);
-    const bool survived = caller.survived();
-    return survived;
+    return delegate.call_delivering(caller, delivered, std::forward<DelegateArguments>(arguments)...);
 }
 
 // Runs application code held as a callable object (a timer's callback, a
@@ -205,7 +208,7 @@ void call_out_held_delivering(Event<EventArguments...>& event, std::type_identit
 // Application code that is not an event (an overridable handler, a layout
 // callback, a delegate) from a held caller; gives the function's result.
 template <typename Function, typename... Passed>
-    requires std::is_invocable_v<Function, Passed...>
+    requires std::is_invocable_v<Function, Passed...> && (!is_delegate_v<std::remove_cvref_t<Function>>)
 std::invoke_result_t<Function, Passed...> call_out_held_to(Function&& function, Passed&&... arguments) {
     return std::invoke(std::forward<Function>(function), std::forward<Passed>(arguments)...);
 }
@@ -213,13 +216,13 @@ std::invoke_result_t<Function, Passed...> call_out_held_to(Function&& function, 
 template <typename... DelegateArguments>
 void call_out_held_to(const Delegate<DelegateArguments...>& delegate,
                       std::type_identity_t<DelegateArguments>... arguments) {
-    delegate.call(std::forward<DelegateArguments>(arguments)...);
+    static_cast<void>(delegate(std::forward<DelegateArguments>(arguments)...));
 }
 
 template <typename... DelegateArguments>
 void call_out_held_delivering(const Delegate<DelegateArguments...>& delegate, std::exception_ptr& delivered,
                               std::type_identity_t<DelegateArguments>... arguments) {
-    delegate.call_delivering(delivered, std::forward<DelegateArguments>(arguments)...);
+    static_cast<void>(delegate.call_delivering(delivered, std::forward<DelegateArguments>(arguments)...));
 }
 
 template <typename Target, typename... Arguments>
@@ -249,7 +252,7 @@ void call_out_last_delivering(Event<EventArguments...>& event, std::type_identit
 }
 
 template <typename Function, typename... Passed>
-    requires std::is_invocable_v<Function, Passed...>
+    requires std::is_invocable_v<Function, Passed...> && (!is_delegate_v<std::remove_cvref_t<Function>>)
 std::invoke_result_t<Function, Passed...> call_out_last_to(Function&& function, Passed&&... arguments) {
     return std::invoke(std::forward<Function>(function), std::forward<Passed>(arguments)...);
 }
@@ -257,7 +260,7 @@ std::invoke_result_t<Function, Passed...> call_out_last_to(Function&& function, 
 template <typename... DelegateArguments>
 void call_out_last_to(const Delegate<DelegateArguments...>& delegate,
                       std::type_identity_t<DelegateArguments>... arguments) {
-    delegate.call(std::forward<DelegateArguments>(arguments)...);
+    static_cast<void>(delegate(std::forward<DelegateArguments>(arguments)...));
 }
 
 template <typename Target, typename... Arguments>

@@ -33,10 +33,6 @@ class RawSites(unittest.TestCase):
         raws, _ = findings("// changed_.emit(1);\nconst char* s = \"x.emit(\";\n")
         self.assertEqual(raws, [])
 
-    def test_delegate_call_is_raw(self) -> None:
-        raws, _ = findings("void f() {\n    callback_.call(1);\n    (*run_).call_delivering(e, 1);\n}\n")
-        self.assertEqual(len(raws), 2)
-
     def test_any_control_access_shim_is_raw(self) -> None:
         raws, _ = findings("void f() {\n    detail::ControlProviderAccess::on_help_requested(c, r);\n"
                            "    detail::ControlTreeAccess::measure(c, s);\n}\n")
