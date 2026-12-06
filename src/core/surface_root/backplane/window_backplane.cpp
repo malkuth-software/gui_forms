@@ -92,7 +92,7 @@ void SurfaceRoot::make_window_backplane(const DeviceScale scale) {
     const double height = std::ceil(client_extent_.height() * scale.value);
     const double side = static_cast<double>(maximum_part_raster_side) - 2.0 * static_cast<double>(pad);
     if (!(width >= 0.0) || !(height >= 0.0) || width > side || height > side) {
-        engine_parts_.clear_backplanes();
+        engine_parts_.drop_window_backplane();
         return;
     }
     BackplaneRegion region{};
@@ -103,7 +103,7 @@ void SurfaceRoot::make_window_backplane(const DeviceScale scale) {
     const EnginePartTable::WindowBackplane& held = engine_parts_.window_backplane();
     if (held.image && held.generation == backplane_generation_ && held.region == region) return;
     // The old image goes first, so that two are never held at once.
-    engine_parts_.clear_backplanes();
+    engine_parts_.drop_window_backplane();
     std::uint64_t skipped = 0U;
     bool replayed = false;
     const std::shared_ptr<PartRaster> made = make_backplane_image(region, skipped, replayed);

@@ -3143,6 +3143,10 @@ Types
 
       Holds ``image``, just made for ``region`` at ``generation``, replayed whole (``replayed``) or with ``skipped`` backplane commands left out, in place of the image held before; outside the shared budget. Nothing allocates.
 
+   .. cpp:function:: void drop_window_backplane() noexcept
+
+      Drops the window's backplane image (clear_backplanes): the window outgrew the largest image, or a new one is about to be made, so that two are never held at once.
+
    .. cpp:function:: stxlib::Optional<PartRecordHandle> handle_in_slot(std::size_t slot) const noexcept
 
       The handle of the live record in ``slot``, or none.

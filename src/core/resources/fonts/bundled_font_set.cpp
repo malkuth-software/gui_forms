@@ -1,5 +1,6 @@
 #include "bundled_font_set.hpp"
 #include "program_typefaces.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include "gui_forms/threading.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
