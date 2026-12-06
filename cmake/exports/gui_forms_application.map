@@ -5146,6 +5146,8 @@
     _ZN9gui_forms17encode_hosted_keyE*;
     _ZN9gui_forms17engine_input_nameB*;
     _ZN9gui_forms17engine_input_nameE*;
+    _ZN9gui_forms17expand_srgb_stopsB*;
+    _ZN9gui_forms17expand_srgb_stopsE*;
     _ZN9gui_forms17familiar_theme_idB*;
     _ZN9gui_forms17familiar_theme_idE*;
     _ZN9gui_forms17find_custom_stateB*;
