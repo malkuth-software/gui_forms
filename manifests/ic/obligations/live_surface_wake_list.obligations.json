@@ -12,15 +12,117 @@
       "id": "gui_forms.detail.livesurfacewakelist.reclaim_weak_memory",
       "kind": "stated",
       "statement": "Under every execution RC11 and IMM allow, the wake list's protocol (a reader registers in the count its epoch picks, by seq_cst add, and stays only if a seq_cst reload finds the epoch unmoved, then loads the list pointer seq_cst, reads the list and leaves by release subtraction; a writer exchanges the pointer seq_cst, retires the old list, advances the epoch seq_cst, reads both counts seq_cst and frees a retired list once it has seen both at zero since it was retired) never frees a list a reader is reading, gives every reader a whole published list, and frees every list by the list's end.",
-      "level": "none",
-      "tool": null,
+      "level": "model-checked",
+      "tool": "GenMC",
       "premises": [
-        "the model's steps are the code's (each names the member of live_surface_wake_list.hpp it copies); writers are serialized by the surface's mutex, modelled as one writer thread",
-        "one or two readers and two writes show every ordering of a read against the exchange, the flip and the count reads, including a reader that loads a list between the write that installs it and that write's flip",
-        "GenMC explores every execution RC11 (the default) and IMM (--imm) allow for the model's bounded loops; a reader's retry bound exceeds the epoch flips (asserted)"
+        "the model's steps are the code's (ReadWindow, for_each, replace, free_quiet and the destructor in live_surface_wake_list.hpp); writers are serialized by the surface's mutex, one writer thread",
+        "one or two readers and two writes show every ordering of a read against a write's exchange, flip and count reads",
+        "GenMC explores every execution RC11 (the default) and IMM (--imm) allow for the model's bounded loops (a reader's retry bound is asserted)"
       ],
-      "status": "open",
-      "method": "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_wake_list.c, a step-for-step model of ReadWindow, for_each, replace, free_quiet and the destructor, with each list's contents as plain memory that freeing writes, in three scenarios (a publish racing a read; a retire racing a read, one reader against two writes; two readers racing two writes), and five deliberately broken variants that must fail (a relaxed publish; freeing once the retiring epoch's count alone is zero; acquire and release in place of seq_cst; a reader leaving before it reads; freeing without reading the counts)."
+      "status": "discharged",
+      "method": "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_wake_list.c: three scenarios (a publish racing a read, a retire racing a read, two readers racing two writes) pass and five broken variants fail, under each model.",
+      "proved_against": {
+        "proofs/genmc/gui_forms_wake_list.c": "9df1ffce30444121a7fde46e5a0b7b48a2b6854fede2d5609ce2f991a4c08e96",
+        "src/core/live_surface/state/live_surface_wake_list.hpp": "2a22c30b45d74f413320203f20f78979137db35db572aeac7c518c7ae7d7433f"
+      },
+      "runs": [
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_wake_list.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Total wall-clock time: 0.03s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_wake_list.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Total wall-clock time: 0.04s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_wake_list.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Tip: Threads 2 and 3 could benefit from symmetry reduction. Consider using __VERIFIER_spawn_symmetric()."
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=1 proofs/genmc/gui_forms_wake_list.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=2 proofs/genmc/gui_forms_wake_list.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=3 proofs/genmc/gui_forms_wake_list.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=1 -DBROKEN_RELAXED_PUBLISH proofs/genmc/gui_forms_wake_list.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Total wall-clock time: 0.02s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_ONE_PARITY proofs/genmc/gui_forms_wake_list.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Total wall-clock time: 0.02s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_ACQUIRE proofs/genmc/gui_forms_wake_list.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Total wall-clock time: 0.02s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_EARLY_LEAVE proofs/genmc/gui_forms_wake_list.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Total wall-clock time: 0.02s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_NO_COUNT proofs/genmc/gui_forms_wake_list.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Tip: Threads 2 and 3 could benefit from symmetry reduction. Consider using __VERIFIER_spawn_symmetric()."
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=1 -DBROKEN_RELAXED_PUBLISH proofs/genmc/gui_forms_wake_list.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=2 -DBROKEN_ONE_PARITY proofs/genmc/gui_forms_wake_list.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=2 -DBROKEN_ACQUIRE proofs/genmc/gui_forms_wake_list.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=2 -DBROKEN_EARLY_LEAVE proofs/genmc/gui_forms_wake_list.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=3 -DBROKEN_NO_COUNT proofs/genmc/gui_forms_wake_list.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        }
+      ]
     }
   ]
 }

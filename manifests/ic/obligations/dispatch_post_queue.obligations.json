@@ -12,15 +12,120 @@
       "id": "gui_forms.detail.dispatchpostqueue.handoff_weak_memory",
       "kind": "stated",
       "statement": "Under every execution RC11 and IMM allow, the dispatcher's posting protocol (a bound reserved by a relaxed add to the pending count and given back on refusal or pop; a push onto STXlib's BatchQueue, release; an acq_rel exchange of the wake flag with 1, whose finding 0 asks the host's wake; the turn's acq_rel exchange of the flag with 0, then an acquire take; a cancel by compare-exchange of the work's state from pending to cancelled, which the turn's compare-exchange from pending to running honours; a close by the queue's seal) leaves no posted work queued with no wake asked, runs a work only with what its poster wrote, never both runs and cancels a work, never admits more works than the bound however many posts race, and either refuses a post racing the close or hands its work to the close.",
-      "level": "none",
-      "tool": null,
+      "level": "model-checked",
+      "tool": "GenMC",
       "premises": [
-        "the model's steps are the code's (each names the member of dispatcher_state.hpp, post_dispatch.cpp, surface_root_dispatcher.cpp or dispatch_operation.cpp it copies; BatchQueue's push, take and close are STXlib's, checked by stxlib.batch_queue.handoff_weak_memory)",
-        "two or three posts, one turn, one cancel and one close show every ordering of the protocol's operations on its words (the queue head, the wake flag, the pending count and each work's state)",
-        "the host's wake and its handler's lifetime are under the dispatcher's mutex and outside the model, which records a wake as asked"
+        "the model's steps are the code's (DispatchPostQueue::post, take, pop_front and close in dispatcher_state.hpp and post_dispatch.cpp, the turn in surface_root_dispatcher.cpp, DispatchOperation::cancel in dispatch_operation.cpp; BatchQueue's push, take and close are STXlib's)",
+        "two or three posts, one turn, one cancel and one close show every ordering of the protocol's operations on its words",
+        "GenMC explores every execution RC11 (the default) and IMM (--imm) allow for the model's bounded loops; a push's retry bound exceeds the other writes to the head in every scenario (asserted)"
       ],
-      "status": "open",
-      "method": "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_dispatch_post.c, a step-for-step model of DispatchPostQueue::post, take, pop_front and close, the turn's drain and DispatchOperation::cancel, in four scenarios (two posts racing a turn; a cancel racing a turn; three posts racing for a bound of two while a turn pops; a post racing the close), and four deliberately broken variants that must fail (relaxed wake-flag exchanges; a cancel by plain store; a bound checked by load before the add; a close by a separate flag the post reads before its push)."
+      "status": "discharged",
+      "method": "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_dispatch_post.c: four scenarios pass and four broken variants fail, under each model.",
+      "proved_against": {
+        "proofs/genmc/gui_forms_dispatch_post.c": "360e793d37ff4ada2512eb73687e49600c9ec2acac048a263795a203f0a57fa9",
+        "src/core/dispatcher/state/dispatcher_state.hpp": "ec076fb927ceeea23f84ba669e400afee75a50e255a34288b0c0b93b62cd5b15",
+        "src/core/dispatcher/state/post_dispatch.cpp": "c526304add271d18d83c2f8ad8f334f5c1777ba1a934386e263c80113b2ada19",
+        "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp": "fc50153058fbb6b77e9357e9f0f9e9023d4581f99a6c34d0d479b6ffcd5a2824",
+        "src/core/dispatcher/operation/dispatch_operation.cpp": "12c22b4a53971a74bc122c190249085a1b505a8f0180c312a2c7c983ef6fde7e"
+      },
+      "runs": [
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Tip: Threads 1 and 2 could benefit from symmetry reduction. Consider using __VERIFIER_spawn_symmetric()."
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Total wall-clock time: 0.03s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Tip: Threads 1 and 2 could benefit from symmetry reduction. Consider using __VERIFIER_spawn_symmetric()."
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=4 proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "Tip: Threads 1 and 2 could benefit from symmetry reduction. Consider using __VERIFIER_spawn_symmetric()."
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=1 proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=2 proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=3 proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=4 proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "pass",
+          "ended": "pass",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=1 -DBROKEN_STORE_CLEAR proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Tip: Threads 1 and 2 could benefit from symmetry reduction. Consider using __VERIFIER_spawn_symmetric()."
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_CANCEL_STORE proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Total wall-clock time: 0.02s"
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_CHECK_THEN_ADD proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Tip: Threads 1 and 2 could benefit from symmetry reduction. Consider using __VERIFIER_spawn_symmetric()."
+        },
+        {
+          "command": "genmc --disable-estimation -- -DSCENARIO=4 -DBROKEN_FLAG_CLOSE proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "Tip: Threads 1 and 2 could benefit from symmetry reduction. Consider using __VERIFIER_spawn_symmetric()."
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=1 -DBROKEN_STORE_CLEAR proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=2 -DBROKEN_CANCEL_STORE proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=3 -DBROKEN_CHECK_THEN_ADD proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        },
+        {
+          "command": "genmc --disable-estimation --imm -- -DSCENARIO=4 -DBROKEN_FLAG_CLOSE proofs/genmc/gui_forms_dispatch_post.c",
+          "expect": "fail",
+          "ended": "fail",
+          "last_line": "WARNING: Atomic xchg support is experimental under dependency-tracking models!"
+        }
+      ]
     }
   ]
 }
