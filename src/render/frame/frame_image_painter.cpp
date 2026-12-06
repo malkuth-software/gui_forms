@@ -392,7 +392,9 @@ bool paint_frame_image(const FrameImageView& source, const FrameImagePlan& plan,
     scratch.vertical.resize(channels);
     const std::size_t row_bytes = width * 4U;
     const std::size_t band_rows = std::max<std::size_t>(1U, std::min(height, band_bytes / row_bytes));
-    scratch.band.resize(band_rows * row_bytes);
+    std::size_t band_size = 0U;
+    if (__builtin_mul_overflow(band_rows, row_bytes, &band_size)) return false;
+    scratch.band.resize(band_size);
     const std::uint8_t* const pixels = source.pixels.data() + static_cast<std::size_t>(first_column) * 4U;
     const bool copy = replaces && !covered;
     for (std::size_t band_top = 0U; band_top < height; band_top += band_rows) {

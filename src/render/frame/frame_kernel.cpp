@@ -2268,7 +2268,13 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
     const stx_skia::kernels::CoverageView view = scratch.coverage.view();
     const std::size_t width = static_cast<std::size_t>(view.width);
     const std::size_t height = static_cast<std::size_t>(view.height);
-    scratch.clip_mask.resize(width * height);
+    std::size_t mask_size = 0U;
+    if (__builtin_mul_overflow(width, height, &mask_size)) {
+        // Nothing is kept for the next item: the clip was not built.
+        scratch.clip_identity = nullptr;
+        return Generated::refused;
+    }
+    scratch.clip_mask.resize(mask_size);
     for (std::size_t row = 0U; row < height; ++row) {
         const std::uint8_t* const line = view.pixels.data() + row * view.row_bytes;
         std::uint16_t* const out = scratch.clip_mask.data() + row * width;

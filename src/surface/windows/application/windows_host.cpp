@@ -1819,7 +1819,8 @@ private:
         const std::size_t columns = static_cast<std::size_t>(piece.right - piece.left);
         const std::size_t rows = static_cast<std::size_t>(piece.bottom - piece.top);
         const std::size_t piece_row_bytes = columns * 4U;
-        const std::size_t piece_bytes = piece_row_bytes * rows;
+        std::size_t piece_bytes = 0U;
+        if (__builtin_mul_overflow(piece_row_bytes, rows, &piece_bytes)) return false;
         if (band_scratch_.size() < piece_bytes) band_scratch_.resize(piece_bytes);
         const std::size_t column_offset = static_cast<std::size_t>(piece.left) * 4U;
         for (std::size_t row = 0U; row < rows; ++row) {
