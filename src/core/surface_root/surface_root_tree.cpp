@@ -5950,7 +5950,7 @@ void SurfaceRoot::owe_scroll_copy(Control& scroller, const Point moved) {
     if (!added) {
         try {
             owed_scroll_copies_.push_back(OwedScrollCopy{id, moved});
-        } catch (...) {
+        } catch (const std::bad_alloc&) {
             // No copy owed: the scroller repaints.
             scroller.invalidate(Dirty::paint);
             return;
@@ -6011,7 +6011,10 @@ void SurfaceRoot::note_layout_run(const Control& control, const LayoutAuditKind 
         run.before = before;
         run.after = {after.width, after.height};
         layout_runs_.push_back(std::move(run));
-    } catch (...) {
+    } catch (const std::bad_alloc&) {
+        // The id's copy or the list's growth: the run is counted as dropped.
+        ++dropped_layout_runs_;
+    } catch (const std::length_error&) {
         ++dropped_layout_runs_;
     }
 }

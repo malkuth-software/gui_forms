@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <new>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -341,20 +342,26 @@ void SplitterGrip::on_attachment_committed() noexcept {
     Control::on_attachment_committed();
     // The topmost ancestor is the surface's root, whose pointer preview
     // sees every pointer event outside overlays: over the panels, leaving
-    // them and leaving the window.
+    // them and leaving the window. Found through parent links (noexcept);
+    // a grip with no parent is not under a root.
+    Control::Ptr root = parent();
+    if (!root) return;
+    while (const Control::Ptr above = (*root).parent()) root = above;
+    if (observed_root_.lock() == root) return;
+    root_pointer_.disconnect();
+    observed_root_.reset();
+    pointer_.reset();
+    // The subscription allocates; without it the dots stay hidden, as at
+    // rest.
     try {
-        Control::Ptr root = shared_from_this();
-        while (const Control::Ptr above = (*root).parent()) root = above;
-        if (root.get() == this || observed_root_.lock() == root) return;
-        root_pointer_.disconnect();
-        observed_root_.reset();
-        pointer_.reset();
         root_pointer_ = (*root).pointer_preview_observed().subscribe(
             *this, Delegate<const PointerEvent&>::bind<SplitterGrip, &SplitterGrip::on_root_pointer>(*this));
-        observed_root_ = root;
-    } catch (...) {
-        // Without the subscription the dots stay hidden, as at rest.
+    } catch (const std::bad_alloc&) {
+        return;
+    } catch (const std::length_error&) {
+        return;
     }
+    observed_root_ = root;
 }
 
 void SplitterGrip::on_detached_from_window() noexcept {
