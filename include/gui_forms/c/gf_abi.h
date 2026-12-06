@@ -1586,8 +1586,8 @@ typedef struct gf_windows_table {
     // ic: Fails cancelled (When the run ends during the loop (the running window closed), the loop ends with
     // ic: GF_STATUS_CANCELLED and the window closes with the run.), unchanged; disposed (code: the root has been
     // ic: disposed), unchanged; invalid_argument (code: the host refused the window's text), unchanged; invalid_state
-    // ic: (window thread, during a run (GF_STATUS_INVALID_STATE otherwise);), unchanged; limit_exceeded (A callback inside
-    // ic: the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond).), unchanged;
+    // ic: (window thread, during a run (GF_STATUS_INVALID_STATE otherwise);), unchanged; limit_exceeded (A callback
+    // ic: inside the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond).), unchanged;
     // ic: unsupported_capability (GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop;), unchanged.
     gf_status (GF_CALL* show_modal)(gf_object root, const gf_owned_window_options* options,
                                     gf_dialog_result_code* result);

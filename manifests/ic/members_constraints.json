@@ -2154,7 +2154,7 @@
     {
       "type": "gf_abi::windows",
       "member": "show_modal",
-      "constraints": "Fails cancelled (When the run ends during the loop (the running window closed), the loop ends with GF_STATUS_CANCELLED and the window closes with the run.), unchanged; disposed (code: the root has been disposed), unchanged; invalid_argument (code: the host refused the window's text), unchanged; invalid_state (UI thread, during a run (GF_STATUS_INVALID_STATE otherwise);), unchanged; limit_exceeded (A callback inside the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond).), unchanged; unsupported_capability (GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop;), unchanged.",
+      "constraints": "Fails cancelled (When the run ends during the loop (the running window closed), the loop ends with GF_STATUS_CANCELLED and the window closes with the run.), unchanged; disposed (code: the root has been disposed), unchanged; invalid_argument (code: the host refused the window's text), unchanged; invalid_state (window thread, during a run (GF_STATUS_INVALID_STATE otherwise);), unchanged; limit_exceeded (A callback inside the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond).), unchanged; unsupported_capability (GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop;), unchanged.",
       "declaration": "include/gui_forms/c/gf_abi_windows.ic.toml"
     },
     {
@@ -2798,6 +2798,24 @@
       "member": "remove",
       "constraints": "No declared constraint.",
       "declaration": "src/core/live_surface/state/live_surface_wake_list.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::PublishedValue",
+      "member": "generation",
+      "constraints": "Returns std::uint64_t.",
+      "declaration": "include/gui_forms/detail/published_value.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::PublishedValue",
+      "member": "publish",
+      "constraints": "Transfers the value from caller to cell.",
+      "declaration": "include/gui_forms/detail/published_value.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::PublishedValue",
+      "member": "take",
+      "constraints": "Returns PublishedTake<Value>.",
+      "declaration": "include/gui_forms/detail/published_value.ic.toml"
     }
   ]
 }

@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "component": "gui_forms::detail::PublishedValue",
+  "declaration": "include/gui_forms/detail/published_value.ic.toml",
+  "generated_by": "tools/ic_declarations.py",
+  "status": "stub: the block bodies are phase IC2 (the engine); each block says what its body must do",
+  "states": [],
+  "initial": null,
+  "state_query": null,
+  "blocks": [
+    {
+      "name": "gui_forms.detail.publishedvalue.publish",
+      "mode": "legal",
+      "call": "publish",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::PublishedValue"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.detail.publishedvalue.take",
+      "mode": "legal",
+      "call": "take",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::PublishedValue"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {
+        "type": "PublishedTake<Value>"
+      }
+    },
+    {
+      "name": "gui_forms.detail.publishedvalue.generation",
+      "mode": "legal",
+      "call": "generation",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::PublishedValue"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {
+        "type": "std::uint64_t"
+      }
+    }
+  ]
+}

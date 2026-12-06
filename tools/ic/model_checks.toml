@@ -167,3 +167,31 @@ runs = [
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "-DBROKEN_EARLY_LEAVE", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=3", "-DBROKEN_NO_COUNT", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
 ]
+
+# The publication of one immutable value to readers on other threads (the
+# window-threads study, stage 2: the image registry's published index, key
+# bindings, an application's light-plane cache).
+[[check]]
+id = "gui_forms.detail.publishedvalue.publication_weak_memory"
+declaration = "include/gui_forms/detail/published_value.ic.toml"
+tool = "GenMC"
+level = "model-checked"
+method = "GenMC (RC11) over proofs/genmc/gui_forms_published_value.c: two scenarios pass, three broken variants fail."
+premises = [
+  "the model's steps are the code's (publish, take, generation and PublishedReader::refresh in include/gui_forms/detail/published_value.hpp)",
+  "two writers or two readers and two publications show every ordering of the protocol's operations on one cell",
+  "GenMC explores every execution RC11 allows for the model's straight-line threads; the model has no assume and no wait",
+]
+sources = [
+  "proofs/genmc/gui_forms_published_value.c",
+  "include/gui_forms/detail/published_value.hpp",
+]
+passing_text = "No errors were detected"
+failing_text = ["Assertion violation", "Non-atomic race", "Non-Atomic race"]
+runs = [
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_published_value.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_published_value.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_HINT_FIRST", "proofs/genmc/gui_forms_published_value.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_UNLOCKED_READ", "proofs/genmc/gui_forms_published_value.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_LATE_PAYLOAD", "proofs/genmc/gui_forms_published_value.c"], expect = "fail" },
+]
