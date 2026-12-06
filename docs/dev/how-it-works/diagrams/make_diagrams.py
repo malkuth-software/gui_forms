@@ -36,7 +36,7 @@ class Svg:
         (OUT / name).write_text(head + '\n' + '\n'.join(self.items) + '\n</svg>\n')
 
 # ---------------- diagram 1: window loop
-s = Svg(1120, 1010)
+s = Svg(1120, 1030)
 s.text(40, 40, 'GUI.Forms window loop', 20, INK, 'start', '600')
 s.text(40, 62, 'One native window, one retained tree. Its UI thread loop calls in; every entry ends in collect; a frame begins only there.', 13, MUTED, 'start')
 # OS band
@@ -107,7 +107,8 @@ for i, t in enumerate(['A write:', 'value changes now,', 'mark recorded,', 'one 
 s.text(40, 902, 'Native entries are declared fail-fast edges (call_failing_fast). Layers: Interaction (entries, dispatch), Evaluation, Acquisition, Production, Generation, Emission.', 12, MUTED, 'start')
 s.text(40, 922, 'Hidden window (occluded or minimised): size, raster and pictures kept; motion jumps to its end; only non-resting UI timers wake it.', 12, MUTED, 'start')
 s.text(40, 942, 'Live surface publishing alone: row copy of changed rows plus repaint of what sits above; no describe, no layout.', 12, MUTED, 'start')
-s.text(40, 982, 'Source: gui_forms 942c5f6bd. Entries shown are macOS\'s; Windows and Linux carry same work under their own edges.', 11, MUTED, 'start')
+s.text(40, 962, 'First frame: painted before a window is shown, on every host. A post from another thread takes no lock and asks for a wake only when none is already asked.', 12, MUTED, 'start')
+s.text(40, 1002, 'Source: gui_forms 942c5f6bd; frame sequence as on claude/layer-order 4e3ce934a; first frame and posting as on integration head 1ee65e350. Entries shown are macOS\'s.', 11, MUTED, 'start')
 s.out('window-loop.svg', 'GUI.Forms window loop')
 
 # ---------------- diagram 2: press and release
@@ -940,10 +941,10 @@ import json as _json
 _m = _json.loads((OUT / 'layer_matrix.json').read_text())
 _a, _b = _m['after'], _m['before']
 AREAS = _a['areas']
-s = Svg(1500, 840)
+s = Svg(1500, 820)
 s.text(40, 40, 'Who names whom in GUI.Forms core', 20, INK, 'start', '600')
 s.text(40, 62, 'A row names its columns. Areas stand in the layer manifest\'s order, lowest first, so the rule is a lower triangle: an area names only areas before it.', 12.5, MUTED, 'start')
-s.text(40, 80, 'A number is how many distinct names. Above the diagonal nothing may stand unless the manifest names it as an exception, or holds it at a count that may not rise.', 12.5, MUTED, 'start')
+s.text(40, 80, 'A number is how many distinct names. Above the diagonal nothing stands unless the manifest names it as an exception. Dashed grey cells are counts in work.', 12.5, MUTED, 'start')
 CW, CH, MX, MY = 70, 44, 150, 150
 short = lambda a: a.split('/')[-1]
 EXC, HELD = '#9a6700', '#cf222e'
@@ -971,10 +972,13 @@ for i, src in enumerate(AREAS):
         if not c or not (exempt or held):
             s.rect(x, y, CW, CH, '#fbfcfd', '#e6eaef', 0, 1)
             continue
-        col = HELD if held and not exempt else EXC
-        s.rect(x + 1.5, y + 1.5, CW - 3, CH - 3, '#fff8e6' if exempt else '#ffeeee', col, 3, 2)
-        label = ' + '.join(([str(len(exempt))] if exempt else []) + ([str(held)] if held else []))
-        s.text(x + CW / 2, y + CH / 2 + 4.5, label, 12.5, col, 'middle', '700')
+        if not exempt:
+            s.rect(x + 1.5, y + 1.5, CW - 3, CH - 3, '#f6f8fa', '#8c959f', 3, 1.2, '4 3')
+            s.text(x + CW / 2, y + CH / 2 + 4.5, str(held), 12.5, MUTED)
+            continue
+        s.rect(x + 1.5, y + 1.5, CW - 3, CH - 3, '#fff8e6', EXC, 3, 2)
+        s.text(x + CW / 2, y + CH / 2 + 4.5, str(len(exempt)), 12.5, EXC, 'middle', '700')
+        if held: s.text(x + CW - 6, y + 13, '+' + str(held), 9.5, MUTED, 'end')
         cell_at[(short(src), short(dst))] = (x + CW - 2, y + CH - 5, x + CW / 2, y)
 # diagonal guide
 s.items.append(f'<path d="M{MX},{MY} L{MX + 11 * CW},{MY + 11 * CH}" stroke="#8c959f" stroke-width="1" stroke-dasharray="4 4" fill="none"/>')
@@ -989,16 +993,12 @@ notes = [
       'callers call them there. The theme area itself reads no control.']),
     ('E1', EXC, [('control', 'surface_root')], 'control names SurfaceRoot and its access types',
      ['A control tree and its root are mutual by design: a control reaches its root to mark,',
-      'to take capture and focus. The list of names is frozen; three includes are held at baseline.']),
+      'to take capture and focus. The list of names is frozen.']),
     ('E2', EXC, [('control', 'window'), ('surface_root', 'window')], 'control and surface_root name Window',
      ['A control\'s window() and the root\'s link back to the window presenting it.',
       'It observes and never owns.']),
     ('E3', EXC, [('surface_root', 'controls')], 'surface_root names RuleSet',
      ['A designed seam: core holds a window\'s rule set and never names its members.']),
-    ('held', HELD, [('control', 'controls'), ('surface_root', 'controls')], 'held at their count; none may rise',
-     ['control: ContainerControl, ErrorProvider, HelpProvider.',
-      'surface_root: CaretBlinkSchedule, NotifyIcon, RibbonToolTip, ToolTip.',
-      'Each is a control type core still names. They are debts, not designs.']),
 ]
 ny = 150
 for tag, col, cells, head, lines in notes:
@@ -1026,7 +1026,7 @@ changes = [
     'display no longer includes anything of control: the one cell above the diagonal that no exception covered is gone.',
     f'The frame sequence moved onto Window: window names {n_of(_a, "window", "surface_root")} of surface_root\'s names (was {n_of(_b, "window", "surface_root")}) and {n_of(_a, "window", "display")} of display\'s (was {n_of(_b, "window", "display")}).',
     f'Theme rules were split, values to theme and compiling to engine: control names {n_of(_a, "control", "theme")} of theme\'s names (was {n_of(_b, "control", "theme")}); resolver names {n_of(_a, "resolver", "theme")} (was {n_of(_b, "resolver", "theme")}).',
-    'Not in this matrix: core areas outside the nine are not ranked against each other; two of them name ContentSurface and ErrorProvider in controls, held at baseline.',
+    'Not in this matrix: core areas outside the nine are not ranked against each other.',
 ]
 for k, line in enumerate(changes):
     s.text(40, by + 24 + k * 19, line, 11.8, MUTED, 'start')

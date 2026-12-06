@@ -179,6 +179,35 @@ rejected, not dropped. `invoke` from a worker blocks that
 worker until its callback ran. UI code blocking on a worker that is
 blocked in `invoke` deadlocks; nothing pumps to hide it.
 
+## Posting from another thread
+
+A post takes no lock. `begin_invoke` reserves a place against the pending
+bound with one atomic count (a full queue refuses, as before) and hands its
+work to a lock-free queue. It asks its host for a wake only when it finds
+none already asked; a turn clears that flag before it takes work, so no
+work is left queued with no wake asked. Cancelling is one compare-exchange
+on a work's state, and a turn honours it with its own. Shutdown seals the
+queue: a racing post is refused or cancelled, never lost. That handoff is
+model-checked under two weak-memory models (four scenarios, and four
+broken variants that must fail). Windows Forms' `BeginInvoke` takes a lock
+and posts a window message; Qt's `postEvent` takes a per-thread mutex.
+
+## First frame
+
+A window is painted before it is shown, on every host: a program stuck in
+contention never shows an empty frame. macOS and Linux paint off screen
+and show a window with its frame. Windows sizes a window for its coming
+client area, paints its whole client, and its first `WM_PAINT` only copies
+that frame. A program's primary window is created and shown before its
+other initial windows are created. Windows Forms shows first and paints on
+a first `WM_PAINT`.
+
+On Windows one vertical-blank clock serves every window of a run and loads
+DXGI on its own thread, so starting a window costs no library load on a UI
+thread.
+
+(Both sections as on integration head `1ee65e350`, 2026-12-05.)
+
 ## Compared
 
 | | Loop owner | Unit of dispatch | Layout timing | Paint timing | Idle cost |

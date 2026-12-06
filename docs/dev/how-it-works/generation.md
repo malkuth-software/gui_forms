@@ -125,6 +125,16 @@ fifteen route to `kernel`. A painter still draws what a kernel declines
 for a given item (`frame_kernel_takes`), such as a stroke thinner than a
 device pixel that is not exactly one pixel wide, and every group effect.
 
+## Between frames
+
+A frame generator's workers are idle between frames. Long tasks that a
+frame would otherwise wait for run there as one group
+(`FrameGenerator::run_between_frames`): a theme's named bundled images
+decode together, one image a worker, before a walk needs them. A pool's
+ordinary `run` keeps a small group of short tasks on its caller, since
+waking workers would cost more; `run_on_workers` always publishes to
+workers, for a few long tasks. (As on integration head `1ee65e350`.)
+
 ## Kernels (`stx_skia`)
 
 Stateless functions. Every call states its target raster, its arguments

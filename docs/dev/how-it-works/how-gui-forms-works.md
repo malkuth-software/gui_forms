@@ -57,13 +57,10 @@ application code.
 
 ## Who names whom
 
-![Who names whom in GUI.Forms core, with each exception traced](diagrams/layer-matrix.svg)
-
-Core's nine ranked areas stand in one order, and an area names only areas
-before it. `tools/check_layers.py` holds that on every change. What stands
-above the diagonal is either a named exception with its reason, or a debt
-held at a count that may not rise. Qt, GTK and Windows Forms publish no
-such table; their layering is convention.
+Core's areas stand in one order, and an area names only areas before it.
+A gate holds that on every change. See
+[GUI.Forms layer order](layer-order.md) for its matrix, how it is held,
+and how other toolkits compare.
 
 ## Each layer: what it owns and what it never does
 

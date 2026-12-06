@@ -24,6 +24,19 @@ only translates OS events into `PointerEvent`, `KeyEvent` and text. Tests
 call same entry points with no host. Order is specified, recorded in
 `manifests/abi/interaction_order.json`, and identical on every host.
 
+## Calling out
+
+Every call from GUI.Forms into application code (a handler, a delegate, an
+overridable hook) goes through one primitive, a call-out. A handler may
+destroy its own sender, its window, or both; so a call-out reports whether
+its caller survived, and every step that calls out returns that answer to
+whoever called it. Nothing holds an index or a reference across a
+call-out. A checker (`tools/check_call_outs.py`) fails a raw call outside
+that primitive. Windows Forms has no counterpart: a handler that disposes
+its sender leaves a caller holding a disposed object, and each control
+guards with `IsDisposed` where someone remembered. (As on integration head
+`1ee65e350`.)
+
 ## Rules
 
 1. **One dispatch at a time, to completion.** Posted work never runs
