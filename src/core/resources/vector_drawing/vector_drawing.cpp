@@ -761,8 +761,7 @@ bool VectorDrawing::has_images() const noexcept {
 
 bool VectorDrawing::has_filters() const noexcept {
     const stx_svg::Diagnostics& diagnostics = (*state_).drawing().diagnostics();
-    const bool filters = diagnostics.count(stx_svg::Skipped::filter) != 0U ||
-                         diagnostics.count(stx_svg::Skipped::mask) != 0U;
+    const bool filters = diagnostics.count(stx_svg::Skipped::filter) != 0U;
     return filters;
 }
 

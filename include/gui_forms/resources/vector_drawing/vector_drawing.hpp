@@ -92,6 +92,9 @@ public:
     // Whether anything was skipped, and what ("text x2, image x1").
     [[nodiscard]] bool skipped_content() const noexcept;
     [[nodiscard]] std::string skipped_summary() const;
+    // Whether the file holds text, raster images or filter effects, each
+    // skipped. A mask is not a filter: its content draws unmasked and is
+    // counted as "mask" in skipped_summary.
     [[nodiscard]] bool has_text() const noexcept;
     [[nodiscard]] bool has_images() const noexcept;
     [[nodiscard]] bool has_filters() const noexcept;
