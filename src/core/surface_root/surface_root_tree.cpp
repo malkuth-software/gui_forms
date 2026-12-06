@@ -5890,6 +5890,18 @@ bool SurfaceRoot::has_runnable_layout_dirty(
         return false;
     }
     if (has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::layout)) return true;
+    // A slot moved at the same size carries no layout mark of its own
+    // (mark_child_layout_slot), yet the pass owes its placement
+    // (arrange_dirty_recursive's place_owed): it is runnable too.
+    const stxlib::Optional<Rect>& slot = detail::ControlTreeAccess::granted_layout_slot(*control);
+    if (slot.present()) {
+        const Rect placed = detail::ControlTreeAccess::arranged_bounds_(*control);
+        const Rect granted = *slot.value();
+        if (placed.width == granted.width && placed.height == granted.height &&
+            (placed.x != granted.x || placed.y != granted.y)) {
+            return true;
+        }
+    }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(*control)) {
         if (has_runnable_layout_dirty(child)) return true;
     }
