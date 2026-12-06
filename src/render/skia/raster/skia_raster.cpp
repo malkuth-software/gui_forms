@@ -2,6 +2,7 @@
 #include "../../frame/frame_generate.hpp"
 #include "paint_product_maker_skia.hpp"
 #include "stxlib/math.hpp"
+#include "stxlib/require.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
 #include "gui_forms/types/linear_light/linear_light_stops.hpp"
@@ -945,6 +946,35 @@ struct OrientedRunPlan final {
 [[nodiscard]] SkScalar turned_run_degrees(const TextOrientation orientation) noexcept {
     const SkScalar degrees = orientation == TextOrientation::bottom_to_top ? -90.0F : 90.0F;
     return degrees;
+}
+
+// The raster's one door from logical damage to device pixels: begin_frame
+// and clip_damage both build their clip here, and every draw on the canvas
+// lands inside that clip. Each rectangle is cut to the surface before it is
+// converted, so a damage rectangle laid out at any size (a control up to
+// practical_unbounded_extent, at any scale) hands on only edges within
+// [0, width] x [0, height], which fit an int32; one outside after the cut
+// is a defect.
+SkRegion surface_damage_region(const DamageRegion& damage, const double scale, const SkISize surface) {
+    SkRegion region;
+    if (!(scale > 0.0) || !std::isfinite(scale) || surface.isEmpty()) return region;
+    const double width = static_cast<double>(surface.width());
+    const double height = static_cast<double>(surface.height());
+    for (const Rect rect : damage.rectangles()) {
+        if (!rect.finite()) continue;
+        const double left = std::clamp(std::floor(rect.x * scale), 0.0, width);
+        const double top = std::clamp(std::floor(rect.y * scale), 0.0, height);
+        const double right = std::clamp(std::ceil((rect.x + rect.width) * scale), left, width);
+        const double bottom = std::clamp(std::ceil((rect.y + rect.height) * scale), top, height);
+        STXLIB_REQUIRE(left >= 0.0 && top >= 0.0 && right <= width && bottom <= height,
+                       "SkiaRaster: a damage rectangle handed on lies outside the surface");
+        if (!(right > left) || !(bottom > top)) continue;
+        const SkIRect pixels =
+            SkIRect::MakeLTRB(static_cast<std::int32_t>(left), static_cast<std::int32_t>(top),
+                              static_cast<std::int32_t>(right), static_cast<std::int32_t>(bottom));
+        region.op(pixels, SkRegion::kUnion_Op);
+    }
+    return region;
 }
 
 } // namespace
@@ -2081,15 +2111,7 @@ void SkiaRaster::begin_frame(const DamageRegion& damage) {
     (*impl_).saved_offsets.clear();
 
     if (!damage.empty()) {
-        SkRegion region;
-        for (Rect rect : damage.rectangles()) {
-            const SkIRect pixels = SkIRect::MakeLTRB(
-                static_cast<std::int32_t>(std::floor(rect.x * (*impl_).scale)),
-                static_cast<std::int32_t>(std::floor(rect.y * (*impl_).scale)),
-                static_cast<std::int32_t>(std::ceil((rect.x + rect.width) * (*impl_).scale)),
-                static_cast<std::int32_t>(std::ceil((rect.y + rect.height) * (*impl_).scale)));
-            region.op(pixels, SkRegion::kUnion_Op);
-        }
+        const SkRegion region = surface_damage_region(damage, (*impl_).scale, (*canvas).getBaseLayerSize());
         (*canvas).resetMatrix();
         (*canvas).clipRegion(region);
         (*canvas).scale(static_cast<SkScalar>((*impl_).scale),
@@ -2273,15 +2295,7 @@ bool SkiaRaster::scroll_copy(const Rect clip, const Point offset) {
 void SkiaRaster::clip_damage(const DamageRegion& damage) {
     SkCanvas* const canvas = (*impl_).canvas();
     if (canvas == nullptr || damage.empty()) return;
-    SkRegion region;
-    for (const Rect rect : damage.rectangles()) {
-        const SkIRect pixels = SkIRect::MakeLTRB(
-            static_cast<std::int32_t>(std::floor(rect.x * (*impl_).scale)),
-            static_cast<std::int32_t>(std::floor(rect.y * (*impl_).scale)),
-            static_cast<std::int32_t>(std::ceil((rect.x + rect.width) * (*impl_).scale)),
-            static_cast<std::int32_t>(std::ceil((rect.y + rect.height) * (*impl_).scale)));
-        region.op(pixels, SkRegion::kUnion_Op);
-    }
+    const SkRegion region = surface_damage_region(damage, (*impl_).scale, (*canvas).getBaseLayerSize());
     // Regions are in device pixels; restore the logical matrix afterwards.
     const SkMatrix matrix = (*canvas).getTotalMatrix();
     (*canvas).resetMatrix();
