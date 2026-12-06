@@ -1,6 +1,7 @@
 #include "dispatcher_state.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -230,9 +231,11 @@ bool withdraw(DispatcherState& state, DispatchWork& work, const bool synchronous
 
 // Queues `work` and asks the host's wake when the post is the one to ask.
 // Call with `mutex` held when `locked`. The posted outcomes only; a wake
-// that throws withdraws the work and rethrows, unless the work had left
-// pending already (then the post stands and the wake was not needed: the
-// turn that took it, or the revocation that cancelled it, is its answer).
+// that throws withdraws the work and rethrows: the post fails as a whole,
+// its declared result. When the work had left pending already (a turn took
+// it, or a revocation cancelled it, before the wake's failure came back)
+// that result cannot be kept, and the failure ends at its own named site,
+// failing fast (STXC-EXC: no exception is absorbed).
 PostOutcome queue_work(const std::shared_ptr<DispatcherState>& state, const std::shared_ptr<DispatchWork>& work,
                        const bool synchronous, const bool refuse_when_closed, const bool locked,
                        DispatchOperation& operation) {
@@ -260,8 +263,9 @@ PostOutcome queue_work(const std::shared_ptr<DispatcherState>& state, const std:
             } else {
                 wake_host(*state);
             }
-        } catch (const std::exception&) {
+        } catch (const std::exception& failure) {
             if (withdraw(*state, *work, synchronous)) throw;
+            gui_forms::detail::fail_fast("dispatcher.post_wake_after_take", failure.what());
         }
     }
     operation = DispatchOperation(work);

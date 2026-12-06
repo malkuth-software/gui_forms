@@ -172,8 +172,9 @@ void SurfaceRoot::damage_backplane_readers(const Rect* damage) {
             if (Rect::intersection(extent, *damage).empty()) continue;
         }
         // Damaged by a description (the backplane's chunk collected): the
-        // reader's own presentation follows the frame's descriptions, in
-        // this frame, rather than the next (describe_next).
+        // reader is presented after the backplane plane's descriptions and
+        // the window's image, in this frame, rather than the next
+        // (describe_next; present_backplane_readers).
         if (describing_now()) {
             if (std::find(backplane_readers_owed_.begin(), backplane_readers_owed_.end(), slot) ==
                 backplane_readers_owed_.end()) {
@@ -186,29 +187,8 @@ void SurfaceRoot::damage_backplane_readers(const Rect* damage) {
     if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
 }
 
-void SurfaceRoot::owe_backplane_reader(const PartRecordHandle handle) {
-    const EnginePartRecord* const record = engine_parts_.record(handle);
-    if (record == nullptr) return;
-    if (describing_now()) {
-        const std::size_t slot = handle.slot;
-        if (std::find(backplane_readers_owed_.begin(), backplane_readers_owed_.end(), slot) ==
-            backplane_readers_owed_.end()) {
-            backplane_readers_owed_.push_back(slot);
-        }
-        return;
-    }
-    EngineDamage damaged{};
-    static_cast<void>(damage_engine_part(*record, damaged));
-    if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
-}
-
-void SurfaceRoot::present_backplane_readers(const bool again) {
+void SurfaceRoot::present_backplane_readers() {
     if (backplane_readers_owed_.empty()) return;
-    // The images the descriptions asked for, and those the backplane's new
-    // generation left stale, made before the readers are described again:
-    // their paints only borrow (owner, 2026-12-05). A reader owed only to
-    // the next frame (the second round) is made at that frame's settle.
-    if (again) make_panel_backplanes();
     std::vector<std::size_t> owed{};
     owed.swap(backplane_readers_owed_);
     EngineDamage damaged{};
@@ -218,12 +198,6 @@ void SurfaceRoot::present_backplane_readers(const bool again) {
         static_cast<void>(damage_engine_part(*record, damaged));
     }
     if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
-    if (!again) return;
-    run_describe_engine();
-    run_present_engine();
-    // Readers this second round damaged (glass over glass on the backplane)
-    // are owed to the next frame, never a third round.
-    present_backplane_readers(false);
 }
 
 void SurfaceRoot::damage_pattern_waiters(PatternGeneration generation) {

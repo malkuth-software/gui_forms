@@ -6546,6 +6546,10 @@ void SurfaceRoot::record_ahead(const std::span<const Rect> painted, const bool e
             record_ahead_recursive(root_, parent_frame_of(*root_), plane_bounds, static_cast<PaintPlane>(index),
                                    consumed_invalidations, chunks_rebuilt);
         }
+        // The window's backplane image is made of the backplane plane's
+        // chunks, recorded above, and is read by the other planes' parts,
+        // recorded below (make_window_backplane): made between them, once.
+        if (index == paint_plane_index(PaintPlane::backplane)) make_window_backplane(DeviceScale{scale()});
     }
 }
 
