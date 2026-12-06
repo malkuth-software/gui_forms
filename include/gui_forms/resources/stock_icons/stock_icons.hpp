@@ -21,8 +21,8 @@ class Painter;
 class PartRaster;
 
 // The stock icon set (exhibit gap E10; owner decisions, 2026-11-13):
-// Heroicons v2.2.0, converted at build time by tools/stock_icon_codec.py
-// into vector records embedded in the library, read once into
+// Heroicons v2.2.0, read at build time by stx_svg into a drawing pack
+// embedded in the library (tools/stock_icon_generator/), read once into
 // StockIconVectors and baked to rasters at launch for each window scale
 // (Window bakes the status icons when it is made and when its scale
 // changes; any other icon is baked the first time it is shown at a size and

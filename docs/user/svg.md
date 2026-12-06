@@ -26,13 +26,10 @@ and sweep. [The theme language](theme-language.md) gives the full rules.
 
 GUI.Forms' stock icons are Heroicons, whose SVG files are kept in the
 repository under `assets/icons/heroicons/`. They are not read at run time:
-at build time, the stock icon generator converts them into vector records
-in GUI.Forms' own format, embedded in the library and baked to rasters at
-launch. {src}`tools/stock_icon_codec.py` is the generator's reference
-implementation and test oracle. It admits only the subset of SVG that
-Heroicons uses (`svg`, `path` and `rect` elements, path commands `M` `L`
-`H` `V` `C` `S` `Q` `T` `A` `Z`, fills and strokes in `currentColor`) and
-refuses anything else, naming the file.
+at build time, the stock icon generator reads them with stx_svg into one
+drawing pack, embedded in the library and baked to rasters at launch. A
+file that does not read, or reads with anything skipped, stops the build,
+naming the file.
 
 ## Reading SVG yourself
 

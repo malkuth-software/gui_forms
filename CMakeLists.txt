@@ -595,26 +595,21 @@ add_custom_command(
     COMMENT "Embedding the built-in theme packages"
     VERBATIM)
 
-# The stock icon records (src/core/resources/stock_icons/stock_icon_records.hpp):
-# gui_forms_stock_icon_generator (tools/stock_icon_generator/, C++20, standard
-# library only) converts the committed Heroicons SVG files,
-# assets/icons/heroicons/ (assets/icons/heroicons/PROVENANCE.md), into
-# stock_icon_data.inc in the build tree, regenerated when an SVG file or the
-# generator changes. The build needs no Python: tools/stock_icon_codec.py is
-# the generator's test oracle and runs only with the tests. A cross build
-# runs the host's generator (cmake/HostTools.cmake) and compiles none.
+# The stock icon pack (src/core/resources/stock_icons/stock_icon_records.hpp):
+# gui_forms_stock_icon_generator (tools/stock_icon_generator/) reads the
+# committed Heroicons SVG files, assets/icons/heroicons/
+# (assets/icons/heroicons/PROVENANCE.md), with stx_svg into one stx_svg pack,
+# written as stock_icon_data.inc in the build tree and regenerated when an SVG
+# file or the generator changes. A cross build runs the host's generator
+# (cmake/HostTools.cmake) and compiles none.
 if(GUI_FORMS_USE_HOST_TOOLS)
     gui_forms_host_tool_for(_gf_stock_icon_generator gui_forms_stock_icon_generator)
 else()
     add_executable(gui_forms_stock_icon_generator tools/stock_icon_generator/stock_icon_generator.cpp)
     target_compile_features(gui_forms_stock_icon_generator PRIVATE cxx_std_20)
-    # It reads the SVG folders and writes its output through STXlib's files
-    # (the shield).
-    target_link_libraries(gui_forms_stock_icon_generator PRIVATE stxlib::boundary stxlib::state)
-    # Byte-identical to the Python oracle: no fused multiply-adds.
-    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-        target_compile_options(gui_forms_stock_icon_generator PRIVATE -ffp-contract=off)
-    endif()
+    # It reads the SVG folders with stx_svg and writes its output through
+    # STXlib's files (the shield).
+    target_link_libraries(gui_forms_stock_icon_generator PRIVATE stx_svg::stx_svg stxlib::boundary stxlib::state)
     # A target name in COMMAND and DEPENDS runs its file and orders the build.
     set(_gf_stock_icon_generator gui_forms_stock_icon_generator)
 endif()
@@ -633,7 +628,7 @@ add_custom_command(
     DEPENDS
         ${GUI_FORMS_STOCK_ICON_SVGS}
         ${_gf_stock_icon_generator}
-    COMMENT "Generating the stock icon records from the Heroicons SVG files"
+    COMMENT "Packing the Heroicons SVG files into the stock icon pack"
     VERBATIM)
 
 add_library(gui_forms_core STATIC

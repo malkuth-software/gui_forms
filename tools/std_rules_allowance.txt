@@ -97,4 +97,3 @@ iostreams src/surface/windows/application/windows_host.cpp 2
 numeric-text src/surface/windows/hosted/hosted_content_windows.cpp 3
 iostreams src/surface/windows/paint_endpoint/windows_compatibility_paint_endpoint.cpp 4
 numeric-text src/surface/windows/services/windows_host_services.hpp 1
-numeric-text tools/stock_icon_generator/stock_icon_generator.cpp 5

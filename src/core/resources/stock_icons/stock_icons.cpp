@@ -1,6 +1,9 @@
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 
 #include "stock_icon_records.hpp"
+#include "../vector_drawing/vector_drawing_state.hpp"
+
+#include "stx_svg/pack.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -9,8 +12,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <optional>
+#include <span>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace gui_forms {
 namespace {
@@ -27,93 +33,153 @@ constexpr std::uint64_t stock_icon_payload_mask = 0xFFFF'FFFFULL;
 constexpr std::array<StockIconSize, 3> authored_sizes{StockIconSize::grid_16, StockIconSize::grid_20,
                                                       StockIconSize::grid_24};
 
-// The index of `name` in data::names, or none.
-std::optional<std::size_t> name_index(std::string_view name) noexcept {
-    const std::string_view* const first = data::names.data();
-    const std::string_view* const last = first + data::names.size();
-    const std::string_view* const found = std::lower_bound(first, last, name);
-    if (found == last || *found != name) return std::nullopt;
-    const std::size_t index = static_cast<std::size_t>(found - first);
-    return index;
-}
+// One drawing of the pack: its name's index in BuiltInSet::names, its style
+// and grid, and its index in the pack.
+struct Variant final {
+    std::uint32_t name{0U};
+    std::uint32_t style{0U};
+    std::uint32_t grid{0U};
+    std::size_t entry{0U};
+};
 
-// Orders variant records by name index, style and grid, as the generator
-// sorted them.
-struct VariantRecordBefore final {
-    bool operator()(const detail::StockIconVariantRecord& record,
-                    const std::array<std::uint32_t, 3>& key) const noexcept {
-        const std::array<std::uint32_t, 3> own{record.name, record.style, record.grid};
-        return own < key;
+struct VariantBefore final {
+    bool operator()(const Variant& left, const Variant& right) const noexcept {
+        const std::array<std::uint32_t, 3> first{left.name, left.style, left.grid};
+        const std::array<std::uint32_t, 3> second{right.name, right.style, right.grid};
+        return first < second;
     }
 };
 
-// The index of the variant record for name index `name`, `style` and `size`,
-// or none.
-std::optional<std::size_t> variant_index(std::size_t name, StockIconStyle style, StockIconSize size) noexcept {
-    const std::array<std::uint32_t, 3> key{static_cast<std::uint32_t>(name), static_cast<std::uint32_t>(style),
-                                           static_cast<std::uint32_t>(size)};
-    const detail::StockIconVariantRecord* const first = data::variants.data();
-    const detail::StockIconVariantRecord* const last = first + data::variants.size();
-    const detail::StockIconVariantRecord* const found = std::lower_bound(first, last, key, VariantRecordBefore{});
-    if (found == last) return std::nullopt;
-    const std::array<std::uint32_t, 3> own{(*found).name, (*found).style, (*found).grid};
-    if (own != key) return std::nullopt;
-    const std::size_t index = static_cast<std::size_t>(found - first);
-    return index;
+// The built-in set: the pack, its icon names (sorted, viewing the pack's
+// name storage, which is static), its variants sorted by name, style and
+// grid, and each variant's vectors, read on first use of the set.
+struct BuiltInSet final {
+    stx_svg::Pack pack{};
+    std::vector<std::string_view> names{};
+    std::vector<Variant> variants{};
+    std::vector<std::shared_ptr<const StockIconVectors>> vectors{};
+};
+
+// "<grid>/<style>/<name>" into its parts; false for any other name.
+bool split_entry_name(const std::string_view full, std::uint32_t& grid, std::uint32_t& style,
+                      std::string_view& name) noexcept {
+    const std::size_t first = full.find('/');
+    if (first == std::string_view::npos) return false;
+    const std::size_t second = full.find('/', first + 1U);
+    if (second == std::string_view::npos || second + 1U >= full.size()) return false;
+    const std::string_view grid_text = full.substr(0U, first);
+    const std::string_view style_text = full.substr(first + 1U, second - first - 1U);
+    if (grid_text == "16") {
+        grid = 16U;
+    } else if (grid_text == "20") {
+        grid = 20U;
+    } else if (grid_text == "24") {
+        grid = 24U;
+    } else {
+        return false;
+    }
+    if (style_text == "outline") {
+        style = static_cast<std::uint32_t>(StockIconStyle::outline);
+    } else if (style_text == "solid") {
+        style = static_cast<std::uint32_t>(StockIconStyle::solid);
+    } else {
+        return false;
+    }
+    name = full.substr(second + 1U);
+    return true;
 }
 
-std::optional<std::size_t> variant_index(const StockIcon& icon) noexcept {
-    const std::optional<std::size_t> name = name_index(icon.name);
-    if (!name) return std::nullopt;
-    return variant_index(*name, icon.style, icon.size);
-}
-
-// Variant record `index` as vectors: its layers' verbs, and its coordinates
-// in grid units.
-std::shared_ptr<const StockIconVectors> read_variant(std::size_t index) {
-    const detail::StockIconVariantRecord& variant = data::variants[index];
+// A pack drawing as stock icon vectors on a `grid`-unit square: each fill
+// and stroke a layer, its path through its map and the drawing's frame.
+// Layers whose path does not draw are left out; none at all gives null.
+std::shared_ptr<const StockIconVectors> read_variant(const stx_svg::Drawing& drawing, const std::uint32_t grid) {
+    const double side = static_cast<double>(grid);
+    const detail::VectorMap frame = detail::vector_frame_map(drawing.frame(), Rect{0.0, 0.0, side, side});
     std::vector<PaintPathVerb> verbs;
     std::vector<Point> points;
     std::vector<StockIconLayer> layers;
-    layers.reserve(variant.layer_count);
-    for (std::size_t layer_index = variant.first_layer; layer_index < variant.first_layer + variant.layer_count;
-         ++layer_index) {
-        const detail::StockIconLayerRecord& layer = data::layers[layer_index];
-        std::size_t coordinate = layer.first_coordinate;
-        for (std::size_t verb_index = layer.first_verb; verb_index < layer.first_verb + layer.verb_count;
-             ++verb_index) {
-            const PaintPathVerb verb = static_cast<PaintPathVerb>(data::verbs[verb_index]);
-            verbs.push_back(verb);
-            const std::size_t count = paint_path_points_for(verb);
-            for (std::size_t point = 0U; point < count; ++point) {
-                const double x = static_cast<double>(data::coordinates[coordinate]) / 1000.0;
-                const double y = static_cast<double>(data::coordinates[coordinate + 1U]) / 1000.0;
-                points.push_back(Point{x, y});
-                coordinate += 2U;
-            }
+    for (const stx_svg::Draw& draw : drawing.draws()) {
+        const bool filled = draw.kind == stx_svg::DrawKind::fill;
+        if (!filled && draw.kind != stx_svg::DrawKind::stroke) continue;
+        const detail::VectorMap map = detail::vector_multiply(frame, detail::vector_map_of(drawing.maps()[draw.map]));
+        const std::size_t verb_start = verbs.size();
+        const std::size_t point_start = points.size();
+        for (const stx_svg::Verb verb : drawing.path_verbs(draw.path)) {
+            verbs.push_back(static_cast<PaintPathVerb>(static_cast<std::uint8_t>(verb)));
         }
-        StockIconLayer read{};
-        read.verb_end = verbs.size();
-        read.point_end = points.size();
-        read.paint = static_cast<StockIconPaint>(layer.paint);
-        read.stroke_width = static_cast<double>(layer.stroke_width) / 1000.0;
-        read.cap = static_cast<StrokeCap>(layer.cap);
-        layers.push_back(read);
+        for (const stx_svg::Point& point : drawing.path_points(draw.path)) {
+            points.push_back(detail::vector_apply(
+                map, Point{static_cast<double>(point.x), static_cast<double>(point.y)}));
+        }
+        const std::span<const PaintPathVerb> layer_verbs(verbs.data() + verb_start, verbs.size() - verb_start);
+        const std::span<const Point> layer_points(points.data() + point_start, points.size() - point_start);
+        StockIconLayer layer{};
+        layer.verb_end = verbs.size();
+        layer.point_end = points.size();
+        if (filled) {
+            layer.paint = draw.rule == stx_svg::FillRule::even_odd ? StockIconPaint::fill_even_odd
+                                                                   : StockIconPaint::fill_nonzero;
+        } else {
+            const stx_svg::Stroke& stroke = drawing.strokes()[draw.stroke];
+            const double scale = stroke.non_scaling != 0U ? 1.0 : detail::vector_area_scale(map);
+            layer.paint = StockIconPaint::stroke;
+            layer.stroke_width = static_cast<double>(stroke.width) * scale;
+            layer.cap = stroke.cap == stx_svg::LineCap::butt    ? StrokeCap::butt
+                        : stroke.cap == stx_svg::LineCap::round ? StrokeCap::round
+                                                                : StrokeCap::square;
+        }
+        const bool width_fits = filled || (layer.stroke_width > 0.0 && layer.stroke_width <= side);
+        if (!valid_paint_path(PaintPathView{layer_verbs, layer_points}) || !width_fits) {
+            verbs.resize(verb_start);
+            points.resize(point_start);
+            continue;
+        }
+        layers.push_back(layer);
     }
-    std::shared_ptr<const StockIconVectors> vectors = StockIconVectors::create(
-        static_cast<double>(variant.grid), std::move(verbs), std::move(points), std::move(layers));
+    if (layers.empty()) return nullptr;
+    std::shared_ptr<const StockIconVectors> vectors =
+        StockIconVectors::create(side, std::move(verbs), std::move(points), std::move(layers));
     return vectors;
 }
 
-// The built-in set's vectors, one per variant record, read on first use.
-struct BuiltInSet final {
-    std::vector<std::shared_ptr<const StockIconVectors>> variants;
-};
-
 BuiltInSet read_built_in_set() {
     BuiltInSet set;
-    set.variants.reserve(data::variant_count);
-    for (std::size_t index = 0U; index < data::variant_count; ++index) set.variants.push_back(read_variant(index));
+    const std::span<const std::byte> block(reinterpret_cast<const std::byte*>(data::pack), data::pack_size);
+    stx_svg::OpenError error{};
+    set.pack = stx_svg::Pack::open(block, error);
+    if (!set.pack.valid()) return set;
+    struct Found final {
+        std::string_view name;
+        Variant variant;
+    };
+    std::vector<Found> found;
+    found.reserve(set.pack.count());
+    for (std::size_t entry = 0U; entry < set.pack.count(); ++entry) {
+        Found item{};
+        if (!split_entry_name(set.pack.name(entry), item.variant.grid, item.variant.style, item.name)) continue;
+        item.variant.entry = entry;
+        found.push_back(item);
+        set.names.push_back(item.name);
+    }
+    std::sort(set.names.begin(), set.names.end());
+    set.names.erase(std::unique(set.names.begin(), set.names.end()), set.names.end());
+    for (Found& item : found) {
+        const std::vector<std::string_view>::const_iterator at =
+            std::lower_bound(set.names.cbegin(), set.names.cend(), item.name);
+        item.variant.name = static_cast<std::uint32_t>(at - set.names.cbegin());
+        set.variants.push_back(item.variant);
+    }
+    std::sort(set.variants.begin(), set.variants.end(), VariantBefore{});
+    // A drawing that gives no vectors leaves its variant out: the set
+    // answers only for what it can draw.
+    std::vector<Variant> drawn;
+    for (const Variant& variant : set.variants) {
+        std::shared_ptr<const StockIconVectors> vectors = read_variant(set.pack.drawing(variant.entry), variant.grid);
+        if (!vectors) continue;
+        drawn.push_back(variant);
+        set.vectors.push_back(std::move(vectors));
+    }
+    set.variants = std::move(drawn);
     return set;
 }
 
@@ -122,6 +188,36 @@ const BuiltInSet& built_in_set() {
     // Never destroyed (rule 1: process termination releases none of our state).
     static const BuiltInSet* const set = new const BuiltInSet(read_built_in_set());
     return *set;
+}
+
+// The index of `name` in the set's names, or none.
+std::optional<std::size_t> name_index(std::string_view name) noexcept {
+    const std::vector<std::string_view>& names = built_in_set().names;
+    const std::vector<std::string_view>::const_iterator found = std::lower_bound(names.cbegin(), names.cend(), name);
+    if (found == names.cend() || *found != name) return std::nullopt;
+    const std::size_t index = static_cast<std::size_t>(found - names.cbegin());
+    return index;
+}
+
+// The index of the variant for name index `name`, `style` and `size`, or
+// none.
+std::optional<std::size_t> variant_index(std::size_t name, StockIconStyle style, StockIconSize size) noexcept {
+    const std::vector<Variant>& variants = built_in_set().variants;
+    Variant key{};
+    key.name = static_cast<std::uint32_t>(name);
+    key.style = static_cast<std::uint32_t>(style);
+    key.grid = static_cast<std::uint32_t>(size);
+    const std::vector<Variant>::const_iterator found =
+        std::lower_bound(variants.cbegin(), variants.cend(), key, VariantBefore{});
+    if (found == variants.cend() || VariantBefore{}(key, *found)) return std::nullopt;
+    const std::size_t index = static_cast<std::size_t>(found - variants.cbegin());
+    return index;
+}
+
+std::optional<std::size_t> variant_index(const StockIcon& icon) noexcept {
+    const std::optional<std::size_t> name = name_index(icon.name);
+    if (!name) return std::nullopt;
+    return variant_index(*name, icon.style, icon.size);
 }
 
 bool valid_layer_paint(StockIconPaint paint) noexcept {
@@ -198,8 +294,9 @@ PaintPathView StockIconVectors::layer_path(std::size_t index) const& noexcept {
 }
 
 std::span<const std::string_view> stock_icon_names() noexcept {
-    const std::span<const std::string_view> names(data::names.data(), data::names.size());
-    return names;
+    const std::vector<std::string_view>& names = built_in_set().names;
+    const std::span<const std::string_view> view(names.data(), names.size());
+    return view;
 }
 
 bool has_stock_icon(const StockIcon& icon) noexcept {
@@ -229,7 +326,7 @@ stxlib::Optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconS
 std::shared_ptr<const StockIconVectors> stock_icon_vectors(const StockIcon& icon) {
     const std::optional<std::size_t> index = variant_index(icon);
     if (!index) return nullptr;
-    const std::shared_ptr<const StockIconVectors> vectors = built_in_set().variants[*index];
+    const std::shared_ptr<const StockIconVectors> vectors = built_in_set().vectors[*index];
     return vectors;
 }
 
@@ -265,9 +362,10 @@ stxlib::Optional<StockIconImage> stock_icon_image_parts(ImageId image) noexcept 
     const std::size_t name = static_cast<std::size_t>(image.value & 0xFFFFU);
     const std::uint64_t style = (image.value >> 16U) & 0xFFU;
     const std::uint64_t size = (image.value >> 24U) & 0xFFU;
-    if (name >= data::name_count || style > static_cast<std::uint64_t>(StockIconStyle::solid)) return stxlib::Optional<StockIconImage>::none();
+    const std::vector<std::string_view>& names = built_in_set().names;
+    if (name >= names.size() || style > static_cast<std::uint64_t>(StockIconStyle::solid)) return stxlib::Optional<StockIconImage>::none();
     StockIconImage parts{};
-    parts.name = data::names[name];
+    parts.name = names[name];
     parts.style = static_cast<StockIconStyle>(style);
     if (size != 0U) {
         const bool authored = size == 16U || size == 20U || size == 24U;
