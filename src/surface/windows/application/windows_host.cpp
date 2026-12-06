@@ -96,6 +96,9 @@
 #include <utility>
 #include <vector>
 
+#include <stxlib/optional.hpp>
+#include <stxlib/threads.hpp>
+
 namespace gui_forms::host {
 namespace {
 
@@ -1155,6 +1158,11 @@ double query_system_scale(HWND window) noexcept {
     if (dc != nullptr) ReleaseDC(window, dc);
     return std::max(1.0, dpi / 96.0);
 }
+
+// Drops the process's cached capabilities (windows_capabilities), so that
+// the next window or run reads them again: Windows reported a change of
+// the user's locale or input language. Any thread.
+void refresh_windows_capabilities() noexcept;
 
 double query_scale(HWND window) noexcept {
     if (run_scale_override() > 0.0) return run_scale_override();
@@ -2489,8 +2497,18 @@ public:
             // Broadcast to top-level windows for any system setting; the
             // double-click interval is read again and reported if it moved,
             // and the compositor state when the setting is one it reads.
+            // A regional settings change ("intl") refreshes the process's
+            // capabilities, so windows opened later report the new locale.
+            if (lparam != 0 && std::wcscmp(reinterpret_cast<const wchar_t*>(lparam), L"intl") == 0) {
+                refresh_windows_capabilities();
+            }
             report_input_settings();
             if (detail::windows_compositor_message(message, wparam, lparam)) report_compositor_state();
+            break;
+        case WM_INPUTLANGCHANGE:
+            // The input language changed: the capabilities are read again
+            // for windows opened later; DefWindowProc passes it on.
+            refresh_windows_capabilities();
             break;
         case WM_THEMECHANGED:
         case WM_DWMCOMPOSITIONCHANGED:
@@ -5442,10 +5460,12 @@ namespace {
 // tests over the Gallery (stage A).
 //
 // Built once per process (Windows start-up): the run and every window ask
-// for them, and the locale and toast probes are system calls. Only the
-// presentation policy's host scroll is read again on each call, since a
-// process may change GUI_FORMS_PRESENT between runs (the scroll copy tests
-// do).
+// for them, and the locale and toast probes are system calls. Built again
+// after Windows reports a regional settings or input language change
+// (refresh_windows_capabilities), so later windows see the current locale.
+// Only the presentation policy's host scroll is read again on each call,
+// since a process may change GUI_FORMS_PRESENT between runs (the scroll
+// copy tests do).
 HostCapabilities build_windows_capabilities() {
     HostCapabilities capabilities{HostCapabilities::current_protocol_version,
             "win32-dib",
@@ -5520,9 +5540,37 @@ HostCapabilities build_windows_capabilities() {
 
 } // namespace
 
+namespace {
+
+// The process's capabilities, built on first use and again after a
+// refresh (refresh_windows_capabilities). Guarded by `mutex`: a window's
+// UI thread refreshes, and any thread may read.
+struct WindowsCapabilitiesCache final {
+    stxlib::Mutex mutex;
+    stxlib::Optional<HostCapabilities> built;
+};
+
+WindowsCapabilitiesCache& windows_capabilities_cache() noexcept {
+    static WindowsCapabilitiesCache cache;
+    return cache;
+}
+
+void refresh_windows_capabilities() noexcept {
+    WindowsCapabilitiesCache& cache = windows_capabilities_cache();
+    const stxlib::ScopedLock lock(cache.mutex);
+    cache.built.reset();
+}
+
+} // namespace
+
 HostCapabilities windows_capabilities() {
-    static const HostCapabilities built = build_windows_capabilities();
-    HostCapabilities capabilities = built;
+    WindowsCapabilitiesCache& cache = windows_capabilities_cache();
+    HostCapabilities capabilities{};
+    {
+        const stxlib::ScopedLock lock(cache.mutex);
+        if (cache.built.absent()) cache.built.set(build_windows_capabilities());
+        capabilities = *cache.built.value();
+    }
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
     // Host scroll (ScrollWindowEx, WindowsCopyPath) while the process's
     // policy turns it on (GUI_FORMS_PRESENT=scroll); the transactional
