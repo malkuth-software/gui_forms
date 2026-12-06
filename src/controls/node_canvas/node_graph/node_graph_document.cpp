@@ -196,7 +196,8 @@ void write_document(std::span<const NodeRecord> nodes, std::span<const LinkRecor
 // -- reading ----------------------------------------------------------------------
 
 // The range a number field admits.
-enum class NumberRange : std::uint8_t { any, non_negative, unit };
+// coordinate is |v| <= maximum_graph_coordinate, extent 0 to it, unit 0 to 1.
+enum class NumberRange : std::uint8_t { coordinate, extent, unit };
 
 // A link as read: its ID (owned, moved into the graph at install), its ends
 // by key text (views of the document) and port index, and the byte offsets
@@ -358,7 +359,8 @@ public:
         return GraphLoadError::ok;
     }
 
-    // Any std::from_chars spelling of a finite double in `range`.
+    // Any std::from_chars spelling of a finite double in `range` (the
+    // coordinate bound, audit H4, keeps the router's sums finite).
     GraphLoadError real(double& out, NumberRange range) noexcept {
         skip_space();
         const std::size_t start = offset_;
@@ -371,8 +373,11 @@ public:
         if (parsed.ec != std::errc{} || parsed.ptr != last || !std::isfinite(value)) {
             return fail(GraphLoadError::bad_number, start);
         }
-        const bool in_range = range == NumberRange::any || (range == NumberRange::non_negative && value >= 0.0) ||
-                              (range == NumberRange::unit && value >= 0.0 && value <= 1.0);
+        const bool in_range =
+            (range == NumberRange::coordinate && value >= -maximum_graph_coordinate &&
+             value <= maximum_graph_coordinate) ||
+            (range == NumberRange::extent && value >= 0.0 && value <= maximum_graph_coordinate) ||
+            (range == NumberRange::unit && value >= 0.0 && value <= 1.0);
         if (!in_range) return fail(GraphLoadError::bad_number, start);
         out = value;
         return GraphLoadError::ok;
@@ -585,10 +590,10 @@ GraphLoadError read_node(DocumentReader& reader, NodeRecord& node, std::size_t& 
         case NodeStage::bounds:
             if (name != "bounds") return reader.fail(GraphLoadError::syntax, line);
             error = reader.punctuation(":", GraphLoadError::syntax);
-            if (error == GraphLoadError::ok) error = reader.real(node.bounds.x, NumberRange::any);
-            if (error == GraphLoadError::ok) error = reader.real(node.bounds.y, NumberRange::any);
-            if (error == GraphLoadError::ok) error = reader.real(node.bounds.width, NumberRange::non_negative);
-            if (error == GraphLoadError::ok) error = reader.real(node.bounds.height, NumberRange::non_negative);
+            if (error == GraphLoadError::ok) error = reader.real(node.bounds.x, NumberRange::coordinate);
+            if (error == GraphLoadError::ok) error = reader.real(node.bounds.y, NumberRange::coordinate);
+            if (error == GraphLoadError::ok) error = reader.real(node.bounds.width, NumberRange::extent);
+            if (error == GraphLoadError::ok) error = reader.real(node.bounds.height, NumberRange::extent);
             if (error == GraphLoadError::ok) error = field_end(reader);
             stage = NodeStage::rest;
             break;
