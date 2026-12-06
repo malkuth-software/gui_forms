@@ -100,6 +100,28 @@ set(GUI_FORMS_STX_SOURCE_DIR "")
 
 # Fetches the stx source at stx.lock's commit (or takes the local checkout)
 # into GUI_FORMS_STX_SOURCE_DIR; nothing is built here.
+# The last lines of a log (at most 60), so a CI job that cannot keep the
+# file still shows why the stx package failed.
+function(_gui_stx_log_tail log out)
+    set(tail "")
+    if(EXISTS "${log}")
+        file(STRINGS "${log}" lines)
+        list(LENGTH lines count)
+        set(first 0)
+        if(count GREATER 60)
+            math(EXPR first "${count} - 60")
+        endif()
+        if(count GREATER 0)
+            math(EXPR last "${count} - 1")
+            foreach(index RANGE ${first} ${last})
+                list(GET lines ${index} line)
+                string(APPEND tail "  ${line}\n")
+            endforeach()
+        endif()
+    endif()
+    set(${out} "${tail}" PARENT_SCOPE)
+endfunction()
+
 macro(_gui_stx_fetch_source)
     FetchContent_Declare(gui_forms_stx
         GIT_REPOSITORY https://github.com/${_gui_stx_repository}.git
@@ -247,14 +269,16 @@ ${_gui_stx_stamp}"
             RESULT_VARIABLE _gui_stx_result OUTPUT_FILE "${CMAKE_BINARY_DIR}/stx-configure.log"
             ERROR_FILE "${CMAKE_BINARY_DIR}/stx-configure.log")
         if(NOT _gui_stx_result EQUAL 0)
-            message(FATAL_ERROR "stx: package configure failed (${CMAKE_BINARY_DIR}/stx-configure.log)")
+            _gui_stx_log_tail("${CMAKE_BINARY_DIR}/stx-configure.log" _gui_stx_tail)
+            message(FATAL_ERROR "stx: package configure failed (${CMAKE_BINARY_DIR}/stx-configure.log); its last lines:\n${_gui_stx_tail}")
         endif()
         execute_process(
             COMMAND "${CMAKE_COMMAND}" --build "${_gui_stx_build}"
             RESULT_VARIABLE _gui_stx_result OUTPUT_FILE "${CMAKE_BINARY_DIR}/stx-build.log"
             ERROR_FILE "${CMAKE_BINARY_DIR}/stx-build.log")
         if(NOT _gui_stx_result EQUAL 0)
-            message(FATAL_ERROR "stx: package build failed (${CMAKE_BINARY_DIR}/stx-build.log)")
+            _gui_stx_log_tail("${CMAKE_BINARY_DIR}/stx-build.log" _gui_stx_tail)
+            message(FATAL_ERROR "stx: package build failed (${CMAKE_BINARY_DIR}/stx-build.log); its last lines:\n${_gui_stx_tail}")
         endif()
         # Each component into a prefix of its own, emptied first, so nothing
         # of an earlier package remains.
