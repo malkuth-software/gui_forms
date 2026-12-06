@@ -53,6 +53,13 @@ if(NOT _gf_version STREQUAL GUI_FORMS_EMSDK_VERSION)
     message(FATAL_ERROR "GUI.Forms' web host needs emsdk ${GUI_FORMS_EMSDK_VERSION}; ${_gf_emsdk} is ${_gf_version}")
 endif()
 
+# The packages this build links are its own builds, outside the emsdk's
+# sysroot: the stx package (cmake/Stx.cmake, <build>/stx-package) and STXlib
+# inside it, and a consumer's GUIForms. Emscripten's platform file re-roots
+# find_package() under the sysroot only (CMAKE_FIND_ROOT_PATH_MODE_PACKAGE
+# ONLY) unless the mode is set first, and Stx.cmake's find_package(stxlib)
+# then found nothing; BOTH searches the given paths as well as the sysroot.
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)
 include("${_gf_emscripten}/cmake/Modules/Platform/Emscripten.cmake")
 
 set(_gf_web_flags "-pthread -msimd128 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm")
