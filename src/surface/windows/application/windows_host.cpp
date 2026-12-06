@@ -2138,12 +2138,23 @@ public:
                 ? "Win32 DIB · Skia CPU raster · STXlib text · owned PNG · bundled fonts"
                 : "Win32 DIB · Skia CPU raster · incomplete bundled font pack",
             true);
-        const HostDispatchResult attached = dispatch(HostAttachEvent{logical, scale_});
+        // One attach carries the compositor state, the input settings and
+        // the window state (Windows start-up): one write and one settle in
+        // the model, and the one collect at the end of initialize, where
+        // three reports after the attach made three of each.
+        HostAttachEvent attach{logical, scale_};
+        const CompositorGeneration first_generation{compositor_generation_.value + 1U};
+        attach.compositor.set(detail::read_windows_compositor_state(hwnd_, first_generation));
+        const HostInputSettingsEvent input = read_input_settings();
+        attach.input_settings.set(input);
+        const NativeWindowState state = detail::read_windows_window_state(hwnd_);
+        attach.window_state.set(state);
+        const HostDispatchResult attached = dispatch(std::move(attach));
         if (!attached.accepted()) return false;
         native_phase_ = NativePhase::attached;
-        report_compositor_state();
-        report_input_settings();
-        report_window_state();
+        compositor_generation_ = first_generation;
+        reported_input_settings_ = input;
+        reported_window_state_ = state;
         accessibility_.attach(hwnd_, *model_, scale_);
         // Precision-touchpad pinch and pan (windows_direct_manipulation.hpp),
         // engaged only while the window wants gestures (sync_manipulation);
@@ -3084,6 +3095,20 @@ private:
     // keeps between 1 and 5000 milliseconds), reported after attach and on
     // WM_SETTINGCHANGE whenever it differs from the last report.
     void report_input_settings() {
+        const HostInputSettingsEvent input = read_input_settings();
+        const bool unchanged = reported_input_settings_ &&
+                               (*reported_input_settings_).double_click_milliseconds == input.double_click_milliseconds &&
+                               (*reported_input_settings_).pointer == input.pointer &&
+                               (*reported_input_settings_).caret == input.caret;
+        if (unchanged) return;
+        const HostDispatchResult reported = dispatch(input);
+        if (reported.accepted()) reported_input_settings_ = input;
+    }
+
+    // The platform's input settings, read whole: the double-click interval,
+    // the drag and hover rectangles and time at the window's scale, and the
+    // caret's blink phase.
+    [[nodiscard]] HostInputSettingsEvent read_input_settings() const {
         const UINT read = GetDoubleClickTime();
         std::uint32_t interval = static_cast<std::uint32_t>(read);
         if (interval == 0U) interval = 1U;
@@ -3122,13 +3147,7 @@ private:
             if (phase > maximum_caret_blink_milliseconds) phase = maximum_caret_blink_milliseconds;
             input.caret = CaretSettings{phase, SettingOrigin::host};
         }
-        const bool unchanged = reported_input_settings_ &&
-                               (*reported_input_settings_).double_click_milliseconds == input.double_click_milliseconds &&
-                               (*reported_input_settings_).pointer == input.pointer &&
-                               (*reported_input_settings_).caret == input.caret;
-        if (unchanged) return;
-        const HostDispatchResult reported = dispatch(input);
-        if (reported.accepted()) reported_input_settings_ = input;
+        return input;
     }
 
     // Sends the current monitors (HostDisplayEvent); a failed query sends

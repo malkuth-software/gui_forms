@@ -808,6 +808,12 @@ Related types
 
       Default: ``{1.0}``.
 
+   .. cpp:member:: stxlib::Optional<CompositorState> compositor
+
+   .. cpp:member:: stxlib::Optional<HostInputSettingsEvent> input_settings
+
+   .. cpp:member:: stxlib::Optional<NativeWindowState> window_state
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: HostAutoCompleteRequest final
