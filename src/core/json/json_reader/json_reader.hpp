@@ -1,11 +1,14 @@
 #pragma once
 
-// A bounded JSON reader (RFC 8259), in the pattern of the XML reader
-// (stage T3, PLAN.md P10): it reads a theme package's manifest, which is
-// untrusted input. The input is UTF-8 without a byte order mark. Every
-// bound is stated in JsonLimits, and each, exceeded, gives its own
-// JsonError. The reader is iterative: an explicit stack of at most
-// maximum_depth containers, so no recursion depth follows the input.
+// A bounded JSON reader (RFC 8259) for theme manifests, MCP and tool
+// arguments and schemas, all untrusted input. Since 2026-12-05 it is a thin
+// adapter over stx_json, the one JSON reader of GUI.Forms and the stx
+// packages (stx's stx_json/DESIGN.md), as read_xml is over stxlib::xml: the
+// text is read there and this header's value tree is built from its flat
+// document. The input is UTF-8 without a byte order mark. Every bound is
+// stated in JsonLimits, and each, exceeded, gives its own JsonError. Nothing
+// recurses: stx_json keeps one frame per open container in explicit
+// storage, and the tree is built level by level in a work list.
 //
 // Narrower than RFC 8259, on purpose:
 // - an object naming one member twice is refused (duplicate_name), so a

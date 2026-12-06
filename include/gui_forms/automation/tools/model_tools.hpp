@@ -135,7 +135,11 @@ struct GUI_FORMS_API ModelToolSpec final {
 
 // One call of a tool, borrowed for the handler's run.
 struct GUI_FORMS_API ModelToolCall final {
-    // The arguments: one JSON object, UTF-8, not NUL-terminated.
+    // The arguments: one JSON object, UTF-8, not NUL-terminated. A program
+    // reads them with stx_json, which the SDK installs (find_package(stx_json),
+    // target stx_json::stx_json): stx_json::read(std::string_view(
+    // arguments_json, arguments_bytes)) gives a document to walk by name, and
+    // stx_json::Writer writes a structured reply's JSON.
     const char* arguments_json{};
     std::size_t arguments_bytes{};
     // Who is calling, as the client states it (not verified); NUL-terminated

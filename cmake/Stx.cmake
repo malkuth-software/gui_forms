@@ -34,7 +34,8 @@
 #   (STXlib at stx's stxlib.lock commit),
 #   stx_zlib::stx_zlib, stx_png::stx_png, stx_raster3d::stx_raster3d,
 #   stx_rtf2md::stx_rtf2md, stx_fontpack::stx_fontpack and stx_fontpack::tool
-#   (the font pack's loader and packing tool) (and stx_vorbis's when asked);
+#   (the font pack's loader and packing tool), stx_json::stx_json (the JSON
+#   reader and writer) (and stx_vorbis's when asked);
 #   stx_skia::swizzle and, with the renderer, stx_skia::stx_skia;
 # - GUI_FORMS_STX_PREFIX_DIR, the package's stx libraries (<package>/stx), which
 #   the SDK install copies whole (GUIFormsConfig finds the packages beside
@@ -301,7 +302,7 @@ list(PREPEND CMAKE_PREFIX_PATH "${GUI_FORMS_STX_PREFIX_DIR}" "${GUI_FORMS_STX_BU
 # libraries and config: cp37's M4 tree built against stx-package-preview's
 # STXlib, without stxlib::mcp, while it built and stamped stx-package-cp37.
 # A cached directory outside this package is dropped and found again here.
-foreach(_gui_stx_found stxlib stx_zlib stx_png stx_raster3d stx_rtf2md stx_fontpack stx_vorbis stx_skia)
+foreach(_gui_stx_found stxlib stx_zlib stx_png stx_raster3d stx_rtf2md stx_fontpack stx_json stx_vorbis stx_skia)
     if(DEFINED CACHE{${_gui_stx_found}_DIR})
         file(TO_CMAKE_PATH "${${_gui_stx_found}_DIR}" _gui_stx_found_dir)
         string(FIND "${_gui_stx_found_dir}/" "${_gui_stx_package}/" _gui_stx_found_at)
@@ -338,6 +339,7 @@ find_package(stx_png CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREF
 find_package(stx_raster3d CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 find_package(stx_rtf2md CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 find_package(stx_fontpack CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
+find_package(stx_json CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 if(_gui_stx_with_vorbis)
     find_package(stx_vorbis CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 endif()

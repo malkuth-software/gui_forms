@@ -19,6 +19,7 @@
     {"name": "stx_raster3d.txt", "source": "$STX/stx_raster3d/LICENSE", "component": "stx_raster3d (the 3D plot renderer, from conv-teapot)"},
     {"name": "stx_rtf2md.txt", "source": "$STX/stx_rtf2md/LICENSE", "component": "stx_rtf2md (the owner's RTF and markdown converter)"},
     {"name": "stx_fontpack.txt", "source": "$STX/stx_fontpack/LICENSE", "component": "stx_fontpack (the font pack loader)"},
+    {"name": "stx_json.txt", "source": "$STX/stx_json/LICENSE", "component": "stx_json (the JSON reader and writer)"},
     {"name": "STXlib.txt", "source": "$STXLIB/LICENSE", "component": "STXlib (the boundary library: the row height index, the SIMD level, the worker threads and the atomic pool; its state is a static archive in each program)"},
     {"name": "stx_btree.txt", "source": "$STXLIB/stx_btree-LICENSE", "component": "stx_btree (the row height index's sequence tree, in STXlib)"},
     {"name": "stx_btree-NOTICE.txt", "source": "$STXLIB/stx_btree-NOTICE", "component": "stx_btree (the row height index's sequence tree, in STXlib)"},
