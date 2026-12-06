@@ -67,7 +67,9 @@ Related types
    * - :cpp:class:`StockIconImage <gui_forms::StockIconImage>`
      - What a stock icon id names: the icon's name (static storage), its style, and its fixed size if it has one (else the nearest is chosen when drawn).
    * - :cpp:class:`StockIconLayer <gui_forms::StockIconLayer>`
-     - One layer of an icon's vectors: the layer's verbs end at ``verb_end`` and its points at ``point_end`` (each layer starts where the previous one ended, the first at zero); a stroke is ``stroke_width`` grid units wide with ``cap`` at its open ends and round joins.
+     - One layer of an icon's vectors: the layer's verbs end at ``verb_end`` and its points at ``point_end`` (each layer starts where the previous one ended, the first at zero); a stroke is ``stroke_width`` grid units wide with ``cap`` at its open ends and ``join`` at its corners (a miter longer than ``miter_limit`` times the width is bevelled, as SVG's stroke-miterlimit says).
+   * - :cpp:class:`StockIconLoad <gui_forms::StockIconLoad>`
+     - Loading the set: every variant's vectors read from the embedded pack at once, and kept for the process's life.
    * - :cpp:class:`StockIconReplacement <gui_forms::StockIconReplacement>`
      - A theme's drawing for one stock icon variant (ThemeDefinition::stock_icons): shown wherever ``icon`` would be, in the same colour.
    * - :cpp:class:`StockIconVectors <gui_forms::StockIconVectors>`
@@ -97,6 +99,8 @@ Related types
    .. rubric:: Construction
 
    .. cpp:function:: explicit ApplicationResources(ImageRegistryLimits limits = {})
+
+      Loads the stock icon set (load_stock_icons) first, where no earlier resources have; throws std::runtime_error where the build embedded a pack that does not load.
 
 
    .. rubric:: Properties
@@ -775,7 +779,7 @@ Related types
 
    ``#include <gui_forms/resources/stock_icons/stock_icon_vectors.hpp>`` (:src:`source <include/gui_forms/resources/stock_icons/stock_icon_vectors.hpp>`)
 
-   One layer of an icon's vectors: the layer's verbs end at ``verb_end`` and its points at ``point_end`` (each layer starts where the previous one ended, the first at zero); a stroke is ``stroke_width`` grid units wide with ``cap`` at its open ends and round joins.
+   One layer of an icon's vectors: the layer's verbs end at ``verb_end`` and its points at ``point_end`` (each layer starts where the previous one ended, the first at zero); a stroke is ``stroke_width`` grid units wide with ``cap`` at its open ends and ``join`` at its corners (a miter longer than ``miter_limit`` times the width is bevelled, as SVG's stroke-miterlimit says).
 
    .. cpp:member:: std::size_t verb_end
 
@@ -790,6 +794,28 @@ Related types
    .. cpp:member:: StrokeCap cap
 
       Default: ``{StrokeCap::round}``.
+
+   .. cpp:member:: StrokeJoin join
+
+      Default: ``{StrokeJoin::round}``.
+
+   .. cpp:member:: double miter_limit
+
+      Default: ``{4.0}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: StockIconLoad final
+
+   ``#include <gui_forms/resources/stock_icons/stock_icons.hpp>`` (:src:`source <include/gui_forms/resources/stock_icons/stock_icons.hpp>`)
+
+   Loading the set: every variant's vectors read from the embedded pack at once, and kept for the process's life. ``loaded`` false, with ``refusal`` saying why (static text), where the pack does not open or a drawing gives no vectors: the build embedded a broken pack. Loading is never done on a lookup (no first-use population): ApplicationResources loads the set when it is made, and refuses to be made without it; a program that uses the set before it makes resources calls load_stock_icons first. A second call returns at once; two threads may call it together.
+
+   .. cpp:member:: bool loaded
+
+      Default: ``{true}``.
+
+   .. cpp:member:: std::string_view refusal
 
 .. cpp:namespace:: gui_forms
 
@@ -869,6 +895,8 @@ Related types
    .. cpp:function:: std::string skipped_summary() const
 
    .. cpp:function:: bool has_text() const noexcept
+
+      Whether the file holds text, raster images or filter effects, each skipped. A mask is not a filter: its content draws unmasked and is counted as "mask" in skipped_summary.
 
    .. cpp:function:: bool has_images() const noexcept
 
@@ -1241,9 +1269,11 @@ Functions, constants and aliases
 
    The variant of ``name`` in ``style`` to show ``logical_side`` units wide: the authored size nearest it (a tie goes to the larger, a choice: it keeps more of the drawing's detail). Empty for an unknown name, a style the name has no drawing in, or a side that is not finite and positive.
 
-.. cpp:function:: std::shared_ptr<const StockIconVectors> stock_icon_vectors(const StockIcon& icon)
+.. cpp:function:: StockIconLoad load_stock_icons()
 
-   The built-in vectors of ``icon``, or null when the set lacks it. Read from the embedded records once, on the first call for any icon (thread-safe), and kept for the process's life.
+.. cpp:function:: std::shared_ptr<const StockIconVectors> stock_icon_vectors(const StockIcon& icon) noexcept
+
+   The built-in vectors of ``icon``, or null when the set lacks it or is not loaded yet (load_stock_icons). One shared object a variant, so a cache may key on it.
 
 .. cpp:function:: ImageId stock_icon_image(std::string_view name, StockIconStyle style) noexcept
 
@@ -1261,7 +1291,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool rasterize_stock_icon(const StockIconVectors& vectors, std::uint32_t side, std::span<std::uint8_t> coverage)
 
-   ``vectors`` rasterized as coverage into ``coverage``, which the caller owns: side by side bytes, row by row, 0 uncovered to 255 covered, the grid mapped onto the square. Fills are sampled on sixteen sub-rows per pixel with exact horizontal coverage under their fill rule; strokes cover by the distance to the flattened path (round joins, the layer's caps). Overlapping layers combine as one colour painted over itself. Returns false, writing nothing, when ``side`` is 0 or above 4096 or ``coverage`` is smaller than side * side.
+   ``vectors`` rasterized as coverage into ``coverage``, which the caller owns: side by side bytes, row by row, 0 uncovered to 255 covered, the grid mapped onto the square. Fills are sampled on sixteen sub-rows per pixel with exact horizontal coverage under their fill rule; a stroke is its outline (the layer's joins within its miter limit, its caps) filled the same way under the nonzero rule. Overlapping layers combine as one colour painted over itself. Returns false, writing nothing, when ``side`` is 0 or above 4096 or ``coverage`` is smaller than side * side.
 
 .. cpp:function:: std::shared_ptr<const PartRaster> bake_stock_icon(const StockIconVectors& vectors, std::uint32_t side, DeviceScale scale, Color colour)
 

@@ -223,7 +223,7 @@ Types
    * - :cpp:class:`FrameBatchItem <gui_forms::FrameBatchItem>`
      -  
    * - :cpp:class:`FrameGenerateCounts <gui_forms::FrameGenerateCounts>`
-     - What Generate did with a frame batch's paint items (drawing plan, sub-plans 10 and 12), added to by Painter::draw_frame when the batch lends it (FrameBatch::generated): the runs (a run is consecutive items of one kind in one level), legacy_items and legacy_commands (always zero since the legacy kind was removed; kept for the public layout), the runs sent to worker threads, and the items not drawn because the painter has no way to draw their kind (a coverage mask, a material raster with no raster).
+     -  
    * - :cpp:class:`GlossColours <gui_forms::GlossColours>`
      - The colours of a gloss material, top to bottom.
    * - :cpp:class:`GradientStop <gui_forms::GradientStop>`
@@ -454,6 +454,10 @@ Types
      - Point is a renderer-neutral logical-coordinate pair.
    * - :cpp:class:`PointerOverlay <gui_forms::PointerOverlay>`
      - How a primitive behind the overlay seam is composited (E9-A, owner 2026-10-22: the seam serves the sheen only).
+   * - :cpp:class:`PreparedGradientFill <gui_forms::PreparedGradientFill>`
+     - A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``; ``spread`` beyond.
+   * - :cpp:class:`PreparedGradientRamp <gui_forms::PreparedGradientRamp>`
+     -  
    * - :cpp:class:`PresentationState <gui_forms::PresentationState>`
      - One state of a part's presentational state machine (E7; design language §9.6).
    * - :cpp:class:`PrimitiveCost <gui_forms::PrimitiveCost>`
@@ -522,6 +526,8 @@ Types
      - A copy's condition: the part's winning definition of ``name`` is ``definition``, or, for custom_property_undefined, no definition matches.
    * - :cpp:class:`ScopedDefinition <gui_forms::ScopedDefinition>`
      -  
+   * - :cpp:class:`SharedPaintPath <gui_forms::SharedPaintPath>`
+     - What Generate did with a frame batch's paint items (drawing plan, sub-plans 10 and 12), added to by Painter::draw_frame when the batch lends it (FrameBatch::generated): the runs (a run is consecutive items of one kind in one level), legacy_items and legacy_commands (always zero since the legacy kind was removed; kept for the public layout), the runs sent to worker threads, and the items not drawn because the painter has no way to draw their kind (a coverage mask, a material raster with no raster).
    * - :cpp:class:`SheetDepth <gui_forms::SheetDepth>`
      - Everything a sheet declares about depth; empty for a sheet that uses none of it, which compiles as it did before.
    * - :cpp:class:`SheetLayerTag <gui_forms::SheetLayerTag>`
@@ -530,6 +536,8 @@ Types
      - ``reserved: <name> role(<role> [side])`` or ``reserved: <name> <colour>`` on ``:root``: a colour the theme keeps for one meaning (the active gold), as resolved in each scheme (the dark one the light one's where the sheet writes none for dark).
    * - :cpp:class:`SheetSeed <gui_forms::SheetSeed>`
      - ``@seed { accent: <colour>; elevation-step: <number>; gold: <colour>; gold-margin: <degrees>; }``: the theme is derived from one colour, as lodestone is (PerceptualSeed); the sheet's own rules stand over it.
+   * - :cpp:class:`SheetStockIcon <gui_forms::SheetStockIcon>`
+     - A stock icon variant a sheet replaces with one of its SVG resources (``@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }``; DESIGN_OUTPUT_FIRST.md, Q6).
    * - :cpp:class:`SheetStructure <gui_forms::SheetStructure>`
      - What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), and the compatibility colours controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``).
    * - :cpp:class:`Size <gui_forms::Size>`
@@ -3611,8 +3619,6 @@ Types
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
 
-   What Generate did with a frame batch's paint items (drawing plan, sub-plans 10 and 12), added to by Painter::draw_frame when the batch lends it (FrameBatch::generated): the runs (a run is consecutive items of one kind in one level), legacy_items and legacy_commands (always zero since the legacy kind was removed; kept for the public layout), the runs sent to worker threads, and the items not drawn because the painter has no way to draw their kind (a coverage mask, a material raster with no raster). Then the routes the items took (the kernel lab's counters, and two of the three LEGACY_INVENTORY section 4.5 asks for; the third, a frame that took the transaction, is FrameDrawCounts::through_transaction): the items a raster's kernels drew, the items the default drew by replaying the recorded call they came from and the commands those replays issued, and the commands of window chunks the default replayed as recorded.
-
    .. cpp:member:: std::uint64_t runs
 
    .. cpp:member:: std::uint64_t legacy_items
@@ -6061,6 +6067,18 @@ Types
 
       A curved path stroked with ``style``'s width, joins, caps and dashes; closed contours join at their start instead of capping. A trim (StrokeStyle::trim) strokes only the sub-path trim_paint_path keeps at stroke_trim_tolerance; every implementation cuts it with that core function, so all painters stroke the same sub-path (a recording keeps the whole path and the trim). An invalid path or style draws nothing. The base implementation flattens as fill_path's does and strokes each contour as stroke_polyline's fallback does (solid, no joins of its own).
 
+   .. cpp:function:: virtual void fill_shared_path(const SharedPaintPath& path, Color color, PolygonFillRule rule)
+
+      fill_path, stroke_path and clip_path of a shared path (SharedPaintPath): drawn the same; a recording keeps the owner rather than a copy of the path. The base implementations call the plain calls with the path.
+
+   .. cpp:function:: virtual void stroke_shared_path(const SharedPaintPath& path, const StrokeStyle& style)
+
+   .. cpp:function:: virtual void clip_shared_path(const SharedPaintPath& path, PolygonFillRule rule)
+
+   .. cpp:function:: virtual void fill_prepared_gradient(const PreparedGradientFill& fill)
+
+      A gradient whose ramp its producer prepared (PreparedGradientFill): a recording keeps the ramp, and the frame's gradient kernel reads it instead of sampling the stops. A ramp that is not valid_prepared_gradient_ramp is ignored and the stops drawn. The base implementation draws the stops with fill_linear_gradient_spread, fill_radial_gradient_spread or fill_focal_radial_gradient.
+
    .. cpp:function:: virtual void fill_band(std::span<const Point> upper, std::span<const Point> lower, Color color)
 
       The area between two polylines sampled at the same positions (a plot's shaded band, area or stacked area): ``upper`` and ``lower`` hold the same count, at least 2, all finite; the band's outline runs along ``upper`` and back along ``lower``, filled nonzero. A constant baseline is a ``lower`` of equal points.
@@ -7034,6 +7052,48 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: PreparedGradientFill final
+
+   ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
+
+   A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``; ``spread`` beyond. ``stops`` are the same colours as plain stops (at most maximum_gradient_stops), for painters that draw from stops.
+
+   .. cpp:member:: PreparedGradientKind kind
+
+      Default: ``{PreparedGradientKind::linear}``.
+
+   .. cpp:member:: Rect rect
+
+   .. cpp:member:: Point start
+
+   .. cpp:member:: Point end
+
+   .. cpp:member:: Size radii
+
+   .. cpp:member:: Point focus
+
+   .. cpp:member:: GradientSpreadMode spread
+
+      Default: ``{GradientSpreadMode::pad}``.
+
+   .. cpp:member:: std::span<const GradientStop> stops
+
+   .. cpp:member:: PreparedGradientRamp ramp
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PreparedGradientRamp final
+
+   ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
+
+   .. cpp:member:: std::shared_ptr<const void> owner
+
+   .. cpp:member:: std::span<const float> offsets
+
+   .. cpp:member:: std::span<const std::uint32_t> samples
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PresentationState final
 
    ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
@@ -7969,6 +8029,18 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: SharedPaintPath final
+
+   ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
+
+   What Generate did with a frame batch's paint items (drawing plan, sub-plans 10 and 12), added to by Painter::draw_frame when the batch lends it (FrameBatch::generated): the runs (a run is consecutive items of one kind in one level), legacy_items and legacy_commands (always zero since the legacy kind was removed; kept for the public layout), the runs sent to worker threads, and the items not drawn because the painter has no way to draw their kind (a coverage mask, a material raster with no raster). Then the routes the items took (the kernel lab's counters, and two of the three LEGACY_INVENTORY section 4.5 asks for; the third, a frame that took the transaction, is FrameDrawCounts::through_transaction): the items a raster's kernels drew, the items the default drew by replaying the recorded call they came from and the commands those replays issued, and the commands of window chunks the default replayed as recorded. A path its owner keeps alive and never changes: ``path``'s spans borrow ``owner``'s storage for as long as ``owner`` lives. A recording keeps the owner instead of copying the path (Painter::fill_shared_path), so one path serves every instance of it and every present (a drawing's geometry, DESIGN_OUTPUT_FIRST.md section 6). ``owner`` is null only for a path that is not shared, which the painter copies as it copies any path.
+
+   .. cpp:member:: std::shared_ptr<const void> owner
+
+   .. cpp:member:: PaintPathView path
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: SheetDepth final
 
    ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
@@ -8036,6 +8108,26 @@ Types
    .. cpp:member:: double gold_margin_degrees
 
       Default: ``{30.0}``.
+
+   .. cpp:member:: std::uint32_t source_offset
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SheetStockIcon final
+
+   ``#include <gui_forms/engine/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/engine/theme_rules/theme_rules.hpp>`)
+
+   A stock icon variant a sheet replaces with one of its SVG resources (``@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }``; DESIGN_OUTPUT_FIRST.md, Q6). The use decides how the file is read: an SVG named here is read as vectors that take the icon's colours, while the same file named by an image property (``background-image``, ``border-image``) is drawn in its own colours. ``grid`` is 16, 20 or 24, ``solid`` the style (outline where false), ``name`` the icon's name and ``resource`` the manifest's resource name.
+
+   .. cpp:member:: std::uint32_t grid
+
+      Default: ``{24U}``.
+
+   .. cpp:member:: bool solid
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: std::string resource
 
    .. cpp:member:: std::uint32_t source_offset
 
@@ -9243,6 +9335,10 @@ Types
    .. cpp:member:: stxlib::Optional<SheetStructure> structure
 
       The floor's structure (``@structure``, SheetStructure), or none.
+
+   .. cpp:member:: std::vector<SheetStockIcon> stock_icons
+
+      The stock icon variants the sheet replaces (``@stock-icons``), each variant once, a later declaration's standing.
 
 .. cpp:namespace:: gui_forms
 
@@ -11195,6 +11291,18 @@ Enumerations
    .. cpp:enumerator:: invalid_target
 
    .. cpp:enumerator:: invalid_parameters
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: PreparedGradientKind
+
+   ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
+
+   .. cpp:enumerator:: linear
+
+   .. cpp:enumerator:: radial
+
+   .. cpp:enumerator:: focal
 
 .. cpp:namespace:: gui_forms
 
@@ -14171,6 +14279,10 @@ Functions, constants and aliases
 
    The anchor that centres the turned box on ``centre`` (a label placed by its middle, such as an axis title along its edge). Non-finite input gives ``centre``.
 
+.. cpp:function:: bool valid_prepared_gradient_ramp(const PreparedGradientRamp& ramp) noexcept
+
+   Whether ``ramp`` is well formed: an owner, one to 64 offsets rising within 0 to 1, and gradient_ramp_steps + 1 samples a span (one for one offset).
+
 .. cpp:var:: constexpr PaintGroupComposite paint_group_composite_last
 
    The last enumerator of PaintGroupComposite, for range checks of recorded values. Value: ``PaintGroupComposite::exclusion``.
@@ -14198,6 +14310,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::uint32_t no_frame_batch_effect
 
    One item of a frame batch (the draw engine, D-3): fixed size, owning nothing. Items lie in drawing order. - A chunk item draws a control's display chunk: ``chunk``, borrowed for the call (the window holds it until draw_frame returns), placed by ``frame`` (its origin and scale in the batch's coordinates) and drawn within ``clip`` (the batch's coordinates), which is ``local_clip`` in the chunk's own coordinates as the window computed it. - A window chunk item draws what the window draws itself (the backplane, the model veil, the band): ``chunk``, recorded in the batch's coordinates with its own clips, replayed as it is. - A group's begin opens a paint group: ``bounds``, ``composite``, ``isolated`` and FrameBatch::effects[``effect``] (none when ``effect`` is no_frame_batch_effect), composited within ``clip`` when ``clipped``. ``skip`` is the index one past its end. Its end closes it. - A paint item (the window's plan, drawing plan sub-plan 2) draws item ``paint_index`` of the chunk's paint list, placed and clipped as a chunk item is; ``level`` is its level in the plan (items of one level do not overlap). Consecutive paint items of one chunk under the same frame and clip share one save and clip (a group or shaped clip the list opens closes within the run). Value: ``0xffffffffU``.
+
+.. cpp:var:: constexpr std::uint32_t gradient_ramp_steps
+
+   A gradient's colours prepared by its producer (stx_svg's drawings sample them once when they are read): the stops' offsets and, for each span between two stops, ramp_steps + 1 premultiplied BGRA8 words sampled evenly across it (gradient_ramp_steps; one word for a single stop), in whatever interpolation space the producer chose. Borrowed from ``owner``, which keeps them alive and unchanged. Value: ``64U``.
 
 .. cpp:namespace:: gui_forms
 
