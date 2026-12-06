@@ -1025,6 +1025,7 @@ private:
         case Family::view:
         case Family::mutable_view:
             return std::string(owned_name(family)) + "<" + spell_type(value_type.getUnqualifiedType(), use) + ">";
+        // The other families have no owned spelling of their own here: the general spelling below.
         default:
             break;
         }
@@ -2062,6 +2063,7 @@ private:
         case Family::unique:
             into_ownership(shape, destination, assigned, source, span, use);
             return;
+        // Family::none and shared_from_this are no converted destination: the residue below names the flow.
         default:
             break;
         }
@@ -2413,6 +2415,7 @@ private:
         case Family::unique:
             residue_at(where, "a converted owner flows into a standard owner: there is no bridge");
             return;
+        // Plain values, text views and shared_from_this need no bridge: the checks below.
         default:
             break;
         }
@@ -3964,6 +3967,7 @@ void Analysis::use_member(const clang::Expr& top, const Denoted& entity, const b
         }
         residue_at(top.getBeginLoc(), "the standard owner's " + name.str() + " has no stxlib counterpart");
         return;
+    // Plain values, text references and shared_from_this: the method takes the fallback below.
     default:
         break;
     }
@@ -4192,6 +4196,7 @@ void Analysis::use_comparison(const clang::Expr& top, const Denoted& entity,
         need(object.path, headers);
         return;
     }
+    // The other families have no comparison form: the residue below records it.
     default:
         break;
     }

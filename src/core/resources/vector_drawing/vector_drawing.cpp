@@ -1087,7 +1087,13 @@ void PainterPlayer::play(const Rect destination) {
             break;
         case stx_svg::DrawKind::fill:
         case stx_svg::DrawKind::stroke: draw_item(step, index); break;
-        default: break;
+        case stx_svg::DrawKind::begin_mask:
+        case stx_svg::DrawKind::end_mask:
+            // Mask brackets are in mask_draws(), drawn through svg_mask; draws() holds none.
+            break;
+        default:
+            // A kind outside the enumeration draws nothing.
+            break;
         }
     }
     painter_.end_transform();
