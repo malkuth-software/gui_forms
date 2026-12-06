@@ -179,9 +179,9 @@ Related types
 
       The process's one shared pool (owner, 2026-12-05: one pool, not one built and torn down per font group or bake group), made on first use with a worker per processor. Any thread. Runs every task of ``tasks`` exactly once and returns after the last: on the shared pool's workers when the caller claims it, however few the tasks (as run_on_workers), else (another batch holds it, a task or worker of it calls in, the pool is shut down or could not be made, or a single processor) on the calling thread, in index order. Never waits for another caller's batch. Every entry must be non-null. True when the shared pool ran the batch.
 
-   .. cpp:function:: static bool try_run_shared(std::span<const AtomicTask> tasks) noexcept
+   .. cpp:function:: static bool run_shared_in_turn(std::span<const AtomicTask> tasks) noexcept
 
-      As run_shared, for optional work: true when the shared pool's workers ran every task; false, with none run, when the caller could not claim the pool (as run_shared's inline cases), so the caller decides.
+      As run_shared, but a batch that finds the pool held waits its turn for the workers instead of running on the caller (coordinator ruling 2026-12-06: work worth doing is queued, not skipped or moved by timing): it claims the pool as soon as the holding batch gives it back. It runs on the caller only where there are no workers (one processor, threads refused, shut down; a shutdown also ends the wait) or the caller is itself a task of a shared batch, which could be the batch holding the pool. True when the workers ran it.
 
    .. cpp:function:: static void shutdown_shared() noexcept
 

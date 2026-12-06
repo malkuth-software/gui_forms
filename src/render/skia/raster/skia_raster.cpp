@@ -2405,12 +2405,13 @@ std::uint64_t SkiaRaster::image_patches_applied() const noexcept {
 }
 
 // The images the walk would decode one after another, decoded together on
-// the frame generator's workers, idle at the walk: the registry's encoded
+// the shared pool's workers, idle at the walk: the registry's encoded
 // images this raster does not hold at their content (decoded_ahead), and
 // the bundled images a theme has named that it does not hold yet. Each
-// decodes on its own; the walk then takes their pixels. Fewer than two, or
-// a generator without workers, leaves them to the walk. The decode stays
-// at the same walk.
+// decodes on its own; the walk then takes their pixels. Fewer than two
+// leaves them to the walk. A pool busy with another batch is waited for in
+// turn, not skipped (run_between_frames); without workers they decode here,
+// one after another. The decode stays at the same walk.
 void SkiaRaster::decode_ahead(const ImageRegistry& registry, const std::vector<ImageId>& ids,
                               const std::vector<ImageId>& bundled) {
     std::vector<DecodeAhead>& jobs = (*impl_).decoded_ahead;

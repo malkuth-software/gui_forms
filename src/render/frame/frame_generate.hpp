@@ -97,11 +97,12 @@ public:
     // takes an image.
     void set_image_source(FrameImageSource source, const void* context) noexcept;
 
-    // Runs `tasks` on the process's shared pool (its workers, idle between
-    // frames for the generator's own levels), and returns when every task
-    // has; false, with none run, where there are no workers (one processor,
-    // threads refused) or another caller holds the pool: the caller then
-    // decides. From the generator's own thread, never during draw.
+    // Runs `tasks` on the process's shared pool's workers, waiting its turn
+    // behind a batch that holds the pool (AtomicThreadPool::
+    // run_shared_in_turn), and returns when every task has: still between
+    // frames, at the walk that asked. True when the workers ran them; false
+    // when they ran here (no workers). From the generator's own thread,
+    // never during draw.
     [[nodiscard]] bool run_between_frames(std::span<const AtomicTask> tasks);
 
 private:
