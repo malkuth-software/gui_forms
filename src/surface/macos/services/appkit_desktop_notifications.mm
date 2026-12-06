@@ -2,6 +2,7 @@
 #import <UserNotifications/UserNotifications.h>
 
 #include <Block.h>
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "appkit_desktop_notifications.hpp"
 #include "../application/macos_main_work.hpp"
@@ -304,7 +305,7 @@ AppKitDesktopNotifications::~AppKitDesktopNotifications() {
 }
 
 void AppKitDesktopNotifications::report(const HostDesktopNotificationEvent& event) {
-    sink_(event);
+    gui_forms::detail::call_out_last_to(sink_, event);
 }
 
 HostServiceStatus AppKitDesktopNotifications::show(HostDesktopNotificationId notification_id,

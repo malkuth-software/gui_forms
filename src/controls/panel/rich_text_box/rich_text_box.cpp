@@ -1,4 +1,5 @@
 #include "gui_forms/controls/rich_text_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../input_control_utilities.hpp"
 #include "../panel_anatomy.hpp"
@@ -105,6 +106,7 @@ public:
         HostServices* services = (*owner).host_services();
         return services;
     }
+    [[nodiscard]] detail::CallOutCaller editing_caller() const override { return detail::CallOutCaller::of(box_); }
     [[nodiscard]] bool editing_password_protected() const override {
         return false;
     }

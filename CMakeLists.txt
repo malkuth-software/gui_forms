@@ -3289,6 +3289,13 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
                 target_compile_options(${gui_forms_first_party_target} PRIVATE
                     $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Werror=unreachable-code
                         -Werror=unreachable-code-return>>)
+                # A [[nodiscard]] result dropped is a check skipped: a
+                # delegate's call returns whether its caller survived the
+                # target (event/delegate/delegate.hpp), and the call-out
+                # forms return the same; a raise that drops it would go on
+                # in a destroyed caller. It fails the build.
+                target_compile_options(${gui_forms_first_party_target} PRIVATE
+                    $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-Werror=unused-result>>)
             endif()
         endif()
     endforeach()

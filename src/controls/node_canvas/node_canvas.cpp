@@ -563,8 +563,11 @@ bool NodeCanvas::link_accepted(PortRef from, PortRef to) const {
     check.to_type = (*target).socket_type;
     check.accepted = check.from_type == check.to_type;
     if (callbacks_.check_link) {
-        const CallbackScope scope(*this);
-        callbacks_.check_link(check);
+        CallbackScope scope(*this);
+        if (!detail::call_out_to(detail::CallOutCaller::of(*this), callbacks_.check_link, check)) {
+            scope.abandon();
+            return false;
+        }
     }
     return check.accepted;
 }
@@ -1081,8 +1084,11 @@ bool NodeCanvas::begin_edit(NodeId node, NodeEditPart part) {
     request.part = part;
     request.bounds = edit_bounds();
     {
-        const CallbackScope scope(*this);
-        callbacks_.edit(request);
+        CallbackScope scope(*this);
+        if (!detail::call_out_to(detail::CallOutCaller::of(*this), callbacks_.edit, request)) {
+            scope.abandon();
+            return false;
+        }
     }
     if (request.editor == nullptr || !is_alive()) return false;
     NodeGraph& graph = *graph_;

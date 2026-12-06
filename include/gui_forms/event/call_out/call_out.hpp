@@ -15,8 +15,9 @@
 // end of the function or a return of nothing the caller owns. They hold no
 // token; tools/check_call_outs.py checks the statement that follows.
 //
-// A raw invocation of application code anywhere else (an emit, an
-// overridable handler called directly) fails tools/check_call_outs.py.
+// A raw invocation of application code anywhere else (an emit, a
+// delegate's call, an overridable handler of Control called directly:
+// on_*, measure, arrange) fails tools/check_call_outs.py.
 //
 // What survived means: the caller's storage still exists. A component
 // carries a lifetime cell (Component::lifetime_cell_, made on its first
@@ -29,9 +30,11 @@
 
 #include "gui_forms/component/component/component.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
+#include "gui_forms/event/delegate/delegate.hpp"
 #include "gui_forms/event/event/event.hpp"
 #include "gui_forms/scheduler/types/scheduler_types.hpp"
 
+#include <exception>
 #include <functional>
 #include <memory>
 #include <type_traits>
@@ -42,6 +45,13 @@ class Window;
 } // namespace gui_forms
 
 namespace gui_forms::detail {
+
+// A delegate goes through its own forms below, never the generic ones.
+template <typename Type>
+inline constexpr bool is_delegate_v = false;
+
+template <typename... DelegateArguments>
+inline constexpr bool is_delegate_v<Delegate<DelegateArguments...>> = true;
 
 class GUI_FORMS_API CallOutCaller final {
 public:
@@ -104,6 +114,7 @@ template <typename... EventArguments>
 // function's own result, where it has one, is written to `*result` by the
 // overload below.
 template <typename Function, typename... Passed>
+    requires std::is_invocable_v<Function, Passed...> && (!is_delegate_v<std::remove_cvref_t<Function>>)
 [[nodiscard]] bool call_out_to(const CallOutCaller& caller, Function&& function, Passed&&... arguments) {
     std::invoke(std::forward<Function>(function), std::forward<Passed>(arguments)...);
     const bool survived = caller.survived();
@@ -111,11 +122,31 @@ template <typename Function, typename... Passed>
 }
 
 template <typename Result, typename Function, typename... Passed>
+    requires std::is_invocable_v<Function, Passed...> && (!is_delegate_v<std::remove_cvref_t<Function>>)
 [[nodiscard]] bool call_out_for(const CallOutCaller& caller, Result& result, Function&& function,
                                 Passed&&... arguments) {
     result = std::invoke(std::forward<Function>(function), std::forward<Passed>(arguments)...);
     const bool survived = caller.survived();
     return survived;
+}
+
+// A delegate's target (the delegate's own call-out, behind its gate);
+// whether `caller` survived. The arguments take the delegate's parameter
+// types, as the delegate does.
+template <typename... DelegateArguments>
+[[nodiscard]] bool call_out_to(const CallOutCaller& caller, const Delegate<DelegateArguments...>& delegate,
+                               std::type_identity_t<DelegateArguments>... arguments) {
+    return delegate(caller, std::forward<DelegateArguments>(arguments)...);
+}
+
+// As call_out_to for a delegate, through Delegate::call_delivering: a
+// std::exception from the target is kept in `delivered` (passed empty) for
+// the caller to deliver through its contract's channel.
+template <typename... DelegateArguments>
+[[nodiscard]] bool call_out_delivering(const CallOutCaller& caller, const Delegate<DelegateArguments...>& delegate,
+                                       std::exception_ptr& delivered,
+                                       std::type_identity_t<DelegateArguments>... arguments) {
+    return delegate.call_delivering(caller, delivered, std::forward<DelegateArguments>(arguments)...);
 }
 
 // Runs application code held as a callable object (a timer's callback, a
@@ -157,6 +188,9 @@ template <typename Result, typename Target, typename... Arguments>
     return survived;
 }
 
+// The held and tail gated forms take their arguments as given (a temporary
+// too) and pass them on as lvalues, as the gate does.
+//
 // The held forms: application code called from a caller that the code
 // cannot destroy (CallOutCaller::held_by_caller: a value its own caller
 // holds across the call, or a free function or functor holding nothing of
@@ -171,21 +205,42 @@ void call_out_held_delivering(Event<EventArguments...>& event, std::type_identit
     event.emit_delivering(std::forward<EventArguments>(arguments)...);
 }
 
+// Application code that is not an event (an overridable handler, a layout
+// callback, a delegate) from a held caller; gives the function's result.
+template <typename Function, typename... Passed>
+    requires std::is_invocable_v<Function, Passed...> && (!is_delegate_v<std::remove_cvref_t<Function>>)
+std::invoke_result_t<Function, Passed...> call_out_held_to(Function&& function, Passed&&... arguments) {
+    return std::invoke(std::forward<Function>(function), std::forward<Passed>(arguments)...);
+}
+
+template <typename... DelegateArguments>
+void call_out_held_to(const Delegate<DelegateArguments...>& delegate,
+                      std::type_identity_t<DelegateArguments>... arguments) {
+    static_cast<void>(delegate(std::forward<DelegateArguments>(arguments)...));
+}
+
+template <typename... DelegateArguments>
+void call_out_held_delivering(const Delegate<DelegateArguments...>& delegate, std::exception_ptr& delivered,
+                              std::type_identity_t<DelegateArguments>... arguments) {
+    static_cast<void>(delegate.call_delivering(delivered, std::forward<DelegateArguments>(arguments)...));
+}
+
 template <typename Target, typename... Arguments>
 std::invoke_result_t<Target&, Arguments&...> call_out_held_gated(const GateSite site, Target& target,
-                                                                 Arguments&... arguments) noexcept {
+                                                                 Arguments&&... arguments) noexcept {
     return call_object_failing_fast(site, target, arguments...);
 }
 
 template <typename Target, typename... Arguments>
 std::invoke_result_t<Target&, Arguments&...> call_out_held_relaying(const GateSite site, Target& target,
-                                                                    Arguments&... arguments) {
+                                                                    Arguments&&... arguments) {
     return call_object_relaying(site, target, arguments...);
 }
 
 // The tail forms: nothing of the caller is used after them (the header).
-// call_out_last_gated and call_out_last_relaying give the target's result,
-// which the caller may return (`return call_out_last_gated(...);`).
+// call_out_last_to, call_out_last_gated and call_out_last_relaying give the
+// target's result, which the caller may return
+// (`return call_out_last_to(&Control::measure, child, available);`).
 template <typename... EventArguments>
 void call_out_last(Event<EventArguments...>& event, std::type_identity_t<EventArguments>... arguments) {
     event.emit(std::forward<EventArguments>(arguments)...);
@@ -197,19 +252,26 @@ void call_out_last_delivering(Event<EventArguments...>& event, std::type_identit
 }
 
 template <typename Function, typename... Passed>
-void call_out_last_to(Function&& function, Passed&&... arguments) {
-    std::invoke(std::forward<Function>(function), std::forward<Passed>(arguments)...);
+    requires std::is_invocable_v<Function, Passed...> && (!is_delegate_v<std::remove_cvref_t<Function>>)
+std::invoke_result_t<Function, Passed...> call_out_last_to(Function&& function, Passed&&... arguments) {
+    return std::invoke(std::forward<Function>(function), std::forward<Passed>(arguments)...);
+}
+
+template <typename... DelegateArguments>
+void call_out_last_to(const Delegate<DelegateArguments...>& delegate,
+                      std::type_identity_t<DelegateArguments>... arguments) {
+    static_cast<void>(delegate(std::forward<DelegateArguments>(arguments)...));
 }
 
 template <typename Target, typename... Arguments>
 std::invoke_result_t<Target&, Arguments&...> call_out_last_gated(const GateSite site, Target& target,
-                                                                 Arguments&... arguments) noexcept {
+                                                                 Arguments&&... arguments) noexcept {
     return call_object_failing_fast(site, target, arguments...);
 }
 
 template <typename Target, typename... Arguments>
 std::invoke_result_t<Target&, Arguments&...> call_out_last_relaying(const GateSite site, Target& target,
-                                                                    Arguments&... arguments) {
+                                                                    Arguments&&... arguments) {
     return call_object_relaying(site, target, arguments...);
 }
 

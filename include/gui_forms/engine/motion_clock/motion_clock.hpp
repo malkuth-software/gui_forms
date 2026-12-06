@@ -168,9 +168,9 @@ private:
     void collect_handles();
     void disarm_when_idle() noexcept;
     void publish_moving() noexcept;
-    // One step's invalidation and listener (through the fail-fast
-    // boundary).
-    void notify(Control& owner, MotionValue& value, const MotionStep& step);
+    // One step's invalidation and listener (a call-out: the listener's
+    // delegate gates it); whether the window, and this clock, survived it.
+    [[nodiscard]] bool notify(Control& owner, MotionValue& value, const MotionStep& step);
 
     // One ambient effect: its part's record, its frame interval, when its
     // next frame is due, and the paint its last frame was answered by
@@ -194,10 +194,11 @@ private:
     // A free ambient record's index (one is made, reserved first, when none
     // is free); the frame request is armed. Changes nothing on failure.
     std::size_t ambient_place();
-    // One control's frame: whether it is still shown. `observed` is the
-    // caller's copy, not a record's: the frame may enlist or withdraw
-    // effects, which moves or resets the records.
-    [[nodiscard]] bool control_ambient_frame(const std::weak_ptr<Control>& observed, FrameTime now);
+    // One control's frame: `shown` is whether it is still shown. `observed`
+    // is the caller's copy, not a record's: the frame may enlist or withdraw
+    // effects, which moves or resets the records. Whether the window, and
+    // this clock, survived the frame (on_ambient_frame is a call-out).
+    [[nodiscard]] bool control_ambient_frame(const std::weak_ptr<Control>& observed, FrameTime now, bool& shown);
     // While only ambient effects run, moves the request's next frame to the
     // earliest effect's.
     void align_to_ambient() noexcept;

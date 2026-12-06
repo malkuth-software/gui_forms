@@ -9,6 +9,7 @@
 // its height.
 
 #include "gui_forms/controls/grid_panel.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include "../../scrollable_anatomy.hpp"
@@ -1259,8 +1260,7 @@ Size GridPanel::measure(Size available) {
     const double height = std::isfinite(available.height) ? available.height : practical_unbounded_extent;
     const Size bounded{std::clamp(width, 0.0, practical_unbounded_extent),
                        std::clamp(height, 0.0, practical_unbounded_extent)};
-    const Size measured = measure_intrinsic(layout_constraint_at_most(bounded));
-    return measured;
+    return detail::call_out_last_to(&GridPanel::measure_intrinsic, *this, layout_constraint_at_most(bounded));
 }
 
 void GridPanel::arrange(Rect final_bounds) {

@@ -62,6 +62,7 @@ public:
     void editing_user_edit(TextEditKind kind, bool composing) override;
     [[nodiscard]] HostServices* editing_host_services() const override;
     [[nodiscard]] bool editing_password_protected() const override;
+    [[nodiscard]] detail::CallOutCaller editing_caller() const override { return detail::CallOutCaller::of(box_); }
 
 private:
     TextBox& box_;

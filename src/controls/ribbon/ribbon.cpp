@@ -3366,8 +3366,7 @@ std::vector<SemanticNode> Ribbon::overlay_semantic_children(Rect panel) const {
 }
 
 bool Ribbon::overlay_semantic_action(std::string_view id, SemanticAction action) {
-    const bool handled = on_semantic_child_action(id, action, {});
-    return handled;
+    return detail::call_out_last_to(&Ribbon::on_semantic_child_action, *this, id, action, std::string_view{});
 }
 
 bool Ribbon::on_semantic_child_action(std::string_view id, SemanticAction action, std::string_view) {

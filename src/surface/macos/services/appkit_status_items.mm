@@ -1,6 +1,7 @@
 #import <AppKit/AppKit.h>
 
 #include "appkit_status_items.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "appkit_clipboard_image.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
@@ -54,7 +55,9 @@ void run_status_item_button_activated(GFStatusItemTarget* object, id sender) {
     } else {
         published.action = gui_forms::HostTrayIconAction::click;
     }
-    (*sink)(published);
+    // Held: the sink is the host services' forwarder (an Objective-C method,
+    // which the tail rule does not read); nothing of the item follows.
+    gui_forms::detail::call_out_held_to(*sink, published);
 }
 @end
 

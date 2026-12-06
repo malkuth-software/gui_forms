@@ -54,7 +54,7 @@ struct ControlRunWidth final {
 // one) to `lines`; the rules are wrap_lines_greedy's.
 template <typename Line, typename Measure>
 void wrap_segment_greedy(std::string_view text, std::span<const LineBreakOpportunity> opportunities,
-                         std::size_t begin, std::size_t finish, double width, const Measure& measure,
+                         std::size_t begin, std::size_t finish, double width, const Measure& run_width,
                          std::vector<Line>& lines) {
     std::size_t line_begin = begin;
     bool has_fit = false;
@@ -65,7 +65,7 @@ void wrap_segment_greedy(std::string_view text, std::span<const LineBreakOpportu
         const LineBreakOpportunity opportunity = opportunities[position - 1U];
         if (!last && opportunity != LineBreakOpportunity::allowed) continue;
         const std::size_t end = wrapped_content_end(text, line_begin, position);
-        const double run = measure(text.substr(line_begin, end - line_begin));
+        const double run = run_width(text.substr(line_begin, end - line_begin));
         if (!has_fit || run <= width + wrap_fit_tolerance) {
             has_fit = true;
             fitted = Line{line_begin, end, run};
@@ -74,7 +74,7 @@ void wrap_segment_greedy(std::string_view text, std::span<const LineBreakOpportu
             lines.push_back(fitted);
             line_begin = fitted_next;
             const std::size_t next_end = wrapped_content_end(text, line_begin, position);
-            const double next_run = measure(text.substr(line_begin, next_end - line_begin));
+            const double next_run = run_width(text.substr(line_begin, next_end - line_begin));
             fitted = Line{line_begin, next_end, next_run};
             fitted_next = position;
         }
@@ -88,7 +88,7 @@ void wrap_segment_greedy(std::string_view text, std::span<const LineBreakOpportu
 // line of its own (`overflow-wrap: normal`), and a mandatory opportunity (a
 // line end) always ends the line, an empty one included. `opportunities`
 // holds the opportunity after each byte of `text`; when its length differs,
-// the text is one line. `measure` (ControlRunWidth or a test's) gives a
+// the text is one line. `run_width` (ControlRunWidth or a test's) gives a
 // run's width. Between mandatory opportunities each candidate is measured
 // whole, so a line of w words costs w measurements.
 //
@@ -105,13 +105,13 @@ void wrap_segment_greedy(std::string_view text, std::span<const LineBreakOpportu
 // same three fields in order.
 template <typename Line, typename Measure>
 void wrap_lines_greedy(std::string_view text, std::span<const LineBreakOpportunity> opportunities, double width,
-                       const Measure& measure, std::vector<Line>& lines) {
+                       const Measure& run_width, std::vector<Line>& lines) {
     lines.clear();
     const std::size_t size = text.size();
     if (size == 0U) return;
     if (opportunities.size() != size) {
         const std::size_t end = wrapped_content_end(text, 0U, size);
-        lines.push_back(Line{0U, end, measure(text.substr(0U, end))});
+        lines.push_back(Line{0U, end, run_width(text.substr(0U, end))});
         return;
     }
     const bool unbounded = width >= practical_unbounded_extent;
@@ -121,14 +121,14 @@ void wrap_lines_greedy(std::string_view text, std::span<const LineBreakOpportuni
         while (finish < size && opportunities[finish - 1U] != LineBreakOpportunity::mandatory) ++finish;
         if (unbounded) {
             const std::size_t end = wrapped_content_end(text, begin, finish);
-            const double run = measure(text.substr(begin, end - begin));
+            const double run = run_width(text.substr(begin, end - begin));
             if (run <= width * 0.5) {
                 lines.push_back(Line{begin, end, run});
                 begin = finish;
                 continue;
             }
         }
-        wrap_segment_greedy(text, opportunities, begin, finish, width, measure, lines);
+        wrap_segment_greedy(text, opportunities, begin, finish, width, run_width, lines);
         begin = finish;
     }
 }

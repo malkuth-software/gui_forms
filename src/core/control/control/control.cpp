@@ -272,7 +272,8 @@ BindingValue current_enum_property_value_impl(
         const Size cached = child.measure_for_layout(constraint);
         return cached;
     }
-    const Size measured = child.measure(available);
+    // Held: a free function holding nothing; the caller holds `child`.
+    const Size measured = detail::call_out_held_to(&Control::measure, child, available);
     return measured;
 }
 
@@ -1608,7 +1609,8 @@ detail::tracker::TypeConstants Control::asked_type_constants() const noexcept {
     asked.shows_media_content = shows_media_content();
     asked.size_depends_on_content = size_depends_on_content();
     asked.sizes_children_from_content = sizes_children_from_content();
-    asked.measures_children_in_arrange = measures_children_in_arrange();
+    // Held: a const query the asking caller makes of this control, which it holds.
+    asked.measures_children_in_arrange = detail::call_out_held_to(&Control::measures_children_in_arrange, *this);
     asked.scales_design_space = scales_design_space();
     asked.clicks_primary_button_only = clicks_primary_button_only();
     asked.supports_dialog_command = supports_dialog_command();
@@ -3754,7 +3756,7 @@ void Control::written(const decltype(visible)&) {
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
     if (!is_alive()) return;
-    on_visible_changed();
+    if (!detail::call_out_to(detail::CallOutCaller::of(*this), &Control::on_visible_changed, *this)) return;
     if (is_alive() && (attached_root() != nullptr) && visible.read()) {
         detail::SurfaceTreeAccess::on_eligibility_restored(*attached_root(), shared_from_this());
     }
@@ -3788,7 +3790,7 @@ void Control::written(const decltype(enabled)&) {
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
     if (!is_alive()) return;
-    on_enabled_changed();
+    if (!detail::call_out_to(detail::CallOutCaller::of(*this), &Control::on_enabled_changed, *this)) return;
     if (is_alive() && (attached_root() != nullptr) && enabled.read()) {
         detail::SurfaceTreeAccess::on_eligibility_restored(*attached_root(), shared_from_this());
     }
@@ -3805,7 +3807,7 @@ void Control::prepare_write(const decltype(auto_size)&, bool&) {
 void Control::written(const decltype(auto_size)&) {
     anchor_reference_.reset();
     invalidate(Dirty::measure | Dirty::arrange | Dirty::hit_test | Dirty::semantics | Dirty::accessibility);
-    on_auto_size_changed();
+    detail::call_out_last_to(&Control::on_auto_size_changed, *this);
 }
 
 void Control::on_auto_size_changed() {
@@ -3817,7 +3819,7 @@ void Control::prepare_write(const decltype(causes_validation)&, bool&) {
 }
 
 void Control::written(const decltype(causes_validation)&) {
-    on_causes_validation_changed();
+    detail::call_out_last_to(&Control::on_causes_validation_changed, *this);
 }
 
 void Control::on_causes_validation_changed() {
@@ -3860,7 +3862,7 @@ void Control::prepare_write(const decltype(cursor)&, stxlib::Optional<CursorKind
 void Control::written(const decltype(cursor)&) {
     advance_inherited_generation();
     invalidate(Dirty::semantics);
-    on_cursor_changed();
+    detail::call_out_last_to(&Control::on_cursor_changed, *this);
 }
 
 void Control::on_cursor_changed() {}
@@ -3875,7 +3877,7 @@ void Control::prepare_write(const decltype(back_color)&, stxlib::Optional<Color>
 void Control::written(const decltype(back_color)&) {
     advance_inherited_generation();
     invalidate_subtree(invalidation::content);
-    on_back_color_changed();
+    detail::call_out_last_to(&Control::on_back_color_changed, *this);
 }
 
 void Control::on_back_color_changed() {}
@@ -3890,7 +3892,7 @@ void Control::prepare_write(const decltype(fore_color)&, stxlib::Optional<Color>
 void Control::written(const decltype(fore_color)&) {
     advance_inherited_generation();
     invalidate_subtree(invalidation::content);
-    on_fore_color_changed();
+    detail::call_out_last_to(&Control::on_fore_color_changed, *this);
 }
 
 void Control::on_fore_color_changed() {}
@@ -3967,7 +3969,7 @@ void Control::prepare_write(const decltype(margin)&, Insets& value) {
 
 void Control::written(const decltype(margin)&) {
     invalidate(Dirty::measure | Dirty::arrange | Dirty::hit_test | Dirty::semantics | Dirty::accessibility);
-    on_margin_changed();
+    detail::call_out_last_to(&Control::on_margin_changed, *this);
 }
 
 void Control::on_margin_changed() {}
@@ -3979,7 +3981,7 @@ void Control::prepare_write(const decltype(padding)&, Insets& value) {
 
 void Control::written(const decltype(padding)&) {
     invalidate(invalidation::bounds);
-    on_padding_changed();
+    detail::call_out_last_to(&Control::on_padding_changed, *this);
 }
 
 void Control::on_padding_changed() {}
@@ -3994,7 +3996,7 @@ void Control::prepare_write(const decltype(dock)&, DockStyle& value) {
 void Control::written(const decltype(dock)&) {
     recapture_anchor_reference();
     invalidate(invalidation::bounds);
-    on_dock_changed();
+    detail::call_out_last_to(&Control::on_dock_changed, *this);
 }
 
 void Control::on_dock_changed() {}
@@ -4064,8 +4066,11 @@ void Control::written(const decltype(layout_direction)&) {
     // explicit value) moves nothing.
     std::vector<Ptr> announcements{};
     refresh_resolved_direction(DirectionWalk::changed_branches, announcements);
+    // An announced handler may destroy this control.
+    const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
     announce_direction_changes(announcements);
-    on_layout_direction_changed();
+    if (!caller.survived()) return;
+    detail::call_out_last_to(&Control::on_layout_direction_changed, *this);
 }
 
 void Control::on_layout_direction_changed() {}
@@ -4128,7 +4133,9 @@ void Control::announce_direction_changes(const std::vector<Ptr>& announcements) 
         if (control.announced_direction_ == control.resolved_direction_) continue;
         control.announced_direction_ = control.resolved_direction_;
         control.invalidate(effects);
-        control.on_right_to_left_changed();
+        // Held: `announcements` holds each control; nothing of this one is
+        // read after (written(layout_direction) checks its own survival).
+        detail::call_out_held_to(&Control::on_right_to_left_changed, control);
     }
 }
 
@@ -4138,7 +4145,7 @@ void Control::prepare_write(const decltype(tab_index)&, std::uint32_t&) {
 
 void Control::written(const decltype(tab_index)&) {
     invalidate(Dirty::semantics | Dirty::accessibility);
-    on_tab_index_changed();
+    detail::call_out_last_to(&Control::on_tab_index_changed, *this);
 }
 
 void Control::on_tab_index_changed() {}
@@ -4149,7 +4156,7 @@ void Control::prepare_write(const decltype(tab_stop)&, bool&) {
 
 void Control::written(const decltype(tab_stop)&) {
     invalidate(Dirty::semantics | Dirty::accessibility);
-    on_tab_stop_changed();
+    detail::call_out_last_to(&Control::on_tab_stop_changed, *this);
 }
 
 void Control::on_tab_stop_changed() {}
@@ -4208,7 +4215,7 @@ void Control::recapture_anchor_reference() {
 }
 
 Size Control::get_preferred_size(Size proposed) {
-    return measure(unconstrained_if_zero(proposed));
+    return detail::call_out_last_to(&Control::measure, *this, unconstrained_if_zero(proposed));
 }
 
 Rect Control::arranged_bounds() const {
@@ -4562,9 +4569,9 @@ bool Control::perform_validation(Control* destination, bool bulk) {
     require_mutable();
     if (!causes_validation.read()) return true;
     ControlValidationEvent event{this, destination, bulk, false};
-    on_validating(event);
+    if (!detail::call_out_to(detail::CallOutCaller::of(*this), &Control::on_validating, *this, event)) return !event.cancel;
     if (!is_alive() || event.cancel) return !event.cancel;
-    on_validated();
+    detail::call_out_last_to(&Control::on_validated, *this);
     return true;
 }
 
@@ -5300,7 +5307,10 @@ Size Control::measure_for_layout(const LayoutConstraint& constraint) {
         ++measure_pass_callbacks_;
         (*owning_root).metrics().record_measure_cache_miss(measure_pass_callbacks_);
     }
-    Size measured = measure_intrinsic(constraint);
+    Size measured{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), measured, &Control::measure_intrinsic, *this, constraint)) {
+        return measured;
+    }
     bool clamped = false;
     if (!std::isfinite(measured.width) || measured.width < 0.0) {
         measured.width = 0.0;
@@ -5341,7 +5351,10 @@ stxlib::Optional<double> Control::last_baseline(double width) {
 // recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
 Size Control::measure_intrinsic(const LayoutConstraint& constraint) {
     const Size available = measure_available_size(constraint);
-    Size measured = measure(available);
+    Size measured{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), measured, &Control::measure, *this, available)) {
+        return measured;
+    }
     if (constraint.width.kind == AvailableExtentKind::definite) {
         measured.width = constraint.width.extent.value();
     }

@@ -143,9 +143,12 @@ Size Card::measure(Size available) {
     const Control::Ptr retained_body = body_;
     const Control::Ptr retained_footer = footer_;
     if (retained_header && is_current_layout_child(retained_header)) {
-        const Size desired = (*retained_header).measure(
-            {inner_width, layout.header_extent});
-        if (!is_alive()) return {};
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained_header,
+                                  Size{inner_width, layout.header_extent}) ||
+            !is_alive()) {
+            return {};
+        }
         if (header_ != retained_header ||
             !is_current_layout_child(retained_header)) {
             invalidate(Dirty::measure | Dirty::arrange);
@@ -156,9 +159,11 @@ Size Card::measure(Size available) {
         }
     }
     if (retained_body && is_current_layout_child(retained_body)) {
-        const Size desired = (*retained_body).measure(
-            {inner_width, available.height});
-        if (!is_alive()) return {};
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained_body, Size{inner_width, available.height}) ||
+            !is_alive()) {
+            return {};
+        }
         if (body_ != retained_body || !is_current_layout_child(retained_body)) {
             invalidate(Dirty::measure | Dirty::arrange);
         } else {
@@ -168,9 +173,12 @@ Size Card::measure(Size available) {
         }
     }
     if (retained_footer && is_current_layout_child(retained_footer)) {
-        const Size desired = (*retained_footer).measure(
-            {inner_width, layout.footer_extent});
-        if (!is_alive()) return {};
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained_footer,
+                                  Size{inner_width, layout.footer_extent}) ||
+            !is_alive()) {
+            return {};
+        }
         if (footer_ != retained_footer ||
             !is_current_layout_child(retained_footer)) {
             invalidate(Dirty::measure | Dirty::arrange);
@@ -317,7 +325,7 @@ void Card::on_key_up(KeyEventArgs& arguments) {
     pressed_key_.reset();
     invalidate_states();
     arguments.handled = true;
-    on_activate();
+    detail::call_out_last_to(&Card::on_activate, *this);
 }
 
 void Card::on_focus_changed(bool focused) {
@@ -362,7 +370,7 @@ SemanticDescriptor Card::semantic_descriptor() const {
 
 bool Card::on_semantic_action(SemanticAction action, std::string_view value) {
     if (interactive.read() && action == SemanticAction::press) {
-        on_activate();
+        detail::call_out_last_to(&Card::on_activate, *this);
         return true;
     }
     if (interactive.read() && action == SemanticAction::select) {

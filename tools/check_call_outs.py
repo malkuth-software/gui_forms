@@ -13,11 +13,21 @@ Findings, over src/ and include/ with comments and literals masked:
   `.emit(` and `.emit_delivering(` (an Event's handlers),
   `call_object_failing_fast(` and `call_object_delivering(` (the handler
   gate, which only the event, delegate and primitive internals call), and
-  `ControlTreeAccess::on_<name>(` (a control's overridable handler called
-  by the window), and `emit_failing_fast(` (an event raised behind the
-  library's fail-fast gate). The primitive's own header, the Event, Delegate and
-  fail-fast gate internals, and the property adapter and Value internals
-  that implement an emission, are exempt (EXEMPT below).
+  `Control...Access::on_<name>(`, `::measure...(` and `::arrange(` (a
+  control's overridable handler called through an access shim),
+  `emit_failing_fast(` (an event raised behind the library's fail-fast
+  gate). A delegate needs no rule: its call is itself the call-out and
+  returns, [[nodiscard]], whether the caller survived, so the compiler
+  holds every raise to the check. The primitive's
+  own header, the Event, Delegate and fail-fast gate internals, and the
+  property adapter and Value internals that implement an emission, are
+  exempt (EXEMPT below).
+- override: an overridable handler of Control called directly: a member
+  or unqualified call of a name Control's header declares virtual among
+  on_*, arrange and measure* (read from the header, so a new handler is
+  covered), with an argument count that handler takes. A qualified call
+  (`Base::measure(`) names one implementation and is not dispatch; the
+  access shims (OVERRIDE_SHIMS) are where the raw rule above takes over.
 - tail: a tail form (`call_out_last...(`) not in tail position. After its
   statement only closing braces and a return of nothing the caller owns
   (`return;`, a literal: true, false, nullptr, a number, `{}`, or a local
@@ -69,8 +79,25 @@ LEXEMES: re.Pattern[str] = re.compile(
 RAW: re.Pattern[str] = re.compile(
     r"\.emit\s*\(|\.emit_delivering\s*\(|\bcall_object_failing_fast\s*\(|\bcall_object_delivering\s*\(|"
     r"\bemit_failing_fast\s*\(|\bcall_object_relaying\s*\(|"
-    r"\bControlTreeAccess::on_[a-z_0-9]+\s*\("
+    r"\bControl\w*Access::(?:on_\w+|arrange|measure\w*)\s*\("
 )
+# The overridable handlers: Control's virtual on_*, arrange and measure*
+# members, read from its header, with the argument counts they take.
+CONTROL_HEADER: str = "include/gui_forms/control/control/control.hpp"
+VIRTUAL: re.Pattern[str] = re.compile(r"\bvirtual\b[^;{}()]*?\b(on_\w+|arrange|measure\w*)\s*\(")
+# The access shims that call those handlers for the window: each call of a
+# shim is a raw finding above, so the shims' own bodies are not scanned for
+# overridable calls.
+OVERRIDE_SHIMS: frozenset[str] = frozenset(
+    {
+        CONTROL_HEADER,
+        "src/core/control/control/control_tree_access.hpp",
+        "src/core/control/control/control_input_access.hpp",
+        "src/core/control/control/control_provider_access.hpp",
+    }
+)
+CALL_KEYWORDS: frozenset[str] = frozenset(
+    {"return", "else", "case", "throw", "co_return", "co_await", "and", "or", "not", "new", "delete", "do"})
 TAIL: re.Pattern[str] = re.compile(r"\bcall_out_last\w*\s*\(")
 # A return of nothing the caller owns: no value, or a literal.
 RETURN_NOTHING_OWNED: re.Pattern[str] = re.compile(
@@ -93,6 +120,87 @@ def mask(source: str) -> str:
 
 def line_of(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
+
+
+def closing(masked: str, opening: int) -> int:
+    """The offset of the parenthesis that closes the one at `opening`."""
+    depth: int = 0
+    index: int = opening
+    while index < len(masked):
+        if masked[index] in "([{":
+            depth += 1
+        elif masked[index] in ")]}":
+            depth -= 1
+            if depth == 0:
+                return index
+        index += 1
+    return len(masked)
+
+
+def argument_count(text: str) -> int:
+    """How many arguments or parameters the parenthesised list `text` holds."""
+    if not text.strip() or text.strip() == "void":
+        return 0
+    depth: int = 0
+    count: int = 1
+    character: str
+    for character in text:
+        if character in "([{<":
+            depth += 1
+        elif character in ")]}>":
+            depth -= 1
+        elif character == "," and depth == 0:
+            count += 1
+    return count
+
+
+def overridable_handlers(root: Path) -> dict[str, frozenset[int]]:
+    """Control's overridable handlers and the argument counts each takes."""
+    header: Path = root / CONTROL_HEADER
+    if not header.exists():
+        return {}
+    masked: str = mask(header.read_text(encoding="utf-8-sig", errors="replace"))
+    found: dict[str, set[int]] = {}
+    match: re.Match[str]
+    for match in VIRTUAL.finditer(masked):
+        opening: int = match.end() - 1
+        parameters: str = masked[opening + 1:closing(masked, opening)]
+        # A defaulted parameter may be left out.
+        total: int = argument_count(parameters)
+        defaulted: int = sum(1 for part in re.split(r",(?![^<]*>)", parameters) if "=" in part)
+        found.setdefault(match.group(1), set()).update(range(total - defaulted, total + 1))
+    return {name: frozenset(counts) for name, counts in found.items()}
+
+
+def is_declaration(before: str) -> bool:
+    """Whether a name after `before` is declared (a type precedes it), not called."""
+    if before.endswith("&&") or before.endswith("::"):
+        return before.endswith("::")
+    token: re.Match[str] | None = re.search(r"([A-Za-z_]\w*|>)(?:\s*[&*])?$", before)
+    if token is None:
+        return False
+    return token.group(1) not in CALL_KEYWORDS
+
+
+def overridable_calls(masked: str, handlers: dict[str, frozenset[int]]) -> list[int]:
+    """Offsets of direct calls of an overridable handler: a member or an
+    unqualified call with an argument count the handler takes. A qualified
+    call (`Base::measure(`) names one implementation and is not dispatch."""
+    if not handlers:
+        return []
+    pattern: re.Pattern[str] = re.compile(r"(?<![\w~])(" + "|".join(sorted(handlers)) + r")\s*\(")
+    offsets: list[int] = []
+    match: re.Match[str]
+    for match in pattern.finditer(masked):
+        before: str = masked[max(0, match.start() - 80):match.start()].rstrip()
+        member: bool = before.endswith(".") or before.endswith("->")
+        if not member and is_declaration(before):
+            continue
+        opening: int = match.end() - 1
+        count: int = argument_count(masked[opening + 1:closing(masked, opening)])
+        if count in handlers[match.group(1)]:
+            offsets.append(match.start())
+    return offsets
 
 
 def block_kind(masked: str, brace: int) -> str:
@@ -199,7 +307,8 @@ def tail_ok(masked: str, offset: int) -> bool:
     return False
 
 
-def findings_of(path: Path, relative: str) -> tuple[list[tuple[str, str]], list[str]]:
+def findings_of(path: Path, relative: str,
+                handlers: dict[str, frozenset[int]] | None = None) -> tuple[list[tuple[str, str]], list[str]]:
     source: str = path.read_text(encoding="utf-8-sig", errors="replace")
     masked: str = mask(source)
     lines: list[str] = source.split("\n")
@@ -209,6 +318,11 @@ def findings_of(path: Path, relative: str) -> tuple[list[tuple[str, str]], list[
     for match in RAW.finditer(masked):
         number: int = line_of(masked, match.start())
         raws.append(("raw", lines[number - 1].strip()))
+    if handlers and relative not in OVERRIDE_SHIMS:
+        offset: int
+        for offset in overridable_calls(masked, handlers):
+            number = line_of(masked, offset)
+            raws.append(("override", lines[number - 1].strip()))
     for match in TAIL.finditer(masked):
         prefix: str = masked[max(0, match.start() - 40):match.start()]
         # The forms' own declarations (`void call_out_last(`), not calls.
@@ -222,6 +336,7 @@ def findings_of(path: Path, relative: str) -> tuple[list[tuple[str, str]], list[
 
 def scan(root: Path) -> list[str]:
     problems: list[str] = []
+    handlers: dict[str, frozenset[int]] = overridable_handlers(root)
     top: str
     for top in SCANNED:
         base: Path = root / top
@@ -234,11 +349,13 @@ def scan(root: Path) -> list[str]:
             relative: str = path.relative_to(root).as_posix()
             if relative in EXEMPT:
                 continue
-            raws, tails = findings_of(path, relative)
+            raws, tails = findings_of(path, relative, handlers)
             kind: str
             text: str
             for kind, text in raws:
-                problems.append(f"{relative}: {kind}: application code invoked outside the call-out primitive: {text}")
+                what: str = "an overridable handler called directly" if kind == "override" else \
+                    "application code invoked outside the call-out primitive"
+                problems.append(f"{relative}: {kind}: {what}: {text}")
             problems.extend(tails)
     return problems
 

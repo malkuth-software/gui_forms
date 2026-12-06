@@ -1,4 +1,5 @@
 #include "gui_forms/controls/search_field.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/controls/text_box.hpp"
@@ -284,8 +285,10 @@ Size SearchField::measure(Size available) {
     const Control::Ptr retained = editor_;
     double editor_height = 0.0;
     if (retained && is_current_layout_child(retained)) {
-        const Size desired = (*retained).measure(available);
-        if (!is_alive()) return Size{};
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, available) || !is_alive()) {
+            return Size{};
+        }
         editor_height = desired.height;
     }
     editor_height_ = editor_height;
@@ -305,8 +308,11 @@ void SearchField::arrange(Rect final_bounds) {
     const Control::Ptr retained = editor_;
     if (!retained || !is_current_layout_child(retained)) return;
     const Rect client = client_rectangle();
-    const Size desired = (*retained).measure(Size{client.width, client.height});
-    if (!is_alive()) return;
+    Size desired{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, Size{client.width, client.height}) ||
+        !is_alive()) {
+        return;
+    }
     editor_height_ = desired.height;
     const Placement placed = placement(Size{client.width, client.height});
     set_child_layout(retained, placed.content);
@@ -441,14 +447,12 @@ SemanticDescriptor SearchField::semantic_descriptor() const {
 // text is the published value.
 SemanticTextResult SearchField::on_semantic_text_layout(SemanticTextLayout& layout) {
     if (!editor_) return SemanticTextResult::no_text;
-    const SemanticTextResult result = (*editor_).on_semantic_text_layout(layout);
-    return result;
+    return detail::call_out_last_to(&Control::on_semantic_text_layout, *editor_, layout);
 }
 
 SemanticTextResult SearchField::on_set_semantic_text_selection(SemanticTextSelection selection) {
     if (!editor_) return SemanticTextResult::no_text;
-    const SemanticTextResult result = (*editor_).on_set_semantic_text_selection(selection);
-    return result;
+    return detail::call_out_last_to(&Control::on_set_semantic_text_selection, *editor_, selection);
 }
 
 Control::Ptr SearchField::focus_target() const { return editor_; }

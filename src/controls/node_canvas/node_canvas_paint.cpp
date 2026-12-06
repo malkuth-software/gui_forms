@@ -13,6 +13,7 @@
 // rebuilds.
 
 #include "gui_forms/controls/node_canvas.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "node_canvas_detail.hpp"
 
@@ -436,8 +437,11 @@ void NodeCanvas::paint_node(Painter& painter, std::uint32_t slot, const NodeReco
             painter.save();
             painter.clip_rect(body);
             {
-                const CallbackScope scope(*this);
-                callbacks_.paint_body(request);
+                CallbackScope scope(*this);
+                if (!detail::call_out_to(detail::CallOutCaller::of(*this), callbacks_.paint_body, request)) {
+                    scope.abandon();
+                    return;
+                }
             }
             painter.restore();
         }

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/tool_strip_panel.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/status_strip.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -32,7 +33,8 @@ bool status_strip(const ToolStrip& strip) noexcept {
 // its measured width in a column. Non-finite or negative answers count as
 // zero.
 double strip_thickness(ToolStrip& strip, bool vertical, Size available) {
-    const Size measured = strip.measure(available);
+    // Held: a free function holding nothing; the panel holds `strip`.
+    const Size measured = detail::call_out_held_to(&Control::measure, strip, available);
     double thickness = vertical ? measured.width : measured.height;
     if (!std::isfinite(thickness) || thickness < 0.0) thickness = 0.0;
     return thickness;

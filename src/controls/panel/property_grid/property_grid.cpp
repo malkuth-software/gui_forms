@@ -1522,8 +1522,8 @@ bool PropertyGrid::try_set_property_text(std::string_view property_name,
 bool PropertyGrid::activate_property_editor(std::string_view property_name) {
     require_mutable();
     const Control::Ptr retained = editor(property_name);
-    return retained && (*retained).is_alive() && (*retained).enabled.read() &&
-        (*retained).on_semantic_action(SemanticAction::press, {});
+    if (!retained || !(*retained).is_alive() || !(*retained).enabled.read()) return false;
+    return detail::call_out_last_to(&Control::on_semantic_action, *retained, SemanticAction::press, std::string_view{});
 }
 
 bool PropertyGrid::reset_property(std::string_view property_name) {

@@ -1074,14 +1074,17 @@ void HelpBookViewer::arrange(Rect final_bounds) {
                                                home_button_, print_button_, locate_button_};
     const double button_top = (toolbar_height - toolbar_button_height) / 2.0;
     double left = viewer_margin;
+    // Held: the viewer's own toolbar buttons, library-made; their measure
+    // runs no application code.
     for (const Control::Ptr& command : commands) {
-        const Size wanted = (*command).measure(Size{unbounded, toolbar_button_height});
+        const Size wanted = detail::call_out_held_to(&Control::measure, *command, Size{unbounded, toolbar_button_height});
         const double width = std::max(wanted.width, toolbar_button_minimum);
         set_child_layout(command, Rect{left, button_top, width, toolbar_button_height});
         left += width + viewer_gap;
     }
     if ((*language_button_).visible.read()) {
-        const Size wanted = (*language_button_).measure(Size{unbounded, toolbar_button_height});
+        const Size wanted =
+            detail::call_out_held_to(&Control::measure, *language_button_, Size{unbounded, toolbar_button_height});
         const double width = std::max(wanted.width, toolbar_button_minimum);
         const double right = std::max(left, final_bounds.width - viewer_margin - width);
         set_child_layout(language_button_, Rect{right, button_top, width, toolbar_button_height});

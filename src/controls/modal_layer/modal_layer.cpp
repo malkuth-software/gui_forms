@@ -88,7 +88,8 @@ void ModalLayer::arrange(Rect final_bounds) {
     const double margin = window_margin * effective_text_scale();
     const Size available{std::max(0.0, final_bounds.width - margin * 2.0),
                          std::max(0.0, final_bounds.height - margin * 2.0)};
-    const Size wanted = (*content_shown).measure(available);
+    Size wanted{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure, *content_shown, available)) return;
     const double width = std::min(wanted.width, available.width);
     const double height = std::min(wanted.height, available.height);
     content_bounds_ = Rect{std::floor((final_bounds.width - width) * 0.5),

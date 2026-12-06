@@ -667,7 +667,10 @@ bool RibbonGallery::open_overlay(const Control::Ptr& anchor) {
     }
     Window& window = *(*anchor).attached_window();
     AnchoredOverlayPlacement placement;
-    placement.preferred_size = measure({std::numeric_limits<double>::max(), std::numeric_limits<double>::max()});
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), placement.preferred_size, &RibbonGallery::measure, *this,
+                              Size{std::numeric_limits<double>::max(), std::numeric_limits<double>::max()})) {
+        return false;
+    }
     placement.horizontal_alignment = OverlayHorizontalAlignment::start;
     placement.vertical_preference = OverlayVerticalPreference::below;
     placement.gap = 2.0;

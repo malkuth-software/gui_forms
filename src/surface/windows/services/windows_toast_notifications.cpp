@@ -1,4 +1,5 @@
 #include "windows_toast_notifications.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../../core/failure/fail_fast.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -477,7 +478,7 @@ void WindowsToastNotifications::Impl::deliver(HostDesktopNotificationAction acti
         stop(toasts[index]);
         toasts.erase(toasts.begin() + static_cast<std::ptrdiff_t>(index));
         const HostDesktopNotificationEvent event{id, action};
-        sink(event);
+        gui_forms::detail::call_out_last_to(sink, event);
         return;
     }
 }

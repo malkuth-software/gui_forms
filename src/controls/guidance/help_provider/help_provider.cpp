@@ -294,7 +294,10 @@ bool HelpProvider::request_help(const std::shared_ptr<Control>& target,
         std::move(text.help_line), std::move(text.keywords), (*entry).navigator,
         keyboard_initiated, false};
     ++request_count_;
-    detail::ControlProviderAccess::on_help_requested(*target, request);
+    if (!gui_forms::detail::call_out_to(gui_forms::detail::CallOutCaller::of(*this),
+                                        &detail::ControlProviderAccess::on_help_requested, *target, request)) {
+        return false;
+    }
     if (!request.handled && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
                                                          help_requested_, request)) return false;
     if (request.handled) ++handled_request_count_;

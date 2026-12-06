@@ -1,6 +1,7 @@
 #include "gui_forms/drag/drag_tracker/drag_tracker.hpp"
 
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/animation/animation_timer/animation_timer.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/scheduler/types/scheduler_types.hpp"
@@ -192,14 +193,24 @@ private:
         }
     };
 
+    // The owner's callbacks run as the owner's call-outs (call_out.hpp): the
+    // owner holds the tracker, which holds this session, so a callback that
+    // destroys the owner ends the session too.
+    [[nodiscard]] detail::CallOutCaller owner_caller() const { return detail::CallOutCaller::of(*owner_); }
+
     // Counts the owner's callbacks in progress (depth_), for the reentrancy
     // rules: no start, no pointer and no replan inside one.
     class CallbackScope final {
     public:
         explicit CallbackScope(std::int32_t& depth) noexcept : depth_(&depth) { ++(*depth_); }
-        ~CallbackScope() { --(*depth_); }
+        ~CallbackScope() {
+            if (depth_ != nullptr) --(*depth_);
+        }
         CallbackScope(const CallbackScope&) = delete;
         CallbackScope& operator=(const CallbackScope&) = delete;
+        // The callback destroyed the owner, and the session with it: the
+        // destructor counts nothing down.
+        void abandon() noexcept { depth_ = nullptr; }
 
     private:
         std::int32_t* depth_;
@@ -353,9 +364,12 @@ DragPlanRefusal DragTrackerSession::plan_drag(DragPlanBuilder& builder, const Dr
         plan.travel = Point{pointer_.x - subject.press.x, pointer_.y - subject.press.y};
     }
     {
-        const CallbackScope scope(depth_);
+        CallbackScope scope(depth_);
         const Delegate<DragPlan&> callback = (*tracker_).callbacks.plan;
-        callback(plan);
+        if (!detail::call_out_to(owner_caller(), callback, plan)) {
+            scope.abandon();
+            return DragPlanRefusal::client_refused;
+        }
     }
     // The callback may have cancelled the session; the engine stops there.
     if (running_engine() == nullptr) return DragPlanRefusal::client_refused;
@@ -546,9 +560,12 @@ void DragTrackerSession::preview_drag(const DragFrame& frame) {
                                             frame.selection, frame.landing);
     last_frame_ = shown;
     {
-        const CallbackScope scope(depth_);
+        CallbackScope scope(depth_);
         const Delegate<const DragTrackerFrame&> callback = (*tracker_).callbacks.preview;
-        callback(shown);
+        if (!detail::call_out_to(owner_caller(), callback, shown)) {
+            scope.abandon();
+            return;
+        }
     }
     // The preview may have cancelled the session: a cancelled session
     // applies nothing more.
@@ -559,9 +576,9 @@ void DragTrackerSession::preview_drag(const DragFrame& frame) {
 void DragTrackerSession::apply_live(const DragTrackerFrame& frame) {
     if (updates_ != DragUpdates::live) return;
     ++statistics.live_updates;
-    const CallbackScope scope(depth_);
+    CallbackScope scope(depth_);
     const Delegate<const DragTrackerFrame&> callback = (*tracker_).callbacks.update;
-    if (callback) callback(frame);
+    if (callback && !detail::call_out_to(owner_caller(), callback, frame)) scope.abandon();
 }
 
 void DragTrackerSession::announce_drag(const DragFrame& frame, DragAnnouncement& announcement) {
@@ -577,8 +594,11 @@ void DragTrackerSession::announce_drag(const DragFrame& frame, DragAnnouncement&
                              frame.landing);
     request.frame.end = frame.end;
     {
-        const CallbackScope scope(depth_);
-        callback(request);
+        CallbackScope scope(depth_);
+        if (!detail::call_out_to(owner_caller(), callback, request)) {
+            scope.abandon();
+            return;
+        }
     }
     if (!request.text.empty()) announcement.assign(request.text);
 }
@@ -610,9 +630,9 @@ void DragTrackerSession::end_drag(const DragOutcome& outcome) {
     } else {
         ++statistics.restores;
     }
-    const CallbackScope scope(depth_);
+    CallbackScope scope(depth_);
     const Delegate<const DragTrackerFrame&> callback = (*tracker_).callbacks.finished;
-    callback(last);
+    if (!detail::call_out_to(owner_caller(), callback, last)) scope.abandon();
 }
 
 // -- operations ---------------------------------------------------------------------
@@ -810,8 +830,11 @@ void DragTrackerSession::announce_withdrawn(DragEngine& engine, std::uint32_t id
     request.withdrawn = id;
     request.frame = frame_of(engine.phase(), engine.mode(), engine.epoch().value, pointer, selection, landing);
     {
-        const CallbackScope scope(depth_);
-        callback(request);
+        CallbackScope scope(depth_);
+        if (!detail::call_out_to(owner_caller(), callback, request)) {
+            scope.abandon();
+            return;
+        }
     }
     if (!request.text.empty()) static_cast<void>(engine.set_announcement(*this, request.text));
 }
@@ -887,9 +910,12 @@ void DragTrackerSession::scroll_tick(FrameTime now) {
     DragAutoScrollStep step{};
     step.requested = Point{velocity.x * seconds, velocity.y * seconds};
     {
-        const CallbackScope scope(depth_);
+        CallbackScope scope(depth_);
         const Delegate<DragAutoScrollStep&> callback = (*tracker_).callbacks.scroll;
-        callback(step);
+        if (!detail::call_out_to(owner_caller(), callback, step)) {
+            scope.abandon();
+            return;
+        }
     }
     engine = running_engine();
     if (engine == nullptr) {

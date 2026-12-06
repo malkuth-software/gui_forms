@@ -227,7 +227,8 @@ public:
         const std::vector<Control::Ptr> children = snapshot_layout_children();
         for (const Control::Ptr& child : children) {
             if (!is_current_layout_child(child)) continue;
-            const Size wanted = (*child).measure(available);
+            Size wanted{};
+            if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure, *child, available)) return;
             const double width = std::min(wanted.width, available.width);
             const double height = std::min(wanted.height, std::max(0.0, final_bounds.height));
             const Rect slot{std::floor((final_bounds.width - width) * 0.5),
@@ -724,7 +725,8 @@ DialogPresentation TaskDialog::present_natively(Window& host, const Control::Ptr
     const Size client = host.client_size();
     const double margin = window_margin * effective_text_scale();
     const Size available{std::max(0.0, client.width - margin * 2.0), std::max(0.0, client.height - margin * 2.0)};
-    const Size wanted = measure(available);
+    Size wanted{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &TaskDialog::measure, *this, available)) return {};
     const double width = std::max(1.0, std::min(wanted.width, available.width));
     const double height = std::max(1.0, std::min(wanted.height, client.height));
     const Rect bounds{std::floor((client.width - width) * 0.5), std::max(0.0, std::floor((client.height - height) * 0.5)),
@@ -851,12 +853,14 @@ TaskDialog::Layout TaskDialog::layout(double width) const {
     const double text_width = std::max(0.0, width - text_x - inset);
     const double unbounded = std::numeric_limits<double>::max();
     if (state.heading_) {
-        const double height = (*state.heading_).measure({text_width, unbounded}).height;
+        // Held: the dialog's own text parts, library-made Labels; their
+        // measure runs no application code.
+        const double height = detail::call_out_held_to(&Control::measure, *state.heading_, Size{text_width, unbounded}).height;
         parts.heading = PartGeometry::from_bounds({text_x, y, text_width, height});
         y += height + gap;
     }
     if (state.text_) {
-        const double height = (*state.text_).measure({text_width, unbounded}).height;
+        const double height = detail::call_out_held_to(&Control::measure, *state.text_, Size{text_width, unbounded}).height;
         parts.text = PartGeometry::from_bounds({text_x, y, text_width, height});
         y += height + gap;
     }
@@ -887,7 +891,8 @@ TaskDialog::Layout TaskDialog::layout(double width) const {
             {button_x, y, std::max(0.0, text_x + text_width - button_x), row});
         y += row + gap * 0.5;
         if (expanded.read() && state.expanded_text_) {
-            const double height = (*state.expanded_text_).measure({text_width, unbounded}).height;
+            const double height =
+                detail::call_out_held_to(&Control::measure, *state.expanded_text_, Size{text_width, unbounded}).height;
             parts.expanded_text = PartGeometry::from_bounds({text_x, y, text_width, height});
             y += height + gap;
         }
@@ -935,7 +940,7 @@ TaskDialog::Layout TaskDialog::layout(double width) const {
             note_x = inset + side + icon_gap * 0.5 * scale;
         }
         const double note_width = std::max(0.0, width - note_x - inset);
-        const double height = (*state.footnote_).measure({note_width, unbounded}).height;
+        const double height = detail::call_out_held_to(&Control::measure, *state.footnote_, Size{note_width, unbounded}).height;
         const double band = std::max(height, has_note_icon ? footnote_icon_size * scale : 0.0) + note_inset * 2.0;
         parts.footnote_band = PartGeometry::from_bounds({0.0, y, width, band});
         parts.footnote = PartGeometry::from_bounds({note_x, y + note_inset, note_width, height});
