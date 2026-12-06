@@ -18,7 +18,7 @@ namespace gui_forms {
 // (width = the schema's column count), so a field name is stored once for
 // the table, not once per row. A BindingSource starts with an empty one.
 //
-// The table is used on its source's UI thread. Its own mutators (append,
+// The table is used on its source's window thread. Its own mutators (append,
 // insert, remove, set_value, ...) report through the link the source gave
 // it; the provider functions the source calls (write_cell, insert_row,
 // remove_rows) do not, since the source applies those itself.

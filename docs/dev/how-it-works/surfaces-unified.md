@@ -16,7 +16,7 @@ and says, per kind, what is built.
 ## One idea
 
 A **surface** is a rectangle of a window whose pixels are produced
-somewhere other than that window's UI thread, and which that window shows
+somewhere other than that window's thread, and which that window shows
 by copying finished frames. Its window never waits for it.
 
 Three words stay distinct:
@@ -122,7 +122,7 @@ keys work across its edge. Each keeps its own rule.
 
 | Need | Windows Forms | GUI.Forms |
 |---|---|---|
-| a busy region that must not freeze a form | second UI thread with its own top-level window, or a child `HWND` from another thread | a surface: same window, same tree, own thread |
+| a busy region that must not freeze a form | second window thread with its own top-level window, or a child `HWND` from another thread | a surface: same window, same tree, own thread |
 | host a renderer (DirectX, video) | child `HWND`; nothing draws over it | raw live surface; controls draw over it |
 | isolate a component that may crash or hang | separate process and a hosted window handle | hosted content: own process, watchdog, forced end |
-| heavy grid or editor | virtual mode on UI thread | control tree on a sub-surface |
+| heavy grid or editor | virtual mode on window thread | control tree on a sub-surface |

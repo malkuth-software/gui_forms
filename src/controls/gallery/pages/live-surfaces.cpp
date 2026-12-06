@@ -53,7 +53,7 @@ public:
 
 // Owns the live-surfaces page that demo/pages/live-surfaces.form describes:
 // one LiveSurface, the page Timer whose tick
-// writes a frame through a write lease on the UI thread, the Commands its
+// writes a frame through a write lease on the window thread, the Commands its
 // producer buttons bind, and the interval Value its TrackBar binds. Each tick
 // repaints one column band and publishes exactly that damage, so a presenter
 // that still holds the previous presentation copies only the band.

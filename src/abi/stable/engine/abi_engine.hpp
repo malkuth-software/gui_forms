@@ -6,7 +6,7 @@
 // `@import`; the findings of the last load or install; the published
 // values; the window running now; and the paths the last dialog chose.
 //
-// UI thread only: every slot enters the registry before it reaches this
+// window thread only: every slot enters the registry before it reaches this
 // state, and its first use holds the registry's binding for good. Created at
 // first use and never destroyed, as the registry is, so no theme or image is
 // released by a static destructor at exit.
@@ -64,7 +64,7 @@ public:
     EngineState& operator=(const EngineState&) = delete;
 
     // The resources every window of the library shares, made at the first
-    // call on the UI thread.
+    // call on the window thread.
     [[nodiscard]] ApplicationResources& resources();
     [[nodiscard]] const std::shared_ptr<ApplicationResources>& shared_resources();
     [[nodiscard]] ThemeLibrary& library() noexcept { return *library_; }
@@ -74,7 +74,7 @@ public:
     // Holds the process's theme request on `resources`, compiled against
     // the library's packages, control types and published names, onto
     // `base`: for resources the library makes, and for an application's
-    // once its theme is set. UI thread.
+    // once its theme is set. window thread.
     void hold_theme_request(ApplicationResources& resources, ThemeBase base);
     // The application made through GF_TABLE_APPLICATION, or null. While it
     // lives the library's resources are its resources.
@@ -130,7 +130,7 @@ public:
     [[nodiscard]] std::vector<std::string>& dialog_paths() noexcept { return dialog_paths_; }
 
     // A new identity for a dialog request: the host refuses identity zero
-    // and an identity already on its modal stack. UI thread.
+    // and an identity already on its modal stack. window thread.
     [[nodiscard]] std::uint64_t next_dialog_request() noexcept { return next_dialog_request_++; }
 
     // Keeps owner alive while dependent lives. An owner whose dependent has
@@ -161,11 +161,11 @@ private:
     std::vector<KeptOwner> kept_owners_{};
 };
 
-// The library's one engine state. UI thread.
+// The library's one engine state. window thread.
 [[nodiscard]] EngineState& engine();
 
 // The window a run shows: root in a Window that shares the library's
-// resources (so its theme) and carries the published values. UI thread.
+// resources (so its theme) and carries the published values. window thread.
 // Throws what the Window constructor throws.
 [[nodiscard]] std::unique_ptr<Window> make_run_window(const Control::Ptr& root, Size client_size);
 

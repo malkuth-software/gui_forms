@@ -37,7 +37,7 @@ struct GUI_FORMS_API HelpSearchOptions final {
     bool titles_only{};
     // The most postings and phrase words one search visits before it stops
     // with the hits so far (status partial): the per-keystroke budget on
-    // the UI thread.
+    // the window thread.
     std::size_t budget{200000U};
     // The most hits kept, best first.
     std::size_t maximum_hits{500U};

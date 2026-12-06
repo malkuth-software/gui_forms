@@ -26,7 +26,7 @@ struct BackgroundWorkerTarget final {
     BackgroundWorker* owner{};
 };
 
-// One run. The UI thread fills the fields above `result` before the worker
+// One run. The window thread fills the fields above `result` before the worker
 // starts and never changes them. The work writes `result`, `error` and
 // `cancelled` on the worker thread before it posts the completion; the UI
 // thread reads them only in that completion, after the dispatcher's mutex has
@@ -45,16 +45,16 @@ struct BackgroundWorkerRun final {
     // Set by the worker thread when the dispatcher refused the completion
     // (its window shut down): the run then ends without an event.
     std::atomic<bool> abandoned{false};
-    // Set by the UI thread before it joins the worker thread (disposal, the
+    // Set by the window thread before it joins the worker thread (disposal, the
     // destructor, the next run). The worker then posts nothing more: a
     // completion waiting for room in a full queue would otherwise wait for
-    // ever on a UI thread that is blocked in the join and cannot drain it,
+    // ever on a window thread that is blocked in the join and cannot drain it,
     // and anything posted would be dropped, its owner gone.
     std::atomic<bool> stopping{false};
 };
 
 // A posted callback: a progress report, or the completion when `progress`
-// is empty. Runs on the UI thread from the window's dispatcher.
+// is empty. Runs on the window thread from the window's dispatcher.
 struct BackgroundWorkerDelivery final {
     std::shared_ptr<BackgroundWorkerRun> run{};
     std::optional<BackgroundWorkerProgress> progress{};
@@ -74,10 +74,10 @@ struct BackgroundWorkerDelivery final {
 namespace {
 
 // Posts a callback from the worker thread. Returns false when the
-// dispatcher no longer accepts work or the UI thread is stopping the run. A
+// dispatcher no longer accepts work or the window thread is stopping the run. A
 // full queue is waited out, one millisecond at a time, only when
 // `wait_for_room` is set: a completion must arrive, a progress report may be
-// dropped. The wait ends when the UI thread starts stopping the run.
+// dropped. The wait ends when the window thread starts stopping the run.
 bool post_from_worker(const BackgroundWorkerRun& run, BackgroundWorkerDelivery delivery, bool wait_for_room) {
     for (;;) {
         if (run.stopping.load(std::memory_order_acquire)) return false;

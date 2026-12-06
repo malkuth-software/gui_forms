@@ -88,7 +88,7 @@ struct LightPlanes;
 // registry and its images live until the last holder releases it. Each
 // Window registers itself while it lives and the list only observes them.
 // Every member runs on the thread that constructed the object, which must be
-// the windows' UI thread.
+// the windows' ATC thread.
 class GUI_FORMS_API ApplicationResources final {
 public:
     // Loads the stock icon set (load_stock_icons) first, where no earlier
@@ -107,7 +107,7 @@ public:
     ApplicationResources& operator=(const ApplicationResources&) = delete;
 
     [[nodiscard]] bool check_access() const noexcept {
-        const bool same = stxlib::current_thread() == ui_thread_;
+        const bool same = stxlib::current_thread() == atc_thread_;
         return same;
     }
     [[nodiscard]] const ImageRegistry& images() const noexcept { return images_; }
@@ -144,7 +144,7 @@ public:
     // variants), which compile_theme_package and compile_user_theme pass to
     // the sheets' env() where the options give none. Empty before any.
     [[nodiscard]] const SystemColourHints& system_colour_hints() const noexcept { return system_colour_hints_; }
-    // Raised on the UI thread when a window's report changes the hints
+    // Raised on the ATC thread when a window's report changes the hints
     // (the user picked another accent in the host's settings: macOS's
     // accent colour, Windows' "Accent colour"), after system_colour_hints()
     // holds the new ones, with them. A program deriving its theme from the
@@ -182,12 +182,12 @@ public:
     // (compile_theme_package against `library`), so the theme's images are
     // images of every window sharing these resources. Selects nothing
     // (set_theme does); the theme's images live while it does, and a refusal
-    // leaves none. On the UI thread (std::logic_error elsewhere).
+    // leaves none. On the ATC thread (std::logic_error elsewhere).
     [[nodiscard]] ThemeCompileResult compile_theme_package(const ThemePackage& package, const ThemeLibrary& library,
                                                            const ThemeCompileOptions& options);
     // As compile_theme_package, for an application's theme: the base, then
     // `packages` in their order, as one cascade (compile_theme_packages).
-    // On the UI thread (std::logic_error elsewhere).
+    // On the ATC thread (std::logic_error elsewhere).
     [[nodiscard]] ThemeCompileResult compile_theme_packages(std::span<const ThemePackage> packages,
                                                             const ThemeLibrary& library,
                                                             const ThemeCompileOptions& options);
@@ -201,7 +201,7 @@ public:
     void hold_theme_request(std::unique_ptr<DeferredThemeRequest> request);
     // Settles the held request now, if any (the first window does it): the
     // report replaces any earlier one and the request is released.
-    // Nothing once a window shares these resources. UI thread.
+    // Nothing once a window shares these resources. ATC thread.
     void settle_theme_request();
     // Whether a request is held and not yet settled.
     [[nodiscard]] bool theme_request_held() const noexcept { return held_theme_request_ != nullptr; }
@@ -249,12 +249,12 @@ public:
     // (LightPlaneCache). An empty path, the default, reads the shipped
     // bakes alone. A new directory forgets the bakes read so far and lays
     // out and repaints every sharing window (a bake's presence changes a
-    // part's aspect). On the UI thread (std::logic_error elsewhere).
+    // part's aspect). On the ATC thread (std::logic_error elsewhere).
     void set_light_plane_directory(FilePath directory);
     // The bake named `name`: from the directory, else shipped; null when
     // it is found nowhere, is defective or is not a name
     // (LightPlaneCache::lend). Throws std::bad_alloc when a read's storage
-    // cannot be had. On the UI thread (std::logic_error elsewhere).
+    // cannot be had. On the ATC thread (std::logic_error elsewhere).
     [[nodiscard]] std::shared_ptr<const engine_light::LightPlanes> lend_light_planes(std::string_view name);
 
     // The locale these windows format dates and numbers with (exhibit gap
@@ -268,14 +268,14 @@ public:
     [[nodiscard]] std::uint64_t locale_generation() const noexcept { return locale_generation_; }
     // Sets the locale (a program's own choice, or a test's fixture).
     // Throws std::invalid_argument, changing nothing, for a locale
-    // valid_host_locale refuses. On the UI thread (std::logic_error
+    // valid_host_locale refuses. On the ATC thread (std::logic_error
     // elsewhere).
     void set_locale(HostLocale locale);
 
     // The windows currently sharing these resources.
     [[nodiscard]] std::size_t window_count() const noexcept { return windows_.size(); }
 
-    // Image operations, on the UI thread (std::logic_error elsewhere). Loads
+    // Image operations, on the ATC thread (std::logic_error elsewhere). Loads
     // change no window. A replacement or removal without a named consumer
     // repaints every sharing window, since any of them may show the image.
     [[nodiscard]] ImageLoadResult load_png(std::span<const std::byte> encoded);
@@ -323,7 +323,7 @@ private:
     // Window's consumer-scoped operations reach the registry directly.
     [[nodiscard]] ImageRegistry& registry() noexcept { return images_; }
 
-    ThreadId ui_thread_;
+    ThreadId atc_thread_;
     ImageRegistry images_;
     std::shared_ptr<const Theme> theme_;
     // The program's theme, the same as theme_ but while a user theme

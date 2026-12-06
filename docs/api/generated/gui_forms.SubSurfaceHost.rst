@@ -25,7 +25,7 @@ gui_forms::SubSurfaceHost
    the first time the host is attached to a window with a non-empty size, and
    stops when the host leaves the window: the thread releases the content and
    is joined. A host attached again shows nothing until it is given content
-   again. Everything on the host happens on its window's UI thread.
+   again. Everything on the host happens on its window's thread.
 
    *Status:* provisional.
 

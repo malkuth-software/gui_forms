@@ -36,7 +36,7 @@ gui_forms::PlotSeriesItem
 
    The item draws nothing, takes no input, no focus and no space, and publishes
    no accessibility node: the plot reads it, and its legend entry toggles
-   :cpp:member:`hidden <gui_forms::PlotSeriesItem::hidden>`. Everything happens on the plot's UI thread, except a producer's
+   :cpp:member:`hidden <gui_forms::PlotSeriesItem::hidden>`. Everything happens on the plot's window thread, except a producer's
    writes through the channel.
 
    *Status:* provisional.

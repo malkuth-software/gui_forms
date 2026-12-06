@@ -1,8 +1,8 @@
-A component that raises `tick` at a fixed interval on a window's UI thread.
+A component that raises `tick` at a fixed interval on a window's thread.
 
 A timer drives periodic UI work, such as refreshing a clock, polling a model or
 stepping a simple animation, without a thread of its own. It belongs to one
-`Window`, and its ticks run on that window's UI thread between input, layout
+`Window`, and its ticks run on that window's thread between input, layout
 and painting, so a tick handler may change controls directly. Use a `Worker`
 for computation that would block the UI, and an `AnimationTimer` for a control's
 animation, which should stop while the control is not shown.
@@ -10,7 +10,7 @@ animation, which should stop while the control is not shown.
 Parameters
 ----------
 window
-    The window whose UI thread runs the ticks. Construct the timer on that
+    The window whose window thread runs the ticks. Construct the timer on that
     thread; from another thread the constructor throws `std::logic_error`.
 interval
     Time between ticks, 100 ms by default. Less than 1 ms throws
@@ -30,7 +30,7 @@ enabled : default ``false``
 Events
 ------
 tick
-    Raised on the UI thread each time the interval elapses. It carries no
+    Raised on the window thread each time the interval elapses. It carries no
     arguments. When several timers are due at once, they tick in the order in
     which they were scheduled.
 
@@ -56,7 +56,7 @@ AnimationTimeline : Timeline sampling for animations driven by frames.
 Notes
 -----
 Ticks are due on a fixed grid: the first deadline, then one interval after
-it, and so on. When the UI thread is late by several intervals, the timer
+it, and so on. When the window thread is late by several intervals, the timer
 ticks once and moves on to the next deadline of the grid that lies in the
 future; it never fires a burst of ticks to catch up. The skipped ticks are
 counted in `FramePollResult::coalesced_requests`.
@@ -74,14 +74,14 @@ which cancels the timer: `enabled` becomes false until `start` is called
 again.
 
 `start`, `start_at`, `stop` and setting `interval` must be called on the
-window's UI thread; from another thread they throw `std::logic_error` and
+window's thread; from another thread they throw `std::logic_error` and
 change nothing. After disposal, or after the window has shut down, they also
 throw `std::logic_error`. Disposing or destroying the timer cancels its
 pending tick at once; a timer may safely outlive its window.
 
 Examples
 --------
-Drive a timer without a host. The UI thread polls 35 ms after a 10 ms timer
+Drive a timer without a host. The window thread polls 35 ms after a 10 ms timer
 was started, so three deadlines have passed; the timer ticks once and keeps
 its cadence:
 

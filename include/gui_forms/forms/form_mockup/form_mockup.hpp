@@ -28,7 +28,7 @@
 // Retained: a load builds the tree once, and a load that succeeds replaces
 // the shown tree in one step (hot reload); nothing is rebuilt per frame or
 // per event. A load that is refused leaves the shown tree as it was and
-// says why in check(). UI thread throughout: the host's.
+// says why in check(). window thread throughout: the host's.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/forms/form_documents/form_documents.hpp"
@@ -86,7 +86,7 @@ struct GUI_FORMS_API FormMockupEvent final {
     stxlib::View<char> interaction{};
 };
 
-// Called on the UI thread after each event is recorded, for a log or a
+// Called on the window thread after each event is recorded, for a log or a
 // console; `event` is borrowed for the call. It must not load or clear the
 // mockup that called it.
 using FormMockupEventSink = void (*)(void* context, const FormMockupEvent& event);

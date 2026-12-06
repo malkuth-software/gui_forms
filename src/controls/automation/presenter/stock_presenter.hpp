@@ -46,7 +46,7 @@
 // Ownership: the presenter borrows the control (bind_control), which
 // borrows the presenter back; the run owns both and destroys the control
 // first. Dialogs are opened through the run's windowing and destroyed with
-// the presenter. Thread: the UI thread of the automation's windows.
+// the presenter. Thread: the window thread of the automation's windows.
 
 #include "../console/console_overlay.hpp"
 #include "../control/automation_control.hpp"
@@ -108,7 +108,7 @@ public:
     // user-step tooltip; the destructive-act question stays, being safety.
     // Before the first window attaches.
     void set_unsigned(bool unsigned_sign) noexcept { unsigned_ = unsigned_sign; }
-    // Called on the UI thread after each control change (the run rewrites
+    // Called on the window thread after each control change (the run rewrites
     // the command folder's info); null for none.
     using ControlHook = void (*)(void* context, ControlState state);
     void set_control_hook(ControlHook hook, void* context) noexcept {

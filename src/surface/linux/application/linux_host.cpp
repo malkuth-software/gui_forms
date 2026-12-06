@@ -382,7 +382,7 @@ namespace {
 // expires at the next present, which presents its area again) or the
 // overlay turned off (its areas are presented from the raster once). The
 // counters card alone (the diagnostic overlay) needs none: it is presented
-// again with each paint. UI thread.
+// again with each paint. ATC thread.
 bool invalidation_overlay_fading(NativeWindow& window) {
   if (window.overlay_drawn.empty()) return false;
   InvalidationOverlay* const overlay = (*window.entry.model).invalidation_overlay();
@@ -396,7 +396,7 @@ bool invalidation_overlay_fading(NativeWindow& window) {
 // window.overlay_present with every rectangle the present must copy.
 // Returns the scratch pixels, or null when there is nothing to draw (the
 // raster is presented as it is). The raster is never drawn on, so the
-// overlay damages nothing. UI thread.
+// overlay damages nothing. ATC thread.
 const unsigned char* compose_invalidation_overlay(NativeWindow& window, InvalidationOverlay* overlay,
                                                   const std::span<const Rect> requested,
                                                   const unsigned char* source, std::uint32_t width,
@@ -458,7 +458,7 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
 // copies each requested rectangle from the raster's `source` pixels into
 // the window's scratch frame and composes the band there. Returns the
 // scratch pixels, or null when no rectangle reaches the band (the raster is
-// presented as it is). The raster is never drawn on. UI thread.
+// presented as it is). The raster is never drawn on. ATC thread.
 const unsigned char* compose_presented_band(NativeWindow& window, const std::span<const Rect> requested,
                                             const unsigned char* source, std::uint32_t width,
                                             std::uint32_t height, std::size_t row_bytes) {

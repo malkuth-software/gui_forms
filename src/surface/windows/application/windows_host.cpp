@@ -1063,7 +1063,7 @@ GetDpiForMonitorFunction load_get_dpi_for_monitor() noexcept {
 // run then takes, popups included, and in which the monitors are reported.
 // One scale for the whole desktop keeps desktop logical units and every
 // window's logical units the same, so a popup lands where its owner put it
-// (a capture at scale 1 on a 2x display). Set on the UI thread before the
+// (a capture at scale 1 on a 2x display). Set on the ATC thread before the
 // first window exists and read there only.
 double& run_scale_override() noexcept {
     static double scale = 0.0;
@@ -1913,7 +1913,7 @@ private:
 #endif
 };
 
-// Only the UI thread reads or revokes window. A retained callback owns no host
+// Only the ATC thread reads or revokes window. A retained callback owns no host
 // or native window; the immutable thread id is checked before mutable access.
 struct TitleCallbackState final {
     const DWORD thread{GetCurrentThreadId()};
@@ -1946,7 +1946,7 @@ struct RequestWindowTitle final {
 // The raster is the frame's source: copy() reads it, not the frame the shim
 // passes, which describes the same pixels. `window`, `target`, `copied` and
 // `overlay_shown` are set by the host for one present and `target` and
-// `copied` cleared after it. One execution context: the window's UI thread.
+// `copied` cleared after it. One execution context: the ATC thread.
 class WindowsCopyPath final : public presentation::PresentationCopyPath {
 public:
     explicit WindowsCopyPath(WindowsRaster& raster) noexcept : raster_(raster) {}
@@ -2001,7 +2001,7 @@ private:
 
 class WindowsHostState;
 class WindowsApplicationRun;
-// As TitleCallbackState: only the UI thread reads or revokes host. The
+// As TitleCallbackState: only the ATC thread reads or revokes host. The
 // operation owns no host; it reaches the host only while the window lives.
 struct ClientSizeCallbackState final {
     const DWORD thread{GetCurrentThreadId()};
@@ -5561,7 +5561,7 @@ namespace {
 
 // The process's capabilities, built on first use and again after a
 // refresh (refresh_windows_capabilities). Guarded by `mutex`: a window's
-// UI thread refreshes, and any thread may read.
+// ATC thread refreshes, and any thread may read.
 struct WindowsCapabilitiesCache final {
     stxlib::Mutex mutex;
     stxlib::Optional<HostCapabilities> built;

@@ -36,7 +36,7 @@ inline constexpr FrameInterval motion_frame_interval = std::chrono::milliseconds
 // move; the request is disconnected once the last one settles, so a window
 // at rest schedules no frames.
 //
-// Execution: every member runs on the window's UI thread. Frames, settling
+// Execution: every member runs on the window's thread. Frames, settling
 // and the listeners' damage all happen inside the window's frame poll.
 //
 // Event order on a frame: each value enlisted before the frame starts is

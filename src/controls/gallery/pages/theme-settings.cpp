@@ -110,7 +110,7 @@ std::optional<FamiliarTheme> familiar_for(const ThemeChoice choice) noexcept {
 //     the Gallery started with and clears every override the page set.
 // The window is reached through the page's controls once the Gallery is
 // shown; a choice made before that changes nothing and says so. Every
-// handler runs on the UI thread, which compile_theme_package requires.
+// handler runs on the window thread, which compile_theme_package requires.
 class ThemeSettingsPage final : public gui_forms::Component {
 public:
     ThemeSettingsPage(const std::shared_ptr<Surface>& body, const std::shared_ptr<PageContext>& context);

@@ -17,7 +17,7 @@
 #include <string.h>
 #include <time.h>
 
-/* What the content program saw on its own thread, read by the UI thread
+/* What the content program saw on its own thread, read by the window thread
  * once the library released the program's callback. The kit's checks are
  * not made from the program's thread. */
 typedef struct content_program_state {

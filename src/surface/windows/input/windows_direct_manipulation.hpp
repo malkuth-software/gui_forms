@@ -33,7 +33,7 @@ struct DirectManipulationObjects;
 class DirectManipulationInput final {
 public:
   // The window's side: the viewport's status and the content's transform
-  // (scale, offset in device pixels), on the UI thread, from inside the
+  // (scale, offset in device pixels), on the ATC thread, from inside the
   // update manager's Update (pump) or DirectManipulation's own message
   // handling.
   class Sink {

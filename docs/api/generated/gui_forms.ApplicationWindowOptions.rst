@@ -63,7 +63,7 @@ gui_forms::ApplicationWindowOptions
        session snapshot to standard output, as one JSON line, after the window
        has closed.
    ``ready``
-       Called once, on the UI thread, when the window has a native host and its
+       Called once, on the window thread, when the window has a native host and its
        services, before it is first shown. It receives the :cpp:class:`Window <gui_forms::Window>` and an
        :cpp:class:`ApplicationWindowHandle <gui_forms::ApplicationWindowHandle>`; keep the handle if you need it later. Other
        windows of the same run may not be ready yet.
@@ -73,7 +73,7 @@ gui_forms::ApplicationWindowOptions
        turn; stop calling it before ``closed`` runs. The wake only schedules a
        turn.
    ``dispatch_pending``
-       Called on the UI thread in the turn that a call to that wake requests,
+       Called on the window thread in the turn that a call to that wake requests,
        to run your own queued work.
    ``closing``
        Called with a :cpp:class:`HostCloseRequest <gui_forms::HostCloseRequest>` when the user, the system or
@@ -82,7 +82,7 @@ gui_forms::ApplicationWindowOptions
    ``closed``
        Called once after the window has closed.
    ``frame_changed``
-       Called on the UI thread for every native move or resize of the window
+       Called on the window thread for every native move or resize of the window
        once it is ready, with its frame in desktop logical units (see
        ``ApplicationWindowHandle::frame``). The client size also reaches the
        model through the host's resize event.
@@ -163,7 +163,7 @@ gui_forms::ApplicationWindowOptions
 
    .. cpp:member:: std::function<void(std::function<void()>)> wake_ready
 
-      Published on the UI thread before ready. The supplied wake may be called by workers while this window is alive; workers must stop before closed. Wake schedules work only: it posts a message, writes a pipe or queues a main-thread task, and returns. It takes no lock a caller could hold and never calls dispatch_pending or anything else of the caller's, so a worker may call it while holding its own lock. dispatch_pending executes on the UI thread.
+      Published on the ATC thread before ready. The supplied wake may be called by workers while this window is alive; workers must stop before closed. Wake schedules work only: it posts a message, writes a pipe or queues a main-thread task, and returns. It takes no lock a caller could hold and never calls dispatch_pending or anything else of the caller's, so a worker may call it while holding its own lock. dispatch_pending executes on the ATC thread.
 
    .. cpp:member:: std::function<void()> dispatch_pending
 
@@ -173,4 +173,4 @@ gui_forms::ApplicationWindowOptions
 
    .. cpp:member:: std::function<void(const HostWindowFrameEvent&)> frame_changed
 
-      Published on the UI thread for every native move or resize of this window once it is ready, in desktop logical units (capability window_frames). The client size also reaches the model through the host's resize event, as before.
+      Published on the ATC thread for every native move or resize of this window once it is ready, in desktop logical units (capability window_frames). The client size also reaches the model through the host's resize event, as before.

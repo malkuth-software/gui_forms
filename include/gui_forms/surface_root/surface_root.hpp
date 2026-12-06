@@ -712,7 +712,7 @@ struct GUI_FORMS_API WindowCapture final {
 // (borrow sanitizer study, section 2.5: retention is not a borrow). Built on
 // the root's lifetime record (detail::WindowLifetime), which the Window
 // clears in its destructor and releases with itself, so a holder never reads
-// a freed window. Made by SurfaceRoot::window_ref(); UI thread only.
+// a freed window. Made by SurfaceRoot::window_ref(); window thread only.
 class GUI_FORMS_API WindowRef final {
 public:
     WindowRef() noexcept : lifetime_() {}
@@ -1130,7 +1130,7 @@ public:
     // to follow the process switch (set_invalidation_overlay_default, read
     // from GUI_FORMS_DEBUG_INVALIDATION at first). Turning it off drops
     // the outlines; turning it on records from the next damage. Neither
-    // damages the window. UI thread.
+    // damages the window. window thread.
     void set_invalidation_overlay(stxlib::Optional<bool> enabled);
     // A plain bool is refused: pass stxlib::Optional<bool>::of(enabled).
     void set_invalidation_overlay(bool enabled) = delete;
@@ -1138,15 +1138,15 @@ public:
         return invalidation_overlay_setting_;
     }
     // Whether the overlay is on now, after the process switch's last
-    // change. UI thread.
+    // change. window thread.
     [[nodiscard]] bool invalidation_overlay_enabled() noexcept;
     // The window's outlines while the overlay is on, for its host to
     // composite at present time (InvalidationOverlay::compose); null while
-    // it is off. Valid until the overlay is turned off. UI thread.
+    // it is off. Valid until the overlay is turned off. window thread.
     [[nodiscard]] InvalidationOverlay* invalidation_overlay() noexcept;
     // Records an area the host presented without a paint of the window's
     // (a live frame, external content), with its cause and source, while
-    // the overlay is on; nothing while it is off. UI thread.
+    // the overlay is on; nothing while it is off. window thread.
     void record_presented_area(Rect bounds, InvalidationCause cause, std::string_view source);
     // Notes an area the host asked to draw only to present the overlay
     // again (its fade: the areas outlines cover now and covered at the last
@@ -1154,7 +1154,7 @@ public:
     // paint; where it paints anyway, the painted rectangles inside a noted
     // area are not taken for host exposes, so the overlay never records
     // outlines of its own redraws and its fade ends. Kept until the next
-    // paint's attribution. Nothing while the overlay is off. UI thread.
+    // paint's attribution. Nothing while the overlay is off. window thread.
     void note_overlay_redraw(Rect bounds);
 
     // The outer band composed at present time (owner ruling, 2026-12-04):
@@ -1168,18 +1168,18 @@ public:
     // (set_framebuffer_painter), which renders the strips. A change of
     // whether it is in force damages the strips once, so the raster gains
     // or loses the band. Window::capture_window draws the band either way.
-    // UI thread.
+    // window thread.
     void set_band_presented(bool presented);
     [[nodiscard]] bool band_presented_requested() const noexcept { return band_presented_requested_; }
     // Whether the band is composed at present time now and draws anything:
     // the host composes it (compose_band) into every present that reaches
-    // band_device_strips. UI thread.
+    // band_device_strips. window thread.
     [[nodiscard]] bool band_presented() const noexcept;
     // The areas the band changed in since the last call (window logical
     // units), cleared by the call: the host presents them again from its
     // raster, with the band composed while band_presented() (without it,
     // once the band draws nothing). Empty while the band is painted into the
-    // raster. UI thread.
+    // raster. window thread.
     [[nodiscard]] DamageRegion take_band_presentation();
     // The band's strips in whole device pixels at `scale` in a frame of
     // `width` by `height` (the corners' reach included where the host
@@ -1191,7 +1191,7 @@ public:
     // Composes the band source-over onto `target` (a copy of what the
     // window presents, premultiplied BGRA) at `scale`, inside `clip` only.
     // The strips are rendered through the framebuffer painter once a change
-    // and kept. Nothing while band_presented() is false. UI thread.
+    // and kept. Nothing while band_presented() is false. window thread.
     void compose_band(const InvalidationOverlayTarget& target, double scale, DevicePixelRect clip);
     // As compose_band, onto `region`: a copy of only the pixels at `placed`
     // (device pixels) of a `frame_width` by `frame_height` frame, `region`'s
@@ -1200,7 +1200,7 @@ public:
     // host presents its interior straight from its raster and sends only
     // the band's strips through a strip-sized scratch (Windows start-up,
     // no full-frame copy). Nothing when `region` is smaller than `placed`.
-    // UI thread.
+    // window thread.
     void compose_band_region(const InvalidationOverlayTarget& region, DevicePixelRect placed,
                              std::uint32_t frame_width, std::uint32_t frame_height, double scale);
 
@@ -1209,7 +1209,7 @@ public:
     // (set_blend_study_default, read from GUI_FORMS_DEBUG_BLEND at first).
     // While the study is on, each paint counts how its frame's device
     // pixels were written (BlendFrameCounters); turning it off keeps the
-    // counts and frees the planes. Neither damages the window. UI thread.
+    // counts and frees the planes. Neither damages the window. window thread.
     void set_blend_study(stxlib::Optional<BlendStudyMode> mode);
     // A plain mode is refused: pass stxlib::Optional<BlendStudyMode>::of(mode).
     void set_blend_study(BlendStudyMode mode) = delete;
@@ -1217,20 +1217,20 @@ public:
     // The mode in force: the window's setting, else the process switch.
     [[nodiscard]] BlendStudyMode blend_study_mode() const noexcept;
     // The frames counted since the window was made or the last reset, the
-    // last of them and their sum. UI thread.
+    // last of them and their sum. window thread.
     [[nodiscard]] BlendStudySnapshot blend_study_snapshot() const noexcept;
-    // Zeroes the frames, the last frame and the sums. UI thread.
+    // Zeroes the frames, the last frame and the sums. window thread.
     void reset_blend_study() noexcept;
     // The planes the last counted frames left, while a heat-map mode is in
     // force, for the host to composite at present time
     // (compose_blend_heat_map); a view whose mode is off otherwise.
-    // Borrowed until the window's next paint or setting change. UI thread.
+    // Borrowed until the window's next paint or setting change. window thread.
     [[nodiscard]] BlendHeatMapView blend_heat_map() const& noexcept;
     BlendHeatMapView blend_heat_map() const&& = delete;
     // Removes a snapshot's image as remove_image does: every window sharing
     // the registry retires its retained paint, so no chunk replays the dead
     // image. False, changing nothing, for an image that is not there.
-    // std::logic_error off the UI thread.
+    // std::logic_error off the window thread.
     bool release_control_snapshot(ImageId image);
     [[nodiscard]] TextMetricsProvider* text_metrics_provider() const noexcept {
         return text_metrics_provider_;
@@ -1294,14 +1294,14 @@ public:
     // Raised when the host reports that the native window moved on the
     // screen or began a native move or size loop: what is placed against
     // the window from outside it (a menu's Popup windows) closes. Host
-    // only: report_frame_moved. UI thread.
+    // only: report_frame_moved. window thread.
     [[nodiscard]] Event<>& frame_moved() noexcept { return frame_moved_; }
     void report_frame_moved();
     // Raised before a menu opens on this window: every menu open on it
     // closes first, so the window shows one menu chain at a time (an open
     // chain's focus scope would hold the new menu outside it). Raised by
     // the opening menu through announce_menu_opening, before it subscribes
-    // itself. UI thread.
+    // itself. window thread.
     [[nodiscard]] Event<>& menu_opening() noexcept { return menu_opening_; }
     void announce_menu_opening();
     // Compositor cooperation (stage T5, notes:planning/stages/T5-compositor/
@@ -1310,7 +1310,7 @@ public:
     // ApplicationWindowOptions::non_opaque does it for an application
     // window. False, changing nothing, once a host session has been bound
     // to the window: a host fixes what a native window can show when it
-    // creates it. UI thread.
+    // creates it. window thread.
     [[nodiscard]] bool declare_non_opaque();
     [[nodiscard]] bool non_opaque_declared() const noexcept { return non_opaque_declared_; }
     // Declares, before a host attaches, that this window's content draws
@@ -1343,12 +1343,12 @@ public:
     // the settings or the declaration change. Until the application makes
     // one, the window makes its theme's (ThemeWindowBackdrop::request) and
     // follows each new theme's. std::invalid_argument, changing nothing,
-    // for a request window_backdrop_request_valid refuses. UI thread.
+    // for a request window_backdrop_request_valid refuses. window thread.
     WindowBackdropGrant request_backdrop(const WindowBackdropRequest& request);
     // The request in force: the application's, else the theme's.
     [[nodiscard]] const WindowBackdropRequest& backdrop_request() const noexcept { return backdrop_request_; }
     [[nodiscard]] const WindowBackdropGrant& backdrop_grant() const noexcept { return backdrop_grant_; }
-    // Raised on the UI thread after the grant's backdrop, reason or request
+    // Raised on the window thread after the grant's backdrop, reason or request
     // changes (not for a new generation alone), once per change. When the
     // granted backdrop changes, the backplane's generation has advanced and
     // the window is marked for repaint before it is raised. A handler may
@@ -1365,7 +1365,7 @@ public:
     // (implied_backdrop_request); GUI.Forms paints only the chain's tint,
     // as the window's base. A change repaints the window.
     // std::invalid_argument, changing nothing, for a chain
-    // backdrop_chain_valid refuses. UI thread. Until the application sets
+    // backdrop_chain_valid refuses. window thread. Until the application sets
     // one, the window follows its theme's (Theme::window_backdrop_chain),
     // lowered again when the theme shown, the presentation settings or the
     // scale change; from the first call on, the application's holds.
@@ -1386,7 +1386,7 @@ public:
     // (a solid fill's colour, a gradient's first stop, a procedural fill's
     // ground, a finish's paint, else the layer's colour; transparent with no
     // fill), what a consumer compositing a snapshot taken without the
-    // backplane lays under it. A copy; UI thread.
+    // backplane lays under it. A copy; window thread.
     [[nodiscard]] SurfaceMaterial backplane_material() const;
     [[nodiscard]] Color backplane_colour() const;
     // Non-owning portable service seam, installed for the lifetime of a
@@ -1678,7 +1678,7 @@ public:
     // key_state_changed is the raw press and release of each physical key,
     // once each (no auto-repeats), before anything can consume the key and
     // whatever has the focus, with the releases the window makes when it
-    // loses activation. All run on the UI thread; a handler may close the
+    // loses activation. All run on the window thread; a handler may close the
     // window, which ends the key's route.
     [[nodiscard]] Event<KeyEventArgs&>& key_down() noexcept { return key_down_; }
     [[nodiscard]] Event<KeyPressEventArgs&>& key_press() noexcept { return key_press_; }
@@ -1688,13 +1688,13 @@ public:
     // down now, as the window has seen it: pressed and not yet released,
     // nor released by the window losing activation. At most
     // maximum_held_keys keys are tracked at once (InteractionSnapshot
-    // counts the presses past that). UI thread.
+    // counts the presses past that). window thread.
     [[nodiscard]] bool is_key_down(std::uint32_t physical_key) const noexcept;
     // Where the pointer is, as this window last saw it (PointerLocation):
     // the last pointer event it dispatched, in window coordinates, so
     // location and window_position are equal. A sub-surface's root reports
     // its own coordinates. Readable during on_mouse_enter and
-    // on_mouse_leave, which carry no arguments. UI thread.
+    // on_mouse_leave, which carry no arguments. window thread.
     [[nodiscard]] PointerLocation pointer_location() const noexcept;
     // The MouseEventArgs a routed pointer event carries on `target`, built
     // as this window builds its mouse raisers' (mouse_event_arguments):
@@ -1710,7 +1710,7 @@ public:
     // may run on any thread.
     static void append_interactions(std::vector<InteractionDeclaration>& interactions);
     // Raises the window's help request, as a message box's Help button or
-    // F1 does: true when a handler or a provider handled it. UI thread. A
+    // F1 does: true when a handler or a provider handled it. window thread. A
     // handler may dispose a provider, which is then not offered the
     // request, or destroy the window, which ends the offers. A handler's
     // std::exception passes on to the caller (show_message_box throws it once
@@ -1842,7 +1842,7 @@ public:
     // unset, the default, the switch of the application the window joined
     // decides (Application::tool_tips_shown), and with none they show.
     // Turning tooltips off closes one that
-    // shows. UI thread.
+    // shows. window thread.
     [[nodiscard]] stxlib::Optional<bool> tool_tips_shown_setting() const noexcept {
         return tool_tips_shown_;
     }
@@ -1929,7 +1929,7 @@ public:
     // own route declined would be: true when one took it. For a window
     // passing on keys it did not use, as a floating docking window passes
     // them to its main window (stage DK phase D4, owner decision DK-29:
-    // shortcuts work from a floating tool window). UI thread.
+    // shortcuts work from a floating tool window). window thread.
     bool offer_accelerators(const KeyEvent& event);
     // The command routing chain (owner decision DK-29; the order is in
     // gui_forms/commands/command_route). Names the target of the active
@@ -1949,7 +1949,7 @@ public:
     // chain is read when the routing starts, so a handler that moves focus
     // or names other targets changes only later routings. Exactly one
     // handler runs, or none (unhandled; refused when nested deeper than
-    // maximum_command_route_depth inside handlers, counted per UI thread
+    // maximum_command_route_depth inside handlers, counted per window thread
     // across windows). A handler may route other commands; an exception
     // from a handler propagates to the caller. Command::execute_routed is
     // the usual caller.
@@ -2031,7 +2031,7 @@ public:
     //
     // publish_value returns false and changes nothing for a name that is not
     // 1 to 64 characters of lowercase ASCII letters, digits, '-' and '_'
-    // starting with a letter, or for a value that is not finite. UI thread
+    // starting with a letter, or for a value that is not finite. window thread
     // only.
     bool publish_value(std::string_view name, double value);
     void withdraw_value(std::string_view name);
@@ -2067,7 +2067,7 @@ public:
     // (recorded and counted again), updated silently when only its extents
     // change, and removed when the content fits again, or its owner is
     // hidden, collapsed or leaves the window. The view is valid until the
-    // next layout flush. UI thread.
+    // next layout flush. window thread.
     [[nodiscard]] stxlib::View<OverflowRecord> overflow_records() const& noexcept {
         const stxlib::View<OverflowRecord> records = overflow_records_.view();
         return records;
@@ -2169,7 +2169,7 @@ public:
     // another control (interview GF017), and a virtual child whose stable
     // identity another control's virtual child repeats is searched for only
     // under the named control. Otherwise the same rules as the overload
-    // above: UI thread only, deferred while painting, and refused outside the
+    // above: window thread only, deferred while painting, and refused outside the
     // active focus scope.
     bool perform_semantic_action(RuntimeId control, std::string_view virtual_child,
                                  SemanticAction action, std::string_view value = {});
@@ -2177,7 +2177,7 @@ public:
     // the text layout of the control with runtime identity `control`: its
     // visual lines, graphemes and word starts, built only now (owner
     // decision A-T1, 12.13). Text is published on a control's own node,
-    // never on a virtual child. UI thread only, and not deferred: during
+    // never on a virtual child. window thread only, and not deferred: during
     // paint it answers during_paint and the host asks again. A runtime
     // identity no attached control holds answers stale_identity (interview
     // GF017). Reading changes no text, selection or scroll position.
@@ -2542,10 +2542,10 @@ private:
     // longer eligible. Root thread only.
     bool resume_unhandled_key(const Control::Ptr& from, KeyEvent event);
     // Called by the tooltip and toast presenters: a one-shot wake at
-    // `deadline` on the UI thread, revoked by the token.
+    // `deadline` on the window thread, revoked by the token.
     [[nodiscard]] FrameRequestToken request_tool_tip_wake(
         FrameTime deadline, std::function<void(FrameTime)> callback);
-    // A one-shot wake at `deadline` on the UI thread, revoked by the token
+    // A one-shot wake at `deadline` on the window thread, revoked by the token
     // (the tooltip presenter's and the hover wake's common path). With the
     // schedule full it returns an unconnected token and counts
     // MetricsSnapshot::internal_wakes_refused; it does not throw.

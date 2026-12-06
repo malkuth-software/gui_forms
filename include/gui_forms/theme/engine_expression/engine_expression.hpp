@@ -277,7 +277,7 @@ struct GUI_FORMS_API ExpressionCompilation final {
 
 // A compiled program: immutable, a fixed-size value with no allocation, so
 // it can be copied into a rule table and evaluated from any number of parts
-// on the UI thread.
+// on the window thread.
 class GUI_FORMS_API EngineExpression final {
 public:
     // The program `1` with fallback 0, which reads nothing.

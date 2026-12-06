@@ -28,13 +28,13 @@ namespace gui_forms {
 namespace detail {
 
 // The state a provider's link shares with its source (binding_provider.hpp,
-// BindingProviderLink). source is read and written on the UI thread only and
+// BindingProviderLink). source is read and written on the window thread only and
 // is null once revoked; posted and post_pending are guarded by mutex.
 struct BindingLinkState final {
     stxlib::Mutex mutex;
     BindingSource* source{};
     std::atomic<bool> revoked{false};
-    stxlib::ThreadIdentity ui_thread;
+    stxlib::ThreadIdentity window_thread;
     WindowDispatcher dispatcher;
     std::vector<BindingNotification> posted;
     bool post_pending{};
@@ -171,7 +171,7 @@ void BindingProviderLink::notify(const BindingNotification& notification) const 
     if (revoked()) {
         return;
     }
-    if (stxlib::current_thread() == (*state_).ui_thread) {
+    if (stxlib::current_thread() == (*state_).window_thread) {
         BindingSource* source = (*state_).source;
         if (source != nullptr) {
             (*source).receive_notification(notification);
@@ -246,7 +246,7 @@ void BindingSource::bind_provider(std::shared_ptr<BindingProvider> provider) {
     provider_ = std::move(provider);
     std::shared_ptr<detail::BindingLinkState> state = gui_forms::detail::make_library_shared<detail::BindingLinkState>();
     (*state).source = this;
-    (*state).ui_thread = stxlib::current_thread();
+    (*state).window_thread = stxlib::current_thread();
     if (Window* owner = bound_window()) {
         (*state).dispatcher = (*owner).dispatcher();
     }

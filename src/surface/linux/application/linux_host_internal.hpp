@@ -173,7 +173,7 @@ struct XdndDragOutcome final {
 // Other events are dispatched as the run loop would, so the program's own
 // windows take part as destinations and selection requests are answered.
 // backend_failure when no button is held or the grab or the selection is
-// refused. UI thread.
+// refused. ATC thread.
 [[nodiscard]] XdndDragOutcome run_xdnd_drag(NativeWindow &window, const HostDragSourceRequest &request);
 // Where a drag from the program starts: the buttons held (an X button mask,
 // not empty), the pointer's root position and the key-button state.
@@ -194,7 +194,7 @@ struct XdndDragStart final {
 // the queued actions and accessibility work, then every window's timers,
 // frames and paint (Runtime::service_windows). Returns how long the loop
 // may wait for its next event: the earliest window deadline, bounded by
-// `maximum_wait` (negative for no bound). UI thread.
+// `maximum_wait` (negative for no bound). ATC thread.
 [[nodiscard]] int xdnd_drag_turn(Runtime &runtime, int maximum_wait);
 #endif
 // A present's source: the raster's premultiplied BGRA8 pixels, row_bytes
@@ -227,7 +227,7 @@ enum class NativePresentKernel : std::uint8_t { plain_copy, byte_channels, scale
 // With host scroll on (GUI_FORMS_PRESENT=scroll) and a compositing manager
 // keeping the window's contents, scroll moves presented pixels with
 // XCopyArea. Owned by its NativeWindow, declared before the shim that
-// borrows it; UI thread only.
+// borrows it; ATC thread only.
 class X11CopyPath final : public presentation::PresentationCopyPath {
 public:
   explicit X11CopyPath(NativeWindow &window) noexcept : window_(window) {}
@@ -857,7 +857,7 @@ public:
   bool xsync_available{};
   // The server's 32-bit millisecond time of an event, unwrapped and mapped
   // onto the steady clock (HostEventClock): PointerEvent and
-  // HostRelativeMotionEvent timestamps. UI thread.
+  // HostRelativeMotionEvent timestamps. ATC thread.
   [[nodiscard]] std::uint64_t server_time_nanoseconds(Time time) noexcept;
   HostEventClock server_clock{};
   std::uint32_t last_server_time{};
@@ -936,15 +936,15 @@ HostDialogResult retained_dialog(NativeWindow &owner,
 // the build has Xrandr and the server offers them, otherwise the default
 // screen as one monitor; each work area is the frame within _NET_WORKAREA.
 // Every scale is the desktop's (Runtime::desktop_scale, from Xft.dpi). Device
-// units. UI thread.
+// units. ATC thread.
 void query_x11_monitors(const Runtime &runtime, HostMonitorResult &result);
 // The nominal refresh period of the RandR mode of the first enabled CRTC
 // containing root point (`x`, `y`) in X pixels (design note frame-source,
 // section 3): the mode's pixel clock over the pixels a refresh scans. Zero
 // without RandR, outside every CRTC, or for a rate outside 1 to 1000 Hz.
-// UI thread.
+// ATC thread.
 [[nodiscard]] FrameInterval x11_refresh_period_at(Display *display, int x, int y);
-// The run's open operation (LinuxOpenWindow). Only the UI thread reaches the
+// The run's open operation (LinuxOpenWindow). Only the ATC thread reaches the
 // windowing, and only while the run lives.
 struct RunOpenState final {
   const stxlib::ThreadIdentity thread{stxlib::current_thread()};

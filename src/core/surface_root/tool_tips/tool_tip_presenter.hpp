@@ -39,7 +39,7 @@ class TransientWindow;
 //   one.
 // Any input a state does not name is ignored for that state.
 //
-// Every entry point runs on the window's UI thread. The visibility event is
+// Every entry point runs on the window's thread. The visibility event is
 // raised last in each operation, after the state is complete, so a handler
 // may call back in.
 class ToolTipPresenter final : public ToolTipRoute {
@@ -133,7 +133,7 @@ private:
     };
     using State = std::variant<Idle, Waiting, Settled, Showing>;
 
-    // The wake's target: runs on the UI thread from the window's frame
+    // The wake's target: runs on the window thread from the window's frame
     // schedule.
     struct Wake final {
         ToolTipPresenter* presenter{};

@@ -47,7 +47,7 @@ made, and the host is woken to paint as usual.
 The token is move-only. Moving it transfers the duty to close; assigning a
 token over another closes the scope the target held first.
 
-A token must be closed on the window's UI thread, and the window must still
+A token must be closed on the window's thread, and the window must still
 exist. Prefer an explicit `close` when the final layout might throw: a
 destructor cannot report an exception, so a layout failure, or closing on
 the wrong thread, while the token is being destroyed terminates the program.

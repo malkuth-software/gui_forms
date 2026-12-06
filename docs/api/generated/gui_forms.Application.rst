@@ -309,11 +309,11 @@ gui_forms::Application
 
    .. cpp:function:: bool request_open_files(std::vector<std::string> paths)
 
-      Files the platform asks the running application to open, as a command line names them at launch: on macOS, a document double-clicked in Finder, dropped on the Dock icon or opened with "Open With", at launch or later (application:openURLs:). Windows and Linux start a process with the paths on its command line instead, which the program reads itself. The host calls request_open_files on the UI thread with the paths in UTF-8; a program may call it too (to hand its own command line to the same handler). The application keeps the paths, in order, until take_open_files takes them, then raises open_files_requested. A program that subscribes late takes what came before. Returns false, keeping nothing and raising nothing, for an empty request or one that would hold more than maximum_pending_open_files paths. UI thread.
+      Files the platform asks the running application to open, as a command line names them at launch: on macOS, a document double-clicked in Finder, dropped on the Dock icon or opened with "Open With", at launch or later (application:openURLs:). Windows and Linux start a process with the paths on its command line instead, which the program reads itself. The host calls request_open_files on the ATC thread with the paths in UTF-8; a program may call it too (to hand its own command line to the same handler). The application keeps the paths, in order, until take_open_files takes them, then raises open_files_requested. A program that subscribes late takes what came before. Returns false, keeping nothing and raising nothing, for an empty request or one that would hold more than maximum_pending_open_files paths. ATC thread.
 
    .. cpp:function:: std::vector<std::string> take_open_files()
 
-      The paths requested and not yet taken, oldest first; the application holds none afterwards. UI thread.
+      The paths requested and not yet taken, oldest first; the application holds none afterwards. ATC thread.
 
    .. cpp:function:: ApplicationResult run(std::unique_ptr<Window> window, ApplicationWindowOptions options = {})
 

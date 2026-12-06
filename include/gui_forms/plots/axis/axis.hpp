@@ -85,7 +85,7 @@ inline constexpr double minimum_relative_extent = 1e-12;
 
 // A group of axes sharing one range. Each linked axis reads the link's
 // range when its plot lays out, and a change on any of them is written to
-// the link. One thread: the plots of a link live on one UI thread (linked
+// the link. One thread: the plots of a link live on one window thread (linked
 // live plots exchange ranges as messages, plot_view.hpp). Shared by the
 // plots that join it.
 class GUI_FORMS_API AxisLink final {

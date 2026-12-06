@@ -202,7 +202,7 @@ private:
     std::weak_ptr<ContentTextEditor> editor_;
 };
 
-// The frame channel's notices arrive here on the UI thread (posted through
+// The frame channel's notices arrive here on the window thread (posted through
 // the window's dispatcher): a first frame repaints the editor. The editor
 // owns it and is destroyed on the same thread, so the back reference is
 // valid whenever a notice runs.

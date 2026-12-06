@@ -28,7 +28,7 @@ class Window;
 // width and the policies are the window's ToolTipSettings, which every
 // ToolTip of the window shares, so the last one set holds.
 // visibility_changed reports the window's tooltips for the targets this
-// ToolTip set. Disposing a ToolTip clears the text it set. UI thread only;
+// ToolTip set. Disposing a ToolTip clears the text it set. window thread only;
 // every operation throws std::logic_error once the ToolTip is disposed or
 // its window is gone.
 class GUI_FORMS_API ToolTip final : public Component, public ToolTipCapabilities<ToolTip> {

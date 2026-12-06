@@ -493,7 +493,7 @@ gf_status GF_CALL custom_controls_create_composite(gf_object definition, gf_utf8
     return call_slot(create_composite_slot, custom_controls_create_composite_body, definition, stable_id, object);
 }
 
-// The composite `object` names, entered on the UI thread.
+// The composite `object` names, entered on the window thread.
 gf_status enter_composite(gf_object object, SlotIdentity slot, std::shared_ptr<CompositeControl>& composite) {
     const gf_status entered =
         enter_typed_control<CompositeControl>(object, slot, "the control is not a composite control", composite);

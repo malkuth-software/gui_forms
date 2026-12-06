@@ -15,7 +15,7 @@ namespace gui_forms::host::linux_detail {
 namespace {
 
 // Set by attach_error while an attach is being checked: the server refused
-// it (a remote display answers BadAccess). UI thread only.
+// it (a remote display answers BadAccess). ATC thread only.
 thread_local bool attach_failed = false;
 
 int attach_error(Display *, XErrorEvent *) noexcept {

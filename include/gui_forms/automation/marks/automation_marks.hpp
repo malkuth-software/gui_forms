@@ -15,8 +15,8 @@
 // refuses a model, every command is offered, no step needs the user beyond
 // the ones marked, and the clipboard is not readable.
 //
-// Text is NUL-terminated UTF-8, read during the call only. UI thread: the
-// marks are read by the automation core on the UI thread of the windows.
+// Text is NUL-terminated UTF-8, read during the call only. window thread: the
+// marks are read by the automation core on the window thread of the windows.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/semantics/types/semantic_types.hpp"
@@ -108,7 +108,7 @@ GUI_FORMS_API bool set_model_app_note(const char* utf8_note);
 // settle it. `key` names it (1 to 64 bytes); `what` says what is pending
 // ("a rectangle floats at 10,10 to 90,60"); `how_to_settle` says how to
 // commit or cancel it ("double-click commits, Escape cancels"). Each at
-// most 512 bytes of UTF-8. Setting a key again replaces it. UI thread.
+// most 512 bytes of UTF-8. Setting a key again replaces it. window thread.
 GUI_FORMS_API bool set_model_pending_state(const char* key, const char* what, const char* how_to_settle);
 // Removes the pending state `key`; nothing when none is set.
 GUI_FORMS_API void clear_model_pending_state(const char* key);
@@ -121,7 +121,7 @@ GUI_FORMS_API void clear_model_pending_state(const char* key);
 // the act running now carries it as "effect: <text>" (and no longer says
 // "effect: none"); with no act running it is dropped. At most 512 bytes of
 // UTF-8 and 16 effects an act. False, keeping nothing, for empty, longer or
-// invalid text. UI thread.
+// invalid text. window thread.
 GUI_FORMS_API bool report_model_effect(const char* utf8_text);
 
 // Removes the automation's launch arguments from a program's argv before

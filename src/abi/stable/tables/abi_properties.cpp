@@ -42,7 +42,7 @@ struct PropertyTarget final {
     Window* window = nullptr;
 };
 
-// The target behind object, on the UI thread. Any other component is
+// The target behind object, on the window thread. Any other component is
 // GF_STATUS_WRONG_HANDLE_KIND; a window that has been disposed or whose run
 // has ended is GF_STATUS_DISPOSED.
 gf_status enter_target(gf_object object, SlotIdentity slot, PropertyTarget& target) {
@@ -69,7 +69,7 @@ gf_status enter_target(gf_object object, SlotIdentity slot, PropertyTarget& targ
     return GF_STATUS_OK;
 }
 
-// The target behind object and the property name, on the UI thread.
+// The target behind object and the property name, on the window thread.
 gf_status enter_property(gf_object object, gf_utf8_view name, SlotIdentity slot, PropertyTarget& target,
                          std::string_view& property) {
     const gf_status entered = enter_target(object, slot, target);

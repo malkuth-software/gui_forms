@@ -92,7 +92,7 @@ static void payloads(gf_kit* kit, gf_object button) {
     gf_kit_status(kit, (*kit).events.disconnect(property_subscription), GF_STATUS_OK, "disconnect the property");
     gf_kit_status(kit, (*kit).events.disconnect(enabled_subscription), GF_STATUS_OK, "disconnect the boolean");
     gf_kit_check(kit, text.off_thread_calls == 0u && property.off_thread_calls == 0u,
-                 "callbacks run on the UI thread");
+                 "callbacks run on the window thread");
 }
 
 static void emission_boundaries(gf_kit* kit, gf_object button) {

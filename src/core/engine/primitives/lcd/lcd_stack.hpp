@@ -22,7 +22,7 @@
 // by a step or two of a byte at most, and the shadows (blurred in bytes)
 // and the scale's ink (drawn in bytes) are kept exactly.
 //
-// Execution: the UI thread that paints.
+// Execution: the window thread that paints.
 
 namespace gui_forms::engine_primitives::lcd_stack {
 

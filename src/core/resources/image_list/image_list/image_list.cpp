@@ -74,7 +74,7 @@ void ImageList::require_access(std::string_view operation) const {
     if (!(*resources).check_access()) {
         std::string message = "GUI.Forms ";
         message += operation;
-        message += " must run on the window's UI thread";
+        message += " must run on the window's thread";
         throw std::logic_error(message);
     }
 }
@@ -458,7 +458,7 @@ void ImageList::emit_change(ImageListChangeKind kind, std::size_t index,
 void ImageList::verify_dispose_thread() {
     const std::shared_ptr<ApplicationResources> owner = resources_.lock();
     if (owner && !(*owner).check_access()) {
-        throw std::logic_error("GUI.Forms ImageList disposal must run on the window's UI thread");
+        throw std::logic_error("GUI.Forms ImageList disposal must run on the window's thread");
     }
 }
 

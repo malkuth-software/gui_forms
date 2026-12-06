@@ -269,7 +269,7 @@ struct CompositeFocusDefinition final {
 
 // The definition. Its members are filled once by
 // compile_composite_definition and read only afterwards, by any number of
-// instances on any UI thread (nothing in it changes after compiling).
+// instances on any window thread (nothing in it changes after compiling).
 struct CompositeDefinition final {
 public:
     CompositeDefinition() = default;
@@ -340,7 +340,7 @@ namespace control_language {
 // when something the run time cannot run yet is declared, every such
 // declaration reported to `diagnostics` (E999, or the form loader's codes
 // for the children's document). Borrowed for the call: everything but
-// `schema`. UI thread (it reads the schema's types).
+// `schema`. window thread (it reads the schema's types).
 [[nodiscard]] std::shared_ptr<const CompositeDefinition> compile_composite_definition(
     const theme_language::ThemeSource& source, const ControlSyntax& syntax, const ControlModel& model,
     form_language::FormSchema schema, theme_language::ThemeDiagnosticList& diagnostics);

@@ -74,7 +74,7 @@ struct GUI_FORMS_API UserThemeScan final {
 // against the program's packages. Every theme is compiled, so a scan holds
 // the images of all of them until it is released; select one and release
 // the scan. Under the refused policy, nothing is read and the scan is
-// empty. The resources' UI thread only.
+// empty. The resources' ATC thread only.
 [[nodiscard]] GUI_FORMS_API UserThemeScan scan_user_themes(const UserThemeFolders& folders, ApplicationResources& resources,
                                              const ThemeLibrary& program, const ThemeCompileOptions& options);
 
@@ -276,14 +276,14 @@ struct GUI_FORMS_API DeferredThemeRequest final {
 // the policy needs, onto the context's base. Nothing is selected when the
 // request cannot be met, so the program's own choice stands.
 // std::logic_error once a window shares `resources` (as set_user_theme).
-// UI thread.
+// ATC thread.
 [[nodiscard]] GUI_FORMS_API ThemeRequestReport apply_theme_request(ApplicationResources& resources, const ThemeRequest& request,
                                                      const ThemeRequestContext& context);
 
 // Holds the process's request (process_theme_request) on `resources` with
 // `context`, for their first window to settle; replaces a request held
 // already. Nothing is held for a process started with none.
-// std::logic_error once a window shares `resources`. UI thread.
+// std::logic_error once a window shares `resources`. ATC thread.
 GUI_FORMS_API void hold_process_theme_request(ApplicationResources& resources, ThemeRequestContext context);
 
 // What an export did: the files written, those already there (left as they

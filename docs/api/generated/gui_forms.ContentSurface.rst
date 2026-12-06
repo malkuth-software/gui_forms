@@ -90,7 +90,7 @@ gui_forms::ContentSurface
    :Events:
 
       **status_changed** : ``Event<ContentSurfaceStatus>``
-         Raised on the UI thread with the new status.
+         Raised on the window thread with the new status.
 
    :Inherited:
 
@@ -249,7 +249,7 @@ gui_forms::ContentSurface
 
    .. cpp:function:: Event<ContentSurfaceStatus>& status_changed() noexcept
 
-      Raised on the UI thread with the new status.
+      Raised on the window thread with the new status.
 
 
    .. rubric:: Methods

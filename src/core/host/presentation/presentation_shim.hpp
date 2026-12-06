@@ -22,7 +22,7 @@
 // repaints only what the move exposed.
 //
 // Execution context: a shim, its paths and its trace belong to one thread,
-// the one that paints its window (the host's UI thread). Every call is made
+// the one that paints its window (the window thread). Every call is made
 // there, the window system's loss and release notices included (the host
 // forwards them from its event loop). The source frame is borrowed for one
 // call; a direct buffer is borrowed between acquire and present.

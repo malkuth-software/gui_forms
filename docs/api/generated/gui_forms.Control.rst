@@ -339,7 +339,7 @@ gui_forms::Control
       **invoke_required** : ``bool``, read-only
          Whether the calling thread must go through :cpp:func:`begin_invoke <gui_forms::Control::begin_invoke>` or :cpp:func:`invoke <gui_forms::Control::invoke>`
          to touch the control: true when the control is attached and the caller
-         is not on its window's UI thread. A detached control always reports
+         is not on its window's thread. A detached control always reports
          false.
 
       **auto_scroll_offset** : ``Point``
@@ -515,7 +515,7 @@ gui_forms::Control
          the preview pass, after that control's ``on_pointer_preview``.
 
       **mouse_down** : ``Event<const MouseEventArgs&>``
-         The WinForms mouse events (owner's mouse-event rule, 2026-11-08). The window raises them on the UI thread in WinForms' order: MouseDown, then on the release over the control the same button pressed Click and MouseClick (or, for a press the host counted as the second of a double-click on a control with ControlStyles::standard_double_click, DoubleClick and MouseDoubleClick), then MouseUp. Both need ControlStyles::standard_click, as in WinForms; a primary Click is followed by on_activate. MouseEnter, MouseHover (once per entry, after the pointer rests within the hover rectangle for the hover time) and MouseLeave follow the pointer; MouseCaptureChanged is raised on the control losing the capture. The events are kept in a record made by the first accessor called, so a control nobody listens to stores none.
+         The WinForms mouse events (owner's mouse-event rule, 2026-11-08). The window raises them on the window thread in WinForms' order: MouseDown, then on the release over the control the same button pressed Click and MouseClick (or, for a press the host counted as the second of a double-click on a control with ControlStyles::standard_double_click, DoubleClick and MouseDoubleClick), then MouseUp. Both need ControlStyles::standard_click, as in WinForms; a primary Click is followed by on_activate. MouseEnter, MouseHover (once per entry, after the pointer rests within the hover rectangle for the hover time) and MouseLeave follow the pointer; MouseCaptureChanged is raised on the control losing the capture. The events are kept in a record made by the first accessor called, so a control nobody listens to stores none.
 
       **mouse_up** : ``Event<const MouseEventArgs&>``
 
@@ -640,9 +640,9 @@ gui_forms::Control
       * - :cpp:func:`visual_context <gui_forms::Control::visual_context>`
         -  
       * - :cpp:func:`begin_invoke <gui_forms::Control::begin_invoke>`
-        - Queues a callback to run on the window's UI thread in a later dispatch turn, from any thread, and returns a :cpp:class:`DispatchOperation <gui_forms::DispatchOperation>`.
+        - Queues a callback to run on the window's thread in a later dispatch turn, from any thread, and returns a :cpp:class:`DispatchOperation <gui_forms::DispatchOperation>`.
       * - :cpp:func:`invoke <gui_forms::Control::invoke>`
-        - Runs a callback on the window's UI thread and waits for it.
+        - Runs a callback on the window's thread and waits for it.
       * - :cpp:func:`suspend_layout <gui_forms::Control::suspend_layout>`
         - Defers layout of this control's subtree until the matching :cpp:func:`resume_layout <gui_forms::Control::resume_layout>`.
       * - :cpp:func:`resume_layout <gui_forms::Control::resume_layout>`
@@ -762,11 +762,11 @@ gui_forms::Control
    removed. Create controls with ``make_control<T>(StableId, ...)``, which returns
    a ``std::shared_ptr``; tree operations need the control to be owned by one.
 
-   A control that is attached to a window belongs to that window's UI thread.
+   A control that is attached to a window belongs to that window's thread.
    Every setter and tree operation on it from another thread throws
    ``std::logic_error``, changes nothing, and counts in
    ``MetricsSnapshot::rejected_wrong_thread_operations``. A detached control has no
-   UI thread yet, so the check applies only once it is attached. Disposed
+   window thread yet, so the check applies only once it is attached. Disposed
    controls reject every setter with ``std::logic_error``; their getters still
    work.
 
@@ -1221,7 +1221,7 @@ gui_forms::Control
 
    .. cpp:function:: void set_active_border(stxlib::Optional<ActiveBorder> border)
 
-      The control border (active_border.hpp; the active border study's phase 2): set, validated first (an invalid border throws std::invalid_argument and changes nothing), or cleared with none. It paints after the control's content and its owned decorations, and its reach (active_border_reach) widens the visual outsets. A change repaints the control; a moving border repaints on a paint-gated timer (ADR-016) only while its pose moves, and its motion restarts lit whenever the timer starts. UI thread.
+      The control border (active_border.hpp; the active border study's phase 2): set, validated first (an invalid border throws std::invalid_argument and changes nothing), or cleared with none. It paints after the control's content and its owned decorations, and its reach (active_border_reach) widens the visual outsets. A change repaints the control; a moving border repaints on a paint-gated timer (ADR-016) only while its pose moves, and its motion restarts lit whenever the timer starts. window thread.
 
    .. cpp:function:: stxlib::Optional<ActiveBorderPose> active_border_pose() const noexcept
 
@@ -1243,13 +1243,13 @@ gui_forms::Control
 
    .. cpp:function:: void set_specimen_states(AnatomyStateSet shown)
 
-      Specimen states (theme palettes and tests only; owner request 2026-11-11): shows ``shown`` among the control's published states (base_anatomy_states, so anatomy_states and the parts' states, and visual_context) on top of what its input, focus and values give it, so that a palette can draw a control hot, pressed or focused without sending input. Nothing else changes: no event is raised; focus, pointer capture, values and semantics stay as they are; and real input still adds its own states. A shown disabled replaces enabled, and a shown focus_visible adds focused. Every standard state in ``shown`` must be one anatomy().states declares and every custom index one anatomy().custom_states declares; otherwise std::invalid_argument naming the first other, changing nothing. An empty set ends the presentation. Repaints the control. UI thread. A palette reaches value states (checked, selected, read_only, invalid, disabled) through the control's real values instead: show_specimen_state (gui_forms/capture/specimen_states) chooses the route per state. A control whose paint reads its own flags rather than its published states draws a shown state as its rest state.
+      Specimen states (theme palettes and tests only; owner request 2026-11-11): shows ``shown`` among the control's published states (base_anatomy_states, so anatomy_states and the parts' states, and visual_context) on top of what its input, focus and values give it, so that a palette can draw a control hot, pressed or focused without sending input. Nothing else changes: no event is raised; focus, pointer capture, values and semantics stay as they are; and real input still adds its own states. A shown disabled replaces enabled, and a shown focus_visible adds focused. Every standard state in ``shown`` must be one anatomy().states declares and every custom index one anatomy().custom_states declares; otherwise std::invalid_argument naming the first other, changing nothing. An empty set ends the presentation. Repaints the control. window thread. A palette reaches value states (checked, selected, read_only, invalid, disabled) through the control's real values instead: show_specimen_state (gui_forms/capture/specimen_states) chooses the route per state. A control whose paint reads its own flags rather than its published states draws a shown state as its rest state.
 
    .. cpp:function:: bool invoke_required() const noexcept
 
       Whether the calling thread must go through :cpp:func:`begin_invoke <gui_forms::Control::begin_invoke>` or :cpp:func:`invoke <gui_forms::Control::invoke>`
       to touch the control: true when the control is attached and the caller
-      is not on its window's UI thread. A detached control always reports
+      is not on its window's thread. A detached control always reports
       false.
 
    .. cpp:function:: Point auto_scroll_offset() const noexcept
@@ -1497,7 +1497,7 @@ gui_forms::Control
 
    .. cpp:function:: Event<const MouseEventArgs&>& mouse_down()
 
-      The WinForms mouse events (owner's mouse-event rule, 2026-11-08). The window raises them on the UI thread in WinForms' order: MouseDown, then on the release over the control the same button pressed Click and MouseClick (or, for a press the host counted as the second of a double-click on a control with ControlStyles::standard_double_click, DoubleClick and MouseDoubleClick), then MouseUp. Both need ControlStyles::standard_click, as in WinForms; a primary Click is followed by on_activate. MouseEnter, MouseHover (once per entry, after the pointer rests within the hover rectangle for the hover time) and MouseLeave follow the pointer; MouseCaptureChanged is raised on the control losing the capture. The events are kept in a record made by the first accessor called, so a control nobody listens to stores none.
+      The WinForms mouse events (owner's mouse-event rule, 2026-11-08). The window raises them on the window thread in WinForms' order: MouseDown, then on the release over the control the same button pressed Click and MouseClick (or, for a press the host counted as the second of a double-click on a control with ControlStyles::standard_double_click, DoubleClick and MouseDoubleClick), then MouseUp. Both need ControlStyles::standard_click, as in WinForms; a primary Click is followed by on_activate. MouseEnter, MouseHover (once per entry, after the pointer rests within the hover rectangle for the hover time) and MouseLeave follow the pointer; MouseCaptureChanged is raised on the control losing the capture. The events are kept in a record made by the first accessor called, so a control nobody listens to stores none.
 
    .. cpp:function:: Event<const MouseEventArgs&>& mouse_up()
 
@@ -1680,14 +1680,14 @@ gui_forms::Control
 
    .. cpp:function:: DispatchOperation begin_invoke(std::function<void()> callback)
 
-      Queues a callback to run on the window's UI thread in a later dispatch
+      Queues a callback to run on the window's thread in a later dispatch
       turn, from any thread, and returns a :cpp:class:`DispatchOperation <gui_forms::DispatchOperation>`. The callback is
       cancelled if the control is detached or disposed before its turn. Throws
       ``std::logic_error`` if the control is not attached.
 
    .. cpp:function:: void invoke(std::function<void()> callback)
 
-      Runs a callback on the window's UI thread and waits for it. On the UI
+      Runs a callback on the window's thread and waits for it. On the UI
       thread it runs inline; from another thread it blocks until the host runs
       it, then rethrows its exception, or throws :cpp:class:`DispatchCancelledError <gui_forms::DispatchCancelledError>` if
       the control is detached or the window shuts down first.
@@ -1787,7 +1787,7 @@ gui_forms::Control
 
    .. cpp:function:: void adopt_property_link(std::unique_ptr<PropertyLink> link)
 
-      Keeps ``link``, a form binding's link of one of this control's properties to its source (form_binding.hpp), for the control's life: destroying the control ends it (owner ruling FD-6 R4). A null link is std::invalid_argument. UI thread.
+      Keeps ``link``, a form binding's link of one of this control's properties to its source (form_binding.hpp), for the control's life: destroying the control ends it (owner ruling FD-6 R4). A null link is std::invalid_argument. window thread.
 
    .. cpp:function:: static const std::array<PropertyEntry, control_property_count>& control_property_entries() noexcept
 
@@ -2490,7 +2490,7 @@ gui_forms::Control
       *Protected.*
 
       Throws ``std::logic_error`` if the control is disposed or the caller is not
-      on the window's UI thread. Call it first in a custom setter.
+      on the window's thread. Call it first in a custom setter.
 
    .. cpp:function:: void require_direct_child(const Control& child) const
 

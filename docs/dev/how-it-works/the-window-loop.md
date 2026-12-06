@@ -8,7 +8,7 @@ Symbols are C++ unless marked.
 
 A GUI.Forms window is a retained tree with one native window around it.
 Controls are not windows: no `HWND`, no window procedure, no per-control
-message queue. An OS event loop owns its UI thread and calls in through a
+message queue. An OS event loop owns its window thread and calls in through a
 fixed set of entries. Each call runs one dispatch to completion, records
 what changed, and returns. Nothing is laid out or painted at a write.
 Before a frame, GUI.Forms settles every recorded change at once, works out
@@ -23,7 +23,7 @@ per control window.
 
 ## Loop ownership
 
-| Host | Who runs UI thread | Shape |
+| Host | Who runs window thread | Shape |
 |---|---|---|
 | macOS | AppKit run loop | view, window and display-link callbacks call in; each ends in `collectDamage`; AppKit calls back to draw |
 | Windows | GUI.Forms host runs a Win32 message loop (`MsgWaitForMultipleObjectsEx` on messages plus two waitable clocks) | one window procedure for a top-level window; a turn takes at most 32 messages or 4 ms, then `present_pending_frame` paints and presents |
@@ -61,7 +61,7 @@ other hosts carry same work under those edges.
 | display tick | display refresh, only while `wants_display_frames()` or live presentations exist | report display timing; collect; place live frames |
 | draw request | OS, for rectangles a collect asked it to redraw | draw and present |
 
-Wakes are posted to a UI thread and coalesce while one is pending. No wake
+Wakes are posted to a window thread and coalesce while one is pending. No wake
 does work on its calling thread.
 
 ## Collect
@@ -148,7 +148,7 @@ Consequences for ported code:
 
 | Need | GUI.Forms | Behaviour hidden |
 |---|---|---|
-| `System.Windows.Forms.Timer` | `Timer(Window&)`, `tick()` on UI thread | keeps running; late deadlines coalesce into one callback |
+| `System.Windows.Forms.Timer` | `Timer(Window&)`, `tick()` on window thread | keeps running; late deadlines coalesce into one callback |
 | animation | motion values on one `motion_clock` per window | every value jumps to its end; nothing scheduled |
 | caret-style blink | resting UI timer | stops; cadence restarts on show |
 | continuous content (games, video, plots) | `LiveSurface` on its own thread | frames are not placed while occluded |
@@ -159,7 +159,7 @@ and pictures; damage waits until shown.
 
 ## Threads
 
-One UI thread per window (thread that constructed it). `begin_invoke`
+One window thread per window (thread that constructed it). `begin_invoke`
 posts from any thread and returns a cancellable `DispatchOperation`. One
 drain consumes one FIFO snapshot, fixed by sequence number when a turn
 starts: work posted by a callback waits for a later turn. Each item

@@ -323,7 +323,7 @@ struct GUI_FORMS_API LocaleResolvedField final {
 
 // The text store of one program: its four layers, the language in force
 // and the untranslatable way back. The program owns it. One execution
-// context (the UI thread); a refused load changes nothing. On an accepted
+// context (the window thread); a refused load changes nothing. On an accepted
 // load the result's records are in the catalog and the result's own are
 // left empty; its info, rejections and ignored names stay.
 class GUI_FORMS_API LocaleCatalog final {

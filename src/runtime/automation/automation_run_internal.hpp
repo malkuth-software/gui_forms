@@ -70,30 +70,30 @@ public:
 
     // ---- any thread ----
 
-    // Runs one tool call to its reply: each step on the UI thread, sleeping
+    // Runs one tool call to its reply: each step on the window thread, sleeping
     // between steps until the step's resume time or `stop`. A call stopped
     // early, or one whose windows are all gone, answers cancelled. The
     // console record shows the call as `typed` when a console session typed
     // it, else as "call <tool> <arguments>".
     [[nodiscard]] ToolReply drive(std::string_view tool, std::string arguments_json, const CallStop* stop,
                                   std::string_view typed = std::string_view{});
-    // Records the client's identity, at the UI thread's next turn.
+    // Records the client's identity, at the window thread's next turn.
     void post_client(const ClientIdentity& client);
-    // Asks every window to close, at the UI thread's next turn (the
+    // Asks every window to close, at the window thread's next turn (the
     // portable shutdown: the client closed MCP's input, or a script ended).
     void post_close_all();
-    // Standard input ended: posts stdio_ended to the UI thread (any thread).
+    // Standard input ended: posts stdio_ended to the window thread (any thread).
     void post_stdio_ended();
     // Waits until the first window joined (a script waits for it), or the run
     // ended; false then.
     [[nodiscard]] bool wait_for_window(const CallStop* stop) const;
 
-    // ---- the UI thread ----
+    // ---- the window thread ----
 
     [[nodiscard]] AutomationCore& core() noexcept { return core_; }
     // Starts serving MCP, once, with the tools, commands and note known now
     // (posted by the first window's join, so it runs after that window's
-    // ready callback). UI thread.
+    // ready callback). window thread.
     void serve_when_ready();
     // Whether serving has started (no transport: true, nothing to start).
     [[nodiscard]] bool serving_started() const noexcept;
@@ -102,7 +102,7 @@ public:
     // with the count.
     void sync_tools();
     void close_all() noexcept;
-    // Standard input ended: the stdio client's session ends (UI thread).
+    // Standard input ended: the stdio client's session ends (window thread).
     void stdio_ended() noexcept;
 
     [[nodiscard]] const AutomationLaunch& launch() const noexcept { return launch_; }
@@ -113,7 +113,7 @@ public:
     [[nodiscard]] ConsoleLog& console_log() noexcept { return console_log_; }
     // A line of the run's own in the record, and the console told.
     void console_note(std::string_view note);
-    // Tells the console, at the UI thread's next turn, that the record has
+    // Tells the console, at the window thread's next turn, that the record has
     // new lines.
     void post_console();
     // A socket connection from `client` begins (MCP round 5, the owner's UCI
@@ -174,7 +174,7 @@ public:
         session_gate_.note_stdio_ended();
     }
 
-    // ---- the UI thread ----
+    // ---- the window thread ----
 
     // A window that became ready before the windows joined (a program
     // launched without a flag, until its first connection).
@@ -197,7 +197,7 @@ public:
     void announce_door();
 
 private:
-    // The tools the program serves now, read on the UI thread; `error` says
+    // The tools the program serves now, read on the window thread; `error` says
     // why none could be read.
     [[nodiscard]] std::vector<ToolSpec> current_specs(std::string& error);
     // drive's call itself, between its two records.
@@ -211,7 +211,7 @@ private:
     [[nodiscard]] bool start_attach_loop();
     void open_door();
     // Rewrites the command folder's info: the program, the control state
-    // `state`, the socket and the pipes. The UI thread.
+    // `state`, the socket and the pipes. The window thread.
     void write_door_info(ControlState state);
     static void door_control_changed(void* context, ControlState state);
 
@@ -237,7 +237,7 @@ private:
     // client before the transport stops.
     std::atomic<std::int32_t> driving_{0};
     std::uint64_t tool_generation_{};
-    // UI thread: the tool generation the discovery entry last counted
+    // window thread: the tool generation the discovery entry last counted
     // (none yet: the maximum).
     std::uint64_t published_generation_{~std::uint64_t{0}};
 
@@ -245,7 +245,7 @@ private:
     std::unique_ptr<ScriptRunner> script_{};
 
     ConsoleLog console_log_{};
-    // UI thread: whether ready windows join the core now (a launch that
+    // window thread: whether ready windows join the core now (a launch that
     // asked for MCP), or wait in pending_ for the first attach connection.
     bool joins_windows_{};
     std::vector<PendingJoin> pending_{};
@@ -272,7 +272,7 @@ private:
     // it; the reader goes first.
     std::unique_ptr<CommandDoor> door_{};
     std::unique_ptr<DoorServer> door_server_{};
-    // UI thread: the start-up text was printed.
+    // window thread: the start-up text was printed.
     bool door_announced_{};
     // The doors that could not be made at start, each "<door>: <why>", for
     // the start-up text (owner, MCP 1.0.6: the others carry on).

@@ -77,7 +77,7 @@ Command : What a menu row runs.
 
 Notes
 -----
-Events arrive on the UI thread, from the host's own event loop. On the
+Events arrive on the window thread, from the host's own event loop. On the
 context gesture the icon raises `click` with the secondary button first;
 then, where the host offers native tray menus (`notification_area_menus`), it
 shows the context menu's command, check and radio rows and separators

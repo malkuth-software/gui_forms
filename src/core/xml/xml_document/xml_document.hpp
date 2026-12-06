@@ -33,7 +33,7 @@
 // so no storage is ever touched by two threads at once and no borrowed
 // document goes stale under its holder. The thread holding a storage owns
 // it until it gives it back. In practice each is held for the length of one
-// call on the thread that makes it: the UI thread for form, control,
+// call on the thread that makes it: the window thread for form, control,
 // fixture and composite reads and for dock layouts (DockLayout is
 // single-threaded by contract), and whichever thread reads or writes a
 // locale file. Every consumer finishes with its document before it returns,

@@ -8,7 +8,7 @@
 // window reads before each frame poll. DXGI is loaded at run time
 // (LoadLibraryExW and GetProcAddress, as dwmapi is), so the host's image
 // imports no graphics library (cmake/check_windows_boundaries.cmake), and
-// it is loaded on the waiting thread, never on the UI thread a window
+// it is loaded on the waiting thread, never on the ATC thread a window
 // starts on. One clock serves every window of a run (Windows start-up):
 // each window is a client with its own wish, and the thread times the
 // monitor of the first client that wants one.
@@ -39,7 +39,7 @@ public:
     // Starts the waiting thread, at rest until wanted; the thread loads
     // DXGI and ends at once where it cannot (no timing is ever measured
     // then). True when the thread runs; true again, starting nothing, once
-    // started. UI thread.
+    // started. ATC thread.
     bool start();
     // Stops and joins the thread. Called before the windows go; safe when
     // never started.
@@ -50,14 +50,14 @@ public:
     // first asked, that wants timing; it waits for nothing while none
     // does, and finds the output again when that monitor changes. A client
     // beyond maximum_clients is not served (its window keeps the mode
-    // rate). UI thread.
+    // rate). ATC thread.
     void want(const void* client, HMONITOR monitor, bool wanted) noexcept;
     // Forgets `client`, whose window goes; nothing for an unknown client.
-    // UI thread.
+    // ATC thread.
     void forget(const void* client) noexcept;
     // The timing measured for `monitor` (DisplayTimingSource::display: the
     // stamps are the display's own vertical blanks); nothing before the
-    // stamps agree or for another monitor. UI thread.
+    // stamps agree or for another monitor. ATC thread.
     [[nodiscard]] stxlib::Optional<DisplayTiming> timing(HMONITOR monitor) const;
 
 private:

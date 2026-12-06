@@ -41,7 +41,7 @@ struct GUI_FORMS_API DataGridViewRowHeight final {
 // Heights are kept as 26.6 fixed point, 64 units a logical unit, each
 // rounded to the nearest unit (stored_height). Offsets are exact integer
 // sums of the stored heights, so a row's top does not depend on the order
-// of earlier edits. Single UI thread. Not copyable; moved only by its
+// of earlier edits. Single window thread. Not copyable; moved only by its
 // owner's construction.
 class GUI_FORMS_API DataGridViewRowHeights final {
 public:

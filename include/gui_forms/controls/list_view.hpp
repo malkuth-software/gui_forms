@@ -84,7 +84,7 @@ struct GUI_FORMS_API ListViewGroup final {
 // RetrieveVirtualItem). The application owns the data; the view asks for
 // the count when the source is set or refresh_virtual_items() is called, and
 // for single items only when it paints, lays out or describes the visible
-// ones. Both functions are called on the view's UI thread from inside the
+// ones. Both functions are called on the view's window thread from inside the
 // view's own (const) work and must not change the view.
 class GUI_FORMS_API ListViewItemSource {
 public:

@@ -80,7 +80,7 @@ gui_forms::ColorCommand
 
    .. rubric:: Notes
 
-   Events arrive on the UI thread; on a commit :cpp:func:`value_changed <gui_forms::ColorCommand::value_changed>` comes first and
+   Events arrive on the window thread; on a commit :cpp:func:`value_changed <gui_forms::ColorCommand::value_changed>` comes first and
    then the command's ``invoked``. There is no live preview.
 
    .. rubric:: Examples

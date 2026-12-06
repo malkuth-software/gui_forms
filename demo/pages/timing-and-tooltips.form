@@ -20,7 +20,7 @@
       classes="heading page-title"
       bounds="24 18 620 34"/>
   <label id="gallery.timing.lead"
-      text="UI-thread component deadlines, coalesced cadence, focus/hover help, owner revocation, and retained overlays."
+      text="window-thread component deadlines, coalesced cadence, focus/hover help, owner revocation, and retained overlays."
       classes="muted body"
       bounds="26 52 920 24"/>
 
@@ -126,7 +126,7 @@
   </scaled-group-box>
 
   <scaled-group-box id="gallery.timing.worker.group"
-      text="BackgroundWorker · work off the UI thread, results on it"
+      text="BackgroundWorker · work off the window thread, results on it"
       design-size="930 118"
       bounds="24 648 930 118"
       classes="paper group-caption">

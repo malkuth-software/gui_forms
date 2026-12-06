@@ -11,8 +11,8 @@
 // reverse), so this directory keeps the pairs instead: a session notes
 // itself when it binds a window and forgets itself when it shuts down.
 //
-// Thread: every entry is read and written on the window's own UI thread, but
-// a program may run windows on several UI threads (sub-surfaces have their
+// Thread: every entry is read and written on the window's own window thread, but
+// a program may run windows on several window threads (sub-surfaces have their
 // own), so the table is guarded by one mutex. Nothing is called while it is
 // held.
 //
@@ -55,7 +55,7 @@ void note_window_session(const SurfaceRoot& window, HostSession& session);
 // and the gesture's later events are dropped until the model releases its
 // button; while a model holds control the gate holds the user's input
 // first, and the take-back dialog ends the gesture. HostSession's door asks
-// these; UI thread of the window.
+// these; window thread of the window.
 enum class GestureVerdict : std::uint8_t {
     deliver,
     drop,
@@ -75,24 +75,24 @@ inline constexpr std::uint32_t model_pointer_id = 0x4D4F444CU;
 // modal loop still runs (round 2: a modal window is a dialog whatever its
 // root's role, and whether or not the host reports the owner blocked).
 // Kept with the window's session entry, so a destroyed window's flag goes
-// with it. UI thread of the window.
+// with it. window thread of the window.
 void note_shown_modally(const SurfaceRoot& window, bool modal) noexcept;
 [[nodiscard]] bool shown_modally(const SurfaceRoot& window) noexcept;
 // Forgets `session`, wherever it is listed. Called as the session shuts
 // down or is destroyed; a session not listed changes nothing.
 void forget_window_session(const HostSession& session) noexcept;
 // The session serving `window`, or null. A borrow for the current call on
-// the window's UI thread: the session may shut down at the next callback.
+// the window's thread: the session may shut down at the next callback.
 [[nodiscard]] HostSession* window_session(const SurfaceRoot& window) noexcept;
 
 // True when a user's input to `window` must be held back. Called on the
-// window's UI thread for each user input event; `press` is true for a
+// window's thread for each user input event; `press` is true for a
 // pointer button or key going down.
 using UserInputGate = bool (*)(void* context, const SurfaceRoot& window, bool press) noexcept;
 
 // Installs the gate (null removes it). The caller keeps `context` alive
 // until it removes the gate; once this returns no call through the old gate
-// is under way on this thread. UI thread of the automation's windows.
+// is under way on this thread. window thread of the automation's windows.
 void install_user_input_gate(UserInputGate gate, void* context) noexcept;
 // Removes the gate only when it was installed with `context`: an owner
 // removing its own gate does not remove one another owner installed over
@@ -104,7 +104,7 @@ void remove_user_input_gate(void* context) noexcept;
 // panel): true when the user's input to it must be held back. `press` is
 // true for a pointer button or key going down; the gate may then offer the
 // user control back (the take-back dialog, which works over the native
-// dialog). Called by the host's own modal loop, on the UI thread, between
+// dialog). Called by the host's own modal loop, on the window thread, between
 // events. Installed beside the window gate by the same owner;
 // remove_user_input_gate removes both.
 using NativeInputGate = bool (*)(void* context, bool press) noexcept;
@@ -115,7 +115,7 @@ void install_native_input_gate(NativeInputGate gate, void* context) noexcept;
 // becomes ready (study 4.1: every window of a program launched with
 // --mcp-shared or --mcp-fcfs is reachable), with its stable ID in the run and its handle (the
 // presenter opens its popups owned by it). Called by
-// attach_application_window on the window's UI thread, before the window's
+// attach_application_window on the window's thread, before the window's
 // ready callback; the hook may not throw and returns promptly. One hook per
 // process, installed by the automation's run (src/runtime/automation) for
 // its lifetime; null removes it.
@@ -131,7 +131,7 @@ void notify_window_ready(SurfaceRoot& window, std::string_view stable_id,
 // route_pointer, dispatch_key after route_key) while an observer is
 // installed, which the automation core does for its lifetime (a program
 // launched with --mcp-shared, --mcp-fcfs or --mcp-script); otherwise the report is one load of
-// a null pointer. Called on the window's UI thread; the observer copies what
+// a null pointer. Called on the window's thread; the observer copies what
 // it keeps and returns promptly.
 enum class RouteKind : std::uint8_t {
     pointer,
@@ -164,7 +164,7 @@ void notify_route(const SurfaceRoot& window, const RouteRecord& record) noexcept
 // call's argument and shows nothing: save is Yes, discard No, and no answer
 // cancels, so the program stays as it was with nothing left waiting. The
 // call's reply gives the question and its choices. A file, folder or colour
-// dialog asked meanwhile is cancelled the same way. UI thread.
+// dialog asked meanwhile is cancelled the same way. window thread.
 enum class ModelQuestionAnswer : std::uint8_t {
     none,
     save,

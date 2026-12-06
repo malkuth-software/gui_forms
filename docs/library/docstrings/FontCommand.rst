@@ -50,7 +50,7 @@ ColorCommand : The colour picker's value command.
 
 Notes
 -----
-Events arrive on the UI thread; on a commit `value_changed` comes first and
+Events arrive on the window thread; on a commit `value_changed` comes first and
 then the command's `invoked`, so a handler of `invoked` reads the new value.
 There is no live preview (owner decision RB-13: previews on gallery
 commands only).

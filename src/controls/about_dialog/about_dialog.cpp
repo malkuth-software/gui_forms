@@ -84,7 +84,7 @@ void AboutDialog::release_task_dialog() noexcept {
     try {
         (*dialog).dispose();
     } catch (...) {
-        // Disposal off the UI thread throws; the window closes the dialog's
+        // Disposal off the window thread throws; the window closes the dialog's
         // overlay when it shuts down.
     }
 }

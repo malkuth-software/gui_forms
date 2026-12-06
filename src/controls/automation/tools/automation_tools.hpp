@@ -29,7 +29,7 @@
 // later stages add event propagation, layout reasons, resources and state
 // summaries).
 //
-// Thread: the registry is shared by the UI thread (which calls UI tools)
+// Thread: the registry is shared by the window thread (which calls UI tools)
 // and the MCP handler tasks (which list tools and call any-thread tools),
 // so it is guarded by one mutex. Handlers are never called under it: a
 // caller copies the entry and calls it after the lock is released.
@@ -128,7 +128,7 @@ private:
 // at the call; `ToolSpec::destructive` marks a tool every call of which is.
 using ToolAccess = ModelToolAccess;
 
-// Where a tool's handler runs. UI tools run on the UI thread of the
+// Where a tool's handler runs. UI tools run on the window thread of the
 // automation's windows, at a dispatcher turn, and may touch windows;
 // any-thread tools run on the caller's thread (an MCP handler task or the
 // script runner) and touch no window: a converter reading files, say.
@@ -214,7 +214,7 @@ struct RunningToolCall final {
 using InspectRequest = ModelInspectRequest;
 
 // One section of `inspect`: appends its text (bounded by the section; say
-// what was left out). UI thread.
+// what was left out). window thread.
 using InspectSectionHandler = ModelInspectHandler;
 
 // The state behind a ModelInspectText.

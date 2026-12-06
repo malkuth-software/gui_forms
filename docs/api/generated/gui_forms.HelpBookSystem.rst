@@ -183,7 +183,7 @@ gui_forms::HelpBookSystem
 
    .. rubric:: Notes
 
-   The system runs on the UI thread of the attached windows. A
+   The system runs on the window thread of the attached windows. A
    :cpp:class:`HelpBookWindow <gui_forms::HelpBookWindow>` hides when the user closes it and shows again on the next
    open, so its history, tab and pane width carry over; it is destroyed with
    its owner window or by its ``close``. Without application windowing, as in a

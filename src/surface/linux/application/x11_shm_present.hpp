@@ -10,7 +10,7 @@
 namespace gui_forms::host::linux_detail {
 
 // One window's shared image, made at the raster's size on the window's
-// visual and depth and remade when either size changes. UI thread only.
+// visual and depth and remade when either size changes. ATC thread only.
 // The window releases it before the display closes.
 class X11SharedImage final {
 public:

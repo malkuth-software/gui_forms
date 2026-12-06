@@ -47,7 +47,7 @@ struct GUI_FORMS_API PresentationPopup final {
 // take() leaves the record closed at once and hands back what it held, and
 // the caller dismantles that (dismantle, or abandon where nothing may run).
 // Handlers that run while it is dismantled (a focus handler, the lease's
-// own closing) find the control closed already. UI thread only.
+// own closing) find the control closed already. window thread only.
 class GUI_FORMS_API DialogPresentation final {
 public:
     DialogPresentation() noexcept;

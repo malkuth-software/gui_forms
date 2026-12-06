@@ -265,7 +265,7 @@ it as `Abi.content`.
   `GF_HOST_CAPABILITY_HOSTED_CONTENT` where it is available. Input is
   forwarded as described above; `hosted_input` reads the channel's state.
 - **Times are milliseconds,** at most `GF_CONTENT_MAXIMUM_WAIT_MS` (an hour).
-  The UI thread must not call `sink_wait_for_request`.
+  The window thread must not call `sink_wait_for_request`.
 
 The conformance kit's `gf_conformance_content.c` drives every slot.
 

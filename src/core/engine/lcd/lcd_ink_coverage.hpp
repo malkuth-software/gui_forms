@@ -17,7 +17,7 @@
 // throughout ("can use portsmouth mono"). The engine draws it so that the
 // controls draw nothing themselves (the paint census): they hand the
 // coverage to their parts' generator inputs. Nothing here runs per frame.
-// Execution: the UI thread that paints.
+// Execution: the window thread that paints.
 
 namespace gui_forms::detail {
 

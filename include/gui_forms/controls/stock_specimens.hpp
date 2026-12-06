@@ -88,11 +88,11 @@ inline constexpr double stock_specimen_uniform_share = 0.97;
 [[nodiscard]] GUI_FORMS_API const StockSpecimen* find_stock_specimen(std::string_view control_id) noexcept;
 // `specimen`'s instance (specimen.make), IDs starting with `id`. Makers
 // write only ordinary property values; a refused write is the write's own
-// exception (std::invalid_argument or std::logic_error). UI thread.
+// exception (std::invalid_argument or std::logic_error). window thread.
 // `frame` is the subject when the maker names none.
 [[nodiscard]] GUI_FORMS_API StockSpecimenInstance make_stock_specimen(const StockSpecimen& specimen, StableId id);
 // Runs `specimen.present` on `instance` (nothing when it has none), once
-// `instance.root` is in `window` and laid out. UI thread.
+// `instance.root` is in `window` and laid out. window thread.
 GUI_FORMS_API void present_stock_specimen(const StockSpecimen& specimen, const StockSpecimenInstance& instance, Window& window);
 
 // The share, in [0, 1], of the pixels of `capture` inside `inset_pixels`

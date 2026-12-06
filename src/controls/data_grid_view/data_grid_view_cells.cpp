@@ -377,7 +377,7 @@ const ControlAnatomy& DataGridViewCells::anatomy() const noexcept {
     return cells_anatomy;
 }
 
-// Not exposed: the grid on the UI thread publishes the cells' semantic
+// Not exposed: the grid on the window thread publishes the cells' semantic
 // nodes, so a client never sees them twice.
 SemanticDescriptor DataGridViewCells::semantic_descriptor() const {
     SemanticDescriptor descriptor{};

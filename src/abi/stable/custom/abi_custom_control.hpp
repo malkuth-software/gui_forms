@@ -84,14 +84,14 @@ public:
     [[nodiscard]] Event<>* changed_event(std::size_t index) noexcept;
     // Shows surface, which another producer fills (a Windows paint
     // endpoint), in place of the paint callback, repainting when it
-    // publishes. UI thread.
+    // publishes. window thread.
     void bind_surface(Control& control, std::shared_ptr<LiveSurface> surface);
     // Lets surface go when it is the bound one; the paint callback paints
-    // again. UI thread.
+    // again. window thread.
     void unbind_surface(Control& control, const std::shared_ptr<LiveSurface>& surface);
     // Starts and stops the bound surface's wake with the control's window:
     // the window presents it directly when its host can, else a publication
-    // posts one repaint to the UI thread.
+    // posts one repaint to the window thread.
     void connect_wake(Control& control);
     void disconnect_wake() noexcept;
     // Arms release: from here a revoke, or the state's destruction, calls
@@ -187,7 +187,7 @@ enum class CustomNotifyResult : std::uint32_t {
 // Raises property index's changed event when control is a custom control.
 [[nodiscard]] CustomNotifyResult notify_custom_changed(Control& control, std::size_t index);
 // Binds surface to control, or lets it go; false when control is not a
-// custom control. UI thread.
+// custom control. window thread.
 [[nodiscard]] bool bind_custom_surface(Control& control, std::shared_ptr<LiveSurface> surface);
 [[nodiscard]] bool unbind_custom_surface(Control& control, const std::shared_ptr<LiveSurface>& surface);
 

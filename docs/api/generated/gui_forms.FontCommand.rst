@@ -83,7 +83,7 @@ gui_forms::FontCommand
 
    .. rubric:: Notes
 
-   Events arrive on the UI thread; on a commit :cpp:func:`value_changed <gui_forms::FontCommand::value_changed>` comes first and
+   Events arrive on the window thread; on a commit :cpp:func:`value_changed <gui_forms::FontCommand::value_changed>` comes first and
    then the command's ``invoked``, so a handler of ``invoked`` reads the new value.
    There is no live preview (owner decision RB-13: previews on gallery
    commands only).

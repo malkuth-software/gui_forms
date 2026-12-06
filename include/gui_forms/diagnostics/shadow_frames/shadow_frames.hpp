@@ -50,7 +50,7 @@ enum class ShadowFrameKind : std::uint32_t {
     // A window's paint: subject is the window root's stable id, sequence the
     // window's paint lease number.
     paint_pass = 5U,
-    // Work posted to the UI thread, run by a binding: subject is the
+    // Work posted to the window thread, run by a binding: subject is the
     // target's stable id when the target is a control (else empty).
     posted_callback = 6U,
     // A gate of the library's runtime (STXlib) that is not one of the

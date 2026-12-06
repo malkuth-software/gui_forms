@@ -30,7 +30,7 @@
 // recreated, so its control's state is not carried; a match_only item
 // recurses only into a matched item that already holds a menu.
 //
-// All functions run on the strips' UI thread.
+// All functions run on the strips' window thread.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/controls/menu_strip.hpp"

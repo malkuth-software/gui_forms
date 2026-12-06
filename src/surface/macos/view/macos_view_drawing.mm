@@ -1066,7 +1066,7 @@ using gui_forms::host::macos::MacPresentedFrame;
 // they covered at the last tick. With nothing owed, such a draw is a copy of
 // the raster (copy_only_draw), composited at present time, so the overlay
 // causes no paint of its own; a faded outline leaves the raster's pixels.
-// The timer stops once nothing shows. UI thread.
+// The timer stops once nothing shows. ATC thread.
 - (void)armInvalidationOverlayTimer {
     if (_overlayTimer != nil || self.window == nil) return;
     GUIFormsOverlayTimerTarget* proxy = [[GUIFormsOverlayTimerTarget alloc] initWithView:self];

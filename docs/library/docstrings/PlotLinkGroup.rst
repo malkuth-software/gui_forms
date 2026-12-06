@@ -50,4 +50,4 @@ Notes
 The group observes its members and does not own them: it holds weak
 pointers and skips a member that has died. Its subscriptions end when the
 group is disposed or destroyed, or with the member's events. The group and
-its members share one UI thread.
+its members share one window thread.

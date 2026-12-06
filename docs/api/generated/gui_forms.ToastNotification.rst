@@ -37,7 +37,7 @@ gui_forms::ToastNotification
 
       **window** : ``Window``
          The window whose host shows the notification. Construct the component on
-         its UI thread.
+         its window thread.
 
    :Properties:
 
@@ -104,7 +104,7 @@ gui_forms::ToastNotification
 
    .. rubric:: Notes
 
-   Events arrive once per shown notification, on the UI thread. The platform's
+   Events arrive once per shown notification, on the window thread. The platform's
    requirements are the application's:
 
    - macOS: the process must run from a signed application bundle; the first
@@ -143,7 +143,7 @@ gui_forms::ToastNotification
 
    .. cpp:function:: explicit ToastNotification(Window& window)
 
-      Construct on the window's UI thread. The notification is shown through the HostServices the window has when show is called.
+      Construct on the window's thread. The notification is shown through the HostServices the window has when show is called.
 
 
    .. rubric:: Properties

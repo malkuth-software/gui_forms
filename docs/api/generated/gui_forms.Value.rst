@@ -91,7 +91,7 @@ gui_forms::Value
    follow-up change, do it after the notification returns.
 
    Notifications are synchronous on the thread that calls :cpp:func:`set <gui_forms::Value::set>`. Use a value on
-   the UI thread of the windows whose controls bind to it. It never starts a
+   the window thread of the windows whose controls bind to it. It never starts a
    timer or schedules work.
 
    .. rubric:: Examples

@@ -698,7 +698,7 @@ public:
             *(*context).timer_motion_target, {14.0 + travel * eased, 39.0, 168.0, 34.0});
         (*(*context).timer_status).text = "Running · tick " + std::to_string((*context).timer_ticks) + " · " +
             std::to_string(static_cast<std::int32_t>((*(*context).ui_timer).interval().count())) +
-            " ms · UI thread";
+            " ms · window thread";
     }
 
     void show_persistent_tooltip() {

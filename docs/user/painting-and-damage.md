@@ -276,12 +276,12 @@ the replacement policy).
   the slot, and a replacement or a release repaints each of them whole.
 - **Memory and threads.** The constructor allocates every table; acquire,
   fill, release, find and draw allocate nothing of the atlas's own. All
-  mutations belong to the resources' UI thread. `statistics()` counts hits,
+  mutations belong to the resources' ATC thread. `statistics()` counts hits,
   assignments, replacements, fills and deferred fills.
 
 ## Coherent frames
 
-A paint pass holds one exclusive UI-thread paint lease. Every routine of
+A paint pass holds one exclusive window-thread paint lease. Every routine of
 the frame runs in its describe step, before the draw; a routine that throws
 leaves its control's old description and its debt. The draw replays only
 recorded chunks. If the host painter throws, or a native callback during
@@ -417,7 +417,7 @@ generation it showed and the display timing of the tick
 producer render its next frame once its last one was shown (or, if it
 published nothing, once a tick passed), and names the display time that
 frame will be shown for. If the window shows nothing for one and a half
-refreshes (a busy UI thread) the pacer releases the frame anyway and counts
+refreshes (a busy window thread) the pacer releases the frame anyway and counts
 the refreshes missed, so a stalled window never stops a producer. A
 sub-surface under display pacing paces every frame this way; the Windows
 host reports the compositor's vertical blank, or its 60 Hz cadence without

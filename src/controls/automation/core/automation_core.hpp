@@ -2,18 +2,18 @@
 
 // The automation core (notes:planning/studies/MCP_AUTOMATION_STUDY.md,
 // sections 7, 8, 9, 14 and 15; stage G1): it turns tool calls into actions
-// on a program's windows, only on their UI thread, and answers with
+// on a program's windows, only on their window thread, and answers with
 // outlines, diffs, captures and inspections. It knows nothing of MCP: the
 // MCP wiring (src/runtime/automation) and the script runner drive it the
 // same way, and the tests drive it on the headless host.
 //
-// A call is a small step machine, so nothing ever blocks the UI thread:
+// A call is a small step machine, so nothing ever blocks the window thread:
 // begin() runs a call's first step and step() each later one, each at a
 // dispatcher turn; a step finishes the call with its reply or asks to be
 // resumed at a time (an action waits for idle, `wait` waits for its
 // condition, a destructive act waits for the user's answer). The driver
 // decides how to wait:
-// - the MCP wiring, on its handler task, invokes each step on the UI thread
+// - the MCP wiring, on its handler task, invokes each step on the window thread
 //   through the window's dispatcher and sleeps between them on the
 //   request's context;
 // - run() takes an AutomationPump, which advances a headless window's time
@@ -24,7 +24,7 @@
 // that closes is seen as gone and never read. The control (holds, consent,
 // presenter) is borrowed and outlives the core.
 //
-// Thread: the UI thread that constructs it, for every member.
+// Thread: the window thread that constructs it, for every member.
 
 #include "../control/automation_control.hpp"
 #include "../model_extensions/diagnostic_sections.hpp"

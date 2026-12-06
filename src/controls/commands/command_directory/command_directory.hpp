@@ -7,9 +7,9 @@
 // identity and forgets itself when it is destroyed; nothing else owns or
 // keeps it.
 //
-// Thread: commands belong to their UI thread, but a program may make them
+// Thread: commands belong to their window thread, but a program may make them
 // on several, so the list is guarded by one mutex. fill_live_commands hands
-// out borrowed pointers for the current call on the UI thread that owns the
+// out borrowed pointers for the current call on the window thread that owns the
 // commands: a command destroyed later is not reached through them, since
 // the caller reads them before any callback runs.
 

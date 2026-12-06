@@ -18,7 +18,7 @@ namespace gui_forms {
 class LiveSurfacePairingListener;
 
 // Counters of a host's side of its sub-surface's requests (design note
-// section 15). UI thread.
+// section 15). window thread.
 struct GUI_FORMS_API SubSurfaceRequestStatistics final {
     std::uint64_t received{};
     // Answered shown by the window's tooltip presenter.
@@ -48,7 +48,7 @@ struct GUI_FORMS_API SubSurfaceStopped final {
 // section 2): it occupies the region, owns the sub-surface's thread, sizes
 // and reconfigures it, and composes its LiveSurface into the window. On the
 // window's dirty structure it is one control; the sub-surface's frames never
-// mark the window's tree. UI thread, like every control of its window.
+// mark the window's tree. window thread, like every control of its window.
 //
 // Life: the content starts on its own thread the first time the host is
 // attached to a Window with a non-empty size (nothing is produced before

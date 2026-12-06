@@ -1393,7 +1393,7 @@ struct ContextMenu::Impl final {
     // another row of its panel opened. Event order: each move either
     // cancels the wait (the pointer is back on the open submenu's row, or
     // has reached the submenu) or (re)starts it for the row it is on; the
-    // settle timer then calls hover for that row, on the UI thread, unless
+    // settle timer then calls hover for that row, on the window thread, unless
     // the menu closed or the row's panel went in between (close_count and
     // remove_panels_from). A move heading from the open submenu's row for
     // the submenu, across other rows of the panel (the safe triangle: the

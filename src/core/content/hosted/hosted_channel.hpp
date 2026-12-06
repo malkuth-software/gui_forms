@@ -8,7 +8,7 @@
 //   the process's hosted loop (acquire_hosted_loop: one loop per process,
 //   started by the first running hosted program and stopped and joined
 //   when the last ends). Its worker thread waits on the channel
-//   (HostedChannel::wait), and input sends from the UI thread queue behind
+//   (HostedChannel::wait), and input sends from the window thread queue behind
 //   a backlog that never blocks (HostedInputState).
 // - The program (hosted_client_*.cpp) adopts its inherited end into a loop
 //   of its own (HostedClientChannelState). pump waits on the channel;

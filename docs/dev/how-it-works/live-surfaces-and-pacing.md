@@ -8,7 +8,7 @@ Companion to [GUI.Forms window loop](the-window-loop.md).
 
 Content that changes on its own schedule (a game, video, a plot, a ticker,
 a text editor under heavy input) should not run a window's settle, layout
-and describe for every frame, and should not run on a window's UI thread.
+and describe for every frame, and should not run on a window's thread.
 A GUI.Forms live surface is a small pool of pixel buffers between one
 producer thread and one window. Its producer writes whole frames; its
 window shows whichever is newest at each present tick, by copying rows.
@@ -16,11 +16,11 @@ A control places it; that control is not described again when a frame
 arrives.
 
 Windows Forms has two answers and each has a cost. `DoubleBuffered` and
-`BufferedGraphics` stay on a UI thread and repaint through `OnPaint`. A
+`BufferedGraphics` stay on a window thread and repaint through `OnPaint`. A
 child `HWND` owned by a renderer (DirectX, OpenGL, a media player) leaves
 that thread but cannot have other controls drawn over it (airspace), and
 its focus, input and DPI are its own. A live surface keeps content off a
-UI thread while it remains an ordinary rectangle of one retained tree:
+window thread while it remains an ordinary rectangle of one retained tree:
 other controls draw over it, clip it and scroll it.
 
 ## Two word senses, kept apart
@@ -94,7 +94,7 @@ pacing; `display_time(now)` under either, naming display time a frame
 begun now will be shown at, so motion is stepped for that instant;
 `idle()` and `arm()` for a producer with nothing to draw. After each
 present tick a host reports, per surface, generation shown and display
-timing (`notify_presented`). A stalled UI thread never stops a producer.
+timing (`notify_presented`). A stalled window thread never stops a producer.
 
 ## Placement in a window
 
@@ -199,7 +199,7 @@ no other; a very large rows view typically lives on its own surface. See
 
 | Need | Use | Thread |
 |---|---|---|
-| parts of a window move now and then | `AnimationTimer` in a retained control | window's UI thread |
+| parts of a window move now and then | `AnimationTimer` in a retained control | window's thread |
 | a region that changes continuously, built from controls | `SubSurfaceHost` | its own |
 | pixels a program writes itself | `LiveSurface` | producer's |
 | pixels from an engine that may stall or crash, in process or in its own process | `ContentSurface` | its own thread or process |
@@ -210,7 +210,7 @@ no other; a very large rows view typically lives on its own surface. See
 |---|---|
 | timer at 16 ms calling `Invalidate()` on a `DoubleBuffered` panel | producer thread publishing to a `LiveSurface`; panel is not painted per frame |
 | child `HWND` for a renderer, controls cannot overlap it | live surface inside one tree; overlay-plane controls and later-painted controls draw over it |
-| render thread calling `Control.Invoke` to push a bitmap | `publish(damage)`; no UI-thread call |
+| render thread calling `Control.Invoke` to push a bitmap | `publish(damage)`; no window-thread call |
 | `Thread.Sleep(16)` render loops | `LiveSurfacePacer`; never sleep |
 | vsync as a rate limiter | pacing bounds frames in flight; display timing is reported for motion, not imposed |
 | partial updates into a shared bitmap | whole-frame semantics with a damage rectangle |

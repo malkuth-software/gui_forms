@@ -426,7 +426,7 @@ struct GUI_FORMS_API PointerOverlay final {
 };
 
 // One kind of effect. A primitive is immutable and holds no per-part state:
-// one instance serves every part, on the UI thread. Per-part derived values
+// one instance serves every part, on the window thread. Per-part derived values
 // live in the caller's PrimitivePreparation.
 class GUI_FORMS_API EnginePrimitive {
 public:

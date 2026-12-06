@@ -131,7 +131,7 @@
     },
     "gui_forms::SurfaceRoot::check_access|bool () const noexcept": {
       "reviewed": false,
-      "summary": "Compares the caller with immutable Window UI-thread affinity."
+      "summary": "Compares the caller with immutable Window window-thread affinity."
     },
     "gui_forms::SurfaceRoot::verify_access|void (std::string_view)": {
       "reviewed": false,
@@ -151,11 +151,11 @@
     },
     "gui_forms::SurfaceRoot::invoke|void (std::function<void ()>)": {
       "reviewed": false,
-      "summary": "Runs inline on the UI thread or posts and blocks without a nested message pump when a host wake seam exists."
+      "summary": "Runs inline on the window thread or posts and blocks without a nested message pump when a host wake seam exists."
     },
     "gui_forms::SurfaceRoot::invoke|void (const Control::Ptr &, std::function<void ()>)": {
       "reviewed": false,
-      "summary": "Runs inline on the UI thread or posts and blocks without a nested message pump when a host wake seam exists."
+      "summary": "Runs inline on the window thread or posts and blocks without a nested message pump when a host wake seam exists."
     },
     "gui_forms::SurfaceRoot::drain_posted_work|DispatchDrainResult (std::size_t)": {
       "reviewed": false,
@@ -179,11 +179,11 @@
     },
     "gui_forms::SurfaceRoot::shutdown_dispatcher|void () noexcept": {
       "reviewed": false,
-      "summary": "Atomically stops acceptance, removes the wake seam, abandons deferred input on the UI thread, cancels pending work, and releases waiters."
+      "summary": "Atomically stops acceptance, removes the wake seam, abandons deferred input on the window thread, cancels pending work, and releases waiters."
     },
     "gui_forms::SurfaceRoot::load_png|ImageLoadResult (std::span<const std::byte>)": {
       "reviewed": false,
-      "summary": "Loads the sole admitted encoded image format into the generational resource registry on the UI thread."
+      "summary": "Loads the sole admitted encoded image format into the generational resource registry on the window thread."
     },
     "gui_forms::SurfaceRoot::load_bgra32_premultiplied|ImageLoadResult (std::uint32_t, std::uint32_t, std::uint64_t, std::span<const std::byte>)": {
       "reviewed": false,

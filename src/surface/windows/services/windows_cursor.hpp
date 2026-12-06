@@ -5,7 +5,7 @@
 #include <limits>
 namespace gui_forms::host::windows_detail {
 
-// Borrowed HWND must remain live on the calling UI thread for each operation.
+// Borrowed HWND must remain live on the calling ATC thread for each operation.
 // These helpers inspect authority/geometry only; they do not hide or move input.
 inline CursorStatus cursor_authority(HWND owner, bool require_pointer) noexcept {
     const BOOL live = owner == nullptr ? FALSE : IsWindow(owner);

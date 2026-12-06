@@ -17,7 +17,7 @@ namespace gui_forms::host::detail {
 // window (created on the first icon) receives every icon's callback message
 // and the shell's "TaskbarCreated" broadcast, which a message-only window
 // would not; on that broadcast every icon is added again, since a restarted
-// shell has forgotten them. Everything here runs on the UI thread whose
+// shell has forgotten them. Everything here runs on the ATC thread whose
 // message loop dispatches to that window; events reach `sink` there.
 class WindowsNotifyIcons final {
 public:

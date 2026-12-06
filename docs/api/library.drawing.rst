@@ -121,7 +121,7 @@ Types
    * - :cpp:class:`HostedFrameView <gui_forms::HostedFrameView>`
      - The frame a record describes, over ``region`` (the whole mapped region of slot_count slots of slot_bytes each), validated before any pixel is read: the slot index, then validate_content_frame over exactly the slot's bytes.
    * - :cpp:class:`HostedInput <gui_forms::HostedInput>`
-     - The application's end of the input channel: forwards input to the program, from the UI thread or any other.
+     - The application's end of the input channel: forwards input to the program, from the window thread or any other.
    * - :cpp:class:`HostedKeyRecord <gui_forms::HostedKeyRecord>`
      - A key, as KeyEvent's numeric fields: action (u32), physical key (u32), modifiers (u32), repeat (u32, 0 or 1).
    * - :cpp:class:`HostedMessage <gui_forms::HostedMessage>`
@@ -175,7 +175,7 @@ Types
    * - :cpp:class:`OklchGamutMapping <gui_drawing::OklchGamutMapping>`
      - OklchGamutMapping preserves requested and deterministic 24-iteration chroma-reduced OKLCH plus its committed sRGB conversion.
    * - :cpp:class:`PaintFramebuffer <gui_forms::PaintFramebuffer>`
-     - Offscreen instance of the host's renderer, made on the UI thread (SurfaceRoot::create_framebuffer).
+     - Offscreen instance of the host's renderer, made on the window thread (SurfaceRoot::create_framebuffer).
    * - :cpp:class:`PathElement <gui_drawing::PathElement>`
      - PathElement is the closed storage record for one retained figure/path verb and its relevant points, bounds, and angles.
    * - :cpp:class:`PathFlattening <gui_drawing::PathFlattening>`
@@ -2066,7 +2066,7 @@ Types
 
    ``#include <gui_forms/content/hosted/hosted_content.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_content.hpp>`)
 
-   The application's end of the input channel: forwards input to the program, from the UI thread or any other. A send never waits: when the channel is full or the program is not running, the event is dropped and counted. Copies share one channel.
+   The application's end of the input channel: forwards input to the program, from the window thread or any other. A send never waits: when the channel is full or the program is not running, the event is dropped and counted. Copies share one channel.
 
 
    .. rubric:: Construction
@@ -2870,7 +2870,7 @@ Types
 
    ``#include <gui_forms/paint_framebuffer.hpp>`` (:src:`source <include/gui_forms/paint_framebuffer.hpp>`)
 
-   Offscreen instance of the host's renderer, made on the UI thread (SurfaceRoot::create_framebuffer). One thread uses it at a time: the maker, or the one it hands it to whole, which then alone uses and destroys it (a sub-surface's thread, SubSurfaceConfiguration). Pixels are premultiplied sRGB BGRA8 on every host: blue, green, red and alpha bytes in memory order, the one format of every surface and raster. The buffer survives begin/end; callers may restore cached pixels before drawing damage. A painter and pixel span are borrowed only for this object's lifetime; pixels() is a borrowed view stamped by the framebuffer (an implementation lends it from a detail::BorrowLender it keeps), so the sanitizer tree reports a use after the framebuffer died.
+   Offscreen instance of the host's renderer, made on the window thread (SurfaceRoot::create_framebuffer). One thread uses it at a time: the maker, or the one it hands it to whole, which then alone uses and destroys it (a sub-surface's thread, SubSurfaceConfiguration). Pixels are premultiplied sRGB BGRA8 on every host: blue, green, red and alpha bytes in memory order, the one format of every surface and raster. The buffer survives begin/end; callers may restore cached pixels before drawing damage. A painter and pixel span are borrowed only for this object's lifetime; pixels() is a borrowed view stamped by the framebuffer (an implementation lends it from a detail::BorrowLender it keeps), so the sanitizer tree reports a use after the framebuffer died.
 
 
    .. rubric:: Extension points

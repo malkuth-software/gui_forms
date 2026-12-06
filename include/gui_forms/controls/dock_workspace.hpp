@@ -184,7 +184,7 @@ struct GUI_FORMS_API DockActivationChange final {
 // offered to the main window's accelerators (Window::offer_accelerators),
 // so shortcuts such as Ctrl+S work from a floating tool window (F2-1).
 //
-// Execution: one UI thread, the run's; nothing is synchronized.
+// Execution: one window thread, the run's; nothing is synchronized.
 class GUI_FORMS_API DockWorkspace final : public Component, public DockWorkspaceCapabilities<DockWorkspace> {
 public:
     explicit DockWorkspace(std::string stable_id);
@@ -429,7 +429,7 @@ public:
     // frames). The workspace is the document area of the window its main
     // site is attached to (document_area, bound by the site), which gives
     // that Window its WinForms MDI calls: an MDI child is a document of the
-    // area. UI thread.
+    // area. window thread.
     //
     // The presentation, and changing it (one set_document_presentation
     // edit; the documents keep their stacks, and their frame memories wait

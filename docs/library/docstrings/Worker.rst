@@ -3,8 +3,8 @@ One function running on a background thread, with cooperative cancellation.
 A worker starts its entry function on its own thread as soon as it is
 constructed, passes it a `CancellationFlag` and a context pointer, and is
 joined by the thread that created it. Use it for work that would block the
-UI thread: decoding, searching, computing. The worker never touches controls;
-hand results back to the UI thread with `Window::begin_invoke` or
+window thread: decoding, searching, computing. The worker never touches controls;
+hand results back to the window thread with `Window::begin_invoke` or
 `Control::begin_invoke`, or read them after `join`. For many short tasks
 that should finish before the caller continues, use an `AtomicThreadPool`
 instead.
@@ -34,7 +34,7 @@ See Also
 --------
 CancellationFlag : The flag the entry function polls.
 AtomicThreadPool : A synchronous pool for batches of short tasks.
-Window : Its `begin_invoke` and `invoke` hand work back to the UI thread.
+Window : Its `begin_invoke` and `invoke` hand work back to the window thread.
 
 Notes
 -----

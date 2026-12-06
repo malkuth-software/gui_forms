@@ -20,7 +20,7 @@ using form_catalog::FormCatalogEntry;
 
 // The schema of every registry type that can be made alone, in registry
 // order, then the extension types (add_extension_types), then the reserved
-// form root. Makes and releases one prototype of each type. UI thread.
+// form root. Makes and releases one prototype of each type. window thread.
 [[nodiscard]] form_language::FormSchema registry_form_schema();
 
 // Appends the types a compiler build knows beyond the registry, each from

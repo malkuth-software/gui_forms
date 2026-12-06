@@ -8,7 +8,7 @@ namespace gui_forms {
 // out again on every exit that does not commit, an exception included, so a
 // show() that fails part way leaves the child where it was (without a
 // parent) rather than in a layer or popup root nobody owns. Both are held
-// until the guard ends. UI thread only.
+// until the guard ends. window thread only.
 class ProvisionalChild final {
 public:
     ProvisionalChild(Control::Ptr parent, Control::Ptr child);

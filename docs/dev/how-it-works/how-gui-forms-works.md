@@ -163,7 +163,7 @@ buffer pools and are copied in at a present tick.
    it described is kept and reused until it marks itself again.
 7. A control never asks its theme. It reads resolved state.
 8. Anything with its own clock belongs on a live surface or a
-   sub-surface, off a UI thread.
+   sub-surface, off a window thread.
 
 ## Not yet written
 

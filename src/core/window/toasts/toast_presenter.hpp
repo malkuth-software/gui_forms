@@ -29,7 +29,7 @@ public:
 // States: Idle, or Showing one toast (`showing_`), with a wake armed for
 // its duration when it has one. A new toast replaces the one that shows.
 //
-// Every entry point runs on the window's UI thread. The dismissal event is
+// Every entry point runs on the window's thread. The dismissal event is
 // raised last in each operation, after the state is complete, so a handler
 // may show another toast.
 class ToastPresenter final {
@@ -79,7 +79,7 @@ private:
         std::unique_ptr<Overlay> overlay{};
     };
 
-    // The wake's target: runs on the UI thread from the window's frame
+    // The wake's target: runs on the window thread from the window's frame
     // schedule when the duration runs out.
     struct Wake final {
         ToastPresenter* presenter{};

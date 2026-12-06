@@ -36,7 +36,7 @@ struct GalleryState final {
 // two-way binding or the model's own, updates state() in the Value's
 // notification. The Values are disposed with the model; a control bound to
 // a disposed Value keeps its last value (FD-6), so the model may end before
-// or after the window. UI thread only. Neither copied nor moved: the
+// or after the window. window thread only. Neither copied nor moved: the
 // Values' subscriptions name this object.
 struct GalleryModel final {
 public:

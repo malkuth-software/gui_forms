@@ -112,7 +112,7 @@ namespace gui_forms {
 namespace detail {
 
 // Which threads may use the views a lender lends. owner_thread (the
-// default): the thread each view was lent on, the rule for UI-thread state
+// default): the thread each view was lent on, the rule for window-thread state
 // (controls, surface roots, collections). any_thread: lenders whose storage
 // is shared across threads (leases, immutable pixel storage); the checked
 // build makes their record at construction and advances it atomically.

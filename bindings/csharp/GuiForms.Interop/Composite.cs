@@ -5,7 +5,7 @@
 //
 // Lifetime: a CompositeDefinition holds one reference to the library's
 // definition object; the controls made from it keep what they need, so the
-// definition may be disposed while they live. UI thread, as the table is.
+// definition may be disposed while they live. window thread, as the table is.
 //
 // CompositeSchema lists the definitions loaded now through the schema table
 // (provisional 1.5 slots): each listing is copied into managed strings while
@@ -248,7 +248,7 @@ public static unsafe class CompositeSchema
         return copied;
     }
 
-    /// <summary>The composite definitions loaded now, in load order. UI thread.</summary>
+    /// <summary>The composite definitions loaded now, in load order. window thread.</summary>
     public static CompositeSchemaEntry[] list()
     {
         gf_schema_table found = table();
@@ -267,7 +267,7 @@ public static unsafe class CompositeSchema
 
     /// <summary>
     /// The listing of the load identity; a released load throws
-    /// GuiFormsException with GF_STATUS_REMOVED. UI thread.
+    /// GuiFormsException with GF_STATUS_REMOVED. window thread.
     /// </summary>
     public static CompositeSchemaEntry find(ulong identity)
     {

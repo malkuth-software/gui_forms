@@ -37,7 +37,7 @@ public:
     // std::logic_error, as a programming error.
     WindowDispatcher() = default;
 
-    // Posts `callback` to run on the window's UI thread. A window that is
+    // Posts `callback` to run on the window's thread. A window that is
     // gone returns an operation that is already cancelled (the explicit
     // result DispatchOperation carries) and releases the callback.
     // ic: Admitted in accepting, gone. In unbound: failure logic_error, unchanged. Requires bound != 0, else failure
@@ -46,8 +46,8 @@ public:
     // ic: DispatchOperation, owned by the caller. Transfers the callback from caller to the window's dispatcher.
     [[nodiscard]] DispatchOperation begin_invoke(std::function<void()> callback) const;
 
-    // Runs `callback` on the window's UI thread and waits for it: inline on
-    // the UI thread, marshalled from any other through the host's wake. The
+    // Runs `callback` on the window's thread and waits for it: inline on
+    // the window thread, marshalled from any other through the host's wake. The
     // result is completed when it ran and window_gone when the window was
     // gone first or closed while the work waited; the callback did not run
     // then. An exception the callback throws is rethrown here, as

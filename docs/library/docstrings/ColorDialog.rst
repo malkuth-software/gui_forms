@@ -36,7 +36,7 @@ show_dialog
     Shows the dialog over `owner` and returns when it closes: ``ok`` when the
     user chose a color, ``cancel`` when the user cancelled, ``none`` when
     the dialog could not be shown. Throws `std::logic_error` for a disposed
-    dialog, for one already showing, and off the window's UI thread.
+    dialog, for one already showing, and off the window's thread.
 reset
     Restores every setting to its default.
 

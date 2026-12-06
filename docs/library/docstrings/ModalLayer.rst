@@ -50,7 +50,7 @@ show
     Shows a content control over an owner's window; false, changing
     nothing, when the owner is not attached to a window, the content is
     null or has a parent, or the layer is already shown or has a parent.
-    Call it on the UI thread.
+    Call it on the window thread.
 close
     Asks to close with a `DialogResult`: `closing` is raised first and may
     refuse; the content then leaves the layer (it is not disposed, and may

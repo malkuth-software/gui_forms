@@ -64,10 +64,10 @@ struct SplashBakeOutcome final {
 // The run's Splash baker (APP_WINDOW_RULES_DESIGN Part S, phase 2; owner
 // ruling 2026-11-09 (a): Splash only, menus stay Popups). One worker thread,
 // started warm with its raster made, paints display snapshots into part
-// rasters while the UI thread goes on; the UI thread collects a finished
+// rasters while the window thread goes on; the window thread collects a finished
 // raster with take(), which never waits on a bake.
 //
-// Execution contexts: submit, take and the destructor run on the UI thread
+// Execution contexts: submit, take and the destructor run on the window thread
 // that made the baker; the worker runs only run(). The mutex guards the
 // waiting jobs, the finished bakes and the stop flag; nothing else is shared.
 // A snapshot crosses as std::shared_ptr<const DisplaySnapshot> (immutable,
@@ -133,7 +133,7 @@ private:
     // Tickets dropped or refused and not yet read.
     std::vector<SplashBakeTicket> refused_;
     bool stopping_{};
-    // UI thread only.
+    // window thread only.
     std::uint64_t next_ticket_{1U};
     // Declared last: started after every member above exists, joined first.
     stxlib::Thread worker_;
@@ -150,7 +150,7 @@ struct SplashBakerSlot final {
 [[nodiscard]] SplashBakerSlot current_splash_baker() noexcept;
 
 // Installs `baker` as the run's for this object's life; the previous
-// installation (none in a host run) comes back when it goes. UI thread.
+// installation (none in a host run) comes back when it goes. window thread.
 class SplashBakerInstallation final {
 public:
     explicit SplashBakerInstallation(SplashBaker& baker) noexcept;

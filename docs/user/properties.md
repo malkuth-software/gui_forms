@@ -47,7 +47,7 @@ void hide_when_empty(const std::shared_ptr<gf::ListBox>& list, const std::shared
   value with `.read()`.
 - **Validation comes first.** A control can refuse a value before storing it.
   The refusal throws, and the property keeps its old value.
-- **The UI thread only.** A write to an attached control from another thread
+- **The window thread only.** A write to an attached control from another thread
   throws, as every control mutation does ([Threading](threading)).
 
 Each property raises a typed change event after the value is stored, such as

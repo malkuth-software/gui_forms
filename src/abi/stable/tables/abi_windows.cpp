@@ -77,7 +77,7 @@ static_assert(sizeof(gf_run_options) == run_options_size_1_1);
 constexpr gf_run_flags known_run_flags = GF_RUN_FLAGS_NONE;
 
 // The run's three callbacks, owned for the length of run. Destroying them
-// (on the UI thread, when run returns) calls each release once.
+// (on the window thread, when run returns) calls each release once.
 struct RunCallbacks {
     gf_object root = 0U;
     std::unique_ptr<CallbackBinding> ready;
@@ -134,7 +134,7 @@ std::uint32_t call_run_callback(const RunCallbacks& callbacks, const CallbackBin
 }
 
 // The host's callbacks, as named targets with the run's callbacks as their
-// context. Each runs on the UI thread during Application::run.
+// context. Each runs on the window thread during Application::run.
 struct RunReady {
     RunCallbacks* callbacks = nullptr;
     void operator()(Window& model, ApplicationWindowHandle window) const {
@@ -440,7 +440,7 @@ struct OwnedWindow final {
     std::unique_ptr<CallbackBinding> closed;
 };
 
-// The owned windows from ready until closed, in opening order. UI thread
+// The owned windows from ready until closed, in opening order. window thread
 // only; bounded by the host's window table (HostWindowing::maximum_windows).
 std::vector<std::shared_ptr<OwnedWindow>>& owned_windows() {
     // Never destroyed (termination releases none of our state, rule 1;

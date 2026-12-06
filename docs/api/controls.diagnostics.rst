@@ -1297,11 +1297,11 @@ Functions, constants and aliases
 
 .. cpp:function:: StockSpecimenInstance make_stock_specimen(const StockSpecimen& specimen, StableId id)
 
-   ``specimen``'s instance (specimen.make), IDs starting with ``id``. Makers write only ordinary property values; a refused write is the write's own exception (std::invalid_argument or std::logic_error). UI thread. ``frame`` is the subject when the maker names none.
+   ``specimen``'s instance (specimen.make), IDs starting with ``id``. Makers write only ordinary property values; a refused write is the write's own exception (std::invalid_argument or std::logic_error). window thread. ``frame`` is the subject when the maker names none.
 
 .. cpp:function:: void present_stock_specimen(const StockSpecimen& specimen, const StockSpecimenInstance& instance, Window& window)
 
-   Runs ``specimen.present`` on ``instance`` (nothing when it has none), once ``instance.root`` is in ``window`` and laid out. UI thread.
+   Runs ``specimen.present`` on ``instance`` (nothing when it has none), once ``instance.root`` is in ``window`` and laid out. window thread.
 
 .. cpp:function:: double stock_specimen_dominant_share(const WindowCapture& capture, std::uint32_t inset_pixels)
 

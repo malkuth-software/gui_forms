@@ -531,7 +531,7 @@ private:
 // nowhere, or a defective file, is remembered and not read again. Names
 // are lower-case letters, digits and '_' (the baker's stems, such as
 // dialog_ok_up), so a name never leaves the directory. An empty directory
-// reads the shipped bakes alone. One thread: the UI thread that asks.
+// reads the shipped bakes alone. One thread: the window thread that asks.
 class GUI_FORMS_API LightPlaneCache final {
 public:
     explicit LightPlaneCache(FilePath directory);

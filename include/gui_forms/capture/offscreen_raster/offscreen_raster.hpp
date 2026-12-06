@@ -98,7 +98,7 @@ private:
 // framebuffers, so one raster serves windows of any size and scale, one at
 // a time or together.
 //
-// One thread: the one that made it, which is the UI thread of every window
+// One thread: the one that made it, which is the window thread of every window
 // attached to it. Not copyable or movable: windows hold its address.
 // Destroy it after every attachment to it has ended (its destructor stops
 // the program otherwise, since a window would keep a dangling painter).
@@ -106,7 +106,7 @@ class GUI_FORMS_API OffscreenRaster final {
 public:
     // Finds the bundled faces (OffscreenRasterOptions), reads and seals
     // them once for the process (the hosts' shared set) and makes the
-    // raster. On the UI thread.
+    // raster. On the window thread.
     [[nodiscard]] static OffscreenRasterCreateResult create(const OffscreenRasterOptions& options = {});
     ~OffscreenRaster();
     OffscreenRaster(const OffscreenRaster&) = delete;

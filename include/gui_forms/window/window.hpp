@@ -106,32 +106,32 @@ public:
     // thread.
     void declare_band(const WindowBandOptions& options);
     // Removes the band and its reservation; the window is laid out again.
-    // Does nothing for an undeclared band. UI thread.
+    // Does nothing for an undeclared band. window thread.
     void undeclare_band();
     // What the band shows: paint only, never a layout; only the four strips
     // repaint. Kept while the band is undeclared, and shown once it is
     // declared. std::invalid_argument for an unknown state, changing
-    // nothing. UI thread.
+    // nothing. window thread.
     void set_band_appearance(const WindowBandAppearance& appearance);
     [[nodiscard]] WindowBandSnapshot band_snapshot() const noexcept;
     // What the attached host lets the band rely on (WindowShapingReport):
     // its corner and state reports, the corner shapes it may give, and the
     // window's preference, corners and full-screen state now. Without a
     // host, host_attached is false and only the window's own fields are
-    // filled. UI thread.
+    // filled. window thread.
     [[nodiscard]] WindowShapingReport shaping_report() const;
     // Host-only: the native window's state (HostWindowStateEvent). A band
     // declared WindowBandFullScreen::hides gives up its reservation in full
     // screen (a layout each way); a minimized window rests as an occluded
     // one (no motion, resting timers, no paint) whatever the host's
-    // occlusion report says. UI thread.
+    // occlusion report says. window thread.
     void report_native_window_state(NativeWindowState state);
     // The corners this window asks its host for (owner, 2026-11-08, answer
     // 4): sent at once while a host is attached, and when one attaches. The
     // band follows what the host reports (band_snapshot().corners), not the
     // preference: a host without HostCapability::window_corners reports
     // unknown corners, and the band draws square. std::invalid_argument for
-    // a value outside the enumeration, changing nothing. UI thread.
+    // a value outside the enumeration, changing nothing. window thread.
     void set_corner_preference(WindowCornerPreference preference);
     [[nodiscard]] WindowCornerPreference corner_preference() const noexcept {
         return owned_band().corner_preference;
@@ -161,13 +161,13 @@ public:
     // frame: recorded for the invalidation overlay while it is on, as a live
     // surface's presentation, or external content's for a compatibility
     // paint endpoint's surface, named for the surface's control. Nothing
-    // while the overlay is off. UI thread.
+    // while the overlay is off. window thread.
     void note_live_surface_presented(const LiveSurfacePresentation& presentation, Rect presented);
     // A host showed `generation` of `surface` in this present tick: reports
     // it to the surface (LiveSurface::notify_presented) with this window's
     // display timing (live_display_timing of display_timing() at now), so
     // the surface's producer paces to the window's frame source. Once per
-    // surface per tick, however many fragments showed it. UI thread.
+    // surface per tick, however many fragments showed it. window thread.
     void report_live_surface_shown(LiveSurface& surface, std::uint64_t generation) const noexcept;
     // Content pairing (stage S2, design note section 6): the surface
     // registered for `control` must next show a frame published with a
@@ -180,7 +180,7 @@ public:
     // Where the notice of an unpaired presentation of the surface
     // registered for `control` goes, held weakly; replaces any earlier
     // listener (an empty one: none). A new surface for the control drops
-    // it. False when `control` has no registration. UI thread.
+    // it. False when `control` has no registration. window thread.
     bool set_live_surface_pairing_listener(const Control::Ptr& control,
                                            std::weak_ptr<LiveSurfacePairingListener> listener);
     // Returns surfaces with a new generation or a changed placement
@@ -199,7 +199,7 @@ public:
         return !live_surface_registrations_.empty();
     }
 
-    // Native host idle handshake. Install/arm on the UI thread. The handler
+    // Native host idle handshake. Install/arm on the window thread. The handler
     // may run on a producer thread and must only schedule lifetime-safe UI work.
     // One publication wakes each armed idle period; arm also checks generations
     // to cover a publication racing the host's final empty presentation drain.
@@ -217,7 +217,7 @@ public:
     // names which) the content opens as an overlay at `bounds` instead, or
     // nothing opens (NativePopupOptions::fallback). std::logic_error for an
     // unavailable owner or content, std::invalid_argument for bounds out of
-    // range or an invalid backdrop chain, changing nothing. UI thread.
+    // range or an invalid backdrop chain, changing nothing. window thread.
     [[nodiscard]] NativePopupToken open_native_popup(const Control::Ptr& owner, const Control::Ptr& content,
                                                      Rect bounds, const NativePopupOptions& options);
 
@@ -235,7 +235,7 @@ public:
     // null). False when the run cannot (no run, a host without popup
     // windows, a host refusal): the caller opens an overlay instead.
     // popup_window_closed() is raised with the slot when the host closes a
-    // slot that shows. std::out_of_range for a slot out of range. UI thread.
+    // slot that shows. std::out_of_range for a slot out of range. window thread.
     static constexpr std::size_t maximum_popup_windows = 8U;
     [[nodiscard]] bool popup_windows_available() const;
     // Whether this window's popup windows are translucent now: false on a
@@ -247,7 +247,7 @@ public:
     [[nodiscard]] bool popup_windows_translucent() const;
     // Opens `slot`'s Popup window now, hidden, when it is not open yet (it
     // stays warm for the slot's shows). False when the run cannot open one.
-    // std::out_of_range for a slot out of range. UI thread.
+    // std::out_of_range for a slot out of range. window thread.
     bool prepare_popup_window(std::size_t slot);
     [[nodiscard]] bool show_popup_window(std::size_t slot, const Control::Ptr& content, Rect bounds);
     [[nodiscard]] bool move_popup_window(std::size_t slot, Rect bounds);
@@ -261,7 +261,7 @@ public:
     // and the host may have moved it to keep it on its monitor). A null
     // model for an index that shows nothing or whose frame the host does
     // not report. For compositing what the user sees (the automation's
-    // capture). UI thread.
+    // capture). window thread.
     static constexpr std::size_t shown_popup_window_count = maximum_popup_windows + 1U;
     [[nodiscard]] ShownPopupWindow shown_popup_window(std::size_t index) const;
     [[nodiscard]] Event<std::size_t>& popup_window_closed();
@@ -288,14 +288,14 @@ public:
     // offered first to `popup_window_model(*slot)`, and routed here only when
     // that leaves it unhandled; none ends the forwarding. The control whose
     // Popup has the keyboard sets it (PopupLift does) and clears it when the
-    // Popup hides. std::out_of_range for a slot out of range. UI thread.
+    // Popup hides. std::out_of_range for a slot out of range. window thread.
     void forward_input_to_popup_window(stxlib::Optional<std::size_t> slot);
     void forward_input_to_popup_window(std::size_t slot) = delete;
     // The work area of the monitor under `client_point` (this window's
     // client coordinates), in client coordinates: the region a Popup window
     // may cover, which reaches past the client area onto the desktop. None
     // when the run cannot say (no run, no frame, no monitors). Reads the
-    // monitor table into storage the window keeps. UI thread.
+    // monitor table into storage the window keeps. window thread.
     [[nodiscard]] stxlib::Optional<Rect> popup_work_area(Point client_point);
 
     // The application this window joined, or null (none was current, or it
@@ -317,14 +317,14 @@ public:
     // toast's ID: 1 for the first, growing by one. std::invalid_argument for
     // an owner that is not a live, visible control of this window, null or
     // disposed content, content with a parent or in a window, or a negative
-    // duration, changing nothing. UI thread.
+    // duration, changing nothing. window thread.
     std::uint64_t show_toast(const Control::Ptr& owner, const Control::Ptr& content,
                              std::chrono::milliseconds duration = default_toast_duration);
     // Closes the toast that shows when `content` is its content, for
     // `reason` (the content's own close mark or action); false, changing
-    // nothing, otherwise. UI thread.
+    // nothing, otherwise. window thread.
     bool dismiss_toast(const Control& content, ToastDismissReason reason);
-    // Closes the toast that shows (dismissed `hidden`). UI thread.
+    // Closes the toast that shows (dismissed `hidden`). window thread.
     void hide_toast();
     [[nodiscard]] bool toast_visible() const noexcept;
     // The content of the toast that shows, or null.
@@ -355,7 +355,7 @@ public:
     // that reads or writes its title never sees it, and clearing it shows
     // the text alone again. NUL-terminated UTF-8 (null clears it), at most
     // 1024 bytes, read during the call; std::invalid_argument for anything
-    // else, changing nothing. UI thread.
+    // else, changing nothing. window thread.
     void set_title_note(const char* note);
     // The note shown now; empty for none. Valid until the next
     // set_title_note.
@@ -369,7 +369,7 @@ public:
     // window's overlays and its popup windows keep their colour; forced
     // high contrast draws no wash. Clamped to [0, 1]; a non-finite value
     // throws std::invalid_argument, changing nothing. The whole window
-    // repaints when it changes. UI thread.
+    // repaints when it changes. window thread.
     void set_content_wash(double saturation);
     [[nodiscard]] double content_wash() const noexcept;
     // The automation's AI-mode veil (owner, 2026-11-24), shown while a
@@ -381,7 +381,7 @@ public:
     // still (MCP round 4: the sign costs no frames), so the window paints
     // them once when they show and once when they go; forced high contrast
     // draws none. Captures leave the veil out unless asked
-    // (WindowCaptureOptions::include_model_sign). UI thread.
+    // (WindowCaptureOptions::include_model_sign). window thread.
     void set_model_veil(bool shown);
     [[nodiscard]] bool model_veil() const noexcept;
     // How many frames the veil's stripes have asked for: always 0, since
@@ -390,7 +390,7 @@ public:
     // The platform's own window border in `colour`, or the system's colour
     // for none (HostServices::apply_system_border_colour: Windows 11 colours
     // its border, other hosts have none to colour). Applied now when a host
-    // is attached, and again when one attaches. UI thread.
+    // is attached, and again when one attaches. window thread.
     void set_system_border_colour(stxlib::Optional<Color> colour);
 
     // -- the multiple document interface (DK decisions 60 to 63;
@@ -404,11 +404,11 @@ public:
     // Whether the window is an MDI container: its document area shows its
     // documents as overlapping frames rather than tabs. Bound, it reads and
     // sets the area's presentation; unbound, it is kept and given to the
-    // area that binds, once written. UI thread.
+    // area that binds, once written. window thread.
     [[nodiscard]] bool is_mdi_container() const;
     void set_is_mdi_container(bool container);
     // The children (the area's documents), in tree and tab order. Read into
-    // storage the window keeps: valid until the next call. UI thread.
+    // storage the window keeps: valid until the next call. window thread.
     [[nodiscard]] BorrowedSpan<DockPanelId> mdi_children() const&;
     BorrowedSpan<DockPanelId> mdi_children() const&& = delete;
     // The active child, or none.
@@ -423,7 +423,7 @@ public:
     // else its top (WinForms' MdiChildrenMinimizedAnchorBottom).
     [[nodiscard]] bool mdi_children_minimized_anchor_bottom() const noexcept { return mdi_icons_at_bottom_; }
     void set_mdi_children_minimized_anchor_bottom(bool bottom);
-    // Raised after the active child changed, on the UI thread.
+    // Raised after the active child changed, on the window thread.
     [[nodiscard]] Event<const MdiChildActivation&>& mdi_child_activate() noexcept { return mdi_child_activate_; }
     // The window's main menu strip (WinForms' MainMenuStrip): the strip the
     // active child's menus merge into and whose end shows a maximized
@@ -436,7 +436,7 @@ public:
     // unbinds it (when it leaves; nothing for another area). Binding an
     // area unbinds the window's previous one and the area's previous
     // window, then gives the area the written container and anchor
-    // settings. UI thread.
+    // settings. window thread.
     void bind_document_area(WindowDocumentArea& area);
     void unbind_document_area(const WindowDocumentArea& area) noexcept;
     // The bound area, or null.
@@ -493,7 +493,7 @@ public:
     // paint: an ImageAtlas fill made by a paint callback is deferred and
     // written when the capture ends (so the capture shows the slot's old
     // pixels and the next paint or capture the new ones), and input
-    // dispatched meanwhile is deferred. On the UI thread (std::logic_error
+    // dispatched meanwhile is deferred. On the window thread (std::logic_error
     // elsewhere).
     [[nodiscard]] std::optional<WindowCapture> capture_window(const WindowCaptureOptions& options = {});
     // One control and its descendants as the window presents them (owner
@@ -514,7 +514,7 @@ public:
     // framebuffer refuses. Cost: one replay of the subtree into the area's
     // device pixels and one copy of them; rebuilt chunks and other scales
     // as snapshot_control says. The window is painting while it
-    // records and replays, as capture_window says. On the UI thread
+    // records and replays, as capture_window says. On the window thread
     // (std::logic_error elsewhere).
     [[nodiscard]] std::optional<WindowCapture> capture_control(const Control::Ptr& control,
                                                              const ControlCaptureOptions& options = {});

@@ -117,7 +117,7 @@ protected:
     bool on_ambient_frame(FrameTime now) override;
 
 private:
-    // The search delay's target: runs on the UI thread from the window's
+    // The search delay's target: runs on the window thread from the window's
     // frame schedule once typing has paused.
     struct SearchDelayCallback;
     struct Placement final {

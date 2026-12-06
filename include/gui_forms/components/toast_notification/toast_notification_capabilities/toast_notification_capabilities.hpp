@@ -26,7 +26,7 @@ namespace gui_forms {
 // have no hook, and a subclass subscribes to their change events instead). A read is
 // `(*control).x.read()`.
 
-// The notification's title, at most 255 bytes of UTF-8 without NUL (std::invalid_argument otherwise); empty shows the text alone. Read by the next show. UI thread only (std::logic_error).
+// The notification's title, at most 255 bytes of UTF-8 without NUL (std::invalid_argument otherwise); empty shows the text alone. Read by the next show. window thread only (std::logic_error).
 template <typename Declaring>
 struct ToastNotificationTitleCapability {
     GUI_FORMS_LOCALIZABLE(title) PropertyCell<std::string, ToastNotificationTitleCapability<Declaring>> title{};
@@ -39,7 +39,7 @@ struct ToastNotificationTitleCapability {
     }
 };
 
-// How much the notification asks for attention (HostDesktopNotificationUrgency): critical maps to the platform's insistent notification where it has one. Throws std::invalid_argument outside the enumeration. Read by the next show. UI thread only (std::logic_error).
+// How much the notification asks for attention (HostDesktopNotificationUrgency): critical maps to the platform's insistent notification where it has one. Throws std::invalid_argument outside the enumeration. Read by the next show. window thread only (std::logic_error).
 template <typename Declaring>
 struct ToastNotificationUrgencyCapability {
     PropertyCell<HostDesktopNotificationUrgency, ToastNotificationUrgencyCapability<Declaring>> urgency{HostDesktopNotificationUrgency::normal};
@@ -52,7 +52,7 @@ struct ToastNotificationUrgencyCapability {
     }
 };
 
-// Whether the platform is asked not to play its notification sound. Read by the next show. UI thread only (std::logic_error).
+// Whether the platform is asked not to play its notification sound. Read by the next show. window thread only (std::logic_error).
 template <typename Declaring>
 struct ToastNotificationSilentCapability {
     PropertyCell<bool, ToastNotificationSilentCapability<Declaring>> silent{};

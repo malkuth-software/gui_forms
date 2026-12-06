@@ -15,7 +15,7 @@ built-in column store; `set_provider` binds any other provider. Use a
 Parameters
 ----------
 window
-    The window whose UI thread the source belongs to. Construct the source on
+    The window whose window thread the source belongs to. Construct the source on
     that thread, with `std::make_shared`, since bindings hold it by
     `std::shared_ptr`.
 
@@ -266,14 +266,14 @@ or an exception it throws becomes a cell error, never a failure of the
 source. Misuse of the source itself (another thread, an index past
 `count`, an unknown column in a sort) throws. A provider may report changes
 from any thread through its `BindingProviderLink`; they are applied on the
-source's UI thread.
+source's window thread.
 
 Edits are snapshots, not transactions with the bound controls: moving to
 another row ends the edit and keeps its changes, as does `end_edit`.
 Changing `allow_edit`, `allow_new` or `allow_remove` raises a `reset` with
 `metadata_changed` set, so that bound views can update their commands.
 
-Use the source only on its window's UI thread. Its mutating members throw
+Use the source only on its window's thread. Its mutating members throw
 `std::logic_error` from another thread, after disposal and after the window
 has shut down. Disposal raises `disposed_event`, deactivates the bindings,
 revokes the provider's link and empties the source; destroying an undisposed source disposes it.

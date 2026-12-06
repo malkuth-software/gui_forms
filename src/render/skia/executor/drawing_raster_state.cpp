@@ -307,7 +307,7 @@ const FontRequest& ensure_font(std::string_view family, std::uint32_t style) {
 
 void register_packaged_fonts() {
     // The raster executor is the thread's. Native initialization can happen while
-    // a resource is decoded on a loader thread, before the UI thread performs its
+    // a resource is decoded on a loader thread, before the window thread performs its
     // first paint, so font registration must have the same per-thread lifetime.
     // Portsmouth Rapids is the executor's last resort when a face cannot load.
     // Marked only once both are in, so a registration that throws is tried again.

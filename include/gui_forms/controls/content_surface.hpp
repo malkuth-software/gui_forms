@@ -29,7 +29,7 @@ struct ContentChannel;
 // interface/content split and the integrity boundary). The consumer
 // publishes finished frames through the ContentFrameSink open_content hands
 // it; the surface composes the newest finished frame into the window and
-// never waits for the next one. UI thread, like every control of its window.
+// never waits for the next one. window thread, like every control of its window.
 //
 // Integrity, not security: content that stalls, fails or publishes nonsense
 // cannot stop the interface or corrupt it. Every frame and size is validated
@@ -82,7 +82,7 @@ struct ContentChannel;
 //
 // Accessibility: the consumer's pixels carry no text. It supplies the
 // surface's semantic text (ContentSemantics) through the sink from its own
-// thread, or through set_content_semantics on the UI thread; the surface
+// thread, or through set_content_semantics on the window thread; the surface
 // publishes a figure node named by it, with the text as its value.
 class GUI_FORMS_API ContentSurface final : public Control {
 public:
@@ -136,7 +136,7 @@ public:
     const std::string& failure() const&& = delete;
 
     [[nodiscard]] ContentSurfaceStatus status() const noexcept { return status_; }
-    // Raised on the UI thread when status() changes, with the new status.
+    // Raised on the window thread when status() changes, with the new status.
     [[nodiscard]] Event<ContentSurfaceStatus>& status_changed() noexcept { return status_changed_; }
 
     // How long content may publish nothing before it is stale
@@ -164,7 +164,7 @@ public:
     // The semantic text the surface publishes: the newest the sink delivered
     // or set_content_semantics set.
     [[nodiscard]] const ContentSemantics& content_semantics() const noexcept { return semantics_; }
-    // Sets the semantic text on the UI thread; std::invalid_argument when
+    // Sets the semantic text on the window thread; std::invalid_argument when
     // validate_content_semantics refuses it (nothing changes then).
     void set_content_semantics(ContentSemantics semantics);
     // The surface the frames are published into; null without content. Kept
@@ -233,7 +233,7 @@ protected:
 
 private:
     // Receives the sink's posted notices (first frame, semantic text) on the
-    // UI thread. Owned by the surface; the channel holds it weakly.
+    // window thread. Owned by the surface; the channel holds it weakly.
     class Notices;
     // The watchdog's timer callback; holds the surface weakly.
     class WatchdogTick;

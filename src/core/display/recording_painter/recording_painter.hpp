@@ -287,7 +287,7 @@ public:
     // rasterizes its unchanged text, and blurs its unchanged shadows, once
     // rather than every frame. Called before the first command; the
     // recording holds `previous` until it is destroyed. The two chunks share
-    // a cache only on the window's UI thread, and the old chunk is retired
+    // a cache only on the window's thread, and the old chunk is retired
     // when this one replaces it.
     void inherit_caches(std::shared_ptr<const DisplayChunk> previous);
 

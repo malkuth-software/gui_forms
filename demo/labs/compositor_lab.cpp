@@ -169,7 +169,7 @@ public:
         if (status_ != nullptr) (*status_).text = status_text(grant);
     }
 
-    // backdrop_changed's target, on the UI thread: shows the grant and
+    // backdrop_changed's target, on the window thread: shows the grant and
     // records it.
     void on_backdrop_changed(const WindowBackdropGrant& grant) {
         show(grant);

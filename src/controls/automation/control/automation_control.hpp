@@ -33,7 +33,7 @@
 // The state changes first; then the gate, the presenter and the model's
 // reply learn of it (study 8.3).
 //
-// Thread: the UI thread of the automation's windows, the gate included
+// Thread: the window thread of the automation's windows, the gate included
 // (HostSession asks it on that thread).
 #include "gui_forms/scheduler/types/scheduler_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
@@ -117,7 +117,7 @@ enum class AutomationActivity : std::uint8_t {
 // What the program shows the user. The stock presenter draws it in
 // GUI.Forms' design language (src/controls/automation/presenter); tests
 // give their own. Virtual: the one place a run-time choice is needed
-// (house style 7). Every call is on the UI thread and returns promptly;
+// (house style 7). Every call is on the window thread and returns promptly;
 // none may call back into the control.
 class AutomationPresenter {
 public:
@@ -293,7 +293,7 @@ public:
     };
     [[nodiscard]] Counters counters() const noexcept { return counters_; }
 
-    // The gate's held press (posted to the UI thread's next turn): offers
+    // The gate's held press (posted to the window thread's next turn): offers
     // the take-back dialog. Public for the posted work item.
     void offer_take_back();
 

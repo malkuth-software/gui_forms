@@ -11,7 +11,7 @@
         "Every operation throws `std::logic_error` once the ToolTip is disposed or its window is gone. Title, icon and balloon variants remain open."
       ],
       "ownership": "A nonvisual `Component`. The application owns it directly or through a `ComponentContainer`; it binds to one Window and never becomes part of the visual tree. It observes its targets and never owns them. Disposal clears the text it set and disconnects its window subscription.",
-      "threading": "UI-thread affine. Read and mutate on the owning Window's UI thread; wrong-thread mutation is rejected by the Window access guards (`Window::check_access` and `Window::verify_access`). The type is not internally synchronized.",
+      "threading": "window-thread affine. Read and mutate on the owning Window's thread; wrong-thread mutation is rejected by the Window access guards (`Window::check_access` and `Window::verify_access`). The type is not internally synchronized.",
       "availability": "Renderer-neutral core (`gui_forms_controls`). Available wherever the GUI.Forms core builds: the macOS AppKit host, the Windows Win32 host, and the opt-in Linux X11 host. The public API is not yet stable.",
       "see_also": [
         "gui_forms::Component",

@@ -53,7 +53,7 @@ struct GUI_FORMS_API DataGridViewRowPosition final {
 // The application side of a virtual grid's window mode (owner decision W-5):
 // the application keeps the rows' order, and the grid asks for the IDs at
 // the positions it shows (plus a margin) instead of holding the whole order.
-// Calls arrive on the grid's UI thread; the source may not mutate the grid
+// Calls arrive on the grid's window thread; the source may not mutate the grid
 // from inside one. IDs are not empty, valid UTF-8 and unique, as for
 // set_virtual_rows.
 class GUI_FORMS_API DataGridViewRowWindowSource {
@@ -166,7 +166,7 @@ struct GUI_FORMS_API DataGridViewRowOrderStatistics final {
 // The order validates what the program reports in edit mode (IDs not empty,
 // valid UTF-8, unique, and present when removed or moved) and throws
 // std::invalid_argument, changing nothing; in window mode the source is
-// trusted. Single UI thread.
+// trusted. Single window thread.
 class GUI_FORMS_API DataGridViewRowOrder final {
 public:
     static constexpr std::size_t chunk_capacity = 256U;

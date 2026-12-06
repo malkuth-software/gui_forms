@@ -18,8 +18,8 @@ gui_forms::Worker
    A worker starts its entry function on its own thread as soon as it is
    constructed, passes it a :cpp:class:`CancellationFlag <gui_forms::CancellationFlag>` and a context pointer, and is
    joined by the thread that created it. Use it for work that would block the
-   UI thread: decoding, searching, computing. The worker never touches controls;
-   hand results back to the UI thread with ``Window::begin_invoke`` or
+   window thread: decoding, searching, computing. The worker never touches controls;
+   hand results back to the window thread with ``Window::begin_invoke`` or
    ``Control::begin_invoke``, or read them after :cpp:func:`join <gui_forms::Worker::join>`. For many short tasks
    that should finish before the caller continues, use an :cpp:class:`AtomicThreadPool <gui_forms::AtomicThreadPool>`
    instead.
@@ -55,7 +55,7 @@ gui_forms::Worker
          A synchronous pool for batches of short tasks.
 
       :cpp:class:`Window <gui_forms::Window>`
-         Its ``begin_invoke`` and ``invoke`` hand work back to the UI thread.
+         Its ``begin_invoke`` and ``invoke`` hand work back to the window thread.
 
    .. rubric:: Notes
 

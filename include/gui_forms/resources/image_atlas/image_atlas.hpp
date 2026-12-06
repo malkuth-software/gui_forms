@@ -28,7 +28,7 @@
 // valid; damaging a user may grow the window's damage list (Control::
 // invalidate).
 //
-// Threads: one, the resources' UI thread (ApplicationResources::
+// Threads: one, the resources' ATC thread (ApplicationResources::
 // check_access). Mutations check it and throw std::logic_error elsewhere;
 // the const reads and draw do not check and must not be called elsewhere.
 //
@@ -218,7 +218,7 @@ struct GUI_FORMS_API ImageAtlasStatistics final {
 class GUI_FORMS_API ImageAtlas final {
 public:
     // Makes the backing image in `resources`, transparent. On the resources'
-    // UI thread. std::invalid_argument for null resources or a layout out of
+    // window thread. std::invalid_argument for null resources or a layout out of
     // range or too large for the registry's limits, std::logic_error on
     // another thread, std::runtime_error when the registry refuses the image
     // (its quota); nothing is left behind then.

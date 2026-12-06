@@ -138,7 +138,7 @@ struct GUI_FORMS_API HelpBookSystemSnapshot final {
 // never opens a browser, a file or a network resource. Printing is raised
 // too (print_requested); help_print.hpp paginates.
 //
-// One execution context: the UI thread of the attached windows. Attached
+// One execution context: the window thread of the attached windows. Attached
 // windows must be detached before they are destroyed.
 class GUI_FORMS_API HelpBookSystem final : public Component {
 public:

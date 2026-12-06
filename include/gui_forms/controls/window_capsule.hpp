@@ -49,7 +49,7 @@
 //
 
 //
-// One execution context: the UI thread (the manager's thread on a surface
+// One execution context: the window thread (the manager's thread on a surface
 // host).
 
 #include "gui_forms/export/application_export.hpp"

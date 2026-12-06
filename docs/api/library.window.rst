@@ -5,7 +5,7 @@
 Window, scheduling and dispatch
 ===============================
 
-The retained window model, update scopes, damage, frame scheduling, the UI-thread dispatcher, per-window instrumentation, the counters of GUI.Forms' own allocations and each thread's shadow frames.
+The retained window model, update scopes, damage, frame scheduling, the window-thread dispatcher, per-window instrumentation, the counters of GUI.Forms' own allocations and each thread's shadow frames.
 
 .. list-table::
    :class: autosummary longtable
@@ -18,7 +18,7 @@ The retained window model, update scopes, damage, frame scheduling, the UI-threa
    * - :cpp:class:`UpdateScope <gui_forms::UpdateScope>`
      - A batch of changes to a window that is laid out once, when the batch ends.
    * - :cpp:class:`Window <gui_forms::Window>`
-     - The retained model of one window: a tree of controls with its layout, focus, input, painting and UI thread.
+     - The retained model of one window: a tree of controls with its layout, focus, input, painting and window thread.
 
 .. toctree::
    :hidden:
@@ -571,7 +571,7 @@ Related types
 
    ``#include <gui_forms/diagnostics/blend_study/blend_study.hpp>`` (:src:`source <include/gui_forms/diagnostics/blend_study/blend_study.hpp>`)
 
-   The planes and the frame's counts (owned by the window while its study is on). The kernels take device rectangles already inside the planes; the window's walk of the frame's commands clips them (count_display_blend). UI thread, as the window.
+   The planes and the frame's counts (owned by the window while its study is on). The kernels take device rectangles already inside the planes; the window's walk of the frame's commands clips them (count_display_blend). window thread, as the window.
 
 
    .. rubric:: Properties
@@ -1648,7 +1648,7 @@ Related types
 
    .. cpp:function:: Event<>* closed_event() noexcept
 
-      Raised once, on the UI thread, when the popup closes, whatever closed it (this token, the opener's death, the host closing the window, or for an overlay its owner leaving the window). Null for an empty token. A subscriber that disconnects the token itself should unsubscribe first if it does not want to hear its own close.
+      Raised once, on the window thread, when the popup closes, whatever closed it (this token, the opener's death, the host closing the window, or for an overlay its owner leaving the window). Null for an empty token. A subscriber that disconnects the token itself should unsubscribe first if it does not want to hear its own close.
 
 .. cpp:namespace:: gui_forms
 
@@ -1717,7 +1717,7 @@ Related types
 
    ``#include <gui_forms/capture/offscreen_raster/offscreen_raster.hpp>`` (:src:`source <include/gui_forms/capture/offscreen_raster/offscreen_raster.hpp>`)
 
-   A CPU raster with the bundled fonts registered and no host window. A window borrows it through an OffscreenAttachment; captures make their own framebuffers, so one raster serves windows of any size and scale, one at a time or together. One thread: the one that made it, which is the UI thread of every window attached to it. Not copyable or movable: windows hold its address. Destroy it after every attachment to it has ended (its destructor stops the program otherwise, since a window would keep a dangling painter).
+   A CPU raster with the bundled fonts registered and no host window. A window borrows it through an OffscreenAttachment; captures make their own framebuffers, so one raster serves windows of any size and scale, one at a time or together. One thread: the one that made it, which is the window thread of every window attached to it. Not copyable or movable: windows hold its address. Destroy it after every attachment to it has ended (its destructor stops the program otherwise, since a window would keep a dangling painter).
 
 
    .. rubric:: Properties
@@ -1735,7 +1735,7 @@ Related types
 
    .. cpp:function:: static OffscreenRasterCreateResult create(const OffscreenRasterOptions& options = {})
 
-      Finds the bundled faces (OffscreenRasterOptions), reads and seals them once for the process (the hosts' shared set) and makes the raster. On the UI thread.
+      Finds the bundled faces (OffscreenRasterOptions), reads and seals them once for the process (the hosts' shared set) and makes the raster. On the window thread.
 
 .. cpp:namespace:: gui_forms
 
@@ -2904,11 +2904,11 @@ Related types
 
    .. cpp:function:: DispatchOperation begin_invoke(std::function<void()> callback) const
 
-      Posts ``callback`` to run on the window's UI thread. A window that is gone returns an operation that is already cancelled (the explicit result DispatchOperation carries) and releases the callback. ic: Admitted in accepting, gone. In unbound: failure logic_error, unchanged. Requires bound != 0, else failure ic: logic_error, unchanged. When several refusals apply: the state refusal, then bound. Fails cancelled (the ic: window is gone: the operation returned is already cancelled and the callback released), unchanged. Returns ic: DispatchOperation, owned by the caller. Transfers the callback from caller to the window's dispatcher.
+      Posts ``callback`` to run on the window's thread. A window that is gone returns an operation that is already cancelled (the explicit result DispatchOperation carries) and releases the callback. ic: Admitted in accepting, gone. In unbound: failure logic_error, unchanged. Requires bound != 0, else failure ic: logic_error, unchanged. When several refusals apply: the state refusal, then bound. Fails cancelled (the ic: window is gone: the operation returned is already cancelled and the callback released), unchanged. Returns ic: DispatchOperation, owned by the caller. Transfers the callback from caller to the window's dispatcher.
 
    .. cpp:function:: DispatchInvokeResult invoke(std::function<void()> callback) const
 
-      Runs ``callback`` on the window's UI thread and waits for it: inline on the UI thread, marshalled from any other through the host's wake. The result is completed when it ran and window_gone when the window was gone first or closed while the work waited; the callback did not run then. An exception the callback throws is rethrown here, as Window::invoke does. A live window with no running host (no wake handler) throws std::logic_error, as Window::invoke does. ic: Admitted in accepting, gone. In unbound: failure logic_error, unchanged. Requires bound != 0, else failure ic: logic_error, unchanged. When several refusals apply: the state refusal, then bound. Fails invalid_argument ic: (an empty callback (a std::function the clause grammar cannot name, so its check stays in code)), unchanged; ic: window_gone (the window was gone first or closed while the work waited (DispatchInvokeResult::window_gone); ic: the callback did not run), unchanged; logic_error (a live window with no running host (no wake handler)), ic: unchanged.
+      Runs ``callback`` on the window's thread and waits for it: inline on the window thread, marshalled from any other through the host's wake. The result is completed when it ran and window_gone when the window was gone first or closed while the work waited; the callback did not run then. An exception the callback throws is rethrown here, as Window::invoke does. A live window with no running host (no wake handler) throws std::logic_error, as Window::invoke does. ic: Admitted in accepting, gone. In unbound: failure logic_error, unchanged. Requires bound != 0, else failure ic: logic_error, unchanged. When several refusals apply: the state refusal, then bound. Fails invalid_argument ic: (an empty callback (a std::function the clause grammar cannot name, so its check stays in code)), unchanged; ic: window_gone (the window was gone first or closed while the work waited (DispatchInvokeResult::window_gone); ic: the callback did not run), unchanged; logic_error (a live window with no running host (no wake handler)), ic: unchanged.
 
 .. cpp:namespace:: gui_forms
 
@@ -2916,7 +2916,7 @@ Related types
 
    ``#include <gui_forms/window/document_area/window_document_area.hpp>`` (:src:`source <include/gui_forms/window/document_area/window_document_area.hpp>`)
 
-   The document area a Window presents. The docking workspace implements it (gui_forms_controls), and its main DockSite binds it to the window it is attached to (Window::bind_document_area) and unbinds it when it leaves; the window's MDI calls go through it. A window holds at most one area, and an area is bound to at most one window: binding elsewhere unbinds it first. Destroying either side unbinds them. UI thread only.
+   The document area a Window presents. The docking workspace implements it (gui_forms_controls), and its main DockSite binds it to the window it is attached to (Window::bind_document_area) and unbinds it when it leaves; the window's MDI calls go through it. A window holds at most one area, and an area is bound to at most one window: binding elsewhere unbinds it first. Destroying either side unbinds them. window thread only.
 
 
    .. rubric:: Construction
@@ -3107,7 +3107,7 @@ Related types
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
-   The root of one retained control tree and the thread that owns it (the threaded sub-surfaces design, stage S1): the segment, the dirty structure, update scopes and flushes, layout, paint, focus, input routing, the motion clock, the dispatcher queue its thread drains, and the counters its work reports into. A Window is a SurfaceRoot with a native host (the host cluster: cursor, presentation declaration, live-surface composition, host key-map seeding, resize and scale); a sub-surface (stage S2) is one whose output is a LiveSurface. The root is bound to the thread that constructs it and never changes thread. A weak handle on a Window, for a holder that keeps it across callbacks (borrow sanitizer study, section 2.5: retention is not a borrow). Built on the root's lifetime record (detail::WindowLifetime), which the Window clears in its destructor and releases with itself, so a holder never reads a freed window. Made by SurfaceRoot::window_ref(); UI thread only.
+   The root of one retained control tree and the thread that owns it (the threaded sub-surfaces design, stage S1): the segment, the dirty structure, update scopes and flushes, layout, paint, focus, input routing, the motion clock, the dispatcher queue its thread drains, and the counters its work reports into. A Window is a SurfaceRoot with a native host (the host cluster: cursor, presentation declaration, live-surface composition, host key-map seeding, resize and scale); a sub-surface (stage S2) is one whose output is a LiveSurface. The root is bound to the thread that constructs it and never changes thread. A weak handle on a Window, for a holder that keeps it across callbacks (borrow sanitizer study, section 2.5: retention is not a borrow). Built on the root's lifetime record (detail::WindowLifetime), which the Window clears in its destructor and releases with itself, so a holder never reads a freed window. Made by SurfaceRoot::window_ref(); window thread only.
 
 
    .. rubric:: Construction
@@ -4385,7 +4385,7 @@ Functions, constants and aliases
 
 .. cpp:function:: stxlib::Optional<Rect> drop_down_popup_face(Window& window, Rect anchor, Size size, double preferred_x)
 
-   The face, in ``window``'s client coordinates, of a drop-down of ``size`` hung from ``anchor`` (client coordinates) at ``preferred_x``, against the work area of the monitor under the anchor's lower left corner: under the anchor, or above it when it would overrun the area's bottom, and moved and cut to stay inside the area. None when the run has no Popup windows or cannot say the work area; the caller then places the drop-down in its client. UI thread.
+   The face, in ``window``'s client coordinates, of a drop-down of ``size`` hung from ``anchor`` (client coordinates) at ``preferred_x``, against the work area of the monitor under the anchor's lower left corner: under the anchor, or above it when it would overrun the area's bottom, and moved and cut to stay inside the area. None when the run has no Popup windows or cannot say the work area; the caller then places the drop-down in its client. window thread.
 
 .. cpp:namespace:: gui_forms
 

@@ -338,7 +338,7 @@ void ToolTipPresenter::prebake(const ToolTipSubject& subject) {
     const double scale = (*root).scale();
     const Size whole{face.width + outsets.left + outsets.right, face.height + outsets.top + outsets.bottom};
 
-    // Recorded here, on the UI thread, where the theme and the text engine
+    // Recorded here, on the window thread, where the theme and the text engine
     // live; the snapshot owns everything the worker reads.
     RecordingPainter recorder((*root).text_metrics_provider(), DeviceScale{scale});
     recorder.save();

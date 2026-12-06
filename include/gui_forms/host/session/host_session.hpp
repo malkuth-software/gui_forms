@@ -63,7 +63,7 @@ public:
     // other payload is refused as invalid_payload; the other refusals are
     // dispatch's (wrong_thread, after_shutdown, the lifecycle, invalid
     // UTF-8 text, an invalid pointer report). Counted in the snapshot's
-    // model_input_events. UI thread.
+    // model_input_events. window thread.
     [[nodiscard]] HostDispatchResult dispatch_model_input(HostEventPayload payload,
                                                           std::uint64_t timestamp_nanoseconds);
     // ic: Admitted in any state; then shutdown.
@@ -113,7 +113,7 @@ private:
     // The window observed, not owned: get() is null once it is destroyed.
     WindowRef window_;
     HostServices* services_{};
-    ThreadId ui_thread_;
+    ThreadId window_thread_;
     HostSessionSnapshot snapshot_;
     Event<HostCloseRequest&> closing_;
     Event<const HostEvent&, const HostDispatchResult&> observed_;

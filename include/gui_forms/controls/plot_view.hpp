@@ -58,7 +58,7 @@ struct PlotLiveColumns;
 // + and - zoom, Home fits, End resumes following, Escape cancels a gesture
 // or clears the query.
 //
-// Events, raised on the UI thread after the change they report and
+// Events, raised on the window thread after the change they report and
 // declared for rules (append_interactions): view_changed once per change of
 // the first axes' ranges by a gesture, a key, set_x_range, set_y_range or
 // fit_view (automatic fitting and following, which run inside layout and
@@ -89,10 +89,10 @@ struct PlotLiveColumns;
 // SubSurfaceHost child covering it, paced by the sub-surface's
 // LiveSurfacePacer and running its signal programs on that clock. Each
 // series' ring channel (PlotSeriesItem::live_channel) is consumed there,
-// its producer thread writing without touching the UI thread; copied
+// its producer thread writing without touching the window thread; copied
 // columns travel as a copy, and borrowed views are read there under their
 // leases. The live plot's gestures and cursor run on its thread and come
-// back as the same events, raised by tasks posted to the UI thread. Off,
+// back as the same events, raised by tasks posted to the window thread. Off,
 // signal programs and channels are run and consumed on the window's
 // motion clock, 60 times a second while the plot has either.
 //
@@ -106,7 +106,7 @@ struct PlotLiveColumns;
 // Window::poll_frame_schedule at the times it chooses (with
 // MotionClock::set_time_source for the clock's own now).
 //
-// One UI thread; the live frame's state belongs to its sub-surface thread.
+// One window thread; the live frame's state belongs to its sub-surface thread.
 class GUI_FORMS_API PlotView final : public Control, public PlotViewCapabilities<PlotView> {
 public:
     explicit PlotView(StableId stable_id);
@@ -219,7 +219,7 @@ public:
     [[nodiscard]] Parts parts() const;
     [[nodiscard]] States states() const;
 
-    // A live plot's frame reports a change; raised here on the UI thread
+    // A live plot's frame reports a change; raised here on the window thread
     // (detail::PlotLiveNotice). Not for applications.
     void take_live_notice(const detail::PlotLiveNotice& notice);
 

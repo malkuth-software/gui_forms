@@ -33,7 +33,7 @@ gui_forms::HelpProvider
 
       **window** : ``Window``
          The window whose controls the provider serves. Construct the provider on
-         that window's UI thread. It registers F1, without modifiers, as an
+         that window's thread. It registers F1, without modifiers, as an
          accelerator of the window.
 
    :Properties:
@@ -124,7 +124,7 @@ gui_forms::HelpProvider
    no string, appended to its accessible description. With several providers,
    their texts appear in the order in which the providers were created.
 
-   Use the provider only on the window's UI thread. Its setters and its queries
+   Use the provider only on the window's thread. Its setters and its queries
    that take a control throw ``std::logic_error`` from another thread. After
    disposal, or after the window has shut down, the members that change the
    provider throw ``std::logic_error``. Disposal, and destruction, remove the

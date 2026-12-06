@@ -35,7 +35,7 @@ gui_forms::BindingSource
    :Parameters:
 
       **window** : ``Window``
-         The window whose UI thread the source belongs to. Construct the source on
+         The window whose window thread the source belongs to. Construct the source on
          that thread, with ``std::make_shared``, since bindings hold it by
          ``std::shared_ptr``.
 
@@ -305,14 +305,14 @@ gui_forms::BindingSource
    source. Misuse of the source itself (another thread, an index past
    :cpp:func:`count <gui_forms::BindingSource::count>`, an unknown column in a sort) throws. A provider may report changes
    from any thread through its :cpp:class:`BindingProviderLink <gui_forms::BindingProviderLink>`; they are applied on the
-   source's UI thread.
+   source's window thread.
 
    Edits are snapshots, not transactions with the bound controls: moving to
    another row ends the edit and keeps its changes, as does :cpp:func:`end_edit <gui_forms::BindingSource::end_edit>`.
    Changing :cpp:func:`allow_edit <gui_forms::BindingSource::allow_edit>`, :cpp:func:`allow_new <gui_forms::BindingSource::allow_new>` or :cpp:func:`allow_remove <gui_forms::BindingSource::allow_remove>` raises a ``reset`` with
    ``metadata_changed`` set, so that bound views can update their commands.
 
-   Use the source only on its window's UI thread. Its mutating members throw
+   Use the source only on its window's thread. Its mutating members throw
    ``std::logic_error`` from another thread, after disposal and after the window
    has shut down. Disposal raises :cpp:func:`disposed_event <gui_forms::BindingSource::disposed_event>`, deactivates the bindings,
    revokes the provider's link and empties the source; destroying an undisposed source disposes it.

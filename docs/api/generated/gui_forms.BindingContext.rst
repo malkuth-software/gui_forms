@@ -33,7 +33,7 @@ gui_forms::BindingContext
 
       **window** : ``Window``
          The window whose sources the context registers. Construct the context on
-         that window's UI thread.
+         that window's thread.
 
    :Properties:
 
@@ -83,7 +83,7 @@ gui_forms::BindingContext
    keeps a source alive; destroying a source disposes it, which removes it from
    the context.
 
-   Use the context on its window's UI thread; :cpp:func:`manager <gui_forms::BindingContext::manager>`, :cpp:func:`add <gui_forms::BindingContext::add>`, :cpp:func:`remove <gui_forms::BindingContext::remove>` and
+   Use the context on its window's thread; :cpp:func:`manager <gui_forms::BindingContext::manager>`, :cpp:func:`add <gui_forms::BindingContext::add>`, :cpp:func:`remove <gui_forms::BindingContext::remove>` and
    :cpp:func:`clear <gui_forms::BindingContext::clear>` throw ``std::logic_error`` from another thread. Disposal unregisters
    every source without raising :cpp:func:`collection_changed <gui_forms::BindingContext::collection_changed>`, and destroying an
    undisposed context disposes it.

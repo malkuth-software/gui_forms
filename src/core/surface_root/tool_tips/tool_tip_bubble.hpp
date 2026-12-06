@@ -112,7 +112,7 @@ public:
     // Splash window has no room for one: the bubble then paints its face
     // only and reports no outsets.
     void set_shadow(bool cast) noexcept;
-    // Offers `raster`, baked off the UI thread from `key` with the face's
+    // Offers `raster`, baked off the window thread from `key` with the face's
     // top left at the visual outsets' offset, for the next paint. That paint
     // blits it when `key` still matches the bubble (its text, arranged face,
     // font, shadow, window scale, window theme and text scale) and paints

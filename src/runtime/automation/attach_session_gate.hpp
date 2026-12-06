@@ -4,11 +4,11 @@
 // 1.0.6: it does when no socket client is live), with a client that is
 // attaching counted as live from the moment its connection is accepted.
 // Counted only once its attach had completed, a client could have its
-// session begun and then ended under it by a stdio end that the UI thread
+// session begun and then ended under it by a stdio end that the window thread
 // ran between the two (Windows, GUI_FORMS_MCP=fcfs with standard input
 // closed: "your session ended (disconnect)" on the client's first read).
 //
-// Shared between the attach threads (begin, refuse, end) and the UI thread
+// Shared between the attach threads (begin, refuse, end) and the window thread
 // (the stdio end's decision). Owner: AutomationRun.
 
 #include <atomic>
@@ -47,7 +47,7 @@ public:
     // Standard input ended (the transport's thread).
     void note_stdio_ended() noexcept { stdio_ended_.store(true); }
 
-    // The stdio end's decision, on the UI thread.
+    // The stdio end's decision, on the window thread.
     [[nodiscard]] StdioEndOutcome stdio_end_outcome() const noexcept {
         if (live_.load() > 0) return StdioEndOutcome::drop_model_work;
         return StdioEndOutcome::end_session;

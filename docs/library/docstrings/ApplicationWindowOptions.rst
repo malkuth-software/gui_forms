@@ -43,7 +43,7 @@ The fields, with their defaults:
     session snapshot to standard output, as one JSON line, after the window
     has closed.
 `ready`
-    Called once, on the UI thread, when the window has a native host and its
+    Called once, on the window thread, when the window has a native host and its
     services, before it is first shown. It receives the `Window` and an
     `ApplicationWindowHandle`; keep the handle if you need it later. Other
     windows of the same run may not be ready yet.
@@ -53,7 +53,7 @@ The fields, with their defaults:
     turn; stop calling it before `closed` runs. The wake only schedules a
     turn.
 `dispatch_pending`
-    Called on the UI thread in the turn that a call to that wake requests,
+    Called on the window thread in the turn that a call to that wake requests,
     to run your own queued work.
 `closing`
     Called with a `HostCloseRequest` when the user, the system or
@@ -62,7 +62,7 @@ The fields, with their defaults:
 `closed`
     Called once after the window has closed.
 `frame_changed`
-    Called on the UI thread for every native move or resize of the window
+    Called on the window thread for every native move or resize of the window
     once it is ready, with its frame in desktop logical units (see
     `ApplicationWindowHandle::frame`). The client size also reaches the
     model through the host's resize event.

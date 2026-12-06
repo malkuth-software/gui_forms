@@ -286,7 +286,7 @@ gui_forms::SaveFileDialog
       user accepted and no :cpp:func:`file_ok <gui_forms::SaveFileDialog::file_ok>` handler cancelled, ``cancel`` when the
       user cancelled, ``none`` when the dialog could not be shown. Throws
       ``std::logic_error`` for a disposed dialog, for one already showing, and
-      off the window's UI thread.
+      off the window's thread.
 
    .. cpp:function:: void reset()
 

@@ -94,7 +94,7 @@ void input_ended(void* context) noexcept {
 }
 
 // Every tool's handler: the arguments again as JSON text, the call driven
-// to its reply on the UI thread, the reply in MCP's terms.
+// to its reply on the window thread, the reply in MCP's terms.
 void call_tool(void* binding, const stxlib::mcp::ToolRequest& request, stxlib::mcp::ToolReply& reply) noexcept {
     AutomationRun& run = *static_cast<AutomationRun*>(binding);
     try {

@@ -867,7 +867,7 @@ thread_local bool automation_apartment_pinned = false;
 
 // UI Automation does not accept a thread's providers after that thread's COM
 // apartment ended and began again while a client still held an element:
-// when a run ended the UI thread's apartment (the host's last
+// when a run ended the ATC thread's apartment (the host's last
 // CoUninitialize) and the next run began a new one on the same thread, the
 // new window's UiaReturnRawElementProvider answered E_INVALIDARG and UI
 // Automation served that window from the system proxies (measured: every

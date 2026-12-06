@@ -17,7 +17,7 @@ something reports `HostServiceError::unsupported`; ask `capabilities` for
 Properties
 ----------
 active
-    Whether the run is live and the caller is on its UI thread.
+    Whether the run is live and the caller is on its window thread.
 capabilities
     The host's capabilities for this run; an empty set when inactive.
 pointer_position

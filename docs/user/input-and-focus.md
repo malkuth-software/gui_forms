@@ -118,7 +118,7 @@ A key travels in this order:
    input key.
 
 A handler that sets `handled` ends the key's route at its step. Every
-handler runs on the UI thread, and a handler may close the window, which
+handler runs on the window thread, and a handler may close the window, which
 ends the key's route. In the C ABI, `windows.key_state` reads a key's state,
 and the key interactions and their payloads are in the schema.
 
@@ -141,7 +141,7 @@ as protected virtual functions:
   `on_change_ui_cues`. These raise no event yet; they are points to
   override.
 
-The window calls each raiser on the UI thread at a fixed point of the
+The window calls each raiser on the window thread at a fixed point of the
 event's dispatch, whether or not anything subscribes. The base raises the
 event to its subscribers. An override places its code before or after the
 base call, and an override that does not call the base keeps the event from

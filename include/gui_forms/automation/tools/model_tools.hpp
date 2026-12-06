@@ -19,7 +19,7 @@
 // The safety rules hold for every tool (study 9 and 10):
 // - a tool marked destructive asks the user's one question of the launch
 //   before its first call, and is refused once the user said Don't Allow;
-// - an acting tool runs on the UI thread and is refused while a dialog the
+// - an acting tool runs on the window thread and is refused while a dialog the
 //   program did not instrument is open; one that settles runs as an act,
 //   posted, waited on until the window is idle and answered with what
 //   changed;
@@ -27,7 +27,7 @@
 //   responsible for its reply: it must not put a password field's text, or
 //   anything the program would not show the user, in it.
 //
-// Threads: a ModelToolThread::ui handler runs on the UI thread of the
+// Threads: a ModelToolThread::ui handler runs on the window thread of the
 // program's first window; a ModelToolThread::any handler runs on the
 // transport's thread and must not touch controls. Registration may be made
 // from any thread. A handler runs after the registry's lock is released, so
@@ -199,7 +199,7 @@ enum class ModelToolRegistration : std::uint8_t {
     // 256 tools, or 64 inspect sections, are registered already.
     full,
     // No handler, a description too long, a schema that is not one object,
-    // text that is not UTF-8, or an acting tool off the UI thread.
+    // text that is not UTF-8, or an acting tool off the window thread.
     invalid_spec,
 };
 
@@ -245,7 +245,7 @@ private:
 using ModelInspectHandler = void (*)(void* context, const ModelInspectRequest& request, ModelInspectText& text);
 
 // Declares an inspect section `name` (inspect's `what`), described for the
-// model. UI thread handlers only: inspect runs on the UI thread. The texts
+// model. window thread handlers only: inspect runs on the window thread. The texts
 // are NUL-terminated and copied.
 [[nodiscard]] GUI_FORMS_API ModelToolRegistration register_model_inspect_section(const char* name,
                                                                                  const char* description,

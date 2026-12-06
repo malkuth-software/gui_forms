@@ -17,7 +17,7 @@
 // - opaque withdraws both, with DWMSBT_AUTO, which a window that never set
 //   the attribute has.
 // The adapter reports and applies; the window decides (resolve_window_backdrop).
-// dwmapi.dll is loaded at run time, as elsewhere in the host. UI thread only.
+// dwmapi.dll is loaded at run time, as elsewhere in the host. ATC thread only.
 namespace gui_forms::host::detail {
 
 // The live state for `window`: composition present from Windows 8 on

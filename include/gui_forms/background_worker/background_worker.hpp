@@ -44,7 +44,7 @@ public:
     // The work acknowledges a cancellation: run_worker_completed reports the
     // run as cancelled, as Windows Forms' DoWorkEventArgs.Cancel does.
     void set_cancelled(bool cancelled) noexcept;
-    // Posts a progress report to the UI thread, where progress_changed
+    // Posts a progress report to the window thread, where progress_changed
     // raises it. Throws std::logic_error when the worker does not report
     // progress and std::out_of_range for a percentage outside 0 to 100. A
     // report the dispatcher no longer accepts (its window closed) is dropped.
@@ -59,13 +59,13 @@ private:
     const CancellationFlag* cancellation_{};
 };
 
-// One progress report, delivered on the UI thread.
+// One progress report, delivered on the window thread.
 struct GUI_FORMS_API BackgroundWorkerProgress final {
     std::int32_t percent{};
     BindingValue user_state{};
 };
 
-// The end of a run, delivered on the UI thread. `error` holds the exception
+// The end of a run, delivered on the window thread. `error` holds the exception
 // the work threw, if any, and `error_message` its what() text; `result` is
 // then empty. `cancelled` is true when the work acknowledged a cancellation.
 struct GUI_FORMS_API BackgroundWorkerCompleted final {
@@ -76,7 +76,7 @@ struct GUI_FORMS_API BackgroundWorkerCompleted final {
 };
 
 // Runs one work function at a time on a worker thread and reports progress
-// and completion on its window's UI thread (Windows Forms' BackgroundWorker).
+// and completion on its window's thread (Windows Forms' BackgroundWorker).
 // Each run is a gui_forms::Worker: the work is a named target bound with
 // Delegate (set_do_work), and it receives a BackgroundWorkerTask. Progress and
 // completion travel back through the window's dispatcher, so they arrive in
@@ -84,18 +84,18 @@ struct GUI_FORMS_API BackgroundWorkerCompleted final {
 // accepts work.
 //
 // Execution contexts: every member function except the task's belongs to the
-// UI thread of the window given at construction. The work runs on the worker
+// window thread of the window given at construction. The work runs on the worker
 // thread and touches only its task and its own data.
 class GUI_FORMS_API BackgroundWorker final : public Component {
 public:
     using Work = Delegate<BackgroundWorkerTask&>;
 
-    // Construct on the window's UI thread.
+    // Construct on the window's thread.
     explicit BackgroundWorker(Window& window);
     // Requests cancellation and waits for a running work function to return
-    // (as dispose does). Cancellation is cooperative, so the UI thread is
+    // (as dispose does). Cancellation is cooperative, so the window thread is
     // blocked for as long as the work takes to notice it; a work function
-    // must therefore never wait on the UI thread (a synchronous invoke onto
+    // must therefore never wait on the window thread (a synchronous invoke onto
     // its window). Once stopping begins the run posts nothing more, so a
     // full dispatcher queue cannot hold the join.
     ~BackgroundWorker() override;
@@ -119,7 +119,7 @@ public:
     [[nodiscard]] bool cancellation_pending() const noexcept;
 
     // Starts a run. Throws std::logic_error while busy, after the window
-    // shut down, or off the UI thread.
+    // shut down, or off the window thread.
     void run_worker_async(BindingValue argument = {});
     // Requests cancellation of the current run; the work decides when to
     // stop. Throws std::logic_error when the worker does not support

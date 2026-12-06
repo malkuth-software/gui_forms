@@ -13,7 +13,7 @@ namespace gui_forms {
 class Window;
 
 // A renderer-free timer whose callbacks are serialized with input, layout,
-// and paint on the owning Window's UI thread. Late ticks are coalesced rather
+// and paint on the owning Window's thread. Late ticks are coalesced rather
 // than replayed in a burst.
 class GUI_FORMS_API Timer final : public Component {
 public:

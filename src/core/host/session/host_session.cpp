@@ -275,7 +275,7 @@ bool valid_drag_items(const std::vector<DragDataItem>& items) noexcept {
 HostSession::HostSession(Window& window,
                          HostCapabilities capabilities,
                          HostServices* services)
-    : window_(window.window_ref()), services_(services), ui_thread_(stxlib::current_thread()) {
+    : window_(window.window_ref()), services_(services), window_thread_(stxlib::current_thread()) {
     snapshot_.capabilities = std::move(capabilities);
     // The window's non-opaque declaration is fixed from here (stage T5).
     detail::SurfaceHostAccess::mark_session_bound(window);
@@ -500,7 +500,7 @@ void HostSession::DispatchVisitor::operator()(
 
 HostDispatchResult HostSession::dispatch(HostEvent event) {
     HostDispatchResult result;
-    if (stxlib::current_thread() != ui_thread_) {
+    if (stxlib::current_thread() != window_thread_) {
         result.error = HostDispatchError::wrong_thread;
         return result;
     } else if (!ic::admits_dispatch_sequence(event.sequence)) {
@@ -630,7 +630,7 @@ detail::GestureVerdict gesture_verdict(const Window& window, const HostEventPayl
 
 HostDispatchResult HostSession::dispatch_model_input(HostEventPayload payload, std::uint64_t timestamp_nanoseconds) {
     HostDispatchResult result;
-    if (stxlib::current_thread() != ui_thread_) {
+    if (stxlib::current_thread() != window_thread_) {
         result.error = HostDispatchError::wrong_thread;
         return result;
     }
@@ -824,7 +824,7 @@ void HostSession::deliver(HostEvent& event, HostDispatchResult& result) {
 }
 
 void HostSession::shutdown() noexcept {
-    if ((snapshot_.phase == HostLifecyclePhase::shutdown) || stxlib::current_thread() != ui_thread_) {
+    if ((snapshot_.phase == HostLifecyclePhase::shutdown) || stxlib::current_thread() != window_thread_) {
         return;
     }
     snapshot_.active = false;

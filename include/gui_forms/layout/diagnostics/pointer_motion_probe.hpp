@@ -38,7 +38,7 @@ struct GUI_FORMS_API PointerMotionCost final {
 // hover handler that changes another control's layout (a status bar's
 // text) shows as that control's arrange, which is expected; a large page
 // arranged again is the defect. std::invalid_argument for an area that is
-// not finite or is empty. UI thread.
+// not finite or is empty. window thread.
 [[nodiscard]] GUI_FORMS_API PointerMotionCost measure_pointer_motion(SurfaceRoot& window, Rect area,
                                                                      std::uint32_t moves = 100U);
 

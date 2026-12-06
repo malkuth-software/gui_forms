@@ -78,7 +78,7 @@ struct GUI_FORMS_API TextMatchRange final {
 // kept (a suggestion list shows each text once). A control holds its
 // collection through a std::shared_ptr: a new TextBox owns an empty one,
 // and assigning one collection to several controls shares it, so it lives
-// while any of them (or the program) holds it. Use it on the UI thread.
+// while any of them (or the program) holds it. Use it on the window thread.
 class GUI_FORMS_API AutoCompleteStringCollection final {
 public:
     AutoCompleteStringCollection() = default;

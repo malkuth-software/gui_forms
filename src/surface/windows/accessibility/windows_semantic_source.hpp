@@ -7,7 +7,7 @@
 // providers (windows_automation.cpp). Win32 types stay inside
 // src/surface/windows/.
 //
-// Execution context: every member is used on the window's UI thread, the
+// Execution context: every member is used on the ATC thread, the
 // one owner of the semantic tree. MSAA calls from a client in another
 // process arrive through WM_GETOBJECT and COM's apartment marshalling, which
 // delivers them on this thread; in-process calls from this thread arrive

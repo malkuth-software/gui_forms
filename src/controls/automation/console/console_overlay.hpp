@@ -36,7 +36,7 @@
 //
 // Ownership: the presenter owns the overlay; the overlay owns its two
 // windows and destroys them when AI mode ends or it is destroyed. Thread:
-// the UI thread of the automation's windows.
+// the window thread of the automation's windows.
 
 #include "console_log.hpp"
 

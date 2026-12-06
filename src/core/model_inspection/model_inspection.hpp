@@ -44,7 +44,7 @@ inline constexpr std::size_t maximum_summary_items = 8U;
                                                std::size_t maximum_bytes = default_summary_bytes);
 
 // The reasons for `control`'s layout, one per line, as of its last
-// arrangement. UI thread.
+// arrangement. window thread.
 [[nodiscard]] std::string layout_reasons(const Control& control);
 
 // The image registry's snapshot (Window::image_resource_snapshot) and the

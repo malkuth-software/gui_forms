@@ -146,7 +146,7 @@ struct HookFrame final {
 };
 
 // The table-dependent half of every bridge: the caller's view and instance,
-// the frames, and the release. One per object, on the UI thread; never
+// the frames, and the release. One per object, on the window thread; never
 // copied or moved (the object owns it as a base).
 class ClassBridge {
 public:
@@ -322,8 +322,8 @@ struct ClassDescription final {
 
 // What every base function does: in an entry's frame (event is the frame's),
 // runs the bridge's raiser below the table; otherwise finds self through the
-// registry on the UI thread. GF_STATUS_STALE_HANDLE once the object is
-// disposed, GF_STATUS_WRONG_THREAD off the UI thread,
+// registry on the window thread. GF_STATUS_STALE_HANDLE once the object is
+// disposed, GF_STATUS_WRONG_THREAD off the window thread,
 // GF_STATUS_WRONG_HANDLE_KIND for an object whose chain lacks hook's segment,
 // GF_STATUS_INVALID_ARGUMENT for a raiser whose argument only a raise in
 // progress can lend, called outside one.

@@ -62,7 +62,7 @@ private:
 // the topic's stable ID. A declaration joins the process's topic list when
 // it is made and leaves it when destroyed, so a topic at namespace scope is
 // declared for the whole run. Declarations are made during static
-// initialization or on the UI thread, never concurrently.
+// initialization or on the window thread, never concurrently.
 class GUI_FORMS_API HelpTopic final {
 public:
     HelpTopic(StableId stable_id, std::string title, std::string body, HelpPlace place,
@@ -187,7 +187,7 @@ struct GUI_FORMS_API HelpSkeletonNode final {
 
 // Appends `window`'s structure to `nodes`: its root as the window, then
 // every control of its tree, depth first. Overlays and controls without a
-// stable ID path under the root are not part of the structure. UI thread.
+// stable ID path under the root are not part of the structure. window thread.
 GUI_FORMS_API void append_help_skeleton(const SurfaceRoot& window, std::vector<HelpSkeletonNode>& nodes);
 
 // Puts the help fields `window`'s controls hold in code (Control::help_line,
@@ -195,7 +195,7 @@ GUI_FORMS_API void append_help_skeleton(const SurfaceRoot& window, std::vector<H
 // as program values, keyed by each control's stable ID: only the non-empty
 // fields, over what `layer` held for that ID. The same walk as
 // append_help_skeleton (an explicit stack, bounded by the window's own
-// nesting limit). UI thread.
+// nesting limit). window thread.
 GUI_FORMS_API void append_control_help_fields(const SurfaceRoot& window, LocaleLayer& layer);
 
 inline constexpr std::uint32_t help_no_parent = 0xFFFFFFFFU;

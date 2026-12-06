@@ -386,7 +386,7 @@ validate_children
     Validates the descendants of a container that match the given
     constraints, and returns whether all of them were valid.
 schedule_ui_timer
-    Calls an owned callback on the UI thread at a frame-time interval, until
+    Calls an owned callback on the window thread at a frame-time interval, until
     the returned token or its owner is disposed. `Timer` is the usual way to
     get this.
 semantic_snapshot

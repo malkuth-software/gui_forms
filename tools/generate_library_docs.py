@@ -88,7 +88,7 @@ LIBRARY_GROUPS: tuple[Group, ...] = (
           ("application", "platform", "host", "build_profile")),
     Group("window", "Window, scheduling and dispatch",
           "The retained window model, update scopes, damage, frame scheduling, "
-          "the UI-thread dispatcher, per-window instrumentation, the counters "
+          "the window-thread dispatcher, per-window instrumentation, the counters "
           "of GUI.Forms' own allocations and each thread's shadow frames.",
           ("window", "surface_root", "presentation", "scheduler", "dispatcher", "display", "dirty", "metrics",
            "allocation", "diagnostics", "capture", "tracker")),

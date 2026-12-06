@@ -368,14 +368,14 @@ gf_status endpoint_release_body(gf_paint_endpoint token) {
             endpoints.tokens_by_device_context.erase(by_device_context);
         }
     }
-    // On the UI thread the control lets the surface go now; from another
+    // On the window thread the control lets the surface go now; from another
     // thread (a finalizer) it keeps the last frame until it is disposed,
-    // since retained state changes only on the UI thread. The thread is
+    // since retained state changes only on the window thread. The thread is
     // tested first, without recording a failure: release succeeds from
     // any thread, so it leaves no WRONG_THREAD behind for error_detail
-    // (N23); on the UI thread enter_ui then completes deferred releases.
+    // (N23); on the window thread enter_ui then completes deferred releases.
     const Control::Ptr control = binding.control.lock();
-    if (control && registry().calling_ui_thread() && registry().enter_ui(release_slot, false) == GF_STATUS_OK &&
+    if (control && registry().calling_window_thread() && registry().enter_ui(release_slot, false) == GF_STATUS_OK &&
         (*control).is_alive()) {
         static_cast<void>(unbind_custom_surface(*control, binding.surface));
     }

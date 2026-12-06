@@ -38,7 +38,7 @@
 // Ownership and threads: the definition owns its look; a control holds it
 // through an alias of the definition (CompositeControl), so the look, and
 // the anatomies it borrows from the definition, live while any control it
-// styles does. UI thread only. A rule set rules_for borrows for a held
+// styles does. window thread only. A rule set rules_for borrows for a held
 // theme stays valid while it is held.
 
 namespace gui_forms {

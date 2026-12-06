@@ -27,7 +27,7 @@ typedef uint32_t gf_conformance_flags;
 #define GF_CONFORMANCE_FLAGS_WINDOW 1u
 
 /*
- * Runs the kit on the calling thread, which becomes the library's UI thread
+ * Runs the kit on the calling thread, which becomes the library's window thread
  * (no object may exist when it starts). Writes one line per failed check and
  * a summary to out (null for none). Returns the number of failed checks.
  */

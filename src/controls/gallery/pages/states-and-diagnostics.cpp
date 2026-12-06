@@ -210,7 +210,7 @@ void StatesPage::on_cancel() {
 
 void StatesPage::on_invoke_from_worker() {
     // The Command's enabled state projects to its button while the worker
-    // waits; the posted completion step re-enables it on the UI thread.
+    // waits; the posted completion step re-enables it on the window thread.
     invoke_.set_enabled(false);
     (*status_).text = "Worker blocked · no nested pump · waiting for UI turn";
     detail::join_library_thread(worker_);

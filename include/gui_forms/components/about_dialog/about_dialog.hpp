@@ -37,7 +37,7 @@ struct GUI_FORMS_API AboutInfo final {
 // window revoked.
 //
 // Text must be valid UTF-8; anything else throws std::invalid_argument
-// from the constructor. The dialog is used on the UI thread of the window
+// from the constructor. The dialog is used on the window thread of the window
 // it is shown over. Disposing or destroying a shown dialog closes it
 // without raising closed.
 class GUI_FORMS_API AboutDialog final : public Component {

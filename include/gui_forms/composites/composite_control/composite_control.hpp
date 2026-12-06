@@ -80,8 +80,8 @@
 //   its property on every frame and writes the pressed value back at an end
 //   that does not commit.
 //
-// Threads: UI thread of the instance's window, as every control. A
-// definition may be shared by instances on several UI threads (it does not
+// Threads: window thread of the instance's window, as every control. A
+// definition may be shared by instances on several window threads (it does not
 // change after it is made).
 
 #include "gui_forms/binding/value/binding_value.hpp"
@@ -168,7 +168,7 @@ struct GUI_FORMS_API CompositeLoadResult final {
 
 // Reads, checks and compiles `document` (named `file` in the diagnostics)
 // against the base types and `child_types`. Everything is borrowed for the
-// call. UI thread: each child type is described from a prototype it makes
+// call. window thread: each child type is described from a prototype it makes
 // and releases.
 [[nodiscard]] GUI_FORMS_API CompositeLoadResult load_composite_definition(
     std::string_view file, std::string_view document, std::span<const CompositeChildType> child_types);

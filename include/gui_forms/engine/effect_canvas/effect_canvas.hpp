@@ -28,7 +28,7 @@
 // past its capacity or below the call's minimum, or any point that is not
 // finite. Rotation, text, images and r3d's triangles are not in it.
 //
-// Execution: UI thread, inside the parent's paint. The canvas borrows the
+// Execution: window thread, inside the parent's paint. The canvas borrows the
 // painter for the frame and is discarded with it.
 //
 // The drawing calls pass on what the painter throws (a recording painter's

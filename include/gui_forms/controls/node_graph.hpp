@@ -336,7 +336,7 @@ struct GUI_FORMS_API GraphLoadResult final {
 // -- the graph --------------------------------------------------------------------
 
 // Owned by its consumer and borrowed by the canvases that draw it, on one
-// thread (the consumer's UI thread). Not copyable: identities name slots of
+// thread (the consumer's window thread). Not copyable: identities name slots of
 // one graph.
 class GUI_FORMS_API NodeGraph final {
 public:

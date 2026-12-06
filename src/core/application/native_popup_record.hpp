@@ -30,7 +30,7 @@ public:
     // The popup window closed (its closed callback): the record no longer
     // names it, and closed() is raised once.
     void notify_closed();
-    // Raised once, on the UI thread, when the popup window closes, whatever
+    // Raised once, on the window thread, when the popup window closes, whatever
     // closed it (the token, the opener's death, the host).
     [[nodiscard]] Event<>& closed() noexcept { return closed_; }
 

@@ -34,10 +34,10 @@ struct GUI_FORMS_API NotifyIconClick final {
 // The icon is shown through the window's HostServices, so it needs a host
 // that reports HostCapability::notification_area; status() after a write of
 // icon, text or visible, and the result of show_balloon_tip, say when it does
-// not. Events arrive on the UI thread.
+// not. Events arrive on the window thread.
 class GUI_FORMS_API NotifyIcon final : public Component, public NotifyIconCapabilities<NotifyIcon> {
 public:
-    // Construct on the window's UI thread. The icon is shown through the
+    // Construct on the window's thread. The icon is shown through the
     // HostServices the window has when it becomes visible.
     explicit NotifyIcon(Window& window);
     // Removes the icon from the notification area.

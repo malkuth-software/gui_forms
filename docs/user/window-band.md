@@ -127,4 +127,4 @@ The Windows host sets the corner preference, and sets the border colour only for
    - It changes no layout.
 4. **Order of calls.**
    - The corner preference is applied at attach and whenever the session asks again: on each `HostWindowStateEvent` and on each preference change.
-   - The border colour would be applied when the band's drawn colour changes while it is static, from the window's band refresh, on the UI thread.
+   - The border colour would be applied when the band's drawn colour changes while it is static, from the window's band refresh, on the window thread.

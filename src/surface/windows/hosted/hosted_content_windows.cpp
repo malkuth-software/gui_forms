@@ -11,7 +11,7 @@
 // never ticked: by bytes, the channel's end, freed lanes, the stop, a new
 // request (HostedRequestWake), or the program's exit, which its job reports
 // on the same completion port (JOBOBJECT_ASSOCIATE_COMPLETION_PORT,
-// HostedChannel::watch_job). The UI thread never waits on any of it: frames
+// HostedChannel::watch_job). The window thread never waits on any of it: frames
 // are copied into the surface's LiveSurface by the worker, and input sends
 // never block (the loop's lanes and a backlog behind them).
 //

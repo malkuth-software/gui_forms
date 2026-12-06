@@ -1,30 +1,49 @@
 # Threading
 
-A GUI.Forms `Window` has one UI thread, and every retained object attached to
+A GUI.Forms `Window` has one window thread, and every retained object attached to
 it belongs to that thread. Background work is explicit: you start a
 `Worker`, it computes, and it hands immutable results back through the
 window's dispatcher. Nothing in the toolkit mutates a control from another
 thread, and the toolkit rejects attempts to do so instead of racing.
 
-## The UI thread
+## The window thread
 
-The thread that constructs a `Window` is its UI thread. `check_access()`
+The thread that constructs a `Window` is its window thread. `check_access()`
 returns whether the caller is on it; `verify_access()` throws when it is not.
 `Window::invoke_required()` is the inverse of `check_access()`;
 `Control::invoke_required()` reports whether dispatch to its owner is needed.
 A property write or mutation called from the wrong thread on a control attached to a window
 throws and increments `MetricsSnapshot::rejected_wrong_thread_operations`; it
-never partially applies. A control that belongs to no window has no UI thread
+never partially applies. A control that belongs to no window has no window thread
 yet and is not checked, so build a tree on one thread before you attach it.
 
-Native hosts drive the UI thread with their own event loop (AppKit's run
+Native hosts drive the window thread with their own event loop (AppKit's run
 loop, the Win32 message loop, the X11 event loop). The headless host used by
 tests pumps it explicitly. All of them drain the same renderer-free
 dispatcher.
 
+## The ATC thread and window threads
+
+Two names, for two jobs that today fall on one thread:
+
+- **The ATC thread** runs the operating system's event loop: AppKit's main
+  thread, the thread of the Win32 message loop, the thread that runs the X11
+  host's `Runtime::step`. It owns every native window and is the only thread
+  that calls the window system. `Application`, its run and the
+  `ApplicationResources` the windows share are the ATC thread's.
+- **A window thread** is the thread a window's `SurfaceRoot` is bound to:
+  its handlers, posted work, timers, settle, layout and paint run there.
+  `check_access()` asks about this thread.
+
+Every window of a run is in the ATC thread's group today, so both names
+name the same thread. Shared state that windows read while they paint (the
+image registry's published index, key bindings, light-plane bakes) is
+already published as immutable values, so a window on a thread of its own
+reads it without a lock held across its frame.
+
 ## The dispatcher
 
-`Window::begin_invoke(callback)` posts work to the UI thread from any thread
+`Window::begin_invoke(callback)` posts work to the window thread from any thread
 and returns a `DispatchOperation`. `Control::begin_invoke` does the same but
 scopes the work to the control: if the control is detached or disposed before
 its turn, the work is cancelled. Posting through a control that is not
@@ -46,20 +65,20 @@ The rules are deliberately simple:
   pending operation.
 
 `Window::invoke(callback)` and `Control::invoke(callback)` run inline when
-called on the UI thread. From a worker they enqueue one synchronous
+called on the window thread. From a worker they enqueue one synchronous
 operation, wake the host and block the worker until it completes; the
 callback's exception is rethrown on the worker. If the owner detaches or the
 dispatcher shuts down first, the worker is woken with
 `DispatchCancelledError`. A worker call with no running host is rejected
 rather than left waiting forever.
 
-The one deadlock the toolkit does not hide: UI-thread code that blocks on a
+The one deadlock the toolkit does not hide: window-thread code that blocks on a
 worker which is itself blocked in `invoke`. There is no reentrant pumping
 (`DoEvents`) to paper over it.
 
 ## Timers
 
-`Timer` binds to one live `Window` and fires `tick()` on its UI thread. The
+`Timer` binds to one live `Window` and fires `tick()` on its window thread. The
 interval is at least 1 ms; `start`, `start_at`, `stop` and interval changes
 are supported. Late deadlines coalesce into one callback while keeping their
 cadence and registration order. Occlusion does not stop component time, but a
@@ -109,7 +128,7 @@ struct Job {
     std::string result;
 };
 
-// Runs on the UI thread. It carries copies, so nothing is shared with the worker.
+// Runs on the window thread. It carries copies, so nothing is shared with the worker.
 struct ShowResult final {
     std::shared_ptr<gf::Label> status;
     std::string text;
@@ -129,7 +148,7 @@ gf::Worker worker(entry, &job);   // destructor cancels and joins
 ```
 
 The worker touches no control. It posts a callback carrying copies, and the
-callback runs on the UI thread in a later turn. If the label is disposed
+callback runs on the window thread in a later turn. If the label is disposed
 before then, the callback still runs but writing `text` on a disposed control
 is rejected; use `Control::begin_invoke` on the label instead to have the
 dispatcher drop the work automatically.
@@ -139,7 +158,7 @@ dispatcher drop the work automatically.
 `BackgroundWorker` (`<gui_forms/background_worker/background_worker.hpp>`)
 is Windows Forms' BackgroundWorker over a `Worker`. It runs one work
 function at a time on a worker thread and delivers progress and completion
-on its window's UI thread, through the window's dispatcher, in order with
+on its window's thread, through the window's dispatcher, in order with
 input, layout and paint.
 
 ```cpp
@@ -169,7 +188,7 @@ worker.run_worker_async(gf::BindingValue{std::int64_t{100}});
   progress reports) and its own data, never a control.
 - **Progress.** With `set_worker_reports_progress(true)`, the work calls
   `task.report_progress(percent, user_state)` and `progress_changed()`
-  delivers each report on the UI thread.
+  delivers each report on the window thread.
 - **Cancellation** is cooperative. With
   `set_worker_supports_cancellation(true)`, `cancel_async()` sets the
   task's `cancellation_pending()`, and the work decides when to stop and
@@ -179,7 +198,7 @@ worker.run_worker_async(gf::BindingValue{std::int64_t{100}});
   threw (`error`, `error_message`), or `cancelled`.
 - `run_worker_async` throws `std::logic_error` while a run is busy. The
   destructor requests cancellation and waits for the work to return, so a
-  work function must never wait on the UI thread.
+  work function must never wait on the window thread.
 
 ## Audio
 

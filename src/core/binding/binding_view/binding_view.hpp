@@ -23,7 +23,7 @@
 // valid answer sorts after every value, in both directions, and is filtered
 // as null.
 //
-// The view is owned by its source and used on its UI thread; the reader it
+// The view is owned by its source and used on its window thread; the reader it
 // is given reads through the source's validated provider calls.
 
 #include "binding_order_tree.hpp"

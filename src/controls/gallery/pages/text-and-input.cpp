@@ -158,7 +158,7 @@ struct ToyColour final {
     std::byte red{};
 };
 
-// The engine: lays out and draws. One instance per editor, on the UI thread;
+// The engine: lays out and draws. One instance per editor, on the window thread;
 // its pixel buffer is reused frame after frame.
 class ToyTextEngine final {
 public:

@@ -41,7 +41,7 @@
 // followed a show) is at once: the window has been on screen before.
 //
 // Plain portable C++: no clock is read here; the host passes the time. Not
-// thread-safe: the host's UI thread owns each gate.
+// thread-safe: the window thread owns each gate.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/scheduler/types/scheduler_types.hpp"

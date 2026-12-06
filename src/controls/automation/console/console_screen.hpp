@@ -32,7 +32,7 @@
 // queued glyph is shown, every glow has settled and the scroll has
 // stopped; the overlay then asks for no more frames (no timer, no wakeups).
 //
-// Thread: one, the console window's UI thread.
+// Thread: one, the console window's thread.
 
 #include "console_log.hpp"
 

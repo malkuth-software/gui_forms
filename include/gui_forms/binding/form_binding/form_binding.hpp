@@ -18,7 +18,7 @@
 //   update trigger mapped onto its DataSourceUpdateMode.
 // - A Command: the button's own bind(Command&), called directly.
 //
-// Every call is UI-thread only and validates before it changes anything:
+// Every call is window-thread only and validates before it changes anything:
 // an unknown or unbindable property, a kind the source cannot carry, a two
 // way binding of a property that raises no change, or a disposed source
 // throws std::invalid_argument and leaves the control as it was.

@@ -4,7 +4,7 @@
 //
 // Lifetime: create_native allocates a normal GCHandle to the managed object
 // and passes it as the class table's instance. The library calls the table's
-// release exactly once, on the UI thread, when the native object is
+// release exactly once, on the window thread, when the native object is
 // destroyed; release_instance frees the handle there. Until then the native
 // object keeps the managed one alive, as a Windows Forms control lives until
 // it is disposed: Dispose (or a disposing parent) ends both. A table the
@@ -101,7 +101,7 @@ internal static unsafe class Instances
 /// <summary>The class tables' release entry.</summary>
 internal static unsafe class ClassObjects
 {
-    /// <summary>The library calls this once per object, on the UI thread, when it is destroyed.</summary>
+    /// <summary>The library calls this once per object, on the window thread, when it is destroyed.</summary>
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static void release_instance(void* instance)
     {

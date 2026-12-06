@@ -94,9 +94,9 @@ gui_forms::LiveSurface
 
    Every member may be called from any thread; an internal lock serializes
    them. The usual split is a producer on a :cpp:class:`Worker <gui_forms::Worker>` that acquires and
-   publishes, and the UI thread presenting. ``Window::queue_live_surface_presentation``
+   publishes, and the window thread presenting. ``Window::queue_live_surface_presentation``
    registers the surface with the window's presenter for as long as the control
-   stays attached; call it on the UI thread.
+   stays attached; call it on the window thread.
 
    Frames and leases keep their buffers alive, even after the surface itself is
    released.

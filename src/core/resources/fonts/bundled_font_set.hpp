@@ -272,7 +272,7 @@ private:
 // holds it, and so does an application run for its length, so all of them share one copy of
 // each face; when the last holder lets go, the set and its pages go too, and the next request
 // makes a new one. A request for another source makes a separate set, which then becomes
-// the shared one. Any thread: the hosts ask on the UI thread, GUI.Drawing's executors on
+// the shared one. Any thread: the hosts ask on the window thread, GUI.Drawing's executors on
 // their own.
 [[nodiscard]] std::shared_ptr<BundledFontSet> shared_bundled_font_set(
     const std::filesystem::path& directory, const SealedPageFunctions& pages);
@@ -315,7 +315,7 @@ struct BundledFontLookup final {
 // it opens (embedded_pack, with a notice naming the directories tried when they were
 // honoured). Records the lookup in bundled_font_diagnostics; when the pack does not open
 // either, the answer is none, the refusal (bundled_font_refusal) says so and names every
-// directory tried, and the process's first such lookup writes it to stderr. UI thread, as the
+// directory tried, and the process's first such lookup writes it to stderr. window thread, as the
 // hosts' window setup is.
 [[nodiscard]] BundledFontLocation locate_bundled_fonts(const BundledFontLookup& lookup);
 

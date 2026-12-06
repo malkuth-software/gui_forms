@@ -42,7 +42,7 @@ constexpr std::string_view single_name = "value";
 // The innermost frame whose callback is running on this thread; each frame
 // links the one before it (EventFields::previous_frame_). One stack per
 // thread (N9): since 1.1 a sub-surface's thread raises its own controls'
-// events and calls the events slots for them, beside the UI thread. A
+// events and calls the events slots for them, beside the window thread. A
 // plain pointer (owner rule 2: every thread_local trivially destructible),
 // and the frames are their callers' objects, so pushing never allocates.
 thread_local EventFields* top_frame = nullptr;

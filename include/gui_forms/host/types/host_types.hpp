@@ -464,7 +464,7 @@ struct GUI_FORMS_API HostTrayIconResult final {
     HostTrayIconId icon_id{};
 };
 
-// What the user did to a tray icon, reported on the UI thread. `context` is
+// What the user did to a tray icon, reported on the window thread. `context` is
 // the platform's context gesture (a secondary click, or the menu key).
 enum class HostTrayIconAction : std::uint8_t {
     click,
@@ -500,7 +500,7 @@ struct GUI_FORMS_API HostDragSourceResult final {
 };
 
 // How a drag to other programs ended (HostServices::drag_source_ended),
-// raised once per started drag on the UI thread. `performed_effect` is
+// raised once per started drag on the window thread. `performed_effect` is
 // the effect the destination took, one of the request's allowed effects,
 // or none when the drag was cancelled (Escape, released over nothing, or
 // refused by the destination). The program removes its own copy only on
@@ -591,7 +591,7 @@ struct GUI_FORMS_API HostDesktopNotificationResult final {
     HostDesktopNotificationId notification_id{};
 };
 
-// What became of a shown notification, reported once, on the UI thread:
+// What became of a shown notification, reported once, on the window thread:
 // the user activated it (clicked its body), dismissed it or let it expire,
 // or the platform refused it after accepting the request (the user turned
 // the application's notifications off, or the service failed). A

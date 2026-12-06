@@ -118,7 +118,7 @@ gui_forms::SurfaceRoot
       **band_presented_requested** : ``bool``, read-only
 
       **band_presented** : ``bool``
-         Whether the band is composed at present time now and draws anything: the host composes it (compose_band) into every present that reaches band_device_strips. UI thread.
+         Whether the band is composed at present time now and draws anything: the host composes it (compose_band) into every present that reaches band_device_strips. window thread.
 
       **blend_study_setting** : ``stxlib::Optional<BlendStudyMode>``, read-only
 
@@ -126,10 +126,10 @@ gui_forms::SurfaceRoot
          The mode in force: the window's setting, else the process switch.
 
       **blend_study_snapshot** : ``BlendStudySnapshot``, read-only
-         The frames counted since the window was made or the last reset, the last of them and their sum. UI thread.
+         The frames counted since the window was made or the last reset, the last of them and their sum. window thread.
 
       **blend_heat_map** : ``BlendHeatMapView``, read-only
-         The planes the last counted frames left, while a heat-map mode is in force, for the host to composite at present time (compose_blend_heat_map); a view whose mode is off otherwise. Borrowed until the window's next paint or setting change. UI thread.
+         The planes the last counted frames left, while a heat-map mode is in force, for the host to composite at present time (compose_blend_heat_map); a view whose mode is off otherwise. Borrowed until the window's next paint or setting change. window thread.
 
       **text_metrics_provider** : ``TextMetricsProvider*``
 
@@ -181,7 +181,7 @@ gui_forms::SurfaceRoot
          How the chain is carried under the grant in force: what the material gives, what is dropped and how the tint is drawn; none without a chain.
 
       **backplane_material** : ``SurfaceMaterial``, read-only
-         The window's backplane as the theme shown would draw it now, for the window's activation, colour scheme and contrast (exhibit gap E4): backplane_material() is the material (backplane_base: the window recipe's, the theme's base for a non-opaque grant, or a backdrop chain's tint; no fill when a declared content surface draws everything over a clear grant); backplane_colour() is its one colour (a solid fill's colour, a gradient's first stop, a procedural fill's ground, a finish's paint, else the layer's colour; transparent with no fill), what a consumer compositing a snapshot taken without the backplane lays under it. A copy; UI thread.
+         The window's backplane as the theme shown would draw it now, for the window's activation, colour scheme and contrast (exhibit gap E4): backplane_material() is the material (backplane_base: the window recipe's, the theme's base for a non-opaque grant, or a backdrop chain's tint; no fill when a declared content surface draws everything over a clear grant); backplane_colour() is its one colour (a solid fill's colour, a gradient's first stop, a procedural fill's ground, a finish's paint, else the layer's colour; transparent with no fill), what a consumer compositing a snapshot taken without the backplane lays under it. A copy; window thread.
 
       **backplane_colour** : ``Color``, read-only
 
@@ -249,7 +249,7 @@ gui_forms::SurfaceRoot
          The focused control as Windows Forms' ActiveControl names it: the outermost composite whose focus target holds focus (a ComboBox while its edit part has it), else focused_control(). Null without focus.
 
       **pointer_location** : ``PointerLocation``, read-only
-         Where the pointer is, as this window last saw it (PointerLocation): the last pointer event it dispatched, in window coordinates, so location and window_position are equal. A sub-surface's root reports its own coordinates. Readable during on_mouse_enter and on_mouse_leave, which carry no arguments. UI thread.
+         Where the pointer is, as this window last saw it (PointerLocation): the last pointer event it dispatched, in window coordinates, so location and window_position are equal. A sub-surface's root reports its own coordinates. Readable during on_mouse_enter and on_mouse_leave, which carry no arguments. window thread.
 
       **focus_cue_visible** : ``bool``, default ``false``, read-only
          Whether focus rectangles are shown. A key press turns them on; a primary
@@ -311,7 +311,7 @@ gui_forms::SurfaceRoot
       **relative_pointer_snapshot** : ``RelativePointerSnapshot``, read-only
 
       **tool_tips_shown_setting** : ``stxlib::Optional<bool>``, read-only
-         Tooltips (owner, 2026-10-28). The window has one presenter, which shows the plain tooltip text of its controls and of their authored parts (see ToolTipSettings) in a retained, input-transparent overlay. The window's switch, when set, decides whether its tooltips show; unset, the default, the switch of the application the window joined decides (Application::tool_tips_shown), and with none they show. Turning tooltips off closes one that shows. UI thread.
+         Tooltips (owner, 2026-10-28). The window has one presenter, which shows the plain tooltip text of its controls and of their authored parts (see ToolTipSettings) in a retained, input-transparent overlay. The window's switch, when set, decides whether its tooltips show; unset, the default, the switch of the application the window joined decides (Application::tool_tips_shown), and with none they show. Turning tooltips off closes one that shows. window thread.
 
       **tool_tips_shown** : ``bool``, default follows the application's ``tool_tips_shown()``
          Whether the window's tooltip presenter shows tooltips when the pointer
@@ -384,7 +384,7 @@ gui_forms::SurfaceRoot
       **dropped_layout_runs** : ``std::uint64_t``, read-only
 
       **overflow_records** : ``stxlib::View<OverflowRecord>``, read-only
-         The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow_* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
+         The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow\_\* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. window thread.
 
       **dropped_overflow_records** : ``std::uint64_t``, read-only
 
@@ -432,13 +432,13 @@ gui_forms::SurfaceRoot
          Raised after :cpp:func:`active <gui_forms::SurfaceRoot::active>` changes, with the new value.
 
       **frame_moved** : ``Event<>``
-         Raised when the host reports that the native window moved on the screen or began a native move or size loop: what is placed against the window from outside it (a menu's Popup windows) closes. Host only: report_frame_moved. UI thread.
+         Raised when the host reports that the native window moved on the screen or began a native move or size loop: what is placed against the window from outside it (a menu's Popup windows) closes. Host only: report_frame_moved. window thread.
 
       **menu_opening** : ``Event<>``
-         Raised before a menu opens on this window: every menu open on it closes first, so the window shows one menu chain at a time (an open chain's focus scope would hold the new menu outside it). Raised by the opening menu through announce_menu_opening, before it subscribes itself. UI thread.
+         Raised before a menu opens on this window: every menu open on it closes first, so the window shows one menu chain at a time (an open chain's focus scope would hold the new menu outside it). Raised by the opening menu through announce_menu_opening, before it subscribes itself. window thread.
 
       **backdrop_changed** : ``Event<const WindowBackdropGrant&>``
-         Raised on the UI thread after the grant's backdrop, reason or request changes (not for a new generation alone), once per change. When the granted backdrop changes, the backplane's generation has advanced and the window is marked for repaint before it is raised. A handler may call request_backdrop; its change raises its own event within this one, and later handlers of this emission still see this emission's grant.
+         Raised on the window thread after the grant's backdrop, reason or request changes (not for a new generation alone), once per change. When the granted backdrop changes, the backplane's generation has advanced and the window is marked for repaint before it is raised. A handler may call request_backdrop; its change raises its own event within this one, and later handlers of this emission still see this emission's grant.
 
       **focused_control_changed** : ``Event<const FocusedControlChange&>``
          Raised after :cpp:func:`request_focus <gui_forms::SurfaceRoot::request_focus>` moved focus to another control (or to
@@ -460,7 +460,7 @@ gui_forms::SurfaceRoot
          cannot close it.
 
       **key_down** : ``Event<KeyEventArgs&>``
-         The window's key events (key_events.hpp gives the order). key_down, key_up and key_press reach the window before the focused control (Windows Forms' KeyPreview, always on for a subscriber); a handler that sets handled keeps the key or text from the control. key_state_changed is the raw press and release of each physical key, once each (no auto-repeats), before anything can consume the key and whatever has the focus, with the releases the window makes when it loses activation. All run on the UI thread; a handler may close the window, which ends the key's route.
+         The window's key events (key_events.hpp gives the order). key_down, key_up and key_press reach the window before the focused control (Windows Forms' KeyPreview, always on for a subscriber); a handler that sets handled keeps the key or text from the control. key_state_changed is the raw press and release of each physical key, once each (no auto-repeats), before anything can consume the key and whatever has the focus, with the releases the window makes when it loses activation. All run on the window thread; a handler may close the window, which ends the key's route.
 
       **key_press** : ``Event<KeyPressEventArgs&>``
 
@@ -576,7 +576,7 @@ gui_forms::SurfaceRoot
       * - :cpp:func:`schedule_paint <gui_forms::SurfaceRoot::schedule_paint>`
         -  
       * - :cpp:func:`schedule_ui_timer <gui_forms::SurfaceRoot::schedule_ui_timer>`
-        - Calls an owned callback on the UI thread at a frame-time interval, until the returned token or its owner is disposed.
+        - Calls an owned callback on the window thread at a frame-time interval, until the returned token or its owner is disposed.
       * - :cpp:func:`poll_frame_schedule <gui_forms::SurfaceRoot::poll_frame_schedule>`
         -  
       * - :cpp:func:`cancel_frame_requests <gui_forms::SurfaceRoot::cancel_frame_requests>`
@@ -885,11 +885,11 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: bool band_presented() const noexcept
 
-      Whether the band is composed at present time now and draws anything: the host composes it (compose_band) into every present that reaches band_device_strips. UI thread.
+      Whether the band is composed at present time now and draws anything: the host composes it (compose_band) into every present that reaches band_device_strips. window thread.
 
    .. cpp:function:: void set_band_presented(bool presented)
 
-      The outer band composed at present time (owner ruling, 2026-12-04): a host that opts in draws the band over a copy of its raster as it presents, the way it draws the invalidation overlay, and the window's paint leaves the band out of the raster. A change of the band alone (a flash's phase, a cycle's or a march's or a sweep's frame, a new colour) then paints nothing: its strips are kept for take_band_presentation and a paint wake asks the host to present them again. In force only while a framebuffer painter is installed (set_framebuffer_painter), which renders the strips. A change of whether it is in force damages the strips once, so the raster gains or loses the band. Window::capture_window draws the band either way. UI thread.
+      The outer band composed at present time (owner ruling, 2026-12-04): a host that opts in draws the band over a copy of its raster as it presents, the way it draws the invalidation overlay, and the window's paint leaves the band out of the raster. A change of the band alone (a flash's phase, a cycle's or a march's or a sweep's frame, a new colour) then paints nothing: its strips are kept for take_band_presentation and a paint wake asks the host to present them again. In force only while a framebuffer painter is installed (set_framebuffer_painter), which renders the strips. A change of whether it is in force damages the strips once, so the raster gains or loses the band. Window::capture_window draws the band either way. window thread.
 
    .. cpp:function:: stxlib::Optional<BlendStudyMode> blend_study_setting() const noexcept
 
@@ -899,11 +899,11 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: BlendStudySnapshot blend_study_snapshot() const noexcept
 
-      The frames counted since the window was made or the last reset, the last of them and their sum. UI thread.
+      The frames counted since the window was made or the last reset, the last of them and their sum. window thread.
 
    .. cpp:function:: BlendHeatMapView blend_heat_map() const& noexcept
 
-      The planes the last counted frames left, while a heat-map mode is in force, for the host to composite at present time (compose_blend_heat_map); a view whose mode is off otherwise. Borrowed until the window's next paint or setting change. UI thread.
+      The planes the last counted frames left, while a heat-map mode is in force, for the host to composite at present time (compose_blend_heat_map); a view whose mode is off otherwise. Borrowed until the window's next paint or setting change. window thread.
 
    .. cpp:function:: TextMetricsProvider* text_metrics_provider() const noexcept
 
@@ -977,7 +977,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: void set_backdrop_chain(stxlib::Optional<BackdropChain> chain)
 
-      The window's backdrop chain (owner, 2026-11-05; gui_forms/presentation/backdrop/backdrop_chain.hpp): set by the theme engine from the theme's ``backdrop:`` property, or by the application; none removes it. A chain with a blur asks for the system material (implied_backdrop_request); GUI.Forms paints only the chain's tint, as the window's base. A change repaints the window. std::invalid_argument, changing nothing, for a chain backdrop_chain_valid refuses. UI thread. Until the application sets one, the window follows its theme's (Theme::window_backdrop_chain), lowered again when the theme shown, the presentation settings or the scale change; from the first call on, the application's holds.
+      The window's backdrop chain (owner, 2026-11-05; gui_forms/presentation/backdrop/backdrop_chain.hpp): set by the theme engine from the theme's ``backdrop:`` property, or by the application; none removes it. A chain with a blur asks for the system material (implied_backdrop_request); GUI.Forms paints only the chain's tint, as the window's base. A change repaints the window. std::invalid_argument, changing nothing, for a chain backdrop_chain_valid refuses. window thread. Until the application sets one, the window follows its theme's (Theme::window_backdrop_chain), lowered again when the theme shown, the presentation settings or the scale change; from the first call on, the application's holds.
 
    .. cpp:function:: stxlib::Optional<BackdropChainResolution> backdrop_chain_resolution() const noexcept
 
@@ -985,7 +985,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: SurfaceMaterial backplane_material() const
 
-      The window's backplane as the theme shown would draw it now, for the window's activation, colour scheme and contrast (exhibit gap E4): backplane_material() is the material (backplane_base: the window recipe's, the theme's base for a non-opaque grant, or a backdrop chain's tint; no fill when a declared content surface draws everything over a clear grant); backplane_colour() is its one colour (a solid fill's colour, a gradient's first stop, a procedural fill's ground, a finish's paint, else the layer's colour; transparent with no fill), what a consumer compositing a snapshot taken without the backplane lays under it. A copy; UI thread.
+      The window's backplane as the theme shown would draw it now, for the window's activation, colour scheme and contrast (exhibit gap E4): backplane_material() is the material (backplane_base: the window recipe's, the theme's base for a non-opaque grant, or a backdrop chain's tint; no fill when a declared content surface draws everything over a clear grant); backplane_colour() is its one colour (a solid fill's colour, a gradient's first stop, a procedural fill's ground, a finish's paint, else the layer's colour; transparent with no fill), what a consumer compositing a snapshot taken without the backplane lays under it. A copy; window thread.
 
    .. cpp:function:: Color backplane_colour() const
 
@@ -1078,7 +1078,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: PointerLocation pointer_location() const noexcept
 
-      Where the pointer is, as this window last saw it (PointerLocation): the last pointer event it dispatched, in window coordinates, so location and window_position are equal. A sub-surface's root reports its own coordinates. Readable during on_mouse_enter and on_mouse_leave, which carry no arguments. UI thread.
+      Where the pointer is, as this window last saw it (PointerLocation): the last pointer event it dispatched, in window coordinates, so location and window_position are equal. A sub-surface's root reports its own coordinates. Readable during on_mouse_enter and on_mouse_leave, which carry no arguments. window thread.
 
    .. cpp:function:: bool focus_cue_visible() const noexcept
 
@@ -1165,7 +1165,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: stxlib::Optional<bool> tool_tips_shown_setting() const noexcept
 
-      Tooltips (owner, 2026-10-28). The window has one presenter, which shows the plain tooltip text of its controls and of their authored parts (see ToolTipSettings) in a retained, input-transparent overlay. The window's switch, when set, decides whether its tooltips show; unset, the default, the switch of the application the window joined decides (Application::tool_tips_shown), and with none they show. Turning tooltips off closes one that shows. UI thread.
+      Tooltips (owner, 2026-10-28). The window has one presenter, which shows the plain tooltip text of its controls and of their authored parts (see ToolTipSettings) in a retained, input-transparent overlay. The window's switch, when set, decides whether its tooltips show; unset, the default, the switch of the application the window joined decides (Application::tool_tips_shown), and with none they show. Turning tooltips off closes one that shows. window thread.
 
    .. cpp:function:: bool tool_tips_shown() const noexcept
 
@@ -1260,7 +1260,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: stxlib::View<OverflowRecord> overflow_records() const& noexcept
 
-      The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow_* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
+      The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow\_\* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. window thread.
 
    .. cpp:function:: std::uint64_t dropped_overflow_records() const noexcept
 
@@ -1322,15 +1322,15 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: Event<>& frame_moved() noexcept
 
-      Raised when the host reports that the native window moved on the screen or began a native move or size loop: what is placed against the window from outside it (a menu's Popup windows) closes. Host only: report_frame_moved. UI thread.
+      Raised when the host reports that the native window moved on the screen or began a native move or size loop: what is placed against the window from outside it (a menu's Popup windows) closes. Host only: report_frame_moved. window thread.
 
    .. cpp:function:: Event<>& menu_opening() noexcept
 
-      Raised before a menu opens on this window: every menu open on it closes first, so the window shows one menu chain at a time (an open chain's focus scope would hold the new menu outside it). Raised by the opening menu through announce_menu_opening, before it subscribes itself. UI thread.
+      Raised before a menu opens on this window: every menu open on it closes first, so the window shows one menu chain at a time (an open chain's focus scope would hold the new menu outside it). Raised by the opening menu through announce_menu_opening, before it subscribes itself. window thread.
 
    .. cpp:function:: Event<const WindowBackdropGrant&>& backdrop_changed() noexcept
 
-      Raised on the UI thread after the grant's backdrop, reason or request changes (not for a new generation alone), once per change. When the granted backdrop changes, the backplane's generation has advanced and the window is marked for repaint before it is raised. A handler may call request_backdrop; its change raises its own event within this one, and later handlers of this emission still see this emission's grant.
+      Raised on the window thread after the grant's backdrop, reason or request changes (not for a new generation alone), once per change. When the granted backdrop changes, the backplane's generation has advanced and the window is marked for repaint before it is raised. A handler may call request_backdrop; its change raises its own event within this one, and later handlers of this emission still see this emission's grant.
 
    .. cpp:function:: Event<const FocusedControlChange&>& focused_control_changed() noexcept
 
@@ -1355,7 +1355,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: Event<KeyEventArgs&>& key_down() noexcept
 
-      The window's key events (key_events.hpp gives the order). key_down, key_up and key_press reach the window before the focused control (Windows Forms' KeyPreview, always on for a subscriber); a handler that sets handled keeps the key or text from the control. key_state_changed is the raw press and release of each physical key, once each (no auto-repeats), before anything can consume the key and whatever has the focus, with the releases the window makes when it loses activation. All run on the UI thread; a handler may close the window, which ends the key's route.
+      The window's key events (key_events.hpp gives the order). key_down, key_up and key_press reach the window before the focused control (Windows Forms' KeyPreview, always on for a subscriber); a handler that sets handled keeps the key or text from the control. key_state_changed is the raw press and release of each physical key, once each (no auto-repeats), before anything can consume the key and whatever has the focus, with the releases the window makes when it loses activation. All run on the window thread; a handler may close the window, which ends the key's route.
 
    .. cpp:function:: Event<KeyPressEventArgs&>& key_press() noexcept
 
@@ -1455,23 +1455,23 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: bool invalidation_overlay_enabled() noexcept
 
-      Whether the overlay is on now, after the process switch's last change. UI thread.
+      Whether the overlay is on now, after the process switch's last change. window thread.
 
    .. cpp:function:: InvalidationOverlay* invalidation_overlay() noexcept
 
-      The window's outlines while the overlay is on, for its host to composite at present time (InvalidationOverlay::compose); null while it is off. Valid until the overlay is turned off. UI thread.
+      The window's outlines while the overlay is on, for its host to composite at present time (InvalidationOverlay::compose); null while it is off. Valid until the overlay is turned off. window thread.
 
    .. cpp:function:: void record_presented_area(Rect bounds, InvalidationCause cause, std::string_view source)
 
-      Records an area the host presented without a paint of the window's (a live frame, external content), with its cause and source, while the overlay is on; nothing while it is off. UI thread.
+      Records an area the host presented without a paint of the window's (a live frame, external content), with its cause and source, while the overlay is on; nothing while it is off. window thread.
 
    .. cpp:function:: void note_overlay_redraw(Rect bounds)
 
-      Notes an area the host asked to draw only to present the overlay again (its fade: the areas outlines cover now and covered at the last tick), while the overlay is on. Such a draw is meant to copy, not paint; where it paints anyway, the painted rectangles inside a noted area are not taken for host exposes, so the overlay never records outlines of its own redraws and its fade ends. Kept until the next paint's attribution. Nothing while the overlay is off. UI thread.
+      Notes an area the host asked to draw only to present the overlay again (its fade: the areas outlines cover now and covered at the last tick), while the overlay is on. Such a draw is meant to copy, not paint; where it paints anyway, the painted rectangles inside a noted area are not taken for host exposes, so the overlay never records outlines of its own redraws and its fade ends. Kept until the next paint's attribution. Nothing while the overlay is off. window thread.
 
    .. cpp:function:: DamageRegion take_band_presentation()
 
-      The areas the band changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, with the band composed while band_presented() (without it, once the band draws nothing). Empty while the band is painted into the raster. UI thread.
+      The areas the band changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, with the band composed while band_presented() (without it, once the band draws nothing). Empty while the band is painted into the raster. window thread.
 
    .. cpp:function:: std::array<DevicePixelRect, 4> band_device_strips(double scale, std::uint32_t width, std::uint32_t height) const noexcept
 
@@ -1479,15 +1479,15 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: void compose_band(const InvalidationOverlayTarget& target, double scale, DevicePixelRect clip)
 
-      Composes the band source-over onto ``target`` (a copy of what the window presents, premultiplied BGRA) at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, inside ``clip`` only. The strips are rendered through the framebuffer painter once a change and kept. Nothing while band_presented() is false. UI thread.
+      Composes the band source-over onto ``target`` (a copy of what the window presents, premultiplied BGRA) at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, inside ``clip`` only. The strips are rendered through the framebuffer painter once a change and kept. Nothing while band_presented() is false. window thread.
 
    .. cpp:function:: void compose_band_region(const InvalidationOverlayTarget& region, DevicePixelRect placed, std::uint32_t frame_width, std::uint32_t frame_height, double scale)
 
-      As compose_band, onto ``region``: a copy of only the pixels at ``placed`` (device pixels) of a ``frame_width`` by ``frame_height`` frame, ``region``'s first row and column being ``placed``'s top left. The strips are those of the whole frame; only their part inside ``placed`` is composed. A host presents its interior straight from its raster and sends only the band's strips through a strip-sized scratch (Windows start-up, no full-frame copy). Nothing when ``region`` is smaller than ``placed``. UI thread.
+      As compose_band, onto ``region``: a copy of only the pixels at ``placed`` (device pixels) of a ``frame_width`` by ``frame_height`` frame, ``region``'s first row and column being ``placed``'s top left. The strips are those of the whole frame; only their part inside ``placed`` is composed. A host presents its interior straight from its raster and sends only the band's strips through a strip-sized scratch (Windows start-up, no full-frame copy). Nothing when ``region`` is smaller than ``placed``. window thread.
 
    .. cpp:function:: void reset_blend_study() noexcept
 
-      Zeroes the frames, the last frame and the sums. UI thread.
+      Zeroes the frames, the last frame and the sums. window thread.
 
    .. cpp:function:: bool release_control_snapshot(ImageId image)
 
@@ -1511,7 +1511,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: bool declare_non_opaque()
 
-      Compositor cooperation (stage T5, notes:planning/stages/T5-compositor/ PLAN.md §2). Declares, before a host attaches, that this window may be presented non-opaque (owner decision T5-Q4); ApplicationWindowOptions::non_opaque does it for an application window. False, changing nothing, once a host session has been bound to the window: a host fixes what a native window can show when it creates it. UI thread.
+      Compositor cooperation (stage T5, notes:planning/stages/T5-compositor/ PLAN.md §2). Declares, before a host attaches, that this window may be presented non-opaque (owner decision T5-Q4); ApplicationWindowOptions::non_opaque does it for an application window. False, changing nothing, once a host session has been bound to the window: a host fixes what a native window can show when it creates it. window thread.
 
    .. cpp:function:: bool declare_content_surface()
 
@@ -1519,7 +1519,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: WindowBackdropGrant request_backdrop(const WindowBackdropRequest& request)
 
-      Asks for a backdrop (owner decisions T5-Q3 and T5-Q5) and returns the grant now in force: the request's first entry this window may be given under the host's state and its presentation settings, else ``opaque``, with the reason the preferred entry was or was not given. The request stands: the grant is resolved again whenever the state, the settings or the declaration change. Until the application makes one, the window makes its theme's (ThemeWindowBackdrop::request) and follows each new theme's. std::invalid_argument, changing nothing, for a request window_backdrop_request_valid refuses. UI thread.
+      Asks for a backdrop (owner decisions T5-Q3 and T5-Q5) and returns the grant now in force: the request's first entry this window may be given under the host's state and its presentation settings, else ``opaque``, with the reason the preferred entry was or was not given. The request stands: the grant is resolved again whenever the state, the settings or the declaration change. Until the application makes one, the window makes its theme's (ThemeWindowBackdrop::request) and follows each new theme's. std::invalid_argument, changing nothing, for a request window_backdrop_request_valid refuses. window thread.
 
    .. cpp:function:: std::shared_ptr<KeyBindings> share_key_bindings()
 
@@ -1588,7 +1588,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: FrameRequestToken schedule_ui_timer(Component& owner, FrameInterval interval, FrameTime first_deadline, std::function<void(FrameTime)> callback)
 
-      Calls an owned callback on the UI thread at a frame-time interval, until
+      Calls an owned callback on the window thread at a frame-time interval, until
       the returned token or its owner is disposed. :cpp:class:`Timer <gui_forms::Timer>` is the usual way to
       get this.
 
@@ -1668,7 +1668,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: bool is_key_down(std::uint32_t physical_key) const noexcept
 
-      Whether physical key ``physical_key`` (a USB HID usage, PhysicalKey) is down now, as the window has seen it: pressed and not yet released, nor released by the window losing activation. At most maximum_held_keys keys are tracked at once (InteractionSnapshot counts the presses past that). UI thread.
+      Whether physical key ``physical_key`` (a USB HID usage, PhysicalKey) is down now, as the window has seen it: pressed and not yet released, nor released by the window losing activation. At most maximum_held_keys keys are tracked at once (InteractionSnapshot counts the presses past that). window thread.
 
    .. cpp:function:: MouseEventArgs mouse_event_arguments(const Control& target, const PointerEvent& event) const
 
@@ -1946,7 +1946,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: SemanticTextResult semantic_text_layout(RuntimeId control, SemanticTextLayout& layout)
 
-      Fills ``layout`` (caller-owned storage, emptied first and reused) with the text layout of the control with runtime identity :cpp:func:`control <gui_forms::SurfaceRoot::control>`: its visual lines, graphemes and word starts, built only now (owner decision A-T1, 12.13). Text is published on a control's own node, never on a virtual child. UI thread only, and not deferred: during paint it answers during_paint and the host asks again. A runtime identity no attached control holds answers stale_identity (interview GF017). Reading changes no text, selection or scroll position.
+      Fills ``layout`` (caller-owned storage, emptied first and reused) with the text layout of the control with runtime identity :cpp:func:`control <gui_forms::SurfaceRoot::control>`: its visual lines, graphemes and word starts, built only now (owner decision A-T1, 12.13). Text is published on a control's own node, never on a virtual child. window thread only, and not deferred: during paint it answers during_paint and the host asks again. A runtime identity no attached control holds answers stale_identity (interview GF017). Reading changes no text, selection or scroll position.
 
    .. cpp:function:: void set_dispatch_wake_handler(std::function<void()> wake)
 
@@ -1964,11 +1964,11 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: void set_invalidation_overlay(stxlib::Optional<bool> enabled)
 
-      The invalidation overlay (owner request 2026-11-09; see invalidation_overlay.hpp). The window's own setting: on, off, or none to follow the process switch (set_invalidation_overlay_default, read from GUI_FORMS_DEBUG_INVALIDATION at first). Turning it off drops the outlines; turning it on records from the next damage. Neither damages the window. UI thread.
+      The invalidation overlay (owner request 2026-11-09; see invalidation_overlay.hpp). The window's own setting: on, off, or none to follow the process switch (set_invalidation_overlay_default, read from GUI_FORMS_DEBUG_INVALIDATION at first). Turning it off drops the outlines; turning it on records from the next damage. Neither damages the window. window thread.
 
    .. cpp:function:: void set_blend_study(stxlib::Optional<BlendStudyMode> mode)
 
-      The blend and opaque study (2026-11-16; see blend_study.hpp). The window's own setting: a mode, or none to follow the process switch (set_blend_study_default, read from GUI_FORMS_DEBUG_BLEND at first). While the study is on, each paint counts how its frame's device pixels were written (BlendFrameCounters); turning it off keeps the counts and frees the planes. Neither damages the window. UI thread.
+      The blend and opaque study (2026-11-16; see blend_study.hpp). The window's own setting: a mode, or none to follow the process switch (set_blend_study_default, read from GUI_FORMS_DEBUG_BLEND at first). While the study is on, each paint counts how its frame's device pixels were written (BlendFrameCounters); turning it off keeps the counts and frees the planes. Neither damages the window. window thread.
 
    .. cpp:function:: void set_paint_wake_handler(std::function<void()> wake)
 
@@ -2021,7 +2021,7 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
-      The native window's state as the host reported it (Window::report_native_window_state): minimized rests the window as occlusion does (occluded_ is derived from both).
+      The native window's state as the host reported it (Window::report_native_window_state): minimized rests the window as occlusion does (occluded\_ is derived from both).
 
    .. cpp:function:: bool resize_surface(Size client_size)
 
@@ -2103,7 +2103,7 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
-      Puts ``settings``, valid, in force (presentation_settings_), with every consequence: remeasure, motion, backdrop, the scheme's theme and presentation_changed. False when a handler it raised destroyed the window (call_out.hpp): nothing of it may be touched then.
+      Puts ``settings``, valid, in force (presentation_settings\_), with every consequence: remeasure, motion, backdrop, the scheme's theme and presentation_changed. False when a handler it raised destroyed the window (call_out.hpp): nothing of it may be touched then.
 
    .. cpp:function:: KeyBindings& held_key_bindings()
 
@@ -2371,7 +2371,7 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
-      The owned_ accessors of the two members whose types are declared with them above (as the protected primitives' owned_ accessors).
+      The owned\_ accessors of the two members whose types are declared with them above (as the protected primitives' owned\_ accessors).
 
    .. cpp:function:: const BandRecord& owned_band() const noexcept
 

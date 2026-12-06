@@ -158,7 +158,7 @@ against.
 ### One execution context
 
 A shim, its paths and its trace belong to the thread that paints the
-window: the host's UI thread. Every call is made there. The window
+window: the window thread. Every call is made there. The window
 system's loss and release notices arrive in the host's event loop and are
 forwarded from there; nothing in the shim is synchronized, because nothing
 in it is shared. The frame is borrowed for one call, and a direct buffer is
@@ -240,7 +240,7 @@ through a graphics API. Two rules hold for the window manager's path and
 for any future one:
 
 - **A direct path never waits for a buffer.** "No buffer ready" is a
-  refusal (`busy`) for that frame, never a block on the UI thread: the
+  refusal (`busy`) for that frame, never a block on the window thread: the
   frame is presented by the copy path at once with the same pixels, and
   the shim's pause follows (the table above).
 - **A direct path claims only the contents it knows.** A buffer's age is

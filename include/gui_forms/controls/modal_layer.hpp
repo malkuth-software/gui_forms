@@ -60,7 +60,7 @@ public:
 
     // Shows `content` over `owner`'s window; false, changing nothing, when
     // the owner is not attached to a window, the content is empty or has a
-    // parent, or the layer is already shown or has a parent. UI thread.
+    // parent, or the layer is already shown or has a parent. window thread.
     bool show(const Control::Ptr& owner, Control::Ptr content);
     // Asks to close with `result`; false when the layer is not shown or a
     // closing handler refused.

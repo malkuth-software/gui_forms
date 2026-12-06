@@ -1,4 +1,4 @@
-/* Kit part: the UI thread, any-thread release and begin_invoke. */
+/* Kit part: the window thread, any-thread release and begin_invoke. */
 
 #include "gf_conformance_internal.h"
 
@@ -43,7 +43,7 @@ static void* posting_worker(void* argument) {
     return NULL;
 }
 
-/* Creates a control (becoming the UI thread of an idle library), then
+/* Creates a control (becoming the window thread of an idle library), then
  * releases it. */
 static void* creating_worker(void* argument) {
     worker_task* task = (worker_task*)argument;
@@ -79,17 +79,17 @@ static void affinity(gf_kit* kit) {
     const gf_object panel = gf_kit_create(kit, "Panel", "kit.affinity");
     worker_task task = new_task(kit, panel);
     gf_kit_check(kit, run_worker(&refused_worker, &task), "start a worker");
-    gf_kit_status(kit, task.create_status, GF_STATUS_WRONG_THREAD, "create off the UI thread is refused");
-    gf_kit_status(kit, task.state_status, GF_STATUS_WRONG_THREAD, "state off the UI thread is refused");
+    gf_kit_status(kit, task.create_status, GF_STATUS_WRONG_THREAD, "create off the window thread is refused");
+    gf_kit_status(kit, task.state_status, GF_STATUS_WRONG_THREAD, "state off the window thread is refused");
     gf_kit_status(kit, task.retain_status, GF_STATUS_OK, "retain from any thread");
     gf_kit_status(kit, task.release_status, GF_STATUS_OK, "release from any thread");
-    gf_kit_check(kit, gf_kit_state(kit, panel) == GF_OBJECT_STATE_ALIVE, "the UI thread's reference remains");
-    gf_kit_status(kit, (*kit).objects.release(panel), GF_STATUS_OK, "release on the UI thread");
+    gf_kit_check(kit, gf_kit_state(kit, panel) == GF_OBJECT_STATE_ALIVE, "the window thread's reference remains");
+    gf_kit_status(kit, (*kit).objects.release(panel), GF_STATUS_OK, "release on the window thread");
 }
 
 static void deferred_release(gf_kit* kit) {
     /* A worker gives back the last reference; the label (and so its
-     * subscription's release) ends on the UI thread, at its next call. */
+     * subscription's release) ends on the window thread, at its next call. */
     const gf_object label = gf_kit_create(kit, "Label", "kit.deferred");
     gf_kit_recorder recorder;
     memset(&recorder, 0, sizeof(recorder));
@@ -100,7 +100,7 @@ static void deferred_release(gf_kit* kit) {
                   GF_STATUS_OK, "subscribe to the label");
     worker_task task = new_task(kit, label);
     gf_kit_check(kit, run_worker(&releasing_worker, &task), "start a releasing worker");
-    gf_kit_status(kit, task.release_status, GF_STATUS_OK, "the last release off the UI thread");
+    gf_kit_status(kit, task.release_status, GF_STATUS_OK, "the last release off the window thread");
     gf_kit_check(kit, recorder.released == 0u, "the object does not end on the worker");
     gf_kit_check(kit, gf_kit_state(kit, label) == GF_OBJECT_STATE_DISPOSED + 1u,
                  "its identity ended at the release");
@@ -108,7 +108,7 @@ static void deferred_release(gf_kit* kit) {
     gf_kit_status(kit, (*kit).dispatch.run_pending(&invoked), GF_STATUS_OK, "run_pending");
     gf_kit_check(kit, invoked == 0u, "nothing was posted");
     gf_kit_check(kit, recorder.released == 1u && recorder.off_thread_calls == 0u,
-                 "the object ended on the UI thread");
+                 "the object ended on the window thread");
 }
 
 static void posting(gf_kit* kit) {
@@ -121,14 +121,14 @@ static void posting(gf_kit* kit) {
     task.posted = &callback;
     gf_kit_check(kit, run_worker(&posting_worker, &task), "start a posting worker");
     gf_kit_status(kit, task.post_status, GF_STATUS_OK, "begin_invoke from any thread");
-    gf_kit_check(kit, recorder.invoked == 0u, "a posted callback waits for the UI thread");
+    gf_kit_check(kit, recorder.invoked == 0u, "a posted callback waits for the window thread");
     gf_kit_status(kit, (*kit).objects.release(target), GF_STATUS_OK, "release the target while it is posted");
     uint64_t invoked = 0u;
     gf_kit_status(kit, (*kit).dispatch.run_pending(&invoked), GF_STATUS_OK, "run_pending");
     gf_kit_check(kit, invoked == 1u && recorder.invoked == 1u && recorder.released == 1u &&
                           recorder.last_sender == target && strcmp(recorder.last_name, "invoke") == 0 &&
                           recorder.off_thread_calls == 0u,
-                 "the posted callback ran once on the UI thread, then released");
+                 "the posted callback ran once on the window thread, then released");
     gf_kit_check(kit, gf_kit_state(kit, target) == GF_OBJECT_STATE_DISPOSED + 1u,
                  "the posted reference ended with the callback");
 
@@ -170,11 +170,11 @@ static void posting(gf_kit* kit) {
 }
 
 static void handover(gf_kit* kit) {
-    /* With nothing left, another thread may become the UI thread; once it
+    /* With nothing left, another thread may become the window thread; once it
      * is done, this one may again. */
     worker_task task = new_task(kit, 0u);
     gf_kit_check(kit, run_worker(&creating_worker, &task), "start a creating worker");
-    gf_kit_status(kit, task.create_status, GF_STATUS_OK, "an idle library binds a new UI thread");
+    gf_kit_status(kit, task.create_status, GF_STATUS_OK, "an idle library binds a new window thread");
     gf_kit_status(kit, task.release_status, GF_STATUS_OK, "that thread releases its object");
     const gf_object again = gf_kit_create(kit, "Panel", "kit.handover");
     gf_kit_check(kit, again != 0u, "the library is idle again afterwards");

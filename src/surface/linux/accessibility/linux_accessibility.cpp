@@ -25,7 +25,7 @@
 
 namespace gui_forms::host::linux_detail {
 namespace {
-// Every function in this file runs on the UI thread: ATK entry points are
+// Every function in this file runs on the ATC thread: ATK entry points are
 // called by the AT-SPI bridge from the default GLib main context, which the
 // host iterates there (see linux_accessibility.hpp).
 

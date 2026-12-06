@@ -53,13 +53,13 @@ call `invalidate` with `Dirty::paint`; for animation, own an `AnimationTimer`
 whose ticks invalidate the surface, or request one later repaint with
 `Window::schedule_paint`.
 
-The callback runs on the UI thread during a paint pass. Do not change controls
+The callback runs on the window thread during a paint pass. Do not change controls
 from it: a change made during paint is applied in a later pass, not the
 current one. If the callback throws, the exception leaves `Window::paint`
 and the frame is abandoned; the window keeps the previous picture and the
 damage, so a later pass paints again.
 
-The setters must be called on the UI thread of the surface's window; from
+The setters must be called on the window thread of the surface's window; from
 another thread, and on a disposed surface, they throw `std::logic_error`.
 
 Examples

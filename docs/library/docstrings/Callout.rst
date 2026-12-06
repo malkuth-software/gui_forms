@@ -53,7 +53,7 @@ Methods
 show
     Opens the callout at a target, which must be attached to a window;
     false, changing nothing, when it is not, or when the callout is already
-    shown or has a parent. Call it on the UI thread.
+    shown or has a parent. Call it on the window thread.
 close
     Closes a shown callout, with the reason ``programmatic``; false when it
     is not shown.

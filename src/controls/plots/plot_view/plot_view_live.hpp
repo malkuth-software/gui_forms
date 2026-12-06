@@ -47,7 +47,7 @@ struct PlotLiveNotice final {
     std::size_t series{};
 };
 
-// The task a frame posts to the UI thread (WindowDispatcher::begin_invoke):
+// The task a frame posts to the window thread (WindowDispatcher::begin_invoke):
 // hands its notice to the plot when the plot still exists.
 struct PlotLivePost final {
     std::weak_ptr<PlotLiveInbox> inbox{};
@@ -67,7 +67,7 @@ struct PlotLiveAnnotation final {
     double y{};
 };
 
-// A copied series' points for the live frame, made on the UI thread when
+// A copied series' points for the live frame, made on the window thread when
 // the series' data changes and never written after. The plot keeps it for
 // its next updates and the frame reads it in place, so a repaint with
 // unchanged data sends a shared pointer, not a copy; an update coalesced
@@ -81,7 +81,7 @@ struct PlotLiveColumns final {
     std::uint64_t generation{};
 };
 
-// One series' state as the UI thread sent it. Exactly one data source is
+// One series' state as the window thread sent it. Exactly one data source is
 // used: a channel, else a signal program, else borrowed views, else the
 // copied columns.
 struct PlotLiveSeries final {
@@ -102,7 +102,7 @@ struct PlotLiveSeries final {
     std::shared_ptr<const PlotLiveColumns> columns{};
 };
 
-// Everything the frame shows, made on the UI thread and moved to the
+// Everything the frame shows, made on the window thread and moved to the
 // sub-surface's thread with a content epoch.
 struct PlotLiveState final {
     std::string title{};
@@ -129,7 +129,7 @@ public:
 // engine, its series' rings and columns, and its signal clock; it runs the
 // signals and consumes the channels on its surface's motion clock (paced by
 // the sub-surface's LiveSurfacePacer), takes the host's forwarded input,
-// and posts what changed to the UI thread. Sub-surface thread.
+// and posts what changed to the window thread. Sub-surface thread.
 class PlotLiveFrame final : public Control {
 public:
     explicit PlotLiveFrame(StableId stable_id);

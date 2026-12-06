@@ -85,7 +85,7 @@
 //
 // Lengths are logical units unless a field says otherwise, so a scale 2
 // display shows the studies' device pixels at the stated halves (the
-// studies were drawn at scale 2). Execution: the UI thread that paints.
+// studies were drawn at scale 2). Execution: the window thread that paints.
 
 namespace gui_forms::engine_lcd {
 

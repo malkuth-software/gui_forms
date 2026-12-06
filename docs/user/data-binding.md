@@ -65,7 +65,7 @@ layer under that: they take a field of a `BindingSource`'s current record.
 ## Records and currency
 
 A `BindingSource` belongs to one `Window`, and its operations are checked
-against that window's UI thread; using it after the window shuts down throws.
+against that window's thread; using it after the window shuts down throws.
 `set_records` takes `BindingRecord`s, each with a nonempty stable ID unique in
 the list, a map of field names to `BindingValue`s (null, Boolean, integers,
 numbers, text, geometry, colour, font, image, enumeration, object or

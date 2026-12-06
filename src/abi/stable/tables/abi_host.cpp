@@ -160,7 +160,7 @@ gf_status service_status(HostServiceStatus status, SlotIdentity slot) noexcept {
     return fail(GF_STATUS_INTERNAL, slot, "the host returned an unknown result");
 }
 
-// The running window's services, once the UI thread is entered.
+// The running window's services, once the window thread is entered.
 gf_status running_services(SlotIdentity slot, HostServices*& services) {
     const gf_status entered = registry().enter_ui(slot, false);
     if (entered != GF_STATUS_OK) {
@@ -177,7 +177,7 @@ gf_status running_services(SlotIdentity slot, HostServices*& services) {
 
 // The services of the window a dialog request names as its owner (N32):
 // the run's window for zero or the run's root, an owned window for its
-// root. Once the UI thread is entered.
+// root. Once the window thread is entered.
 gf_status owner_services(gf_object owner, SlotIdentity slot, HostServices*& services) {
     if (owner == 0U) {
         const gf_status running = running_services(slot, services);

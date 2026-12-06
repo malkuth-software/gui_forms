@@ -17,7 +17,7 @@ Parameters
 ----------
 window
     The window whose host shows the notification. Construct the component on
-    its UI thread.
+    its window thread.
 
 Properties
 ----------
@@ -70,7 +70,7 @@ NotifyIcon : The notification area's icon and its notification text.
 
 Notes
 -----
-Events arrive once per shown notification, on the UI thread. The platform's
+Events arrive once per shown notification, on the window thread. The platform's
 requirements are the application's:
 
 - macOS: the process must run from a signed application bundle; the first

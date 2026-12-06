@@ -157,7 +157,7 @@ gui_forms::ContentTextEditor
 
    .. rubric:: Notes
 
-   The protocol runs on the UI thread. Each change of the text raises
+   The protocol runs on the window thread. Each change of the text raises
    :cpp:func:`layout_requested <gui_forms::ContentTextEditor::layout_requested>`; the consumer lays out the text and submits the layout for
    that revision, then publishes a frame. Until a current layout arrives, keys
    that move by grapheme or word, editing, undo and the clipboard work as ever;

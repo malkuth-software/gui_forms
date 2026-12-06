@@ -6,7 +6,7 @@
 // platform paths' traces are compared against (check_present_trace for the
 // order, present_traces_equivalent for two traces of the same scenario).
 //
-// One execution context: the shim's (the window's UI thread). Plain
+// One execution context: the shim's (the window's thread). Plain
 // portable C++.
 
 #include <array>

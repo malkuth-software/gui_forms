@@ -24,7 +24,7 @@
 // plot's lower left as matplotlib's coordinate readout; while a drag turns
 // the box the readout shows the angles. Data items have no tooltips (F9).
 //
-// Events, raised on the UI thread after the change they report and
+// Events, raised on the window thread after the change they report and
 // declared for rules (append_interactions): hovered when the point under
 // the pointer changes (a none hit when it leaves the data); picked on a
 // click that did not drag, with what lies under it; camera_changed once
@@ -39,7 +39,7 @@
 // parts painted by the theme (paint_part): the picture as the image role's
 // raster, the labels and readout as text roles.
 //
-// One UI thread.
+// One window thread.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/control.hpp"

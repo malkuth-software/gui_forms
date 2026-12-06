@@ -189,7 +189,7 @@ ToolRegistration ToolRegistry::add(ToolSpec spec, ToolHandler handler, void* con
         !valid_utf8(spec.title) || !valid_utf8(spec.description) || !valid_schema(spec.input_schema)) {
         return ToolRegistration::invalid_spec;
     }
-    // An acting tool runs on the UI thread, where the dialog rule, the
+    // An acting tool runs on the window thread, where the dialog rule, the
     // user's hold and the destructive question are applied to it.
     if (spec.access == ToolAccess::acting && spec.thread != ToolThread::ui) return ToolRegistration::invalid_spec;
     if (reserved_tool_name(spec.name)) return ToolRegistration::duplicate;

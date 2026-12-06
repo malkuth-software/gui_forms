@@ -173,7 +173,7 @@ Types
    * - :cpp:class:`EffectSetup <gui_forms::EffectSetup>`
      - What ``setup`` is given: once when the effect is instantiated on a part, and again on a geometry change if the effect declares setup_on_geometry.
    * - :cpp:class:`EngineExpression <gui_forms::EngineExpression>`
-     - A compiled program: immutable, a fixed-size value with no allocation, so it can be copied into a rule table and evaluated from any number of parts on the UI thread.
+     - A compiled program: immutable, a fixed-size value with no allocation, so it can be copied into a rule table and evaluated from any number of parts on the window thread.
    * - :cpp:class:`EnginePartRecord <gui_forms::EnginePartRecord>`
      - One painted part's record.
    * - :cpp:class:`EnginePartTable <gui_forms::EnginePartTable>`
@@ -467,7 +467,7 @@ Types
    * - :cpp:class:`PointerOverlay <gui_forms::PointerOverlay>`
      - How a primitive behind the overlay seam is composited (E9-A, owner 2026-10-22: the seam serves the sheen only).
    * - :cpp:class:`PreparedGradientFill <gui_forms::PreparedGradientFill>`
-     - A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``, or with ``focus_radius`` above 0 from the focal ellipse of focus_radius * ``radii`` about ``focus`` (SVG 2's fr: offset t on the ellipse of (focus_radius + t * (1 - focus_radius)) * ``radii`` centred at focus + t * (start - focus), the two-point conical gradient), which must lie strictly inside the end ellipse (focal_circle_inside_ellipse); ``spread`` beyond.
+     - A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``, or with ``focus_radius`` above 0 from the focal ellipse of focus_radius \* ``radii`` about ``focus`` (SVG 2's fr: offset t on the ellipse of (focus_radius + t \* (1 - focus_radius)) \* ``radii`` centred at focus + t \* (start - focus), the two-point conical gradient), which must lie strictly inside the end ellipse (focal_circle_inside_ellipse); ``spread`` beyond.
    * - :cpp:class:`PreparedGradientRamp <gui_forms::PreparedGradientRamp>`
      -  
    * - :cpp:class:`PresentationState <gui_forms::PresentationState>`
@@ -2865,7 +2865,7 @@ Types
 
    ``#include <gui_forms/theme/engine_expression/engine_expression.hpp>`` (:src:`source <include/gui_forms/theme/engine_expression/engine_expression.hpp>`)
 
-   A compiled program: immutable, a fixed-size value with no allocation, so it can be copied into a rule table and evaluated from any number of parts on the UI thread.
+   A compiled program: immutable, a fixed-size value with no allocation, so it can be copied into a rule table and evaluated from any number of parts on the window thread.
 
 
    .. rubric:: Construction
@@ -3187,7 +3187,7 @@ Types
 
    ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
 
-   One kind of effect. A primitive is immutable and holds no per-part state: one instance serves every part, on the UI thread. Per-part derived values live in the caller's PrimitivePreparation.
+   One kind of effect. A primitive is immutable and holds no per-part state: one instance serves every part, on the window thread. Per-part derived values live in the caller's PrimitivePreparation.
 
 
    .. rubric:: Methods
@@ -4676,7 +4676,7 @@ Types
 
    ``#include <gui_forms/engine/light_planes/light_planes.hpp>`` (:src:`source <include/gui_forms/engine/light_planes/light_planes.hpp>`)
 
-   The bakes in one directory, then the shipped ones, each read the first time it is asked for and kept: ``<directory>/<name>.f32`` (the baker's float planes), else ``<directory>/<name>.gflp`` (a store), else the shipped store of that name (shipped_light_plane_store). A name found nowhere, or a defective file, is remembered and not read again. Names are lower-case letters, digits and '_' (the baker's stems, such as dialog_ok_up), so a name never leaves the directory. An empty directory reads the shipped bakes alone. One thread: the UI thread that asks.
+   The bakes in one directory, then the shipped ones, each read the first time it is asked for and kept: ``<directory>/<name>.f32`` (the baker's float planes), else ``<directory>/<name>.gflp`` (a store), else the shipped store of that name (shipped_light_plane_store). A name found nowhere, or a defective file, is remembered and not read again. Names are lower-case letters, digits and '_' (the baker's stems, such as dialog_ok_up), so a name never leaves the directory. An empty directory reads the shipped bakes alone. One thread: the window thread that asks.
 
 
    .. rubric:: Construction
@@ -5691,7 +5691,7 @@ Types
 
    ``#include <gui_forms/engine/motion_clock/motion_clock.hpp>`` (:src:`source <include/gui_forms/engine/motion_clock/motion_clock.hpp>`)
 
-   One window's motion clock (T2 plan, MotionClock; GIVEN D1-1). The window owns it; it observes the window. It holds at most one frame request, armed only while some value it holds has not settled, however many values move; the request is disconnected once the last one settles, so a window at rest schedules no frames. Execution: every member runs on the window's UI thread. Frames, settling and the listeners' damage all happen inside the window's frame poll. Event order on a frame: each value enlisted before the frame starts is advanced to the frame's time, in the order of its record's slot (the same for the same sequence of starts and releases); a value that settles is released before its listener runs; then the owner is invalidated as the value declared, then its listener runs. Values started by a listener are first advanced on the next frame. A listener that throws is counted as a frame callback fault; its value jumps to its end. Ending motion (all by name): - finish_all: reduced motion turned on (GIVEN D2-1) or the window occluded or minimized (GIVEN D4-1). Every value jumps to its end and its listener runs once, with the cause. While either holds, a new move jumps to its end at once and nothing is scheduled. - release_owner: a control left the window. Its values jump to their ends without listeners. - cancel: the window closes (or cancels its frame requests). Every value jumps to its end without listeners, and the request is disconnected. A record is named by its handle; a stale handle (its record released) is rejected, so a value whose owner has gone is never advanced. Ambient effects (T2 plan, phase E7; design language §9.4) share the same request. The engine enlists a part with an ambient effect while it draws it; on each frame at least the effect's frame interval after its last, the part's extent repaints. An effect whose part was not repainted since its last frame (the part is no longer shown) is dropped, so an effect can never keep a window painting by itself. finish_all and cancel drop every effect too; finish_all repaints each part once, at its static pose. A control hosting an effect program (a progress bar's stripes or bubbles) enlists itself the same way (enlist_control_ambient): on each frame due, its on_ambient_frame advances and invalidates it, and a control that was not painted since its last frame is dropped. The clock observes it: one that died or left the window is dropped unasked. finish_all and stop park the controls (each repaints once, at its still pose, under finish_all); repaint_parked repaints them when ambient motion may resume, and their paints enlist them again.
+   One window's motion clock (T2 plan, MotionClock; GIVEN D1-1). The window owns it; it observes the window. It holds at most one frame request, armed only while some value it holds has not settled, however many values move; the request is disconnected once the last one settles, so a window at rest schedules no frames. Execution: every member runs on the window's thread. Frames, settling and the listeners' damage all happen inside the window's frame poll. Event order on a frame: each value enlisted before the frame starts is advanced to the frame's time, in the order of its record's slot (the same for the same sequence of starts and releases); a value that settles is released before its listener runs; then the owner is invalidated as the value declared, then its listener runs. Values started by a listener are first advanced on the next frame. A listener that throws is counted as a frame callback fault; its value jumps to its end. Ending motion (all by name): - finish_all: reduced motion turned on (GIVEN D2-1) or the window occluded or minimized (GIVEN D4-1). Every value jumps to its end and its listener runs once, with the cause. While either holds, a new move jumps to its end at once and nothing is scheduled. - release_owner: a control left the window. Its values jump to their ends without listeners. - cancel: the window closes (or cancels its frame requests). Every value jumps to its end without listeners, and the request is disconnected. A record is named by its handle; a stale handle (its record released) is rejected, so a value whose owner has gone is never advanced. Ambient effects (T2 plan, phase E7; design language §9.4) share the same request. The engine enlists a part with an ambient effect while it draws it; on each frame at least the effect's frame interval after its last, the part's extent repaints. An effect whose part was not repainted since its last frame (the part is no longer shown) is dropped, so an effect can never keep a window painting by itself. finish_all and cancel drop every effect too; finish_all repaints each part once, at its static pose. A control hosting an effect program (a progress bar's stripes or bubbles) enlists itself the same way (enlist_control_ambient): on each frame due, its on_ambient_frame advances and invalidates it, and a control that was not painted since its last frame is dropped. The clock observes it: one that died or left the window is dropped unasked. finish_all and stop park the controls (each repaints once, at its still pose, under finish_all); repaint_parked repaints them when ambient motion may resume, and their paints enlist them again.
 
 
    .. rubric:: Construction
@@ -7222,7 +7222,7 @@ Types
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
 
-   A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``, or with ``focus_radius`` above 0 from the focal ellipse of focus_radius * ``radii`` about ``focus`` (SVG 2's fr: offset t on the ellipse of (focus_radius + t * (1 - focus_radius)) * ``radii`` centred at focus + t * (start - focus), the two-point conical gradient), which must lie strictly inside the end ellipse (focal_circle_inside_ellipse); ``spread`` beyond. ``stops`` are the same colours as plain stops (at most maximum_gradient_stops), for painters that draw from stops.
+   A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``, or with ``focus_radius`` above 0 from the focal ellipse of focus_radius \* ``radii`` about ``focus`` (SVG 2's fr: offset t on the ellipse of (focus_radius + t \* (1 - focus_radius)) \* ``radii`` centred at focus + t \* (start - focus), the two-point conical gradient), which must lie strictly inside the end ellipse (focal_circle_inside_ellipse); ``spread`` beyond. ``stops`` are the same colours as plain stops (at most maximum_gradient_stops), for painters that draw from stops.
 
    .. cpp:member:: PreparedGradientKind kind
 
@@ -12479,7 +12479,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void install_effect_registry(const EffectRegistry* registry) noexcept
 
-   The process's installed effect registry: the one a theme compiled without a registry of its own checks ``effect`` names against (E417), such as the user theme a process is started with (--theme, GUI_FORMS_THEME_SHEET), settled at its first window. gui_forms_core holds only the address and never names a registry: the installer owns the registry, which must stay alive until it is uninstalled (null) or the process ends, and the core reads it when a held request is settled, not when it is held. None is installed until a program installs one; with none, ``effect`` names are checked for their form only and E417 is skipped, which the request's report says. Replacing or uninstalling does not reach a compile already done. Any thread; settling reads it on the UI thread.
+   The process's installed effect registry: the one a theme compiled without a registry of its own checks ``effect`` names against (E417), such as the user theme a process is started with (--theme, GUI_FORMS_THEME_SHEET), settled at its first window. gui_forms_core holds only the address and never names a registry: the installer owns the registry, which must stay alive until it is uninstalled (null) or the process ends, and the core reads it when a held request is settled, not when it is held. None is installed until a program installs one; with none, ``effect`` names are checked for their form only and E417 is skipped, which the request's report says. Replacing or uninstalling does not reach a compile already done. Any thread; settling reads it on the window thread.
 
 .. cpp:function:: const EffectRegistry* installed_effect_registry() noexcept
 
@@ -12883,7 +12883,7 @@ Functions, constants and aliases
 
 .. cpp:type:: MotionListener = Delegate<const MotionStep&>
 
-   A value's listener: a named member or function of the owner, bound with Delegate::bind. It runs on the UI thread, from the clock's frame or from the window event that ended the motion, after the value moved and after the owner was invalidated as declared. It may retarget, finish or jump any value, its own included; a value it starts is first advanced on the next frame.
+   A value's listener: a named member or function of the owner, bound with Delegate::bind. It runs on the window thread, from the clock's frame or from the window event that ended the motion, after the value moved and after the owner was invalidated as declared. It may retarget, finish or jump any value, its own included; a value it starts is first advanced on the next frame.
 
 .. cpp:namespace:: gui_forms
 
@@ -14525,7 +14525,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool focal_circle_inside_ellipse(Point center, Size radii, Point focus, double focus_radius) noexcept
 
-   Whether the focal ellipse of focus_radius * ``radii`` about ``focus`` lies strictly inside the ellipse of ``radii`` about ``center``: in the ellipse's unit circle, \|focus\| + focus_radius < 1 with focus_radius at least 0.
+   Whether the focal ellipse of focus_radius \* ``radii`` about ``focus`` lies strictly inside the ellipse of ``radii`` about ``center``: in the ellipse's unit circle, \|focus\| + focus_radius < 1 with focus_radius at least 0.
 
 .. cpp:function:: Rect rotated_text_bounds(Point anchor, const RotatedTextBox& box) noexcept
 
@@ -14593,7 +14593,7 @@ Functions, constants and aliases
 
 .. cpp:type:: ThreadId = stxlib::ThreadIdentity
 
-   A thread's identity (an owner thread, a UI thread); default-constructed, no thread. Never reused, even after its thread ends.
+   A thread's identity (an owner thread, a window thread); default-constructed, no thread. Never reused, even after its thread ends.
 
 .. cpp:namespace:: gui_forms
 

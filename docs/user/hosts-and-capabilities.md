@@ -394,7 +394,7 @@ Windows (Win32)
   command, and there are no sessions or tokens. Control, the console
   record and anything pending are the program's, so a command on a fresh
   connection acts as if it came on the previous one; commands from several
-  connections run one at a time on the UI thread. `gui-forms-attach` remains as a stdio bridge for a client that
+  connections run one at a time on the window thread. `gui-forms-attach` remains as a stdio bridge for a client that
   must start one from `.mcp.json`. `GUI_FORMS_MCP_ATTACH=0` turns the
   socket off.
   Reads never need control; acts do (the control model):

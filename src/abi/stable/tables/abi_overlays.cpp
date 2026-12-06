@@ -238,7 +238,7 @@ constexpr gf_anchored_overlay_flags known_anchored_flags =
 // One open anchored overlay: the layer the library made around the
 // caller's content, the overlay and focus scope it holds in the anchor's
 // window, and the caller's events callback. Owned by anchored_overlays()
-// while open; the subscriptions' targets hold it weakly. UI thread only.
+// while open; the subscriptions' targets hold it weakly. window thread only.
 struct AnchoredSession final {
     gf_object content = 0U;
     Control::Ptr content_control;

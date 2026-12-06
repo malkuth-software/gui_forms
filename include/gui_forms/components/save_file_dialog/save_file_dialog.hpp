@@ -60,7 +60,7 @@ public:
     // shows the dialog again, or returns cancel if it also destroyed
     // `owner`; one that disposes or destroys the dialog ends the call with
     // cancel. Throws std::logic_error for a disposed dialog, for one already
-    // showing, and off the window's UI thread.
+    // showing, and off the window's thread.
     DialogResult show_dialog(Window& owner);
 
     // Restores every setting to its default and forgets the chosen path.

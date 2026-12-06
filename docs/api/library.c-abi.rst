@@ -5326,7 +5326,7 @@ Types
 
    ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
 
-   gf_runtime_table (GF_TABLE_RUNTIME) reports the versions and copies out or clears the calling thread's error detail, from any thread. Since 1.1 it also shows the splashscreen before any object or window (splashscreen_show, set_status, set_progress, close), on the thread that will be the UI thread; the library's first window hands it over.
+   gf_runtime_table (GF_TABLE_RUNTIME) reports the versions and copies out or clears the calling thread's error detail, from any thread. Since 1.1 it also shows the splashscreen before any object or window (splashscreen_show, set_status, set_progress, close), on the thread that will be the window thread; the library's first window hands it over.
 
 
    .. rubric:: Methods
@@ -6519,7 +6519,7 @@ Types
 
    .. cpp:member:: gf_status (*show_modal)(gf_object root, const gf_owned_window_options* options, gf_dialog_result_code* result)
 
-      ic: Fails cancelled (When the run ends during the loop (the running window closed), the loop ends with ic: GF_STATUS_CANCELLED and the window closes with the run.), unchanged; disposed (code: the root has been ic: disposed), unchanged; invalid_argument (code: the host refused the window's text), unchanged; invalid_state ic: (UI thread, during a run (GF_STATUS_INVALID_STATE otherwise);), unchanged; limit_exceeded (A callback inside ic: the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond).), unchanged; ic: unsupported_capability (GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop;), unchanged.
+      ic: Fails cancelled (When the run ends during the loop (the running window closed), the loop ends with ic: GF_STATUS_CANCELLED and the window closes with the run.), unchanged; disposed (code: the root has been ic: disposed), unchanged; invalid_argument (code: the host refused the window's text), unchanged; invalid_state ic: (window thread, during a run (GF_STATUS_INVALID_STATE otherwise);), unchanged; limit_exceeded (A callback inside ic: the loop may call show_modal again, up to 8 deep (GF_STATUS_LIMIT_EXCEEDED beyond).), unchanged; ic: unsupported_capability (GF_STATUS_UNSUPPORTED_CAPABILITY where the host has no nested loop;), unchanged.
 
    .. cpp:member:: gf_status (*show_owned)(gf_object root, const gf_owned_window_options* options)
 

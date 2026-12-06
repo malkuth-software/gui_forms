@@ -42,7 +42,7 @@ bool test_controls_built() noexcept {
 
 namespace {
 
-// The gate's held press, run at the UI thread's next turn so the dialog
+// The gate's held press, run at the window thread's next turn so the dialog
 // never opens inside the input's own dispatch.
 // Holds the control weakly: a control destroyed before the turn is not
 // called.

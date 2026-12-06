@@ -136,7 +136,7 @@ gui_forms::Plot3DView
    click resets the view. The plot is a tab stop with a focus ring: the arrows
    turn the box 5 degrees as a drag that way does, Shift with the arrows pans,
    ``+`` and ``-`` zoom, Home resets, and P switches between perspective and
-   orthographic projection. The events are raised on the UI thread after the
+   orthographic projection. The events are raised on the window thread after the
    change they report.
 
    The point under the pointer is looked up per pixel in the kept picture,

@@ -21,7 +21,7 @@ std::unique_ptr<Window> WindowHandle::take_for_run() noexcept {
 
 void WindowHandle::end_run() noexcept {
     window_ = nullptr;
-    // The run ends on the UI thread; a disposal that fails (wrong thread, no
+    // The run ends on the window thread; a disposal that fails (wrong thread, no
     // memory) is a defect, reported and stopped at the gate.
     if (is_alive()) {
         Component& handle = *this;

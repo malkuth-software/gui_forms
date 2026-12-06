@@ -112,11 +112,11 @@ public:
     [[nodiscard]] HostServiceStatus show() const;
     [[nodiscard]] HostServiceStatus hide() const;
     [[nodiscard]] HostServiceStatus toggle_full_screen() const;
-    // UI-thread request; title is borrowed only for this call. Empty is allowed;
+    // ATC-thread request; title is borrowed only for this call. Empty is allowed;
     // malformed UTF-8, embedded NUL and more than 65536 bytes are refused.
     // Acceptance is a native update request, not a compositor presentation receipt.
     [[nodiscard]] HostServiceStatus set_title(const std::string_view title) const;
-    // UI-thread request that the native window's client area become
+    // ATC-thread request that the native window's client area become
     // `client_size` logical units (1 to 32768 each way, at least the window's
     // minimum_size). Acceptance means the native request was submitted. The
     // new size reaches the model only through the host's resize event, as any
@@ -184,18 +184,18 @@ struct GUI_FORMS_API ApplicationWindowOptions final {
     // Runs after this model has an attached host and services. Other windows
     // may not be ready yet. Keep a weak handle for native window requests.
     std::function<void(Window&, ApplicationWindowHandle)> ready{};
-    // Published on the UI thread before ready. The supplied wake may be called
+    // Published on the ATC thread before ready. The supplied wake may be called
     // by workers while this window is alive; workers must stop before closed.
     // Wake schedules work only: it posts a message, writes a pipe or queues a
     // main-thread task, and returns. It takes no lock a caller could hold and
     // never calls dispatch_pending or anything else of the caller's, so a
     // worker may call it while holding its own lock. dispatch_pending executes
-    // on the UI thread.
+    // on the ATC thread.
     std::function<void(std::function<void()>)> wake_ready{};
     std::function<void()> dispatch_pending{};
     std::function<void(HostCloseRequest&)> closing{};
     std::function<void()> closed{};
-    // Published on the UI thread for every native move or resize of this
+    // Published on the ATC thread for every native move or resize of this
     // window once it is ready, in desktop logical units (capability
     // window_frames). The client size also reaches the model through the
     // host's resize event, as before.
@@ -382,7 +382,7 @@ struct GUI_FORMS_API ApplicationCreateResult final {
 ///
 /// Link GUIForms::Application for `run` and `capabilities`; the rest is
 /// part of GUIForms::Core. Window models given to `run` are consumed even
-/// on failure. UI thread: every member but the tooltip switch and current().
+/// on failure. ATC thread: every member but the tooltip switch and current().
 class GUI_FORMS_API Application final {
 public:
     static constexpr std::size_t maximum_windows = 64U;
@@ -422,7 +422,7 @@ public:
     // joined; each keeps its overrides (Window::set_presentation_overrides)
     // and raises presentation_changed when its settings in force change. A
     // window a handler destroys meanwhile is skipped. std::invalid_argument
-    // as validate_presentation_settings, changing nothing. UI thread.
+    // as validate_presentation_settings, changing nothing. ATC thread.
     void set_presentation_settings(PresentationSettings settings);
     // Replaces the program's theme of every joined window: the shared
     // resources' (ApplicationResources::set_theme, which each window sharing
@@ -430,7 +430,7 @@ public:
     // order. Null and the refusals of ApplicationResources::set_theme are
     // std::invalid_argument: a refusal by the shared resources changes
     // nothing; one by a window's own resources leaves those before it
-    // changed. UI thread.
+    // changed. ATC thread.
     void set_theme(std::shared_ptr<const Theme> theme);
 
     [[nodiscard]] static ApplicationResult validate(
@@ -471,17 +471,17 @@ public:
     // Finder, dropped on the Dock icon or opened with "Open With", at launch
     // or later (application:openURLs:). Windows and Linux start a process
     // with the paths on its command line instead, which the program reads
-    // itself. The host calls request_open_files on the UI thread with the
+    // itself. The host calls request_open_files on the ATC thread with the
     // paths in UTF-8; a program may call it too (to hand its own command
     // line to the same handler). The application keeps the paths, in
     // order, until take_open_files takes them, then raises
     // open_files_requested. A program that subscribes late takes what came
     // before. Returns false, keeping nothing and raising nothing, for an
     // empty request or one that would hold more than
-    // maximum_pending_open_files paths. UI thread.
+    // maximum_pending_open_files paths. ATC thread.
     bool request_open_files(std::vector<std::string> paths);
     // The paths requested and not yet taken, oldest first; the application
-    // holds none afterwards. UI thread.
+    // holds none afterwards. ATC thread.
     [[nodiscard]] std::vector<std::string> take_open_files();
     // Raised after request_open_files keeps paths. A handler takes them with
     // take_open_files.
@@ -504,7 +504,7 @@ private:
     friend class Window;
     Application(std::shared_ptr<ApplicationResources> resources, PresentationSettings presentation);
     // Called by Window: joins and leaves the application's window list
-    // (intrusive, O(1), allocating nothing). UI thread.
+    // (intrusive, O(1), allocating nothing). ATC thread.
     void join(Window& window) noexcept;
     void leave(Window& window) noexcept;
 
