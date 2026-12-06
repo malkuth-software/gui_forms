@@ -171,6 +171,10 @@ Related types
 
    .. cpp:function:: void run(std::span<const AtomicTask> tasks)
 
+   .. cpp:function:: void run_on_workers(std::span<const AtomicTask> tasks)
+
+      As run, but every task goes to the workers, however few: for a batch of a few long tasks (each a whole image decode, say), which run would keep on the caller (STXlib runs a batch of up to 64 tasks a worker there). The caller waits.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: MotionPolicy final

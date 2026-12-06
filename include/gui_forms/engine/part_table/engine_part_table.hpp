@@ -881,6 +881,14 @@ public:
     // slot: for scans over the table. Valid until the next acquire() or
     // release.
     [[nodiscard]] const EnginePartRecord* record_in_slot(std::size_t slot) const noexcept;
+    // The slots of the live records whose last paint sampled the backplane
+    // (note_backplane_reader), ascending: kept when a record notes it and
+    // when the record is released, so that backplane damage reads its
+    // readers alone rather than every slot. Valid until the next
+    // note_backplane_reader or release.
+    [[nodiscard]] const std::vector<std::uint32_t>& backplane_reader_slots() const noexcept {
+        return backplane_readers_;
+    }
 
 private:
     static constexpr std::uint32_t no_slot = 0xFFFFFFFFU;
@@ -944,6 +952,8 @@ private:
     // Ends a live record's lifetime: its handles become stale and its slot
     // is free for reuse. Never allocates.
     void release_slot(std::uint32_t slot) noexcept;
+    // Takes `slot` off backplane_reader_slots(), where it is listed.
+    void unlist_backplane_reader(std::uint32_t slot) noexcept;
     // Evicts least recently painted settled item records, never `keep`,
     // until the cap holds; returns how many.
     std::size_t evict_items(std::uint32_t keep) noexcept;
@@ -1050,6 +1060,9 @@ private:
 
     std::vector<RecordSlot> slots_;
     std::vector<std::uint32_t> free_slots_;
+    // backplane_reader_slots(); its capacity is reserved with slots_'s, so
+    // that noting a reader never allocates.
+    std::vector<std::uint32_t> backplane_readers_;
     // Lookup text to slot, one entry per live record.
     std::unordered_map<std::string, std::uint32_t> index_;
     // Each control's lowest record slot (N36).

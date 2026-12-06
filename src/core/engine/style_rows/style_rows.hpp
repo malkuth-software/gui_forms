@@ -186,8 +186,8 @@ private:
                                                  std::uint64_t word) noexcept;
 
     // `from` stepped by a control's or an item's names as the facts' four
-    // rule sets see them: each set's serial, then the numbers it knows the
-    // type, the ID and the classes by. A name no selector of a set writes
+    // rule sets see them: the sets' number (sets_number), then per set
+    // present the numbers it knows the type, the ID and the classes by. A name no selector of a set writes
     // is no name to it, so parts that differ only in such names fold to
     // the same number, and share their rows. A set whose names are not
     // numbered, or more known classes than the fold holds, folds the names
@@ -196,6 +196,20 @@ private:
     [[nodiscard]] std::uint32_t fold_names(std::uint32_t from, const CompiledThemeRules& rules,
                                            const CompiledThemeRules::PartFacts& facts, std::string_view type,
                                            std::string_view id, std::span<const std::string> classes) noexcept;
+
+    // The number of four rule sets (the theme's, the user theme's, the
+    // look's and the inline style's): which are present, then each present
+    // set's serial, stepped in a chain of its own (sets_chain_). Every
+    // control and item of a window folds under a few such tuples, so the
+    // last ones are kept (sets_seen_) and a fold steps one word for its
+    // sets, not two per set. no_key where it cannot be numbered.
+    using RuleSets = std::array<const CompiledThemeRules*, 4>;
+    [[nodiscard]] std::uint32_t sets_number(const RuleSets& sets) noexcept;
+    struct SeenSets final {
+        std::array<std::uint64_t, 4> serials{};
+        std::uint32_t present{};
+        std::uint32_t number{};
+    };
 
     // A context's states: the theme's rules', then the user theme's.
     struct ContextStates final {
@@ -234,6 +248,9 @@ private:
 
     stxlib::HashTextIndex symbols_{};
     stxlib::HashIndex chain_{};
+    stxlib::HashIndex sets_chain_{};
+    std::array<SeenSets, 8> sets_seen_{};
+    std::size_t sets_next_{};
     stxlib::HashMap<Entry> entries_{};
     stxlib::HashMap<CompiledThemeRules::Resolution> parts_{};
     stxlib::HashMap<CompiledThemeRules::RecipeResolution> recipes_{};

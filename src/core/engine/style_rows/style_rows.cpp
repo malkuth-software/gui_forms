@@ -202,18 +202,39 @@ const CompiledThemeRules::PartFacts& StyleRows::placed(const CompiledThemeRules&
     return held.facts;
 }
 
+std::uint32_t StyleRows::sets_number(const RuleSets& sets) noexcept {
+    SeenSets asked{};
+    for (std::size_t index = 0U; index < sets.size(); ++index) {
+        if (sets[index] == nullptr) continue;
+        asked.present = asked.present | (std::uint32_t{1} << index);
+        asked.serials[index] = (*sets[index]).serial();
+    }
+    for (const SeenSets& seen : sets_seen_) {
+        if (seen.number != no_key && seen.present == asked.present && seen.serials == asked.serials) {
+            return seen.number;
+        }
+    }
+    std::uint32_t key = step(sets_chain_, first_key, asked.present);
+    for (std::size_t index = 0U; index < sets.size(); ++index) {
+        if ((asked.present & (std::uint32_t{1} << index)) != 0U) key = step_wide(sets_chain_, key, asked.serials[index]);
+    }
+    if (key == no_key) return no_key;
+    asked.number = key;
+    sets_seen_[sets_next_] = asked;
+    sets_next_ = (sets_next_ + 1U) % sets_seen_.size();
+    return key;
+}
+
 std::uint32_t StyleRows::fold_names(const std::uint32_t from, const CompiledThemeRules& rules,
                                     const CompiledThemeRules::PartFacts& facts, const std::string_view type,
                                     const std::string_view id, const std::span<const std::string> classes) noexcept {
-    const std::array<const CompiledThemeRules*, 4> sets{&rules, facts.user_rules, facts.look_rules,
-                                                        facts.inline_rules};
-    std::uint32_t key = from;
+    const RuleSets sets{&rules, facts.user_rules, facts.look_rules, facts.inline_rules};
+    const std::uint32_t sets_key = sets_number(sets);
+    if (sets_key == no_key) return no_key;
+    std::uint32_t key = step(chain_, from, sets_key);
     for (const CompiledThemeRules* const set : sets) {
-        if (set == nullptr) {
-            key = step_wide(chain_, key, 0U);
-            continue;
-        }
-        key = step_wide(chain_, key, (*set).serial());
+        // An absent set is named by the sets' number alone.
+        if (set == nullptr) continue;
         // The classes the set knows, sorted and once each: selectors test
         // only whether a class is held.
         std::array<std::uint32_t, maximum_folded_classes> known{};
@@ -436,6 +457,9 @@ void StyleRows::forget_rows() noexcept {
     recipes_.clear();
     entries_.clear();
     chain_.clear();
+    sets_chain_.clear();
+    sets_seen_ = {};
+    sets_next_ = 0U;
     next_entry_ = 1U;
     // A generation is never used twice: at the last one no subject is
     // made any more (subject_of), and every ask is answered afresh.

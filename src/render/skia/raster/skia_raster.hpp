@@ -400,6 +400,11 @@ private:
     // focal circle.
     void fill_focal_circle(const PreparedGradientFill& fill);
     [[nodiscard]] bool apply_image_patch(const ImageResourceView& resource);
+    // synchronize_images: the registry's encoded images among `ids` and
+    // the named bundled images not held yet, decoded together on the frame
+    // generator's workers before the walk.
+    void decode_ahead(const ImageRegistry& registry, const std::vector<ImageId>& ids,
+                      const std::vector<ImageId>& bundled);
     bool replace_surface(std::int32_t width, std::int32_t height, Size logical_size, double scale);
 #if defined(GUI_FORMS_PREPARED_TEXT)
     // The prepared frame admitted (`status`): the route selected and the

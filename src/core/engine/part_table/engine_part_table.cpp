@@ -382,6 +382,7 @@ void EnginePartTable::unlist_raster(CachedPartRaster& cached) noexcept {
 
 void EnginePartTable::release_slot(const std::uint32_t slot) noexcept {
     RecordSlot& released = slots_[slot];
+    if ((*released.record).reads_backplane) unlist_backplane_reader(slot);
     drop_raster(*released.record);
     // The panel's own backplane image goes with the panel.
     forget_panel_backplane(*released.record);
@@ -469,6 +470,7 @@ PartRecordAcquisition EnginePartTable::acquire(std::string_view control_id, cons
         // released, so that release_control never allocates.
         detail::reserve_one_more(slots_);
         detail::reserve_at_least(free_slots_, slots_.size() + 1U);
+        detail::reserve_at_least(backplane_readers_, slots_.size() + 1U);
     }
     const std::uint32_t slot = reuse ? free_slots_.back() : static_cast<std::uint32_t>(slots_.size());
     // The control's entry (N36) first: a control's first record makes it
@@ -1550,8 +1552,27 @@ void EnginePartTable::count_readers(const std::uint64_t old_inputs, const std::u
 
 void EnginePartTable::note_backplane_reader(const PartRecordHandle handle, const bool reads) noexcept {
     EnginePartRecord* const found = record(handle);
-    if (found == nullptr) return;
+    if (found == nullptr || (*found).reads_backplane == reads) return;
     (*found).reads_backplane = reads;
+    if (!reads) {
+        unlist_backplane_reader(handle.slot);
+        return;
+    }
+    // Ascending: appended, then rotated into place. acquire() reserves room
+    // for every slot, so this cannot allocate.
+    const std::vector<std::uint32_t>::iterator at =
+        std::lower_bound(backplane_readers_.begin(), backplane_readers_.end(), handle.slot);
+    const std::ptrdiff_t position = at - backplane_readers_.begin();
+    push_within_capacity(backplane_readers_, handle.slot, "engine_part_table.note_backplane_reader");
+    static_cast<void>(std::rotate(backplane_readers_.begin() + position, backplane_readers_.end() - 1,
+                                  backplane_readers_.end()));
+}
+
+void EnginePartTable::unlist_backplane_reader(const std::uint32_t slot) noexcept {
+    const std::vector<std::uint32_t>::iterator at =
+        std::lower_bound(backplane_readers_.begin(), backplane_readers_.end(), slot);
+    if (at == backplane_readers_.end() || *at != slot) return;
+    static_cast<void>(backplane_readers_.erase(at));
 }
 
 void EnginePartTable::note_paint(const PartRecordHandle handle, const std::uint64_t inputs_read,
