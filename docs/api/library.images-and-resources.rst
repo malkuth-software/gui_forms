@@ -105,7 +105,7 @@ Related types
 
    .. rubric:: Properties
 
-   .. cpp:function:: std::string_view stock_icons_refusal() const noexcept
+   .. cpp:function:: std::string_view stock_icons_refusal() const& noexcept
 
       Why the stock icon set did not load (static text), or empty when it did.
 
@@ -900,7 +900,7 @@ Related types
 
    .. cpp:function:: bool has_text() const noexcept
 
-      Whether the file holds text, raster images or filter effects, each skipped. A mask is not a filter: its content draws unmasked and is counted as "mask" in skipped_summary.
+      Whether the file holds text, raster images or filter effects, each skipped. Masks are drawn (the raster emitters exactly, the painter through a group's vector mask, PaintGroupMask); a mask the drawing cannot hold (stx_svg's Skipped::mask: one used inside its own content, or content in bounding-box units on a group) draws unmasked and counts as a filter here, as an effect the file asked for and does not get.
 
    .. cpp:function:: bool has_images() const noexcept
 

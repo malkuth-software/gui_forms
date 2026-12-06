@@ -6,12 +6,12 @@
       "headers": 289
     },
     "vector": {
-      "occurrences": 1451,
+      "occurrences": 1454,
       "headers": 255
     },
     "shared_ptr": {
-      "occurrences": 843,
-      "headers": 192
+      "occurrences": 844,
+      "headers": 193
     },
     "weak_ptr": {
       "occurrences": 101,
@@ -50,7 +50,7 @@
       "headers": 2
     },
     "string_view": {
-      "occurrences": 996,
+      "occurrences": 999,
       "headers": 218
     },
     "span": {
