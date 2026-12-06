@@ -714,8 +714,12 @@ std::int32_t hair_cap(const HairlineSink& sink, const HairAxis axis, const std::
 }
 
 template <bool clipped>
-std::int32_t hair_run(const HairlineSink& sink, const HairAxis axis, const std::int32_t first, const std::int32_t stop,
-                      std::int32_t minor, const std::int32_t slope) noexcept {
+std::int32_t hair_run(const HairlineSink& line_sink, const HairAxis axis, const std::int32_t first,
+                      const std::int32_t stop, std::int32_t minor, const std::int32_t slope) noexcept {
+    // The sink as a value: the pixel stores are bytes, which may alias the
+    // caller's sink, so read through the reference every pixel would load
+    // its pointer, row bytes, colour and opacity again.
+    const HairlineSink sink = line_sink;
     minor += fixed_half;
     switch (axis) {
     case HairAxis::level: {
@@ -1414,8 +1418,12 @@ void antialiased_put(const AntialiasedPlane& plane, const std::int32_t x, const 
 }
 
 // One row of the box from left_edge to right_edge (24.8) at `alpha`.
-void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left_edge, const std::int32_t row,
+void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t left_edge, const std::int32_t row,
                           const std::int32_t right_edge, const std::uint32_t alpha) noexcept {
+    // The plane as a value: the coverage stores are bytes, which may alias
+    // the caller's plane, so read through the reference every pixel would
+    // load its area and storage again.
+    const AntialiasedPlane plane = row_plane;
     if ((left_edge >> 8) == ((right_edge - 1) >> 8)) {
         antialiased_put(plane, left_edge >> 8, row, 1, antialiased_scale(alpha, right_edge - left_edge));
         return;
@@ -1564,11 +1572,21 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
         // Both: the clip's coverage times the box's (SkMulDiv255Round).
         scratch.combined.assign(pixels, 0U);
         const std::size_t width = static_cast<std::size_t>(sk_area.width());
-        for (std::int32_t y = sk_area.top(); y < sk_area.bottom(); ++y) {
-            for (std::int32_t x = sk_area.left(); x < sk_area.right(); ++x) {
-                const std::uint32_t product = coverage_at(*outline, x, y) * coverage_at(*box, x, y) + 128U;
-                scratch.combined[static_cast<std::size_t>(y - sk_area.top()) * width +
-                                 static_cast<std::size_t>(x - sk_area.left())] =
+        // The views, the area and the output as values: the byte stores may
+        // alias them (they live in memory the calls above were handed), so
+        // read in place every pixel would load them again.
+        const kernels::CoverageView outline_view = *outline;
+        const kernels::CoverageView box_view = *box;
+        const std::int32_t area_left = sk_area.left();
+        const std::int32_t area_top = sk_area.top();
+        const std::int32_t area_right = sk_area.right();
+        const std::int32_t area_bottom = sk_area.bottom();
+        std::uint8_t* const combined = scratch.combined.data();
+        for (std::int32_t y = area_top; y < area_bottom; ++y) {
+            std::uint8_t* const combined_row = combined + static_cast<std::size_t>(y - area_top) * width;
+            for (std::int32_t x = area_left; x < area_right; ++x) {
+                const std::uint32_t product = coverage_at(outline_view, x, y) * coverage_at(box_view, x, y) + 128U;
+                combined_row[static_cast<std::size_t>(x - area_left)] =
                     static_cast<std::uint8_t>((product + (product >> 8U)) >> 8U);
             }
         }

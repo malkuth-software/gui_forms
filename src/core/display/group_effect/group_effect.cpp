@@ -99,13 +99,22 @@ void apply_mask(const PartRaster& mask, const GroupEffectImage& image, const Gro
     const std::span<const std::uint8_t> mask_pixels = mask.pixels();
     const DeviceExtent extent = mask.extent();
     const std::size_t mask_row_bytes = mask.row_bytes();
-    for (std::uint32_t y = 0U; y < image.height; ++y) {
-        std::uint8_t* const row = image.pixels.data() + static_cast<std::size_t>(y) * image.row_bytes;
-        const std::int64_t mask_y = static_cast<std::int64_t>(y) - placement.bounds_top;
+    // The image and the placement as values: the byte stores may alias
+    // them, so read through the references every pixel would load the
+    // width and the bounds again.
+    std::uint8_t* const pixels = image.pixels.data();
+    const std::uint32_t width = image.width;
+    const std::uint32_t height = image.height;
+    const std::size_t row_bytes = image.row_bytes;
+    const std::int64_t bounds_left = placement.bounds_left;
+    const std::int64_t bounds_top = placement.bounds_top;
+    for (std::uint32_t y = 0U; y < height; ++y) {
+        std::uint8_t* const row = pixels + static_cast<std::size_t>(y) * row_bytes;
+        const std::int64_t mask_y = static_cast<std::int64_t>(y) - bounds_top;
         const bool row_inside = mask_y >= 0 && mask_y < static_cast<std::int64_t>(extent.height);
-        for (std::uint32_t x = 0U; x < image.width; ++x) {
+        for (std::uint32_t x = 0U; x < width; ++x) {
             std::uint8_t* const pixel = row + static_cast<std::size_t>(x) * 4U;
-            const std::int64_t mask_x = static_cast<std::int64_t>(x) - placement.bounds_left;
+            const std::int64_t mask_x = static_cast<std::int64_t>(x) - bounds_left;
             const bool inside = row_inside && mask_x >= 0 && mask_x < static_cast<std::int64_t>(extent.width);
             std::uint32_t weight = 0U;
             if (inside) {
@@ -143,12 +152,20 @@ GroupMaskFrame vector_mask_frame(const GroupEffectPlacement& placement) noexcept
 
 // Each pixel's channels times its vector mask weight.
 void apply_weights(const std::vector<std::uint8_t>& weights, const GroupEffectImage& image) noexcept {
-    for (std::uint32_t y = 0U; y < image.height; ++y) {
-        std::uint8_t* const row = image.pixels.data() + static_cast<std::size_t>(y) * image.row_bytes;
-        const std::size_t base = static_cast<std::size_t>(y) * image.width;
-        for (std::uint32_t x = 0U; x < image.width; ++x) {
+    // The weights' storage and the image as values: the byte stores may
+    // alias the vector and the image, so read through them every pixel would
+    // load the storage pointer and the width again.
+    const std::uint8_t* const weight_at = weights.data();
+    std::uint8_t* const pixels = image.pixels.data();
+    const std::uint32_t width = image.width;
+    const std::uint32_t height = image.height;
+    const std::size_t row_bytes = image.row_bytes;
+    for (std::uint32_t y = 0U; y < height; ++y) {
+        std::uint8_t* const row = pixels + static_cast<std::size_t>(y) * row_bytes;
+        const std::size_t base = static_cast<std::size_t>(y) * width;
+        for (std::uint32_t x = 0U; x < width; ++x) {
             std::uint8_t* const pixel = row + static_cast<std::size_t>(x) * 4U;
-            const std::uint32_t weight = weights[base + x];
+            const std::uint32_t weight = weight_at[base + x];
             for (std::size_t lane = 0U; lane < 4U; ++lane) {
                 pixel[lane] = static_cast<std::uint8_t>((pixel[lane] * weight + 127U) / 255U);
             }

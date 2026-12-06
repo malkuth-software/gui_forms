@@ -1295,19 +1295,29 @@ private:
         if (!product) return false;
         {
             const PartRasterView view = (*product).view();
-            const BorrowedSpan<std::uint8_t> source = raster.pixels();
+            // The coverage, the source and the product as values: the byte
+            // stores may alias the coverage object and the raster, so read
+            // through them every pixel would load the coverage's storage,
+            // its box and the row bytes again.
+            const std::uint8_t* const alpha_at = coverage.alpha.data();
+            const std::int64_t coverage_left = coverage.left;
+            const std::int64_t coverage_top = coverage.top;
+            const std::size_t coverage_width = coverage.width;
+            const std::size_t source_row_bytes = raster.row_bytes();
+            const std::span<const std::uint8_t> source_bytes = raster.pixels();
+            std::uint8_t* const product_pixels = view.pixels.data();
+            const std::size_t product_row_bytes = view.row_bytes;
             for (std::int64_t row = top; row < bottom; ++row) {
-                const std::size_t from_row = static_cast<std::size_t>(row - raster_top) * raster.row_bytes();
-                const std::size_t cover_row = static_cast<std::size_t>(row - coverage.top) * coverage.width;
-                const std::size_t to_row = static_cast<std::size_t>(row - top) * view.row_bytes;
+                const std::size_t from_row = static_cast<std::size_t>(row - raster_top) * source_row_bytes;
+                const std::size_t cover_row = static_cast<std::size_t>(row - coverage_top) * coverage_width;
+                const std::size_t to_row = static_cast<std::size_t>(row - top) * product_row_bytes;
                 for (std::int64_t column = left; column < right; ++column) {
-                    const std::uint32_t alpha =
-                        coverage.alpha[cover_row + static_cast<std::size_t>(column - coverage.left)];
+                    const std::uint32_t alpha = alpha_at[cover_row + static_cast<std::size_t>(column - coverage_left)];
                     const std::size_t from = from_row + static_cast<std::size_t>(column - raster_left) * 4U;
                     const std::size_t to = to_row + static_cast<std::size_t>(column - left) * 4U;
                     for (std::size_t channel = 0U; channel < 4U; ++channel) {
-                        const std::uint32_t value = source[from + channel];
-                        view.pixels[to + channel] = static_cast<std::uint8_t>((value * alpha + 127U) / 255U);
+                        const std::uint32_t value = source_bytes[from + channel];
+                        product_pixels[to + channel] = static_cast<std::uint8_t>((value * alpha + 127U) / 255U);
                     }
                 }
             }
@@ -1445,9 +1455,15 @@ private:
                     if (!multiplied) return nullptr;
                 }
                 coverage.alpha.resize(coverage.coverage.size());
-                for (std::size_t at = 0U; at < coverage.coverage.size(); ++at) {
-                    const std::uint32_t covered = coverage.coverage[at];
-                    coverage.alpha[at] = static_cast<std::uint8_t>((covered * 255U + 128U) >> 8U);
+                // Both vectors' storage and the count as values: the byte
+                // stores may alias the coverage object, so through it every
+                // entry would load them again.
+                const std::uint16_t* const covered_at = coverage.coverage.data();
+                std::uint8_t* const alpha_at = coverage.alpha.data();
+                const std::size_t cells = coverage.coverage.size();
+                for (std::size_t at = 0U; at < cells; ++at) {
+                    const std::uint32_t covered = covered_at[at];
+                    alpha_at[at] = static_cast<std::uint8_t>((covered * 255U + 128U) >> 8U);
                 }
             }
             return made;

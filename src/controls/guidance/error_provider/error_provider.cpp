@@ -12,6 +12,7 @@
 #include "../../../core/binding/binding_source/binding_source_access.hpp"
 #include "../../../core/control/control/control_provider_access.hpp"
 #include "../../../core/surface_root/access/surface_lifetime_access.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "error_provider_ic_checks.hpp"
 
@@ -373,17 +374,18 @@ void ErrorProvider::source_current_changed() {
 }
 
 void ErrorProvider::source_disposed() noexcept {
-    try {
-        source_list_subscription_.disconnect();
-        source_current_subscription_.disconnect();
-        source_completion_subscription_.disconnect();
-        source_disposed_subscription_.disconnect();
-        clear_bound_errors();
-        binding_errors_.clear();
-        data_source_.reset();
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), data_source_changed_)) return;
-    } catch (...) {
-    }
+    source_list_subscription_.disconnect();
+    source_current_subscription_.disconnect();
+    source_completion_subscription_.disconnect();
+    source_disposed_subscription_.disconnect();
+    clear_bound_errors();
+    binding_errors_.clear();
+    data_source_.reset();
+    // The steps above cannot throw; a data_source_changed handler's
+    // exception ends the process at the fail-fast gate (STXC-EXC).
+    static_cast<void>(gui_forms::detail::call_out_failing_fast(gui_forms::detail::CallOutCaller::of(*this),
+                                                               "error_provider.source_disposed",
+                                                               data_source_changed_));
 }
 
 void ErrorProvider::append_unique_error(
