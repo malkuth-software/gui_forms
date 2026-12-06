@@ -15,12 +15,15 @@
 #include "gui_forms/types/painter/painter.hpp"
 #include "stxlib/math.hpp"
 
+#include <stxlib/casts.hpp>
+#include <stxlib/numeric_text.hpp>
+#include <stxlib/threads.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <mutex>
 #include <span>
 #include <string>
 #include <vector>
@@ -124,10 +127,20 @@ Color vector_slot_colour(const stx_svg::Drawing& drawing, const std::uint32_t sl
 
 namespace {
 
+// Appends a count in decimal.
+void append_count(std::string& text, const std::uint64_t value) {
+    const stxlib::text::NumberText number = stxlib::text::to_text(value);
+    const stxlib::TextView digits = number.view();
+    text.append(digits.data(), digits.count());
+}
+
 std::string read_failure_text(const stx_svg::ReadFailure& failure) {
     std::string text(stx_svg::read_error_name(failure.error));
     if (failure.error == stx_svg::ReadError::xml) {
-        text += " at " + std::to_string(failure.line) + ":" + std::to_string(failure.column);
+        text += " at ";
+        append_count(text, failure.line);
+        text += ":";
+        append_count(text, failure.column);
     }
     return text;
 }
@@ -845,7 +858,7 @@ bool PainterPlayer::bake_fallback(const std::size_t first, const std::size_t las
     const detail::VectorMap host = detail::vector_multiply(bake, detail::vector_multiply(frame_inverse, host_map()));
     std::shared_ptr<const PartRaster> raster{};
     {
-        const std::lock_guard<std::mutex> hold(state_.fallback_lock);
+        const stxlib::ScopedLock hold(state_.fallback_lock);
         for (const detail::VectorFallbackRaster& kept : state_.fallbacks) {
             const bool same = kept.first == first && kept.last == last && kept.bounds == bounds &&
                               kept.extent == extent && kept.scale == scale && same_colours(kept.colours, colours_);
@@ -855,7 +868,7 @@ bool PainterPlayer::bake_fallback(const std::size_t first, const std::size_t las
     if (!raster) {
         raster = detail::vector_bake_draws(state_, first, last, bake, host, extent, DeviceScale{scale}, colours_);
         if (!raster) return false;
-        const std::lock_guard<std::mutex> hold(state_.fallback_lock);
+        const stxlib::ScopedLock hold(state_.fallback_lock);
         if (state_.fallbacks.size() >= detail::maximum_vector_fallback_rasters) {
             state_.fallbacks.erase(state_.fallbacks.begin());
         }
@@ -1100,7 +1113,7 @@ VectorDrawing::VectorDrawing(std::shared_ptr<const detail::VectorDrawingState> s
 
 VectorReadResult VectorDrawing::read(const std::span<const std::byte> svg, const bool icon) {
     VectorReadResult result{};
-    const std::span<const char> text(reinterpret_cast<const char*>(svg.data()), svg.size());
+    const std::span<const char> text(stxlib::byte_view<const char>(svg.data()), svg.size());
     const stx_svg::Limits limits = icon ? stx_svg::icon_limits() : stx_svg::Limits{};
     stx_svg::OwnedDrawing owned = stx_svg::read_drawing(text, limits);
     if (!owned.succeeded()) {
@@ -1174,7 +1187,8 @@ std::string VectorDrawing::skipped_summary() const {
         if (diagnostics.counts[kind] == 0U) continue;
         if (!summary.empty()) summary += ", ";
         summary += std::string(stx_svg::skipped_name(static_cast<stx_svg::Skipped>(kind)));
-        summary += " x" + std::to_string(diagnostics.counts[kind]);
+        summary += " x";
+        append_count(summary, diagnostics.counts[kind]);
     }
     return summary;
 }

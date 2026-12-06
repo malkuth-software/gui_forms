@@ -15,6 +15,7 @@
 #include "gui_forms/threading.hpp"
 
 
+#include <stxlib/atomic_word.hpp>
 #include <stxlib/error.hpp>
 #include <stxlib/fail_fast.hpp>
 #include <stxlib/require.hpp>
@@ -167,7 +168,7 @@ enum SharedPhase : std::uint32_t {
 };
 
 struct SharedPool final {
-    std::atomic<std::uint32_t> phase{shared_unmade};
+    stxlib::AtomicWord phase{shared_unmade};
     stxlib::AtomicPool pool{};
 };
 
@@ -212,15 +213,15 @@ void run_inline(const std::span<const AtomicTask> tasks) noexcept {
 // shutdown came while it ran, joined here and closed.
 void release_shared(SharedPool& shared) noexcept {
     std::uint32_t expected = shared_busy;
-    if (shared.phase.compare_exchange_strong(expected, shared_idle, std::memory_order_release,
-                                             std::memory_order_acquire)) {
+    if (shared.phase.compare_exchange(expected, shared_idle, stxlib::MemoryOrder::release,
+                                      stxlib::MemoryOrder::acquire)) {
         // A caller waiting its turn (run_shared_in_turn) claims it now.
         shared.phase.notify_all();
         return;
     }
     // shared_closing: only this thread touches the pool now.
     shared.pool = stxlib::AtomicPool{};
-    shared.phase.store(shared_closed, std::memory_order_release);
+    shared.phase.store(shared_closed, stxlib::MemoryOrder::release);
     shared.phase.notify_all();
 }
 
@@ -241,30 +242,30 @@ bool make_shared(SharedPool& shared) noexcept {
     }
     // No pool: shut down for good, or, when a shutdown came meanwhile,
     // closed all the same.
-    shared.phase.store(shared_closed, std::memory_order_release);
+    shared.phase.store(shared_closed, stxlib::MemoryOrder::release);
     shared.phase.notify_all();
     return false;
 }
 
 void shut_down(SharedPool& shared) noexcept {
-    std::uint32_t seen = shared.phase.load(std::memory_order_acquire);
+    std::uint32_t seen = shared.phase.load(stxlib::MemoryOrder::acquire);
     while (seen != shared_closed && seen != shared_closing) {
         if (seen == shared_busy) {
             // The caller holding it joins it after its batch.
-            if (shared.phase.compare_exchange_weak(seen, shared_closing, std::memory_order_acq_rel,
-                                                   std::memory_order_acquire)) {
+            if (shared.phase.compare_exchange(seen, shared_closing, stxlib::MemoryOrder::acquire_release,
+                                              stxlib::MemoryOrder::acquire)) {
                 return;
             }
             continue;
         }
         // unmade or idle: this thread takes it and joins the workers.
         const std::uint32_t taken = seen;
-        if (!shared.phase.compare_exchange_weak(seen, shared_busy, std::memory_order_acquire,
-                                                std::memory_order_acquire)) {
+        if (!shared.phase.compare_exchange(seen, shared_busy, stxlib::MemoryOrder::acquire,
+                                           stxlib::MemoryOrder::acquire)) {
             continue;
         }
         if (taken == shared_idle) shared.pool = stxlib::AtomicPool{};
-        shared.phase.store(shared_closed, std::memory_order_release);
+        shared.phase.store(shared_closed, stxlib::MemoryOrder::release);
         shared.phase.notify_all();
         return;
     }
@@ -275,13 +276,13 @@ void shut_down(SharedPool& shared) noexcept {
 // closed).
 bool claim_shared(SharedPool& shared, std::uint32_t& seen) noexcept {
     seen = shared_idle;
-    if (shared.phase.compare_exchange_strong(seen, shared_busy, std::memory_order_acquire,
-                                             std::memory_order_acquire)) {
+    if (shared.phase.compare_exchange(seen, shared_busy, stxlib::MemoryOrder::acquire,
+                                      stxlib::MemoryOrder::acquire)) {
         return true;
     }
     if (seen != shared_unmade) return false;
-    if (!shared.phase.compare_exchange_strong(seen, shared_busy, std::memory_order_acquire,
-                                              std::memory_order_acquire)) {
+    if (!shared.phase.compare_exchange(seen, shared_busy, stxlib::MemoryOrder::acquire,
+                                       stxlib::MemoryOrder::acquire)) {
         return false;
     }
     if (make_shared(shared)) return true;
@@ -367,7 +368,7 @@ bool AtomicThreadPool::run_shared_in_turn(const std::span<const AtomicTask> task
         // a shared batch (whose own batch may hold the pool): here, now.
         if (seen == shared_closed || in_shared_task) break;
         // stxc-wait: join the holding caller's batch ends it, finite as every batch is (release_shared and shut_down notify); a caller inside a shared batch never waits (in_shared_task)
-        shared.phase.wait(seen, std::memory_order_acquire);
+        shared.phase.wait(seen, stxlib::MemoryOrder::acquire);
     }
     run_inline(tasks);
     return false;

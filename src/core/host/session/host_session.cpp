@@ -697,7 +697,7 @@ HostDispatchResult HostSession::admit(HostEvent& event, InputOrigin origin) {
     if (invalid_attach_report) {
         result.error = HostDispatchError::invalid_payload;
         ++snapshot_.events_rejected;
-        observed_.emit(event, result);
+        gui_forms::detail::call_out_last(observed_, event, result);
         return result;
     }
     // A compositor report is usable only when its opaque backdrop is

@@ -232,7 +232,7 @@ std::span<const std::string_view> stock_icon_names() noexcept {
 
 StockIconLoad load_stock_icons() {
     if (loaded_set.load(std::memory_order_acquire) != nullptr) return StockIconLoad{};
-    const std::span<const std::byte> block(reinterpret_cast<const std::byte*>(data::pack), data::pack_size);
+    const std::span<const std::byte> block = std::as_bytes(std::span<const unsigned char>(data::pack, data::pack_size));
     stx_svg::OpenError error{};
     const stx_svg::Pack pack = stx_svg::Pack::open(block, error);
     if (!pack.valid()) return load_refused("the embedded stock icon pack does not open");

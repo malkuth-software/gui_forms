@@ -42,6 +42,7 @@
 #include "skia_splash_bake.hpp"
 #include "../../../core/application/splashscreen_surface.hpp"
 
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/live_surface.hpp"
 #include "gui_forms/types/extent/extent.hpp"
@@ -1227,9 +1228,14 @@ gui_forms::detail::BundledFontLocation resolve_bundled_font_location() {
         gui_forms::detail::locate_bundled_fonts(candidates);
     return location;
 }
+using HeldBundledFontLocation = gui_forms::detail::ProcessStatic<gui_forms::detail::BundledFontLocation>;
+static_assert(std::is_trivially_destructible_v<HeldBundledFontLocation>);
+
 gui_forms::detail::BundledFontLocation bundled_font_location() {
-    static const gui_forms::detail::BundledFontLocation resolved = resolve_bundled_font_location();
-    return resolved;
+    // Found once for the process and never destroyed (rule 1: termination
+    // releases none of our state).
+    static const HeldBundledFontLocation resolved{resolve_bundled_font_location};
+    return resolved.get();
 }
 
 // The bundled font set in gui_forms::detail::bundled_face_uses() order, as every host
@@ -5567,9 +5573,14 @@ struct WindowsCapabilitiesCache final {
     stxlib::Optional<HostCapabilities> built;
 };
 
+using HeldWindowsCapabilitiesCache = gui_forms::detail::ProcessStatic<WindowsCapabilitiesCache>;
+static_assert(std::is_trivially_destructible_v<HeldWindowsCapabilitiesCache>);
+
 WindowsCapabilitiesCache& windows_capabilities_cache() noexcept {
-    static WindowsCapabilitiesCache cache;
-    return cache;
+    // Never destroyed (rule 1): a window's thread may read it while the
+    // process ends. Built in place; an empty cache allocates nothing.
+    static const HeldWindowsCapabilitiesCache cache{};
+    return cache.get();
 }
 
 void refresh_windows_capabilities() noexcept {
