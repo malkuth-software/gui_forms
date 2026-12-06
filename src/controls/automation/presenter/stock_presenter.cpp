@@ -532,12 +532,9 @@ void StockPresenter::countdown_ticked() noexcept {
     const std::size_t take = dialog_index(PresenterDialog::take);
     if (dialogs_[take].get() == nullptr || dialog_closing_[take]) {
         // The question is no longer on screen (audit M24): a question not
-        // shown is never Allow.
-        try {
-            (*control_).answer_take(false);
-        } catch (...) {
-            // The control's presenter call failed: its state already changed.
-        }
+        // shown is never Allow. Don't Allow only changes the control's
+        // state (AutomationControl::answer_take), and calls no presenter.
+        (*control_).answer_take(false);
         return;
     }
     if (now >= countdown_end_) {
