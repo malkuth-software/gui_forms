@@ -193,6 +193,8 @@ public:
     SharedTaskScope() noexcept : outer_(in_shared_task) { in_shared_task = true; }
     SharedTaskScope(const SharedTaskScope&) = delete;
     SharedTaskScope& operator=(const SharedTaskScope&) = delete;
+    SharedTaskScope(SharedTaskScope&&) = delete;
+    SharedTaskScope& operator=(SharedTaskScope&&) = delete;
     ~SharedTaskScope() { in_shared_task = outer_; }
 
 private:

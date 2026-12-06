@@ -274,6 +274,8 @@ public:
     }
     TokenScope(const TokenScope&) = delete;
     TokenScope& operator=(const TokenScope&) = delete;
+    TokenScope(TokenScope&&) = delete;
+    TokenScope& operator=(TokenScope&&) = delete;
 
 private:
     std::uintptr_t token_{};
