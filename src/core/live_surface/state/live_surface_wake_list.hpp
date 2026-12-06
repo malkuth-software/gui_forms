@@ -6,8 +6,8 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <new>
 #include <utility>
-#include <vector>
 
 // A live surface's wake list as an atomic snapshot pointer (owner,
 // 2026-12-05: no copy under the mutex on every publication). Writers
@@ -49,8 +49,6 @@ struct LiveSurfaceWake final {
 // ic: by tools/ic_declarations.py; edit the declaration, not these lines. Thread: any, unless a call says otherwise.
 class LiveSurfaceWakeList final {
 public:
-    using Wakes = std::vector<std::shared_ptr<LiveSurfaceWake>>;
-
     LiveSurfaceWakeList() = default;
     LiveSurfaceWakeList(const LiveSurfaceWakeList&) = delete;
     LiveSurfaceWakeList& operator=(const LiveSurfaceWakeList&) = delete;
@@ -72,41 +70,78 @@ public:
         const ReadWindow window(*this);
         const Node* const node = window.node();
         if (node == nullptr) return;
-        for (const std::shared_ptr<LiveSurfaceWake>& wake : (*node).wakes) visit(wake);
+        for (std::size_t index = 0; index < (*node).count; ++index) visit((*node).wakes[index]);
     }
 
-    // Writers, under the surface's mutex: the list with `wake` added, or
-    // with every wake whose sequence is `sequence` (and every null one)
-    // removed. Allocation failure propagates as std::bad_alloc and changes
-    // nothing.
+    // Writers, under the surface's mutex. add: the list with `wake` added
+    // and every disconnected wake left out; allocation failure throws
+    // std::bad_alloc (connect's edge) and changes nothing. remove: the list
+    // without the wake whose sequence is `sequence`, or any disconnected
+    // one; it throws nothing (disconnect is noexcept), and when the new list
+    // cannot be allocated it keeps the current one, whose wake the caller
+    // has already marked disconnected (readers skip it), until the next add
+    // or remove leaves it out.
     // ic: Transfers a reference to the wake from caller to list.
     void add(const std::shared_ptr<LiveSurfaceWake>& wake) {
-        std::unique_ptr<Node> made = std::make_unique<Node>();
         const Node* const old = current_.load(std::memory_order_relaxed);
-        if (old != nullptr) (*made).wakes.reserve((*old).wakes.size() + 1U);
-        if (old != nullptr) (*made).wakes = (*old).wakes;
-        (*made).wakes.push_back(wake);
+        const std::size_t kept = old != nullptr ? kept_count(*old, 0U) : 0U;
+        std::unique_ptr<Node> made = make_node(kept + 1U);
+        if (!made) throw std::bad_alloc();
+        if (old != nullptr) copy_kept(*old, 0U, *made);
+        (*made).wakes[(*made).count] = wake;
+        (*made).count = (*made).count + 1U;
         replace(std::move(made));
     }
-    void remove(const std::uint64_t sequence) {
+    void remove(const std::uint64_t sequence) noexcept {
         const Node* const old = current_.load(std::memory_order_relaxed);
         if (old == nullptr) return;
-        std::unique_ptr<Node> made = std::make_unique<Node>();
-        for (const std::shared_ptr<LiveSurfaceWake>& wake : (*old).wakes) {
-            if (!wake || (*wake).sequence == sequence) continue;
-            (*made).wakes.push_back(wake);
-        }
+        std::unique_ptr<Node> made = make_node(kept_count(*old, sequence));
+        if (!made) return;
+        copy_kept(*old, sequence, *made);
         replace(std::move(made));
     }
 
 private:
     struct Node final {
-        Wakes wakes{};
+        // count wakes in an array of room for at least that many.
+        std::unique_ptr<std::shared_ptr<LiveSurfaceWake>[]> wakes{};
+        std::size_t count{};
         // The counts (bit 0 for parity 0, bit 1 for parity 1) read at 0
         // since the list was retired.
         unsigned quiet_counts{};
         Node* next_retired{};
     };
+
+    // A wake the next list keeps: present, connected, and not `sequence`
+    // (0, no wake's sequence, keeps every connected one).
+    [[nodiscard]] static bool kept(const std::shared_ptr<LiveSurfaceWake>& wake,
+                                   const std::uint64_t sequence) noexcept {
+        return wake && (*wake).sequence != sequence && (*wake).connected.load(std::memory_order_acquire);
+    }
+    [[nodiscard]] static std::size_t kept_count(const Node& node, const std::uint64_t sequence) noexcept {
+        std::size_t result = 0U;
+        for (std::size_t index = 0; index < node.count; ++index) {
+            if (kept(node.wakes[index], sequence)) result = result + 1U;
+        }
+        return result;
+    }
+    // Appends the kept wakes of `from` to `to`, which has room for them.
+    static void copy_kept(const Node& from, const std::uint64_t sequence, Node& to) noexcept {
+        for (std::size_t index = 0; index < from.count; ++index) {
+            if (!kept(from.wakes[index], sequence)) continue;
+            to.wakes[to.count] = from.wakes[index];
+            to.count = to.count + 1U;
+        }
+    }
+    // An empty list with room for `room` wakes (at least one), or null when
+    // memory refuses; allocates without throwing.
+    [[nodiscard]] static std::unique_ptr<Node> make_node(const std::size_t room) noexcept {
+        std::unique_ptr<Node> made(new (std::nothrow) Node());
+        if (!made) return made;
+        (*made).wakes.reset(new (std::nothrow) std::shared_ptr<LiveSurfaceWake>[room == 0U ? 1U : room]);
+        if (!(*made).wakes) made.reset();
+        return made;
+    }
 
     // One reader's registration (the read above), ended when it leaves.
     class ReadWindow final {

@@ -4,7 +4,7 @@
   "generated_by": "tools/ic_declarations.py",
   "declaration": {
     "path": "src/core/live_surface/state/live_surface_wake_list.ic.toml",
-    "sha256": "f6c9115d96ff0a1f3c660df67d68f75ed902791e86d2d03390e00183f169af3a"
+    "sha256": "8a8d9e4097459c34ad7dbdf34fb676e00b1c1c814225804cb0fee2b019cddea0"
   },
   "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
   "obligations": [
