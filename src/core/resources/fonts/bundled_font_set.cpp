@@ -648,8 +648,11 @@ FontFaceLoad BundledFontSet::face(std::string_view file_name) {
         // A pack set's first request of any face decodes the eager groups, which may answer
         // this one too.
         if (!kept && pack_set_ && !eager_decoded_) decode_eager_groups();
-        if (!kept) kept = pack_set_ ? load_from_pack(index) : load(index);
-        return *kept;
+        if (kept) return *kept;
+        FontFaceLoad answered = pack_set_ ? load_from_pack(index) : load(index);
+        // A face the page has not sent yet is asked for again on a later request.
+        if (answered.error() != FontSetError::not_fetched_yet) kept = answered;
+        return answered;
     }
     const FontFaceLoad unknown = FontFaceLoad::failed(FontSetError::unknown_face);
     return unknown;
@@ -710,19 +713,28 @@ FontFaceLoad BundledFontSet::load_from_pack(std::size_t index) {
 // covers (its coverage table says so without the face), on the thread that
 // shapes that text; the set's lock is held for the fetch, as for a decode.
 // The bytes are checked against the manifest's size and SHA-256 as a
-// directory's face is, then sealed. A fetch that fails is kept as unreadable
-// for the run, so the text draws missing-glyph boxes and the page is not
-// asked again. Every other build: unreadable.
+// directory's face is, then sealed. A fetch that fails, or bytes that fail
+// the check (reported to fetch_page_file's back-off as unusable), answer
+// not_fetched_yet, which face() does not keep: the text draws missing-glyph
+// boxes for now, and a later request for the face fetches it again once the
+// back-off allows (2 s, doubling to 60 s), for the whole run. Every other
+// build: unreadable.
 FontFaceLoad BundledFontSet::load_from_page(std::size_t index) const {
 #if defined(GUI_FORMS_FALLBACK_FONTS_ON_DEMAND)
     const BundledFaceRecord& record = manifest_[index];
     std::string path = "gui_forms/fonts/";
     path.append(record.file_name);
     const std::vector<std::byte> fetched = fetch_page_file(path);
-    if (fetched.empty()) return FontFaceLoad::failed(FontSetError::unreadable);
-    if (fetched.size() != record.size_bytes) return FontFaceLoad::failed(FontSetError::size_mismatch);
+    if (fetched.empty()) return FontFaceLoad::failed(FontSetError::not_fetched_yet);
+    if (fetched.size() != record.size_bytes) {
+        report_unusable_page_file(path, "its size is not the manifest's");
+        return FontFaceLoad::failed(FontSetError::not_fetched_yet);
+    }
     const std::span<const std::uint8_t> read(stxlib::byte_view<const std::uint8_t>(fetched.data()), fetched.size());
-    if (sha256(read) != digests_[index]) return FontFaceLoad::failed(FontSetError::digest_mismatch);
+    if (sha256(read) != digests_[index]) {
+        report_unusable_page_file(path, "its SHA-256 is not the manifest's");
+        return FontFaceLoad::failed(FontSetError::not_fetched_yet);
+    }
     FontFaceLoad sealed = seal_copy(index, read.data(), read.size());
     return sealed;
 #else

@@ -712,9 +712,9 @@ public:
     }
 
     // Loads and opens a lazy face. The loader is released once it has answered, so a face
-    // that cannot be opened is not loaded again; a throwing loader is kept for a retry.
+    // that cannot be opened is not loaded again; a throwing loader, or one that answers
+    // retry_later, is kept for a retry the next time text needs the face.
     [[nodiscard]] bool open_lazy(Face& face) {
-        ++face_revision;
         // The engine is held by its caller across the loader: held.
         LazyFaceBytes loaded = gui_forms::detail::call_out_held_relaying("text_shape.lazy_face", face.loader);
         gui_forms::detail::TypefaceBorrow typeface{};
@@ -722,9 +722,13 @@ public:
             typeface = open_typeface(loaded.bytes, loaded.owner, 0U);
         }
         if (typeface.typeface == nullptr) {
+            // A face to ask for again leaves the faces as they were.
+            if (loaded.retry_later && loaded.bytes.empty()) return false;
+            ++face_revision;
             face.loader = nullptr;
             return false;
         }
+        ++face_revision;
         std::string family{};
         if (bounded_face_limit == 0) family = registry_family_name(face);
         // Nothing below throws.

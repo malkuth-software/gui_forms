@@ -60,6 +60,10 @@ struct FontFaceSource final {
 struct LazyFaceBytes final {
     std::span<const std::byte> bytes{};
     std::shared_ptr<const void> owner{};
+    // With no bytes: the face may arrive later (a page fetch that failed for
+    // now), so the engine keeps the loader and asks again the next time text
+    // needs the face. Without it, empty bytes mean the face never opens.
+    bool retry_later{};
 };
 using LazyFaceLoader = std::function<LazyFaceBytes()>;
 

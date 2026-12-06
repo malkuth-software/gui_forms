@@ -155,6 +155,9 @@ enum class FontSetError : std::uint8_t {
     page_failure,    // the pages could not be reserved or made read-only
     pack_refused,    // the font pack, or the face's group in it, failed its checks
                      // (bundled_font_pack_refusal says how)
+    not_fetched_yet, // a face the page fetches on demand did not arrive, or arrived
+                     // unusable; not kept, so a later request asks the site again
+                     // (after fetch_page_file's back-off)
 };
 
 // A face request's result: the shared face, or why there is none.
@@ -220,7 +223,8 @@ private:
     // The pack forms of load; each needs mutex_ held.
     [[nodiscard]] FontFaceLoad load_from_pack(std::size_t index);
     // A face the pack leaves out, fetched from the page's site (browser builds with
-    // GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND) and checked as a directory's face is.
+    // GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND) and checked as a directory's face is;
+    // not_fetched_yet when it did not arrive or arrived unusable.
     [[nodiscard]] FontFaceLoad load_from_page(std::size_t index) const;
     void decode_eager_groups();
     void decode_group(std::uint32_t group);

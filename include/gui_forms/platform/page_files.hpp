@@ -24,7 +24,20 @@ namespace gui_forms {
 // or a character other than ASCII letters, digits, `.`, `_`, `-` and `/`.
 // A server that sends the file gzip-encoded is decoded by the browser.
 // Elsewhere always empty: a desktop program reads its files beside it.
-// The caller keeps what it needs; nothing is cached.
+// The caller keeps what it needs; no bytes are cached.
+//
+// A failure never stays for the run. Within one call a failure that may pass
+// (no answer, 408, 429, 5xx) is retried twice, after 250 ms and 1 s. A call
+// that still fails puts the path in a back-off of 2 s, doubling with each
+// failure up to 60 s: a call inside the window answers empty at once, and the
+// first call after it asks the site again. A success ends the back-off. Each
+// failed request is written to stderr (the page's console).
 [[nodiscard]] GUI_FORMS_API std::vector<std::byte> fetch_page_file(std::string_view path);
+
+// For a caller that refuses what fetch_page_file answered (a digest that does
+// not match, a file that does not parse): counts as a failure of `path` for
+// its back-off and is logged, so the next request after the window fetches it
+// again. Nothing off the web.
+GUI_FORMS_API void report_unusable_page_file(std::string_view path, std::string_view why);
 
 } // namespace gui_forms
