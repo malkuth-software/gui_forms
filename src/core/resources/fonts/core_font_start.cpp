@@ -43,12 +43,13 @@ CoreFontStart::~CoreFontStart() {
 
 void CoreFontStart::finish() noexcept { batch_.finish(); }
 
-// The batch: one helper per further decode worker, then the leader, last, because the pool's
-// workers claim a batch's tasks highest index first, one at a time: the leader is claimed
-// first. The batch has no more tasks than the pool has workers (the decode's workers are at
-// most the processors, as the pool's are), so a worker is free for the leader even while
-// every helper waits for its first step. A helper that starts after the leader ended the crew
-// returns at once.
+// The batch: one helper per further decode worker, then the leader, last. STXlib's pool claims
+// a batch's tasks highest index first, the last task alone and run at once (AtomicPool's
+// "Claim order" contract, thread_pool.hpp): the leader starts before any helper can hold a
+// worker, so helpers never fill every worker while the leader waits unclaimed, however few
+// workers the pool has. A helper that starts after the leader ended the crew returns at once.
+// Checked: proofs/genmc/gui_forms_core_decode_crew.c (obligation
+// core_decode_crew_never_deadlocks, bundled_font_set.ic.toml).
 void CoreFontStart::publish() {
     const std::uint32_t helpers = BundledFontSet::core_decode_helpers();
     entries_.reserve(1U + helpers);

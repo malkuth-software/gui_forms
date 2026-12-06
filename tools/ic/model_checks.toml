@@ -131,6 +131,43 @@ runs = [
 ]
 
 [[check]]
+id = "gui_forms.bundledfontset.core_decode_crew_never_deadlocks"
+declaration = "src/core/resources/fonts/bundled_font_set.ic.toml"
+tool = "GenMC"
+level = "model-checked"
+method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_core_decode_crew.c: four scenarios pass and three broken variants fail on no_deadlock, under each model."
+premises = [
+  "the model's steps are the code's (CoreFontStart::publish, lead_core_decode, run_crew_step, run_crew_calls, help_core_decode, AtomicPool's claims, the shared pool's phases); a claim of one ticket stands for a block",
+  "the pool's wake is STXlib's proof (stxlib_pool_wake.c); a wait is one look judged at the end",
+  "GenMC explores every execution RC11 (the default) and IMM (--imm) allow",
+]
+sources = [
+  "proofs/genmc/gui_forms_core_decode_crew.c",
+  "src/core/resources/fonts/bundled_font_set.hpp",
+  "src/core/resources/fonts/bundled_font_set.cpp",
+  "src/core/resources/fonts/core_font_start.cpp",
+  "src/core/threading/worker.cpp",
+]
+passing_text = "No errors were detected"
+failing_text = ["Assertion violation", "Non-atomic race", "Non-Atomic race"]
+runs = [
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=3", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=4", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=3", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=4", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_LEADER_FIRST", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "Assertion violation: no_deadlock" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=3", "-DBROKEN_IGNORE_HELD", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "Assertion violation: no_deadlock" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=4", "-DBROKEN_LEADER_WAITS_GATE", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "Assertion violation: no_deadlock" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_LEADER_FIRST", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "Assertion violation: no_deadlock" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=3", "-DBROKEN_IGNORE_HELD", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "Assertion violation: no_deadlock" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=4", "-DBROKEN_LEADER_WAITS_GATE", "proofs/genmc/gui_forms_core_decode_crew.c"], expect = "fail", failing_text = "Assertion violation: no_deadlock" },
+]
+
+[[check]]
 id = "gui_forms.detail.livesurfacewakelist.reclaim_weak_memory"
 declaration = "src/core/live_surface/state/live_surface_wake_list.ic.toml"
 tool = "GenMC"
