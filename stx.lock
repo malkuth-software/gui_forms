@@ -59,6 +59,9 @@
 # bcd705aa is 90446d5f with the lab's 55c97fd (stx_skia gradients: a row
 # constant along x shades once, lane blend) and 6730130 (macOS CI jobs name
 # Xcode 16.4, which carries the macOS 15 SDK); STXlib stays ff5d61f.
+#
+# 7f6f32c8 is bcd705aa with the windows-arm64 track (d6e6674: the arm64 Windows
+# switches and a windows-11-arm job) and STXlib e654467.
 [stx]
 repository = "malkuth-software/stx"
-commit = "bcd705aa5feab3e8ea782317014ac452bf12172c"
+commit = "7f6f32c8bf0c2f860482da6be13facb66fa6020d"
