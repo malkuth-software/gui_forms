@@ -34,9 +34,21 @@
 //     when it is on screen; the host announces nothing before the show.
 // Close or hide before the show: the window is never put on screen; the
 // wait is cancelled and the deadline forgotten; the closed callback runs as
-// for any close. The fallback when the deadline passes: the window is shown
-// with whatever its storage holds (the frame presented so far, possibly
-// none), and painting continues as for any visible window. No program can
+// for any close.
+//
+// The first frame is the first complete frame presented while waiting,
+// whatever damage is pending after it (an animating window qualifies on
+// its first present, on every host).
+//
+// When the ceiling passes without that frame (a really slow or failed
+// first paint), poll returns force_paint: the host paints one complete
+// frame at once (the whole window damaged), and reports it with
+// report_frame_presented, which shows the window with that frame
+// (forced_frame; the slow first frame is logged as a diagnostic), or with
+// report_forced_paint_failed, which shows the window without a frame
+// (deadline; logged as an error). A failed paint therefore never keeps a
+// window hidden, and a window is shown blank only when its paint fails.
+// No program can
 // turn the gate off: the ceiling is clamped to [first_frame_show_ceiling,
 // maximum_first_frame_show_ceiling] (coordinator ruling, 2026-12-06).
 //
@@ -89,7 +101,11 @@ enum class FirstFrameShowCause : std::uint8_t {
     none,
     // A frame was presented before the request or during the wait.
     frame_presented,
-    // The ceiling passed without a presented frame.
+    // The ceiling passed and the frame the host then painted at once
+    // (force_paint) was presented: a slow first frame.
+    forced_frame,
+    // The ceiling passed and the forced paint failed: shown without a
+    // frame (an error).
     deadline,
     // At once: a window that was shown before (or a test's show-at-once
     // hook, detail::FirstFrameShowGateTesting).
@@ -104,6 +120,9 @@ enum class FirstFrameShowCause : std::uint8_t {
 // itself causing a present or an activation) returns no show.
 struct GUI_FORMS_API FirstFrameShowStep final {
     bool show{};
+    // The ceiling passed without a frame: paint one complete frame now and
+    // report it (report_frame_presented or report_forced_paint_failed).
+    bool force_paint{};
     FirstFrameShowCause cause{FirstFrameShowCause::none};
 };
 
@@ -120,6 +139,11 @@ struct GUI_FORMS_API FirstFrameShowSnapshot final {
     std::uint64_t requests{};
     std::uint64_t frame_shows{};
     std::uint64_t deadline_shows{};
+    // Shows released by a frame forced at the ceiling (forced_frame).
+    std::uint64_t forced_frame_shows{};
+    // Ceilings that passed without a first frame (each asked a forced
+    // paint).
+    std::uint64_t slow_first_frames{};
     std::uint64_t immediate_shows{};
     std::uint64_t cancelled_waits{};
     // Frames reported presented, in any state.
@@ -141,13 +165,19 @@ public:
     // deadline `now + ceiling` and shows nothing. A request while waiting
     // keeps the first deadline and shows nothing.
     [[nodiscard]] FirstFrameShowStep request_show(FrameTime now) noexcept;
-    // A frame was presented into the window's storage at `now`. Shows
-    // (frame_presented) when waiting; records the frame in any state, so a
-    // later request shows at once.
+    // A complete frame was presented into the window's storage at `now`.
+    // Shows when waiting (frame_presented, or forced_frame after a
+    // force_paint); records the frame in any state, so a later request
+    // shows at once.
     [[nodiscard]] FirstFrameShowStep report_frame_presented(FrameTime now) noexcept;
-    // The host's wake at `now`. Shows (deadline) when waiting and `now` is
-    // at or after the deadline; otherwise nothing.
+    // The host's wake at `now`. When waiting and `now` is at or after the
+    // deadline, returns force_paint once (no show); otherwise nothing.
     [[nodiscard]] FirstFrameShowStep poll(FrameTime now) noexcept;
+    // The paint a force_paint asked for presented no frame. Shows
+    // (deadline) when that paint was asked for; otherwise nothing.
+    [[nodiscard]] FirstFrameShowStep report_forced_paint_failed(FrameTime now) noexcept;
+    // Whether a force_paint was returned and not yet answered.
+    [[nodiscard]] bool forcing() const noexcept { return forcing_; }
     // The window was hidden or closed before it was shown. Ends a wait,
     // forgetting its deadline, and returns true; returns false, changing
     // nothing, when no wait was under way.
@@ -175,6 +205,8 @@ private:
     // Read only while waiting.
     FrameTime requested_at_{};
     FrameTime deadline_{};
+    // poll returned force_paint and the host has not reported its paint.
+    bool forcing_{};
     // Set only by detail::FirstFrameShowGateTesting (tests of a host's
     // show-at-once path): every first request shows at once (immediate).
     bool at_once_for_testing_{};

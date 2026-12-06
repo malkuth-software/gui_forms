@@ -3,6 +3,7 @@
 #include "../../../core/failure/fail_fast.hpp"
 #include "linux_host_internal.hpp"
 #include "linux_host_start.hpp"
+#include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../../../runtime/automation/automation_run.hpp"
@@ -637,10 +638,7 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
   // unmapped and its contents would be discarded, so the frame stays in the
   // raster for the first Expose to copy. Nothing is copied; the frame counts
   // as presented, so the model's paint is acknowledged as on screen.
-  if (window.first_show_staging) {
-    window.first_show_staged = true;
-    return true;
-  }
+  if (window.first_show_staging) return true;
   render::SkiaRaster& raster = window.raster;
   const std::uint32_t width = raster.pixel_width();
   const std::uint32_t height = raster.pixel_height();
@@ -1724,7 +1722,7 @@ void NativeWindow::map_for_show(FirstFrameShowCause cause) {
   // (copied from the raster when it holds the first frame), MapNotify
   // (the model learns it is visible), FocusIn from the window manager
   // (activation and focus) and the accessibility bridge's window event.
-  if (cause == FirstFrameShowCause::frame_presented)
+  if (cause == FirstFrameShowCause::frame_presented || cause == FirstFrameShowCause::forced_frame)
     first_show_copy_pending = true;
   else
     damage.add({0, 0, size().width, size().height});
@@ -1733,15 +1731,33 @@ void NativeWindow::advance_first_show(FrameTime now) {
   if (closed || !first_show.waiting())
     return;
   FirstFrameShowStep step{};
-  // A staged frame whose damage the model acknowledged is complete.
-  if (first_show_staged && damage.empty())
+  if (first_show_frame_complete)
     step = first_show.report_frame_presented(now);
   if (!step.show)
     step = first_show.poll(now);
-  if (!step.show)
+  // The ceiling passed without a first frame: one complete frame now.
+  if (step.force_paint)
+    step = force_first_frame();
+  if (closed || !step.show)
     return;
-  first_show_staged = false;
+  first_show_frame_complete = false;
+  gui_forms::detail::log_first_frame_show("linux", step, first_show.snapshot());
   map_for_show(step.cause);
+}
+FirstFrameShowStep NativeWindow::force_first_frame() {
+  // The whole window is painted and staged (the gate still waits), and the
+  // window is shown with that frame, or without one when the paint
+  // presents nothing.
+  first_show_frame_complete = false;
+  damage.add({0, 0, size().width, size().height});
+  update();
+  first_show_staging = false;
+  const FrameTime painted_at = std::chrono::steady_clock::now();
+  if (closed) return FirstFrameShowStep{};
+  const FirstFrameShowStep step = first_show_frame_complete
+      ? first_show.report_frame_presented(painted_at)
+      : first_show.report_forced_paint_failed(painted_at);
+  return step;
 }
 void NativeWindow::restate_wm_state() {
   std::array<Atom, 4> states{};
@@ -2275,6 +2291,9 @@ void NativeWindow::update() {
 #if defined(GUI_FORMS_PREPARED_TEXT)
   live_frames.clear();
   const bool prepared_presented = update_prepared_window(*this);
+  // The first frame: the first complete frame staged, whatever damage is
+  // pending after it.
+  if (first_show_staging && prepared_presented && covers_window) first_show_frame_complete = true;
   if (prepared_presented && regions_taken) live_region_lost = false;
   if (prepared_presented && !band_owed.empty()) {
     // The band's strips outside the painted damage, from the new front.
@@ -2356,6 +2375,11 @@ void NativeWindow::update() {
           .count());
   if (regions_taken) live_region_lost = false;
   const bool acknowledged = report_presented(receipt, elapsed, copied);
+  // The first frame (first_frame_show.hpp): the first complete frame staged
+  // (the whole window painted, or the rest already in the raster), whatever
+  // damage is pending after it, so an animating window qualifies at once.
+  if (first_show_staging && receipt.present() && (covers_window || raster_holds_frame))
+    first_show_frame_complete = true;
   if (receipt.absent()) {
     frame_capture_if_due(covers_window);
     return;

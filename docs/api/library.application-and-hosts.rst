@@ -701,6 +701,10 @@ Related types
 
    .. rubric:: Properties
 
+   .. cpp:function:: bool forcing() const noexcept
+
+      Whether a force_paint was returned and not yet answered.
+
    .. cpp:function:: FirstFrameShowState state() const noexcept
 
    .. cpp:function:: bool waiting() const noexcept
@@ -720,11 +724,15 @@ Related types
 
    .. cpp:function:: FirstFrameShowStep report_frame_presented(FrameTime now) noexcept
 
-      A frame was presented into the window's storage at ``now``. Shows (frame_presented) when waiting; records the frame in any state, so a later request shows at once.
+      A complete frame was presented into the window's storage at ``now``. Shows when waiting (frame_presented, or forced_frame after a force_paint); records the frame in any state, so a later request shows at once.
 
    .. cpp:function:: FirstFrameShowStep poll(FrameTime now) noexcept
 
-      The host's wake at ``now``. Shows (deadline) when waiting and ``now`` is at or after the deadline; otherwise nothing.
+      The host's wake at ``now``. When waiting and ``now`` is at or after the deadline, returns force_paint once (no show); otherwise nothing.
+
+   .. cpp:function:: FirstFrameShowStep report_forced_paint_failed(FrameTime now) noexcept
+
+      The paint a force_paint asked for presented no frame. Shows (deadline) when that paint was asked for; otherwise nothing.
 
    .. cpp:function:: bool cancel() noexcept
 
@@ -764,6 +772,14 @@ Related types
 
    .. cpp:member:: std::uint64_t deadline_shows
 
+   .. cpp:member:: std::uint64_t forced_frame_shows
+
+      Shows released by a frame forced at the ceiling (forced_frame).
+
+   .. cpp:member:: std::uint64_t slow_first_frames
+
+      Ceilings that passed without a first frame (each asked a forced paint).
+
    .. cpp:member:: std::uint64_t immediate_shows
 
    .. cpp:member:: std::uint64_t cancelled_waits
@@ -783,6 +799,10 @@ Related types
    What the host does after a gate call: perform the native show when ``show`` is true. A gate returns show at most once per wait, and the gate is already in its shown state when it does, so a reentrant call (the show itself causing a present or an activation) returns no show.
 
    .. cpp:member:: bool show
+
+   .. cpp:member:: bool force_paint
+
+      The ceiling passed without a frame: paint one complete frame now and report it (report_frame_presented or report_forced_paint_failed).
 
    .. cpp:member:: FirstFrameShowCause cause
 
@@ -4161,6 +4181,8 @@ Enumerations
    .. cpp:enumerator:: none
 
    .. cpp:enumerator:: frame_presented
+
+   .. cpp:enumerator:: forced_frame
 
    .. cpp:enumerator:: deadline
 

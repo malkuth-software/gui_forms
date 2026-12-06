@@ -167,9 +167,7 @@ borrowed between acquire and present.
 ### The first frame and the show
 
 A newly shown window, popups included, stays off screen until its first
-frame is presented, at most `first_frame_show_ceiling` (300 ms, the owner's choice)
-after the show was asked for, so that it appears with its interface
-already drawn (`FirstFrameShowGate`,
+frame is presented, so that it appears with its interface already drawn (`FirstFrameShowGate`,
 `include/gui_forms/host/windowing/first_frame_show.hpp`). The policy and
 the deadline are portable; a host lets the model paint while the window is
 off screen, reports each presented frame, arms its existing wake for the
@@ -180,16 +178,24 @@ posted work); the first frame painted and presented off screen, while the
 model has no activation; the show; then activation and keyboard focus as
 the platform reports them, and the window's accessibility publication when
 it is on screen. A window hidden or closed before its show is never put on
-screen. When the deadline passes first, the window is shown with whatever
-its storage holds, and painting continues as for any visible window. Only
-the first show waits: a window shown before is shown again at once.
+screen. The first frame is the first complete frame presented, whatever
+damage is pending after it: a window that animates is shown with its first
+frame. When `first_frame_show_ceiling` (300 ms, the owner's choice) passes
+without it, a really slow or failed first paint, the host paints one
+complete frame at once and shows the window with it, logging the slow
+first frame (`gui-forms-host=first-frame-slow` on standard error); only
+when that paint presents nothing is the window shown without a frame,
+logged as an error (`gui-forms-host=first-frame-failed`). Only the first
+show waits: a window shown before is shown again at once.
 
 `ApplicationWindowOptions::first_frame_show_ceiling` sets the ceiling per
-window (zero shows at once; at most 1000 ms). Popups and Splash windows are
-never gated. The macOS host and the Linux X11 host carry the gate out (the
+window, from 300 ms to 1000 ms: a shorter value, zero included, is raised
+to 300 ms, so no window is shown before its first frame. Popups and Splash
+windows are gated too. The macOS host and the Linux X11 host carry the gate out (the
 X11 window stays unmapped while its first frame is painted into the
-raster, and the first Expose copies it); the Windows host still shows at
-once.
+raster, and the first Expose copies it); the Windows host paints the whole
+client area into its raster before the show and keeps the window cloaked
+until the first WM_PAINT has put that frame on it.
 
 ## Capabilities
 
