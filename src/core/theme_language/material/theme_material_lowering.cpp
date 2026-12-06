@@ -4004,7 +4004,8 @@ bool MaterialReader::lower_stripe_reduced_motion() {
 }
 
 // `stroke-dash` (the node canvas, cp31): `none`, or two lengths, the dash
-// and the gap, each at most maximum_canvas_dash. A dash of 0 with a gap
+// and the gap, each 0 or from minimum_canvas_dash to maximum_canvas_dash
+// (audit M36). A dash of 0 with a gap
 // would draw nothing and is refused; a gap of 0 draws solid.
 bool MaterialReader::lower_stroke_dash() {
     RecipeDeclaration dash = recipe_declaration(RecipeField::stroke_dash);
@@ -4024,11 +4025,13 @@ bool MaterialReader::lower_stroke_dash() {
     BoxLength gap_length{};
     if (!read_length(0U, false, false, dash_length)) return false;
     if (!read_length(second_index, false, false, gap_length)) return false;
-    if (dash_length.units > maximum_canvas_dash) {
+    const bool dash_short = dash_length.units > 0.0 && dash_length.units < minimum_canvas_dash;
+    if (dash_length.units > maximum_canvas_dash || dash_short) {
         return fail(DiagnosticCode::value_out_of_range, first.token, clipped_theme_detail(first.text));
     }
     const ValueComponent& second = value_.components[second_index];
-    if (gap_length.units > maximum_canvas_dash) {
+    const bool gap_short = gap_length.units > 0.0 && gap_length.units < minimum_canvas_dash;
+    if (gap_length.units > maximum_canvas_dash || gap_short) {
         return fail(DiagnosticCode::value_out_of_range, second.token, clipped_theme_detail(second.text));
     }
     if (dash_length.units == 0.0 && gap_length.units > 0.0) {

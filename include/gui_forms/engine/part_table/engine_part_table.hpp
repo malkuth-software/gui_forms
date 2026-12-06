@@ -444,6 +444,10 @@ struct GUI_FORMS_API RasterCacheStatistics final {
     std::uint64_t procedural_placeholders{};
     std::size_t procedural_patterns{};
     std::size_t procedural_queued{};
+    // Image variants and procedural patterns refused (audit H9, H10): past
+    // their bound before they were made, or made and not held. A refused
+    // layer is drawn without (an image) or as its ground (a pattern).
+    std::uint64_t variant_refusals{};
     // The window's backplane images (E9-B, owner 2026-10-22): made, lent
     // from those held, and held now; those of them the window's renderer
     // replayed whole (stage T5, C6); and the backplane commands their
@@ -980,9 +984,10 @@ private:
     // the queue is full.
     void queue_pattern(const ImageVariantRequest& asked);
     // Holds `made` for `asked` within the shared budget, as an image
-    // variant is held; counts it.
-    void hold_variant(const ImageVariantRequest& asked, const std::shared_ptr<PartRaster>& made,
-                      std::uint64_t paint_sequence);
+    // variant is held; counts it. False when it is larger than the whole
+    // budget and is not held: the caller treats it as refused.
+    [[nodiscard]] bool hold_variant(const ImageVariantRequest& asked, const std::shared_ptr<PartRaster>& made,
+                                    std::uint64_t paint_sequence);
     // Subtracts `held`'s bytes and its count from the statistics.
     void forget_variant(const HeldImageVariant& held) noexcept;
     // Evicts the least recently used finish tiles until `incoming` more

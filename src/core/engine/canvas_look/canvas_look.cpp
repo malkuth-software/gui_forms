@@ -500,7 +500,9 @@ void paint_canvas_disc(Painter& painter, const CanvasArea& area, Point centre, d
     style.width = width;
     style.join = StrokeJoin::round;
     style.cap = StrokeCap::round;
-    const bool dashed = dash > 0.0 && gap > 0.0;
+    // A dash or gap shorter than the theme language admits (a program's
+    // rule set skips its check) draws solid (audit M36).
+    const bool dashed = dash >= minimum_canvas_dash && gap >= minimum_canvas_dash;
     if (dashed) {
         style.dashes[0] = dash;
         style.dashes[1] = gap;

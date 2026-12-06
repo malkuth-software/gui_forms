@@ -40,7 +40,7 @@ bool valid_stroke_style(const StrokeStyle& style) noexcept {
         total = total + interval;
     }
     const bool solid = style.dash_count == 0U;
-    return solid || (std::isfinite(total) && total > 0.0);
+    return solid || (std::isfinite(total) && total >= minimum_dash_period);
 }
 
 bool valid_marker_style(const MarkerStyle& style) noexcept {

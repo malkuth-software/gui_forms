@@ -159,6 +159,13 @@ enum class DiagnosticCode : std::uint16_t {
     // More than maximum_scoped_custom_properties names that some rule's
     // selector redefines read in one sheet (P12, PLAN.md section 1.11).
     too_many_scoped_variables = 515,
+    // A sheet whose lowering would take more than maximum_lowering_steps:
+    // its rules lowered over every `@media` query, variable world and
+    // palette variant (audit H8).
+    compile_work_exceeded = 516,
+    // More than maximum_depth_relations `@relations` rules in one sheet
+    // (audit M35).
+    too_many_relations = 517,
     // E6xx package (P10, owner decisions of 2026-10-28 on theme.json): the
     // theme is refused, and the running one stays.
     // A manifest that is not JSON, or not the schema: a key missing, of

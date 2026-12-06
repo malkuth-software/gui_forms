@@ -237,6 +237,25 @@ std::size_t middle_samples(const AxisRegions& across, const AxisRegions& down) n
 
 } // namespace
 
+bool image_variant_bounded(const ImageVariantRequest& request, const std::size_t raster_bytes) noexcept {
+    // Every factor is at most maximum_part_raster_side (the request's
+    // extent, variant_length) or an image side the registry bounds, so the
+    // products fit 64 bits.
+    const std::uint64_t width = request.extent.width;
+    const std::uint64_t height = request.extent.height;
+    const std::uint64_t source_width = request.source_width;
+    const std::uint64_t source_height = request.source_height;
+    const std::uint64_t raster = width * height * part_raster_bytes_per_pixel;
+    if (raster > raster_bytes) return false;
+    const std::uint64_t sample_bytes = sizeof(double) * lanes;
+    const std::uint64_t source = source_width * source_height * sample_bytes;
+    const std::uint64_t middle = std::max(source_width * height, width * source_height) * sample_bytes;
+    const std::uint64_t line = std::max(width, height) * sample_bytes;
+    const std::uint64_t work = source + middle + line;
+    const bool bounded = work <= maximum_image_variant_work_bytes;
+    return bounded;
+}
+
 std::shared_ptr<PartRaster> make_image_variant(const ImageRegistry& registry,
                                                const ImageVariantRequest& request) noexcept {
     try {

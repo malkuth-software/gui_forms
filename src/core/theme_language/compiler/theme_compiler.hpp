@@ -350,14 +350,29 @@ struct ThemeCompileWork final {
     // Lowered rules written, and their bytes as the E513 budget counts them.
     std::uint64_t rules_emitted{};
     std::uint64_t emitted_bytes{};
+    // The rules' lowerings, each charged its syntax nodes and selector
+    // tokens (CompilePass::charge_lowering), against maximum_lowering_steps.
+    std::uint64_t lowering_steps{};
 
     // The sum of the counts.
     [[nodiscard]] std::uint64_t operations() const noexcept {
         const std::uint64_t sum = tokens + nodes + substituted_tokens + value_tokens + variation_worlds +
-                                  rules_emitted + emitted_bytes;
+                                  rules_emitted + emitted_bytes + lowering_steps;
         return sum;
     }
 };
+
+// The work budget of one compilation's lowering (audit H8): the rules'
+// lowerings over every `@media` query, variable world and palette variant,
+// each charged its syntax nodes and selector tokens. A sheet within
+// maximum_sheet_bytes lowered once per rule costs at most a few hundred
+// thousand; past this the compilation is refused (compile_work_exceeded).
+inline constexpr std::uint64_t maximum_lowering_steps = 16777216U;
+
+// The most depth relations one sheet states (audit
+// M35): each is checked against up to ten families in four states at every
+// compile of a program theme. A theme states a few dozen.
+inline constexpr std::size_t maximum_depth_relations = 256U;
 
 class ThemeCompiler final {
 public:

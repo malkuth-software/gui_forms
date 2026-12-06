@@ -1185,7 +1185,7 @@ bool ThemeEngine::paint_material_blocks(Painter& painter, const Control& control
     request.target.images = &(*window).image_resources();
     request.extent = detail::raster_extent(block, outsets, scale);
     if (request.extent.width == 0U || request.extent.height == 0U) return false;
-    if (!(*primitive).accepts(request.parameters, request.target)) return false;
+    if (!(*primitive).admits(request.parameters, request.target)) return false;
     // The record, and where the area was drawn: the window repaints that
     // extent when a pattern the bake awaits is made.
     const stxlib::Optional<PartRecordHandle> record =
@@ -1972,7 +1972,7 @@ void ThemeEngine::bake_part(const PartPaint& part, PartPaintRun& run) const {
     const PartRasterRequest& request = run.request;
     // A primitive that refuses the part leaves it to the built-in recipe;
     // a keyed part's refusal is counted when it begins (E8c).
-    const bool accepted = (*request.primitive).accepts(request.parameters, request.target);
+    const bool accepted = (*request.primitive).admits(request.parameters, request.target);
     // Owner A (2026-10-22): a part that can move its parameters has their
     // keyframes queued for idle frames when it first paints and whenever
     // its states change; one it reaches first is baked on demand.

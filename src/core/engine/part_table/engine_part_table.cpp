@@ -855,6 +855,15 @@ stxlib::Optional<std::uint64_t> EnginePartTable::lend_image_variants(const PartR
             lent.layers[asked.layer] = image_variants_[found].raster;
             continue;
         }
+        if (pattern && !engine_primitives::procedural_pattern_bounded((*asked.procedural.value()), asked.extent)) {
+            // Past the pattern bound, refused here for every caller (audit
+            // H10: the backplane's bake skipped the bound a part's bake
+            // applies in accepts, and a pattern too large to hold was
+            // generated, dropped and asked for again without end). The fill
+            // draws its ground and nothing is queued.
+            statistics_.variant_refusals = statistics_.variant_refusals + 1U;
+            continue;
+        }
         if (pattern) {
             // Never generated inside a paint (E10): queued for an idle
             // frame, and the fill draws its ground meanwhile.
@@ -864,11 +873,23 @@ stxlib::Optional<std::uint64_t> EnginePartTable::lend_image_variants(const PartR
             continue;
         }
         if (images == nullptr) continue;
+        // A variant that could not be held, or whose working storage passes
+        // its bound, is refused before it is made (audit H9): the fill draws
+        // without that layer.
+        if (!engine_primitives::image_variant_bounded(asked, shared_bake_budget_bytes)) {
+            statistics_.variant_refusals = statistics_.variant_refusals + 1U;
+            continue;
+        }
         const std::shared_ptr<PartRaster> made = engine_primitives::make_image_variant(*images, asked);
         if (!made) continue;
         statistics_.image_variant_bakes = statistics_.image_variant_bakes + 1U;
+        // Made but not held is a refusal, never a success: it would be made
+        // again on every bake.
+        if (!hold_variant(asked, made, paint_sequence)) {
+            statistics_.variant_refusals = statistics_.variant_refusals + 1U;
+            continue;
+        }
         lent.layers[asked.layer] = made;
-        hold_variant(asked, made, paint_sequence);
     }
     return awaited;
 }
@@ -886,11 +907,11 @@ void EnginePartTable::count_image_mask_fallback(const PartRasterRequest& request
     }
 }
 
-void EnginePartTable::hold_variant(const ImageVariantRequest& asked, const std::shared_ptr<PartRaster>& made,
+bool EnginePartTable::hold_variant(const ImageVariantRequest& asked, const std::shared_ptr<PartRaster>& made,
                                    const std::uint64_t paint_sequence) {
     // A variant larger than the whole budget is not held.
     const std::size_t bytes = (*made).pixels().size();
-    if (bytes > shared_bake_budget_bytes) return;
+    if (bytes > shared_bake_budget_bytes) return false;
     detail::reserve_one_more(image_variants_);
     // Commit: nothing below allocates.
     make_shared_room(bytes);
@@ -901,6 +922,7 @@ void EnginePartTable::hold_variant(const ImageVariantRequest& asked, const std::
         statistics_.image_variants = statistics_.image_variants + 1U;
     }
     statistics_.shared_bytes = statistics_.shared_bytes + bytes;
+    return true;
 }
 
 void EnginePartTable::queue_pattern(const ImageVariantRequest& asked) {
@@ -925,7 +947,13 @@ PatternGeneration EnginePartTable::generate_pattern(const std::uint64_t paint_se
         const std::shared_ptr<PartRaster> made =
             engine_primitives::make_procedural_pattern((*asked.procedural.value()), asked.scale.value, asked.extent);
         if (!made) continue;
-        hold_variant(asked, made, paint_sequence);
+        // A pattern made but not held is refused, not made (audit H10): the
+        // generation stays, so no bake is told its ground is stale and no
+        // repaint asks for the same pattern again.
+        if (!hold_variant(asked, made, paint_sequence)) {
+            statistics_.variant_refusals = statistics_.variant_refusals + 1U;
+            continue;
+        }
         statistics_.procedural_generations = statistics_.procedural_generations + 1U;
         pattern_generation_ = pattern_generation_ + 1U;
         // The shared bakes that drew a ground are no longer current.
