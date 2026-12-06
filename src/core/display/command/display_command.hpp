@@ -111,6 +111,10 @@ enum class DisplayOperation : std::uint8_t {
 // - fill_path: `path_verbs`, `points`, `color` on the command, `fill_rule`;
 // - stroke_path: `path_verbs`, `points`, `stroke`;
 // - clip_path: `path_verbs`, `points`, `fill_rule`.
+// A path recorded from a shared path (Painter::fill_shared_path) keeps its
+// owner and spans in `shared_path_owner`, `shared_verbs` and
+// `shared_points` instead, and `path_verbs` and `points` stay empty: read
+// a path through path(), which answers either.
 struct DisplayMarks final {
     std::vector<Point> points;
     std::vector<Point> lower_points;
@@ -124,10 +128,19 @@ struct DisplayMarks final {
     HatchPattern hatch{};
     PolygonFillRule fill_rule{PolygonFillRule::nonzero};
     std::vector<PaintPathVerb> path_verbs;
+    std::shared_ptr<const void> shared_path_owner{};
+    std::span<const PaintPathVerb> shared_verbs{};
+    std::span<const Point> shared_points{};
 
-    // The recorded path, borrowed from these marks.
+    // The recorded path, borrowed from these marks (or from the shared
+    // path's owner, which they hold).
     [[nodiscard]] PaintPathView path() const& noexcept {
         PaintPathView view{};
+        if (shared_path_owner != nullptr) {
+            view.verbs = shared_verbs;
+            view.points = shared_points;
+            return view;
+        }
         view.verbs = std::span<const PaintPathVerb>(path_verbs.data(), path_verbs.size());
         view.points = std::span<const Point>(points.data(), points.size());
         return view;
@@ -156,6 +169,11 @@ struct DisplayCommand final {
     double tertiary_scalar{};
     std::vector<GradientStop> gradient_stops;
     GradientSpreadMode gradient_spread{GradientSpreadMode::pad};
+    // A gradient's prepared ramp (Painter::fill_prepared_gradient), its
+    // owner and spans; null and empty for a gradient drawn from its stops.
+    std::shared_ptr<const void> ramp_owner{};
+    std::span<const float> ramp_offsets{};
+    std::span<const std::uint32_t> ramp_samples{};
     ImagePatternWrap image_pattern_wrap{ImagePatternWrap::tile};
     ImageSampling image_sampling{ImageSampling::linear};
     std::string text;

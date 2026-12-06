@@ -297,6 +297,53 @@ struct GUI_FORMS_API FrameBatchItem final {
 // drew, the items the default drew by replaying the recorded call they
 // came from and the commands those replays issued, and the commands of
 // window chunks the default replayed as recorded.
+// A path its owner keeps alive and never changes: `path`'s spans borrow
+// `owner`'s storage for as long as `owner` lives. A recording keeps the owner
+// instead of copying the path (Painter::fill_shared_path), so one path
+// serves every instance of it and every present (a drawing's geometry,
+// DESIGN_OUTPUT_FIRST.md section 6). `owner` is null only for a path that is
+// not shared, which the painter copies as it copies any path.
+struct GUI_FORMS_API SharedPaintPath final {
+    std::shared_ptr<const void> owner{};
+    PaintPathView path{};
+};
+
+// A gradient's colours prepared by its producer (stx_svg's drawings sample
+// them once when they are read): the stops' offsets and, for each span
+// between two stops, ramp_steps + 1 premultiplied BGRA8 words sampled evenly
+// across it (gradient_ramp_steps; one word for a single stop), in whatever
+// interpolation space the producer chose. Borrowed from `owner`, which keeps
+// them alive and unchanged.
+inline constexpr std::uint32_t gradient_ramp_steps = 64U;
+struct GUI_FORMS_API PreparedGradientRamp final {
+    std::shared_ptr<const void> owner{};
+    std::span<const float> offsets{};
+    std::span<const std::uint32_t> samples{};
+};
+
+// Whether `ramp` is well formed: an owner, one to 64 offsets rising within
+// 0 to 1, and gradient_ramp_steps + 1 samples a span (one for one offset).
+[[nodiscard]] GUI_FORMS_API bool valid_prepared_gradient_ramp(const PreparedGradientRamp& ramp) noexcept;
+
+enum class PreparedGradientKind : std::uint8_t { linear, radial, focal };
+
+// A gradient fill with a prepared ramp (Painter::fill_prepared_gradient):
+// over `rect`, linear from `start` to `end`; radial about `start` with
+// `radii`; focal as fill_focal_radial_gradient, about `start` with `radii`
+// from `focus`; `spread` beyond. `stops` are the same colours as plain
+// stops (at most maximum_gradient_stops), for painters that draw from stops.
+struct GUI_FORMS_API PreparedGradientFill final {
+    PreparedGradientKind kind{PreparedGradientKind::linear};
+    Rect rect{};
+    Point start{};
+    Point end{};
+    Size radii{};
+    Point focus{};
+    GradientSpreadMode spread{GradientSpreadMode::pad};
+    std::span<const GradientStop> stops{};
+    PreparedGradientRamp ramp{};
+};
+
 struct GUI_FORMS_API FrameGenerateCounts final {
     std::uint64_t runs{};
     std::uint64_t legacy_items{};
@@ -490,6 +537,19 @@ public:
     // fill_path's does and strokes each contour as stroke_polyline's
     // fallback does (solid, no joins of its own).
     virtual void stroke_path(PaintPathView path, const StrokeStyle& style);
+    // fill_path, stroke_path and clip_path of a shared path (SharedPaintPath):
+    // drawn the same; a recording keeps the owner rather than a copy of the
+    // path. The base implementations call the plain calls with the path.
+    virtual void fill_shared_path(const SharedPaintPath& path, Color color, PolygonFillRule rule);
+    virtual void stroke_shared_path(const SharedPaintPath& path, const StrokeStyle& style);
+    virtual void clip_shared_path(const SharedPaintPath& path, PolygonFillRule rule);
+    // A gradient whose ramp its producer prepared (PreparedGradientFill): a
+    // recording keeps the ramp, and the frame's gradient kernel reads it
+    // instead of sampling the stops. A ramp that is not
+    // valid_prepared_gradient_ramp is ignored and the stops drawn. The base
+    // implementation draws the stops with fill_linear_gradient_spread,
+    // fill_radial_gradient_spread or fill_focal_radial_gradient.
+    virtual void fill_prepared_gradient(const PreparedGradientFill& fill);
     // The area between two polylines sampled at the same positions (a
     // plot's shaded band, area or stacked area): `upper` and `lower` hold
     // the same count, at least 2, all finite; the band's outline runs along

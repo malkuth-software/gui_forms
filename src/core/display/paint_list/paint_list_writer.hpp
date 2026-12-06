@@ -80,6 +80,10 @@ public:
     // coordinates (a stroke's half width, a shadow's blur included).
     bool emit_shape(const PaintPlacement& placement, Rect bounds, ShapePayload shape);
     bool emit_gradient(const PaintPlacement& placement, Rect bounds, GradientPayload gradient);
+    // A gradient whose ramp its producer prepared (`prepared_owner` and its
+    // spans set, Painter::fill_prepared_gradient): no ramp is sampled here,
+    // and Generate's gradient kernel reads the prepared one.
+    bool emit_prepared_gradient(const PaintPlacement& placement, Rect bounds, GradientPayload gradient);
     bool emit_shadow(const PaintPlacement& placement, Rect bounds, ShadowPayload shadow);
     bool emit_glyphs(const PaintPlacement& placement, Rect bounds, GlyphsPayload glyphs);
 

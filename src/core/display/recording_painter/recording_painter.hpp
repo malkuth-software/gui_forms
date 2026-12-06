@@ -76,6 +76,15 @@ public:
     void fill_polygon(std::span<const Point> points, Color color, PolygonFillRule rule) override;
     void fill_path(PaintPathView path, Color color, PolygonFillRule rule) override;
     void stroke_path(PaintPathView path, const StrokeStyle& style) override;
+    // A shared path is recorded as its owner and spans, never copied
+    // (DisplayMarks::shared_path_owner); an ownerless one is copied as
+    // fill_path's.
+    void fill_shared_path(const SharedPaintPath& path, Color color, PolygonFillRule rule) override;
+    void stroke_shared_path(const SharedPaintPath& path, const StrokeStyle& style) override;
+    void clip_shared_path(const SharedPaintPath& path, PolygonFillRule rule) override;
+    // Recorded as the stops' gradient call with the ramp kept beside it
+    // (DisplayCommand::ramp_owner); an invalid ramp records the stops alone.
+    void fill_prepared_gradient(const PreparedGradientFill& fill) override;
     void fill_band(std::span<const Point> upper, std::span<const Point> lower, Color color) override;
     void fill_rects(std::span<const Rect> rects, Color color) override;
     void fill_rects_each(std::span<const Rect> rects, std::span<const Color> colors) override;

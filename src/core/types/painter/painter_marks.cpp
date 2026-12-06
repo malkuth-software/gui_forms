@@ -204,6 +204,49 @@ void Painter::clip_path(PaintPathView path, PolygonFillRule rule) {
     clip_rect(bounds);
 }
 
+void Painter::fill_shared_path(const SharedPaintPath& path, Color color, PolygonFillRule rule) {
+    fill_path(path.path, color, rule);
+}
+
+void Painter::stroke_shared_path(const SharedPaintPath& path, const StrokeStyle& style) {
+    stroke_path(path.path, style);
+}
+
+void Painter::clip_shared_path(const SharedPaintPath& path, PolygonFillRule rule) {
+    clip_path(path.path, rule);
+}
+
+bool valid_prepared_gradient_ramp(const PreparedGradientRamp& ramp) noexcept {
+    const std::size_t offsets = ramp.offsets.size();
+    if (ramp.owner == nullptr || offsets == 0U || offsets > 64U) return false;
+    const std::size_t per_span = static_cast<std::size_t>(gradient_ramp_steps) + 1U;
+    const std::size_t expected = offsets == 1U ? 1U : (offsets - 1U) * per_span;
+    if (ramp.samples.size() != expected) return false;
+    float previous = 0.0F;
+    for (const float offset : ramp.offsets) {
+        if (!(offset >= previous) || offset > 1.0F) return false;
+        previous = offset;
+    }
+    return true;
+}
+
+void Painter::fill_prepared_gradient(const PreparedGradientFill& fill) {
+    switch (fill.kind) {
+    case PreparedGradientKind::linear:
+        fill_linear_gradient_spread(fill.rect, fill.start, fill.end, fill.stops, fill.spread);
+        return;
+    case PreparedGradientKind::radial:
+        fill_radial_gradient_spread(fill.rect, fill.start, fill.radii, fill.stops, fill.spread);
+        return;
+    case PreparedGradientKind::focal:
+        fill_focal_radial_gradient(fill.rect, fill.start, fill.radii, fill.focus, fill.stops, fill.spread);
+        return;
+    default:
+        // Fallback: a kind outside the enumeration draws nothing.
+        return;
+    }
+}
+
 // A trimmed stroke flattens the sub-path trim_paint_path cuts (the same
 // one every painter strokes), held in a PaintPath of this call's own: the
 // minimal painter keeps no scratch, so a trimmed stroke allocates once per

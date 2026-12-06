@@ -1886,8 +1886,8 @@ void shaped_clip_coverage(const detail::PaintList& list, const detail::PaintItem
     input.clip_outline = geometry.outline;
     input.clip_rect = geometry.rect;
     input.clip_radii = geometry.radii;
-    input.clip_verbs = std::span<const PaintPathVerb>(geometry.verbs.data(), geometry.verbs.size());
-    input.clip_points = std::span<const Point>(geometry.points.data(), geometry.points.size());
+    input.clip_verbs = geometry.path().verbs;
+    input.clip_points = geometry.path().points;
     input.clip_fill_rule = geometry.fill_rule;
     input.clip_map = begin.map;
     input.clip_map.e += origin.x;
@@ -2135,8 +2135,8 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
         input.radii = geometry.radii;
         input.from = geometry.from;
         input.to = geometry.to;
-        input.verbs = std::span<const PaintPathVerb>(geometry.verbs.data(), geometry.verbs.size());
-        input.points = std::span<const Point>(geometry.points.data(), geometry.points.size());
+        input.verbs = geometry.path().verbs;
+        input.points = geometry.path().points;
         input.fill_rule = geometry.fill_rule;
         input.stroke = shape.stroke;
         break;
@@ -2146,8 +2146,8 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
         const detail::PaintGeometry& geometry = gradient.geometry;
         input.rect = geometry.rect;
         input.radii = geometry.radii;
-        input.verbs = std::span<const PaintPathVerb>(geometry.verbs.data(), geometry.verbs.size());
-        input.points = std::span<const Point>(geometry.points.data(), geometry.points.size());
+        input.verbs = geometry.path().verbs;
+        input.points = geometry.path().points;
         input.fill_rule = geometry.fill_rule;
         input.gradient = gradient.gradient;
         input.gradient_start = gradient.start;
@@ -2161,6 +2161,10 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
             const detail::GradientRamp& ramp = *gradient.ramp;
             input.ramp_offsets = std::span<const float>(ramp.offsets.data(), ramp.offsets.size());
             input.ramp_samples = std::span<const std::uint32_t>(ramp.samples.data(), ramp.samples.size());
+        } else if (gradient.prepared_owner != nullptr) {
+            // The producer's own ramp (PaintListWriter::emit_prepared_gradient).
+            input.ramp_offsets = gradient.prepared_offsets;
+            input.ramp_samples = gradient.prepared_samples;
         }
         break;
     }

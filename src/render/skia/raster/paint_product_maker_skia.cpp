@@ -148,9 +148,7 @@ public:
 }
 
 [[nodiscard]] PaintPathView view_of(const detail::PaintGeometry& geometry) noexcept {
-    PaintPathView view{};
-    view.verbs = std::span<const PaintPathVerb>(geometry.verbs.data(), geometry.verbs.size());
-    view.points = std::span<const Point>(geometry.points.data(), geometry.points.size());
+    const PaintPathView view = geometry.path();
     return view;
 }
 

@@ -29,7 +29,7 @@ namespace {
     for (const double radius : {radii.top_left, radii.top_right, radii.bottom_right, radii.bottom_left}) {
         if (!std::isfinite(radius) || radius < 0.0 || radius > maximum_paint_extent) return false;
     }
-    for (const Point& point : geometry.points) {
+    for (const Point& point : geometry.path().points) {
         if (!valid_point(point)) return false;
     }
     return true;
@@ -378,6 +378,38 @@ bool PaintListWriter::emit_gradient(const PaintPlacement& placement, const Rect 
     bool solid = !gradient.stops.empty();
     for (const GradientStop& stop : gradient.stops) {
         if (stop.color.alpha != 255U) solid = false;
+    }
+    const std::uint32_t payload = table_index(list_.gradients_);
+    if (append(PaintItemKind::gradient, placement, bounds, payload, solid, false) == no_paint_index) return false;
+    list_.gradients_.push_back(std::move(gradient));
+    return true;
+}
+
+// As emit_gradient, with the producer's ramp in place of one sampled here: a
+// payload whose prepared ramp is not valid_prepared_gradient_ramp is
+// dropped. Never kept: the keeper makes its products from the stops, which
+// would not draw the prepared ramp.
+bool PaintListWriter::emit_prepared_gradient(const PaintPlacement& placement, const Rect bounds,
+                                             GradientPayload gradient) {
+    const PreparedGradientRamp prepared{gradient.prepared_owner, gradient.prepared_offsets, gradient.prepared_samples};
+    const bool valid = valid_geometry(gradient.geometry) && valid_point(gradient.start) && valid_point(gradient.end) &&
+                       std::isfinite(gradient.radius) && std::isfinite(gradient.focal_radius) && valid_radii(gradient) &&
+                       valid_prepared_gradient_ramp(prepared);
+    if (!valid) {
+        drop();
+        return false;
+    }
+    const bool elliptical = gradient.gradient == PaintGradientKind::radial ||
+                            gradient.gradient == PaintGradientKind::focal;
+    if (elliptical && gradient.radii.width == 0.0 && gradient.radii.height == 0.0) {
+        gradient.radii = Size{gradient.radius, gradient.radius};
+    }
+    gradient.ramp = nullptr;
+    // Solid where every sample of the ramp is opaque: the alpha is the top
+    // byte of each premultiplied BGRA word.
+    bool solid = !gradient.prepared_samples.empty();
+    for (const std::uint32_t sample : gradient.prepared_samples) {
+        if ((sample >> 24U) != 0xFFU) solid = false;
     }
     const std::uint32_t payload = table_index(list_.gradients_);
     if (append(PaintItemKind::gradient, placement, bounds, payload, solid, false) == no_paint_index) return false;

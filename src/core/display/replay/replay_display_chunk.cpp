@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace gui_forms::detail {
@@ -44,6 +45,17 @@ void replay_marks(const DisplayCommand& command, Painter& painter) {
         return;
     }
     const DisplayMarks& marks = *command.marks;
+    // A shared path replays as one, so a recording replayed into another
+    // keeps sharing it.
+    if (marks.shared_path_owner != nullptr) {
+        const SharedPaintPath shared{marks.shared_path_owner, marks.path()};
+        if (command.operation == DisplayOperation::fill_path) {
+            painter.fill_shared_path(shared, command.color, marks.fill_rule);
+        }
+        if (command.operation == DisplayOperation::stroke_path) painter.stroke_shared_path(shared, marks.stroke);
+        if (command.operation == DisplayOperation::clip_path) painter.clip_shared_path(shared, marks.fill_rule);
+        return;
+    }
     switch (command.operation) {
     case DisplayOperation::stroke_polyline: painter.stroke_polyline(marks.points, marks.stroke); return;
     case DisplayOperation::fill_polygon: painter.fill_polygon(marks.points, command.color, marks.fill_rule); return;
@@ -64,6 +76,33 @@ void replay_marks(const DisplayCommand& command, Painter& painter) {
     }
 }
 
+// Replays a gradient recorded with a prepared ramp (Painter::
+// fill_prepared_gradient) as one; false for any other command.
+bool replay_prepared_gradient(const DisplayCommand& command, Painter& painter) {
+    if (command.ramp_owner == nullptr) return false;
+    PreparedGradientFill fill{};
+    fill.rect = command.rect;
+    fill.start = command.first;
+    fill.spread = command.gradient_spread;
+    fill.stops = std::span<const GradientStop>(command.gradient_stops.data(), command.gradient_stops.size());
+    fill.ramp = PreparedGradientRamp{command.ramp_owner, command.ramp_offsets, command.ramp_samples};
+    if (command.operation == DisplayOperation::fill_linear_gradient_spread) {
+        fill.kind = PreparedGradientKind::linear;
+        fill.end = command.second;
+    } else if (command.operation == DisplayOperation::fill_radial_gradient_spread) {
+        fill.kind = PreparedGradientKind::radial;
+        fill.radii = Size{command.second.x, command.second.y};
+    } else if (command.operation == DisplayOperation::fill_focal_radial_gradient) {
+        fill.kind = PreparedGradientKind::focal;
+        fill.radii = Size{command.second.x, command.second.y};
+        fill.focus = Point{command.scalar, command.secondary_scalar};
+    } else {
+        return false;
+    }
+    painter.fill_prepared_gradient(fill);
+    return true;
+}
+
 // Replays one recorded command onto `painter`; `cached` passes a command's
 // renderer cache to the retained calls (K-2: the painter reaches a
 // command's products only through it), false for a specification replayed
@@ -71,6 +110,7 @@ void replay_marks(const DisplayCommand& command, Painter& painter) {
 // ordinals.
 void replay_command(const DisplayCommand& command, Painter& painter, const bool cached) {
     const bool retained = cached && command.retained_cache != nullptr;
+    if (replay_prepared_gradient(command, painter)) return;
     switch (command.operation) {
     case DisplayOperation::draw_prepared_text: {
         if (!command.prepared_text || !prepared_authority_current(*command.prepared_text, command.prepared_authority)) {

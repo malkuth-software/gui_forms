@@ -25,7 +25,7 @@ constexpr std::uint64_t most_units = std::numeric_limits<std::uint64_t>::max();
 // an arc as eight).
 [[nodiscard]] std::uint64_t flattened_edges(const PaintGeometry& geometry) noexcept {
     std::uint64_t edges = 0U;
-    for (const PaintPathVerb verb : geometry.verbs) {
+    for (const PaintPathVerb verb : geometry.path().verbs) {
         std::uint64_t added = 0U;
         switch (verb) {
         case PaintPathVerb::line_to:

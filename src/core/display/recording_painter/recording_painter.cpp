@@ -538,6 +538,68 @@ void RecordingPainter::stroke_path(PaintPathView path, const StrokeStyle& style)
     commands_.push_back(std::move(command));
 }
 
+void RecordingPainter::fill_shared_path(const SharedPaintPath& path, Color color, PolygonFillRule rule) {
+    if (path.owner == nullptr) {
+        fill_path(path.path, color, rule);
+        return;
+    }
+    std::shared_ptr<DisplayMarks> marks;
+    DisplayCommand command = marks_command(DisplayOperation::fill_path, marks);
+    (*marks).shared_path_owner = path.owner;
+    (*marks).shared_verbs = path.path.verbs;
+    (*marks).shared_points = path.path.points;
+    (*marks).fill_rule = rule;
+    command.color = color;
+    command.marks = std::move(marks);
+    commands_.push_back(std::move(command));
+}
+
+void RecordingPainter::clip_shared_path(const SharedPaintPath& path, PolygonFillRule rule) {
+    if (path.owner == nullptr) {
+        clip_path(path.path, rule);
+        return;
+    }
+    if (state_.save_depth == 0U) state_.clipped = true;
+    std::shared_ptr<DisplayMarks> marks;
+    DisplayCommand command = marks_command(DisplayOperation::clip_path, marks);
+    (*marks).shared_path_owner = path.owner;
+    (*marks).shared_verbs = path.path.verbs;
+    (*marks).shared_points = path.path.points;
+    (*marks).fill_rule = rule;
+    command.rect = paint_path_bounds(path.path);
+    note_clip(command.rect);
+    state_.clip.shaped = true;
+    command.marks = std::move(marks);
+    ++state_.state_commands;
+    commands_.push_back(std::move(command));
+}
+
+void RecordingPainter::stroke_shared_path(const SharedPaintPath& path, const StrokeStyle& style) {
+    if (path.owner == nullptr) {
+        stroke_path(path.path, style);
+        return;
+    }
+    std::shared_ptr<DisplayMarks> marks;
+    DisplayCommand command = marks_command(DisplayOperation::stroke_path, marks);
+    (*marks).shared_path_owner = path.owner;
+    (*marks).shared_verbs = path.path.verbs;
+    (*marks).shared_points = path.path.points;
+    (*marks).stroke = style;
+    command.marks = std::move(marks);
+    commands_.push_back(std::move(command));
+}
+
+void RecordingPainter::fill_prepared_gradient(const PreparedGradientFill& fill) {
+    const std::size_t before = commands_.size();
+    Painter::fill_prepared_gradient(fill);
+    // The stops' call recorded one command: the ramp goes with it.
+    if (commands_.size() != before + 1U || !valid_prepared_gradient_ramp(fill.ramp)) return;
+    DisplayCommand& recorded = commands_.back();
+    recorded.ramp_owner = fill.ramp.owner;
+    recorded.ramp_offsets = fill.ramp.offsets;
+    recorded.ramp_samples = fill.ramp.samples;
+}
+
 void RecordingPainter::fill_band(std::span<const Point> upper, std::span<const Point> lower, Color color) {
     std::shared_ptr<DisplayMarks> marks;
     DisplayCommand command = marks_command(DisplayOperation::fill_band, marks);

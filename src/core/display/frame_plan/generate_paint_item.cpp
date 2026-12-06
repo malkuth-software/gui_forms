@@ -101,8 +101,7 @@ void fill_geometry(Painter& painter, const PaintGeometry& geometry, const Color 
     case PaintOutline::line:
         break;
     case PaintOutline::path: {
-        const PaintPathView path{std::span<const PaintPathVerb>(geometry.verbs.data(), geometry.verbs.size()),
-                                 std::span<const Point>(geometry.points.data(), geometry.points.size())};
+        const PaintPathView path = geometry.path();
         painter.fill_path(path, color, geometry.fill_rule);
         break;
     }
@@ -121,8 +120,7 @@ void stroke_geometry(Painter& painter, const PaintGeometry& geometry, const Stro
         painter.draw_line(geometry.from, geometry.to, stroke.color, stroke.width);
         break;
     case PaintOutline::path: {
-        const PaintPathView path{std::span<const PaintPathVerb>(geometry.verbs.data(), geometry.verbs.size()),
-                                 std::span<const Point>(geometry.points.data(), geometry.points.size())};
+        const PaintPathView path = geometry.path();
         painter.stroke_path(path, stroke);
         break;
     }
@@ -414,19 +412,20 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
                       std::vector<PaintPathVerb>& verbs, std::vector<Point>& points) {
     verbs.clear();
     points.clear();
+    const PaintPathView path = geometry.path();
     std::size_t arcs = 0U;
-    for (const PaintPathVerb verb : geometry.verbs) {
+    for (const PaintPathVerb verb : path.verbs) {
         if (verb == PaintPathVerb::arc_to) ++arcs;
     }
-    verbs.reserve(geometry.verbs.size() + arcs * arc_cubics_most);
-    points.reserve(geometry.points.size() + arcs * (3U * arc_cubics_most - 2U));
-    const std::size_t available = geometry.points.size();
+    verbs.reserve(path.verbs.size() + arcs * arc_cubics_most);
+    points.reserve(path.points.size() + arcs * (3U * arc_cubics_most - 2U));
+    const std::size_t available = path.points.size();
     std::size_t consumed = 0U;
     bool have_current = false;
-    for (const PaintPathVerb verb : geometry.verbs) {
+    for (const PaintPathVerb verb : path.verbs) {
         const std::size_t taken = paint_path_points_for(verb);
         if (taken > available - consumed) return;
-        const Point* const operands = geometry.points.data() + consumed;
+        const Point* const operands = path.points.data() + consumed;
         consumed += taken;
         if (verb != PaintPathVerb::arc_to) {
             verbs.push_back(verb);
