@@ -1,6 +1,8 @@
 #include "../support/drawing_support.hpp"
 #include <stxlib/optional.hpp>
 
+namespace gui_drawing {
+
 void ImageAttributes::set_color_matrix(std::span<const double, 25> matrix) {
     require_alive();
     for (const double entry : matrix) require_finite(entry, "color matrix entry");

@@ -1,5 +1,7 @@
 #include "../support/drawing_support.hpp"
 
+namespace gui_drawing {
+
 CheckerBrush::CheckerBrush(double cell_size, Color first, Color second)
     : cell_size_(cell_size), first_(first), second_(second) {
     require_finite(cell_size, "checker cell size");

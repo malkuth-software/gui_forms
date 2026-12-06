@@ -1,5 +1,7 @@
 #include "../support/drawing_support.hpp"
 
+namespace gui_drawing {
+
 TextureBrush::TextureBrush(const Bitmap& image, WrapMode wrap_mode) {
     require_enum(wrap_mode, 4U, "texture wrap mode");
     value_.kind = BrushKind::texture;

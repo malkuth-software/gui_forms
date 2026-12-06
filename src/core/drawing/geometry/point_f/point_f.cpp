@@ -2,6 +2,8 @@
 
 #include "../../support/drawing_support.hpp"
 
+namespace gui_drawing {
+
 void PointF::offset(double dx, double dy) {
     require_finite(dx, "point offset x");
     require_finite(dy, "point offset y");

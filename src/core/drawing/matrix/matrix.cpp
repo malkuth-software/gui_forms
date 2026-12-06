@@ -1,5 +1,7 @@
 #include "../support/drawing_support.hpp"
 
+namespace gui_drawing {
+
 Matrix Matrix::translation(double x, double y) {
     require_finite(x, "translation x");
     require_finite(y, "translation y");

@@ -1,5 +1,7 @@
 #include "../support/drawing_support.hpp"
 
+namespace gui_drawing {
+
 RadialGradientBrush::RadialGradientBrush(PointF center, double radius, Color center_color, Color edge_color,
                                          WrapMode wrap_mode)
     : center_(center), radius_(radius), radius_y_(radius), focus_(center), center_color_(center_color),

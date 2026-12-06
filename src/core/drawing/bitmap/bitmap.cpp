@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace gui_drawing {
+
 Bitmap::Bitmap(std::uint32_t width, std::uint32_t height,
                PixelFormat pixel_format) {
     require_enum(pixel_format, 0U, "bitmap pixel format");

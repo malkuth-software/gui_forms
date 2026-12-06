@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace gui_drawing {
+
 Color Color::from_name(std::string_view name) {
     struct Entry { std::string_view name; std::uint32_t argb; };
     static constexpr Entry entries[] = {
