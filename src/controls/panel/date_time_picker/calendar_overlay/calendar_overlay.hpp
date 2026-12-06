@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../calendar_grid/calendar_grid.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../date_time_utilities.hpp"
 #include "gui_forms/control.hpp"
 
@@ -78,7 +79,8 @@ public:
             const bool acknowledge = commit || pressed_cell_.has_value() || header_pressed_;
             pressed_cell_.reset();
             header_pressed_ = false;
-            if (commit) committed_.emit(selected_);
+            if (commit && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                       committed_, selected_)) return;
             arguments.handled = acknowledge;
         }
         Control::on_mouse_up(arguments);
@@ -118,12 +120,13 @@ public:
         Control::on_key_down(arguments);
         if (arguments.handled || !focused_) return;
         if (arguments.physical_key == PhysicalKey::escape) {
-            cancelled_.emit();
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), cancelled_)) return;
             arguments.handled = true;
             return;
         }
         if (arguments.physical_key == PhysicalKey::enter) {
-            committed_.emit(selected_);
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             committed_, selected_)) return;
             arguments.handled = true;
             return;
         }
@@ -228,7 +231,7 @@ public:
             if (!civil_in_range(date, minimum_, maximum_)) return false;
             selected_ = std::clamp(date, minimum_, maximum_);
             invalidate(Dirty::paint | Dirty::semantics);
-            if (action == SemanticAction::press) committed_.emit(selected_);
+            if (action == SemanticAction::press) gui_forms::detail::call_out_last(committed_, selected_);
             return true;
         }
         return false;

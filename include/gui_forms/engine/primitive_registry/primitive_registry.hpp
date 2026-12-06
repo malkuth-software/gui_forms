@@ -71,6 +71,13 @@ struct GUI_FORMS_API PrimitiveParameterDeclaration final {
 // `preparation_per_device_pixel` for each device pixel of the part's box; it
 // runs once per part geometry, not once per frame. Budgets are checked
 // against these at load (E4).
+// The most declared operations one bake of a part may cost, its device
+// pixels times the descriptor's per_device_pixel plus fixed (audit M34):
+// about a second of work at the declared rates. A part past it keeps the
+// built-in recipe. Only the material primitive bounded its bake before;
+// every other primitive drew a part of any size up to 16,384 pixels square.
+inline constexpr std::uint64_t maximum_bake_operations = 1073741824U;
+
 struct GUI_FORMS_API PrimitiveCost final {
     std::uint32_t per_device_pixel{};
     std::uint32_t fixed{};
@@ -485,6 +492,12 @@ public:
     // target in range and parameters that match the declarations.
     [[nodiscard]] virtual bool accepts(const PrimitiveParameterBlock& parameters,
                                        const PrimitiveTarget& target) const noexcept;
+    // Whether a bake of this target stays within maximum_bake_operations
+    // by the descriptor's declared cost, and the primitive accepts it: what
+    // the engine asks before it allocates a part's raster, and rasterize
+    // asks again. Every primitive is bounded, not only those that say so
+    // in accepts (audit M34).
+    [[nodiscard]] bool admits(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target) const noexcept;
 
     // The strongest dither, no stronger than the lent material's own
     // (blue noise, then the ordered table, then none), at which this

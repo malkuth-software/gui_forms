@@ -2340,7 +2340,8 @@ bool recipe_declaration_admitted(const RecipeDeclaration& declaration) noexcept 
     case RecipeField::stroke_colour:
     case RecipeField::halo_colour: return true;
     case RecipeField::stroke_dash:
-    case RecipeField::stroke_gap: return in_range(declaration.number, 0.0, maximum_canvas_dash);
+    case RecipeField::stroke_gap:
+        return declaration.number == 0.0 || in_range(declaration.number, minimum_canvas_dash, maximum_canvas_dash);
     case RecipeField::halo_width: return in_range(declaration.number, 0.0, maximum_canvas_halo_width);
     case RecipeField::corner_radius: return in_range(declaration.number, 0.0, maximum_canvas_corner_radius);
     case RecipeField::grid_spacing:

@@ -1,4 +1,5 @@
 #include "gui_forms/binding.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/control.hpp"
 #include "gui_forms/text.hpp"
@@ -73,7 +74,9 @@ CurrencyManager& BindingContext::manager(
             *this, SourceDisposedCallback{this, key});
         sources_.emplace(key, std::move(entry));
         BindingContextChange change{source.get(), true};
-        collection_changed_.emit(change);
+        if (!detail::call_out(detail::CallOutCaller::of(*this), collection_changed_, change)) {
+            return (*source).currency_manager();
+        }
     }
     return (*source).currency_manager();
 }
@@ -97,7 +100,7 @@ bool BindingContext::remove_entry(BindingSource* source, bool publish) {
     removed.disposed.disconnect();
     if (publish) {
         BindingContextChange change{source, false};
-        collection_changed_.emit(change);
+        gui_forms::detail::call_out_last(collection_changed_, change);
     }
     return true;
 }
@@ -115,7 +118,8 @@ void BindingContext::clear() {
     sources_.clear();
     for (BindingSource* source : removed) {
         BindingContextChange change{source, false};
-        collection_changed_.emit(change);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         collection_changed_, change)) return;
     }
 }
 

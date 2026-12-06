@@ -137,7 +137,7 @@ struct EditorTextPresent final {
 bool ComboBox::should_serialize_text_property() const noexcept {
     if (editor_) {
         const EditorTextPresent read{editor_.get()};
-        return detail::call_object_failing_fast("combo_box.serialize_text", read);
+        return detail::call_library_failing_fast("combo_box.serialize_text", read);
     }
     return selected_index_.present();
 }

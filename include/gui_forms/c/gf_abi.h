@@ -6818,7 +6818,9 @@ typedef uint32_t gf_automation_tool_error;
 /* One call of a tool, lent to its call callback: the arguments (one JSON
  * object), who is calling as the client states it, the stable ID of the
  * window the call names (empty for an ANY_THREAD tool), and reply, the
- * token the reply slots fill, valid until the callback returns. */
+ * token the reply slots fill, valid until the callback returns. The token
+ * is an opaque value, not an address: a reply slot given it after the
+ * callback returned refuses it with GF_STATUS_STALE_HANDLE (since 1.0.9). */
 typedef struct gf_automation_tool_call {
     uint32_t struct_size;
     uint32_t reserved;
@@ -6859,7 +6861,8 @@ typedef struct gf_automation_tool {
 /* One inspect request, lent to a section's inspect callback (UI thread):
  * the window's stable ID, the stable ID of the node the call named (empty
  * for none), the call's arguments, and text, the token inspect_append
- * fills, valid until the callback returns. */
+ * fills, valid until the callback returns; afterwards inspect_append
+ * refuses it with GF_STATUS_STALE_HANDLE (since 1.0.9). */
 typedef struct gf_automation_inspect_call {
     uint32_t struct_size;
     uint32_t reserved;

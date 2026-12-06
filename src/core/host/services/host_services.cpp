@@ -1,4 +1,5 @@
 #include "gui_forms/host.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/window.hpp"
 #include "../../failure/proven_calls.hpp"
@@ -954,7 +955,8 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
     // A modal observer's std::exception is the dialog's backend failure
     // (emit_delivering); any other exception fails fast.
     try {
-        modal_changed_.emit_delivering(HostModalTransition{request.request_id,
+        // The host's services outlive its windows and their handlers: held.
+        detail::call_out_held_delivering(modal_changed_, HostModalTransition{request.request_id,
                                                            snapshot_.modal_depth, true});
         if (!snapshot_.shutdown) {
             result = show_dialog_impl(request);
@@ -967,7 +969,8 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
     modal_stack_.pop_back();
     snapshot_.modal_depth = static_cast<std::uint32_t>(modal_stack_.size());
     try {
-        modal_changed_.emit_delivering(HostModalTransition{request.request_id,
+        // The host's services outlive its windows and their handlers: held.
+        detail::call_out_held_delivering(modal_changed_, HostModalTransition{request.request_id,
                                                            snapshot_.modal_depth, false});
     } catch (...) {
         result = {{HostServiceError::backend_failure}, request.request_id,
@@ -1283,7 +1286,7 @@ void HostServices::publish_desktop_notification_event(const HostDesktopNotificat
     desktop_notifications_.erase(found);
     snapshot_.desktop_notifications_live = desktop_notifications_.size();
     ++snapshot_.desktop_notification_events;
-    desktop_notification_events_.emit(event);
+    gui_forms::detail::call_out_last(desktop_notification_events_, event);
 }
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -1299,14 +1302,14 @@ bool HostServices::publish_dialog_help(const HostDialogHelpEvent& event) {
     if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_) return false;
     const bool open = std::find(modal_stack_.begin(), modal_stack_.end(), event.request_id) != modal_stack_.end();
     if (!open) return false;
-    dialog_help_requested_.emit(event);
+    gui_forms::detail::call_out_last(dialog_help_requested_, event);
     return true;
 }
 
 void HostServices::publish_tray_icon_event(const HostTrayIconEvent& event) {
     if (snapshot_.shutdown || stxlib::current_thread() != ui_thread_ || !tray_icon_live(event.icon_id)) return;
     ++snapshot_.tray_events;
-    tray_icon_events_.emit(event);
+    gui_forms::detail::call_out_last(tray_icon_events_, event);
 }
 
 HostDragSourceResult HostServices::start_drag(const HostDragSourceRequest& request) {
@@ -1371,7 +1374,7 @@ void HostServices::publish_drag_source_end(const HostDragSourceEnd& event) {
     active_drag_source_ = 0U;
     active_drag_effects_ = DragEffect::none;
     if (snapshot_.shutdown) return;
-    drag_source_ended_.emit(reported);
+    gui_forms::detail::call_out_last(drag_source_ended_, reported);
 }
 
 HostServiceStatus HostServices::start_drag_impl(std::uint64_t, const HostDragSourceRequest&) {

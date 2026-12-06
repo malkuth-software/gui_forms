@@ -1,4 +1,5 @@
 #include "gui_forms/controls/navigation_pane.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/page_view.hpp"
 #include "gui_forms/delegate.hpp"
@@ -540,7 +541,7 @@ NavigationPaneRestore NavigationPane::apply_state(const NavigationPaneState& sav
 
 void NavigationPane::notify_state() {
     const NavigationPaneState current = state();
-    state_changed_.emit(current);
+    gui_forms::detail::call_out_last(state_changed_, current);
 }
 
 // -- the set's events -----------------------------------------------------------
@@ -1497,7 +1498,7 @@ bool NavigationPane::open_overlay() {
     }
     (*presentation_.open_state()).lease.scope = started;
     invalidate(Dirty::paint | Dirty::semantics);
-    overlay_open_changed_.emit(true);
+    gui_forms::detail::call_out_last(overlay_open_changed_, true);
     return true;
 }
 
@@ -1574,7 +1575,7 @@ void NavigationPane::release_overlay(FocusScopeCloseReason reason) noexcept {
     if (!is_alive()) return;
     invalidate_if_alive(Dirty::arrange | Dirty::paint | Dirty::semantics);
     // An overlay closed while it opened never reported opening.
-    if (was_open) detail::emit_failing_fast("navigation_pane.release_overlay", overlay_open_changed_, false);
+    if (was_open) detail::call_out_last_failing_fast("navigation_pane.release_overlay", overlay_open_changed_, false);
 }
 
 // -- the configure menu ------------------------------------------------------------
@@ -1660,7 +1661,7 @@ void NavigationPane::on_menu_item_invoked(const MenuItemInvocation& invocation) 
     }
     if (item == prefix + ".options") {
         const NavigationPaneOptionsRequest request{prefix};
-        options_requested_.emit(request);
+        gui_forms::detail::call_out_last(options_requested_, request);
         return;
     }
     const std::string page_prefix = prefix + ".page.";

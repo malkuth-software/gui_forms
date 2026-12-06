@@ -1,4 +1,5 @@
 #include "gui_forms/background_worker/background_worker.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../dispatcher/state/dispatcher_state.hpp"
 #include "../surface_root/access/surface_lifetime_access.hpp"
@@ -253,7 +254,7 @@ void BackgroundWorker::deliver_progress(const std::shared_ptr<Run>& run, const B
     // Reports from a run that already completed, or from an earlier run, are
     // dropped.
     if (run != run_) return;
-    progress_changed_.emit(progress);
+    gui_forms::detail::call_out_last(progress_changed_, progress);
 }
 
 void BackgroundWorker::deliver_completion(const std::shared_ptr<Run>& run) {
@@ -270,7 +271,7 @@ void BackgroundWorker::deliver_completion(const std::shared_ptr<Run>& run) {
     run_.reset();
     cancellation_requested_ = false;
     // Not busy any more, so a handler may start the next run.
-    run_worker_completed_.emit(completed);
+    gui_forms::detail::call_out_last(run_worker_completed_, completed);
 }
 
 void BackgroundWorker::stop_run() noexcept {

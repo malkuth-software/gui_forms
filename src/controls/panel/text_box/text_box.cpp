@@ -1,4 +1,5 @@
 #include "gui_forms/controls/text_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "text_box_auto_complete_session.hpp"
 #include "../text_editing/caret_blink.hpp"
@@ -382,7 +383,7 @@ double TextBox::boundary_x(Utf8Offset offset) const noexcept {
         layout_positions_.size() != layout_offsets_.size() ||
         layout_text_scale_ != effective_text_scale()) {
         const GraphemeIndexRead read{&(*editing_).store(), offset};
-        const GraphemeIndex index = detail::call_object_failing_fast("text_box.boundary_x", read);
+        const GraphemeIndex index = detail::call_library_failing_fast("text_box.boundary_x", read);
         const FontSpec content_font = text_font(font.read());
         const double grapheme_count = static_cast<double>(index.value());
         const double position = grapheme_count * content_font.size * 0.55;
@@ -922,7 +923,7 @@ Utf8Offset TextBox::position_at(double local_x) const noexcept {
                                                   (content_font.size * 0.55))),
             (*editing_).store().grapheme_count().value());
         const Utf8OffsetRead read{&(*editing_).store(), GraphemeIndex(grapheme)};
-        const Utf8Offset position = detail::call_object_failing_fast("text_box.position_at", read);
+        const Utf8Offset position = detail::call_library_failing_fast("text_box.position_at", read);
         return position;
     }
     const std::size_t index = detail::lower_bound_index(
@@ -1331,7 +1332,7 @@ void TextBox::handle_key(KeyEvent& event) {
         }
         if (accepts_enter.read() && event.modifiers == Modifier::none) {
             const std::string value((*editing_).text());
-            committed_.emit(value);
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), committed_, value)) return;
             event.handled = true;
         }
         // Otherwise nothing here to commit: the key goes on unhandled.
@@ -1353,7 +1354,7 @@ void TextBox::handle_key(KeyEvent& event) {
             return;
         }
         if (accepts_escape.read() && event.modifiers == Modifier::none) {
-            cancelled_.emit();
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), cancelled_)) return;
             event.handled = true;
         }
         // Otherwise nothing here to cancel: the key goes on unhandled.

@@ -201,7 +201,10 @@ private:
     [[nodiscard]] double wrap_room(const ToolTipSubject& subject);
     // Raises `change` (none raises nothing) and keeps its storage as the
     // spare the next open or close writes into.
-    void raise(std::optional<ToolTipEvent> change);
+    // False when a handler destroyed the window (and this presenter);
+    // every call is in tail position, and the window's own callers test
+    // their survival after the presenter returns.
+    [[nodiscard]] bool raise(std::optional<ToolTipEvent> change);
     // The pointer moved with nothing showing for it: wait, settle or idle.
     void pointer_wait(const Control::Ptr& hovered, FrameTime now);
 

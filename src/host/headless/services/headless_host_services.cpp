@@ -1,4 +1,5 @@
 #include "headless_host_services.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../../core/host/image/clipboard_image_wire.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
@@ -118,7 +119,8 @@ HostDialogResult HeadlessHostServices::show_dialog_impl(
     const HostDialogRequest& request) {
     HostDialogResult result;
     if (dialog_handler_) {
-        result = gui_forms::detail::call_object_relaying("headless.dialog", dialog_handler_, request, *this);
+        // The services outlive the dialog handler's call: held.
+        result = gui_forms::detail::call_out_held_relaying("headless.dialog", dialog_handler_, request, *this);
     } else if (!dialog_results_.empty()) {
         result = std::move(dialog_results_.front());
         dialog_results_.pop_front();

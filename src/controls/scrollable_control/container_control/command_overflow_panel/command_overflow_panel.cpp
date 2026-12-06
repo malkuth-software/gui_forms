@@ -374,7 +374,9 @@ CommandOverflowPanel::LayoutResult CommandOverflowPanel::layout_groups(
     Insets actuator_margin{};
     double actuator_extent = 0.0;
     if (actuator && (*actuator).visible.read()) {
+        // A measure callback: the window is read again after it (audit M5).
         actuator_desired = preferred_child_size(actuator, inner);
+        if (attached_window() != owner) return LayoutResult{};
         actuator_margin = (*actuator).margin.read();
         actuator_extent = actuator_desired.width + horizontal_extent(actuator_margin);
     }
@@ -388,9 +390,14 @@ CommandOverflowPanel::LayoutResult CommandOverflowPanel::layout_groups(
             ResponsiveTrackResolution alternative = resolve_responsive_tracks(
                 tracks, measured, solver_extent(inner.width - reserved),
                 group_gap.read(), device_scale);
-            if (alternative.tracks[*focused_track].collapsed() &&
-                (*actuator).focusable.read() && (*owner).request_focus(actuator)) {
-                resolution = std::move(alternative);
+            if (alternative.tracks[*focused_track].collapsed() && (*actuator).focusable.read()) {
+                // Focus handlers run inside arrange (audit M5): the panel is
+                // pinned and the layout stops when one disposed it, took it
+                // from the window, or destroyed the window.
+                const Control::Ptr pinned = weak_from_this().lock();
+                const bool moved = (*owner).request_focus(actuator);
+                if (!is_alive() || attached_window() != owner) return LayoutResult{};
+                if (moved) resolution = std::move(alternative);
             }
         }
     }

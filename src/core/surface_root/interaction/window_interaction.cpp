@@ -5,6 +5,7 @@
 // window.cpp.
 
 #include "gui_forms/window.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "interaction_state.hpp"
 #include "../../control/control/control_tree_access.hpp"
@@ -93,7 +94,7 @@ void SurfaceRoot::interaction_hover_due(FrameTime now) {
 void SurfaceRoot::raise_mouse_hover(const Control::Ptr& control) {
     if (!control || !eligible(control) || !detail::ControlTreeAccess::mouse_events_(*control)) return;
     metrics_.record_callback_emitted();
-    detail::ControlTreeAccess::on_mouse_hover(*control);
+    detail::call_out_last_to(&detail::ControlTreeAccess::on_mouse_hover, *control);
 }
 
 void SurfaceRoot::dispatch_host_hover(Point position) {
@@ -117,7 +118,10 @@ bool SurfaceRoot::dispatch_context_request(ContextRequestOrigin origin, Point po
     ContextMenuRequest request{};
     request.origin = origin;
     request.window_position = keyboard ? Point{target_bounds.x, target_bounds.y} : position;
-    // From the target outward, until a control handles it.
+    // From the target outward, until a control handles it. A handler may
+    // close and destroy this window: the route ends there (handled, since
+    // nothing of the window may answer).
+    const detail::CallOutCaller caller = call_out_caller();
     const std::vector<Control::Ptr> route = route_to(target);
     for (ControlList::const_reverse_iterator iterator = route.rbegin(); iterator != route.rend(); ++iterator) {
         const Control::Ptr& control = *iterator;
@@ -126,8 +130,12 @@ bool SurfaceRoot::dispatch_context_request(ContextRequestOrigin origin, Point po
         request.location = Point{request.window_position.x - bounds.x, request.window_position.y - bounds.y};
         metrics_.record_callback_emitted();
         (*control).on_context_menu_requested(request);
-        if (request.handled) return true;
-        if (detail::ControlTreeAccess::mouse_events_(*control)) (*detail::ControlTreeAccess::mouse_events_(*control)).context_menu_requested.emit(request);
+        if (!caller.survived() || request.handled) return true;
+        if (detail::ControlTreeAccess::mouse_events_(*control) &&
+            !detail::call_out(caller, (*detail::ControlTreeAccess::mouse_events_(*control)).context_menu_requested,
+                              request)) {
+            return true;
+        }
         if (request.handled) return true;
     }
     return false;

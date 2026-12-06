@@ -1,4 +1,5 @@
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/live_surface.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 
@@ -55,7 +56,7 @@ public:
         // The handler re-arms the host's drain. It is the host's callback (set
         // only when non-empty), so its exception is a defect, reported and
         // stopped at the fail-fast gate (STXC A5, class (b)).
-        call_object_failing_fast("live_surface.idle_wake", (*state).handler);
+        call_out_last_gated("live_surface.idle_wake", (*state).handler);
     }
 private:
     std::weak_ptr<LiveSurfaceIdleWake> state_{};

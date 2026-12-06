@@ -120,6 +120,9 @@ public:
         (*stack_).leave(phase_);
         stack_ = nullptr;
     }
+    // The stack's owner was destroyed by application code the phase ran
+    // (call_out.hpp): the destructor leaves nothing, since the stack is gone.
+    void abandon() noexcept { stack_ = nullptr; }
 
 private:
     FramePhaseStack* stack_;

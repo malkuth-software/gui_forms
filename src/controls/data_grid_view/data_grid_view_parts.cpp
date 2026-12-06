@@ -2,6 +2,7 @@
 // one geometry function, used both by on_paint and by the published anatomy.
 
 #include "gui_forms/controls/data_grid_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "data_grid_view_cells_control.hpp"
 
 #include "../text_block/line_wrapping.hpp"
@@ -545,7 +546,7 @@ void DataGridView::auto_resize_column(std::size_t column, DataGridViewAutoSizeCo
     columns_[column].width = *width.value();
     columns_placed_changed();
     structure_changed();
-    column_width_changed_.emit(column);
+    gui_forms::detail::call_out_last(column_width_changed_, column);
 }
 
 // -- automatic row heights -----------------------------------------------------
@@ -1899,7 +1900,8 @@ bool DataGridView::prepare_row_paints(const GridLayout& layout) {
         answer.bounds = row_paint_bounds(row, layout);
         answer.selected = is_row_selected(row);
         answer.current = current.present() && *current.value() == position;
-        row_pre_paint_.emit(answer);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         row_pre_paint_, answer)) return false;
         if (!is_alive() || structure_revision_ != revision) return false;
         // The answer is found by the row it was asked for.
         answer.row = row;
@@ -1954,7 +1956,8 @@ bool DataGridView::gather_row_overlays(const GridLayout& layout, Point offset) {
     for (std::size_t index = 0U; index < row_paints_.size(); ++index) {
         const DataGridViewRowPrePaintEvent& answer = row_paints_[index];
         DataGridViewRowPostPaintEvent post{answer.row_id, answer.row, answer.bounds, answer.selected, answer.current, {}};
-        row_post_paint_.emit(post);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         row_post_paint_, post)) return false;
         if (!is_alive() || structure_revision_ != revision) return false;
         for (const DataGridViewRowOverlayPart& overlay : post.overlays) {
             const Rect given = overlay.bounds;

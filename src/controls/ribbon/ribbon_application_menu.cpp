@@ -1,4 +1,5 @@
 #include "ribbon_application_menu.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../menu/menu_utilities.hpp"
 
@@ -352,7 +353,7 @@ void RibbonApplicationMenu::activate(const Row& row) {
     const std::string ribbon_id(ribbon.stable_id().value());
     if (row.recent) {
         const RibbonRecentItemInvocation invoked{ribbon_id, recent_id};
-        ribbon.recent_item_invoked_.emit(invoked);
+        gui_forms::detail::call_out_last(ribbon.recent_item_invoked_, invoked);
         return;
     }
     std::string command_id;
@@ -362,7 +363,7 @@ void RibbonApplicationMenu::activate(const Row& row) {
     }
     if (!ribbon.is_alive()) return;
     const MenuItemInvocation invocation{ribbon_id + ".menu", item.stable_id, command_id, ribbon_id};
-    ribbon.application_menu_item_invoked_.emit(invocation);
+    gui_forms::detail::call_out_last(ribbon.application_menu_item_invoked_, invocation);
 }
 
 void RibbonApplicationMenu::set_hot_row(std::optional<std::size_t> hot) {

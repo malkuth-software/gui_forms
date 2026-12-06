@@ -1,4 +1,5 @@
 #include "gui_forms/controls/lookup_combo_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
@@ -217,7 +218,8 @@ public:
             const double y = arguments.location.y - header_height;
             if (y >= 0.0) {
                 const std::size_t position = first_ + static_cast<std::size_t>(std::floor(y / row_height));
-                if (position < owner_.filtered_.size()) row_activated_.emit(position);
+                if (position < owner_.filtered_.size() && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                                                       row_activated_, position)) return;
             }
         }
         Control::on_mouse_up(arguments);
@@ -583,7 +585,7 @@ void LookupComboBox::open_drop_down() {
     if (highlighted != nullptr) (*list).reveal(*highlighted);
     invalidate(Dirty::semantics);
     invalidate_states();
-    drop_down_changed_.emit(true);
+    gui_forms::detail::call_out_last(drop_down_changed_, true);
 }
 
 void LookupComboBox::release_overlay() noexcept {
@@ -610,7 +612,7 @@ void LookupComboBox::close_drop_down() {
     filter_.clear();
     refilter();
     invalidate(Dirty::paint | Dirty::semantics);
-    drop_down_changed_.emit(false);
+    gui_forms::detail::call_out_last(drop_down_changed_, false);
 }
 
 void LookupComboBox::on_row_activated(std::size_t position) {
@@ -640,7 +642,7 @@ void LookupComboBox::on_overlay_revoked() {
     filter_.clear();
     refilter();
     invalidate(Dirty::paint | Dirty::semantics);
-    drop_down_changed_.emit(false);
+    gui_forms::detail::call_out_last(drop_down_changed_, false);
 }
 
 SemanticDescriptor LookupComboBox::semantic_descriptor() const {
@@ -718,7 +720,7 @@ void LookupComboBox::prepare_write(const decltype(selected_key)&, std::string& i
 
 void LookupComboBox::written(const decltype(selected_key)&) {
     invalidate(Dirty::paint | Dirty::semantics);
-    selected_key_changed_.emit(selected_key.read());
+    gui_forms::detail::call_out_last(selected_key_changed_, selected_key.read());
 }
 
 void LookupComboBox::prepare_write(const decltype(display_column)&, RequestedIndex&) {

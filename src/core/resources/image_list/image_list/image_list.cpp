@@ -1,4 +1,5 @@
 #include "gui_forms/image_list.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
@@ -451,7 +452,7 @@ void ImageList::clear_tag() {
 void ImageList::emit_change(ImageListChangeKind kind, std::size_t index,
                             std::string_view key) {
     ++revision_;
-    changed_.emit({kind, index, std::string(key), revision_});
+    gui_forms::detail::call_out_last(changed_, {kind, index, std::string(key), revision_});
 }
 
 void ImageList::verify_dispose_thread() {
@@ -466,7 +467,8 @@ void ImageList::on_dispose() noexcept {
     tag_.reset();
     ++revision_;
     try {
-        changed_.emit({ImageListChangeKind::reset, 0U, {}, revision_});
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         changed_, {ImageListChangeKind::reset, 0U, {}, revision_})) return;
     } catch (...) {
         // Disposal is authoritative even if an observing application callback
         // faults; Component::dispose is deliberately non-throwing here.

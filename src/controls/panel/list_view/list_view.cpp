@@ -1,4 +1,5 @@
 #include "gui_forms/controls/list_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../collection_control_utilities.hpp"
 #include "../cut_off_text/cut_off_text_reveal.hpp"
@@ -521,7 +522,7 @@ void ListView::toggle_check(std::size_t index) {
     ListViewItemCheck check{std::string(stable_id().value()), index, item.stable_id, item.checked,
                             !item.checked, false};
     const Control::Ptr lifetime = shared_from_this();
-    item_checking_.emit(check);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), item_checking_, check)) return;
     // A handler may cancel, dispose the view or replace its items.
     if (!is_alive() || check.cancel || index >= item_count()) return;
     if (!source_) {
@@ -529,7 +530,7 @@ void ListView::toggle_check(std::size_t index) {
         items_[index].checked = check.new_value;
     }
     invalidate(Dirty::paint | Dirty::semantics);
-    item_checked_.emit(check);
+    gui_forms::detail::call_out_last(item_checked_, check);
 }
 
 void ListView::prepare_write(const decltype(multi_select)&, bool&) {
@@ -746,7 +747,7 @@ void ListView::activate(std::size_t index) {
     ListViewItem scratch;
     const ListViewItem& item = item_at(index, scratch);
     const ListViewItemActivation activation{std::string(stable_id().value()), index, item.stable_id};
-    item_activated_.emit(activation);
+    gui_forms::detail::call_out_last(item_activated_, activation);
 }
 
 // -- scrolling ---------------------------------------------------------------
@@ -2414,13 +2415,13 @@ void ListView::finish_column_resize() {
     invalidate(Dirty::paint | Dirty::semantics);
     if (column >= columns_.size() || columns_[column].width == resize_start_width_) return;
     const ListViewColumnWidthChange change{std::string(stable_id().value()), column, columns_[column].width};
-    column_width_changed_.emit(change);
+    gui_forms::detail::call_out_last(column_width_changed_, change);
 }
 
 void ListView::request_column_click(std::size_t column) {
     if (column >= columns_.size()) return;
     const ListViewColumnClick click{std::string(stable_id().value()), column, columns_[column].stable_id};
-    column_click_.emit(click);
+    gui_forms::detail::call_out_last(column_click_, click);
 }
 
 void ListView::handle_pointer(PointerEvent& event) {
@@ -2978,7 +2979,8 @@ bool ListView::begin_label_edit(std::size_t index) {
     request.list_id = std::string(stable_id().value());
     request.index = index;
     request.item_id = item_id;
-    before_label_edit_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     before_label_edit_, request)) return false;
     if (request.cancel || !is_alive() || !label_edit.read() || label_edit_index_.present()) return false;
     // A handler may have changed the items: the edit begins only on the item
     // it was asked for, still shown at `index`.
@@ -3011,7 +3013,7 @@ void ListView::end_label_edit() {
     ListViewLabelEdit ended = label_edit_event(stxlib::Optional<gui_forms::String>::of(label));
     close_label_editor();
     if (!is_alive()) return;
-    after_label_edit_.emit(ended);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), after_label_edit_, ended)) return;
     if (!is_alive() || ended.cancel) return;
     if (source_) {
         // The application stored the label; the view retrieves it again.
@@ -3033,7 +3035,7 @@ void ListView::cancel_label_edit() {
     ListViewLabelEdit ended = label_edit_event(stxlib::Optional<gui_forms::String>::none());
     close_label_editor();
     if (!is_alive()) return;
-    after_label_edit_.emit(ended);
+    gui_forms::detail::call_out_last(after_label_edit_, ended);
 }
 
 void ListView::close_label_editor() {

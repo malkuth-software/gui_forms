@@ -1,4 +1,5 @@
 #include "gui_forms/controls/list_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "list_box_anatomy.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 
@@ -569,7 +570,8 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
                arguments.button == PointerButton::primary) {
         const stxlib::Optional<std::size_t> index = index_at(arguments.window_position);
         if (index.present() && active_index_ == index) {
-            item_activated_.emit(*index.value());
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             item_activated_, *index.value())) return;
             arguments.handled = true;
         }
     }
@@ -590,7 +592,8 @@ void ListBox::on_key_down(KeyEventArgs& arguments) {
 void ListBox::list_key_down(KeyEventArgs& arguments) {
     if (!focused_ || !enabled.read() || items.read().empty()) return;
     if (arguments.physical_key == PhysicalKey::enter && active_index_.present()) {
-        item_activated_.emit(*active_index_.value());
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         item_activated_, *active_index_.value())) return;
         arguments.handled = true;
         return;
     }
@@ -729,7 +732,7 @@ bool ListBox::on_semantic_child_action(std::string_view child_stable_id,
         ? numbered_child_row(stable_id().value(), items.read().size(), child_stable_id)
         : index_of_item_stable_id(child_stable_id);
     if (pressed_row.absent()) return true;
-    item_activated_.emit(*pressed_row.value());
+    gui_forms::detail::call_out_last(item_activated_, *pressed_row.value());
     return true;
 }
 

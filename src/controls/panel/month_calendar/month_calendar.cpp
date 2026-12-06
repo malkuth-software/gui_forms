@@ -1,4 +1,5 @@
 #include "gui_forms/controls/month_calendar.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../date_time_picker/calendar_grid/calendar_grid.hpp"
 #include "../date_time_picker/date_time_utilities.hpp"
@@ -828,7 +829,8 @@ void MonthCalendar::handle_pointer(PointerEvent& event) {
         dragging_ = false;
         set_pointer_capture(false);
         invalidate(Dirty::paint);
-        date_selected_.emit(selection_);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         date_selected_, selection_)) return;
         event.handled = true;
     }
 }
@@ -1033,7 +1035,7 @@ bool MonthCalendar::on_semantic_child_action(std::string_view id, SemanticAction
     }
     anchor_ = parsed;
     select(CalendarDateRange{parsed, parsed}, parsed);
-    date_selected_.emit(selection_);
+    gui_forms::detail::call_out_last(date_selected_, selection_);
     return true;
 }
 

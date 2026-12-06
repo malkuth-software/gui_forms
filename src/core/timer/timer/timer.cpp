@@ -1,4 +1,5 @@
 #include "gui_forms/timer/timer/timer.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -29,7 +30,7 @@ void Timer::ScheduledTickCallback::operator()(FrameTime) const {
     const std::shared_ptr<CallbackState> callback_state = state.lock();
     Timer* timer = callback_state ? (*callback_state).owner : nullptr;
     if ((timer == nullptr) || !(*timer).is_alive() || !(*timer).enabled_) return;
-    (*timer).tick_.emit();
+    gui_forms::detail::call_out_last((*timer).tick_);
 }
 
 Window* Timer::bound_window() const noexcept {

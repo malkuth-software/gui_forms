@@ -4,6 +4,7 @@
 // expressions in composite_evaluator.cpp.
 
 #include "gui_forms/composites/composite_control/composite_control.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "composite_internal.hpp"
 
@@ -324,7 +325,7 @@ void CompositeControl::raise(const std::size_t event, BindingValue payload) {
     CompositeEvent raised{};
     raised.name = (*definition_).events[event].name;
     raised.payload = std::move(payload);
-    raised_.emit(raised);
+    gui_forms::detail::call_out_last(raised_, raised);
 }
 
 BindingValue CompositeControl::presentational_value(const std::string_view name) const {
@@ -1042,6 +1043,14 @@ void CompositeControl::plan_drag(DragPlan& plan) {
     }
     const CompositePartDefinition& part = (*definition_).parts[(*drag_state_.part.value())];
     const CompositeDragDefinition& drag = (*definition_).drags[*part.drag];
+    // A definition built by a program skips the compiler's check that the
+    // drag maps to a declared property (audit H3): refused here, so preview
+    // and finish never index past the properties.
+    if (drag.maps_to >= (*definition_).properties.size()) {
+        drag_state_ = DragState{};
+        plan.refused = true;
+        return;
+    }
     ensure_geometry();
     const Rect box = geometry_.logical[(*drag_state_.part.value())];
     const bool block = drag.axis == control_language::ControlDragAxis::block_axis;

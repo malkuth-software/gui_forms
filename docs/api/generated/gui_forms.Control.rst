@@ -2333,7 +2333,7 @@ gui_forms::Control
 
       *Protected.*
 
-      Runs in the window's layout pass right after arrange placed the control and its children, under the same rules as arrange. It raises no event yet.
+      Runs in the window's layout pass right after arrange placed the control and its children, under the same rules as arrange. It raises no event yet. It may release controls; destroying the window from here (or from any callback of the layout pass) fails fast (Window::~Window).
 
    .. cpp:function:: virtual void on_paint_background(PaintEventArgs& arguments)
 

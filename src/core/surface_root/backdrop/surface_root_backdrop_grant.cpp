@@ -28,7 +28,8 @@ bool SurfaceRoot::declare_non_opaque() {
     if (host_session_bound_) return false;
     if (non_opaque_declared_) return true;
     non_opaque_declared_ = true;
-    refresh_backdrop();
+    // Declared, whatever a backdrop_changed handler did to the window.
+    static_cast<void>(refresh_backdrop());
     return true;
 }
 
@@ -38,7 +39,7 @@ bool SurfaceRoot::declare_content_surface() {
     if (content_surface_declared_) return true;
     content_surface_declared_ = true;
     // A theme chain lowered before the declaration no longer applies.
-    if (!application_backdrop_chain_) apply_backdrop_chain(stxlib::Optional<BackdropChain>::none());
+    if (!application_backdrop_chain_ && !apply_backdrop_chain(stxlib::Optional<BackdropChain>::none())) return true;
     const bool declared = declare_non_opaque();
     return declared;
 }
@@ -63,7 +64,8 @@ void SurfaceRoot::set_compositor_state(const CompositorState& state, bool host_p
         if ((*resources_).automatic_colour_scheme()) settings.colour_scheme = host_colour_scheme_;
     }
     if (settings == presentation_base_) {
-        refresh_backdrop();
+        // Last: a handler may destroy the window.
+        static_cast<void>(refresh_backdrop());
         return;
     }
     // Resolves the grant again after presentation_changed is raised.
@@ -78,12 +80,14 @@ WindowBackdropGrant SurfaceRoot::request_backdrop(const WindowBackdropRequest& r
     }
     backdrop_request_ = request;
     application_backdrop_request_ = true;
-    refresh_backdrop();
+    // A backdrop_changed handler that destroyed the window: nothing granted
+    // can be read.
+    if (!refresh_backdrop()) return WindowBackdropGrant{};
     const WindowBackdropGrant grant = backdrop_grant_;
     return grant;
 }
 
-void SurfaceRoot::refresh_backdrop() {
+bool SurfaceRoot::refresh_backdrop() {
     const WindowBackdropConditions conditions{non_opaque_declared_, presentation_settings_.high_contrast,
                                               presentation_settings_.reduced_transparency};
     WindowBackdropGrant next = resolve_window_backdrop(backdrop_request_, compositor_state_, conditions);
@@ -104,7 +108,7 @@ void SurfaceRoot::refresh_backdrop() {
     const bool outcome_changed = grant_outcome_differs(next, backdrop_grant_);
     const bool backdrop_changed = next.granted != previous_backdrop;
     backdrop_grant_ = next;
-    if (!outcome_changed) return;
+    if (!outcome_changed) return true;
     if (backdrop_changed) {
         // The backplane's base depends on the backdrop (PLAN.md §4.1): every
         // part that sampled it is baked again, and the window repaints.
@@ -117,7 +121,8 @@ void SurfaceRoot::refresh_backdrop() {
     // Held here: a handler that requests another backdrop replaces
     // backdrop_grant_ while later handlers of this emission still run.
     const WindowBackdropGrant emitted = backdrop_grant_;
-    backdrop_changed_.emit(emitted);
+    const bool survived = detail::call_out(call_out_caller(), backdrop_changed_, emitted);
+    return survived;
 }
 
 void SurfaceRoot::set_backdrop_chain(stxlib::Optional<BackdropChain> chain) {
@@ -127,27 +132,29 @@ void SurfaceRoot::set_backdrop_chain(stxlib::Optional<BackdropChain> chain) {
             "GUI.Forms backdrop chain needs at most eight operations in range with at most one blur");
     }
     application_backdrop_chain_ = true;
-    apply_backdrop_chain(chain);
+    // Last: a backdrop_changed handler may destroy the window.
+    static_cast<void>(apply_backdrop_chain(chain));
 }
 
-void SurfaceRoot::lower_theme_backdrop_chain() {
+bool SurfaceRoot::lower_theme_backdrop_chain() {
     // A content surface's content draws its own surfaces: the theme's
     // window chain would tint the clear pixels around them.
-    if (application_backdrop_chain_ || content_surface_declared_) return;
+    if (application_backdrop_chain_ || content_surface_declared_) return true;
     const Window* const window = (*root_).attached_window();
-    if (window == nullptr) return;
+    if (window == nullptr) return true;
     const stxlib::Optional<BackdropChain> chain = (*theme_).window_backdrop_chain(*window);
-    apply_backdrop_chain(chain);
+    const bool survived = apply_backdrop_chain(chain);
+    return survived;
 }
 
-void SurfaceRoot::apply_backdrop_chain(const stxlib::Optional<BackdropChain>& chain) {
-    if (chain == backdrop_chain_) return;
+bool SurfaceRoot::apply_backdrop_chain(const stxlib::Optional<BackdropChain>& chain) {
+    if (chain == backdrop_chain_) return true;
     backdrop_chain_ = chain;
     // A window following its theme's request follows the chain's instead
     // while the chain has a blur (implied_backdrop_request).
     if (!application_backdrop_request_) {
         backdrop_request_ = implied_backdrop_request();
-        refresh_backdrop();
+        if (!refresh_backdrop()) return false;
     }
     // The tint lies under everything: every part that sampled the
     // backplane is baked again, and the window repaints.
@@ -156,6 +163,7 @@ void SurfaceRoot::apply_backdrop_chain(const stxlib::Optional<BackdropChain>& ch
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) mark_subtree_dirty(*overlay_root, Dirty::paint);
     }
+    return true;
 }
 
 SurfaceMaterial SurfaceRoot::backplane_base(const ControlVisualContext& context) const {

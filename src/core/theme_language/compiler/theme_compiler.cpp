@@ -517,6 +517,10 @@ private:
     // of the roles it reads (P8b).
     [[nodiscard]] bool lower_rule_palette(std::size_t rule_index);
     [[nodiscard]] bool lower_rule_once(std::size_t rule_index);
+    // Charges one lowering of the rule at `rule_index` to the compilation's
+    // work budget (audit H8, lowering_budget): its syntax nodes and selector
+    // tokens. False, with compile_work_exceeded reported, once it is spent.
+    [[nodiscard]] bool charge_lowering(std::size_t rule_index);
     // The rule's ordinary or its `!important` declarations (P9) into
     // declarations_, materials_, recipe_fields_ and motion_, parameters
     // being `selection`'s; `other` is the rule's other selection.
@@ -1587,7 +1591,23 @@ bool CompilePass::candidates_meet(std::size_t depth, std::size_t world, const Me
 // above them (a candidate's value may read further names), so its
 // conditions name those alone, and the copies of a world still cover
 // every part once.
+bool CompilePass::charge_lowering(std::size_t rule_index) {
+    const SyntaxNode& rule = tree_.nodes[rule_index];
+    const std::uint64_t nodes = rule.subtree_end.value - rule_index;
+    const std::uint64_t selector_tokens = rule.content.end.value - rule.content.first.value;
+    work_.lowering_steps += nodes + selector_tokens;
+    const std::uint64_t budget = lowering_budget(input_.source.text.size());
+    if (work_.lowering_steps <= budget) return true;
+    report(DiagnosticCode::compile_work_exceeded, rule.content.first.value, std::to_string(budget));
+    return false;
+}
+
 bool CompilePass::lower_rule(std::size_t rule_index) {
+    // Every lowering is charged, a rule whose selector is dropped and each
+    // query of an `@media` list included: work that emits nothing was free
+    // (audit H8), and one sheet of `@media all,all,...` over rules naming
+    // unknown types ran for hours.
+    if (!charge_lowering(rule_index)) return false;
     // The palette's own block was collected first.
     if (selects_root(rule_index)) return true;
     source_position_ = static_cast<std::uint32_t>(rule_index);
@@ -2187,6 +2207,8 @@ bool CompilePass::collect_palette_block(std::size_t rule_index, bool record) {
 }
 
 bool CompilePass::lower_rule_once(std::size_t rule_index) {
+    // Each world's and each palette variant's copy is a lowering too.
+    if (!charge_lowering(rule_index)) return false;
     const SyntaxNode& rule = tree_.nodes[rule_index];
     const std::string_view written = range_text(rule.content);
     rule_ = clipped_theme_detail(written);
@@ -4141,7 +4163,16 @@ bool CompilePass::collect_relations(std::size_t index) {
             earlier = relation;
             replaced = true;
         }
-        if (!replaced) sheet_.depth.relations.push_back(std::move(relation));
+        if (replaced) continue;
+        // Each relation is checked against every family and state it names
+        // at every compile of a program theme (audit M35): their number is
+        // bounded.
+        if (sheet_.depth.relations.size() >= maximum_depth_relations) {
+            report(DiagnosticCode::too_many_relations, node.tokens.first.value,
+                   std::to_string(maximum_depth_relations));
+            return false;
+        }
+        sheet_.depth.relations.push_back(std::move(relation));
     }
     rule_.clear();
     property_.clear();

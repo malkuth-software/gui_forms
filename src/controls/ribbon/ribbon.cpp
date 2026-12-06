@@ -1,4 +1,5 @@
 #include "gui_forms/controls/ribbon.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "../menu/menu_utilities.hpp"
@@ -2024,7 +2025,7 @@ void Ribbon::click_command(CommandAddress address) {
     }
     if (!is_alive()) return;
     const RibbonCommandClick click{std::string(stable_id().value()), spec.stable_id};
-    command_clicked_.emit(click);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), command_clicked_, click)) return;
     if (is_alive() && holds(overlay_group_index(), address.group)) close_group_overlay();
     if (is_alive()) close_plane_popup();
 }
@@ -2033,7 +2034,7 @@ void Ribbon::request_help() {
     const Control::Ptr lifetime = shared_from_this();
     const RibbonHelpRequest request{std::string(stable_id().value()),
                                     selected_tab_.present() ? tabs_[*selected_tab_.value()].stable_id : std::string{}};
-    help_button_clicked_.emit(request);
+    gui_forms::detail::call_out_last(help_button_clicked_, request);
 }
 
 void Ribbon::launch(std::size_t group) {
@@ -2041,7 +2042,8 @@ void Ribbon::launch(std::size_t group) {
     if (found == nullptr || !(*found).dialog_launcher || !effectively_enabled()) return;
     const Control::Ptr lifetime = shared_from_this();
     const RibbonDialogLaunch launched{std::string(stable_id().value()), (*found).stable_id};
-    dialog_launcher_clicked_.emit(launched);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     dialog_launcher_clicked_, launched)) return;
     if (is_alive() && holds(overlay_group_index(), group)) close_group_overlay();
     if (is_alive()) close_plane_popup();
 }
@@ -2683,7 +2685,7 @@ void Ribbon::on_overlay_open_changed(bool open) {
 void Ribbon::on_overlay_item_invoked(const MenuItemInvocation& invocation) {
     if (application_open_) {
         mark_application_submenu_invoked();
-        application_menu_item_invoked_.emit(invocation);
+        gui_forms::detail::call_out_last(application_menu_item_invoked_, invocation);
         return;
     }
     const CommandAddress* const open = open_command_.value();
@@ -2691,7 +2693,7 @@ void Ribbon::on_overlay_item_invoked(const MenuItemInvocation& invocation) {
     const RibbonCommandSpec* const spec = selected_command(*open);
     if (spec == nullptr) return;
     const RibbonDropDownInvocation chosen{std::string(stable_id().value()), (*spec).stable_id, invocation};
-    drop_down_item_invoked_.emit(chosen);
+    gui_forms::detail::call_out_last(drop_down_item_invoked_, chosen);
 }
 
 // -- group overlay -----------------------------------------------------------------

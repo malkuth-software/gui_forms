@@ -10,6 +10,7 @@
 // (STXC-CPP-2). Private to the library.
 
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../failure/fail_fast.hpp"
 
@@ -35,7 +36,7 @@ inline bool end_focus_scope_failing_fast(const GateSite site, SurfaceRoot& root,
                                          const FocusScopeCloseReason reason =
                                              FocusScopeCloseReason::explicit_close) noexcept {
     const FocusScopeEnding ending{&root, scope, reason};
-    const bool ended = call_object_failing_fast(site, ending);
+    const bool ended = call_out_last_gated(site, ending);
     return ended;
 }
 

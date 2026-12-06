@@ -1,4 +1,5 @@
 #include "gui_forms/controls/plot3d_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/engine/part_raster/part_raster.hpp"
@@ -196,7 +197,7 @@ void Plot3DView::camera_moved() {
     invalidate(Dirty::paint | Dirty::semantics);
     // A copy: a handler may move the camera again.
     const plots::Plot3DCamera moved = scene_.camera();
-    camera_changed_.emit(moved);
+    gui_forms::detail::call_out_last(camera_changed_, moved);
 }
 
 bool Plot3DView::set_camera(const plots::Plot3DCamera& camera) {
@@ -288,7 +289,7 @@ void Plot3DView::update_hover(Point plot_point) {
     readout_ = scene_.readout(found);
     invalidate(Dirty::paint | Dirty::semantics);
     const plots::Plot3DHit raised = hover_;
-    hovered_.emit(raised);
+    gui_forms::detail::call_out_last(hovered_, raised);
 }
 
 void Plot3DView::clear_hover() {
@@ -297,7 +298,7 @@ void Plot3DView::clear_hover() {
     readout_.clear();
     invalidate(Dirty::paint | Dirty::semantics);
     const plots::Plot3DHit raised = hover_;
-    hovered_.emit(raised);
+    gui_forms::detail::call_out_last(hovered_, raised);
 }
 
 std::string Plot3DView::angle_readout() const {
@@ -550,7 +551,8 @@ void Plot3DView::handle_pointer(PointerEvent& event) {
         invalidate(Dirty::paint);
         if (!dragged_ && ended == Drag::rotate && event.button == PointerButton::primary) {
             const plots::Plot3DHit found = scene_.hit(inside);
-            if (found.kind != plots::Plot3DHitKind::none) picked_.emit(found);
+            if (found.kind != plots::Plot3DHitKind::none && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                                                         picked_, found)) return;
             if (!is_alive()) return;
         }
         // The readout showed the angles while turning: back to the point.

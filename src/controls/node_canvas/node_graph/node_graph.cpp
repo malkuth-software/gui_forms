@@ -35,9 +35,16 @@ namespace {
 using node_graph_room::capacity_fault;
 using node_graph_room::require_room;
 
+// Within maximum_graph_coordinate (a NaN fails every comparison).
+bool bounded_coordinate(const double value) noexcept {
+    const bool bounded = value >= -maximum_graph_coordinate && value <= maximum_graph_coordinate;
+    return bounded;
+}
+
 bool finite_rect(const WorldRect& bounds) noexcept {
-    const bool finite = std::isfinite(bounds.x) && std::isfinite(bounds.y) && std::isfinite(bounds.width) &&
-                        std::isfinite(bounds.height) && bounds.width >= 0.0 && bounds.height >= 0.0;
+    const bool finite = bounded_coordinate(bounds.x) && bounded_coordinate(bounds.y) && bounds.width >= 0.0 &&
+                        bounds.width <= maximum_graph_coordinate && bounds.height >= 0.0 &&
+                        bounds.height <= maximum_graph_coordinate;
     return finite;
 }
 
@@ -788,6 +795,14 @@ GraphResult NodeGraph::move_nodes(std::span<const NodeId> nodes, WorldPoint delt
     for (const NodeId node : nodes) {
         if (live(node)) continue;
         result.status = GraphStatus::stale_identity;
+        return result;
+    }
+    // A move that would take a node past maximum_graph_coordinate is
+    // refused before any node moves (audit H4).
+    for (const NodeId node : nodes) {
+        const WorldRect& placed = nodes_[node.index].bounds;
+        if (bounded_coordinate(placed.x + delta.x) && bounded_coordinate(placed.y + delta.y)) continue;
+        result.status = GraphStatus::invalid_argument;
         return result;
     }
     // A drag's next frame joins the group's previous move record when it

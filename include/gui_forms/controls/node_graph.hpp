@@ -247,6 +247,12 @@ inline constexpr std::uint32_t graph_document_version = 1U;
 // properties and texts are bounded per node as above).
 inline constexpr std::size_t maximum_document_nodes = 1048576U;
 inline constexpr std::size_t maximum_document_links = 4194304U;
+// The bound on a node's coordinates and size, in world units, for load and
+// for every operation that places a node (audit H4): |x|, |y|, width and
+// height at most 2^24. Any double was admitted, and a node at 1e308 made
+// the link router's sums infinite and its sort keys NaN. Within the bound
+// every sum the canvas and router form stays finite.
+inline constexpr double maximum_graph_coordinate = 16777216.0;
 
 enum class GraphSaveStatus : std::uint8_t {
     ok,

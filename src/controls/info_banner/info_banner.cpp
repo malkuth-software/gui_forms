@@ -297,12 +297,15 @@ void InfoBanner::on_paint(Painter& painter, Rect) {
 
 // The close mark acts on release over it, as a button does; moving off it
 // while pressed keeps the capture, and a release elsewhere closes nothing.
-// The close actuator's placement is compared with the window position, as
-// before the raisers.
+// The close actuator's placement is in the banner's own coordinates: the
+// window position is mapped into them first (it was compared as it came,
+// so the mark hit-tested right only for a banner at the window's origin).
 bool InfoBanner::over_close(Point window_position) const {
+    const stxlib::Optional<Point> local = hit_point_from_window(window_position);
+    if (local.absent()) return false;
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
-    const bool over = placed.actuator.contains(window_position);
+    const bool over = placed.actuator.contains(*local.value());
     return over;
 }
 

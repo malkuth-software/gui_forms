@@ -219,6 +219,14 @@ jobs:
           # carries `// stxc-wait: <class> <reason>` (manifests/wait_baseline.txt only shrinks).
           python3 -B -m unittest discover -s tools -p test_check_wait_rules.py
           python3 -B tools/check_wait_rules.py --baseline manifests/wait_baseline.txt --exclude 'src/abi/conformance/*' --exclude '*_fixture.inc' src tools
+          # The ABI handle gate (audit H6's class): every handle the C ABI hands out is a
+          # generation-checked identity; every void* in the headers is classified.
+          python3 -B -m unittest discover -s tools -p test_check_abi_handles.py
+          python3 -B tools/check_abi_handles.py
+          # The iteration-append gate (audit H1's class): no member list is changed while a
+          # loop holds an iterator into it (manifests/iteration_append_baseline.txt only shrinks).
+          python3 -B -m unittest discover -s tools -p test_check_iteration_appends.py
+          python3 -B tools/check_iteration_appends.py --baseline manifests/iteration_append_baseline.txt src
           # Theme variants stage B: the colour relocation instrument.
           python3 -B -m unittest discover -s tools -p test_relocate_colours.py
           python3 -B -m unittest discover -s tools -p test_generate_library_docs.py
@@ -249,6 +257,10 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_check_state_agreement.py
           python3 -B tools/check_state_agreement.py src | tail -n 1
           python3 -B tools/check_lifetime_rules.py include src lab demo examples tools
+          # Callback lifetimes (2026-12-05, option c): application code runs only
+          # through the call-out primitive; there is no baseline, every raw site fails.
+          python3 -B -m unittest discover -s tools -p test_check_call_outs.py
+          python3 -B tools/check_call_outs.py
           # D15 (decision 6a): the standard-library rules, STXlib's check_std_rules
           # copied at 60dea8f; tools/std_rules_allowance.txt only shrinks.
           python3 -B -m unittest discover -s tools -p test_check_std_rules.py

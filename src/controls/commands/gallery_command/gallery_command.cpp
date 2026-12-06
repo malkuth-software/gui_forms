@@ -1,4 +1,5 @@
 #include "gui_forms/commands/gallery_command/gallery_command.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/window.hpp"
 
 #include "gui_forms/text.hpp"
@@ -30,7 +31,7 @@ void GalleryCommand::set_value(stxlib::Optional<gui_forms::String> item_id) {
     }
     if (value_ == item_id) return;
     value_ = std::move(item_id);
-    value_changed_.emit(platform::standard_optional_text(value_));
+    gui_forms::detail::call_out_last(value_changed_, platform::standard_optional_text(value_));
 }
 
 bool GalleryCommand::commit(std::string item_id, std::string_view source_id) {
@@ -49,7 +50,8 @@ bool GalleryCommand::commit_into(std::string item_id, Window* window, std::strin
     previewing_.reset();
     if (!(value_.present() && (*value_.value()) == item_id)) {
         value_.set(std::move(item_id));
-        value_changed_.emit(platform::standard_optional_text(value_));
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         value_changed_, platform::standard_optional_text(value_))) return false;
     }
     // The Command is shared and may outlive a handler's changes; hold it.
     const std::shared_ptr<Command> command = command_;
@@ -66,7 +68,7 @@ bool GalleryCommand::preview(std::string item_id, std::string_view source_id) {
     if (previewing_.present() && (*previewing_.value()) == item_id) return false;
     previewing_.set(item_id);
     const GalleryPreview requested{std::move(item_id), std::string(source_id)};
-    preview_requested_.emit(requested);
+    gui_forms::detail::call_out_last(preview_requested_, requested);
     return true;
 }
 
@@ -74,7 +76,7 @@ void GalleryCommand::cancel_preview(std::string_view source_id) {
     if (previewing_.absent()) return;
     const GalleryPreview cancelled{std::move((*previewing_.value())), std::string(source_id)};
     previewing_.reset();
-    preview_cancelled_.emit(cancelled);
+    gui_forms::detail::call_out_last(preview_cancelled_, cancelled);
 }
 
 void GalleryCommand::on_dispose() noexcept {

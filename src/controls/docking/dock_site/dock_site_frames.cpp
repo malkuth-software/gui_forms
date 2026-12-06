@@ -1,4 +1,5 @@
 #include "gui_forms/controls/dock_site.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "dock_site_children.hpp"
 
 #include "dock_site_internal.hpp"
@@ -262,20 +263,24 @@ void DockSite::arrange_frames() {
 // The factory is application code and may edit the layout, which realizes
 // the frames again: the frame is held across it and the content given only
 // if the document's slot still holds that frame.
-void DockSite::supply_frame_content(const DockPanelId& panel) {
+// Whether the site survived the panel's factory (DockSite::supply_content).
+bool DockSite::supply_frame_content(const DockPanelId& panel) {
     const FrameSlot* const slot = frame_for(panel);
-    if (workspace_ == nullptr || slot == nullptr || (*slot).state == DockFrameState::minimized) return;
+    if (workspace_ == nullptr || slot == nullptr || (*slot).state == DockFrameState::minimized) return true;
     const Control::Ptr frame = (*slot).frame;
     Control::Ptr content = (*workspace_).panel_content(panel);
     if (!content) {
+        const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
         content = (*workspace_).create_panel_content(panel);
-        if (!content) return;
+        if (!caller.survived()) return false;
+        if (!content) return true;
         const FrameSlot* const after = frame_for(panel);
-        if (after == nullptr || (*after).frame != frame) return;
+        if (after == nullptr || (*after).frame != frame) return true;
     }
     DocumentFrame& shown = static_cast<DocumentFrame&>(*frame);
-    if (shown.content() == content) return;
+    if (shown.content() == content) return true;
     shown.show_content(content);
+    return true;
 }
 
 // The frame comes to the front, then focus goes into its content: the
@@ -284,7 +289,7 @@ void DockSite::focus_frame(const DockPanelId& panel) {
     Window* const host = attached_window();
     if (host == nullptr || workspace_ == nullptr) return;
     raise_frame(panel, DockEditOrigin::program);
-    supply_frame_content(panel);
+    if (!supply_frame_content(panel)) return;
     const FrameSlot* const slot = frame_for(panel);
     if (slot == nullptr || (*slot).state == DockFrameState::minimized) return;
     const Control::Ptr frame = (*slot).frame;

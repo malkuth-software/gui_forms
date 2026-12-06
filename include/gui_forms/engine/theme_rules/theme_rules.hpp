@@ -1323,14 +1323,18 @@ enum class StripeReducedMotion : std::uint8_t { still, none };
 enum class CanvasFlowStyle : std::uint8_t { none, dots, dashes };
 
 // What the node canvas's part fields admit (RecipeField::fill_colour on):
-// a dash or gap of 0 to 64 logical units (not both 0 unless both are, which
-// is `none`), a halo 0 to 16 wide, a corner radius 0 to 64, a grid spacing
+// a dash or gap of 0, or of 1 to 64 logical units (not both 0 unless both
+// are, which is `none`), a halo 0 to 16 wide, a corner radius 0 to 64, a grid spacing
 // of 2 to 512 world units, a grid band starting at 2 to 128 view units, a
 // texture contrast of 0 to 0.03 (the design language's sub-3 % texture
 // rule: a declaration above it is refused, and the canvas clamps to it
 // again when it paints), a flow speed of 0 to 512 world units a second and
 // a flow spacing of 4 to 128.
 inline constexpr double maximum_canvas_dash = 64.0;
+// A dash or a gap that is not 0 is at least this long (audit M36: the
+// lower bound every other canvas length has; a dash of 0.00001 asked for
+// millions of dashes a link).
+inline constexpr double minimum_canvas_dash = 1.0;
 inline constexpr double maximum_canvas_halo_width = 16.0;
 inline constexpr double maximum_canvas_corner_radius = 64.0;
 inline constexpr double minimum_canvas_grid_spacing = 2.0;

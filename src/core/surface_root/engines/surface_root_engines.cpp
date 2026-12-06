@@ -191,7 +191,12 @@ void SurfaceRoot::run_describe_engine() {
             segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
             continue;
         }
-        static_cast<void>(describe_control(control, slot, true));
+        // Held for the routines (audit M2): a routine that releases its own
+        // control (detaches it, drops the program's last reference) leaves
+        // the control alive until its description is placed.
+        const Control::Ptr held = control.weak_from_this().lock();
+        if (held == nullptr) continue;
+        static_cast<void>(describe_control(*held, slot, true));
         ++frame_described_;
     }
     unwind.dismiss();
@@ -478,7 +483,10 @@ void SurfaceRoot::describe_for_capture(const std::span<const Control::Ptr> roots
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
         segment_.reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
-        static_cast<void>(describe_control(control, slot, false));
+        // Held for the routines, as in the describe engine (audit M2).
+        const Control::Ptr held = control.weak_from_this().lock();
+        if (held == nullptr) continue;
+        static_cast<void>(describe_control(*held, slot, false));
     }
     engine_chunks_rebuilt_ = rebuilt_before;
     engine_invalidations_consumed_ = consumed_before;

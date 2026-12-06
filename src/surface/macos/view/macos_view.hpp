@@ -107,6 +107,8 @@ NS_ASSUME_NONNULL_BEGIN
     BOOL _safeInsetsReported;
     gui_forms::SafeInsets _reportedSafeInsets;
     std::vector<LiveSurfacePresentation> _pendingLivePresentations;
+    // drawRetainedRect: is running (gui_forms::host::DrawReentryGuard).
+    bool _drawing;
     // Objective-C++ constructs these vectors empty with the view. Reuse storage
     // across ticks; immutable leases survive producer reconfiguration until
     // this pass has finished consuming their pixels.

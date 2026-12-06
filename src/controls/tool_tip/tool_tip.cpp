@@ -1,4 +1,5 @@
 #include "gui_forms/components/tool_tip/tool_tip.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
@@ -227,7 +228,7 @@ void ToolTip::window_tool_tip_changed(const ToolTipEvent& change) {
     if (!change.item_id.empty()) return;
     const TargetMap::const_iterator found = targets_.find(change.target_stable_id);
     if (found == targets_.end()) return;
-    visibility_changed_.emit(change);
+    gui_forms::detail::call_out_last(visibility_changed_, change);
 }
 
 void ToolTip::verify_dispose_thread() {

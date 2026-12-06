@@ -23,7 +23,7 @@ Inputs:
   with no parameter or one (``KeyEventArgs& arguments``, ``const
   MouseEventArgs& arguments``, ``bool visible``);
 - ``src/``: the raiser's body, which says which interaction its base emits
-  (``publish_change(x_changed_, ...)``, or ``x_.emit(...)`` /
+  (``publish_change(x_changed_, ...)``, ``call_out...(x_, ...)``, or ``x_.emit(...)`` /
   ``(*record_).x.emit(...)``);
 - ``manifests/control-schema.json``: the types, their properties and interactions;
 - the event catalogue (``tools/abi_event_catalog.py``'s declarations): the
@@ -277,6 +277,10 @@ RAISER_BODY: re.Pattern[str] = re.compile(r"publish_change\(\s*(\w+)_\s*,")
 # An interaction raiser's base: `validating_.emit(event)` or
 # `(*mouse_events_).mouse_down.emit(arguments)`.
 EMIT_BODY: re.Pattern[str] = re.compile(r"(\w+?)_?\.emit\(")
+# The same base through the call-out primitive (check_call_outs.py):
+# `call_out_last((*mouse_events_).click)` or `call_out(caller, validating_, event)`.
+CALL_OUT_BODY: re.Pattern[str] = re.compile(
+    r"call_out\w*\(\s*(?:[\w:]*CallOutCaller::\w+\([^()]*\)\s*,\s*)?(?:\(\*\w+\)\.)?(\w+?)_?\s*[,)]")
 PARAMETER: re.Pattern[str] = re.compile(r"(const\s+)?(\w+)\s*(&)?\s*(\w+)")
 
 
@@ -303,6 +307,8 @@ def emitted_interaction(cpp_class: str, method: str) -> str | None:
         emitted: re.Match[str] | None = RAISER_BODY.search(found.group(1))
         if emitted is None:
             emitted = EMIT_BODY.search(found.group(1))
+        if emitted is None:
+            emitted = CALL_OUT_BODY.search(found.group(1))
         return emitted.group(1) if emitted is not None else None
     raise TableError(f"{cpp_class}::{method}: no definition in src/")
 
