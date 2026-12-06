@@ -870,6 +870,10 @@ gui_forms::Ribbon
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
+   .. cpp:function:: std::vector<SemanticNode> tool_tip_items() const override
+
+      Its commands as tooltip parts: a command without a tooltip of its own shows its name, so a command drawn as an icon alone is named.
+
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override

@@ -401,6 +401,10 @@ gui_forms::RibbonGallery
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
+   .. cpp:function:: std::vector<SemanticNode> tool_tip_items() const override
+
+      Its items as tooltip parts: an item shows its label (an item without a label shows none).
+
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override

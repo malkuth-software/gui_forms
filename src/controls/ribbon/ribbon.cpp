@@ -2,6 +2,7 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
+#include "../menu/command_tool_tips.hpp"
 #include "../menu/menu_utilities.hpp"
 #include "ribbon_application_menu.hpp"
 #include "ribbon_geometry.hpp"
@@ -80,6 +81,8 @@ std::string hosted_key(const RibbonCommandSpec& command) {
 Ribbon::Ribbon(StableId ribbon_id) : Control(std::move(ribbon_id)) {
     focusable = true;
     set_paint_plane(PaintPlane::control);
+    // Its commands show tooltips through their parts (tool_tip_items).
+    set_publishes_item_tool_tips(true);
     // Its routines draw the parts its declaration gives (stage C, 2.10).
     paint_declared_parts(typeid(Ribbon));
     overlay_ = std::make_unique<ContextMenu>(std::string(stable_id().value()) + ".menu");
@@ -3352,6 +3355,12 @@ std::vector<SemanticNode> Ribbon::semantic_virtual_children() const {
         plane.children.push_back(std::move(scroll));
     }
     nodes.push_back(std::move(plane));
+    return nodes;
+}
+
+std::vector<SemanticNode> Ribbon::tool_tip_items() const {
+    std::vector<SemanticNode> nodes = semantic_virtual_children();
+    menu_detail::name_command_tool_tips(nodes);
     return nodes;
 }
 

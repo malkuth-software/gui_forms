@@ -603,6 +603,9 @@ public:
     [[nodiscard]] Dirty focus_invalidation() const noexcept override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
+    // Its commands as tooltip parts: a command without a tooltip of its own
+    // shows its name, so a command drawn as an icon alone is named.
+    [[nodiscard]] std::vector<SemanticNode> tool_tip_items() const override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                   std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
