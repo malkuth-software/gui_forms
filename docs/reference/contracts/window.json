@@ -62,6 +62,14 @@
     "gui_forms::Window::paint|stxlib::Optional<PaintReceipt> (Painter &, Rect)": {
       "reviewed": false,
       "summary": "Acquires the exclusive revision/epoch lease, applies bounded layout, replays damaged retained planes, produces an exact receipt only for a coherent current result, and defers reentrant input/paint."
+    },
+    "gui_forms::Window::take_damage|DamageRegion ()": {
+      "reviewed": false,
+      "summary": "Moves pending aggregate or named-plane damage to the host and acknowledges the paint wake when every plane drains."
+    },
+    "gui_forms::Window::take_damage|DamageRegion (PaintPlane)": {
+      "reviewed": false,
+      "summary": "Moves pending aggregate or named-plane damage to the host and acknowledges the paint wake when every plane drains."
     }
   }
 }

@@ -85,14 +85,6 @@
       "reviewed": false,
       "summary": "Returns revision, epoch, lease, wake, deferral, and receipt counters plus current lease state."
     },
-    "gui_forms::SurfaceRoot::take_damage|DamageRegion ()": {
-      "reviewed": false,
-      "summary": "Moves pending aggregate or named-plane damage to the host and acknowledges the paint wake when every plane drains."
-    },
-    "gui_forms::SurfaceRoot::take_damage|DamageRegion (PaintPlane)": {
-      "reviewed": false,
-      "summary": "Moves pending aggregate or named-plane damage to the host and acknowledges the paint wake when every plane drains."
-    },
     "gui_forms::SurfaceRoot::needs_frame|bool () const noexcept": {
       "reviewed": false,
       "summary": "Reports retained damage or due scheduled work without polling controls."
