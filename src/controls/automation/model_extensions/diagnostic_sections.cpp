@@ -147,6 +147,9 @@ std::string drawing_text(const CompiledThemeRules::Resolution& resolution, const
         text = "built-in recipe: the selected primitive does not paint the role " +
                std::string(part_role_name(record.role));
         break;
+    default:
+        // An outcome outside the enumeration names no drawing; the flags below still show.
+        break;
     }
     if (record.primitive_refused) text += " (the primitive refused its last paint: the built-in recipe drew it)";
     if (record.ambient) text += record.ambient_refused ? " (ambient effect, refused)" : " (ambient effect)";

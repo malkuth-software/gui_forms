@@ -85,6 +85,9 @@ namespace {
     case PaintItemKind::end_group:
     case PaintItemKind::end_clip_shape: return true;
     case PaintItemKind::count: break;
+    default:
+        // count, or a kind outside the enumeration, has no payload: never the same.
+        break;
     }
     return false;
 }

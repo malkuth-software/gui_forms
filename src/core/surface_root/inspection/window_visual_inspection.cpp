@@ -183,6 +183,7 @@ struct PendingInspectionNode final {
     case detail::PaintItemKind::end_group:
         command.operation = detail::DisplayOperation::end_group;
         return true;
+    // No painter call of the emitters writes any other kind straight to the picture.
     default:
         return false;
     }

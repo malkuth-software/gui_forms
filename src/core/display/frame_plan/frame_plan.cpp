@@ -90,6 +90,7 @@ std::uint32_t plan_order_key(const PaintList& list, const PaintItem& item) noexc
         low = source_key(source);
         break;
     }
+    // The other kinds (gradients, shadows, groups, clips, live items) order by their kind alone.
     default:
         break;
     }
@@ -116,6 +117,9 @@ void FramePlanList::place(const PlanPicture& picture, const std::uint32_t entry,
     }
     case PlanPictureKind::picture:
         break;
+    default:
+        // A kind outside the enumeration places nothing, as none.
+        return;
     }
     if (picture.missing) {
         // A control with no chunk: one item that draws nothing and covers

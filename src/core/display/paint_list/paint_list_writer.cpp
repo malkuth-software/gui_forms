@@ -85,6 +85,7 @@ namespace {
     case PaintItemKind::gradient:
     case PaintItemKind::shadow:
     case PaintItemKind::glyphs: return true;
+    // Fills, groups, clip shapes and live items are not drawn by a recorded call.
     default: return false;
     }
 }
@@ -558,6 +559,7 @@ bool PaintListWriter::append_copy(const PaintList& source, const PaintItem& item
         copy.payload = table_index(list_.live_);
         list_.live_.push_back(source.live(item));
         break;
+    // The end markers returned above, and count is no item's kind: the copy is dropped.
     default:
         drop();
         return false;

@@ -164,6 +164,9 @@ enum class PaintPhase : std::uint8_t {
         return PaintPhase::capturing_presenting;
     case PaintPhase::idle:
         break;
+    default:
+        // A phase outside the enumeration is the same defect as idle: the fail-fast below.
+        break;
     }
     gui_forms::fail_fast("surface_root.paint_phase", "presenting began outside a paint pass or a capture");
 }

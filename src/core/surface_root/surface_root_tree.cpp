@@ -692,6 +692,7 @@ namespace {
         case detail::DisplayOperation::fill_image_pattern:
             if (command.image == image) return true;
             break;
+        // Every other operation draws no image.
         default: break;
         }
     }
