@@ -29,6 +29,7 @@
 #include "include/core/SkSpan.h"
 
 #include <stxlib/math.hpp>
+#include <stxlib/require.hpp>
 
 #include <algorithm>
 #include <array>
@@ -203,7 +204,8 @@ namespace {
             std::max(std::max(radii.top_left, radii.top_right), std::max(radii.bottom_right, radii.bottom_left));
         shape.mask.reset();
         shape.rounded = stx_skia::blit::RoundedClipArea{
-            stx_skia::blit::ClipArea{device.x(), device.y(), device.width(), device.height()},
+            stx_skia::blit::ClipArea{static_cast<double>(device.x()), static_cast<double>(device.y()),
+                                     static_cast<double>(device.width()), static_cast<double>(device.height())},
             std::max(0.0, largest) * map.a};
         left = std::max(left, static_cast<double>(device.left()));
         top = std::max(top, static_cast<double>(device.top()));
@@ -804,6 +806,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     if (minor0 == minor1) {
         position = minor0 * 1024;
     } else {
+        // The major ends differ here: the major delta is at least the
+        // minor one in size, and the minor ends differ in this branch.
+        STXLIB_REQUIRE(major1 != major0, "anti_hairline: a sloped line with equal major ends");
         slope = static_cast<std::int32_t>((static_cast<std::int64_t>(minor1 - minor0) * 65536) / (major1 - major0));
         const std::int32_t to_centre = dot6_one / 2 - (major0 & (dot6_one - 1));
         position = minor0 * 1024 + ((slope * to_centre + dot6_one / 2) >> 6);
@@ -861,20 +866,20 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
 [[nodiscard]] float crossing_at_y(const std::array<SkPoint, 2>& line, const float y) noexcept {
     const float rise = line[1].fY - line[0].fY;
     if (std::fabs(rise) <= 1.0F / 4096.0F) return (line[0].fX + line[1].fX) * 0.5F;
-    const double x0 = line[0].fX;
-    const double y0 = line[0].fY;
-    const double x1 = line[1].fX;
-    const double y1 = line[1].fY;
+    const double x0 = static_cast<double>(line[0].fX);
+    const double y0 = static_cast<double>(line[0].fY);
+    const double x1 = static_cast<double>(line[1].fX);
+    const double y1 = static_cast<double>(line[1].fY);
     return pinned_between(x0 + (static_cast<double>(y) - y0) * (x1 - x0) / (y1 - y0), x0, x1);
 }
 
 [[nodiscard]] float crossing_at_x(const std::array<SkPoint, 2>& line, const float x) noexcept {
     const float run = line[1].fX - line[0].fX;
     if (std::fabs(run) <= 1.0F / 4096.0F) return (line[0].fY + line[1].fY) * 0.5F;
-    const double x0 = line[0].fX;
-    const double y0 = line[0].fY;
-    const double x1 = line[1].fX;
-    const double y1 = line[1].fY;
+    const double x0 = static_cast<double>(line[0].fX);
+    const double y0 = static_cast<double>(line[0].fY);
+    const double x1 = static_cast<double>(line[1].fX);
+    const double y1 = static_cast<double>(line[1].fY);
     return static_cast<float>(y0 + (static_cast<double>(x) - x0) * (y1 - y0) / (x1 - x0));
 }
 

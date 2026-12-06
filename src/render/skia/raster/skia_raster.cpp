@@ -810,8 +810,10 @@ std::unique_ptr<ShadowMaskMemo> make_shadow_memo(const SkMatrix& matrix, const S
     // The mask filter's sigma is in device pixels (respectCTM is false).
     const double sigma = blur_radius * 0.5;
     const double margin_extent = static_cast<double>(shadow_mask_margin(sigma));
-    const double width_extent = std::ceil(static_cast<double>(device.right()) - origin_x) + margin_extent * 2.0;
-    const double height_extent = std::ceil(static_cast<double>(device.bottom()) - origin_y) + margin_extent * 2.0;
+    const double width_extent =
+        std::ceil(static_cast<double>(device.right()) - static_cast<double>(origin_x)) + margin_extent * 2.0;
+    const double height_extent =
+        std::ceil(static_cast<double>(device.bottom()) - static_cast<double>(origin_y)) + margin_extent * 2.0;
     // A coverage mask past this extent is not kept; the shadow draws
     // directly. The checks also keep the conversions to int below in range
     // (NaN fails them too).
@@ -1449,9 +1451,9 @@ public:
     void fill_linear_shader(SkCanvas& target, Rect rect, const stx_skia::kernels::PreparedShader& shader);
     void fill_radial_shader(SkCanvas& target, Rect rect, Point center, Size radii,
                             const stx_skia::kernels::PreparedShader& shader);
-    void prepare_box_shadow(const SkMatrix& matrix, Rect rect, double corner_radius, Point offset, double blur_radius,
-                            double spread, Color color, RetainedDrawCache& cache);
-    void prepare_inset_box_shadow(const SkMatrix& matrix, Rect rect, double corner_radius, Point offset,
+    void prepare_box_shadow(const SkMatrix& matrix, Rect rect, double corner_radius, Point shadow_offset,
+                            double blur_radius, double spread, Color color, RetainedDrawCache& cache);
+    void prepare_inset_box_shadow(const SkMatrix& matrix, Rect rect, double corner_radius, Point shadow_offset,
                                   double blur_radius, double spread, Color color, RetainedDrawCache& cache);
 
     // The canvas of the innermost isolated group, or null.
@@ -1644,9 +1646,9 @@ public:
         canvas.restore();
         if (turned_.size() > 1U) turned_.pop_back();
     }
-    void translate(const Point offset) override {
+    void translate(const Point step) override {
         if (!surface_) return;
-        (*(*surface_).getCanvas()).translate(static_cast<SkScalar>(offset.x), static_cast<SkScalar>(offset.y));
+        (*(*surface_).getCanvas()).translate(static_cast<SkScalar>(step.x), static_cast<SkScalar>(step.y));
     }
     // As SkiaRaster::begin_transform and end_transform, for the matrix and
     // the refusals; a refused group draws nothing, so nothing inside it is
@@ -1687,11 +1689,11 @@ public:
     void end_group() override { restore(); }
 
     // The retained calls: each fills its memo.
-    void draw_retained_box_shadow(const Rect rect, const double corner_radius, const Point offset,
+    void draw_retained_box_shadow(const Rect rect, const double corner_radius, const Point shadow_offset,
                                   const double blur_radius, const double spread, const Color color,
                                   const std::shared_ptr<RetainedDrawCache>& cache) override {
         if (!cache || !drawing()) return;
-        owner_.prepare_box_shadow(matrix(), rect, corner_radius, offset, blur_radius, spread, color, *cache);
+        owner_.prepare_box_shadow(matrix(), rect, corner_radius, shadow_offset, blur_radius, spread, color, *cache);
     }
     void draw_retained_text_utf8(const Point origin, const std::string_view text, const FontSpec font,
                                  const Color, const std::shared_ptr<RetainedDrawCache>& cache) override {
@@ -1712,11 +1714,12 @@ public:
         owner_.prepare_gradient(true, rect, Point{}, Point{}, stops, spread, *cache);
     }
 
-    void draw_retained_inset_box_shadow(const Rect rect, const double corner_radius, const Point offset,
+    void draw_retained_inset_box_shadow(const Rect rect, const double corner_radius, const Point shadow_offset,
                                         const double blur_radius, const double spread, const Color color,
                                         const std::shared_ptr<RetainedDrawCache>& cache) override {
         if (!cache || !drawing()) return;
-        owner_.prepare_inset_box_shadow(matrix(), rect, corner_radius, offset, blur_radius, spread, color, *cache);
+        owner_.prepare_inset_box_shadow(matrix(), rect, corner_radius, shadow_offset, blur_radius, spread, color,
+                                        *cache);
     }
 
     // A turned run's map is the canvas's after draw_turned_text_utf8's
@@ -1746,10 +1749,10 @@ public:
     void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, const Point origin,
                                    const double opacity, const std::shared_ptr<RetainedDrawCache>& cache) override {
         if (!cache || !raster || !drawing() || !turned() || !((*raster).scale().value > 0.0)) return;
-        const double scale = (*raster).scale().value;
+        const double raster_scale = (*raster).scale().value;
         const DeviceExtent extent = (*raster).extent();
-        const Rect destination{origin.x, origin.y, static_cast<double>(extent.width) / scale,
-                               static_cast<double>(extent.height) / scale};
+        const Rect destination{origin.x, origin.y, static_cast<double>(extent.width) / raster_scale,
+                               static_cast<double>(extent.height) / raster_scale};
         owner_.prepare_part_image(matrix(), raster, destination, opacity, *cache);
     }
     void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, const Rect destination,
@@ -3125,7 +3128,7 @@ void SkiaRaster::draw_retained_box_shadow(const Rect rect, const double corner_r
 }
 
 void SkiaRaster::Impl::prepare_box_shadow(const SkMatrix& matrix, const Rect rect, const double corner_radius,
-                                          const Point offset, const double blur_radius, const double spread,
+                                          const Point shadow_offset, const double blur_radius, const double spread,
                                           const Color color, RetainedDrawCache& cache) {
     // The draw's own tests (draw_retained_box_shadow): only a blurred,
     // rounded shadow under a positive scale and translation keeps a mask.
@@ -3134,7 +3137,7 @@ void SkiaRaster::Impl::prepare_box_shadow(const SkMatrix& matrix, const Rect rec
         matrix.getScaleX() <= 0.0F || matrix.getScaleY() <= 0.0F) {
         return;
     }
-    const Rect shadow{rect.x + offset.x - spread, rect.y + offset.y - spread, rect.width + spread * 2.0,
+    const Rect shadow{rect.x + shadow_offset.x - spread, rect.y + shadow_offset.y - spread, rect.width + spread * 2.0,
                       rect.height + spread * 2.0};
     if (shadow.empty()) return;
     const SkRRect local = to_sk_rrect(shadow, std::max(0.0, corner_radius + spread));
@@ -3227,8 +3230,10 @@ std::unique_ptr<InsetShadowMemo> make_inset_memo(const SkMatrix& matrix, const R
     const SkRect device = matrix.mapRect(to_sk_rect(rect));
     const SkScalar origin_x = std::floor(device.left());
     const SkScalar origin_y = std::floor(device.top());
-    const double width_extent = std::ceil(static_cast<double>(device.right()) - origin_x) + 1.0;
-    const double height_extent = std::ceil(static_cast<double>(device.bottom()) - origin_y) + 1.0;
+    const double width_extent =
+        std::ceil(static_cast<double>(device.right()) - static_cast<double>(origin_x)) + 1.0;
+    const double height_extent =
+        std::ceil(static_cast<double>(device.bottom()) - static_cast<double>(origin_y)) + 1.0;
     constexpr double largest_kept_extent = 16384.0;
     if (!(width_extent >= 1.0) || !(height_extent >= 1.0) || !(width_extent <= largest_kept_extent) ||
         !(height_extent <= largest_kept_extent)) {
@@ -3331,8 +3336,8 @@ void SkiaRaster::draw_retained_inset_box_shadow(const Rect rect, const double co
 }
 
 void SkiaRaster::Impl::prepare_inset_box_shadow(const SkMatrix& matrix, const Rect rect, const double corner_radius,
-                                                const Point offset, const double blur_radius, const double spread,
-                                                const Color color, RetainedDrawCache& cache) {
+                                                const Point shadow_offset, const double blur_radius,
+                                                const double spread, const Color color, RetainedDrawCache& cache) {
     if (rect.empty() || color.alpha == 0U || !inset_shadow_keeps_mask(rect, corner_radius, blur_radius, spread) ||
         !matrix.isScaleTranslate() || matrix.getScaleX() <= 0.0F || matrix.getScaleY() <= 0.0F) {
         return;
@@ -3342,10 +3347,11 @@ void SkiaRaster::Impl::prepare_inset_box_shadow(const SkMatrix& matrix, const Re
     const SkScalar phase_y = device.top() - std::floor(device.top());
     const InsetShadowMemo* const kept = inset_shadow_memo(cache);
     if (kept != nullptr &&
-        inset_memo_matches(*kept, rect, corner_radius, offset, blur_radius, spread, matrix, phase_x, phase_y)) {
+        inset_memo_matches(*kept, rect, corner_radius, shadow_offset, blur_radius, spread, matrix, phase_x, phase_y)) {
         return;
     }
-    std::unique_ptr<InsetShadowMemo> made = make_inset_memo(matrix, rect, corner_radius, offset, blur_radius, spread);
+    std::unique_ptr<InsetShadowMemo> made =
+        make_inset_memo(matrix, rect, corner_radius, shadow_offset, blur_radius, spread);
     if (!made) return;
     cache.memo = std::move(made);
 }
@@ -4663,17 +4669,17 @@ void SkiaRaster::Impl::prepare_material_bake(const SkMatrix& matrix, const Rect 
     const bool uniform = matrix.isScaleTranslate() && matrix.getScaleX() == matrix.getScaleY();
     if (!uniform || detail::material_painting(*material) == detail::MaterialPainting::layers) return;
     const Size box{bounds.width, bounds.height};
-    const double scale = static_cast<double>(matrix.getScaleX());
+    const double bake_scale = static_cast<double>(matrix.getScaleX());
     const MaterialBakeMemo* const kept = material_bake_memo(cache);
-    if (kept != nullptr && material_bake_memo_matches(*kept, *material, box, scale)) return;
+    if (kept != nullptr && material_bake_memo_matches(*kept, *material, box, bake_scale)) return;
     std::unique_ptr<MaterialBakeMemo> made = std::make_unique<MaterialBakeMemo>();
     (*made).material = material;
     (*made).box = box;
-    (*made).scale = scale;
+    (*made).scale = bake_scale;
     // A kept bake of an equal material (a new recording's copy) serves as
     // it is: the bake is a function of the material's value, the box and
     // the scale.
-    if (kept != nullptr && (*kept).box == box && (*kept).scale == scale && *(*kept).material == *material) {
+    if (kept != nullptr && (*kept).box == box && (*kept).scale == bake_scale && *(*kept).material == *material) {
         (*made).outset = (*kept).outset;
         (*made).raster = (*kept).raster;
         cache.memo = std::move(made);
@@ -4682,7 +4688,7 @@ void SkiaRaster::Impl::prepare_material_bake(const SkMatrix& matrix, const Rect 
     const std::optional<SurfaceMaterial> stripped = detail::material_as_painted(*material);
     const SurfaceMaterial& painted = stripped ? *stripped : *material;
     (*made).outset = detail::material_raster_outset(painted);
-    (*made).raster = detail::bake_material_raster(painted, box, DeviceScale{scale}, (*made).outset);
+    (*made).raster = detail::bake_material_raster(painted, box, DeviceScale{bake_scale}, (*made).outset);
     cache.memo = std::move(made);
 }
 
