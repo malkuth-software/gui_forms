@@ -43,7 +43,7 @@ double cross(const Point first, const Point second) noexcept {
     return first.x * second.y - first.y * second.x;
 }
 
-double dot(const Point first, const Point second) noexcept {
+double dot_product(const Point first, const Point second) noexcept {
     return first.x * second.x + first.y * second.y;
 }
 
@@ -104,7 +104,7 @@ void VectorStroker::join(const Point vertex, const Point before, const Point aft
     Point outgoing{};
     if (!unit_direction(before, vertex, incoming) || !unit_direction(vertex, after, outgoing)) return;
     const double turn = cross(incoming, outgoing);
-    const double along = dot(incoming, outgoing);
+    const double along = dot_product(incoming, outgoing);
     // Straight on: the segments' quadrilaterals meet edge to edge.
     if (std::fabs(turn) <= coincident && along > 0.0) return;
     // The outer side: away from the turn. A left turn (positive cross) opens
@@ -120,7 +120,7 @@ void VectorStroker::join(const Point vertex, const Point before, const Point aft
         const Point to{side * normal_out.x * half, side * normal_out.y * half};
         // The short way round, which is the outer side; a full reversal
         // goes round the way the path was heading.
-        double sweep = stxlib::math::atan2(cross(from, to), dot(from, to));
+        double sweep = stxlib::math::atan2(cross(from, to), dot_product(from, to));
         if (std::fabs(turn) <= coincident) sweep = -side * std::numbers::pi;
         polygon_.push_back(vertex);
         arc(vertex, from, sweep);

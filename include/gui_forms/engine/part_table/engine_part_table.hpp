@@ -249,6 +249,13 @@ private:
 // window's logical origin times the scale; possibly fractional).
 struct GUI_FORMS_API BackplaneRegion final {
     Point origin{};
+    DeviceExtent extent{};
+    DeviceScale scale{};
+
+    friend bool operator==(const BackplaneRegion& left, const BackplaneRegion& right) noexcept {
+        return left.origin == right.origin && left.extent == right.extent && left.scale == right.scale;
+    }
+};
 
 // The bytes of a backplane image over `extent` (four per pixel): above
 // shared_bake_budget_bytes it is a panel's, made by the settle
@@ -257,13 +264,6 @@ struct GUI_FORMS_API BackplaneRegion final {
     const std::uint64_t result = static_cast<std::uint64_t>(extent.width) * extent.height * 4U;
     return result;
 }
-    DeviceExtent extent{};
-    DeviceScale scale{};
-
-    friend bool operator==(const BackplaneRegion& left, const BackplaneRegion& right) noexcept {
-        return left.origin == right.origin && left.extent == right.extent && left.scale == right.scale;
-    }
-};
 
 // One painted part's record. The identity strings are owned copies of the
 // key the part was first painted with.

@@ -272,7 +272,7 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
         deferred.presentation_time = presentation_time_for(now);
         return deferred;
     }
-    const detail::FramePhaseScope polling(frame_phases_, detail::FramePhase::frame_poll);
+    detail::FramePhaseScope polling(frame_phases_, detail::FramePhase::frame_poll);
     // The host is polling, so it arms its wake after this: an owed schedule
     // wake is answered.
     schedule_wake_pending_ = false;

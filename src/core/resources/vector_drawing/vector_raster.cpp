@@ -27,6 +27,7 @@
 #include "vector_stroker.hpp"
 
 #include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/paint_marks/paint_marks.hpp"
 #include "stxlib/math.hpp"
 
 #include <algorithm>

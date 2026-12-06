@@ -592,18 +592,27 @@ void NativeWindow::ready() {
     // The window options' callbacks are the application's: a std::exception
     // reaches the caller as before (relayed through the gate). The native
     // window is held by the runtime across them (held).
-    if (entry.options.host_ready)
-        gui_forms::detail::call_out_held_relaying("surface.host_ready", entry.options.host_ready, Wake{&runtime.queue},
-                                     close_window, Dialog{weak_from_this()}, ReadText{weak_from_this()},
-                                     WriteText{weak_from_this()});
-    if (entry.options.full_screen_ready)
-        gui_forms::detail::call_out_held_relaying("surface.full_screen_ready", entry.options.full_screen_ready,
-                                     WindowAction{weak_from_this(), runtime.actions, ActionKind::fullscreen});
-    if (entry.options.title_ready)
-        gui_forms::detail::call_out_held_relaying("surface.title_ready", entry.options.title_ready, WindowTitle{weak_from_this()});
-    if (entry.options.client_size_ready)
+    if (entry.options.host_ready) {
+        Wake wake{&runtime.queue};
+        Dialog dialog{weak_from_this()};
+        ReadText read_text{weak_from_this()};
+        WriteText write_text{weak_from_this()};
+        gui_forms::detail::call_out_held_relaying("surface.host_ready", entry.options.host_ready, wake, close_window,
+                                                  dialog, read_text, write_text);
+    }
+    if (entry.options.full_screen_ready) {
+        WindowAction full_screen{weak_from_this(), runtime.actions, ActionKind::fullscreen};
+        gui_forms::detail::call_out_held_relaying("surface.full_screen_ready", entry.options.full_screen_ready, full_screen);
+    }
+    if (entry.options.title_ready) {
+        WindowTitle title{weak_from_this()};
+        gui_forms::detail::call_out_held_relaying("surface.title_ready", entry.options.title_ready, title);
+    }
+    if (entry.options.client_size_ready) {
+        WindowClientSize client_size{weak_from_this()};
         gui_forms::detail::call_out_held_relaying("surface.client_size_ready", entry.options.client_size_ready,
-                                     WindowClientSize{weak_from_this()});
+                                                  client_size);
+    }
     if (entry.options.visibility_ready)
         gui_forms::detail::call_out_held_relaying("surface.visibility_ready", entry.options.visibility_ready, show, hide);
     if (is_primary(entry)) runtime.host.set_title(entry.options.title);
