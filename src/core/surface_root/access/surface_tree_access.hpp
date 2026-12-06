@@ -69,12 +69,20 @@ public:
     static void advance_style_generation(const SurfaceRoot& root) noexcept {
         root.segment_.advance_style_generation();
     }
-    // Whether the root's resolution writing scope is open
-    // (detail::FrameState::resolution_writing): the resolver keeps what it
-    // resolves for the root's controls only then.
+    // Whether the root's resolution writing scope is open: a frame sequence
+    // runs on it (detail::FrameState::resolution_writing), or the root is
+    // settling its marks or laying out (settle_dirty, the layout flush),
+    // wherever they run from. The resolver keeps what it resolves for the
+    // root's controls only then. The settle is where GUI.Forms decides: the
+    // damage bounds a paint mark places read the control's outsets, and a
+    // layout measures with its fonts, so what those reads resolve is what
+    // the settle writes, between frames too (an input's hit test, a
+    // metrics read and a geometry read each settle first).
     [[nodiscard]] static bool resolution_writing(const SurfaceRoot& root) noexcept {
-        const bool writing = root.frame_.resolution_writing > 0U;
-        return writing;
+        if (root.frame_.resolution_writing > 0U) return true;
+        const bool settling = root.frame_phases_.within(detail::FramePhase::settling) ||
+                              root.frame_phases_.within(detail::FramePhase::laying_out);
+        return settling;
     }
     // Counts a read of `root`'s control that found no resolution the settle
     // wrote (MetricsSnapshot::fresh_resolutions); true when the count

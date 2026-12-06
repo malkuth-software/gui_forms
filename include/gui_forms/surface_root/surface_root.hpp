@@ -968,11 +968,12 @@ struct GUI_FORMS_API FrameState final {
     bool dirty_after_render{};
     // The resolution writing scope (settle-time resolutions): above zero
     // while a frame sequence runs on the root (paint, take_damage, a
-    // capture), the only time the
-    // resolver keeps what it resolves for the root's controls. A read
-    // outside it finds what the settle wrote, or resolves fresh, keeps
-    // nothing, and is counted (MetricsSnapshot::fresh_resolutions). Root
-    // thread only; nested scopes add.
+    // capture). With the root's settle and layout flush (its settling and
+    // laying_out frame phases) it is the only time the resolver keeps what
+    // it resolves for the root's controls. A read outside both finds what
+    // the settle wrote, or resolves fresh, keeps nothing, and is counted
+    // (MetricsSnapshot::fresh_resolutions). Root thread only; nested scopes
+    // add.
     std::uint32_t resolution_writing{};
 };
 

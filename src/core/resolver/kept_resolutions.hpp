@@ -39,8 +39,12 @@
 // activation mark.
 //
 // When a table is written (settle-time resolutions): only inside its
-// root's resolution writing scope (detail::FrameState::resolution_writing),
-// which a frame sequence holds open: the settle's resolve pass
+// root's resolution writing scope (SurfaceTreeAccess::resolution_writing),
+// which a frame sequence holds open (detail::FrameState::
+// resolution_writing), and which the root's settle and layout flush open
+// wherever they run, between frames too: the damage bounds and the layout
+// a settle decides read through the resolver, and what they resolve is
+// written. In a frame, the settle's resolve pass
 // (write_settled_resolutions, from product::make_current for each control
 // owing its resolution) writes again every key the control's table held,
 // under the facts as they are now, with its clarity and its primary font;

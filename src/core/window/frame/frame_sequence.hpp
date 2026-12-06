@@ -20,7 +20,8 @@
 //
 // The resolution writing scope (detail::FrameState::resolution_writing):
 // open while a FrameSequence lives, so that the resolver keeps what the
-// settle and the frame resolve, and only then. The sequence itself runs the
+// settle and the frame resolve (the root's own settle and layout flush
+// open it too when they run between frames). The sequence itself runs the
 // resolve pass (run_resolve_engine): it takes the slots owing their
 // resolution from the root through SurfaceFrameAccess and calls
 // product::make_current for each; the root holds nothing of it.
