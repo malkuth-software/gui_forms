@@ -6,6 +6,8 @@
 
 #include "vector_drawing_state.hpp"
 
+#include "stx_svg/pack.hpp"
+
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 
@@ -370,6 +372,42 @@ VectorReadResult VectorDrawing::read(const std::span<const std::byte> svg, const
     }
     result.drawing = detail::VectorDrawingAccess::make(std::move(owned));
     return result;
+}
+
+struct VectorPack::State final {
+    stx_svg::Pack pack{};
+};
+
+VectorPack::VectorPack(std::shared_ptr<const State> state) noexcept : state_(std::move(state)) {}
+
+std::shared_ptr<const VectorPack> VectorPack::open(const std::span<const std::byte> bytes) {
+    stx_svg::OpenError error{};
+    stx_svg::Pack pack = stx_svg::Pack::open(bytes, error);
+    if (!pack.valid()) return nullptr;
+    std::shared_ptr<State> state = make_library_shared<State>();
+    (*state).pack = pack;
+    std::shared_ptr<const State> shared = std::move(state);
+    std::shared_ptr<const VectorPack> made(new VectorPack(std::move(shared)));
+    return made;
+}
+
+std::size_t VectorPack::size() const noexcept {
+    return (*state_).pack.count();
+}
+
+std::string_view VectorPack::name(const std::size_t index) const noexcept {
+    if (index >= (*state_).pack.count()) return {};
+    return (*state_).pack.name(index);
+}
+
+std::shared_ptr<const VectorDrawing> VectorPack::drawing(const std::string_view name) const {
+    const stx_svg::Pack& pack = (*state_).pack;
+    const std::size_t index = pack.find(name);
+    if (index >= pack.count()) return nullptr;
+    stx_svg::OpenError error{};
+    stx_svg::OwnedDrawing owned = stx_svg::OwnedDrawing::adopt(pack.drawing(index).bytes(), error);
+    if (!owned.succeeded()) return nullptr;
+    return detail::VectorDrawingAccess::make(std::move(owned));
 }
 
 Size VectorDrawing::intrinsic_size() const noexcept {

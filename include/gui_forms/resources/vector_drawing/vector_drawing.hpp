@@ -132,4 +132,30 @@ private:
     std::shared_ptr<const detail::VectorDrawingState> state_{};
 };
 
+// A pack of named drawings (stx_svg's pack, DESIGN_OUTPUT_FIRST.md Q1 and
+// Q7): drawings read from SVG once at build time (stx_svg_pack) and opened
+// here with no SVG parse. The pack borrows its bytes, which must outlive it
+// (a program's embedded array). Its drawings are copied out on request.
+class GUI_FORMS_API VectorPack final {
+public:
+    // Validates `bytes` (every entry and drawing); null when they are not a
+    // pack.
+    [[nodiscard]] static std::shared_ptr<const VectorPack> open(std::span<const std::byte> bytes);
+
+    VectorPack(const VectorPack&) = delete;
+    VectorPack& operator=(const VectorPack&) = delete;
+
+    [[nodiscard]] std::size_t size() const noexcept;
+    // The name at `index` (sorted bytewise); empty past size().
+    [[nodiscard]] std::string_view name(std::size_t index) const noexcept;
+    // The drawing named `name`, or null.
+    [[nodiscard]] std::shared_ptr<const VectorDrawing> drawing(std::string_view name) const;
+
+private:
+    struct State;
+    explicit VectorPack(std::shared_ptr<const State> state) noexcept;
+
+    std::shared_ptr<const State> state_{};
+};
+
 } // namespace gui_forms

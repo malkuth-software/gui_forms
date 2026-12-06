@@ -76,6 +76,8 @@ Related types
      - The colours a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
    * - :cpp:class:`VectorDrawing <gui_forms::VectorDrawing>`
      -  
+   * - :cpp:class:`VectorPack <gui_forms::VectorPack>`
+     - A pack of named drawings (stx_svg's pack, DESIGN_OUTPUT_FIRST.md Q1 and Q7): drawings read from SVG once at build time (stx_svg_pack) and opened here with no SVG parse.
    * - :cpp:class:`VectorReadResult <gui_forms::VectorReadResult>`
      - What a read gave: the drawing, or null and the refusal's name ("not_svg", "draws_exceeded", "xml at 3:14", ...).
    * - :cpp:class:`VectorRoleCoverage <gui_forms::VectorRoleCoverage>`
@@ -896,6 +898,34 @@ Related types
    .. cpp:function:: void paint(Painter& painter, Rect destination, const VectorColours& colours) const
 
       Emitter 2: the drawing through ``painter``, fitted to ``destination`` by its viewBox and preserveAspectRatio: paths with fill_path and stroke_path, gradients with the gradient fills under clip_path, clips with clip_path, opacity groups with begin_group. Skews and non-uniform scales are applied to the points; a stroke's width follows the map's area scale.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: VectorPack final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   A pack of named drawings (stx_svg's pack, DESIGN_OUTPUT_FIRST.md Q1 and Q7): drawings read from SVG once at build time (stx_svg_pack) and opened here with no SVG parse. The pack borrows its bytes, which must outlive it (a program's embedded array). Its drawings are copied out on request.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::size_t size() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static std::shared_ptr<const VectorPack> open(std::span<const std::byte> bytes)
+
+      Validates ``bytes`` (every entry and drawing); null when they are not a pack.
+
+   .. cpp:function:: std::string_view name(std::size_t index) const noexcept
+
+      The name at ``index`` (sorted bytewise); empty past size().
+
+   .. cpp:function:: std::shared_ptr<const VectorDrawing> drawing(std::string_view name) const
+
+      The drawing named :cpp:func:`name <gui_forms::VectorPack::name>`, or null.
 
 .. cpp:namespace:: gui_forms
 
