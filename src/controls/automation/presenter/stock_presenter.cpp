@@ -505,7 +505,7 @@ void StockPresenter::ask_take(const ClientIdentity& client, std::chrono::millise
     // Nobody can be asked: refused (a question that cannot be shown is
     // never Allow).
     if (!opened) {
-        if (control_ != nullptr) (*control_).answer_take(false);
+        if (control_ != nullptr) (*control_).refuse_take();
         return;
     }
     arm_countdown();
@@ -535,8 +535,8 @@ void StockPresenter::countdown_ticked() noexcept {
     if (dialogs_[take].get() == nullptr || dialog_closing_[take]) {
         // The question is no longer on screen (audit M24): a question not
         // shown is never Allow. Don't Allow only changes the control's
-        // state (AutomationControl::answer_take), and calls no presenter.
-        (*control_).answer_take(false);
+        // state (AutomationControl::refuse_take), and calls no presenter.
+        (*control_).refuse_take();
         return;
     }
     if (now >= countdown_end_) {

@@ -7,6 +7,7 @@
 #include "gui_forms/help/help_page/help_page.hpp"
 #include "gui_forms/window/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -90,6 +91,12 @@ struct ReleaseRetired final {
         earlier.clear();
     }
 };
+
+// Ends the pick layer's focus scope (HelpBookSystem::cancel_help_mode),
+// behind the fail-fast gate.
+void end_pick_scope(Window* const window, const FocusScopeId scope) {
+    static_cast<void>((*window).end_focus_scope(scope));
+}
 
 constexpr double popup_gap = 4.0;
 constexpr double popup_minimum_height = 96.0;
@@ -603,7 +610,14 @@ void HelpBookSystem::close_popup() noexcept {
     PopupShown& closing = *popup_presentation_.closing_state();
     Window* const window = closing.layer ? (*closing.layer).attached_window() : nullptr;
     closing.overlay.disconnect();
-    if (closing.layer) retire(window, std::move(closing.layer), std::move(closing.book));
+    if (closing.layer) {
+        // Behind the fail-fast gate: an allocation failure while retiring
+        // ends the process (retire), it never leaves this noexcept close.
+        gui_forms::detail::call_failing_fast("help_book_system.close_popup.retire", &HelpBookSystem::retire, *this,
+                                             window, closing.layer, closing.book);
+        closing.layer.reset();
+        closing.book.reset();
+    }
     popup_presentation_.finish_closing();
 }
 
@@ -709,15 +723,21 @@ void HelpBookSystem::cancel_help_mode() noexcept {
     if (!pick_presentation_.begin_closing()) return;
     PickShown& closing = *pick_presentation_.closing_state();
     if (closing.window != nullptr && closing.lease.scope) {
-        try {
-            static_cast<void>((*closing.window).end_focus_scope(closing.lease.scope));
-        } catch (...) {
-        }
+        // Behind the fail-fast gate: ending the scope is a teardown step;
+        // a failure in it ends the process instead of leaving this noexcept
+        // cancel.
+        gui_forms::detail::call_failing_fast("help_book_system.cancel_help_mode.end_scope", &end_pick_scope,
+                                             closing.window, closing.lease.scope);
     }
     closing.lease.scope = FocusScopeId{};
     closing.lease.overlay_closed.disconnect();
     closing.lease.overlay.disconnect();
-    if (closing.layer) retire(closing.window, std::move(closing.layer), Control::Ptr{});
+    if (closing.layer) {
+        const Control::Ptr none{};
+        gui_forms::detail::call_failing_fast("help_book_system.cancel_help_mode.retire", &HelpBookSystem::retire,
+                                             *this, closing.window, closing.layer, none);
+        closing.layer.reset();
+    }
     pick_presentation_.finish_closing();
 }
 
