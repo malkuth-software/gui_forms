@@ -31,6 +31,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <new>
 #include <stxlib/threads.hpp>
 #include <string>
 #include <string_view>
@@ -217,9 +218,14 @@ struct TokenTable final {
     std::array<TokenEntry, token_entries> entries{};
 };
 
-TokenTable& tokens() {
-    // Never destroyed, as adapters().
-    static TokenTable* const held = new TokenTable();
+// Never destroyed, as adapters(). Made in static storage, so the first
+// call allocates nothing and cannot throw (TokenTable's construction is
+// noexcept): revoke_token, which TokenScope's destructor calls, throws
+// nothing.
+TokenTable& tokens() noexcept {
+    static_assert(__is_nothrow_constructible(TokenTable), "the token table is made without throwing");
+    alignas(TokenTable) static unsigned char storage[sizeof(TokenTable)];
+    static TokenTable* const held = ::new (static_cast<void*>(storage)) TokenTable();
     return *held;
 }
 
@@ -241,7 +247,7 @@ std::uintptr_t issue_token(ModelToolReply* reply, ModelInspectText* text) {
     return 0U;
 }
 
-void revoke_token(const std::uintptr_t token) {
+void revoke_token(const std::uintptr_t token) noexcept {
     TokenTable& table = tokens();
     const stxlib::ScopedLock lock(table.lock);
     TokenEntry& entry = table.entries[token & (token_entries - 1U)];

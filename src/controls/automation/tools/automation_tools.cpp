@@ -463,6 +463,19 @@ struct ToolCallTurn final {
     }
 };
 
+// The reply to a call of a tool withdrawn since its entry was copied,
+// behind the fail-fast gate: building it is all that is left, and running
+// out of memory there is a defect.
+struct WithdrawnToolReply final {
+    const ToolEntry* entry;
+
+    ToolReply operator()() const {
+        ToolReply withdrawn = ToolReply::failure(ToolError::unknown_tool, (*entry).spec.name + " was withdrawn",
+                                                 "list the tools again");
+        return withdrawn;
+    }
+};
+
 } // namespace
 
 ToolReply call_tool_handler(const ToolEntry& entry, const ModelToolCall& call) {
@@ -479,9 +492,9 @@ ToolReply call_tool_handler(const ToolEntry& entry, const ModelToolCall& call) {
     running.serial = entry.serial;
     running.thread = stxlib::current_thread();
     if (!(*registry).begin_call(running)) {
-        ToolReply withdrawn =
-            ToolReply::failure(ToolError::unknown_tool, entry.spec.name + " was withdrawn", "list the tools again");
-        return withdrawn;
+        const WithdrawnToolReply withdrawn{&entry};
+        ToolReply reply = gui_forms::detail::call_out_last_gated("automation.tool_withdrawn", withdrawn);
+        return reply;
     }
     const ToolCallTurn turn{&entry, &call, &running.withdrawn};
     // The turn holds pointers this frame keeps for the call: held.

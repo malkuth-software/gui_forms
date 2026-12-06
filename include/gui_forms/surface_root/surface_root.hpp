@@ -740,7 +740,7 @@ namespace detail {
 
 // A paint pass's checkpoint: a control whose chunk the pass replaced and
 // its chunk from before (SurfaceRoot::abandon_paint restores them).
-struct PaintControlCheckpoint final {
+struct GUI_FORMS_API PaintControlCheckpoint final {
     Control::Ptr control;
     std::shared_ptr<const detail::DisplayChunk> chunk;
 };
@@ -753,7 +753,7 @@ using PaintControlCheckpointList = std::vector<PaintControlCheckpoint>;
 // sequence the presenting surfaces share (src/core/window/frame/
 // frame_sequence.cpp, through SurfaceFrameAccess) read and write it, on
 // the root's thread only.
-struct FrameState final {
+struct GUI_FORMS_API FrameState final {
     // The rectangles a paint requested from inside a routine while the
     // engines described, owed to the next frame (advance_frame_bits drains
     // them into the plane damage). A batch list (audit H1's class): read
@@ -833,7 +833,7 @@ struct FrameState final {
     // The backplane's window chunks, one per painted rectangle recently
     // drawn, re-recorded only when the rectangle or the key changes (the
     // material, the client size, the recording scale, starting clear).
-    struct BackplaneChunk final {
+    struct GUI_FORMS_API BackplaneChunk final {
         Rect rectangle{};
         std::shared_ptr<const detail::DisplayChunk> chunk{};
     };

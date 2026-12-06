@@ -371,7 +371,7 @@ bool AtomicThreadPool::run_shared_in_turn(const std::span<const AtomicTask> task
         // a shared batch (whose own batch may hold the pool): here, now.
         if (seen == shared_closed || in_shared_task) break;
         // stxc-wait: join the holding caller's batch ends it, finite as every batch is (release_shared and shut_down notify); a caller inside a shared batch never waits (in_shared_task)
-        shared.phase.wait(seen, std::memory_order_acquire);
+        shared.phase.wait(seen, std::memory_order_acquire); // std-rules: allow(std-atomic-wait) the shared pool's phase is a std::atomic word; its move to stxlib::AtomicWord is open
     }
     run_inline(tasks);
     return false;

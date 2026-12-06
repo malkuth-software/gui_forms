@@ -85,6 +85,7 @@
 #include <iomanip>
 #include <limits>
 #include <memory>
+#include <new>
 #include <optional>
 #include <span>
 #include <sstream>
@@ -1227,9 +1228,14 @@ gui_forms::detail::BundledFontLocation resolve_bundled_font_location() {
         gui_forms::detail::locate_bundled_fonts(candidates);
     return location;
 }
+// Resolved once and never destroyed (exit releases nothing,
+// tools/check_exit_statics.py): made in static storage, so no destructor
+// runs at exit.
 gui_forms::detail::BundledFontLocation bundled_font_location() {
-    static const gui_forms::detail::BundledFontLocation resolved = resolve_bundled_font_location();
-    return resolved;
+    using Location = gui_forms::detail::BundledFontLocation;
+    alignas(Location) static unsigned char storage[sizeof(Location)];
+    static const Location* const resolved = ::new (static_cast<void*>(storage)) const Location(resolve_bundled_font_location());
+    return *resolved;
 }
 
 // The bundled font set in gui_forms::detail::bundled_face_uses() order, as every host
@@ -5567,9 +5573,15 @@ struct WindowsCapabilitiesCache final {
     stxlib::Optional<HostCapabilities> built;
 };
 
+// Never destroyed (exit releases nothing, tools/check_exit_statics.py):
+// made in static storage, so the first call allocates nothing and cannot
+// throw (the cache's construction is noexcept).
 WindowsCapabilitiesCache& windows_capabilities_cache() noexcept {
-    static WindowsCapabilitiesCache cache;
-    return cache;
+    static_assert(__is_nothrow_constructible(WindowsCapabilitiesCache),
+                  "the capabilities cache is made without throwing");
+    alignas(WindowsCapabilitiesCache) static unsigned char storage[sizeof(WindowsCapabilitiesCache)];
+    static WindowsCapabilitiesCache* const cache = ::new (static_cast<void*>(storage)) WindowsCapabilitiesCache();
+    return *cache;
 }
 
 void refresh_windows_capabilities() noexcept {

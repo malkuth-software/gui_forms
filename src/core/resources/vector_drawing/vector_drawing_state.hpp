@@ -15,7 +15,7 @@
 
 #include <cstddef>
 #include <memory>
-#include <mutex>
+#include <stxlib/threads.hpp>
 #include <span>
 #include <vector>
 
@@ -55,7 +55,7 @@ struct VectorDrawingState final {
     // The fallback rasters (VectorFallbackRaster), shared by every paint of
     // the drawing on any thread: kept state behind a lock, not part of the
     // drawing's value.
-    mutable std::mutex fallback_lock{};
+    mutable stxlib::Mutex fallback_lock{};
     mutable std::vector<VectorFallbackRaster> fallbacks{};
 };
 

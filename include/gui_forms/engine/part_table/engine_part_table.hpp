@@ -806,7 +806,7 @@ public:
     // The window's backplane image (SurfaceRoot::make_window_backplane):
     // made by the settle, once per backplane generation, extent and scale,
     // and lent to every reader at its own place; null when none is held.
-    struct WindowBackplane final {
+    struct GUI_FORMS_API WindowBackplane final {
         std::shared_ptr<const PartRaster> image{};
         BackplaneRegion region{};
         std::uint64_t generation{};
@@ -847,9 +847,10 @@ public:
     // when the record is released, so that backplane damage reads its
     // readers alone rather than every slot. Valid until the next
     // note_backplane_reader or release.
-    [[nodiscard]] const std::vector<std::uint32_t>& backplane_reader_slots() const noexcept {
+    [[nodiscard]] const std::vector<std::uint32_t>& backplane_reader_slots() const& noexcept {
         return backplane_readers_;
     }
+    const std::vector<std::uint32_t>& backplane_reader_slots() const&& = delete;
 
 private:
     static constexpr std::uint32_t no_slot = 0xFFFFFFFFU;

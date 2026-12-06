@@ -360,6 +360,9 @@ void SplitterGrip::on_attachment_committed() noexcept {
         return;
     } catch (const std::length_error&) {
         return;
+    } catch (const std::overflow_error&) {
+        // The component's revocation order is spent: no subscription, as above.
+        return;
     }
     observed_root_ = root;
 }

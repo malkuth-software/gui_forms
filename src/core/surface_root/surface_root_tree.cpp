@@ -546,6 +546,16 @@ constexpr std::array<InteractionDeclaration, 12> window_interactions{{
     {.name = "mdi_child_activate", .payload = "MdiChildActivation", .mutable_payload = false},
 }};
 
+// A slot moved at the same size (layout-on-change): the placed box and the
+// granted slot have exactly the same extent and another origin. Exact, as
+// the slot is copied into the box when it is placed: a placement makes them
+// equal, so the pass converges.
+[[nodiscard]] bool moved_at_same_size(const Rect placed, const Rect granted) noexcept {
+    const bool same_size = placed.width == granted.width && placed.height == granted.height;
+    const bool moved = placed.x != granted.x || placed.y != granted.y;
+    return same_size && moved;
+}
+
 } // namespace
 
 void SurfaceRoot::FocusChangePublication::operator()() const {
@@ -5742,8 +5752,7 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
     const bool arrange_owed = has_dirty(detail::ControlTreeAccess::root_dirty(*control), Dirty::arrange);
     const Rect placed_from = detail::ControlTreeAccess::arranged_bounds_(*control);
     const bool place_owed = !arrange_owed && detail::ControlTreeAccess::granted_layout_slot(*control).present() &&
-                            placed_from.width == final_bounds.width && placed_from.height == final_bounds.height &&
-                            (placed_from.x != final_bounds.x || placed_from.y != final_bounds.y);
+                            moved_at_same_size(placed_from, final_bounds);
     if (arrange_owed || place_owed) {
         const Rect old_bounds = visual_bounds_of(
             *control, detail::ControlTreeAccess::root_last_painted_visual_outsets(*control));
@@ -5896,11 +5905,7 @@ bool SurfaceRoot::has_runnable_layout_dirty(
     const stxlib::Optional<Rect>& slot = detail::ControlTreeAccess::granted_layout_slot(*control);
     if (slot.present()) {
         const Rect placed = detail::ControlTreeAccess::arranged_bounds_(*control);
-        const Rect granted = *slot.value();
-        if (placed.width == granted.width && placed.height == granted.height &&
-            (placed.x != granted.x || placed.y != granted.y)) {
-            return true;
-        }
+        if (moved_at_same_size(placed, *slot.value())) return true;
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(*control)) {
         if (has_runnable_layout_dirty(child)) return true;

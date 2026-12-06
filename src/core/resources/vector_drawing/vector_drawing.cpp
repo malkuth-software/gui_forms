@@ -21,7 +21,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <mutex>
 #include <span>
 #include <string>
 #include <vector>
@@ -846,7 +845,7 @@ bool PainterPlayer::bake_fallback(const std::size_t first, const std::size_t las
     const detail::VectorMap host = detail::vector_multiply(bake, detail::vector_multiply(frame_inverse, host_map()));
     std::shared_ptr<const PartRaster> raster{};
     {
-        const std::lock_guard<std::mutex> hold(state_.fallback_lock);
+        const stxlib::ScopedLock hold(state_.fallback_lock);
         for (const detail::VectorFallbackRaster& kept : state_.fallbacks) {
             const bool same = kept.first == first && kept.last == last && kept.bounds == bounds &&
                               kept.extent == extent && kept.scale == scale && same_colours(kept.colours, colours_);
@@ -856,7 +855,7 @@ bool PainterPlayer::bake_fallback(const std::size_t first, const std::size_t las
     if (!raster) {
         raster = detail::vector_bake_draws(state_, first, last, bake, host, extent, DeviceScale{scale}, colours_);
         if (!raster) return false;
-        const std::lock_guard<std::mutex> hold(state_.fallback_lock);
+        const stxlib::ScopedLock hold(state_.fallback_lock);
         if (state_.fallbacks.size() >= detail::maximum_vector_fallback_rasters) {
             state_.fallbacks.erase(state_.fallbacks.begin());
         }

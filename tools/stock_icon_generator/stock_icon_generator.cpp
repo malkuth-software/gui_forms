@@ -108,8 +108,8 @@ std::vector<std::byte> build_pack(const std::vector<Source>& sources) {
         if (!owned.succeeded()) {
             const stx_svg::ReadFailure& failure = owned.failure();
             throw GeneratorError(source.path.string() + ": " + std::string(stx_svg::read_error_name(failure.error)) +
-                                 " (line " + std::to_string(failure.line) + ", column " +
-                                 std::to_string(failure.column) + ")");
+                                 " (line " + std::to_string(static_cast<std::uint32_t>(failure.line)) + ", column " +
+                                 std::to_string(static_cast<std::uint32_t>(failure.column)) + ")");
         }
         const stx_svg::Diagnostics& diagnostics = owned.drawing().diagnostics();
         for (std::size_t kind = 0U; kind < stx_svg::skipped_kinds; ++kind) {
@@ -204,11 +204,11 @@ std::string render(const std::vector<std::byte>& pack, const std::size_t count) 
     for (std::size_t index = 0U; index < pack.size(); ++index) {
         if (index % 24U == 0U) output += "\n   ";
         output += ' ';
-        output += std::to_string(std::to_integer<unsigned>(pack[index]));
+        output += std::to_string(static_cast<unsigned>(pack[index]));
         output += ',';
     }
     output += "\n};\n";
-    output += "inline constexpr std::size_t pack_size = " + std::to_string(pack.size()) + "U;\n\n";
+    output += "inline constexpr std::size_t pack_size = " + std::to_string(static_cast<std::size_t>(pack.size())) + "U;\n\n";
     output += "inline constexpr std::string_view names[] = {";
     for (const std::string& name : names) {
         output += "\n    \"";
