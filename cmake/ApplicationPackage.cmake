@@ -12,7 +12,8 @@
 #                                         core, drawing core, controls, host,
 #                                         Skia adapter and text engine),
 #                                         linked whole into the program;
-#   lib/libgui_forms_application_deps.a   stx_skia, linked
+#   lib/libgui_forms_application_deps.a   stx_skia and every theme bake
+#                                         (gui_forms_theme_bakes_all), linked
 #                                         ordinarily, so
 #                                         the program takes only the members
 #                                         it reaches;
@@ -41,7 +42,10 @@ foreach(_gf_package_archive IN LISTS _gf_package_archives)
     list(APPEND _gf_package_engine_inputs "$<TARGET_FILE:${_gf_package_archive}>")
 endforeach()
 set(_gf_package_dependency_inputs "")
-foreach(_gf_package_dependency IN ITEMS stx_skia::stx_skia)
+# gui_forms_theme_bakes_all: every theme bake, linked ordinarily, so a
+# program that defines its own program_theme_bakes does not take it
+# (cmake/GUIFormsThemeBakes.cmake).
+foreach(_gf_package_dependency IN ITEMS stx_skia::stx_skia gui_forms_theme_bakes_all)
     if(TARGET ${_gf_package_dependency})
         list(APPEND _gf_package_dependency_inputs "$<TARGET_FILE:${_gf_package_dependency}>")
     endif()

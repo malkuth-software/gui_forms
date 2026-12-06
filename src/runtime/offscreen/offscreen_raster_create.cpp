@@ -1,6 +1,7 @@
-// OffscreenRaster::create: finds the bundled faces, takes the process's
+// OffscreenRaster::create finds the bundled faces, takes the process's
 // shared set of them and hands it to the renderer's half
-// (src/render/skia/offscreen/offscreen_raster.cpp). Compiled into the
+// (src/render/skia/offscreen/offscreen_raster.cpp); bundled_face_bytes
+// hands a program one face of the same set. Compiled into the
 // application library, where the host says where its faces are (the
 // embedded font pack, or a development build's directory), and into tests,
 // which name a directory or, without a host, take the embedded pack through
@@ -9,6 +10,7 @@
 #include "gui_forms/capture/offscreen_raster/offscreen_raster.hpp"
 #include "gui_forms/metrics/font_sources/bundled_font_sources.hpp"
 
+#include "../../core/resources/fonts/bundled_font_set.hpp"
 #include "../../render/skia/offscreen/offscreen_raster_parts.hpp"
 
 #if defined(__EMSCRIPTEN__)
@@ -26,6 +28,7 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace gui_forms {
@@ -68,6 +71,23 @@ OffscreenRasterCreateResult create_from_directory(const std::filesystem::path& d
 }
 
 } // namespace
+
+BundledFaceBytes bundled_face_bytes(std::string_view file_name) {
+    BundledFaceBytes result{};
+    const detail::BundledFontLocation location = default_font_location();
+    if (location.source == BundledFontSource::none) return result;
+    const detail::SealedPageFunctions pages = platform_sealed_pages();
+    const std::shared_ptr<detail::BundledFontSet> fonts = detail::shared_bundled_font_set(location, pages);
+    if (!fonts) return result;
+    const detail::FontFaceLoad load = (*fonts).face(file_name);
+    const std::shared_ptr<const detail::SealedFontFace>* face = load.face();
+    if (face == nullptr) return result;
+    // The sealed face owns its pages and outlives the set for as long as
+    // an owner is kept (bundled_font_set.hpp).
+    result.bytes = (*(*face)).bytes();
+    result.owner = *face;
+    return result;
+}
 
 OffscreenRasterCreateResult OffscreenRaster::create(const OffscreenRasterOptions& options) {
     if (!options.font_directory.empty()) {

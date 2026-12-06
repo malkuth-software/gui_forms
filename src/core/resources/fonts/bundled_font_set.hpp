@@ -219,6 +219,9 @@ private:
     [[nodiscard]] FontFaceLoad load(std::size_t index) const;
     // The pack forms of load; each needs mutex_ held.
     [[nodiscard]] FontFaceLoad load_from_pack(std::size_t index);
+    // A face the pack leaves out, fetched from the page's site (browser builds with
+    // GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND) and checked as a directory's face is.
+    [[nodiscard]] FontFaceLoad load_from_page(std::size_t index) const;
     void decode_eager_groups();
     void decode_group(std::uint32_t group);
     void refuse_group(std::uint32_t group, std::string_view reason);

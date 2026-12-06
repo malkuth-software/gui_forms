@@ -458,6 +458,26 @@ set(GUI_FORMS_FALLBACK_FONT_FILES
     NotoSansDevanagari-Minimal.ttf
     NotoSansBengali-Minimal.ttf
     NotoSansGurmukhi-Minimal.ttf)
+# Browser builds (owner ruling 2026-12-06: the fallback faces load on demand,
+# not in the module): ON leaves the fallback faces out of the embedded pack.
+# The program's site carries them as files under gui_forms/fonts/, the
+# absolute paths of GUI_FORMS_ON_DEMAND_FONT_FILES (a global property), and
+# the font set fetches each with fetch_page_file the first time text needs a
+# character only it covers: coverage comes from the compiled tables, so no
+# face is fetched before text asks for it, and a window whose text the
+# interface faces cover fetches nothing.
+option(GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND
+       "Browser builds: the site carries the Noto fallback faces and the program fetches each when text first needs it" OFF)
+if(GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND AND NOT EMSCRIPTEN)
+    message(FATAL_ERROR "GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND is for browser builds")
+endif()
+if(GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND)
+    set(_gf_on_demand_fonts "")
+    foreach(_gf_face IN LISTS GUI_FORMS_FALLBACK_FONT_FILES)
+        list(APPEND _gf_on_demand_fonts ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/${_gf_face})
+    endforeach()
+    set_property(GLOBAL PROPERTY GUI_FORMS_ON_DEMAND_FONT_FILES ${_gf_on_demand_fonts})
+endif()
 set(GUI_FORMS_FALLBACK_FONT_NOTICES
     OFL-Noto.txt
     OFL-NotoSansCJKjp.txt
@@ -517,65 +537,23 @@ add_custom_command(
     VERBATIM)
 include(cmake/FontPack.cmake)
 
-# The shipped light-plane bakes (include/gui_forms/engine/light_planes/
-# light_planes.hpp, shipped_light_plane_store): the stores in
-# assets/light_planes, compiled into Core as byte arrays, so every lamp
-# finds its bake without a directory or an environment variable. The
-# target gui_forms_light_planes (below, beside the baker) makes them again.
-set(GUI_FORMS_SHIPPED_LIGHT_PLANES
-    dialog_ok_up dialog_ok_down dialog_cancel_up dialog_cancel_down indicator_backed_up indicator_clear_up
-    key_up key_down bezel_up candy_up candy_down slot_up)
-set(GUI_FORMS_LIGHT_PLANE_STORES)
-foreach(_gf_store IN LISTS GUI_FORMS_SHIPPED_LIGHT_PLANES)
-    list(APPEND GUI_FORMS_LIGHT_PLANE_STORES ${CMAKE_CURRENT_SOURCE_DIR}/assets/light_planes/${_gf_store}.gflp)
-endforeach()
-set(GUI_FORMS_LIGHT_PLANE_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/generated/light_planes/shipped_light_planes.inc)
-string(REPLACE ";" "|" _gf_store_names "${GUI_FORMS_SHIPPED_LIGHT_PLANES}")
-add_custom_command(
-    OUTPUT ${GUI_FORMS_LIGHT_PLANE_RECORDS}
-    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/generated/light_planes
-    COMMAND ${CMAKE_COMMAND}
-        -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/assets/light_planes
-        "-DNAMES=${_gf_store_names}"
-        -DOUTPUT=${GUI_FORMS_LIGHT_PLANE_RECORDS}
-        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_light_planes.cmake
-    DEPENDS
-        ${GUI_FORMS_LIGHT_PLANE_STORES}
-        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_light_planes.cmake
-    COMMENT "Embedding the shipped light-plane bakes"
-    VERBATIM)
-
-# The bundled theme images (src/core/resources/bundled_images/): images that
-# ship with GUI.Forms for any theme, built-in or packaged, to name as
-# url("bundle:<name>"), compiled into Core as the light-plane bakes are. A
-# file's @<n>x suffix is its density (window-light@2x: 2 pixels a logical
-# pixel). window-light is the photonic engine's reflected window light
-# (theme-perception study, 2026-11-29), in six variants (window-light-0 to
-# -5: the same window and walls, their ripples' seeds shifted), so that each
-# well draws its own (bundled_image_variants; tools/extract_window_light.py
-# from the reflection probe's light maps, 1040 x 654 at 2 pixels a unit).
-# colour-splash is candidate 1's sprayed flow, baked stronger in six variants
-# (tools/bake_colour_splash.py), gui.material's shelves' splash.
-set(GUI_FORMS_THEME_BUNDLE_FILES window-light-0@2x window-light-1@2x window-light-2@2x window-light-3@2x
-    window-light-4@2x window-light-5@2x colour-splash-0@2x colour-splash-1@2x colour-splash-2@2x
-    colour-splash-3@2x colour-splash-4@2x colour-splash-5@2x)
-set(GUI_FORMS_THEME_BUNDLE_IMAGES)
-foreach(_gf_bundle IN LISTS GUI_FORMS_THEME_BUNDLE_FILES)
-    list(APPEND GUI_FORMS_THEME_BUNDLE_IMAGES ${CMAKE_CURRENT_SOURCE_DIR}/assets/theme_bundles/${_gf_bundle}.png)
-endforeach()
-set(GUI_FORMS_THEME_BUNDLE_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bundles/bundled_images.inc)
-string(REPLACE ";" "|" _gf_bundle_files "${GUI_FORMS_THEME_BUNDLE_FILES}")
-add_custom_command(
-    OUTPUT ${GUI_FORMS_THEME_BUNDLE_RECORDS}
-    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bundles
-    COMMAND ${CMAKE_COMMAND}
-        -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/assets/theme_bundles
-        "-DFILES=${_gf_bundle_files}"
-        -DOUTPUT=${GUI_FORMS_THEME_BUNDLE_RECORDS}
-        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_bundles.cmake
-    DEPENDS ${GUI_FORMS_THEME_BUNDLE_IMAGES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_theme_bundles.cmake
-    COMMENT "Embedding the bundled theme images"
-    VERBATIM)
+# The theme bakes (cmake/GUIFormsThemeBakes.cmake): the shipped light-plane
+# stores (assets/light_planes, include/gui_forms/engine/light_planes/
+# light_planes.hpp, shipped_light_plane_store) and the bundled theme images
+# (assets/theme_bundles, src/core/resources/bundled_images/, a theme's
+# url("bundle:<name>")). Not compiled into Core: a program whose windows are
+# fixed at build time declares its themes (gui_forms_theme_bakes) and carries
+# only the bakes they reach; every other program takes them all from
+# gui_forms_theme_bakes_all, an archive Core names as an ordinary library, so
+# its one member is linked only where no object of the program defines
+# program_theme_bakes (src/core/resources/theme_bakes/theme_bakes.hpp).
+include(cmake/GUIFormsThemeBakes.cmake)
+_gui_forms_theme_bake_catalogue(_gf_bake_images _gf_bake_stores)
+set(GUI_FORMS_THEME_BAKES_ALL_SOURCE ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bakes/all_theme_bakes.cpp)
+_gui_forms_theme_bakes_command(${GUI_FORMS_THEME_BAKES_ALL_SOURCE} "every bake: no fixed declaration" 0
+                               "${_gf_bake_images}" "${_gf_bake_stores}")
+add_library(gui_forms_theme_bakes_all STATIC ${GUI_FORMS_THEME_BAKES_ALL_SOURCE})
+target_compile_features(gui_forms_theme_bakes_all PRIVATE cxx_std_20)
 
 # The theme packages that ship with GUI.Forms (runtime themes, owner
 # 2026-11-29): each built-in theme is a package directory in assets/themes
@@ -716,9 +694,9 @@ add_library(gui_forms_core STATIC
     src/core/engine/primitives/finish/finish_world.cpp
     src/core/engine/light_planes/light_planes.cpp
     src/core/resources/bundled_images/bundled_images.cpp
-    ${GUI_FORMS_THEME_BUNDLE_RECORDS}
+    src/core/resources/theme_bakes/theme_bakes.cpp
+    src/core/resources/page_files/page_files.cpp
     ${GUI_FORMS_THEME_PACKAGE_RECORDS}
-    ${GUI_FORMS_LIGHT_PLANE_RECORDS}
     src/core/engine/primitives/procedural/procedural_pattern.cpp
     src/core/engine/primitives/light/sheen_primitive.cpp
     src/core/engine/primitives/light/glass_primitive.cpp
@@ -1098,6 +1076,11 @@ target_link_libraries(gui_forms_core PUBLIC stxlib::boundary stxlib::state)
 # reader is stxlib::markdown, also in stxlib::algorithms; its header stays
 # private to markdown.cpp.
 target_link_libraries(gui_forms_core PRIVATE stxlib::algorithms)
+if(GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND)
+    target_compile_definitions(gui_forms_core PRIVATE GUI_FORMS_FALLBACK_FONTS_ON_DEMAND=1)
+endif()
+# Every bake, for a program that declares no fixed set (above).
+target_link_libraries(gui_forms_core PUBLIC $<BUILD_INTERFACE:gui_forms_theme_bakes_all>)
 if(WIN32)
     target_compile_definitions(gui_forms_core PUBLIC _WIN32_WINNT=0x0A00 WINVER=0x0A00)
     if(MINGW)
@@ -1110,8 +1093,6 @@ target_include_directories(gui_forms_core PUBLIC
 )
 target_include_directories(gui_forms_core PRIVATE
     ${CMAKE_CURRENT_BINARY_DIR}/generated/bundled_fonts
-    ${CMAKE_CURRENT_BINARY_DIR}/generated/light_planes
-    ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_bundles
     ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_packages
     ${CMAKE_CURRENT_BINARY_DIR}/generated/stock_icons)
 target_compile_features(gui_forms_core PUBLIC cxx_std_20)
@@ -2028,7 +2009,7 @@ if(GUI_FORMS_ENABLE_SKIA)
     # at 240 pixels and the indicator jewels at 112, as float planes in the
     # build tree, then tools/industrial_surfaces/pack_light_planes.py packs
     # them into assets/light_planes/*.gflp, which the build embeds
-    # (GUI_FORMS_LIGHT_PLANE_RECORDS) and the checkout commits. Not part of
+    # (cmake/GUIFormsThemeBakes.cmake) and the checkout commits. Not part of
     # ALL: a bake takes about a CPU second a key. `check` prints the
     # CIEDE2000 between each store and its float bake.
     # A cross build bakes with the host's baker (cmake/HostTools.cmake);

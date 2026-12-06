@@ -1,7 +1,10 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -72,5 +75,23 @@ struct GUI_FORMS_API BundledFontDiagnostics final {
 // which faces it held, as one line of UTF-8. Empty before the first refusal. A copy; any
 // thread.
 [[nodiscard]] GUI_FORMS_API std::string bundled_font_pack_refusal();
+
+// The bytes of one bundled face, for a program that draws with it itself (a canvas text tool
+// rasterizing with its own engine), so the program carries no copy of a face GUI.Forms ships.
+// `bytes` are the font file's, verified against the manifest as every window's are and held
+// read-only; `owner` keeps them, and they stay valid for as long as any copy of it lives.
+// Both are empty when the face is not available.
+struct GUI_FORMS_API BundledFaceBytes final {
+    std::shared_ptr<const void> owner{};
+    std::span<const std::byte> bytes{};
+};
+
+// The bundled face `file_name`, a name of assets/fonts/bundled-fonts.sha256 such as
+// "Portsmouth-Bold.ttf" or "PortsmouthMono.ttf", from the source the windows read (the
+// embedded font pack, or a development build's directory) and shared with them: a face the
+// windows already hold is not decoded again. Empty for a name the manifest does not list, a
+// face the build left out, or a source that does not open (bundled_font_refusal says why).
+// Any thread.
+[[nodiscard]] GUI_FORMS_API BundledFaceBytes bundled_face_bytes(std::string_view file_name);
 
 } // namespace gui_forms

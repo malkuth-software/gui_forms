@@ -7,6 +7,7 @@
 #include "../../../platform/library_files.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -166,9 +167,15 @@ HostServiceStatus WebSurfaceHost::start_dialog(const HostDialogRequest& request,
 
 namespace gui_forms::host {
 
-std::filesystem::path offscreen_bundled_font_directory() {
-    const std::filesystem::path directory = web_detail::web_fonts_directory();
-    return directory;
+// OffscreenRaster::create's lookup, and bundled_face_bytes' (offscreen_font_lookup.hpp): the
+// windows' own source, found as the run finds it (surface_manager.cpp): the page's font
+// directory where a development build honours it, else the embedded pack.
+gui_forms::detail::BundledFontLocation offscreen_bundled_font_location() {
+    std::array<gui_forms::detail::BundledFontCandidate, 1> candidates{};
+    candidates[0].source = gui_forms::BundledFontSource::environment;
+    candidates[0].directory = web_detail::web_fonts_directory();
+    const gui_forms::detail::BundledFontLocation location = gui_forms::detail::locate_bundled_fonts(candidates);
+    return location;
 }
 
 // What a page offers, and what it does not: no accessibility publication

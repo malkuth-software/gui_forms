@@ -63,6 +63,18 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
   the program. A face that was looked up and missing before its group
   arrived stays missing for the run: the bundled font set caches failures.
   This is an open decision (see the queue entry).
+- **Fallback faces on demand.** With `GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND`
+  the Noto fallback faces are not in the module: the site carries them in
+  `gui_forms/fonts/` (the files `GUI_FORMS_ON_DEMAND_FONT_FILES` names), and
+  the font set fetches one with `fetch_page_file` the first time text needs a
+  character only it covers. The coverage tables are compiled in, so nothing
+  is fetched until such text appears; the fetch blocks the program's thread
+  (never the page's), and the face is checked against the manifest's size
+  and SHA-256 before it is used.
+- **Files on demand.** `gui_forms::fetch_page_file` (`gui_forms/platform/page_files.hpp`)
+  reads a file of the site, relative to the page, with one blocking request
+  on the program's thread: a program fetches what the user chose (Plan
+  Paint's translations) instead of packing everything into its asset pack.
 
 What a page cannot do is reported in `web_capabilities()`, not imitated:
 - accessibility publication;

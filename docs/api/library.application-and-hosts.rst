@@ -5133,6 +5133,14 @@ Functions, constants and aliases
 
    Opens one window while the application runs: the same entry, ownership and readiness rules as an initial window, after HostWindowing::admit. Callable on the main thread while the run lives; afterwards it reports after_shutdown. The window's host_ready and ready callbacks run before it returns.
 
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/platform/page_files.hpp>`` (:src:`source <include/gui_forms/platform/page_files.hpp>`)
+
+.. cpp:function:: std::vector<std::byte> fetch_page_file(std::string_view path)
+
+   Files of a browser program's site, fetched when the program first needs them rather than packed into its module or its asset packs (owner ruling 2026-12-06: languages and fallback faces load on demand). GUI.Forms fetches its own fallback faces this way (GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND); a program fetches its own files, such as the translation the user chose. On the web: the bytes of ``path``, relative to the page (such as "languages/de-de.json"), read from the site with one blocking request on the calling thread. The program's thread may block (a GUI.Forms page runs the program on a worker, PROXY_TO_PTHREAD); the page's main thread never does, so a call there answers empty. Empty as well when the server has no such file or the request fails, for a file over 64 MiB, and for a path that is not plainly relative: empty, absolute, with a scheme, a ``..`` part, or a character other than ASCII letters, digits, ``.``, ``_``, ``-`` and ``/``. A server that sends the file gzip-encoded is decoded by the browser. Elsewhere always empty: a desktop program reads its files beside it. The caller keeps what it needs; nothing is cached.
+
 .. cpp:namespace:: gui_forms::host
 
 ``#include <gui_forms/platform/surface_host.hpp>`` (:src:`source <include/gui_forms/platform/surface_host.hpp>`)

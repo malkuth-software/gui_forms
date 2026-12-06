@@ -26,6 +26,8 @@ Related types
    :class: autosummary longtable
    :widths: 35 65
 
+   * - :cpp:class:`BundledFaceBytes <gui_forms::BundledFaceBytes>`
+     - The bytes of one bundled face, for a program that draws with it itself (a canvas text tool rasterizing with its own engine), so the program carries no copy of a face GUI.Forms ships.
    * - :cpp:class:`BundledFontDiagnostics <gui_forms::BundledFontDiagnostics>`
      - What the hosts' font lookups found in this process, for diagnostics and the windows' metrics (MetricsSnapshot::bundled_font_lookups_without_source), and what decoding the pack refused.
    * - :cpp:class:`ExpectationThresholds <gui_forms::ExpectationThresholds>`
@@ -60,6 +62,18 @@ Related types
      -  
    * - :cpp:class:`VisualPaintOperationSnapshot <gui_forms::VisualPaintOperationSnapshot>`
      - One immutable, backend-neutral record from the last committed display chunk.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: BundledFaceBytes final
+
+   ``#include <gui_forms/metrics/font_sources/bundled_font_sources.hpp>`` (:src:`source <include/gui_forms/metrics/font_sources/bundled_font_sources.hpp>`)
+
+   The bytes of one bundled face, for a program that draws with it itself (a canvas text tool rasterizing with its own engine), so the program carries no copy of a face GUI.Forms ships. ``bytes`` are the font file's, verified against the manifest as every window's are and held read-only; ``owner`` keeps them, and they stay valid for as long as any copy of it lives. Both are empty when the face is not available.
+
+   .. cpp:member:: std::shared_ptr<const void> owner
+
+   .. cpp:member:: std::span<const std::byte> bytes
 
 .. cpp:namespace:: gui_forms
 
@@ -1324,6 +1338,10 @@ Functions, constants and aliases
 .. cpp:function:: std::string bundled_font_pack_refusal()
 
    The most recent pack refusal (BundledFontDiagnostics::pack_refusals): which group was refused, why (the loader's phrase, "bad check value" for a face whose CRC-32 differs), and which faces it held, as one line of UTF-8. Empty before the first refusal. A copy; any thread.
+
+.. cpp:function:: BundledFaceBytes bundled_face_bytes(std::string_view file_name)
+
+   The bundled face ``file_name``, a name of assets/fonts/bundled-fonts.sha256 such as "Portsmouth-Bold.ttf" or "PortsmouthMono.ttf", from the source the windows read (the embedded font pack, or a development build's directory) and shared with them: a face the windows already hold is not decoded again. Empty for a name the manifest does not list, a face the build left out, or a source that does not open (bundled_font_refusal says why). Any thread.
 
 .. cpp:namespace:: gui_forms
 

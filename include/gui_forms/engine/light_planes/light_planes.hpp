@@ -42,8 +42,8 @@
 // in binary16 (read_light_plane_store; tools/industrial_surfaces/
 // pack_light_planes.py, which measured CIEDE2000 0.84 at worst on the keys
 // and 1.24 on 0.17% of the jewels' pixels against the float bakes), 755 KB
-// for the six shipped bakes against 4.1 MB, and compiled into Core
-// (shipped_light_plane_store). The CMake target gui_forms_light_planes
+// for the six shipped bakes against 4.1 MB, and compiled into each program
+// that can reach them (shipped_light_plane_store). The CMake target gui_forms_light_planes
 // runs the baker and the packer again into assets/light_planes.
 //
 // Tinting after the bake is exact for light that reaches the eye after one
@@ -162,8 +162,11 @@ inline constexpr std::uint32_t light_plane_store_version = 1U;
                                                                      LightPlanes& planes);
 
 // The bake `name` as shipped with the library (assets/light_planes/
-// <name>.gflp, compiled into Core): its store's bytes, static storage, or
-// empty for a name not shipped. The shipped bakes are the study's dialog
+// <name>.gflp, compiled into the program): its store's bytes, static
+// storage, or empty for a name not shipped. A program whose windows are
+// fixed at build time carries only the bakes its declared themes reach
+// (gui_forms_theme_bakes, cmake/GUIFormsThemeBakes.cmake); a bake its build
+// left out is empty here too. The shipped bakes are the study's dialog
 // keys (dialog_ok_up, dialog_ok_down, dialog_cancel_up, dialog_cancel_down),
 // the legend-free key and bezel (key_up, key_down, bezel_up) and its
 // indicator jewels (indicator_backed_up, indicator_clear_up).

@@ -15,8 +15,11 @@ AddType application/wasm .wasm
 AddType application/octet-stream .data
 AddType application/json .json
 AddType text/javascript .js
-# The build writes a gzip copy beside the module, the asset pack and the
-# scripts (cmake/web_precompress.cmake). A client that accepts gzip is sent
+AddType font/ttf .ttf
+AddType font/otf .otf
+# The build writes a gzip copy beside the module, the asset pack, the
+# scripts and the files the program fetches when it needs them (fallback
+# faces, translations; cmake/web_precompress.cmake). A client that accepts gzip is sent
 # the copy in place of the file, with the file's type and Content-Encoding
 # gzip: the 27 MB module travels as about 17 MB. Without mod_rewrite the
 # files are sent as they are.
@@ -24,7 +27,7 @@ AddType text/javascript .js
   RewriteEngine On
   RewriteCond %{HTTP:Accept-Encoding} gzip
   RewriteCond %{REQUEST_FILENAME}.gz -f
-  RewriteRule ^(.+)\.(wasm|data|js)$ $1.$2.gz [L]
+  RewriteRule ^(.+)\.(wasm|data|js|json|ttf|otf)$ $1.$2.gz [L]
 </IfModule>
 <FilesMatch "\.wasm\.gz$">
   ForceType application/wasm
@@ -35,7 +38,16 @@ AddType text/javascript .js
 <FilesMatch "\.js\.gz$">
   ForceType text/javascript
 </FilesMatch>
-<FilesMatch "\.(wasm|data|js)\.gz$">
+<FilesMatch "\.json\.gz$">
+  ForceType application/json
+</FilesMatch>
+<FilesMatch "\.ttf\.gz$">
+  ForceType font/ttf
+</FilesMatch>
+<FilesMatch "\.otf\.gz$">
+  ForceType font/otf
+</FilesMatch>
+<FilesMatch "\.(wasm|data|js|json|ttf|otf)\.gz$">
   # No second compression by mod_deflate, and caches keep one copy per
   # encoding.
   SetEnv no-gzip 1

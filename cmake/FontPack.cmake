@@ -14,7 +14,8 @@
 #
 # With GUI_FORMS_INSTALL_FALLBACK_FONTS off, the pack leaves out the Noto
 # fallback faces (font-pack-without-fallback.manifest) and the install their
-# licences. No face file is installed: only the licences and attribution.
+# licences; with GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND (browser builds) the
+# pack leaves them out and the page's site carries them. No face file is installed: only the licences and attribution.
 #
 # A cross build runs the host's tool (cmake/HostTools.cmake: stx_fontpack
 # from GUI_FORMS_HOST_TOOLS_DIR); the pack's format is little-endian
@@ -33,7 +34,16 @@ option(GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY
 gui_forms_host_tool_for(_gf_fontpack_tool stx_fontpack::tool)
 
 set(_gf_font_source ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts)
-if(GUI_FORMS_INSTALL_FALLBACK_FONTS)
+# A browser build with GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND packs no
+# fallback face either: the page's site carries them as files
+# (GUI_FORMS_ON_DEMAND_FONT_FILES, copied to <site>/gui_forms/fonts/), and
+# the font set fetches each the first time text needs it
+# (bundled_font_set.cpp, load_from_page).
+set(_gf_pack_fallback_faces ${GUI_FORMS_INSTALL_FALLBACK_FONTS})
+if(GUI_FORMS_WEB_FALLBACK_FONTS_ON_DEMAND)
+    set(_gf_pack_fallback_faces OFF)
+endif()
+if(_gf_pack_fallback_faces)
     set(GUI_FORMS_FONT_PACK_MANIFEST ${_gf_font_source}/font-pack.manifest)
 else()
     set(GUI_FORMS_FONT_PACK_MANIFEST ${_gf_font_source}/font-pack-without-fallback.manifest)
@@ -51,7 +61,7 @@ foreach(_gf_raw_line IN LISTS _gf_face_lines)
         message(FATAL_ERROR "Bundled font manifest line is malformed: ${_gf_line}")
     endif()
     set(_gf_face ${CMAKE_MATCH_1})
-    if(NOT GUI_FORMS_INSTALL_FALLBACK_FONTS AND _gf_face IN_LIST GUI_FORMS_FALLBACK_FONT_FILES)
+    if(NOT _gf_pack_fallback_faces AND _gf_face IN_LIST GUI_FORMS_FALLBACK_FONT_FILES)
         continue()
     endif()
     list(APPEND GUI_FORMS_FONT_PACK_FACES ${_gf_font_source}/${_gf_face})

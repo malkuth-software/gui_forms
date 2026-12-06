@@ -6,6 +6,7 @@
 
 #include "../../core/form_language/form_loader/form_window_loader.hpp"
 #include "../../core/form_language/form_model/form_model.hpp"
+#include "../../core/resources/theme_bakes/theme_bakes.hpp"
 #include "../../core/theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../core/theme_language/source_text/theme_source_text.hpp"
 
@@ -207,6 +208,10 @@ stxlib::View<char> FormDocumentWindow::title() const& noexcept {
 FormDocumentWindow load_form_document_window(const FormDocumentSchema& schema, const char* file,
                                              stxlib::usize file_bytes, const char* document,
                                              stxlib::usize document_bytes) {
+    // A program that declared its windows fixed at build time carries only
+    // the bakes its declared themes reach (theme_bakes.hpp): a window made
+    // here is a path its build did not prove.
+    if (detail::program_theme_bakes().fixed_windows) detail::report_dynamic_window_in_fixed_program();
     const form_language::FormSources sources{};
     theme_language::ThemeDiagnosticList diagnostics{};
     form_language::LoadedWindowResult loaded = form_language::load_window(
