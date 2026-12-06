@@ -68,7 +68,8 @@
 # a4054fd1 is 7f6f32c8 merged with df52fe9, with STXlib 3dffef6 (e654467 + the
 # batch queue round 3 + b63b6bd).
 # f9160164 is a4054fd1 with the windows-arm64 stop-test expectation (936ef3c), the
-# blit kernels built in both profiles (8c0ebef) and STXlib e5c7c56.
+# blit kernels built in both profiles (8c0ebef) and STXlib e5c7c56; 3a9ef62b
+# moves STXlib to its merge with f8becd8 (mcp_tests' own race fixed).
 [stx]
 repository = "malkuth-software/stx"
-commit = "f9160164585711d7ba486b7780034ebbed1ca776"
+commit = "3a9ef62be2374a904a8dd1f03825351a6ed7fafa"
