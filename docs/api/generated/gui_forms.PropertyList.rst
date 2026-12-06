@@ -501,7 +501,7 @@ gui_forms::PropertyList
 
       *Protected.*
 
-      on_<property>_changed runs after a changed write's store and touch and raises the change event (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
+      on\_<property>_changed runs after a changed write's store and touch and raises the change event (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
 
 .. rubric:: Windows Forms correspondence
 

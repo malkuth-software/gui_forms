@@ -57,7 +57,7 @@ Types
    * - :cpp:class:`DragTrackerStatistics <gui_forms::DragTrackerStatistics>`
      - The tracker's counters (AGENTS.md: structured instrumentation).
    * - :cpp:class:`DragValue <gui_forms::DragValue>`
-     - A value: clamp(origin_value + scale * travel along ``axis``, minimum, maximum), rounded to ``step`` above minimum when step is positive.
+     - A value: clamp(origin_value + scale \* travel along ``axis``, minimum, maximum), rounded to ``step`` above minimum when step is positive.
    * - :cpp:class:`GestureEvent <gui_forms::GestureEvent>`
      - One gesture event as the host reports it and the window routes it.
    * - :cpp:class:`GestureEventArgs <gui_forms::GestureEventArgs>`
@@ -656,7 +656,7 @@ Types
 
    ``#include <gui_forms/drag/drag_tracker/drag_tracker.hpp>`` (:src:`source <include/gui_forms/drag/drag_tracker/drag_tracker.hpp>`)
 
-   A value: clamp(origin_value + scale * travel along ``axis``, minimum, maximum), rounded to ``step`` above minimum when step is positive. ``scale`` is value units per logical unit, negative when the value grows as the pointer moves left or up. The keyboard's arrows step by keyboard_step (Ctrl ten times, Shift a tenth).
+   A value: clamp(origin_value + scale \* travel along ``axis``, minimum, maximum), rounded to ``step`` above minimum when step is positive. ``scale`` is value units per logical unit, negative when the value grows as the pointer moves left or up. The keyboard's arrows step by keyboard_step (Ctrl ten times, Shift a tenth).
 
    .. cpp:member:: DragAxis axis
 

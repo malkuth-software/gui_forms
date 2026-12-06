@@ -147,7 +147,7 @@ Related types
    * - :cpp:class:`SceneCubic <gui_forms::SceneCubic>`
      - A cubic Bezier in world units: ends p0 and p3, control points p1 and p2.
    * - :cpp:class:`SceneDetailThresholds <gui_forms::SceneDetailThresholds>`
-     - The zooms at which the level changes, and the hysteresis factor: a level is entered upward only at threshold * hysteresis or above, and left downward only below threshold / hysteresis, so a zoom resting near a threshold does not flicker between levels.
+     - The zooms at which the level changes, and the hysteresis factor: a level is entered upward only at threshold \* hysteresis or above, and left downward only below threshold / hysteresis, so a zoom resting near a threshold does not flicker between levels.
    * - :cpp:class:`SceneViewTransform <gui_forms::SceneViewTransform>`
      -  
    * - :cpp:class:`SceneZoomRange <gui_forms::SceneZoomRange>`
@@ -582,7 +582,7 @@ Related types
 
    .. cpp:member:: std::size_t expanded
 
-      A* states expanded over all searches.
+      A\* states expanded over all searches.
 
    .. cpp:member:: std::size_t crossings
 
@@ -802,7 +802,7 @@ Related types
 
    .. cpp:function:: void set_undo_limits(UndoLimits limits)
 
-      Discards the redo steps, applies the new bound by dropping the oldest steps, and reserves the step table (at most 2 * maximum_steps + 1 entries: dropped steps are compacted away once they are half the table).
+      Discards the redo steps, applies the new bound by dropping the oldest steps, and reserves the step table (at most 2 \* maximum_steps + 1 entries: dropped steps are compacted away once they are half the table).
 
    .. cpp:function:: std::size_t undo_steps() const noexcept
 
@@ -1343,7 +1343,7 @@ Related types
 
    ``#include <gui_forms/scene/scene_view/scene_view.hpp>`` (:src:`source <include/gui_forms/scene/scene_view/scene_view.hpp>`)
 
-   The zooms at which the level changes, and the hysteresis factor: a level is entered upward only at threshold * hysteresis or above, and left downward only below threshold / hysteresis, so a zoom resting near a threshold does not flicker between levels. The thresholds must ascend and the hysteresis be at least 1 (valid_scene_detail_thresholds).
+   The zooms at which the level changes, and the hysteresis factor: a level is entered upward only at threshold \* hysteresis or above, and left downward only below threshold / hysteresis, so a zoom resting near a threshold does not flicker between levels. The thresholds must ascend and the hysteresis be at least 1 (valid_scene_detail_thresholds).
 
    .. cpp:member:: double silhouette
 
@@ -1619,7 +1619,7 @@ Related types
 
    .. cpp:member:: std::uint32_t pixel_width
 
-      The device size: ceil(logical_size * scale) on each axis, the size of the framebuffer and of the LiveSurface (resize rule 2: composition is a copy, never a scale).
+      The device size: ceil(logical_size \* scale) on each axis, the size of the framebuffer and of the LiveSurface (resize rule 2: composition is a copy, never a scale).
 
    .. cpp:member:: std::uint32_t pixel_height
 

@@ -56,7 +56,7 @@ Related types
    * - :cpp:class:`BlendFrameCounters <gui_forms::BlendFrameCounters>`
      - One painted frame's counts, or a sum of frames' (add_blend_frame).
    * - :cpp:class:`BlendHeatMapView <gui_forms::BlendHeatMapView>`
-     - A window's planes as the last counted frames left them, borrowed from the window until its next paint: ``height`` rows of ``width`` bytes each, depth (saturating at 255) and class (blend_class_* bits).
+     - A window's planes as the last counted frames left them, borrowed from the window until its next paint: ``height`` rows of ``width`` bytes each, depth (saturating at 255) and class (blend_class\_\* bits).
    * - :cpp:class:`BlendStudyPlanes <gui_forms::BlendStudyPlanes>`
      - The planes and the frame's counts (owned by the window while its study is on).
    * - :cpp:class:`BlendStudySnapshot <gui_forms::BlendStudySnapshot>`
@@ -90,7 +90,7 @@ Related types
    * - :cpp:class:`DisplayChunkInfo <gui_forms::DisplayChunkInfo>`
      - DisplayChunkInfo exposes immutable generation, paint plane, logical bounds, and command count for one retained recording without exposing its private commands.
    * - :cpp:class:`DisplayTiming <gui_forms::DisplayTiming>`
-     - One window's display timing as its host last reported it (design note frame-source, section 2): frames are shown at presentation_phase + k * refresh_period for whole k.
+     - One window's display timing as its host last reported it (design note frame-source, section 2): frames are shown at presentation_phase + k \* refresh_period for whole k.
    * - :cpp:class:`DisplayTimingEstimator <gui_forms::DisplayTimingEstimator>`
      - Display timing measured from the times a host's presentations completed, for a host whose system reports no timing (design note frame-source, section 4): an X11 copy presenter without Present, the shared single-surface manager, a vertical-blank waiter that stamps each refresh.
    * - :cpp:class:`FocusedControlChange <gui_forms::FocusedControlChange>`
@@ -228,7 +228,7 @@ Related types
    * - :cpp:class:`WindowCapabilities <gui_forms::WindowCapabilities>`
      - Every Window chrome capability, in the order Window takes them.
    * - :cpp:class:`WindowCapture <gui_forms::WindowCapture>`
-     - A window's picture (Window::capture_window): its logical size, the scale it was drawn at and its pixels, ``pixel_height`` rows of ``pixel_width`` premultiplied BGRA pixels, tightly packed (pixel_width * 4 bytes a row).
+     - A window's picture (Window::capture_window): its logical size, the scale it was drawn at and its pixels, ``pixel_height`` rows of ``pixel_width`` premultiplied BGRA pixels, tightly packed (pixel_width \* 4 bytes a row).
    * - :cpp:class:`WindowCaptureOptions <gui_forms::WindowCaptureOptions>`
      - What Window::capture_window draws (owner request 2026-11-09, the product ports: screenshots and tests).
    * - :cpp:class:`WindowChrome <gui_forms::WindowChrome>`
@@ -551,7 +551,7 @@ Related types
 
    ``#include <gui_forms/diagnostics/blend_study/blend_study.hpp>`` (:src:`source <include/gui_forms/diagnostics/blend_study/blend_study.hpp>`)
 
-   A window's planes as the last counted frames left them, borrowed from the window until its next paint: ``height`` rows of ``width`` bytes each, depth (saturating at 255) and class (blend_class_* bits). A pixel outside every painted rectangle keeps what the frame that last painted it left.
+   A window's planes as the last counted frames left them, borrowed from the window until its next paint: ``height`` rows of ``width`` bytes each, depth (saturating at 255) and class (blend_class\_\* bits). A pixel outside every painted rectangle keeps what the frame that last painted it left.
 
    .. cpp:member:: BlendStudyMode mode
 
@@ -966,7 +966,7 @@ Related types
 
    ``#include <gui_forms/scheduler/display_timing/display_timing.hpp>`` (:src:`source <include/gui_forms/scheduler/display_timing/display_timing.hpp>`)
 
-   One window's display timing as its host last reported it (design note frame-source, section 2): frames are shown at presentation_phase + k * refresh_period for whole k. A display link reports its target time as the phase on every tick; a fixed rate has its phase at the clock's epoch.
+   One window's display timing as its host last reported it (design note frame-source, section 2): frames are shown at presentation_phase + k \* refresh_period for whole k. A display link reports its target time as the phase on every tick; a fixed rate has its phase at the clock's epoch.
 
 
    .. rubric:: Properties
@@ -1510,7 +1510,7 @@ Related types
 
    .. cpp:function:: Value* allocate(std::size_t count)
 
-      Storage for ``count`` values, uninitialized. std::bad_array_new_length when count * sizeof(Value) overflows; std::bad_alloc when refused.
+      Storage for ``count`` values, uninitialized. std::bad_array_new_length when count \* sizeof(Value) overflows; std::bad_alloc when refused.
 
    .. cpp:function:: void deallocate(Value* values, std::size_t) noexcept
 
@@ -2718,7 +2718,7 @@ Related types
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
-   A window's picture (Window::capture_window): its logical size, the scale it was drawn at and its pixels, ``pixel_height`` rows of ``pixel_width`` premultiplied BGRA pixels, tightly packed (pixel_width * 4 bytes a row). The capture owns its pixels.
+   A window's picture (Window::capture_window): its logical size, the scale it was drawn at and its pixels, ``pixel_height`` rows of ``pixel_width`` premultiplied BGRA pixels, tightly packed (pixel_width \* 4 bytes a row). The capture owns its pixels.
 
    .. cpp:member:: Size logical_size
 
@@ -4275,7 +4275,7 @@ Functions, constants and aliases
 
 .. cpp:function:: FrameTime next_on_grid(FrameTime phase, FrameInterval period, FrameTime after) noexcept
 
-   The first instant phase + k * period strictly after ``after`` (k may be negative). ``period`` must be positive.
+   The first instant phase + k \* period strictly after ``after`` (k may be negative). ``period`` must be positive.
 
 .. cpp:function:: FrameTime next_presentation(const DisplayTiming& timing, FrameTime now) noexcept
 

@@ -46,7 +46,7 @@ gui_forms::SaveFileDialog
 
       **filter** : ``std::string``, default empty
          The filter in Windows Forms' syntax, as :cpp:class:`OpenFileDialog <gui_forms::OpenFileDialog>` reads it:
-         ``"Reports\|*.txt\|All files\|*.*"``. A write throws
+         ``"Reports|*.txt|All files|*.*"``. A write throws
          ``std::invalid_argument`` for a string ``parse_file_dialog_filter`` refuses,
          and keeps the old filter.
 
@@ -200,7 +200,7 @@ gui_forms::SaveFileDialog
    .. cpp:member:: std::string filter
 
       The filter in Windows Forms' syntax, as :cpp:class:`OpenFileDialog <gui_forms::OpenFileDialog>` reads it:
-      ``"Reports\|*.txt\|All files\|*.*"``. A write throws
+      ``"Reports|*.txt|All files|*.*"``. A write throws
       ``std::invalid_argument`` for a string ``parse_file_dialog_filter`` refuses,
       and keeps the old filter.
 
