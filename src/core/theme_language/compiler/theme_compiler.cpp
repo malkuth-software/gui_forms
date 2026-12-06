@@ -4417,7 +4417,8 @@ bool CompilePass::collect_structure(std::size_t index) {
         if (name == "link") colour = &structure.link;
         if (name == "visited-link") colour = &structure.visited_link;
         const bool known =
-            colour != nullptr || name == "focus" || name == "pressed-offset" || name == "scroll-arrows";
+            colour != nullptr || name == "focus" || name == "pressed-offset" || name == "scroll-arrows" ||
+            name == "splitter-grip-reach";
         if (!known) {
             report(DiagnosticCode::property_not_admitted, property, property_ + " in @structure");
             continue;
@@ -4463,6 +4464,19 @@ bool CompilePass::collect_structure(std::size_t index) {
                 return false;
             }
             structure.pressed_content_offset = Point{components[0].number, components[1].number};
+            continue;
+        }
+        if (name == "splitter-grip-reach") {
+            // `splitter-grip-reach: <length>`, from 0 to 256 units.
+            const bool shaped = components.size() == 1U && components[0].kind == ValueComponentKind::number &&
+                                (components[0].unit == ValueUnit::px || components[0].unit == ValueUnit::none) &&
+                                components[0].number >= 0.0 &&
+                                components[0].number <= maximum_splitter_grip_reach;
+            if (!shaped) {
+                report(DiagnosticCode::value_wrong_kind, property, "a length from 0 to 256px");
+                return false;
+            }
+            structure.splitter_grip_reach = components[0].number;
             continue;
         }
         // `scroll-arrows: auto | none`.

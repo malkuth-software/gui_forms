@@ -1207,7 +1207,9 @@ and in dark a pressed command button or menu item is lighter than at rest.
 say, for a theme package with its own floor (below): `focus: dotted |
 solid <width>` (its focus ring, 0 to 8px), `pressed-offset: <x> <y>`
 (whether pressed content moves, -8 to 8px each), `scroll-arrows: auto |
-none`, and the compatibility colours controls outside the role model read:
+none`, `splitter-grip-reach: <length>` (how near the pointer comes before
+a split seam's dotted grip shows, 0 to 256px, 40px by default; 0 keeps it
+hidden), and the compatibility colours controls outside the role model read:
 `face`, `face-light`, `paper`, `border`, `dark-border`, `text`,
 `disabled-text`, `accent`, `accent-light`, `link`, `visited-link`. Another
 property is a warning; a value of the wrong kind refuses the sheet.
