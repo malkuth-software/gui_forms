@@ -57,31 +57,56 @@ struct AxisSpan final {
     return std::clamp<std::int64_t>(index, 0, size - 1);
 }
 
+// lround of a value in [0, 4096): the whole part, plus one when the rest is at least a half. The
+// rest is exact (value minus its truncation), so this is lround's result for every such value,
+// and it is vector code where lround is a call.
+[[nodiscard]] std::uint32_t rounded_part(const double value) noexcept {
+    const double whole = std::trunc(value);
+    const std::uint32_t result = static_cast<std::uint32_t>(whole) + ((value - whole) >= 0.5 ? 1U : 0U);
+    return result;
+}
+
 // Each device pixel of `span` on one axis: its two source pixels (wrapped)
 // and the second's weight, its centre mapped back through the plan's axis.
-// True when every weight is zero (the axis is one to one).
+// True when every weight is zero (the axis is one to one). Two passes: the
+// unwrapped lower pixel and the weight per tap, with no decision (vector
+// code: the division, floor and rounding in double lanes), then the wrap,
+// chosen once for the axis.
 bool axis_taps(const AxisSpan span, const double origin, const double scale, const std::uint32_t size,
                const FrameImageWrap wrap, std::vector<std::uint32_t>& first, std::vector<std::uint32_t>& second,
-               std::vector<std::uint32_t>& weight) {
+               std::vector<std::uint32_t>& weight, std::vector<std::int64_t>& lower) {
     const std::size_t count = static_cast<std::size_t>(span.last - span.first);
     first.resize(count);
     second.resize(count);
     weight.resize(count);
-    const std::int64_t extent = static_cast<std::int64_t>(size);
+    lower.resize(count);
+    std::int64_t* const lowers = lower.data();
+    std::uint32_t* const weights = weight.data();
     std::uint32_t any = 0U;
     for (std::size_t index = 0U; index < count; ++index) {
         const double centre = static_cast<double>(span.first + static_cast<std::int64_t>(index)) + 0.5;
         const double at = (centre - origin) / scale - 0.5;
         const double floor_at = std::floor(at);
-        std::int64_t lower = static_cast<std::int64_t>(floor_at);
-        std::uint32_t part = static_cast<std::uint32_t>(std::lround((at - floor_at) * static_cast<double>(weight_one)));
+        std::uint32_t part = rounded_part((at - floor_at) * static_cast<double>(weight_one));
         // A fraction that rounds to one is the next pixel whole.
-        lower += static_cast<std::int64_t>(part >> 12U);
+        lowers[index] = static_cast<std::int64_t>(floor_at) + static_cast<std::int64_t>(part >> 12U);
         part &= weight_one - 1U;
-        first[index] = static_cast<std::uint32_t>(wrapped(lower, extent, wrap));
-        second[index] = static_cast<std::uint32_t>(wrapped(lower + 1, extent, wrap));
-        weight[index] = part;
+        weights[index] = part;
         any |= part;
+    }
+    const std::int64_t extent = static_cast<std::int64_t>(size);
+    std::uint32_t* const firsts = first.data();
+    std::uint32_t* const seconds = second.data();
+    if (wrap == FrameImageWrap::clamp) {
+        for (std::size_t index = 0U; index < count; ++index) {
+            firsts[index] = static_cast<std::uint32_t>(std::clamp<std::int64_t>(lowers[index], 0, extent - 1));
+            seconds[index] = static_cast<std::uint32_t>(std::clamp<std::int64_t>(lowers[index] + 1, 0, extent - 1));
+        }
+    } else {
+        for (std::size_t index = 0U; index < count; ++index) {
+            firsts[index] = static_cast<std::uint32_t>(wrapped(lowers[index], extent, wrap));
+            seconds[index] = static_cast<std::uint32_t>(wrapped(lowers[index] + 1, extent, wrap));
+        }
     }
     return any == 0U;
 }
@@ -201,12 +226,37 @@ void cover_edge_row(std::uint8_t* const out, const std::uint16_t* const fraction
 
 // Runs of consecutive source indices along one axis's taps, as [start,
 // end) positions in the taps; appended to `starts`.
+// Whether each of the 16 taps from `taps` follows the one before it by one: one vector
+// compare, with no decision per tap.
+[[nodiscard]] bool consecutive_block(const std::uint32_t* const taps) noexcept {
+    std::uint32_t breaks = 0U;
+    for (std::size_t offset = 0U; offset < 16U; ++offset) breaks |= taps[offset] ^ (taps[offset - 1U] + 1U);
+    return breaks == 0U;
+}
+
 void consecutive_runs(const std::vector<std::uint32_t>& taps, std::vector<std::size_t>& starts) {
     starts.clear();
-    for (std::size_t index = 0U; index < taps.size(); ++index) {
-        if (index == 0U || taps[index] != taps[index - 1U] + 1U) starts.push_back(index);
+    const std::uint32_t* const data = taps.data();
+    const std::size_t count = taps.size();
+    if (count != 0U) starts.push_back(0U);
+    // A one-to-one axis is long runs with few breaks: whole blocks of 16 consecutive taps are
+    // passed over at once, and only a block holding a break is walked tap by tap. A scaled axis
+    // breaks every few taps, so the block test is tried only after a walk with at most one
+    // break, and a dense axis is walked as before.
+    std::size_t index = 1U;
+    bool sparse = true;
+    while (index < count) {
+        if (sparse) {
+            while (index + 16U <= count && consecutive_block(data + index)) index += 16U;
+        }
+        const std::size_t stop = std::min(index + 16U, count);
+        const std::size_t before = starts.size();
+        for (; index < stop; ++index) {
+            if (data[index] != data[index - 1U] + 1U) starts.push_back(index);
+        }
+        sparse = starts.size() - before <= 1U;
     }
-    starts.push_back(taps.size());
+    starts.push_back(count);
 }
 
 // The source's pixels from (column, row), `width` x `height` of them.
@@ -364,9 +414,10 @@ bool paint_frame_image(const FrameImageView& source, const FrameImagePlan& plan,
 
     // The map's shape, fixed here: the taps of every column and row.
     const bool exact_x = axis_taps(columns, plan.origin_x, plan.scale_x, source.width, plan.wrap,
-                                   scratch.column_first, scratch.column_second, scratch.column_weight);
+                                   scratch.column_first, scratch.column_second, scratch.column_weight,
+                                   scratch.tap_lower);
     const bool exact_y = axis_taps(rows, plan.origin_y, plan.scale_y, source.height, plan.wrap, scratch.row_first,
-                                   scratch.row_second, scratch.row_weight);
+                                   scratch.row_second, scratch.row_weight, scratch.tap_lower);
     const bool whole_edges = !antialiased || (dot8_fraction(left_dot8) == 0 && dot8_fraction(top_dot8) == 0 &&
                                               dot8_fraction(right_dot8) == 0 && dot8_fraction(bottom_dot8) == 0);
     if (exact_x && exact_y && whole_edges) {
