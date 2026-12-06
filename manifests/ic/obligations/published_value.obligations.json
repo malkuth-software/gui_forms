@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "component": "gui_forms::detail::PublishedValue",
+  "generated_by": "tools/ic_declarations.py",
+  "declaration": {
+    "path": "include/gui_forms/detail/published_value.ic.toml",
+    "sha256": "b06a07ea3db875de33616bd1debf64f9d0575953f881c05d16133cbc43dcf366"
+  },
+  "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
+  "obligations": [
+    {
+      "id": "gui_forms.detail.publishedvalue.publication_weak_memory",
+      "kind": "stated",
+      "statement": "Under every execution RC11 allows, a reader of a PublishedValue (PublishedReader::refresh: an acquire load of the generation hint, then, when it differs from the generation held, a take under the cell's mutex) reads the payload of a value exactly as its writer built it before publishing (no race with the writer's construction or with another writer's replacement); never holds a value older than the hint it loaded once it has refreshed; records with each value the generation it was published with; and, once every publication has happened, holds the last value after one more refresh (no reader keeps a stale value for ever).",
+      "level": "none",
+      "tool": null,
+      "premises": [
+        "the model's steps are the code's (publish, take and generation in include/gui_forms/detail/published_value.hpp, refresh in the same header; a change to any changes the model)",
+        "two writers or two readers and two publications show every ordering of the protocol's operations on one cell (every operation on the value is under the cell's mutex; only the hint is read without it)"
+      ],
+      "status": "open",
+      "method": "GenMC (RC11) over proofs/genmc/gui_forms_published_value.c, a step-for-step model of PublishedValue::publish and take and PublishedReader::refresh under the cell's mutex, with the payload as plain memory written before publication, in two scenarios (one writer publishing twice against two readers refreshing twice each; two writers publishing against one reader), and three deliberately broken variants that must fail (the hint stored before the value, outside the mutex, with the reader recording the hint it loaded; a reader that reads the value pointer without the mutex; a writer that builds the payload after publishing it)."
+    }
+  ]
+}

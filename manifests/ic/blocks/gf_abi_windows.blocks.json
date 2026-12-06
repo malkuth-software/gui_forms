@@ -397,7 +397,7 @@
         },
         {
           "failure": "invalid_state",
-          "when": "UI thread, during a run (GF_STATUS_INVALID_STATE otherwise);",
+          "when": "window thread, during a run (GF_STATUS_INVALID_STATE otherwise);",
           "leaves": "unchanged"
         },
         {

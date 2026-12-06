@@ -1,0 +1,49 @@
+# Behavioural constraints of gui_forms::detail::PublishedValue
+# (include/gui_forms/detail/published_value.hpp), one immutable value that
+# writers replace whole and any thread reads: the image registry's published
+# index, an application's key bindings, the light-plane cache of an
+# application's resources (the window-threads study,
+# ~/Developer/work/window-threads/STUDY.md section 2). The IC declaration
+# (template_harness docs/ic_declarations.md). Edit this file, then run
+#   python3 -B tools/ic_declarations.py generate --config tools/ic/project.toml
+#
+# No typestate: the cell is a value any thread may replace or take. Its
+# publication to readers on other threads is a property of every weak-memory
+# execution, GenMC's to decide.
+
+schema = 1
+component = "PublishedValue"
+namespace = "gui_forms::detail"
+header = "include/gui_forms/detail/published_value.hpp"
+anchor = "class PublishedValue final {"
+keys = { manifest = "gui_forms::detail::PublishedValue" }
+thread = "any"
+
+[[call]]
+name = "publish"
+declarations = ["void publish(std::shared_ptr<const Value> value) STXLIB_EXCLUDES(mutex_) {"]
+transfers = [{ what = "the value", from = "caller", to = "cell" }]
+
+[[call]]
+name = "take"
+declarations = ["[[nodiscard]] PublishedTake<Value> take() const STXLIB_EXCLUDES(mutex_) {"]
+returns = { type = "PublishedTake<Value>" }
+
+[[call]]
+name = "generation"
+declarations = ["[[nodiscard]] std::uint64_t generation() const noexcept {"]
+returns = { type = "std::uint64_t" }
+
+# The writer's publication to readers on other threads (the value and its
+# generation stored under the cell's mutex, the hint stored release under
+# it; a reader's acquire load of the hint, then a take under the mutex that
+# records the generation stored with the value), discharged by the runs
+# tools/ic_record_run.py records (model_check).
+[[obligation]]
+id = "publication_weak_memory"
+statement = "Under every execution RC11 allows, a reader of a PublishedValue (PublishedReader::refresh: an acquire load of the generation hint, then, when it differs from the generation held, a take under the cell's mutex) reads the payload of a value exactly as its writer built it before publishing (no race with the writer's construction or with another writer's replacement); never holds a value older than the hint it loaded once it has refreshed; records with each value the generation it was published with; and, once every publication has happened, holds the last value after one more refresh (no reader keeps a stale value for ever)."
+method = "GenMC (RC11) over proofs/genmc/gui_forms_published_value.c, a step-for-step model of PublishedValue::publish and take and PublishedReader::refresh under the cell's mutex, with the payload as plain memory written before publication, in two scenarios (one writer publishing twice against two readers refreshing twice each; two writers publishing against one reader), and three deliberately broken variants that must fail (the hint stored before the value, outside the mutex, with the reader recording the hint it loaded; a reader that reads the value pointer without the mutex; a writer that builds the payload after publishing it)."
+premises = [
+  "the model's steps are the code's (publish, take and generation in include/gui_forms/detail/published_value.hpp, refresh in the same header; a change to any changes the model)",
+  "two writers or two readers and two publications show every ordering of the protocol's operations on one cell (every operation on the value is under the cell's mutex; only the hint is read without it)",
+]
