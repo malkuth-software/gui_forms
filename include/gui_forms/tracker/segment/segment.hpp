@@ -25,6 +25,8 @@
 #include "gui_forms/layout/resize_axes/resize_axes.hpp"
 #include "gui_forms/types/dirty_bitset/dirty_bitset.hpp"
 
+#include <stxlib/detail/batch_list.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -157,10 +159,25 @@ enum class FrameBit : std::uint8_t {
     // own control is described once a frame however often the frame is
     // prepared, and a capture between frames does not describe it.
     describe_next,
+    // How a presentation (present_owed) was asked for, set beside it by
+    // SurfaceRoot::mark_present_again and cleared for every slot by the
+    // present engine once it has presented (clear_frame_bits); never taken.
+    // present_explicit: with explicit regions only (engine parts' extents,
+    // placed as localized damage at the settle), so the present engine
+    // collects nothing more. present_whole: whole (an empty region), so it
+    // collects the old and new chunk's extents; it clears present_explicit.
+    // present_variant: a remembered variant made current (settle_states),
+    // collected only where the new chunk draws differently, unless also
+    // whole.
+    present_explicit,
+    present_whole,
+    present_variant,
     count,
 };
 
 inline constexpr std::size_t frame_bit_count = static_cast<std::size_t>(FrameBit::count);
+// frame_kinds_ keeps one summary bit per frame bit in a byte.
+static_assert(frame_bit_count <= 8U, "FrameBit's summary is one byte");
 
 // What the surface keeps of whether a control is shown (E-1, decision 4),
 // written where each is known: a control is shown when no hidden bit is set
@@ -331,6 +348,10 @@ public:
     // Appends the indices pending `kind` (see DirtyBitset::take) and clears
     // them.
     std::size_t take(DirtyKind kind, std::vector<std::uint32_t>& indices);
+    // The same into a batch list's incoming buffer. Throws std::bad_alloc,
+    // with the bits and the list as they were, when the list cannot hold
+    // them.
+    std::size_t take(DirtyKind kind, stxlib::detail::BatchList<std::uint32_t>& indices);
     // The record at a live index, as take() reports them; null for a
     // released one.
     [[nodiscard]] Record* record_at_index(std::uint32_t index) const noexcept;
@@ -354,6 +375,8 @@ public:
     // Appends the indices with `bit` set (DirtyBitset::take) and clears
     // them.
     std::size_t take_frame_bits(FrameBit bit, std::vector<std::uint32_t>& indices);
+    // Clears `bit` for every slot; the capacity stays.
+    void clear_frame_bits(FrameBit bit) noexcept;
     // A live slot's shown bits (ShownBit); a slot that is not live changes
     // nothing and reads unset.
     void set_shown_bit(Slot slot, ShownBit bit, bool value) noexcept;

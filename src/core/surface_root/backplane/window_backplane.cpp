@@ -54,7 +54,7 @@ void copy_framebuffer_rows(const PartRasterView& image, PaintFramebuffer& frameb
 } // namespace
 
 SurfaceRoot::EngineBackplane SurfaceRoot::engine_backplane(Point raster_origin, DeviceExtent extent, DeviceScale scale,
-                                                 std::uint32_t margin) {
+                                                 std::uint32_t margin, stxlib::Optional<PartRecordHandle> reader) {
     EngineBackplane lent{};
     lent.generation = backplane_generation_;
     const double grown = static_cast<double>(margin);
@@ -68,6 +68,15 @@ SurfaceRoot::EngineBackplane SurfaceRoot::engine_backplane(Point raster_origin, 
     if (held) {
         lent.image = held;
         return lent;
+    }
+    // One larger than the shared budget, held by the panel that reads it.
+    if (reader.present()) {
+        const std::shared_ptr<const PartRaster> panel =
+            engine_parts_.panel_backplane(*reader.value(), region, backplane_generation_);
+        if (panel) {
+            lent.image = panel;
+            return lent;
+        }
     }
     const std::shared_ptr<PartRaster> made = PartRaster::create(region.extent, scale);
     if (!made || theme_ == nullptr) return lent;
@@ -94,7 +103,8 @@ SurfaceRoot::EngineBackplane SurfaceRoot::engine_backplane(Point raster_origin, 
     const bool replayed = replay_backplane(covered, region, image);
     if (!replayed && root_) composite_backplane_subtree(root_, covered, region, image, skipped);
     metrics_.set_backplane_replay(replayed);
-    engine_parts_.hold_backplane(region, backplane_generation_, made, skipped, replayed, paint_leases_completed_);
+    engine_parts_.hold_backplane(region, backplane_generation_, made, skipped, replayed, paint_leases_completed_,
+                                 reader);
     lent.image = made;
     return lent;
 }

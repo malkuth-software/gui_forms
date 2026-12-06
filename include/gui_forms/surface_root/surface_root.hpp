@@ -58,6 +58,7 @@
 #include <variant>
 #include <vector>
 
+#include <stxlib/detail/batch_list.hpp>
 #include <stxlib/optional.hpp>
 #include <stxlib/unique.hpp>
 #include <stxlib/vector.hpp>
@@ -2481,8 +2482,11 @@ private:
         Point origin{};
         std::uint64_t generation{};
     };
+    // `reader` is the record of the part that reads it, when it has one: an
+    // image larger than the shared budget is held for that panel
+    // (EnginePartTable::hold_backplane) and lent to its later paints.
     [[nodiscard]] EngineBackplane engine_backplane(Point raster_origin, DeviceExtent extent, DeviceScale scale,
-                                                   std::uint32_t margin);
+                                                   std::uint32_t margin, stxlib::Optional<PartRecordHandle> reader);
     // Called by ThemeEngine::paint for a keyed part: whether its paint
     // sampled the backplane (EnginePartTable::note_backplane_reader).
     void note_engine_backplane_reader(PartRecordHandle handle, bool reads) noexcept;
@@ -3318,6 +3322,9 @@ private:
     // described this frame: recorded again (present_again), its region
     // collected.
     void run_present_engine();
+    // Clears every slot's present_explicit, present_whole and present_variant
+    // frame bits (how its presentation was asked for).
+    void clear_presentation_requests() noexcept;
     // Describes one control (E-3): its previous chunk, committed size,
     // frame scale and plane read from its record, specify_display_chunk,
     // collect_region. A routine that throws leaves its old chunk, its paint
@@ -4146,9 +4153,12 @@ private:
     // containers' resize registrations. A slot is assigned at attach and
     // released at detach.
     detail::tracker::Segment segment_{*this};
-    // settle_dirty's index storage, reused across settles; reserved to the
-    // table's slot count at attach, so a settle does not grow it.
-    std::vector<std::uint32_t> settle_indices_;
+    // settle_dirty's index storage, reused across settles: each kind's
+    // touched indices are taken into it and handed over as one batch. Its
+    // incoming buffer is reserved to the table's slot count at attach
+    // (reserve_incoming, which never moves a batch being read, so an attach
+    // during a settle is safe), so a settle seldom grows it.
+    stxlib::detail::BatchList<std::uint32_t> settle_indices_;
     // The attached controls (root and overlays) holding a display chunk,
     // kept where chunks are recorded, dropped, attached and detached (audit
     // N86) so the metric needs no tree walk.
@@ -4157,40 +4167,32 @@ private:
     // PointerHit can tell that nothing a hit reads was invalidated since.
     std::uint64_t mutation_sequence_{};
     // The controls whose layout request waits to be committed
-    // (list_layout_deferred), and whether one could not be listed.
-    std::vector<Control::WeakPtr> layout_deferred_controls_;
+    // (list_layout_deferred), and whether one could not be listed. A batch
+    // list: commit_layout_requests takes it and lists again the controls
+    // still waiting.
+    stxlib::detail::BatchList<Control::WeakPtr> layout_deferred_controls_;
     bool layout_deferred_list_failed_{};
     // A localized paint mark's damage (mark_paint_dirty), in the control's
     // client coordinates, placed in the window at the settle. In mark order.
-    // Counted under AllocationSubsystem::damage_lists.
+    // A batch list (audit H1: the settle walked this list while the damage
+    // it placed appended to it): the settle drains it in rounds until empty,
+    // so the regions the backplane readers append are placed in the same
+    // settle, and an entry whose placement failed stays to be placed next.
     struct PendingLocalDamage final {
         detail::tracker::Slot slot{};
         Rect local_damage{};
     };
-    std::vector<PendingLocalDamage,
-                detail::CountedAllocator<PendingLocalDamage, AllocationSubsystem::damage_lists>>
-        pending_local_damage_;
-    // The controls owing a presentation (present_owed) asked for with
-    // explicit regions only (mark_present_again with an engine part's
-    // extent, placed as localized damage at the settle): the present engine
-    // collects nothing more for them. One asked for whole (an empty region)
-    // is in whole_presentations_ and collects its extents. Both cleared by
-    // the present engine.
-    std::vector<detail::tracker::Slot> explicit_presentations_{};
-    std::vector<detail::tracker::Slot> whole_presentations_{};
-    // The controls owing a presentation because a remembered variant was
-    // made current (settle_states): the present engine collects their
-    // region only where the new chunk draws differently from the shown one,
-    // unless also asked for whole. Cleared by the present engine.
-    std::vector<detail::tracker::Slot> variant_presentations_{};
+    stxlib::detail::BatchList<PendingLocalDamage> pending_local_damage_;
+    // How a presentation (present_owed) was asked for is kept in the
+    // segment's frame bits: present_explicit (explicit regions only),
+    // present_whole and present_variant, cleared by the present engine.
     // Set while settle_states asks for a variant's presentation.
     bool presenting_variant_{};
     // The controls whose content regions await a gather (note_content_gather),
-    // in note order; a control may appear more than once. gather_slots_ is
-    // the gather's swapped-in copy, so a gather that notes again appends to
-    // an empty list; both keep their storage across flushes.
-    std::vector<detail::tracker::Slot> pending_content_gathers_;
-    std::vector<detail::tracker::Slot> gather_slots_;
+    // in note order; a control may appear more than once. A batch list: a
+    // gather takes the batch, and a gather that notes again lists for the
+    // next one.
+    stxlib::detail::BatchList<detail::tracker::Slot> pending_content_gathers_;
     // gather_content_regions is running (its reentry guard).
     bool gathering_regions_{};
     // The frame phases running now, innermost last (FramePhase: settling,
@@ -4328,9 +4330,10 @@ private:
     stxlib::Vector<OverflowRecordKey> overflow_record_keys_{};
     std::uint64_t dropped_overflow_records_{};
     // The rectangles a paint requested from inside a routine while the
-    // engines described, owed to the next frame (advance_frame_bits moves
-    // them into the plane damage).
-    std::vector<Rect> next_frame_damage_{};
+    // engines described, owed to the next frame (advance_frame_bits drains
+    // them into the plane damage). A batch list (audit H1's class): read
+    // only by draining, never walked while it is pushed to.
+    stxlib::detail::BatchList<Rect> next_frame_damage_{};
     // The time take_damage spent preparing frames since the last paint
     // tick (prepare_frame_in_shadow_frame), added to that tick's measure
     // against the paint budget (paint_timed) and zeroed there.

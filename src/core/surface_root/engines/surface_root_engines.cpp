@@ -368,11 +368,15 @@ void SurfaceRoot::check_localized_claim(const Control& control, const detail::Di
     detail::fail_fast("surface_root.localized_mark", message);
 }
 
+void SurfaceRoot::clear_presentation_requests() noexcept {
+    segment_.clear_frame_bits(detail::tracker::FrameBit::present_explicit);
+    segment_.clear_frame_bits(detail::tracker::FrameBit::present_whole);
+    segment_.clear_frame_bits(detail::tracker::FrameBit::present_variant);
+}
+
 void SurfaceRoot::run_present_engine() {
     if (!segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed)) {
-        explicit_presentations_.clear();
-        whole_presentations_.clear();
-        variant_presentations_.clear();
+        clear_presentation_requests();
         return;
     }
     engine_indices_.clear();
@@ -419,22 +423,16 @@ void SurfaceRoot::run_present_engine() {
         // revisions). Else the region is collected whether or not the
         // commands compare equal: an engine part may draw new pixels under
         // the same raster.
-        const bool variant = std::find(variant_presentations_.begin(), variant_presentations_.end(), slot) !=
-                             variant_presentations_.end();
-        const bool whole = std::find(whole_presentations_.begin(), whole_presentations_.end(), slot) !=
-                           whole_presentations_.end();
-        const bool explicit_only = !variant && std::find(explicit_presentations_.begin(),
-                                                         explicit_presentations_.end(), slot) !=
-                                                   explicit_presentations_.end();
+        const bool variant = segment_.frame_bit(slot, detail::tracker::FrameBit::present_variant);
+        const bool whole = segment_.frame_bit(slot, detail::tracker::FrameBit::present_whole);
+        const bool explicit_only = !variant && segment_.frame_bit(slot, detail::tracker::FrameBit::present_explicit);
         if (!explicit_only) {
             const bool always = !(variant && !whole);
             collect_region(control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(),
                            always);
         }
     }
-    explicit_presentations_.clear();
-    whole_presentations_.clear();
-    variant_presentations_.clear();
+    clear_presentation_requests();
     engine_indices_.clear();
     engine_recorders().presenting.reset(nullptr, DeviceScale{});
 }

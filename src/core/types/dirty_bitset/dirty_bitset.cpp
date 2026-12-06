@@ -5,6 +5,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <new>
 
 namespace gui_forms::detail {
 namespace {
@@ -64,6 +65,46 @@ std::size_t DirtyBitset::take(std::vector<std::uint32_t>& indices) {
                 const std::size_t bit = static_cast<std::size_t>(std::countr_zero(bits));
                 bits &= bits - 1U;
                 indices.push_back(static_cast<std::uint32_t>(word * word_bits + bit));
+                ++appended;
+            }
+            words_[word] = 0U;
+        }
+        summary_[group] = 0U;
+    }
+    return appended;
+}
+
+std::size_t DirtyBitset::count() const noexcept {
+    std::size_t total = 0U;
+    for (std::size_t group = 0U; group < summary_.size(); ++group) {
+        std::uint64_t summary = summary_[group];
+        while (summary != 0U) {
+            const std::size_t word = group * word_bits + static_cast<std::size_t>(std::countr_zero(summary));
+            summary &= summary - 1U;
+            total += static_cast<std::size_t>(std::popcount(words_[word]));
+        }
+    }
+    return total;
+}
+
+std::size_t DirtyBitset::take(stxlib::detail::BatchList<std::uint32_t>& indices) {
+    // Room for all first, so that the pushes cannot be refused and no bit
+    // is cleared without its index listed.
+    const std::size_t set_indices = count();
+    if (set_indices == 0U) return 0U;
+    if (indices.reserve_incoming(indices.pending_count() + set_indices).failed()) throw std::bad_alloc();
+    std::size_t appended = 0U;
+    for (std::size_t group = 0U; group < summary_.size(); ++group) {
+        std::uint64_t summary = summary_[group];
+        while (summary != 0U) {
+            const std::size_t word = group * word_bits + static_cast<std::size_t>(std::countr_zero(summary));
+            summary &= summary - 1U;
+            std::uint64_t bits = words_[word];
+            while (bits != 0U) {
+                const std::size_t bit = static_cast<std::size_t>(std::countr_zero(bits));
+                bits &= bits - 1U;
+                // Within the reservation: never refused.
+                static_cast<void>(indices.push_copy(static_cast<std::uint32_t>(word * word_bits + bit)));
                 ++appended;
             }
             words_[word] = 0U;

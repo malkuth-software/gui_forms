@@ -504,11 +504,15 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
     const EffectDeclaration& declaration = *(*entry_).declaration;
     // An effect that is not ticked repaints only when told: the backplane's
     // damage under it tells it (EP-7), through a record of its own.
+    // The record that reads the backplane, when there is one: an image
+    // larger than the shared budget is held for it.
+    stxlib::Optional<PartRecordHandle> reader{};
     if (declaration.time_model != EffectTimeModel::ambient) {
         PartKey key{};
         key.part = declaration.name;
         const stxlib::Optional<PartRecordHandle> record =
             detail::SurfaceEngineAccess::note_part(*root, host, key, AnatomyStateSet{});
+        reader = record;
         if (record.present()) {
             const Rect extent{layer.x + place.origin.x, layer.y + place.origin.y, layer.width, layer.height};
             detail::SurfaceEngineAccess::note_paint(*root, *record.value(), 0U, *place.painted_by, extent);
@@ -525,7 +529,7 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
     const std::uint32_t margin = half * 3U;
     const Point raster_origin{place.window_origin.x + layer.x, place.window_origin.y + layer.y};
     const detail::SurfaceEngineAccess::Backplane lent =
-        detail::SurfaceEngineAccess::backplane(*root, raster_origin, extent, DeviceScale{scale}, margin);
+        detail::SurfaceEngineAccess::backplane(*root, raster_origin, extent, DeviceScale{scale}, margin, reader);
     if (!lent.image) return {};
     BackdropKey key{};
     key.generation = lent.generation;

@@ -239,6 +239,19 @@ private:
     PartRecordHandle record_;
 };
 
+// One backplane image's region (E9-B): `extent` device pixels at `scale`,
+// its top-left pixel at `origin` in the window's device pixels (the
+// window's logical origin times the scale; possibly fractional).
+struct GUI_FORMS_API BackplaneRegion final {
+    Point origin{};
+    DeviceExtent extent{};
+    DeviceScale scale{};
+
+    friend bool operator==(const BackplaneRegion& left, const BackplaneRegion& right) noexcept {
+        return left.origin == right.origin && left.extent == right.extent && left.scale == right.scale;
+    }
+};
+
 // One painted part's record. The identity strings are owned copies of the
 // key the part was first painted with.
 struct GUI_FORMS_API EnginePartRecord final {
@@ -292,6 +305,14 @@ struct GUI_FORMS_API EnginePartRecord final {
     // Whether the part's last paint sampled the window's backplane (E9-B):
     // backplane damage within its extent repaints it.
     bool reads_backplane{};
+    // The backplane image under this part when it is larger than the shared
+    // budget (owner, 2026-12-05): made once for the panel, held here outside
+    // that budget, lent to its paints, and released with the record (the
+    // panel's going) or replaced when the panel's region or the backplane's
+    // generation changes. Null otherwise.
+    std::shared_ptr<const PartRaster> panel_backplane{};
+    BackplaneRegion panel_backplane_region{};
+    std::uint64_t panel_backplane_generation{};
     // When the part entered the states it was last painted in, on the
     // window's motion clock; time_in_state counts from it.
     FrameTime state_entered{};
@@ -460,6 +481,10 @@ struct GUI_FORMS_API RasterCacheStatistics final {
     std::uint64_t backplane_bakes{};
     std::uint64_t backplane_hits{};
     std::size_t backplane_images{};
+    // Backplane images larger than the shared budget, held by the parts
+    // that read them (EnginePartRecord::panel_backplane), and their bytes.
+    std::size_t panel_backplanes{};
+    std::size_t panel_backplane_bytes{};
     std::uint64_t backplane_replays{};
     std::uint64_t backplane_skipped_commands{};
     // Bakes whose image mask's variant was asked for and not lent (E9.6):
@@ -482,19 +507,6 @@ struct GUI_FORMS_API RasterCacheStatistics final {
     // Idle frames whose finish tiles were painted on the bake pool, two
     // tiles or more at once (EnginePartTable::set_finish_bake_threads).
     std::uint64_t finish_tile_parallel_batches{};
-};
-
-// One backplane image's region (E9-B): `extent` device pixels at `scale`,
-// its top-left pixel at `origin` in the window's device pixels (the
-// window's logical origin times the scale; possibly fractional).
-struct GUI_FORMS_API BackplaneRegion final {
-    Point origin{};
-    DeviceExtent extent{};
-    DeviceScale scale{};
-
-    friend bool operator==(const BackplaneRegion& left, const BackplaneRegion& right) noexcept {
-        return left.origin == right.origin && left.extent == right.extent && left.scale == right.scale;
-    }
 };
 
 // The fewest bytes of cached rasters one window keeps (GIVEN F2-1: 8 MB),
@@ -808,13 +820,20 @@ public:
                                                                    std::uint64_t paint_sequence);
     // Holds `image`, just made for `region` at `generation`, replayed
     // whole (`replayed`) or with `skipped` backplane commands left out,
-    // within the shared budget
-    // (least recently used evicted first; an image larger than the budget
-    // is counted but not held). Allocation failure propagates as
+    // within the shared budget (least recently used evicted first). An
+    // image larger than the budget is held by the part that reads it,
+    // `reader`, outside the budget (panel_backplane), and by nothing when
+    // there is no live reader. Allocation failure propagates as
     // std::bad_alloc and holds nothing.
     void hold_backplane(const BackplaneRegion& region, std::uint64_t generation,
                         const std::shared_ptr<const PartRaster>& image, std::uint64_t skipped, bool replayed,
-                        std::uint64_t paint_sequence);
+                        std::uint64_t paint_sequence, stxlib::Optional<PartRecordHandle> reader);
+    // The image `reader` holds for `region` at `generation` (one larger than
+    // the shared budget, made for that panel), or null; a stale handle, or
+    // another region or generation, answers null. Counted a hit.
+    [[nodiscard]] std::shared_ptr<const PartRaster> panel_backplane(PartRecordHandle reader,
+                                                                    const BackplaneRegion& region,
+                                                                    std::uint64_t generation);
     // Draws the window's backplane `material` over `region` into `image`
     // (E9-B), for a window of `window_size` logical units whose images are
     // `images` (null for none): the material kernel over that region of
@@ -959,6 +978,8 @@ private:
     void clear_image_variants() noexcept;
     // Drops every backplane image.
     void clear_backplanes() noexcept;
+    // Releases `reader`'s panel_backplane, if any, and its statistics.
+    void forget_panel_backplane(EnginePartRecord& reader) noexcept;
 
     // An image variant held: what it is (its layer unused), and the paint
     // that last used it.

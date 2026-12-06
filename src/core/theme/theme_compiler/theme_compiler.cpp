@@ -689,6 +689,7 @@ ThemeCompileResult compile_closure(std::span<const VerifiedThemePack* const> roo
     std::shared_ptr<detail::ThemeSourceRecord> record = gui_forms::detail::make_library_shared<detail::ThemeSourceRecord>();
     (*record).text = text;
     (*record).file = closure_file;
+    compiler.keep_parse((*record).parse);
     for (const ClosureSegment& segment : segments) {
         (*record).sheets.push_back(detail::ThemeSourceSheet{
             .file = sheet_file(*segment.pack), .start = segment.start, .length = (*segment.pack).sheet.size()});
@@ -1548,7 +1549,10 @@ bool append_theme_readers(const ThemeRecompile& recompile, const ControlAnatomy&
                                                   .requires_engine = record.requires_engine,
                                                   .form = theme_language::ThemeSheetForm::sheet,
                                                   .inline_definitions_from = static_cast<std::uint32_t>(from),
-                                                  .inline_declarations = recompile.declarations};
+                                                  .inline_declarations = recompile.declarations,
+                                                  // The theme's own parse: only the style's rules
+                                                  // after it are tokenized and parsed.
+                                                  .prefix_parse = &record.parse};
     ThemeRuleSheet lowered{};
     theme_language::ThemeCompiler again{};
     theme_language::ThemeDiagnosticList found{};
@@ -1818,6 +1822,7 @@ detail::BuiltInThemeCompilation detail::compile_built_in_theme(const ThemeDefini
     std::shared_ptr<ThemeSourceRecord> record = gui_forms::detail::make_library_shared<ThemeSourceRecord>();
     (*record).text = std::string(sheet);
     (*record).file = std::string(file);
+    compiler.keep_parse((*record).parse);
     compiler.append_defined_names((*record).defined_names);
     std::sort((*record).defined_names.begin(), (*record).defined_names.end());
     (*record).controls.assign(controls.begin(), controls.end());

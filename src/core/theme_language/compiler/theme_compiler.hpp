@@ -117,6 +117,16 @@ struct ThemeCompileInput final {
     // compiled. Themes and stock sheets leave it false, so an application
     // family name there is unavailable (W113).
     bool admit_app_fonts{};
+    // The parse of the text's first prefix_parse->bytes bytes, kept by an
+    // earlier compilation of exactly that text (ThemeCompiler::keep_parse)
+    // with the same form: only the text after it is tokenized and parsed,
+    // and its tokens and nodes follow the kept ones. The text after it must
+    // start a new item and hold no `@import` (it is parsed as if alone, so
+    // the rules before it are not seen); a theme compiled again for an
+    // inline style (P12b) passes the theme's parse, and the style's rules
+    // follow a newline. Null, empty, or longer than the text, the whole
+    // text is parsed.
+    const ThemeSheetParse* prefix_parse{};
 };
 
 // One stretch of an inline style's text copied into a sheet by
@@ -402,6 +412,9 @@ public:
     // After an inline style compiled (P12b): appends to `names` each custom
     // property name it defines, once, in name order.
     void append_defined_names(std::vector<std::string>& names) const;
+    // Copies the tokens and tree of the last compilation into `parse`, for
+    // ThemeCompileInput::prefix_parse. After a compilation that compiled.
+    void keep_parse(ThemeSheetParse& parse) const;
     // After an inline style compiled alone against a theme's names
     // (ThemeCompileInput::theme_names): whether it read one of them.
     [[nodiscard]] bool reads_theme_names() const noexcept { return substitution_.theme_read(); }

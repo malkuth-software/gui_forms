@@ -4,6 +4,7 @@
 #include "gui_forms/engine/types/engine_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
+#include "../../theme_language/syntax_tree/theme_syntax_tree.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -45,6 +46,11 @@ struct ThemeSourceRecord final {
     // and the name its diagnostics give it.
     std::string text{};
     std::string file{};
+    // The theme's compilation's tokens and tree of `text` (P12b): an
+    // inline style compiled against the theme tokenizes and parses only its
+    // own rules after them (ThemeCompileInput::prefix_parse). Empty for a
+    // theme made from a definition alone, whose text is empty.
+    theme_language::ThemeSheetParse parse{};
     // The closure's sheets in `text`, in order, to place the diagnostics of
     // a compilation of it in their own sheets; empty for one sheet.
     std::vector<ThemeSourceSheet> sheets{};

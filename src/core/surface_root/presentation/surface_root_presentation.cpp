@@ -1478,7 +1478,7 @@ stxlib::Optional<PaintReceipt> SurfaceRoot::paint_rectangles(
                 const Rect clipped = Rect::intersection(requested, window_bounds);
                 if (clipped.empty()) continue;
                 if (describing_now()) {
-                    next_frame_damage_.push_back(clipped);
+                    if (next_frame_damage_.push_copy(clipped).failed()) throw std::bad_alloc();
                 } else {
                     add_damage_all_planes(clipped);
                 }

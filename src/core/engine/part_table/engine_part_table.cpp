@@ -381,6 +381,8 @@ void EnginePartTable::unlist_raster(CachedPartRaster& cached) noexcept {
 void EnginePartTable::release_slot(const std::uint32_t slot) noexcept {
     RecordSlot& released = slots_[slot];
     drop_raster(*released.record);
+    // The panel's own backplane image goes with the panel.
+    forget_panel_backplane(*released.record);
     count_readers((*released.record).inputs_read, 0U);
     unlink_control(slot);
     if (released.item) {
@@ -779,7 +781,8 @@ std::shared_ptr<const PartRaster> EnginePartTable::held_backplane(const Backplan
 
 void EnginePartTable::hold_backplane(const BackplaneRegion& region, const std::uint64_t generation,
                                      const std::shared_ptr<const PartRaster>& image, const std::uint64_t skipped,
-                                     const bool replayed, const std::uint64_t paint_sequence) {
+                                     const bool replayed, const std::uint64_t paint_sequence,
+                                     const stxlib::Optional<PartRecordHandle> reader) {
     statistics_.backplane_bakes = statistics_.backplane_bakes + 1U;
     if (replayed) statistics_.backplane_replays = statistics_.backplane_replays + 1U;
     statistics_.backplane_skipped_commands = statistics_.backplane_skipped_commands + skipped;
@@ -788,13 +791,49 @@ void EnginePartTable::hold_backplane(const BackplaneRegion& region, const std::u
         backplane_generation_ = generation;
     }
     const std::size_t bytes = (*image).pixels().size();
-    if (bytes > shared_bake_budget_bytes) return;
+    if (bytes > shared_bake_budget_bytes) {
+        // Larger than the whole shared budget (owner, 2026-12-05): held for
+        // the panel that reads it, outside the budget, so its paints borrow
+        // it rather than each making it again; released with the panel's
+        // record. Nothing allocates here.
+        EnginePartRecord* const found = reader.present() ? record(*reader.value()) : nullptr;
+        if (found == nullptr) return;
+        forget_panel_backplane(*found);
+        (*found).panel_backplane = image;
+        (*found).panel_backplane_region = region;
+        (*found).panel_backplane_generation = generation;
+        statistics_.panel_backplanes = statistics_.panel_backplanes + 1U;
+        statistics_.panel_backplane_bytes = statistics_.panel_backplane_bytes + bytes;
+        return;
+    }
     detail::reserve_one_more(backplanes_);
     // Commit: nothing below allocates.
     make_shared_room(bytes);
     backplanes_.push_back(HeldBackplane{region, image, paint_sequence});
     statistics_.backplane_images = statistics_.backplane_images + 1U;
     statistics_.shared_bytes = statistics_.shared_bytes + bytes;
+}
+
+std::shared_ptr<const PartRaster> EnginePartTable::panel_backplane(const PartRecordHandle reader,
+                                                                   const BackplaneRegion& region,
+                                                                   const std::uint64_t generation) {
+    EnginePartRecord* const found = record(reader);
+    if (found == nullptr || !(*found).panel_backplane) return nullptr;
+    if (!((*found).panel_backplane_region == region) || (*found).panel_backplane_generation != generation) {
+        // The panel moved or the backplane under it changed: the old image
+        // goes now, and the caller makes the new one once.
+        forget_panel_backplane(*found);
+        return nullptr;
+    }
+    statistics_.backplane_hits = statistics_.backplane_hits + 1U;
+    return (*found).panel_backplane;
+}
+
+void EnginePartTable::forget_panel_backplane(EnginePartRecord& reader) noexcept {
+    if (!reader.panel_backplane) return;
+    statistics_.panel_backplanes = statistics_.panel_backplanes - 1U;
+    statistics_.panel_backplane_bytes = statistics_.panel_backplane_bytes - (*reader.panel_backplane).pixels().size();
+    reader.panel_backplane.reset();
 }
 
 void EnginePartTable::bake_backplane_material(const SurfaceMaterial& material, const Size window_size,
