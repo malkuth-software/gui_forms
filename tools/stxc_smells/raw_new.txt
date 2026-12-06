@@ -7,6 +7,7 @@ src/abi/drawing_c_api.cpp | static stxlib::Mutex* const value = new stxlib::Mute
 src/abi/stable/engine/abi_engine.cpp | static EngineState* const state = new EngineState(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/abi/stable/registry/abi_registry.cpp | HandleRegistry* const made = new HandleRegistry(); | immortal: published once by compare-exchange; the losing thread deletes its copy
 src/abi/stable/tables/abi_automation.cpp | static Adapters* const held = new Adapters(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
+src/abi/stable/tables/abi_automation.cpp | static TokenTable* const held = new TokenTable(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/abi/stable/tables/abi_content.cpp | static SinkTable* const table = new SinkTable(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/abi/stable/tables/abi_fonts.cpp | static HeldAppFonts* const held = new HeldAppFonts(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
 src/abi/stable/tables/abi_overlays.cpp | new std::unordered_map<gf_object, std::shared_ptr<OpenOverlay>>(); | immortal: a static never destroyed by design (exit releases nothing, tools/check_exit_statics.py)
