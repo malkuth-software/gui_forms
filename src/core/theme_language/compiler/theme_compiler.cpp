@@ -5122,6 +5122,9 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
         ThemeRule& rule = sheet_.rules.back();
         rule.selector = selector.selector;
         rule.style_values = style_values_;
+        // A rule of style declarations alone keeps no borrowed selection:
+        // it selects nothing of its own.
+        if (nothing) rule.declarations.clear();
         rule.level = emitted.important ? CascadeLevel::important_theme_sheet : selector.level;
         if (style_rule) {
             rule.level = emitted.important ? CascadeLevel::important_inline_style : CascadeLevel::inline_style;
