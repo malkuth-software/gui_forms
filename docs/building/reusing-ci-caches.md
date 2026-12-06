@@ -115,6 +115,11 @@ the sanitized tree and packs the sanitize test cache only when requested by
 hand (`workflow_dispatch` with `run_sanitizers`), and gui_forms_tests runs
 the suite against that cache. The gate is the local sanitized run of every
 test when a checkpoint is folded.
+The Thread sanitizer job builds the tsan test cache on a dispatch
+(`run_thread_sanitizer`) and on every checkpoint pull request, which builds
+and publishes its head commit, the one the checkpoint's gui_forms_tests
+pins. It restores the `gui-tsan-v1` compiler cache and saves it only off
+pull requests.
 
 The daily scheduled run on `main` (03:41 UTC) carries nothing: the native
 jobs validate afresh (`force_validation`), and the programs and docs jobs
