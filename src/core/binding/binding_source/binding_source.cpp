@@ -1576,11 +1576,15 @@ void BindingSource::verify_dispose_thread() {
     if (Window* owner = bound_window()) (*owner).verify_access("BindingSource disposal");
 }
 
+bool BindingSource::call_out_disposed() {
+    const bool survived = gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), disposed_event_);
+    return survived;
+}
+
 void BindingSource::on_dispose() noexcept {
     // Disposal is noexcept: a disposed handler's exception ends the process
     // at the fail-fast gate (STXC-EXC).
-    if (!gui_forms::detail::call_out_failing_fast(gui_forms::detail::CallOutCaller::of(*this),
-                                                  "binding_source.disposed", disposed_event_)) {
+    if (!gui_forms::detail::call_failing_fast("binding_source.disposed", &BindingSource::call_out_disposed, *this)) {
         return;
     }
     model_changed_.disconnect_all();

@@ -225,6 +225,10 @@ protected:
     void on_dispose() noexcept override;
 
 private:
+    // The disposed call-out: whether this source survived its handlers.
+    // on_dispose runs it behind the fail-fast gate (making the caller
+    // allocates, and a handler may throw).
+    [[nodiscard]] bool call_out_disposed();
     friend class Binding;
     friend class BindingContext;
     friend class CurrencyManager;

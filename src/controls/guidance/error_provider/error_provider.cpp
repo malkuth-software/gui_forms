@@ -383,9 +383,9 @@ void ErrorProvider::source_disposed() noexcept {
     data_source_.reset();
     // The steps above cannot throw; a data_source_changed handler's
     // exception ends the process at the fail-fast gate (STXC-EXC).
-    static_cast<void>(gui_forms::detail::call_out_failing_fast(gui_forms::detail::CallOutCaller::of(*this),
-                                                               "error_provider.source_disposed",
-                                                               data_source_changed_));
+    // The tail form: nothing of this provider is used after the handlers,
+    // so no caller is made (making one allocates).
+    gui_forms::detail::call_out_last_failing_fast("error_provider.source_disposed", data_source_changed_);
 }
 
 void ErrorProvider::append_unique_error(

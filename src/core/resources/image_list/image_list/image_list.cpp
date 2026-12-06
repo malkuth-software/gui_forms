@@ -463,15 +463,19 @@ void ImageList::verify_dispose_thread() {
     }
 }
 
+bool ImageList::call_out_disposal_reset() {
+    const ImageListChange reset{ImageListChangeKind::reset, 0U, {}, revision_};
+    const bool survived = gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), changed_, reset);
+    return survived;
+}
+
 void ImageList::on_dispose() noexcept {
     release_all();
     tag_.reset();
     ++revision_;
     // Disposal is noexcept: a changed handler's exception ends the process
     // at the fail-fast gate (STXC-EXC).
-    const ImageListChange reset{ImageListChangeKind::reset, 0U, {}, revision_};
-    if (!gui_forms::detail::call_out_failing_fast(gui_forms::detail::CallOutCaller::of(*this),
-                                                  "image_list.dispose_changed", changed_, reset)) {
+    if (!gui_forms::detail::call_failing_fast("image_list.dispose_changed", &ImageList::call_out_disposal_reset, *this)) {
         return;
     }
     window_lifetime_.reset();
