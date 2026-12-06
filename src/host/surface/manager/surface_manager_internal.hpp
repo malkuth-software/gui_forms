@@ -26,6 +26,7 @@
 #include "../../../render/skia/raster/skia_raster.hpp"
 #include "gui_forms/basic_controls.hpp"
 #include "gui_forms/controls/window_capsule.hpp"
+#include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 
 #include <array>
 #include <chrono>
@@ -277,6 +278,19 @@ public:
     // Whether this window asks for display frames (a live surface whose
     // clock is not resting).
     [[nodiscard]] bool wants_frames() const noexcept;
+    // The invalidation overlay (the business card's diagnostic overlay,
+    // InvalidationOverlay) at compose time, as the X11 host composes it at
+    // present time: the areas its outlines cover now and covered at the
+    // last compose are added to `damage` (surface logical units, widened
+    // by `slack`), and while outlines show, the raster is copied into
+    // overlay_scratch and the outlines composed there; overlay_composed
+    // says the layer takes the scratch. The raster is never drawn on, so
+    // the overlay damages nothing of the window. UI thread.
+    void compose_overlay(DamageRegion& damage, double slack);
+    // Whether the overlay still needs frames: an area drawn at the last
+    // compose and either an outline still showing (it fades) or the overlay
+    // turned off (its areas are composed from the raster once more).
+    [[nodiscard]] bool overlay_fading() noexcept;
 
     Runtime& runtime;
     SurfaceApplicationWindow entry;
@@ -306,6 +320,14 @@ public:
     DamageRegion damage;
     // The rectangles painted since the last compose, client logical units.
     std::vector<Rect> composed;
+    // The invalidation overlay's state (compose_overlay): the device areas
+    // it draws on now and drew on at the last compose, the copy of the
+    // raster the outlines are composed onto, and whether the layer takes
+    // that copy.
+    std::vector<DevicePixelRect> overlay_regions;
+    std::vector<DevicePixelRect> overlay_drawn;
+    std::vector<std::byte> overlay_scratch;
+    bool overlay_composed{};
     std::unique_ptr<FrameChrome> chrome;
     // The strip's painted rectangles since the last compose, strip units.
     std::vector<Rect> chrome_composed;

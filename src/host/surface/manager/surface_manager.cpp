@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <functional>
 #include <iostream>
 #include <limits>
@@ -48,12 +49,6 @@ std::uint64_t now_ns() {
     const std::uint64_t nanoseconds =
         static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(since).count());
     return nanoseconds;
-}
-
-Color theme_color(std::uint32_t rgb) noexcept {
-    const Color color{static_cast<std::uint8_t>((rgb >> 16U) & 0xFFU), static_cast<std::uint8_t>((rgb >> 8U) & 0xFFU),
-                      static_cast<std::uint8_t>(rgb & 0xFFU), 255U};
-    return color;
 }
 
 // The schedule-wake seam (SurfaceRoot::set_schedule_wake_handler) arrives
@@ -822,10 +817,62 @@ bool NativeWindow::wants_frames() const noexcept {
     // Live surfaces that are not resting, or display-paced motion and
     // animation timers (Window::wants_display_frames): either wants the
     // host's display frames, which also time the window (handle's frame
-    // record).
+    // record). A fading invalidation overlay asks for them too.
     const bool live = (*entry.model).has_live_surface_presentations() && !live_idle;
-    const bool wanted = !closed && (live || (*entry.model).wants_display_frames());
+    const bool fading = !overlay_drawn.empty();
+    const bool wanted = !closed && (live || fading || (*entry.model).wants_display_frames());
     return wanted;
+}
+
+bool NativeWindow::overlay_fading() noexcept {
+    if (overlay_drawn.empty()) return false;
+    InvalidationOverlay* const overlay = (*entry.model).invalidation_overlay();
+    const bool fading = overlay == nullptr || !(*overlay).empty();
+    return fading;
+}
+
+void NativeWindow::compose_overlay(DamageRegion& screen, double slack) {
+    overlay_composed = false;
+    InvalidationOverlay* const overlay = (*entry.model).invalidation_overlay();
+    if (overlay == nullptr && overlay_drawn.empty()) return;
+    const std::uint32_t width = raster.pixel_width();
+    const std::uint32_t height = raster.pixel_height();
+    const void* const source = raster.pixels();
+    if (source == nullptr || width == 0U || height == 0U) return;
+    const InvalidationClock::time_point now = InvalidationClock::now();
+    overlay_regions.clear();
+    if (overlay != nullptr) {
+        (*overlay).expire(now);
+        (*overlay).fill_regions(scale, width, height, overlay_regions);
+    }
+    // The areas drawn now and at the last compose, in surface units.
+    for (std::size_t pass = 0U; pass < 2U; ++pass) {
+        const std::vector<DevicePixelRect>& regions = pass == 0U ? overlay_regions : overlay_drawn;
+        for (std::size_t index = 0U; index < regions.size(); ++index) {
+            const DevicePixelRect& region = regions[index];
+            screen.add(Rect{content.x + static_cast<double>(region.left) / scale - slack,
+                            content.y + static_cast<double>(region.top) / scale - slack,
+                            static_cast<double>(region.right - region.left) / scale + 2.0 * slack,
+                            static_cast<double>(region.bottom - region.top) / scale + 2.0 * slack});
+        }
+    }
+    overlay_drawn.swap(overlay_regions);
+    if (overlay == nullptr || overlay_drawn.empty()) return;
+    // The whole raster into the scratch, then the outlines over it: the
+    // overlay is a diagnostic, and a whole copy keeps every rectangle the
+    // compose reads from the scratch consistent with the raster.
+    const std::size_t row_bytes = raster.row_bytes();
+    const std::size_t frame_bytes = row_bytes * static_cast<std::size_t>(height);
+    if (overlay_scratch.size() != frame_bytes) overlay_scratch.assign(frame_bytes, std::byte{0});
+    std::memcpy(overlay_scratch.data(), source, frame_bytes);
+    InvalidationOverlayTarget target{};
+    target.pixels = std::span<std::byte>(overlay_scratch);
+    target.width = width;
+    target.height = height;
+    target.row_bytes = row_bytes;
+    const DevicePixelRect whole{0, 0, static_cast<std::int32_t>(width), static_cast<std::int32_t>(height)};
+    (*overlay).compose(target, scale, now, whole);
+    overlay_composed = true;
 }
 
 void NativeWindow::update() {
@@ -1419,6 +1466,7 @@ void Runtime::gather_damage() {
                                          local.width + 2.0 * slack, local.height + 2.0 * slack});
             }
         }
+        candidate.compose_overlay(surface_damage_, slack);
         candidate.composed.clear();
         candidate.composed_painted.clear();
         if (!scrolling) {
@@ -1487,8 +1535,14 @@ void Runtime::build_layers() {
             }
         }
         const bool blended = target.entry.popup.present() || target.present_alpha;
-        layers_.push_back(image_layer(target.raster, device_coordinate(quad.content.x, scale),
-                                      device_coordinate(quad.content.y, scale), blended));
+        SurfaceComposeLayer client_layer = image_layer(target.raster, device_coordinate(quad.content.x, scale),
+                                                       device_coordinate(quad.content.y, scale), blended);
+        // The invalidation overlay's copy of the raster, outlines composed
+        // (NativeWindow::compose_overlay), in the raster's place.
+        if (target.overlay_composed) {
+            client_layer.pixels = reinterpret_cast<const std::uint8_t*>(target.overlay_scratch.data());
+        }
+        layers_.push_back(client_layer);
     }
     // A tab is an edge around the left part of the window's title strip,
     // until the theme engine supplies a tab part (an owner choice of
