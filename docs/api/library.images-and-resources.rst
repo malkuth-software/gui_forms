@@ -80,6 +80,8 @@ Related types
      -  
    * - :cpp:class:`VectorPack <gui_forms::VectorPack>`
      - A pack of named drawings (stx_svg's pack, DESIGN_OUTPUT_FIRST.md Q1 and Q7): drawings read from SVG once at build time (stx_svg_pack) and opened here with no SVG parse.
+   * - :cpp:class:`VectorPaintReport <gui_forms::VectorPaintReport>`
+     - What VectorDrawing::paint did besides the painter's own drawing: the groups it baked with the raster emitter because the painter would not draw them as given (a mask or overlapping clip it cannot isolate or say, a group past maximum_paint_group_depth), and the groups it could do neither for (a painter that composites no rasters, or a group too large to bake: drawn as the painter draws them, which may differ).
    * - :cpp:class:`VectorReadResult <gui_forms::VectorReadResult>`
      - What a read gave: the drawing, or null and the refusal's name ("not_svg", "draws_exceeded", "xml at 3:14", ...).
    * - :cpp:class:`VectorRoleCoverage <gui_forms::VectorRoleCoverage>`
@@ -927,9 +929,9 @@ Related types
 
       Emitter 1: one mask per role (role_coverage()[i].role is a slot name), each the coverage of what that role paints alone, and the fixed-colour rest baked in ``fixed`` (premultiplied BGRA, may be left empty when everything is a role). Meant for icons, whose roles do not overlap; where they do, the masks lose the order between them.
 
-   .. cpp:function:: void paint(Painter& painter, Rect destination, const VectorColours& colours) const
+   .. cpp:function:: VectorPaintReport paint(Painter& painter, Rect destination, const VectorColours& colours) const
 
-      Emitter 2: the drawing through ``painter``, fitted to ``destination`` by its viewBox and preserveAspectRatio: paths with fill_path and stroke_path, gradients with the gradient fills under clip_path, clips with clip_path, opacity groups with begin_group. Skews and non-uniform scales are applied to the points; a stroke's width follows the map's area scale.
+      Emitter 2: the drawing through ``painter``, fitted to ``destination`` by its viewBox and preserveAspectRatio: paths with fill_path and stroke_path, gradients with the gradient fills under clip_path, clips with clip_path, opacity groups with begin_group. Skews and non-uniform scales are applied to the points; a stroke's width follows the map's area scale. Masks and overlapping clips go as groups' vector masks; a group the painter would not draw as given is baked by the raster emitter and drawn as a part raster (VectorPaintReport).
 
 .. cpp:namespace:: gui_forms
 
@@ -958,6 +960,18 @@ Related types
    .. cpp:function:: std::shared_ptr<const VectorDrawing> drawing(std::string_view name) const
 
       The drawing named :cpp:func:`name <gui_forms::VectorPack::name>`, or null.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: VectorPaintReport final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   What VectorDrawing::paint did besides the painter's own drawing: the groups it baked with the raster emitter because the painter would not draw them as given (a mask or overlapping clip it cannot isolate or say, a group past maximum_paint_group_depth), and the groups it could do neither for (a painter that composites no rasters, or a group too large to bake: drawn as the painter draws them, which may differ). A metric: a nonzero ``unexpressed`` names a picture that may be wrong.
+
+   .. cpp:member:: std::size_t raster_fallbacks
+
+   .. cpp:member:: std::size_t unexpressed
 
 .. cpp:namespace:: gui_forms
 

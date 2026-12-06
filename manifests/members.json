@@ -544,6 +544,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "on_paint_overlay", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/canvas_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "on_pointer_bubble", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/control_raiser_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "on_pointer_preview", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/core_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "on_scale_settled", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/scale_settle_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "on_semantic_action", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/basic_controls_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "on_semantic_child_action", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/button_text_box_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "on_semantic_text_layout", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/rich_text_box_tests.cpp"},

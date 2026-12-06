@@ -394,6 +394,8 @@ Types
      - A shape's gradient fill (in place of its colour when ``ramp`` has an owner): as PreparedGradientFill's geometry, in the gradient's own space, which ``map`` takes to the shape's space.
    * - :cpp:class:`PaintGroupMaskShape <gui_forms::PaintGroupMaskShape>`
      - One shape: its path through ``map`` under ``rule``, painted (in a layer) with ``colour`` or ``gradient`` at ``opacity``; in a clip only its coverage counts.
+   * - :cpp:class:`PaintGroupSupport <gui_forms::PaintGroupSupport>`
+     - What a painter would do with a paint group begun now, for a producer that draws another way where the group would not be drawn as given (VectorDrawing's masks and overlapping clips bake the group with their raster emitter instead, so no wrong picture is drawn silently): ``effects``, whether the group would be isolated with its effect applied (false for a painter that cannot isolate, past maximum_paint_group_depth, and where the painter skips effects: under a turning map or a path clip); ``raster_scale``, the display scale it composites part rasters at (draw_part_raster_scaled), 0 when it cannot.
    * - :cpp:class:`PaintPath <gui_forms::PaintPath>`
      - An owned path built verb by verb, for callers that do not keep their own arrays.
    * - :cpp:class:`PaintPathView <gui_forms::PaintPathView>`
@@ -469,7 +471,7 @@ Types
    * - :cpp:class:`PresentationState <gui_forms::PresentationState>`
      - One state of a part's presentational state machine (E7; design language §9.6).
    * - :cpp:class:`PrimitiveCost <gui_forms::PrimitiveCost>`
-     - A declared upper bound on a primitive's work.
+     -  
    * - :cpp:class:`PrimitiveDescriptor <gui_forms::PrimitiveDescriptor>`
      - What a primitive is.
    * - :cpp:class:`PrimitiveParameterBlock <gui_forms::PrimitiveParameterBlock>`
@@ -3155,6 +3157,10 @@ Types
 
 
    .. rubric:: Methods
+
+   .. cpp:function:: bool admits(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target) const noexcept
+
+      Whether a bake of this target stays within maximum_bake_operations by the descriptor's declared cost, and the primitive accepts it: what the engine asks before it allocates a part's raster, and rasterize asks again. Every primitive is bounded, not only those that say so in accepts (audit M34).
 
    .. cpp:function:: PreparationOutcome prepare(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target, PrimitivePreparation& preparation) const noexcept
 
@@ -5989,6 +5995,10 @@ Types
 
    .. cpp:function:: virtual void end_group()
 
+   .. cpp:function:: virtual PaintGroupSupport group_support() const
+
+      What a group begun now would be drawn with (PaintGroupSupport).
+
    .. cpp:function:: virtual void begin_transform(const PaintTransformGroup& group)
 
       Transform groups (see PaintTransformGroup). Between begin_transform and its end_transform, coordinates are the group's content coordinates: a point p drawn there lands at transform(p) in the coordinates in force at begin_transform. ``bounds`` limits the content as clip_rect(bounds) under the map would, so everything the group draws lies inside transformed_paint_bounds(transform, bounds) in the enclosing coordinates: the rectangle a control damages for it. The pair nests like save and restore, and inside and around paint groups (each ends in the scope it began in), up to maximum_paint_transform_depth; the saves inside must balance. A transform that is not valid (valid_paint_transform), or a group begun too deep, draws nothing until its end_transform. Inside a group that does more than translate, text is shaped as outside and its glyph outlines are rasterized under the map (no picture of the upright run is turned); that rasterization is the seam where glyphs from the STXlib face seat enter (GlyphRunRasterizer::rasterize_transformed in the Skia painter). The raster's own direct composites, which address device pixels (text coverage, part rasters, isolated paint groups), give way to drawing through the map; nothing new is blended. The base implementation, a minimal painter's fallback, draws a translation as save, translate and clip_rect(bounds), and any other map as nothing (save and clip_rect of an empty rectangle); end_transform restores. The recording and Skia painters draw every valid map.
@@ -6352,6 +6362,22 @@ Types
       Default: ``{1.0}``.
 
    .. cpp:member:: PaintGroupMaskGradient gradient
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PaintGroupSupport final
+
+   ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
+
+   What a painter would do with a paint group begun now, for a producer that draws another way where the group would not be drawn as given (VectorDrawing's masks and overlapping clips bake the group with their raster emitter instead, so no wrong picture is drawn silently): ``effects``, whether the group would be isolated with its effect applied (false for a painter that cannot isolate, past maximum_paint_group_depth, and where the painter skips effects: under a turning map or a path clip); ``raster_scale``, the display scale it composites part rasters at (draw_part_raster_scaled), 0 when it cannot. A recording answers for its replay as far as it knows it: its group depth and its raster scale. The base painter answers {false, 0}.
+
+   .. cpp:member:: bool effects
+
+      Default: ``{false}``.
+
+   .. cpp:member:: double raster_scale
+
+      Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -7220,8 +7246,6 @@ Types
 
    ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
 
-   A declared upper bound on a primitive's work. One rasterization costs at most ``per_device_pixel`` arithmetic operations for each destination pixel, plus ``fixed`` for the whole part. One preparation costs at most ``preparation_per_device_pixel`` for each device pixel of the part's box; it runs once per part geometry, not once per frame. Budgets are checked against these at load (E4).
-
    .. cpp:member:: std::uint32_t per_device_pixel
 
    .. cpp:member:: std::uint32_t fixed
@@ -7573,6 +7597,10 @@ Types
    .. cpp:member:: std::size_t procedural_patterns
 
    .. cpp:member:: std::size_t procedural_queued
+
+   .. cpp:member:: std::uint64_t variant_refusals
+
+      Image variants and procedural patterns refused (audit H9, H10): past their bound before they were made, or made and not held. A refused layer is drawn without (an image) or as its ground (a pattern).
 
    .. cpp:member:: std::uint64_t backplane_bakes
 
@@ -12963,6 +12991,10 @@ Functions, constants and aliases
 
    The first-party primitives, registered once in a fixed order on first use. The registry and its primitives live for the rest of the program.
 
+.. cpp:var:: constexpr std::uint64_t maximum_bake_operations
+
+   A declared upper bound on a primitive's work. One rasterization costs at most ``per_device_pixel`` arithmetic operations for each destination pixel, plus ``fixed`` for the whole part. One preparation costs at most ``preparation_per_device_pixel`` for each device pixel of the part's box; it runs once per part geometry, not once per frame. Budgets are checked against these at load (E4). The most declared operations one bake of a part may cost, its device pixels times the descriptor's per_device_pixel plus fixed (audit M34): about a second of work at the declared rates. A part past it keeps the built-in recipe. Only the material primitive bounded its bake before; every other primitive drew a part of any size up to 16,384 pixels square. Value: ``1073741824U``.
+
 .. cpp:var:: constexpr std::size_t maximum_primitive_parameters
 
    Value: ``24``.
@@ -13303,7 +13335,11 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double maximum_canvas_dash
 
-   What the node canvas's part fields admit (RecipeField::fill_colour on): a dash or gap of 0 to 64 logical units (not both 0 unless both are, which is ``none``), a halo 0 to 16 wide, a corner radius 0 to 64, a grid spacing of 2 to 512 world units, a grid band starting at 2 to 128 view units, a texture contrast of 0 to 0.03 (the design language's sub-3 % texture rule: a declaration above it is refused, and the canvas clamps to it again when it paints), a flow speed of 0 to 512 world units a second and a flow spacing of 4 to 128. Value: ``64.0``.
+   What the node canvas's part fields admit (RecipeField::fill_colour on): a dash or gap of 0, or of 1 to 64 logical units (not both 0 unless both are, which is ``none``), a halo 0 to 16 wide, a corner radius 0 to 64, a grid spacing of 2 to 512 world units, a grid band starting at 2 to 128 view units, a texture contrast of 0 to 0.03 (the design language's sub-3 % texture rule: a declaration above it is refused, and the canvas clamps to it again when it paints), a flow speed of 0 to 512 world units a second and a flow spacing of 4 to 128. Value: ``64.0``.
+
+.. cpp:var:: constexpr double minimum_canvas_dash
+
+   A dash or a gap that is not 0 is at least this long (audit M36: the lower bound every other canvas length has; a dash of 0.00001 asked for millions of dashes a link). Value: ``1.0``.
 
 .. cpp:var:: constexpr double maximum_canvas_halo_width
 
@@ -14216,6 +14252,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_dash_intervals
 
    The most on/off intervals a stroke's dash pattern holds. Value: ``8U``.
+
+.. cpp:var:: constexpr double minimum_dash_period
+
+   The shortest dash pattern a stroke may have, one period's intervals summed, in the painter's coordinates (audit M36): a period of almost nothing cut a line of some hundred units into tens of millions of dashes. A shorter pattern is refused as invalid_stroke_style refuses. Value: ``0.5``.
 
 .. cpp:var:: constexpr std::size_t maximum_marker_vertices
 
