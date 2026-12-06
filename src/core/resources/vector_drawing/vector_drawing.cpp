@@ -127,7 +127,8 @@ namespace {
 std::string read_failure_text(const stx_svg::ReadFailure& failure) {
     std::string text(stx_svg::read_error_name(failure.error));
     if (failure.error == stx_svg::ReadError::xml) {
-        text += " at " + std::to_string(failure.line) + ":" + std::to_string(failure.column);
+        text += " at " + std::to_string(static_cast<std::uint32_t>(failure.line)) + ":" +
+                std::to_string(static_cast<std::uint32_t>(failure.column));
     }
     return text;
 }
@@ -1180,7 +1181,7 @@ std::string VectorDrawing::skipped_summary() const {
         if (diagnostics.counts[kind] == 0U) continue;
         if (!summary.empty()) summary += ", ";
         summary += std::string(stx_svg::skipped_name(static_cast<stx_svg::Skipped>(kind)));
-        summary += " x" + std::to_string(diagnostics.counts[kind]);
+        summary += " x" + std::to_string(static_cast<std::uint32_t>(diagnostics.counts[kind]));
     }
     return summary;
 }
