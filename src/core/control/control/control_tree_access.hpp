@@ -467,7 +467,9 @@ public:
     static void commit_inline_restyles(std::vector<detail::InlineRestyle>& restyles) {
         Control::commit_inline_restyles(restyles);
     }
-    [[nodiscard]] static Dirty refresh_text_font(Control& control) noexcept { return control.refresh_text_font(); }
+    static void record_style_write(Control& control) noexcept { control.record_style_write(); }
+    [[nodiscard]] static Dirty settle_style_layout(Control& control) noexcept { return control.settle_style_layout(); }
+    [[nodiscard]] static bool style_layout_owed(const Control& control) noexcept { return control.style_layout_owed(); }
     [[nodiscard]] static bool reads_ancestors(const Control& control) noexcept { return control.reads_ancestors(); }
     static void refresh_inline_style(Control& control) { control.refresh_inline_style(); }
     [[nodiscard]] static bool theme_sheet_due(const Control& control) noexcept { return control.theme_sheet_due(); }

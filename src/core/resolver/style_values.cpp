@@ -330,7 +330,9 @@ void note_arrangement_answer(detail::KeptResolutions& kept, const StylePropertyD
                              const StyleValue& value) {
     for (detail::AnsweredArrangement& answer : kept.arrangement_answers) {
         if (answer.part != registered.part || answer.name != registered.name) continue;
-        answer.value = value;
+        // A style write waiting for the settle keeps the answer from before
+        // it (record_arrangement_write).
+        if (!kept.arrangement_write_recorded) answer.value = value;
         return;
     }
     detail::AnsweredArrangement answer{std::string(registered.part), std::string(registered.name), value};
@@ -449,7 +451,10 @@ bool answers_moved(const Control& control) {
         if (property.use == StylePropertyUse::arrangement) registers = true;
     }
     if (!registers) return false;
-    KeptResolutions& kept = kept_storage_of(control);
+    KeptResolutions* const existing = writable_existing_kept_storage(control);
+    if (existing == nullptr) return false;
+    KeptResolutions& kept = *existing;
+    kept.arrangement_write_recorded = false;
     if (kept.arrangement_answers.empty()) return false;
     const Theme& theme = control.effective_theme();
     const AnatomyStateSet states = ControlTreeAccess::published_states(control);
@@ -467,6 +472,12 @@ bool answers_moved(const Control& control) {
 }
 
 } // namespace
+
+void record_arrangement_write(const Control& control) noexcept {
+    KeptResolutions* const kept = writable_existing_kept_storage(control);
+    if (kept == nullptr || (*kept).arrangement_answers.empty()) return;
+    (*kept).arrangement_write_recorded = true;
+}
 
 bool arrangement_answers_moved(const Control& control) noexcept {
     try {

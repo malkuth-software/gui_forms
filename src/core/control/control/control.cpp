@@ -1956,6 +1956,8 @@ ResolvedFont Control::resolved_text_font(FontSpec own) const noexcept {
     // effective theme keeps the answer with the control's place
     // (Theme::resolve_font).
     const ResolvedFont resolved = product::part_font(*this, own);
+    // A style write waiting for the settle keeps the answer from before it.
+    if (last_text_font_.settle_owed) return resolved;
     last_text_font_.answered = true;
     last_text_font_.own = own;
     last_text_font_.resolved = resolved;
@@ -1980,12 +1982,22 @@ bool Control::declares_clarity() const noexcept {
     return clear;
 }
 
-Dirty Control::refresh_text_font() noexcept {
+void Control::record_style_write() noexcept {
     // A style fact of the control changed (its classes, inline style, look
     // or theme): its place is made again, and so is every place in its
     // root that is next asked for (style_place.hpp).
     ++detail::tracker::style_marks(*this).revision;
     advance_style_generation();
+    // Whether a layout is owed is the settle's to decide, from the final
+    // state (settle_style_layout): the write records the mark and keeps
+    // the answers from before it.
+    last_text_font_.settle_owed = true;
+    detail::record_arrangement_write(*this);
+}
+
+Dirty Control::settle_style_layout() noexcept {
+    if (!last_text_font_.settle_owed) return Dirty::none;
+    last_text_font_.settle_owed = false;
     // A registered arrangement property whose answer moved owes a layout as
     // a moved font does (product::part_value); one no one has asked for
     // owes nothing.
@@ -2191,7 +2203,8 @@ void Control::commit_inline_restyles(std::vector<detail::InlineRestyle>& restyle
     for (detail::InlineRestyle& restyle : restyles) {
         (*restyle.control).inline_style_ = std::move(restyle.style);
         (*restyle.control).inline_style_lender_.invalidate();
-        (*restyle.control).invalidate(invalidation::content | (*restyle.control).refresh_text_font());
+        (*restyle.control).record_style_write();
+        (*restyle.control).invalidate(invalidation::content);
     }
     restyles.clear();
 }
@@ -2214,7 +2227,8 @@ void Control::refresh_inline_style() {
     }
     inline_style_ = std::move(compiled);
     inline_style_lender_.invalidate();
-    invalidate(invalidation::content | refresh_text_font());
+    record_style_write();
+    invalidate(invalidation::content);
 }
 
 namespace detail {
@@ -4629,7 +4643,8 @@ void Control::prepare_write(const decltype(classes)&, std::vector<std::string>& 
 }
 
 void Control::written(const decltype(classes)&) {
-    invalidate(invalidation::content | refresh_text_font());
+    record_style_write();
+    invalidate(invalidation::content);
     // A rule with ancestor compounds reads these classes from every
     // descendant (selector step 4): they resolve again.
     if (!children_.empty() && reads_ancestors()) restyle_descendants();
@@ -4652,8 +4667,8 @@ void Control::restyle_descendants() {
         if (!child) continue;
         detail::SubtreeWalk walk(*child);
         for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
-            const Dirty font_dirty = (*current).refresh_text_font();
-            (*current).invalidate(invalidation::content | font_dirty);
+            (*current).record_style_write();
+            (*current).invalidate(invalidation::content);
         }
     }
 }
@@ -4710,7 +4725,8 @@ InlineStyleResult Control::set_inline_style(std::string_view text) {
         inline_style_lender_.invalidate();
         // The caches keyed by the style's address are dropped: a later
         // style may be allocated where this one was.
-        invalidate(invalidation::content | refresh_text_font());
+        record_style_write();
+    invalidate(invalidation::content);
         return InlineStyleResult::applied({});
     }
     const std::string file = "inline:" + std::string(stable_id().value());
@@ -4721,7 +4737,8 @@ InlineStyleResult Control::set_inline_style(std::string_view text) {
     if (compiled == nullptr) return InlineStyleResult::refused(std::move(diagnostics));
     inline_style_ = std::move(compiled);
     inline_style_lender_.invalidate();
-    invalidate(invalidation::content | refresh_text_font());
+    record_style_write();
+    invalidate(invalidation::content);
     return InlineStyleResult::applied(std::move(diagnostics));
 }
 
@@ -4750,7 +4767,8 @@ void Control::set_composite_look(std::shared_ptr<detail::CompositeLook> look) {
     // Attached, the theme in effect is known now: prepared before any
     // resolution reads the look. Detached, attachment prepares it.
     if (attached_root() != nullptr) prepare_composite_look();
-    invalidate(invalidation::content | refresh_text_font());
+    record_style_write();
+    invalidate(invalidation::content);
 }
 
 void Control::prepare_composite_look() {

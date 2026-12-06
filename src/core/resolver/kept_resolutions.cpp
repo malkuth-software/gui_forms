@@ -54,6 +54,12 @@ const KeptResolutions* existing_kept_storage(const Control& control) noexcept {
     return kept;
 }
 
+KeptResolutions* writable_existing_kept_storage(const Control& control) noexcept {
+    tracker::OwnedSlot& slot = tracker::resolver_slot(ControlTreeAccess::record(control));
+    KeptResolutions* const kept = static_cast<KeptResolutions*>(slot.get());
+    return kept;
+}
+
 KeptResolutions& kept_resolutions_of(const Control& control) {
     KeptResolutions& kept = kept_storage_of(control);
     const std::uint64_t marks = tracker::style_marks(ControlTreeAccess::record(control)).content_marks;

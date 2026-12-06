@@ -3061,6 +3061,9 @@ private:
     // copy) marks paint without adding the control's paint bounds to the
     // damage at the settle.
     void mark_dirty(Control& control, Dirty dirty, bool damages = true);
+    // A layout requested of `control` (`dirty` holds Dirty::layout): the
+    // trace, the window's layout flag and the layout liveness reports.
+    void note_layout_request(Control& control, Dirty dirty);
     void mark_paint_dirty(Control& control, Rect local_damage);
     void mark_subtree_dirty(Control& control, Dirty dirty,
                             detail::tracker::StateOnlyMark states_only = detail::tracker::StateOnlyMark::none);
@@ -3107,6 +3110,10 @@ private:
     [[nodiscard]] bool settle_pending() const noexcept;
     // One control's owed bookkeeping (settle_dirty's body).
     void settle_touch(Control& control, detail::tracker::PendingTouch owed);
+    // The settle's decision whether the style writes recorded on `control`
+    // owe a layout (Control::settle_style_layout); a layout owed is added
+    // to `owed` and marked as mark_dirty marks one.
+    void settle_style_layout(Control& control, detail::tracker::PendingTouch& owed);
     // A subtree mark's settle: every control of the subtree takes `kinds`
     // (apply_subtree_dirty, which also forgets the descendants' touches it
     // covers), the ancestors' flags and suspended notes, the layout

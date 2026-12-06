@@ -172,9 +172,10 @@ struct KeptStyleValue final {
 
 // An arrangement property's value as product::part_value last answered it
 // for the control's published states, kept apart from the entries above:
-// they are cleared by a style mark, while these are what a style change of
-// the control (Control::refresh_text_font) compares a fresh answer with, to
-// owe a layout when one moved, as a resolved font's change does.
+// they are cleared by a style mark, while these are what the settle of a
+// style change of the control (Control::settle_style_layout) compares a
+// fresh answer with, to owe a layout when one moved, as a resolved font's
+// change does.
 struct AnsweredArrangement final {
     std::string part;
     std::string name;
@@ -220,6 +221,10 @@ public:
     // At most one per registered arrangement property (a type registers at
     // most maximum_style_properties); never cleared by a mark.
     std::vector<AnsweredArrangement> arrangement_answers;
+    // A style write of the control waits for the settle's decision
+    // (record_arrangement_write): until it, the answers above stay as they
+    // were before the write.
+    bool arrangement_write_recorded{};
     // At most one per animatable registered property read for the published
     // states.
     std::vector<std::unique_ptr<StyleMotion>> style_motions;
@@ -248,6 +253,9 @@ void clear_full_entries(KeptResolutions& kept, Entries& entries) noexcept {
 // `control`'s table if its slot holds one, else null; makes nothing and
 // clears nothing (an inspection's read).
 [[nodiscard]] const KeptResolutions* existing_kept_storage(const Control& control) noexcept;
+// The same table, writable: for the arrangement answers' record and
+// decision, which change only what the table already holds.
+[[nodiscard]] KeptResolutions* writable_existing_kept_storage(const Control& control) noexcept;
 
 // `control`'s table if it holds one made under the facts that stand now,
 // else null; it neither makes nor clears a table (a read outside the
