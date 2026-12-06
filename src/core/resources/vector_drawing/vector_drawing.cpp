@@ -14,6 +14,7 @@
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "stxlib/math.hpp"
+#include "stxlib/casts.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1100,7 +1101,7 @@ VectorDrawing::VectorDrawing(std::shared_ptr<const detail::VectorDrawingState> s
 
 VectorReadResult VectorDrawing::read(const std::span<const std::byte> svg, const bool icon) {
     VectorReadResult result{};
-    const std::span<const char> text(reinterpret_cast<const char*>(svg.data()), svg.size());
+    const std::span<const char> text(stxlib::byte_view<const char>(svg.data()), svg.size());
     const stx_svg::Limits limits = icon ? stx_svg::icon_limits() : stx_svg::Limits{};
     stx_svg::OwnedDrawing owned = stx_svg::read_drawing(text, limits);
     if (!owned.succeeded()) {
