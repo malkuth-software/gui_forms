@@ -1,4 +1,5 @@
 #include "gui_forms/layout/radial_layout/radial_layout.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "stxlib/math.hpp"
 #include "gui_forms/types/painter/painter.hpp"
@@ -109,7 +110,7 @@ RadialPick pick_radial_item(const RadialLayout& layout, Point pointer, double de
     const double sector = std::floor(relative / sweep);
     const std::uint32_t last = layout.count - 1U;
     pick.picked = true;
-    pick.index = std::min(static_cast<std::uint32_t>(sector), last);
+    pick.index = std::min(gui_forms::detail::saturating_cast<std::uint32_t>(sector), last);
     pick.direction_degrees = direction;
     return pick;
 }
@@ -132,7 +133,7 @@ void paint_direction_ring(Painter& painter, const RadialLayout& layout, const Ra
     // With two or more items it is at most half a turn, so its steps fit.
     const double sweep = 360.0 / static_cast<double>(layout.count);
     const double first = layout.start_degrees + sweep * static_cast<double>(pick.index) - sweep * 0.5;
-    const std::size_t steps = static_cast<std::size_t>(std::ceil(sweep / ring_step_degrees));
+    const std::size_t steps = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(sweep / ring_step_degrees));
     const double step = sweep / static_cast<double>(steps);
     std::array<Point, 2U * (maximum_ring_arc_steps + 1U)> outline{};
     for (std::size_t index = 0U; index <= steps; ++index) {

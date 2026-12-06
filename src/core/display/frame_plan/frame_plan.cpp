@@ -1,4 +1,5 @@
 #include "frame_plan.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../paint_list/paint_list_writer.hpp"
 
@@ -288,10 +289,10 @@ bool FramePlanList::cells_of(const Rect box, std::int64_t& left, std::int64_t& t
     const double last_row = std::ceil((box.bottom() - grid_top_) / cell_);
     const double columns = static_cast<double>(columns_);
     const double rows = static_cast<double>(rows_);
-    left = static_cast<std::int64_t>(std::clamp(first_column, 0.0, columns));
-    right = static_cast<std::int64_t>(std::clamp(last_column, 0.0, columns));
-    top = static_cast<std::int64_t>(std::clamp(first_row, 0.0, rows));
-    bottom = static_cast<std::int64_t>(std::clamp(last_row, 0.0, rows));
+    left = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(first_column, 0.0, columns));
+    right = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(last_column, 0.0, columns));
+    top = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(first_row, 0.0, rows));
+    bottom = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(last_row, 0.0, rows));
     return left < right && top < bottom;
 }
 
@@ -319,8 +320,8 @@ void FramePlanList::build_grid() {
     }
     grid_left_ = bounds.x;
     grid_top_ = bounds.y;
-    columns_ = static_cast<std::int64_t>(columns);
-    rows_ = static_cast<std::int64_t>(rows);
+    columns_ = gui_forms::detail::saturating_cast<std::int64_t>(columns);
+    rows_ = gui_forms::detail::saturating_cast<std::int64_t>(rows);
     const std::size_t cells = static_cast<std::size_t>(columns_ * rows_);
     cell_first_.assign(cells + 1U, 0U);
     // Two passes: count each cell's items, then lay them out ascending.
@@ -371,10 +372,10 @@ bool PlanLevelGrid::cells_of(const Rect box, std::int64_t& first_column, std::in
     if (box.empty() || columns <= 0 || rows <= 0 || !box.finite()) return false;
     const double columns_held = static_cast<double>(columns);
     const double rows_held = static_cast<double>(rows);
-    first_column = static_cast<std::int64_t>(std::clamp(std::floor((box.x - left) / width), 0.0, columns_held));
-    end_column = static_cast<std::int64_t>(std::clamp(std::ceil((box.right() - left) / width), 0.0, columns_held));
-    first_row = static_cast<std::int64_t>(std::clamp(std::floor((box.y - top) / height), 0.0, rows_held));
-    end_row = static_cast<std::int64_t>(std::clamp(std::ceil((box.bottom() - top) / height), 0.0, rows_held));
+    first_column = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(std::floor((box.x - left) / width), 0.0, columns_held));
+    end_column = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(std::ceil((box.right() - left) / width), 0.0, columns_held));
+    first_row = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(std::floor((box.y - top) / height), 0.0, rows_held));
+    end_row = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(std::ceil((box.bottom() - top) / height), 0.0, rows_held));
     return first_column < end_column && first_row < end_row;
 }
 
@@ -395,8 +396,8 @@ void PlanLevelGrid::cover(const Rect bounds, const double cell_width, const doub
         across = std::max(1.0, std::ceil(bounds.width / width));
         down = std::max(1.0, std::ceil(bounds.height / height));
     }
-    columns = static_cast<std::int64_t>(across);
-    rows = static_cast<std::int64_t>(down);
+    columns = gui_forms::detail::saturating_cast<std::int64_t>(across);
+    rows = gui_forms::detail::saturating_cast<std::int64_t>(down);
 }
 
 std::uint32_t FramePlanList::level_in(const PlanLevelGrid& grid, const Rect outer, const Rect reach,

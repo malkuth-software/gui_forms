@@ -1,4 +1,5 @@
 #include "image_variant.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../../../interpolation/interpolation.hpp"
 #include "../kernel/pixel_kernel.hpp"
@@ -47,7 +48,7 @@ struct AxisRegions final {
 // A source slice in whole pixels, within `room`.
 std::size_t slice_pixels(double slice, std::size_t room) noexcept {
     const double rounded = std::clamp(std::round(slice), 0.0, static_cast<double>(room));
-    const std::size_t pixels = static_cast<std::size_t>(rounded);
+    const std::size_t pixels = gui_forms::detail::saturating_cast<std::size_t>(rounded);
     return pixels;
 }
 

@@ -2,6 +2,7 @@
 // oriented convex polygons whose nonzero union is the stroke.
 
 #include "vector_stroker.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "stxlib/math.hpp"
 
@@ -79,7 +80,7 @@ void VectorStroker::arc(const Point centre, const Point from, const double sweep
     const double ratio = std::clamp(1.0 - shape_.tolerance / radius, -1.0, 1.0);
     const double widest = std::max(2.0 * stxlib::math::acos(ratio), std::numbers::pi / maximum_half_turn_chords);
     const double chords = std::min(std::ceil(std::fabs(sweep) / widest), 2.0 * maximum_half_turn_chords);
-    const std::size_t steps = static_cast<std::size_t>(std::max(chords, 1.0));
+    const std::size_t steps = gui_forms::detail::saturating_cast<std::size_t>(std::max(chords, 1.0));
     const double start = stxlib::math::atan2(from.y, from.x);
     for (std::size_t step = 0U; step <= steps; ++step) {
         const double angle = start + sweep * static_cast<double>(step) / static_cast<double>(steps);

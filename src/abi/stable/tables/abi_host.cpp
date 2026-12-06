@@ -9,6 +9,7 @@
 #include "../ic/abi_host_ic_checks.hpp"
 
 #include "gui_forms/application.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/host.hpp"
 #include "gui_forms/window.hpp"
 
@@ -214,7 +215,7 @@ gf_status host_capabilities_body(gf_host_capabilities* record) {
     complete.available = abi_capabilities(report.available);
     complete.transient_surfaces = abi_transient_surfaces(report.available);
     complete.window_corner_shapes = abi_window_corner_shapes(report);
-    complete.window_band_maximum_width = static_cast<std::uint32_t>(maximum_band_width);
+    complete.window_band_maximum_width = gui_forms::detail::saturating_cast<std::uint32_t>(maximum_band_width);
 #if defined(GF_ABI_HAS_WINDOWS_PAINT_ENDPOINT)
     // A capability of this library, not of the host: its Windows build
     // has the paint endpoint table.

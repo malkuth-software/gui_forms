@@ -1,4 +1,5 @@
 #include "gui_forms/animation.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 
 #include <algorithm>
@@ -184,7 +185,7 @@ AnimationSample AnimationTimeline::sample(FrameTime now) const noexcept {
     const double position = std::max(0.0, active_elapsed / duration);
     if (!specification_.infinite && position >= specification_.iterations) {
         const double last_position = std::max(0.0, specification_.iterations - 1.0);
-        result.iteration = static_cast<std::uint64_t>(std::floor(last_position));
+        result.iteration = gui_forms::detail::saturating_cast<std::uint64_t>(std::floor(last_position));
         result.progress = directed_progress(specification_.direction,
                                             result.iteration, 1.0);
         result.eased_progress = apply_easing(specification_.easing, result.progress);
@@ -192,7 +193,7 @@ AnimationSample AnimationTimeline::sample(FrameTime now) const noexcept {
         return result;
     }
 
-    result.iteration = static_cast<std::uint64_t>(std::floor(position));
+    result.iteration = gui_forms::detail::saturating_cast<std::uint64_t>(std::floor(position));
     const double local = position - std::floor(position);
     result.progress = directed_progress(specification_.direction,
                                         result.iteration, local);

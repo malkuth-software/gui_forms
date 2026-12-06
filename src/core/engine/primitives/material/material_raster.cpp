@@ -4,6 +4,7 @@
 #include "material_bake_policy.hpp"
 #include "material_primitive.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -17,7 +18,7 @@ namespace {
 std::uint32_t raster_side(double logical, double scale) noexcept {
     const double device = std::ceil(logical * scale);
     if (!(device > 0.0) || device > static_cast<double>(maximum_part_raster_side)) return 0U;
-    const std::uint32_t side = static_cast<std::uint32_t>(device);
+    const std::uint32_t side = gui_forms::detail::saturating_cast<std::uint32_t>(device);
     return side;
 }
 
@@ -43,10 +44,10 @@ void record_material_interior(PartRaster& raster, const SurfaceMaterial& materia
                         right <= static_cast<double>(extent.width) && bottom <= static_cast<double>(extent.height);
     if (!usable) return;
     PartRasterInterior interior{};
-    interior.left = static_cast<std::uint32_t>(left);
-    interior.top = static_cast<std::uint32_t>(top);
-    interior.right = static_cast<std::uint32_t>(right);
-    interior.bottom = static_cast<std::uint32_t>(bottom);
+    interior.left = gui_forms::detail::saturating_cast<std::uint32_t>(left);
+    interior.top = gui_forms::detail::saturating_cast<std::uint32_t>(top);
+    interior.right = gui_forms::detail::saturating_cast<std::uint32_t>(right);
+    interior.bottom = gui_forms::detail::saturating_cast<std::uint32_t>(bottom);
     raster.record_opaque_interior(interior);
 }
 

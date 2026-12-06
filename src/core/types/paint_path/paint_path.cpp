@@ -3,6 +3,7 @@
 // and the owned builder. Renderer-neutral; the Skia painter draws the
 // verbs exactly instead of flattening them.
 #include "gui_forms/types/paint_path/paint_path.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 
 #include <algorithm>
@@ -52,7 +53,7 @@ std::size_t bezier_chords(double degree, double second_difference, double tolera
     const double wanted = std::ceil(std::sqrt(factor * second_difference / tolerance));
     if (!(wanted >= 1.0)) return 1U;
     if (wanted >= static_cast<double>(maximum_curve_chords)) return maximum_curve_chords;
-    return static_cast<std::size_t>(wanted);
+    return gui_forms::detail::saturating_cast<std::size_t>(wanted);
 }
 
 // Chords for an arc of `sweep_degrees` on an ellipse whose larger radius
@@ -66,7 +67,7 @@ std::size_t arc_chords(double radius, double sweep_degrees, double tolerance) no
     const double wanted = std::ceil(sweep / step);
     if (!(wanted >= 1.0)) return 1U;
     if (wanted >= static_cast<double>(maximum_arc_chords)) return maximum_arc_chords;
-    return static_cast<std::size_t>(wanted);
+    return gui_forms::detail::saturating_cast<std::size_t>(wanted);
 }
 
 // The flattening's output: the caller's arrays and how much of them is
@@ -479,7 +480,7 @@ std::size_t segment_chords(const PathSegment& segment, double tolerance) noexcep
     }
     if (!(wanted >= 1.0)) return 1U;
     if (wanted >= static_cast<double>(limit)) return limit;
-    return static_cast<std::size_t>(wanted);
+    return gui_forms::detail::saturating_cast<std::size_t>(wanted);
 }
 
 // The segment's point at parameter `t` in [0, 1]: Bernstein forms for the

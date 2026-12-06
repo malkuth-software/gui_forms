@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
 #include "gui_forms/types/linear_light/detail/linear_light_tables.hpp"
 
@@ -68,7 +69,7 @@ inline constexpr std::uint32_t linear_light_weight_one = 65536U;
     if (fraction >= 1.0) return linear_light_weight_one;
     const double scaled = fraction * static_cast<double>(linear_light_weight_one);
     const double rounded = scaled + 0.5;
-    const std::uint32_t weight = static_cast<std::uint32_t>(rounded);
+    const std::uint32_t weight = gui_forms::detail::saturating_cast<std::uint32_t>(rounded);
     return std::min(weight, linear_light_weight_one);
 }
 

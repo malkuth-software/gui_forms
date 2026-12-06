@@ -1,4 +1,5 @@
 #include "gui_forms/paint_framebuffer.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
 #include "../../../host/draw/draw_reentry_guard.hpp"
 #include "windows_host.hpp"
@@ -1260,10 +1261,10 @@ DeviceArea device_area(const Rect rect, const double scale, const int width, con
     const double right = std::ceil((rect.x + rect.width) * scale);
     const double bottom = std::ceil((rect.y + rect.height) * scale);
     DeviceArea area{};
-    area.left = static_cast<int>(std::clamp(left, 0.0, static_cast<double>(width)));
-    area.top = static_cast<int>(std::clamp(top, 0.0, static_cast<double>(height)));
-    area.right = static_cast<int>(std::clamp(right, static_cast<double>(area.left), static_cast<double>(width)));
-    area.bottom = static_cast<int>(std::clamp(bottom, static_cast<double>(area.top), static_cast<double>(height)));
+    area.left = gui_forms::detail::saturating_cast<int>(std::clamp(left, 0.0, static_cast<double>(width)));
+    area.top = gui_forms::detail::saturating_cast<int>(std::clamp(top, 0.0, static_cast<double>(height)));
+    area.right = gui_forms::detail::saturating_cast<int>(std::clamp(right, static_cast<double>(area.left), static_cast<double>(width)));
+    area.bottom = gui_forms::detail::saturating_cast<int>(std::clamp(bottom, static_cast<double>(area.top), static_cast<double>(height)));
     return area;
 }
 
@@ -1351,7 +1352,7 @@ public:
 #endif
             return false;
         }
-        const gui_forms::DeviceExtent device{static_cast<std::uint32_t>(columns), static_cast<std::uint32_t>(rows)};
+        const gui_forms::DeviceExtent device{gui_forms::detail::saturating_cast<std::uint32_t>(columns), gui_forms::detail::saturating_cast<std::uint32_t>(rows)};
         const bool sized = resize(gui_forms::detail::RasterExtent(device, *positive));
         return sized;
     }

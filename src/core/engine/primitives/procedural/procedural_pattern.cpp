@@ -1,4 +1,5 @@
 #include "procedural_pattern.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../kernel/pixel_kernel.hpp"
 #include "../material/material_bake_policy.hpp"
@@ -60,7 +61,7 @@ std::uint32_t lattice(std::uint32_t key, std::uint32_t across, std::uint32_t dow
 // logical units, rounded, at least one.
 std::uint32_t cells_across(double tile, double cell) noexcept {
     const double count = tile / cell + 0.5;
-    const std::uint32_t cells = std::max(static_cast<std::uint32_t>(count), 1U);
+    const std::uint32_t cells = std::max(gui_forms::detail::saturating_cast<std::uint32_t>(count), 1U);
     return cells;
 }
 
@@ -280,7 +281,7 @@ void store_channels(std::uint8_t* pixel, const Channels& colour) noexcept {
 // `strength` in [0, 1] as a weight in [0, 65536].
 std::int32_t strength_weight(double strength) noexcept {
     const double scaled = std::clamp(strength, 0.0, 1.0) * static_cast<double>(fixed_one) + 0.5;
-    const std::int32_t weight = static_cast<std::int32_t>(scaled);
+    const std::int32_t weight = gui_forms::detail::saturating_cast<std::int32_t>(scaled);
     return weight;
 }
 
@@ -467,10 +468,10 @@ void generate_paper_fibre(const ProceduralFill& fill, const PatternInputs& input
         }
     }
     const double unit = static_cast<double>(fixed_one) / fill.tile;
-    const std::int64_t half_length = static_cast<std::int64_t>(3.0 * unit + 0.5);
+    const std::int64_t half_length = gui_forms::detail::saturating_cast<std::int64_t>(3.0 * unit + 0.5);
     const double device_unit = static_cast<double>(fixed_one) / (fill.tile * scale);
     const std::int64_t half_width =
-        std::max<std::int64_t>(static_cast<std::int64_t>(std::max(0.45 * unit, 0.75 * device_unit) + 0.5), 1);
+        std::max<std::int64_t>(gui_forms::detail::saturating_cast<std::int64_t>(std::max(0.45 * unit, 0.75 * device_unit) + 0.5), 1);
     // Read once, as the octave tables: the fibres are fixed from here on.
     const std::uint32_t* const fibres = scratch.fibres.data();
     const OctaveTables tables = octave_tables(scratch);
@@ -517,7 +518,7 @@ void generate_paper_fibre(const ProceduralFill& fill, const PatternInputs& input
 // Pinstripe: the tile's first keyline_width(scale) rows are the figure, at
 // most half the tile; the rest is the ground.
 void generate_pinstripe(const PatternInputs& inputs, double scale, const PartRasterView& destination) {
-    const std::uint32_t line = static_cast<std::uint32_t>(keyline_width(scale));
+    const std::uint32_t line = gui_forms::detail::saturating_cast<std::uint32_t>(keyline_width(scale));
     const std::uint32_t rows = std::min(line, inputs.height / 2U);
     const Channels stripe = mix_channels(inputs.ground, inputs.figure, inputs.strength);
     const PixelRows raster = pixel_rows(destination);
@@ -909,7 +910,7 @@ std::uint64_t generation_weight(ProceduralPattern pattern) noexcept {
 // A length in device pixels rounded, within [1, maximum_part_raster_side].
 std::uint32_t device_length(double length) noexcept {
     const double bounded = std::clamp(length + 0.5, 1.0, static_cast<double>(maximum_part_raster_side));
-    const std::uint32_t pixels = static_cast<std::uint32_t>(bounded);
+    const std::uint32_t pixels = gui_forms::detail::saturating_cast<std::uint32_t>(bounded);
     return pixels;
 }
 
@@ -997,7 +998,7 @@ std::shared_ptr<PartRaster> make_procedural_pattern(const ProceduralFill& fill, 
 void map_procedural_tile(double start, std::uint32_t tile_length, std::uint32_t outputs,
                          std::vector<std::uint32_t>& map) {
     map.resize(outputs);
-    const std::int64_t origin = static_cast<std::int64_t>(std::floor(start));
+    const std::int64_t origin = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(start));
     const std::int64_t length = tile_length;
     for (std::uint32_t index = 0U; index < outputs; ++index) {
         const std::int64_t along = static_cast<std::int64_t>(index) - origin;

@@ -1,4 +1,5 @@
 #include "frame_image_painter.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -39,7 +40,7 @@ struct AxisSpan final {
 // SkScalarRoundToInt: floor(value + 0.5) in float.
 [[nodiscard]] std::int64_t rounded_edge(const double value) noexcept {
     const float edge = static_cast<float>(value);
-    return static_cast<std::int64_t>(std::floor(edge + 0.5F));
+    return gui_forms::detail::saturating_cast<std::int64_t>(std::floor(edge + 0.5F));
 }
 
 // A source index folded into [0, size) by the wrap.
@@ -73,7 +74,7 @@ bool axis_taps(const AxisSpan span, const double origin, const double scale, con
         const double centre = static_cast<double>(span.first + static_cast<std::int64_t>(index)) + 0.5;
         const double at = (centre - origin) / scale - 0.5;
         const double floor_at = std::floor(at);
-        std::int64_t lower = static_cast<std::int64_t>(floor_at);
+        std::int64_t lower = gui_forms::detail::saturating_cast<std::int64_t>(floor_at);
         std::uint32_t part = static_cast<std::uint32_t>(std::lround((at - floor_at) * static_cast<double>(weight_one)));
         // A fraction that rounds to one is the next pixel whole.
         lower += static_cast<std::int64_t>(part >> 12U);
@@ -322,7 +323,7 @@ std::int64_t frame_image_dot8(const double value) noexcept {
     const float scaled = static_cast<float>(value) * 65536.0F;
     const float limit = static_cast<float>(std::numeric_limits<std::int32_t>::max());
     const float held = std::clamp(scaled, -limit, limit);
-    const std::int64_t fixed = static_cast<std::int64_t>(held);
+    const std::int64_t fixed = gui_forms::detail::saturating_cast<std::int64_t>(held);
     return floor_div(fixed + 128, 256);
 }
 

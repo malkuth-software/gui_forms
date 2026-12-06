@@ -1,4 +1,5 @@
 #include "paint_group_generation.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -32,8 +33,8 @@ using stx_skia::blit::PixelRect;
     const double top = std::clamp(std::floor(rect.y), -limit, limit);
     const double right = std::clamp(std::ceil(rect.right()), -limit, limit);
     const double bottom = std::clamp(std::ceil(rect.bottom()), -limit, limit);
-    const PixelRect pixels{static_cast<std::int64_t>(left), static_cast<std::int64_t>(top),
-                           static_cast<std::int64_t>(right), static_cast<std::int64_t>(bottom)};
+    const PixelRect pixels{gui_forms::detail::saturating_cast<std::int64_t>(left), gui_forms::detail::saturating_cast<std::int64_t>(top),
+                           gui_forms::detail::saturating_cast<std::int64_t>(right), gui_forms::detail::saturating_cast<std::int64_t>(bottom)};
     return pixels;
 }
 
@@ -114,7 +115,7 @@ public:
         if (group.effect != nullptr) {
             const double reach_pixels = std::ceil(group.reach * scale);
             const std::int64_t grow = std::isfinite(reach_pixels) && reach_pixels > 0.0
-                                          ? static_cast<std::int64_t>(std::min(reach_pixels, 32768.0))
+                                          ? gui_forms::detail::saturating_cast<std::int64_t>(std::min(reach_pixels, 32768.0))
                                           : 0;
             const PixelRect grown{shown.left - grow, shown.top - grow, shown.right + grow, shown.bottom + grow};
             region = intersected(grown, pixels_of(item.box));
@@ -171,8 +172,8 @@ public:
             effect_image.height = height;
             effect_image.row_bytes = row_bytes;
             detail::GroupEffectPlacement placement{};
-            placement.bounds_left = static_cast<std::int64_t>(std::floor(bounds_device.x)) - region.left;
-            placement.bounds_top = static_cast<std::int64_t>(std::floor(bounds_device.y)) - region.top;
+            placement.bounds_left = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(bounds_device.x)) - region.left;
+            placement.bounds_top = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(bounds_device.y)) - region.top;
             placement.bounds_size = Size{group.bounds.width, group.bounds.height};
             placement.scale = DeviceScale{scale};
             placement.device_bounds = Rect{bounds_device.x - static_cast<double>(region.left),

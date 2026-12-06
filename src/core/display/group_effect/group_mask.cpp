@@ -1,6 +1,7 @@
 // A paint group's vector mask drawn to weights: see group_mask.hpp.
 
 #include "group_mask.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "stxlib/math.hpp"
 
@@ -120,7 +121,7 @@ Premultiplied ramp_colour(const PreparedGradientRamp& ramp, const double t) noex
     const double local = high > low ? (t - low) / (high - low) : 1.0;
     const double place = std::clamp(local, 0.0, 1.0) * static_cast<double>(gradient_ramp_steps);
     const std::size_t index =
-        std::min(static_cast<std::size_t>(place), static_cast<std::size_t>(gradient_ramp_steps) - 1U);
+        std::min(gui_forms::detail::saturating_cast<std::size_t>(place), static_cast<std::size_t>(gradient_ramp_steps) - 1U);
     const double weight = place - static_cast<double>(index);
     const std::size_t base = span * (static_cast<std::size_t>(gradient_ramp_steps) + 1U) + index;
     if (base + 1U >= samples.size()) return unpack(samples[samples.size() - 1U]);
@@ -222,10 +223,10 @@ PixelBox MaskRaster::bounds_of(const std::span<const Point> points) const noexce
     }
     const double width = static_cast<double>(width_);
     const double height = static_cast<double>(height_);
-    box.left = static_cast<std::size_t>(std::clamp(std::floor(left - 1.0), 0.0, width));
-    box.right = static_cast<std::size_t>(std::clamp(std::ceil(right + 1.0), 0.0, width));
-    box.top = static_cast<std::size_t>(std::clamp(std::floor(top - 1.0), 0.0, height));
-    box.bottom = static_cast<std::size_t>(std::clamp(std::ceil(bottom + 1.0), 0.0, height));
+    box.left = gui_forms::detail::saturating_cast<std::size_t>(std::clamp(std::floor(left - 1.0), 0.0, width));
+    box.right = gui_forms::detail::saturating_cast<std::size_t>(std::clamp(std::ceil(right + 1.0), 0.0, width));
+    box.top = gui_forms::detail::saturating_cast<std::size_t>(std::clamp(std::floor(top - 1.0), 0.0, height));
+    box.bottom = gui_forms::detail::saturating_cast<std::size_t>(std::clamp(std::ceil(bottom + 1.0), 0.0, height));
     return box;
 }
 
@@ -281,8 +282,8 @@ PixelBox MaskRaster::polygon_coverage(const std::span<const Point> points,
                 const double left = std::clamp(crossings_[index].x, 0.0, side);
                 const double right = std::clamp(crossings_[index + 1U].x, 0.0, side);
                 if (right <= left) continue;
-                const std::size_t first = static_cast<std::size_t>(left);
-                const std::size_t last = std::min(static_cast<std::size_t>(right), row.size() - 1U);
+                const std::size_t first = gui_forms::detail::saturating_cast<std::size_t>(left);
+                const std::size_t last = std::min(gui_forms::detail::saturating_cast<std::size_t>(right), row.size() - 1U);
                 if (first == last) {
                     row[first] += static_cast<float>((right - left) * weight);
                     continue;

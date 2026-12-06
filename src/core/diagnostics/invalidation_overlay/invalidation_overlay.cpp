@@ -1,4 +1,5 @@
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -106,15 +107,15 @@ std::int32_t device_unit(double scale) noexcept {
     const double rounded = std::floor(scale + 0.5);
     if (!std::isfinite(rounded) || rounded < 1.0) return 1;
     if (rounded > 8.0) return 8;
-    return static_cast<std::int32_t>(rounded);
+    return gui_forms::detail::saturating_cast<std::int32_t>(rounded);
 }
 
 DevicePixelRect device_bounds(Rect bounds, double scale) noexcept {
     DevicePixelRect device{};
-    device.left = static_cast<std::int32_t>(std::floor(bounds.x * scale));
-    device.top = static_cast<std::int32_t>(std::floor(bounds.y * scale));
-    device.right = static_cast<std::int32_t>(std::ceil((bounds.x + bounds.width) * scale));
-    device.bottom = static_cast<std::int32_t>(std::ceil((bounds.y + bounds.height) * scale));
+    device.left = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(bounds.x * scale));
+    device.top = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(bounds.y * scale));
+    device.right = gui_forms::detail::saturating_cast<std::int32_t>(std::ceil((bounds.x + bounds.width) * scale));
+    device.bottom = gui_forms::detail::saturating_cast<std::int32_t>(std::ceil((bounds.y + bounds.height) * scale));
     return device;
 }
 
@@ -138,7 +139,7 @@ bool empty_rect(DevicePixelRect rect) noexcept {
 // the gap between them.
 std::int32_t stroke_thickness(const InvalidationOutlineStyle& style, double scale) noexcept {
     const double rounded = std::floor(style.width * scale + 0.5);
-    const std::int32_t line = rounded < 1.0 ? 1 : static_cast<std::int32_t>(rounded);
+    const std::int32_t line = rounded < 1.0 ? 1 : gui_forms::detail::saturating_cast<std::int32_t>(rounded);
     const std::int32_t thickness = style.double_line ? line * 3 : line;
     return thickness;
 }
@@ -203,7 +204,7 @@ void blend_pixel(std::byte* pixel, Color colour, double opacity) noexcept {
     for (std::size_t channel = 0U; channel < 4U; ++channel) {
         const double below = static_cast<double>(std::to_integer<std::uint8_t>(pixel[channel]));
         const double mixed = std::clamp(source[channel] + below * keep, 0.0, 255.0);
-        pixel[channel] = static_cast<std::byte>(static_cast<std::uint8_t>(mixed + 0.5));
+        pixel[channel] = static_cast<std::byte>(gui_forms::detail::saturating_cast<std::uint8_t>(mixed + 0.5));
     }
 }
 
@@ -231,8 +232,8 @@ void fill_band(const Canvas& canvas, DevicePixelRect band, bool horizontal, std:
         fill(canvas, band, style.colour, opacity);
         return;
     }
-    const std::int32_t dash = std::max<std::int32_t>(1, static_cast<std::int32_t>(std::floor(style.dash * scale + 0.5)));
-    const std::int32_t gap = std::max<std::int32_t>(1, static_cast<std::int32_t>(std::floor(style.gap * scale + 0.5)));
+    const std::int32_t dash = std::max<std::int32_t>(1, gui_forms::detail::saturating_cast<std::int32_t>(std::floor(style.dash * scale + 0.5)));
+    const std::int32_t gap = std::max<std::int32_t>(1, gui_forms::detail::saturating_cast<std::int32_t>(std::floor(style.gap * scale + 0.5)));
     const std::int32_t period = dash + gap;
     const std::int32_t first = horizontal ? band.left : band.top;
     const std::int32_t last = horizontal ? band.right : band.bottom;

@@ -3,6 +3,7 @@
 #include "live-surfaces_form.hpp"
 
 #include "gui_forms/controls/content_surface.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/live_surface.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
 #include "gui_forms/controls/drawing_surface.hpp"
@@ -198,7 +199,7 @@ bool LiveSurfacesPage::ensure_timer() {
     }
     timer_ = std::make_unique<Timer>(
         *window, std::chrono::milliseconds(
-                     static_cast<std::int32_t>(std::round(interval_.get()))));
+                     gui_forms::detail::saturating_cast<std::int32_t>(std::round(interval_.get()))));
     on((*timer_).tick(), *this, &LiveSurfacesPage::on_tick);
     return true;
 }
@@ -241,7 +242,7 @@ void LiveSurfacesPage::on_reconfigure() {
 void LiveSurfacesPage::on_interval_changed(const double milliseconds) {
     if (!timer_) return;
     (*timer_).set_interval(
-        std::chrono::milliseconds(static_cast<std::int32_t>(std::round(milliseconds))));
+        std::chrono::milliseconds(gui_forms::detail::saturating_cast<std::int32_t>(std::round(milliseconds))));
 }
 
 void LiveSurfacesPage::on_tick() {
@@ -322,10 +323,10 @@ void LiveSurfacesPage::refresh_status(const std::string_view event, const Rect d
     const LiveSurfaceSnapshot snapshot = (*surface_).snapshot();
     const std::string damage_text = damage.empty()
         ? std::string("whole surface")
-        : std::to_string(static_cast<std::int32_t>(damage.x)) + "," +
-              std::to_string(static_cast<std::int32_t>(damage.y)) + " " +
-              std::to_string(static_cast<std::int32_t>(damage.width)) + "×" +
-              std::to_string(static_cast<std::int32_t>(damage.height));
+        : std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(damage.x)) + "," +
+              std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(damage.y)) + " " +
+              std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(damage.width)) + "×" +
+              std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(damage.height));
     (*status_).text = std::string(event) + " · damage " + damage_text;
     (*telemetry_).text =
         std::to_string(snapshot.description.width) + "×" +

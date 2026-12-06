@@ -1,4 +1,5 @@
 #include "gui_forms/engine/effect_canvas/effect_canvas.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/engine/effect/effect.hpp"
 #include "stxlib/math.hpp"
 
@@ -20,7 +21,7 @@ namespace {
 // A colour with its alpha scaled by `factor` in [0, 1].
 Color faded(Color color, double factor) noexcept {
     const double alpha = std::clamp(static_cast<double>(color.alpha) * factor, 0.0, 255.0);
-    const Color result = Color::rgba(color.red, color.green, color.blue, static_cast<std::uint8_t>(alpha));
+    const Color result = Color::rgba(color.red, color.green, color.blue, gui_forms::detail::saturating_cast<std::uint8_t>(alpha));
     return result;
 }
 

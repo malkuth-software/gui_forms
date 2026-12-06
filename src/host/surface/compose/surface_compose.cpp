@@ -1,5 +1,6 @@
 // The single-surface window manager's compositing (surface_compose.hpp).
 #include "surface_compose.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -166,8 +167,8 @@ std::size_t surface_device_rects(std::span<const Rect> rects, double scale, std:
         const double right = std::min(right_limit, std::ceil(logical.right() * scale));
         const double bottom = std::min(bottom_limit, std::ceil(logical.bottom() * scale));
         if (!(right > left) || !(bottom > top)) continue;
-        const SurfaceDeviceRect device{static_cast<std::int32_t>(left), static_cast<std::int32_t>(top),
-                                       static_cast<std::int32_t>(right), static_cast<std::int32_t>(bottom)};
+        const SurfaceDeviceRect device{gui_forms::detail::saturating_cast<std::int32_t>(left), gui_forms::detail::saturating_cast<std::int32_t>(top),
+                                       gui_forms::detail::saturating_cast<std::int32_t>(right), gui_forms::detail::saturating_cast<std::int32_t>(bottom)};
         if (count == 0U && !overflowed) {
             bounds = device;
         } else {

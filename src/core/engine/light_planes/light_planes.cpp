@@ -1,4 +1,5 @@
 #include "gui_forms/engine/light_planes/light_planes.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "stxlib/math.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -154,7 +155,7 @@ Tap tap_at(std::int64_t index, std::int64_t length, std::uint32_t side) noexcept
     const double last = static_cast<double>(side) - 1.0;
     const double clamped = position < 0.0 ? 0.0 : (position > last ? last : position);
     const double first = std::floor(clamped);
-    const std::size_t lower = static_cast<std::size_t>(first);
+    const std::size_t lower = gui_forms::detail::saturating_cast<std::size_t>(first);
     const std::size_t upper = std::min(lower + 1U, static_cast<std::size_t>(side) - 1U);
     const Tap tap{lower, upper, clamped - first};
     return tap;
@@ -187,7 +188,7 @@ Tap tap_at_position(double position, std::uint32_t side) noexcept {
     const double last = static_cast<double>(side) - 1.0;
     const double clamped = centred < 0.0 ? 0.0 : (centred > last ? last : centred);
     const double first = std::floor(clamped);
-    const std::size_t lower = static_cast<std::size_t>(first);
+    const std::size_t lower = gui_forms::detail::saturating_cast<std::size_t>(first);
     const std::size_t upper = std::min(lower + 1U, static_cast<std::size_t>(side) - 1U);
     const Tap tap{lower, upper, clamped - first};
     return tap;
@@ -312,7 +313,7 @@ double clamped_unit(double value) noexcept {
 // through the finishes' sRGB table.
 void store_linear(std::uint8_t* pixel, double red, double green, double blue, double alpha) noexcept {
     const double cover = clamped_unit(alpha);
-    const std::uint32_t alpha_byte = static_cast<std::uint32_t>(std::floor(cover * 255.0 + 0.5));
+    const std::uint32_t alpha_byte = gui_forms::detail::saturating_cast<std::uint32_t>(std::floor(cover * 255.0 + 0.5));
     pixel[0] = premultiplied(engine_primitives::encode_linear(blue), alpha_byte);
     pixel[1] = premultiplied(engine_primitives::encode_linear(green), alpha_byte);
     pixel[2] = premultiplied(engine_primitives::encode_linear(red), alpha_byte);
@@ -563,7 +564,7 @@ std::size_t composite_light_planes(const LightPlanes& up, const LightPlanes& dow
             const double red = 1.0 - stxlib::math::exp(-(light.red * inverse) * exposure);
             const double green = 1.0 - stxlib::math::exp(-(light.green * inverse) * exposure);
             const double blue = 1.0 - stxlib::math::exp(-(light.blue * inverse) * exposure);
-            const std::uint32_t alpha = static_cast<std::uint32_t>(std::floor(cover * 255.0 + 0.5));
+            const std::uint32_t alpha = gui_forms::detail::saturating_cast<std::uint32_t>(std::floor(cover * 255.0 + 0.5));
             // The finishes' sRGB table: the study's, identical in panel_lamps.html.
             pixel[0] = premultiplied(engine_primitives::encode_linear(blue), alpha);
             pixel[1] = premultiplied(engine_primitives::encode_linear(green), alpha);
@@ -639,7 +640,7 @@ double lamp_fault_flicker(double seconds, std::uint32_t seed, bool reduced_motio
     // Past 10^15 seconds (some 30 million years) the slot index nears the
     // doubles' whole-number limit; a fault that old stays lit.
     if (!(seconds < 1.0e15)) return 1.0;
-    const std::uint64_t slot = static_cast<std::uint64_t>(seconds / lamp_fault_slot_seconds);
+    const std::uint64_t slot = gui_forms::detail::saturating_cast<std::uint64_t>(seconds / lamp_fault_slot_seconds);
     const double here = fault_event(seed, slot, seconds);
     const double before = slot > 0U ? fault_event(seed, slot - 1U, seconds) : 1.0;
     const double power = std::min(here, before);
@@ -694,7 +695,7 @@ LampGlints lamp_sparkle_glints(std::uint32_t seed, double seconds) noexcept {
                               static_cast<double>(lamp_sparkle_streams);
         const double shifted = seconds - offset;
         if (shifted < 0.0) continue;
-        const std::uint64_t slot = static_cast<std::uint64_t>(shifted / lamp_sparkle_slot_seconds);
+        const std::uint64_t slot = gui_forms::detail::saturating_cast<std::uint64_t>(shifted / lamp_sparkle_slot_seconds);
         const double slot_start = offset + static_cast<double>(slot) * lamp_sparkle_slot_seconds;
         glints[stream] = sparkle_glint(seed, stream, slot, slot_start, seconds);
     }

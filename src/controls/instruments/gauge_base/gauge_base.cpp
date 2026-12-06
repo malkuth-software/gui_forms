@@ -1,4 +1,5 @@
 #include "gui_forms/controls/gauge_base.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/text.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -63,7 +64,7 @@ std::vector<double> GaugeBase::tick_ratios() const {
     // conversion, so a huge quotient is never converted to an integer.
     const double most_steps = static_cast<double>(maximum_ticks - 1U);
     const bool exact = requested <= most_steps;
-    const std::size_t steps = static_cast<std::size_t>(exact ? requested : most_steps);
+    const std::size_t steps = gui_forms::detail::saturating_cast<std::size_t>(exact ? requested : most_steps);
     const double step_ratio = exact ? frequency / span : 1.0 / most_steps;
     ratios.reserve(steps + 2U);
     for (std::size_t index = 0U; index <= steps; ++index) {

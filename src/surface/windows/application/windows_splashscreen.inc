@@ -82,8 +82,8 @@ public:
         monitor_info.cbSize = sizeof(monitor_info);
         if (!GetMonitorInfoW(monitor, &monitor_info)) return false;
         scale_ = native_monitor_scale(monitor);
-        const int width = static_cast<int>(std::ceil(size.width * scale_));
-        const int height = static_cast<int>(std::ceil(size.height * scale_));
+        const int width = gui_forms::detail::saturating_cast<int>(std::ceil(size.width * scale_));
+        const int height = gui_forms::detail::saturating_cast<int>(std::ceil(size.height * scale_));
         const RECT work = monitor_info.rcWork;
         const int x = work.left + (work.right - work.left - width) / 2;
         const int y = work.top + (work.bottom - work.top - height) / 2;

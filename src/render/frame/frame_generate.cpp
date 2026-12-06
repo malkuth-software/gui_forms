@@ -6,6 +6,7 @@
 #include "../../core/display/chunk/display_chunk.hpp"
 #include "../../core/display/paint_list/paint_list.hpp"
 #include "gui_forms/live_surface/surface/live_surface.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <stxlib/casts.hpp>
 #include <stxlib/clocks.hpp>
@@ -298,8 +299,8 @@ void FrameGenerator::resolve_live(FrameKernelInput& input) {
     // Opaque at full opacity the painter copies the frame (writePixels, or
     // drawImageRect in kSrc); otherwise it blends it.
     input.replaces = frame.opaque() && input.opacity == 255U;
-    input.left = static_cast<std::int64_t>(left);
-    input.top = static_cast<std::int64_t>(top);
+    input.left = gui_forms::detail::saturating_cast<std::int64_t>(left);
+    input.top = gui_forms::detail::saturating_cast<std::int64_t>(top);
     input.own_size = Size{input.rect.width, input.rect.height};
     input.one_to_one = true;
     held_frames_.push_back(std::move(frame));
@@ -416,7 +417,7 @@ void FrameGenerator::push_tasks(const std::size_t input_index, const std::uint32
     if (area.empty()) return;
     const Rect box{static_cast<double>(area.left), static_cast<double>(area.top),
                    static_cast<double>(area.right - area.left), static_cast<double>(area.bottom - area.top)};
-    task.pixels = static_cast<std::uint64_t>(box.area());
+    task.pixels = gui_forms::detail::saturating_cast<std::uint64_t>(box.area());
     task.band_top = box.y;
     task.band_bottom = box.bottom();
     // A large store or copy: bands of rows, one task each.
@@ -427,12 +428,12 @@ void FrameGenerator::push_tasks(const std::size_t input_index, const std::uint32
             maximum_frame_tasks, static_cast<std::size_t>(task.pixels / minimum_banded_item_pixels) + 1U);
         const double rows = task.band_bottom - task.band_top;
         const double step = std::ceil(rows / static_cast<double>(bands));
-        const std::size_t band_count = static_cast<std::size_t>(std::ceil(rows / step));
+        const std::size_t band_count = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(rows / step));
         for (std::size_t band_index = 0U; band_index < band_count; ++band_index) {
             FrameTask band = task;
             band.band_top = task.band_top + static_cast<double>(band_index) * step;
             band.band_bottom = std::min(band.band_top + step, task.band_bottom);
-            band.pixels = static_cast<std::uint64_t>((band.band_bottom - band.band_top) * box.width);
+            band.pixels = gui_forms::detail::saturating_cast<std::uint64_t>((band.band_bottom - band.band_top) * box.width);
             tasks_.push_back(band);
         }
         return;

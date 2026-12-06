@@ -1,4 +1,5 @@
 #include "gui_forms/controls/data_grid_view.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 #include "gui_forms/window/window.hpp"
@@ -2318,7 +2319,7 @@ void DataGridView::on_vertical_scroll(double value) {
     const double rounded = std::max(0.0, std::round(value));
     const GridLayout layout = grid_layout();
     const std::size_t former_first = scroll_first_row();
-    first_row_ = static_cast<std::size_t>(rounded);
+    first_row_ = gui_forms::detail::saturating_cast<std::size_t>(rounded);
     scroll_moved(layout, former_first, horizontal_offset_);
 }
 
@@ -4284,7 +4285,7 @@ void DataGridView::handle_pointer(PointerEvent& event) {
             const std::size_t highest = maximum_first_row(layout);
             const double last = static_cast<double>(highest);
             const double lowest = static_cast<double>(std::min(frozen_rows(), highest));
-            const std::size_t next = static_cast<std::size_t>(std::clamp(moved, std::min(lowest, last), last));
+            const std::size_t next = gui_forms::detail::saturating_cast<std::size_t>(std::clamp(moved, std::min(lowest, last), last));
             if (next != first) set_first_displayed_row(DataGridViewRowPosition{next});
         }
         event.handled = true;

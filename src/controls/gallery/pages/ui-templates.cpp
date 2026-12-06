@@ -1,5 +1,6 @@
 #include "demo_parts.hpp"
 #include "gui_forms/controls/check_box.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/choice_group.hpp"
 #include "gui_forms/controls/combo_box.hpp"
 #include "gui_forms/controls/date_time_picker.hpp"
@@ -191,7 +192,7 @@ private:
     void show_quota(double percent) {
         (*dashboard_.gallery_templates_dashboard_quota_bar).value = percent;
         (*dashboard_.gallery_templates_dashboard_quota_value).text =
-            std::to_string(static_cast<std::int32_t>(percent)) + "% of target";
+            std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(percent)) + "% of target";
     }
 
     void on_refresh() {

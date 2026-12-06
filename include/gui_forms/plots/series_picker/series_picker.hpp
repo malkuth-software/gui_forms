@@ -15,6 +15,7 @@
 // Distances are Euclidean in logical device units.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/plots/decimation/decimation.hpp"
 #include "gui_forms/plots/plot_transform/plot_transform.hpp"
 #include "gui_forms/plots/plot_types/plot_types.hpp"
@@ -122,12 +123,12 @@ void SeriesPicker::build_grid(const Source& source, const PlotTransform& transfo
     const double area = plot.width * plot.height;
     double size = std::sqrt(area / static_cast<double>(cells));
     if (!(size > 0.0)) return;
-    std::size_t columns = static_cast<std::size_t>(std::ceil(plot.width / size));
-    std::size_t rows = static_cast<std::size_t>(std::ceil(plot.height / size));
+    std::size_t columns = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(plot.width / size));
+    std::size_t rows = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(plot.height / size));
     while (columns * rows > cells) {
         size = size * 1.0625;
-        columns = static_cast<std::size_t>(std::ceil(plot.width / size));
-        rows = static_cast<std::size_t>(std::ceil(plot.height / size));
+        columns = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(plot.width / size));
+        rows = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(plot.height / size));
     }
     grid_columns_ = columns;
     grid_rows_ = rows;
@@ -139,8 +140,8 @@ void SeriesPicker::build_grid(const Source& source, const PlotTransform& transfo
     for (std::size_t index = 0U; index < source.size(); ++index) {
         const Point point = transform.to_device(source.x(index), source.y(index));
         if (!plot.contains(point)) continue;
-        const std::size_t column = static_cast<std::size_t>((point.x - plot.x) / size);
-        const std::size_t row = static_cast<std::size_t>((point.y - plot.y) / size);
+        const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>((point.x - plot.x) / size);
+        const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>((point.y - plot.y) / size);
         const std::size_t cell = (row < rows ? row : rows - 1U) * columns + (column < columns ? column : columns - 1U);
         cell_start_[cell + 1U] = cell_start_[cell + 1U] + 1U;
     }
@@ -150,8 +151,8 @@ void SeriesPicker::build_grid(const Source& source, const PlotTransform& transfo
     for (std::size_t index = 0U; index < source.size(); ++index) {
         const Point point = transform.to_device(source.x(index), source.y(index));
         if (!plot.contains(point)) continue;
-        const std::size_t column = static_cast<std::size_t>((point.x - plot.x) / size);
-        const std::size_t row = static_cast<std::size_t>((point.y - plot.y) / size);
+        const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>((point.x - plot.x) / size);
+        const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>((point.y - plot.y) / size);
         const std::size_t cell = (row < rows ? row : rows - 1U) * columns + (column < columns ? column : columns - 1U);
         elements_[cell_start_[cell]] = static_cast<std::uint32_t>(index);
         cell_start_[cell] = cell_start_[cell] + 1U;
@@ -179,10 +180,10 @@ bool SeriesPicker::nearest_unordered(const Source& source, SeriesIdentity series
     const double last_column = static_cast<double>(grid_columns_) - 1.0;
     const double last_row = static_cast<double>(grid_rows_) - 1.0;
     if (right < 0.0 || bottom < 0.0 || left > last_column || top > last_row) return false;
-    const std::size_t first_column = static_cast<std::size_t>(std::fmax(0.0, std::floor(left)));
-    const std::size_t end_column = static_cast<std::size_t>(std::fmin(last_column, std::floor(right))) + 1U;
-    const std::size_t first_row = static_cast<std::size_t>(std::fmax(0.0, std::floor(top)));
-    const std::size_t end_row = static_cast<std::size_t>(std::fmin(last_row, std::floor(bottom))) + 1U;
+    const std::size_t first_column = gui_forms::detail::saturating_cast<std::size_t>(std::fmax(0.0, std::floor(left)));
+    const std::size_t end_column = gui_forms::detail::saturating_cast<std::size_t>(std::fmin(last_column, std::floor(right))) + 1U;
+    const std::size_t first_row = gui_forms::detail::saturating_cast<std::size_t>(std::fmax(0.0, std::floor(top)));
+    const std::size_t end_row = gui_forms::detail::saturating_cast<std::size_t>(std::fmin(last_row, std::floor(bottom))) + 1U;
     bool replaced = false;
     for (std::size_t row = first_row; row < end_row; ++row) {
         for (std::size_t column = first_column; column < end_column; ++column) {

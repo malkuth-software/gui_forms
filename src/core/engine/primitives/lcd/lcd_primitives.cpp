@@ -7,6 +7,7 @@
 #include "../kernel/pixel_kernel.hpp"
 
 #include "gui_forms/engine/lcd_film/lcd_film.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -218,7 +219,7 @@ void ink_from(const PrimitiveParameterBlock& block, engine_lcd::LcdInkSettings& 
 }
 
 engine_lcd::LcdGlassStyle glass_style_from(double position) noexcept {
-    const std::int32_t chosen = static_cast<std::int32_t>(position);
+    const std::int32_t chosen = gui_forms::detail::saturating_cast<std::int32_t>(position);
     switch (chosen) {
     case 0: return engine_lcd::LcdGlassStyle::none;
     case 1: return engine_lcd::LcdGlassStyle::band;
@@ -320,7 +321,7 @@ double ceiling_of(const PartGeneratorInputs* inputs) noexcept {
 
 std::uint32_t seed_of(const PartGeneratorInputs* inputs) noexcept {
     const double seed = std::clamp(number_of(inputs, engine_lcd::lcd_seed_input, 0.0), 0.0, 4294967295.0);
-    return static_cast<std::uint32_t>(seed);
+    return gui_forms::detail::saturating_cast<std::uint32_t>(seed);
 }
 
 Color lamp_of(const PartGeneratorInputs* inputs, Color fallback) noexcept {

@@ -3,6 +3,7 @@
 // draws anything, then draws through the minimal primitives (fill_rect,
 // draw_line, the rounded fills and clips), with fixed-size storage only.
 #include "gui_forms/types.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 #include "painter_support.hpp"
 #include "../paint_marks/grid_lines.hpp"
@@ -441,10 +442,10 @@ void Painter::fill_checker(Rect rect, const CheckerPattern& pattern) {
         return;
     }
     fill_rect(rect, pattern.first);
-    const std::int64_t column_begin = static_cast<std::int64_t>(first_column);
-    const std::int64_t column_end = static_cast<std::int64_t>(last_column);
-    const std::int64_t row_begin = static_cast<std::int64_t>(first_row);
-    const std::int64_t row_end = static_cast<std::int64_t>(last_row);
+    const std::int64_t column_begin = gui_forms::detail::saturating_cast<std::int64_t>(first_column);
+    const std::int64_t column_end = gui_forms::detail::saturating_cast<std::int64_t>(last_column);
+    const std::int64_t row_begin = gui_forms::detail::saturating_cast<std::int64_t>(first_row);
+    const std::int64_t row_end = gui_forms::detail::saturating_cast<std::int64_t>(last_row);
     for (std::int64_t row = row_begin; row < row_end; ++row) {
         for (std::int64_t column = column_begin; column < column_end; ++column) {
             if ((column + row) % 2 == 0) continue;
@@ -476,10 +477,10 @@ void Painter::fill_hatch(Rect rect, const HatchPattern& pattern) {
     }
     fill_rect(rect, pattern.back);
     const double square = pattern.cell / static_cast<double>(hatch_cell_squares);
-    const std::int64_t column_begin = static_cast<std::int64_t>(first_column);
-    const std::int64_t column_end = static_cast<std::int64_t>(last_column);
-    const std::int64_t row_begin = static_cast<std::int64_t>(first_row);
-    const std::int64_t row_end = static_cast<std::int64_t>(last_row);
+    const std::int64_t column_begin = gui_forms::detail::saturating_cast<std::int64_t>(first_column);
+    const std::int64_t column_end = gui_forms::detail::saturating_cast<std::int64_t>(last_column);
+    const std::int64_t row_begin = gui_forms::detail::saturating_cast<std::int64_t>(first_row);
+    const std::int64_t row_end = gui_forms::detail::saturating_cast<std::int64_t>(last_row);
     for (std::int64_t cell_row = row_begin; cell_row < row_end; ++cell_row) {
         const double cell_top = pattern.anchor.y + static_cast<double>(cell_row) * pattern.cell;
         for (std::int64_t cell_column = column_begin; cell_column < column_end; ++cell_column) {

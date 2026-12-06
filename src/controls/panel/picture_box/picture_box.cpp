@@ -1,4 +1,5 @@
 #include "gui_forms/controls/picture_box.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/detail/bound_member_function.hpp"
 #include "gui_forms/detail/property_binding_adapters.hpp"
@@ -151,9 +152,9 @@ SemanticDescriptor PictureBox::semantic_descriptor() const {
     descriptor.description = accessible_description.read();
     const Size source = image_size();
     if (source.width > 0.0 && source.height > 0.0) {
-        descriptor.value = std::to_string(static_cast<std::uint32_t>(source.width)) +
+        descriptor.value = std::to_string(gui_forms::detail::saturating_cast<std::uint32_t>(source.width)) +
                            " x " +
-                           std::to_string(static_cast<std::uint32_t>(source.height));
+                           std::to_string(gui_forms::detail::saturating_cast<std::uint32_t>(source.height));
     }
     descriptor.exposed = has_valid_image() || !descriptor.name.empty() ||
                          !descriptor.description.empty();

@@ -1,5 +1,6 @@
 #include "pages.hpp"
 #include "gui_forms/background_worker/background_worker.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/progress_bar.hpp"
 #include "gui_forms/controls/scaled_panel.hpp"
 #include "gui_forms/controls/track_bar.hpp"
@@ -217,7 +218,7 @@ void TimingPage::on_interval_changed(const double milliseconds) {
     const std::shared_ptr<Timer> ui_timer = timer();
     if (!ui_timer) return;
     (*ui_timer).set_interval(
-        std::chrono::milliseconds(static_cast<std::int32_t>(std::round(milliseconds))));
+        std::chrono::milliseconds(gui_forms::detail::saturating_cast<std::int32_t>(std::round(milliseconds))));
 }
 
 void add_timing_and_tooltips(const std::shared_ptr<Surface>& page,

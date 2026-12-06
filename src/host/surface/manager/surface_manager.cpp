@@ -3,6 +3,7 @@
 // composed into the host's surface.
 #include "surface_manager_internal.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "../../../core/damage/device_damage/device_damage.hpp"
@@ -79,7 +80,7 @@ std::uint32_t device_extent(double logical, double scale) noexcept {
     const double device = std::round(logical * scale);
     if (!(device >= 1.0)) return 1U;
     if (device > 32768.0) return 32768U;
-    const std::uint32_t pixels = static_cast<std::uint32_t>(device);
+    const std::uint32_t pixels = gui_forms::detail::saturating_cast<std::uint32_t>(device);
     return pixels;
 }
 
@@ -88,7 +89,7 @@ std::int32_t device_coordinate(double logical, double scale) noexcept {
     const double device = std::round(logical * scale);
     if (!(device > -32768.0)) return -32768;
     if (device > 32768.0) return 32768;
-    const std::int32_t pixel = static_cast<std::int32_t>(device);
+    const std::int32_t pixel = gui_forms::detail::saturating_cast<std::int32_t>(device);
     return pixel;
 }
 
@@ -1066,7 +1067,7 @@ bool NativeWindow::report_presented(const stxlib::Optional<PaintReceipt>& receip
         retained.copy_nanoseconds = copied.copy_nanoseconds;
         live_elapsed = copied.device_pixels == 0U
                            ? 0U
-                           : static_cast<std::uint64_t>(static_cast<double>(elapsed) *
+                           : gui_forms::detail::saturating_cast<std::uint64_t>(static_cast<double>(elapsed) *
                                                         static_cast<double>(live_pixels) /
                                                         static_cast<double>(copied.device_pixels));
         acknowledged = (*entry.model).notify_presented(*receipt.value(), elapsed - live_elapsed, retained);
@@ -1446,7 +1447,7 @@ void Runtime::gather_damage() {
     }
     // The drawn cursor: a new sprite when its kind or the scale changed.
     if (!host.draws_cursor()) {
-        const std::uint32_t factor = static_cast<std::uint32_t>(std::max(1.0, std::round(scale)));
+        const std::uint32_t factor = gui_forms::detail::saturating_cast<std::uint32_t>(std::max(1.0, std::round(scale)));
         if (cursor_sprite_.width == 0U || cursor_sprite_kind_ != cursor_kind_ || cursor_sprite_factor_ != factor) {
             surface_cursor_sprite(cursor_kind_, factor, cursor_sprite_);
             cursor_sprite_kind_ = cursor_kind_;

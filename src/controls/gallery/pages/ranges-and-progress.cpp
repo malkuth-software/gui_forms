@@ -1,5 +1,6 @@
 #include "pages.hpp"
 #include "gui_forms/controls/h_scroll_bar.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/progress_bar.hpp"
 #include "gui_forms/controls/range_control_values.hpp"
 #include "gui_forms/controls/track_bar.hpp"
@@ -87,7 +88,7 @@ private:
 
     // State: fires for every change of the shared level, user or programmatic.
     void on_level_changed(const double value) {
-        level_text_ = "Value<double> level = " + std::to_string(static_cast<std::int32_t>(value)) +
+        level_text_ = "Value<double> level = " + std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(value)) +
                       " · bound to 3 TrackBars, 2 ScrollBars, 6 ProgressBars, 1 SweepScope";
         publish_status();
     }

@@ -3,6 +3,7 @@
 #include "paint_product_maker_skia.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
 #include "gui_forms/types/linear_light/linear_light_stops.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
@@ -280,8 +281,8 @@ bool live_surface_device_rect(const SkCanvas& canvas, const Rect destination,
     if (left != std::floor(left) || top != std::floor(top) ||
         left < std::numeric_limits<std::int32_t>::min() || top < std::numeric_limits<std::int32_t>::min() ||
         right > std::numeric_limits<std::int32_t>::max() || bottom > std::numeric_limits<std::int32_t>::max()) return false;
-    result = SkIRect::MakeLTRB(static_cast<std::int32_t>(left), static_cast<std::int32_t>(top),
-                              static_cast<std::int32_t>(right), static_cast<std::int32_t>(bottom));
+    result = SkIRect::MakeLTRB(gui_forms::detail::saturating_cast<std::int32_t>(left), gui_forms::detail::saturating_cast<std::int32_t>(top),
+                              gui_forms::detail::saturating_cast<std::int32_t>(right), gui_forms::detail::saturating_cast<std::int32_t>(bottom));
     return true;
 }
 
@@ -644,9 +645,9 @@ void straight_rgba_from_premultiplied_bgra(const SkPixmap& pixels, std::span<stx
         for (std::size_t x = 0U; x < width; ++x) {
             const std::uint8_t* const pixel = row + x * 4U;
             const double by = scale.by_alpha[pixel[3]];
-            out[x * 4U] = static_cast<stxlib::u8>(std::min(255.0, std::round(static_cast<double>(pixel[2]) * by)));
-            out[x * 4U + 1U] = static_cast<stxlib::u8>(std::min(255.0, std::round(static_cast<double>(pixel[1]) * by)));
-            out[x * 4U + 2U] = static_cast<stxlib::u8>(std::min(255.0, std::round(static_cast<double>(pixel[0]) * by)));
+            out[x * 4U] = gui_forms::detail::saturating_cast<stxlib::u8>(std::min(255.0, std::round(static_cast<double>(pixel[2]) * by)));
+            out[x * 4U + 1U] = gui_forms::detail::saturating_cast<stxlib::u8>(std::min(255.0, std::round(static_cast<double>(pixel[1]) * by)));
+            out[x * 4U + 2U] = gui_forms::detail::saturating_cast<stxlib::u8>(std::min(255.0, std::round(static_cast<double>(pixel[0]) * by)));
             out[x * 4U + 3U] = pixel[3];
         }
     }
@@ -659,9 +660,9 @@ void premultiplied_bgra_from_straight_rgba(std::span<const stxlib::u8> straight,
     for (std::size_t pixel = 0U; pixel < count; ++pixel) {
         const stxlib::u8* const in = straight.data() + pixel * 4U;
         const double alpha = static_cast<double>(in[3]) / 255.0;
-        bytes[pixel * 4U] = static_cast<std::uint8_t>(std::round(static_cast<double>(in[2]) * alpha));
-        bytes[pixel * 4U + 1U] = static_cast<std::uint8_t>(std::round(static_cast<double>(in[1]) * alpha));
-        bytes[pixel * 4U + 2U] = static_cast<std::uint8_t>(std::round(static_cast<double>(in[0]) * alpha));
+        bytes[pixel * 4U] = gui_forms::detail::saturating_cast<std::uint8_t>(std::round(static_cast<double>(in[2]) * alpha));
+        bytes[pixel * 4U + 1U] = gui_forms::detail::saturating_cast<std::uint8_t>(std::round(static_cast<double>(in[1]) * alpha));
+        bytes[pixel * 4U + 2U] = gui_forms::detail::saturating_cast<std::uint8_t>(std::round(static_cast<double>(in[0]) * alpha));
         bytes[pixel * 4U + 3U] = in[3];
     }
 }
@@ -759,7 +760,7 @@ namespace {
 // The blur margin of a retained shadow's mask, in device pixels: room for
 // every pixel the blur of sigma reaches, and two more.
 [[nodiscard]] std::int32_t shadow_mask_margin(const double sigma) noexcept {
-    const std::int32_t margin = static_cast<std::int32_t>(std::ceil(sigma * 3.0) + 2.0);
+    const std::int32_t margin = gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(sigma * 3.0) + 2.0);
     return margin;
 }
 
@@ -780,8 +781,8 @@ namespace {
     const std::optional<SkRRect> direct = local.transform(matrix);
     const std::optional<SkRRect> masked = local.transform(moved);
     if (!direct || !masked) return false;
-    const SkIRect expected = (*direct).rect().roundOut().makeOffset(static_cast<std::int32_t>(move_x),
-                                                                    static_cast<std::int32_t>(move_y));
+    const SkIRect expected = (*direct).rect().roundOut().makeOffset(gui_forms::detail::saturating_cast<std::int32_t>(move_x),
+                                                                    gui_forms::detail::saturating_cast<std::int32_t>(move_y));
     if ((*masked).rect().roundOut() != expected) return false;
     if ((*masked).rect().width() != (*direct).rect().width() ||
         (*masked).rect().height() != (*direct).rect().height()) {
@@ -817,9 +818,9 @@ std::unique_ptr<ShadowMaskMemo> make_shadow_memo(const SkMatrix& matrix, const S
     // (NaN fails them too).
     constexpr double largest_kept_extent = 16384.0;
     if (!(width_extent <= largest_kept_extent) || !(height_extent <= largest_kept_extent)) return nullptr;
-    const std::int32_t margin = static_cast<std::int32_t>(margin_extent);
-    const std::int32_t width = static_cast<std::int32_t>(width_extent);
-    const std::int32_t height = static_cast<std::int32_t>(height_extent);
+    const std::int32_t margin = gui_forms::detail::saturating_cast<std::int32_t>(margin_extent);
+    const std::int32_t width = gui_forms::detail::saturating_cast<std::int32_t>(width_extent);
+    const std::int32_t height = gui_forms::detail::saturating_cast<std::int32_t>(height_extent);
     SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, static_cast<SkScalar>(sigma), false);
     if (!blur.filter) return nullptr;
     sk_sp<SkSurface> coverage = SkSurfaces::Raster(SkImageInfo::MakeA8(width, height));
@@ -2011,8 +2012,8 @@ bool SkiaRaster::resize(Size logical_size, double scale) {
         requested_height > static_cast<double>(std::numeric_limits<std::int32_t>::max())) {
         return false;
     }
-    const std::int32_t width = std::max(1, static_cast<std::int32_t>(requested_width));
-    const std::int32_t height = std::max(1, static_cast<std::int32_t>(requested_height));
+    const std::int32_t width = std::max(1, gui_forms::detail::saturating_cast<std::int32_t>(requested_width));
+    const std::int32_t height = std::max(1, gui_forms::detail::saturating_cast<std::int32_t>(requested_height));
     return replace_surface(width, height, logical_size, scale);
 }
 
@@ -2084,10 +2085,10 @@ void SkiaRaster::begin_frame(const DamageRegion& damage) {
         SkRegion region;
         for (Rect rect : damage.rectangles()) {
             const SkIRect pixels = SkIRect::MakeLTRB(
-                static_cast<std::int32_t>(std::floor(rect.x * (*impl_).scale)),
-                static_cast<std::int32_t>(std::floor(rect.y * (*impl_).scale)),
-                static_cast<std::int32_t>(std::ceil((rect.x + rect.width) * (*impl_).scale)),
-                static_cast<std::int32_t>(std::ceil((rect.y + rect.height) * (*impl_).scale)));
+                gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rect.x * (*impl_).scale)),
+                gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rect.y * (*impl_).scale)),
+                gui_forms::detail::saturating_cast<std::int32_t>(std::ceil((rect.x + rect.width) * (*impl_).scale)),
+                gui_forms::detail::saturating_cast<std::int32_t>(std::ceil((rect.y + rect.height) * (*impl_).scale)));
             region.op(pixels, SkRegion::kUnion_Op);
         }
         (*canvas).resetMatrix();
@@ -2276,10 +2277,10 @@ void SkiaRaster::clip_damage(const DamageRegion& damage) {
     SkRegion region;
     for (const Rect rect : damage.rectangles()) {
         const SkIRect pixels = SkIRect::MakeLTRB(
-            static_cast<std::int32_t>(std::floor(rect.x * (*impl_).scale)),
-            static_cast<std::int32_t>(std::floor(rect.y * (*impl_).scale)),
-            static_cast<std::int32_t>(std::ceil((rect.x + rect.width) * (*impl_).scale)),
-            static_cast<std::int32_t>(std::ceil((rect.y + rect.height) * (*impl_).scale)));
+            gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rect.x * (*impl_).scale)),
+            gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rect.y * (*impl_).scale)),
+            gui_forms::detail::saturating_cast<std::int32_t>(std::ceil((rect.x + rect.width) * (*impl_).scale)),
+            gui_forms::detail::saturating_cast<std::int32_t>(std::ceil((rect.y + rect.height) * (*impl_).scale)));
         region.op(pixels, SkRegion::kUnion_Op);
     }
     // Regions are in device pixels; restore the logical matrix afterwards.
@@ -3238,7 +3239,7 @@ std::unique_ptr<InsetShadowMemo> make_inset_memo(const SkMatrix& matrix, const R
         SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, static_cast<SkScalar>(blur_radius * 0.5), false);
     if (!blur.filter) return nullptr;
     sk_sp<SkSurface> coverage = SkSurfaces::Raster(
-        SkImageInfo::MakeA8(static_cast<std::int32_t>(width_extent), static_cast<std::int32_t>(height_extent)));
+        SkImageInfo::MakeA8(gui_forms::detail::saturating_cast<std::int32_t>(width_extent), gui_forms::detail::saturating_cast<std::int32_t>(height_extent)));
     if (!coverage) return nullptr;
     SkCanvas& target = *(*coverage).getCanvas();
     target.clear(SK_ColorTRANSPARENT);
@@ -3379,8 +3380,8 @@ void SkiaRaster::Impl::draw_shaped_text(SkCanvas& target, const text::ShapedText
                                                 static_cast<double>(matrix.getSkewY()),
                                                 static_cast<double>(matrix.getScaleY())};
         const text::GlyphRunWindow window =
-            run_window(target, static_cast<std::int64_t>(std::floor(static_cast<double>(device.x()))),
-                       static_cast<std::int64_t>(std::floor(static_cast<double>(device.y()))));
+            run_window(target, gui_forms::detail::saturating_cast<std::int64_t>(std::floor(static_cast<double>(device.x()))),
+                       gui_forms::detail::saturating_cast<std::int64_t>(std::floor(static_cast<double>(device.y()))));
         coverage = (*glyph_runs).rasterize_transformed(shaped, font_spec, transform, static_cast<double>(device.x()),
                                                        static_cast<double>(device.y()), {}, placement, window);
     }
@@ -3420,8 +3421,8 @@ void SkiaRaster::Impl::draw_rotated_run(SkCanvas& target, const text::ShapedText
     const OrientedRunPlan plan = rotated_run_plan(target.getTotalMatrix(), anchor, degrees);
     if (!plan.drawable) return;
     const text::GlyphRunWindow window =
-        run_window(target, static_cast<std::int64_t>(std::floor(plan.device_x)),
-                   static_cast<std::int64_t>(std::floor(plan.device_y)));
+        run_window(target, gui_forms::detail::saturating_cast<std::int64_t>(std::floor(plan.device_x)),
+                   gui_forms::detail::saturating_cast<std::int64_t>(std::floor(plan.device_y)));
     text::GlyphRunOrigin placement{};
     const text::GlyphRunCoverage coverage = rasterize_oriented(shaped, font_spec, plan, window, placement);
     note_coverage(coverage);
@@ -3907,8 +3908,8 @@ void SkiaRaster::draw_retained_oriented_text_utf8(const Point origin, const std:
         // As draw_rotated_run with the kept coverage: composited with the
         // shared rule, else blended by Skia as a mask.
         if ((*memo).coverage.pixels.empty()) return;
-        const std::int64_t left = static_cast<std::int64_t>(std::floor(plan.device_x)) + (*memo).coverage.left;
-        const std::int64_t top = static_cast<std::int64_t>(std::floor(plan.device_y)) + (*memo).coverage.top;
+        const std::int64_t left = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(plan.device_x)) + (*memo).coverage.left;
+        const std::int64_t top = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(plan.device_y)) + (*memo).coverage.top;
         const detail::TextCoverage placed{.pixels = (*memo).coverage.pixels, .width = (*memo).coverage.width,
                                           .height = (*memo).coverage.height, .left = left, .top = top};
         if ((*impl_).composite_coverage(*canvas, placed, color)) return;
@@ -3923,8 +3924,8 @@ void SkiaRaster::draw_retained_oriented_text_utf8(const Point origin, const std:
     const OrientedRunPlan plan = turned_run_plan((*canvas).getTotalMatrix());
     if (plan.drawable && plan.keyed && (*memo).has_coverage && same_oriented_run((*memo).key, plan.key)) {
         if ((*memo).coverage_image) {
-            const std::int64_t left = static_cast<std::int64_t>(std::floor(plan.device_x)) + (*memo).coverage.left;
-            const std::int64_t top = static_cast<std::int64_t>(std::floor(plan.device_y)) + (*memo).coverage.top;
+            const std::int64_t left = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(plan.device_x)) + (*memo).coverage.left;
+            const std::int64_t top = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(plan.device_y)) + (*memo).coverage.top;
             Impl::draw_mask_image(*canvas, *(*memo).coverage_image, left, top, color);
         }
     } else {
@@ -4211,8 +4212,8 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
     level.isolated = true;
     if (effective) {
         level.effect = group.effect;
-        level.effect_left = static_cast<std::int64_t>(std::floor(bounds_device.left())) - device.left();
-        level.effect_top = static_cast<std::int64_t>(std::floor(bounds_device.top())) - device.top();
+        level.effect_left = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(bounds_device.left())) - device.left();
+        level.effect_top = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(bounds_device.top())) - device.top();
         level.effect_size = Size{group.bounds.width, group.bounds.height};
         level.effect_scale = static_cast<double>(parent_matrix.getScaleX());
         level.effect_device = Rect{static_cast<double>(bounds_device.left()) - static_cast<double>(device.left()),
@@ -4911,8 +4912,8 @@ bool fill_device_pattern(SkCanvas& canvas, const SkImage& image, sk_sp<SkImage>&
         !(std::abs(origin_x) <= 1.0e9) || !(std::abs(origin_y) <= 1.0e9)) {
         return false;
     }
-    const std::int32_t width = static_cast<std::int32_t>(tile_width);
-    const std::int32_t height = static_cast<std::int32_t>(tile_height);
+    const std::int32_t width = gui_forms::detail::saturating_cast<std::int32_t>(tile_width);
+    const std::int32_t height = gui_forms::detail::saturating_cast<std::int32_t>(tile_height);
     const bool current = device_tile && (*device_tile).width() == width && (*device_tile).height() == height;
     if (!current) {
         const SkImageInfo info = SkImageInfo::Make(width, height, kBGRA_8888_SkColorType, kPremul_SkAlphaType,
@@ -4945,8 +4946,8 @@ bool fill_device_pattern(SkCanvas& canvas, const SkImage& image, sk_sp<SkImage>&
             const bool inside = target.intersect(canvas.getDeviceClipBounds()) &&
                                 target.intersect(SkIRect::MakeWH((*peeked).width(), (*peeked).height()));
             if (inside) {
-                copy_opaque_tile(*peeked, *tile_pixels, static_cast<long long>(origin_x),
-                                 static_cast<long long>(origin_y), target);
+                copy_opaque_tile(*peeked, *tile_pixels, gui_forms::detail::saturating_cast<long long>(origin_x),
+                                 gui_forms::detail::saturating_cast<long long>(origin_y), target);
             }
             return true;
         }
@@ -5306,8 +5307,8 @@ bool SkiaRaster::Impl::clip_by_coverage(SkCanvas& target,
     if (state != nullptr) {
         store = gui_forms::detail::make_library_shared<ClipMaskStore>();
         (*store).kept = coverage;
-        (*store).bounds = detail::ClipMaskBounds{.left = static_cast<std::int64_t>(left),
-                                                 .top = static_cast<std::int64_t>(top),
+        (*store).bounds = detail::ClipMaskBounds{.left = gui_forms::detail::saturating_cast<std::int64_t>(left),
+                                                 .top = gui_forms::detail::saturating_cast<std::int64_t>(top),
                                                  .width = made.width, .height = made.height};
     }
     // Skia's draws: the coverage's pixels as a clip shader in device space,

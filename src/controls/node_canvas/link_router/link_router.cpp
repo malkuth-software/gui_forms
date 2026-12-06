@@ -1,4 +1,5 @@
 #include "gui_forms/controls/link_router.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 #include "../../../core/failure/proven_calls.hpp"
 
@@ -877,7 +878,7 @@ void LinkRouter::flatten(const LinkRouterOptions& options) {
             const double magnitude = stxlib::math::hypot(second_x, second_y);
             double wanted = std::ceil(std::sqrt(magnitude / (4.0 * options.flatten_tolerance)));
             wanted = std::max(1.0, std::min(wanted, static_cast<double>(maximum_corner_steps)));
-            const std::uint32_t steps = static_cast<std::uint32_t>(wanted);
+            const std::uint32_t steps = gui_forms::detail::saturating_cast<std::uint32_t>(wanted);
             for (std::uint32_t step = 0U; step <= steps; ++step) {
                 const double t = static_cast<double>(step) / static_cast<double>(steps);
                 const double u = 1.0 - t;

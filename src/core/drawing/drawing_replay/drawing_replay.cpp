@@ -1,4 +1,5 @@
 #include "gui_forms/drawing/drawing_replay/drawing_replay.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "drawing_paint_path.hpp"
 
 #include "stxlib/math.hpp"
@@ -289,9 +290,9 @@ struct Texel final {
 
 // Writes the texel nearest image point (u, v) into `destination`.
 void sample_nearest(const TextureSource& source, double u, double v, std::span<std::uint8_t> destination) noexcept {
-    const std::int64_t column = wrap_texel(static_cast<std::int64_t>(std::floor(held_coordinate(u))), source.width,
+    const std::int64_t column = wrap_texel(gui_forms::detail::saturating_cast<std::int64_t>(std::floor(held_coordinate(u))), source.width,
                                            source.wrap_x);
-    const std::int64_t row = wrap_texel(static_cast<std::int64_t>(std::floor(held_coordinate(v))), source.height,
+    const std::int64_t row = wrap_texel(gui_forms::detail::saturating_cast<std::int64_t>(std::floor(held_coordinate(v))), source.height,
                                         source.wrap_y);
     const Texel texel = read_texel(source, column, row);
     for (std::size_t channel = 0U; channel < texel.channels.size(); ++channel) {
@@ -312,8 +313,8 @@ void sample_bilinear(const TextureSource& source, double u, double v, std::span<
         std::lround((across - left_edge) * static_cast<double>(texture_weight_unit)));
     const std::int64_t bottom_weight = static_cast<std::int64_t>(
         std::lround((down - top_edge) * static_cast<double>(texture_weight_unit)));
-    const std::int64_t left_index = static_cast<std::int64_t>(left_edge);
-    const std::int64_t top_index = static_cast<std::int64_t>(top_edge);
+    const std::int64_t left_index = gui_forms::detail::saturating_cast<std::int64_t>(left_edge);
+    const std::int64_t top_index = gui_forms::detail::saturating_cast<std::int64_t>(top_edge);
     const std::int64_t left = wrap_texel(left_index, source.width, source.wrap_x);
     const std::int64_t right = wrap_texel(left_index + 1, source.width, source.wrap_x);
     const std::int64_t top = wrap_texel(top_index, source.height, source.wrap_y);
@@ -384,8 +385,8 @@ enum class TextureBake : std::uint8_t {
                          width <= static_cast<double>(maximum_part_raster_side) &&
                          height <= static_cast<double>(maximum_part_raster_side);
     if (!bounded) return TextureBake::too_large;
-    const std::uint32_t columns = static_cast<std::uint32_t>(width);
-    const std::uint32_t rows = static_cast<std::uint32_t>(height);
+    const std::uint32_t columns = gui_forms::detail::saturating_cast<std::uint32_t>(width);
+    const std::uint32_t rows = gui_forms::detail::saturating_cast<std::uint32_t>(height);
     const std::uint64_t pixel_count = std::uint64_t{columns} * std::uint64_t{rows};
     if (pixel_count > maximum_texture_replay_pixels) return TextureBake::too_large;
     std::shared_ptr<PartRaster> raster = PartRaster::create(DeviceExtent{columns, rows}, DeviceScale{scale});

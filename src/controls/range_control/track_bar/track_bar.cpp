@@ -1,4 +1,5 @@
 #include "gui_forms/controls/track_bar.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../range_control_rendering.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -270,7 +271,7 @@ void TrackBar::on_paint(Painter& painter, Rect) {
     if (ticks_drawn()) {
         const double value_range = maximum.read() - minimum.read();
         const double requested_count = std::floor(value_range / tick_frequency.read());
-        const std::size_t bounded_count = static_cast<std::size_t>(
+        const std::size_t bounded_count = gui_forms::detail::saturating_cast<std::size_t>(
             std::min(requested_count, 256.0));
         PartPaint tick;
         tick.family = ControlVisualRole::panel;

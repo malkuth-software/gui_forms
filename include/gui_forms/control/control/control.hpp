@@ -504,6 +504,10 @@ public:
     void clear_children();
 
     [[nodiscard]] Rect requested_bounds() const noexcept { return requested_bounds_; }
+    // Throws std::invalid_argument, changing nothing, unless the bounds are
+    // finite with finite edges and a size from 0 to
+    // practical_unbounded_extent; the size is then held between
+    // minimum_size and maximum_size.
     void set_requested_bounds(Rect bounds);
     void set_bounds(Rect values,
                     BoundsSpecified specified = BoundsSpecified::all);
@@ -2063,13 +2067,15 @@ private:
     void prepare_write(const decltype(fore_color)& cell, stxlib::Optional<Color>& value);
     void written(const decltype(fore_color)& cell);
     // ic: Requires finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0
-    // ic: and (maximum_size.width <= 0 or incoming.width <= maximum_size.width) and (maximum_size.height <= 0 or
-    // ic: incoming.height <= maximum_size.height), else failure invalid_argument, unchanged.
+    // ic: and incoming.width <= largest_extent and incoming.height <= largest_extent and (maximum_size.width <= 0 or
+    // ic: incoming.width <= maximum_size.width) and (maximum_size.height <= 0 or incoming.height <=
+    // ic: maximum_size.height), else failure invalid_argument, unchanged.
     void prepare_write(const decltype(minimum_size)& cell, Size& value);
     void written(const decltype(minimum_size)& cell);
     // ic: Requires finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height >= 0
-    // ic: and (incoming.width <= 0 or incoming.width >= minimum_size.width) and (incoming.height <= 0 or
-    // ic: incoming.height >= minimum_size.height), else failure invalid_argument, unchanged.
+    // ic: and incoming.width <= largest_extent and incoming.height <= largest_extent and (incoming.width <= 0 or
+    // ic: incoming.width >= minimum_size.width) and (incoming.height <= 0 or incoming.height >= minimum_size.height),
+    // ic: else failure invalid_argument, unchanged.
     void prepare_write(const decltype(maximum_size)& cell, Size& value);
     void written(const decltype(maximum_size)& cell);
     void prepare_write(const decltype(viewport_fit)& cell, ViewportFit& value);

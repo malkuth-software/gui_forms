@@ -5,6 +5,7 @@
 // entry's answer; the answers that are not lifecycle live in the categories.
 
 #include "macos_view.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../application/macos_bundled_fonts.hpp"
 #include "../application/macos_main_work.hpp"
 #include "../application/macos_values.hpp"
@@ -568,7 +569,7 @@ void link_view_categories() noexcept {
     const double milliseconds = std::isfinite(seconds) ? std::round(seconds * 1000.0) : 0.0;
     const double bounded = std::clamp(milliseconds, 1.0,
                                       static_cast<double>(gui_forms::maximum_double_click_milliseconds));
-    const std::uint32_t interval = static_cast<std::uint32_t>(bounded);
+    const std::uint32_t interval = gui_forms::detail::saturating_cast<std::uint32_t>(bounded);
     const gui_forms::CaretSettings caret = [self caretSettings];
     if (interval == _reportedDoubleClickMilliseconds && caret == _reportedCaret) return;
     gui_forms::HostInputSettingsEvent input{interval, gui_forms::SettingOrigin::host};
@@ -597,7 +598,7 @@ void link_view_categories() noexcept {
         return caret;
     }
     const double rounded = std::max(1.0, std::round(period));
-    caret.blink_milliseconds = static_cast<std::uint32_t>(rounded);
+    caret.blink_milliseconds = gui_forms::detail::saturating_cast<std::uint32_t>(rounded);
     return caret;
 }
 

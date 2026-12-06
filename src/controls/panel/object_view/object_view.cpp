@@ -1,4 +1,5 @@
 #include "gui_forms/controls/object_view.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../collection_control_utilities.hpp"
@@ -733,7 +734,7 @@ std::size_t ObjectView::columns() const noexcept {
     if (width <= 4.0) width = requested_bounds().width;
     const double scaled_width = icon_cell_size.read().width * effective_text_scale();
     const double available = std::max(0.0, width - 8.0);
-    const std::size_t count = static_cast<std::size_t>(std::floor(available / scaled_width));
+    const std::size_t count = gui_forms::detail::saturating_cast<std::size_t>(std::floor(available / scaled_width));
     const std::size_t result = std::max<std::size_t>(1U, count);
     return result;
 }
@@ -748,7 +749,7 @@ std::size_t ObjectView::visible_row_count() const noexcept {
     double height = local_bounds().height;
     if (height <= 4.0) height = requested_bounds().height;
     const double available = std::max(0.0, height - 4.0 - header_height());
-    const std::size_t count = static_cast<std::size_t>(std::ceil(available / row_height()));
+    const std::size_t count = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(available / row_height()));
     const std::size_t result = std::max<std::size_t>(1U, count);
     return result;
 }
@@ -759,7 +760,7 @@ std::size_t ObjectView::fully_visible_row_count() const noexcept {
     const double available = std::max(0.0, height - 4.0 - header_height());
     // A partially visible final row must remain reachable in its entirety.
     const std::size_t result = std::max<std::size_t>(1U,
-        static_cast<std::size_t>(std::floor(available / row_height())));
+        gui_forms::detail::saturating_cast<std::size_t>(std::floor(available / row_height())));
     return result;
 }
 
@@ -822,8 +823,8 @@ stxlib::Optional<std::size_t> ObjectView::index_at(const Point absolute) const n
     const std::size_t column_count = columns();
     const double cell_width = std::max(1.0, (bounds.width - 8.0) / column_count);
     const std::size_t column = view_mode_ == ObjectViewMode::details ? 0U
-        : std::min(column_count - 1U, static_cast<std::size_t>(local_x / cell_width));
-    const std::size_t row = top_row_ + static_cast<std::size_t>(local_y / row_height());
+        : std::min(column_count - 1U, gui_forms::detail::saturating_cast<std::size_t>(local_x / cell_width));
+    const std::size_t row = top_row_ + gui_forms::detail::saturating_cast<std::size_t>(local_y / row_height());
     const std::size_t index = row * column_count + column;
     if (index < items_.size()) return stxlib::Optional<std::size_t>::of(index);
     return stxlib::Optional<std::size_t>::none();

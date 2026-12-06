@@ -1,4 +1,5 @@
 #include "dither.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -113,7 +114,7 @@ double dither_threshold(const DitherPlane& plane, std::uint16_t rank) noexcept {
 std::uint8_t to_byte_dithered(double value, double threshold) noexcept {
     const double clamped = std::clamp(value, 0.0, 1.0);
     const double scaled = std::floor(clamped * 255.0 + threshold);
-    const std::uint8_t byte = static_cast<std::uint8_t>(scaled);
+    const std::uint8_t byte = gui_forms::detail::saturating_cast<std::uint8_t>(scaled);
     return byte;
 }
 

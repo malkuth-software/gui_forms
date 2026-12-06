@@ -1,4 +1,5 @@
 #include "console_log.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../core/failure/proven_calls.hpp"
 
 #include <algorithm>
@@ -301,7 +302,7 @@ Color console_colour(ConsoleShade shade, std::uint64_t seed) noexcept {
     for (std::uint32_t index = 0U; index < 3U; ++index) {
         const double dither = unit(noise, index * 16U) + unit(mix(noise + index), 8U) - 1.0;
         const double level = std::floor(channels[index] * 255.0 + 0.5 + dither);
-        levels[index] = static_cast<std::uint8_t>(std::clamp(level, 0.0, 255.0));
+        levels[index] = gui_forms::detail::saturating_cast<std::uint8_t>(std::clamp(level, 0.0, 255.0));
     }
     const Color colour{levels[0], levels[1], levels[2], 255U};
     return colour;

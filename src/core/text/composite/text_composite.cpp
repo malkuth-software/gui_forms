@@ -6,6 +6,7 @@
 #include "text_composite.hpp"
 
 #include "gui_forms/types/painter/painter.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <stxlib/casts.hpp>
 
@@ -69,7 +70,7 @@ std::optional<blit::BlitClip> blit_clip(const TextCompositeClip& clip, const boo
 }
 
 bool beyond_limit(const std::int64_t value) noexcept {
-    return std::abs(value) > static_cast<std::int64_t>(coordinate_limit);
+    return std::abs(value) > gui_forms::detail::saturating_cast<std::int64_t>(coordinate_limit);
 }
 
 TextCompositeStatus status_of(const blit::BlitStatus status) noexcept {

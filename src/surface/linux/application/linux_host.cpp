@@ -19,6 +19,7 @@
 #include "../../../host/linux/frame_sync/x11_frame_sync.hpp"
 #include "../locale/posix_locale.hpp"
 #include "gui_forms/live_surface.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include <X11/XKBlib.h>
@@ -423,13 +424,13 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
   for (const Rect& rectangle : window.overlay_present) {
     if (!rectangle.finite() || rectangle.empty()) continue;
     box.left = std::min(box.left, std::clamp<std::int32_t>(
-        static_cast<std::int32_t>(std::floor(rectangle.x)), 0, frame_width));
+        gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rectangle.x)), 0, frame_width));
     box.top = std::min(box.top, std::clamp<std::int32_t>(
-        static_cast<std::int32_t>(std::floor(rectangle.y)), 0, frame_height));
+        gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rectangle.y)), 0, frame_height));
     box.right = std::max(box.right, std::clamp<std::int32_t>(
-        static_cast<std::int32_t>(std::ceil(rectangle.right())), 0, frame_width));
+        gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(rectangle.right())), 0, frame_width));
     box.bottom = std::max(box.bottom, std::clamp<std::int32_t>(
-        static_cast<std::int32_t>(std::ceil(rectangle.bottom())), 0, frame_height));
+        gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(rectangle.bottom())), 0, frame_height));
   }
   window.overlay_drawn.swap(window.overlay_regions);
   if (box.right <= box.left || box.bottom <= box.top) return nullptr;
@@ -472,11 +473,11 @@ const unsigned char* compose_presented_band(NativeWindow& window, const std::spa
   for (const Rect& rectangle : requested) {
     if (!rectangle.finite() || rectangle.empty()) continue;
     DevicePixelRect box{};
-    box.left = std::clamp<std::int32_t>(static_cast<std::int32_t>(std::floor(rectangle.x)), 0, frame_width);
-    box.top = std::clamp<std::int32_t>(static_cast<std::int32_t>(std::floor(rectangle.y)), 0, frame_height);
-    box.right = std::clamp<std::int32_t>(static_cast<std::int32_t>(std::ceil(rectangle.right())), box.left,
+    box.left = std::clamp<std::int32_t>(gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rectangle.x)), 0, frame_width);
+    box.top = std::clamp<std::int32_t>(gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rectangle.y)), 0, frame_height);
+    box.right = std::clamp<std::int32_t>(gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(rectangle.right())), box.left,
                                          frame_width);
-    box.bottom = std::clamp<std::int32_t>(static_cast<std::int32_t>(std::ceil(rectangle.bottom())), box.top,
+    box.bottom = std::clamp<std::int32_t>(gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(rectangle.bottom())), box.top,
                                           frame_height);
     if (box.right <= box.left || box.bottom <= box.top) continue;
     window.band_boxes.push_back(box);
@@ -692,18 +693,18 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
     if (!rectangle.finite()) continue;
     const Rect clipped = Rect::intersection(rectangle, extent);
     if (clipped.empty()) continue;
-    const presentation::PresentRect device{static_cast<std::int32_t>(std::floor(clipped.x)),
-                                           static_cast<std::int32_t>(std::floor(clipped.y)),
-                                           static_cast<std::int32_t>(std::ceil(clipped.right())),
-                                           static_cast<std::int32_t>(std::ceil(clipped.bottom()))};
+    const presentation::PresentRect device{gui_forms::detail::saturating_cast<std::int32_t>(std::floor(clipped.x)),
+                                           gui_forms::detail::saturating_cast<std::int32_t>(std::floor(clipped.y)),
+                                           gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(clipped.right())),
+                                           gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(clipped.bottom()))};
     window.present_rects.push_back(device);
   }
   presentation::PresentationShim& presenter = window_presenter(window);
   presentation::PresentFrame frame{};
   frame.source.pixels = reinterpret_cast<const std::byte*>(present.pixels);
   frame.source.row_bytes = present.row_bytes;
-  frame.source.extent = presentation::PresentExtent{static_cast<std::uint32_t>(visible_width),
-                                                    static_cast<std::uint32_t>(visible_height)};
+  frame.source.extent = presentation::PresentExtent{gui_forms::detail::saturating_cast<std::uint32_t>(visible_width),
+                                                    gui_forms::detail::saturating_cast<std::uint32_t>(visible_height)};
   frame.damage = window.present_rects;
   frame.scrolls = scrolls;
   window.copy_path.alpha_mask = window.alpha_mask;
@@ -1418,9 +1419,9 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
   hints.x = 60;
   hints.y = 60;
   // The minimum in device pixels at the window's scale.
-  hints.min_width = static_cast<int>(
+  hints.min_width = gui_forms::detail::saturating_cast<int>(
       std::ceil(std::min(entry.options.minimum_size.width, size().width) * scale()));
-  hints.min_height = static_cast<int>(
+  hints.min_height = gui_forms::detail::saturating_cast<int>(
       std::ceil(std::min(entry.options.minimum_size.height, size().height) * scale()));
   XSetWMNormalHints(runtime.display, xid, &hints);
   XWMHints wm{};
@@ -2958,8 +2959,8 @@ HostServiceStatus NativeWindow::request_frame(Rect content) {
   hints.y = static_cast<int>(std::lround(origin.y));
   hints.width = static_cast<int>(device_extent(content.width, target_scale));
   hints.height = static_cast<int>(device_extent(content.height, target_scale));
-  hints.min_width = static_cast<int>(std::ceil(minimum.width * target_scale));
-  hints.min_height = static_cast<int>(std::ceil(minimum.height * target_scale));
+  hints.min_width = gui_forms::detail::saturating_cast<int>(std::ceil(minimum.width * target_scale));
+  hints.min_height = gui_forms::detail::saturating_cast<int>(std::ceil(minimum.height * target_scale));
   hints.win_gravity = StaticGravity;
   XSetWMNormalHints(runtime.display, xid, &hints);
   XMoveResizeWindow(runtime.display, xid, hints.x, hints.y,
@@ -3207,8 +3208,8 @@ void NativeWindow::write_minimum_hint() {
   long supplied{};
   XGetWMNormalHints(runtime.display, xid, &hints, &supplied);
   hints.flags = hints.flags | PMinSize;
-  hints.min_width = static_cast<int>(std::ceil(minimum.width * scale()));
-  hints.min_height = static_cast<int>(std::ceil(minimum.height * scale()));
+  hints.min_width = gui_forms::detail::saturating_cast<int>(std::ceil(minimum.width * scale()));
+  hints.min_height = gui_forms::detail::saturating_cast<int>(std::ceil(minimum.height * scale()));
   XSetWMNormalHints(runtime.display, xid, &hints);
 }
 #include "linux_splashscreen.inc"

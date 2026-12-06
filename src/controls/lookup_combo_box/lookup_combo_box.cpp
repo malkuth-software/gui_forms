@@ -1,4 +1,5 @@
 #include "gui_forms/controls/lookup_combo_box.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
@@ -127,7 +128,7 @@ public:
 
     [[nodiscard]] std::size_t visible_rows() const noexcept {
         const double body = std::max(0.0, client_rectangle().height - header_height);
-        const std::size_t count = static_cast<std::size_t>(std::floor(body / row_height));
+        const std::size_t count = gui_forms::detail::saturating_cast<std::size_t>(std::floor(body / row_height));
         return count;
     }
 
@@ -217,7 +218,7 @@ public:
             arguments.handled = true;
             const double y = arguments.location.y - header_height;
             if (y >= 0.0) {
-                const std::size_t position = first_ + static_cast<std::size_t>(std::floor(y / row_height));
+                const std::size_t position = first_ + gui_forms::detail::saturating_cast<std::size_t>(std::floor(y / row_height));
                 if (position < owner_.filtered_.size() && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
                                                                                        row_activated_, position)) return;
             }

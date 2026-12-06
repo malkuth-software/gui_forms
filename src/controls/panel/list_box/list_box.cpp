@@ -1,4 +1,5 @@
 #include "gui_forms/controls/list_box.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "list_box_anatomy.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -308,7 +309,7 @@ std::size_t ListBox::visible_row_count() const noexcept {
         height = requested_bounds().height;
     }
     const double row_height = item_height.read() * effective_text_scale();
-    return std::max<std::size_t>(1U, static_cast<std::size_t>(
+    return std::max<std::size_t>(1U, gui_forms::detail::saturating_cast<std::size_t>(
         std::floor(std::max(0.0, height - well_insets) / row_height)));
 }
 
@@ -390,7 +391,7 @@ stxlib::Optional<std::size_t> ListBox::index_at(Point absolute) const noexcept {
     if (local_y < 0.0) return stxlib::Optional<std::size_t>::none();
     const double row_height = item_height.read() * effective_text_scale();
     const std::size_t index = top_index_ +
-        static_cast<std::size_t>(std::floor(local_y / row_height));
+        gui_forms::detail::saturating_cast<std::size_t>(std::floor(local_y / row_height));
     return index < items.read().size() ? stxlib::Optional<std::size_t>::of(index)
                                        : stxlib::Optional<std::size_t>::none();
 }

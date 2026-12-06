@@ -11,6 +11,7 @@
 // reports what was copied (stage DP).
 
 #include "macos_view.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../host/draw/draw_reentry_guard.hpp"
 #include "../application/macos_main_work.hpp"
 #include "../application/macos_values.hpp"
@@ -657,14 +658,14 @@ using gui_forms::host::macos::MacPresentedFrame;
             const NSRect rect = drawnCount == 0 ? dirtyRect : plan.drawn_rects[index];
             gui_forms::DevicePixelRect box{};
             box.left = std::clamp<std::int32_t>(
-                static_cast<std::int32_t>(std::floor(rect.origin.x * frameScale)), 0, frameWidth);
+                gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rect.origin.x * frameScale)), 0, frameWidth);
             box.top = std::clamp<std::int32_t>(
-                static_cast<std::int32_t>(std::floor(rect.origin.y * frameScale)), 0, frameHeight);
+                gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rect.origin.y * frameScale)), 0, frameHeight);
             box.right = std::clamp<std::int32_t>(
-                static_cast<std::int32_t>(std::ceil((rect.origin.x + rect.size.width) * frameScale)),
+                gui_forms::detail::saturating_cast<std::int32_t>(std::ceil((rect.origin.x + rect.size.width) * frameScale)),
                 box.left, frameWidth);
             box.bottom = std::clamp<std::int32_t>(
-                static_cast<std::int32_t>(std::ceil((rect.origin.y + rect.size.height) * frameScale)),
+                gui_forms::detail::saturating_cast<std::int32_t>(std::ceil((rect.origin.y + rect.size.height) * frameScale)),
                 box.top, frameHeight);
             if (box.right > box.left && box.bottom > box.top) _presentBoxes.push_back(box);
         }
@@ -893,7 +894,7 @@ using gui_forms::host::macos::MacPresentedFrame;
     const std::uint64_t elapsedNanoseconds = presentation.elapsed_nanoseconds;
     const double copiedArea = std::max(drawnArea, liveArea);
     const std::uint64_t liveElapsed = copiedArea <= 0.0 ? 0U :
-        static_cast<std::uint64_t>(static_cast<double>(elapsedNanoseconds) * liveArea / copiedArea);
+        gui_forms::detail::saturating_cast<std::uint64_t>(static_cast<double>(elapsedNanoseconds) * liveArea / copiedArea);
     if (presented) {
         if (receipt.present()) {
             const bool accepted = (*_model).notify_presented(*receipt.value(), elapsedNanoseconds - liveElapsed,
@@ -1098,8 +1099,8 @@ using gui_forms::host::macos::MacPresentedFrame;
     gui_forms::InvalidationOverlay* const overlay = (*_model).invalidation_overlay();
     if (overlay != nullptr) {
         (*overlay).expire(gui_forms::InvalidationClock::now());
-        (*overlay).fill_regions(scale, static_cast<std::uint32_t>(std::ceil(width)),
-                                static_cast<std::uint32_t>(std::ceil(height)), _overlayRegions);
+        (*overlay).fill_regions(scale, gui_forms::detail::saturating_cast<std::uint32_t>(std::ceil(width)),
+                                gui_forms::detail::saturating_cast<std::uint32_t>(std::ceil(height)), _overlayRegions);
     }
     // The areas asked for are kept, so that the draws they cause present
     // the overlay again and paint nothing (decideDrawReuse:).

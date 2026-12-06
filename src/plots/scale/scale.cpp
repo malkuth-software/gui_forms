@@ -1,4 +1,5 @@
 #include "gui_forms/plots/scale/scale.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "stxlib/math.hpp"
 
@@ -51,7 +52,7 @@ double engine_exp10(double exponent) noexcept {
     if (std::isnan(exponent)) return not_a_number;
     const double rounded = std::nearbyint(exponent);
     if (rounded == exponent && std::fabs(exponent) <= 22.0) {
-        const std::size_t index = static_cast<std::size_t>(std::fabs(exponent));
+        const std::size_t index = gui_forms::detail::saturating_cast<std::size_t>(std::fabs(exponent));
         const double power = exact_powers_of_ten[index];
         const double result = exponent < 0.0 ? 1.0 / power : power;
         return result;

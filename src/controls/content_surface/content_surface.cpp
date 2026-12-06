@@ -1,4 +1,5 @@
 #include "gui_forms/controls/content_surface.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/events/key_events/key_events.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -31,7 +32,7 @@ namespace {
     const double extent = std::ceil(logical * scale);
     if (!std::isfinite(extent) || extent < 1.0) return 0U;
     if (extent > static_cast<double>(std::numeric_limits<std::int32_t>::max())) return 0U;
-    return static_cast<std::uint32_t>(extent);
+    return gui_forms::detail::saturating_cast<std::uint32_t>(extent);
 }
 
 [[nodiscard]] std::size_t status_index(ContentSurfaceStatus status) noexcept {

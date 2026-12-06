@@ -1,4 +1,5 @@
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../../text/localizable/gui_forms_notes.hpp"
 #include "../primitives/kernel/backplane_read.hpp"
@@ -59,7 +60,7 @@ bool backdrop_margin_in_range(double margin) noexcept {
 std::optional<std::uint32_t> device_side(double logical, double scale) noexcept {
     const double device = std::ceil(std::max(0.0, logical) * scale);
     if (!(device <= static_cast<double>(maximum_part_raster_side))) return std::nullopt;
-    const std::uint32_t side = static_cast<std::uint32_t>(device);
+    const std::uint32_t side = gui_forms::detail::saturating_cast<std::uint32_t>(device);
     return side;
 }
 
@@ -324,7 +325,7 @@ void effect_detail::BlurWorkRelease::operator()(engine_primitives::BoxBlurWork* 
 std::uint32_t effect_backdrop_half(double margin, double scale) noexcept {
     if (!backdrop_margin_in_range(margin) || !(scale > 0.0) || !std::isfinite(scale)) return 0U;
     const double device = std::floor(margin * scale);
-    const std::uint32_t half = static_cast<std::uint32_t>(device) / 3U;
+    const std::uint32_t half = gui_forms::detail::saturating_cast<std::uint32_t>(device) / 3U;
     return half;
 }
 

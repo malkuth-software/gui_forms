@@ -9,6 +9,7 @@
 //   maximum_nesting_depth deep, the depth the scanner admits.
 
 #include "layout_style_reader.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../../failure/proven_calls.hpp"
 #include "../../theme_language/syntax_tree/theme_syntax_tree.hpp"
@@ -598,7 +599,7 @@ bool read_integer(ValueReader& reader, std::size_t& index, std::size_t last, std
     if (number < lowest || number > highest) {
         return refuse_token(reader, DiagnosticCode::value_out_of_range, index);
     }
-    value = static_cast<std::int32_t>(number);
+    value = gui_forms::detail::saturating_cast<std::int32_t>(number);
     ++index;
     return true;
 }
@@ -1133,7 +1134,7 @@ bool read_repeat(ValueReader& reader, std::size_t& index, GridTrackList& list) {
     // the track limit (both factors are at most maximum_grid_tracks, so the
     // product cannot overflow).
     const std::size_t repeated = destination.size() - first_repeated;
-    const std::size_t copies = static_cast<std::size_t>(count);
+    const std::size_t copies = gui_forms::detail::saturating_cast<std::size_t>(count);
     const std::size_t total = counted_before + repeated * copies;
     if (total > maximum_grid_tracks) {
         return refuse(reader, DiagnosticCode::value_out_of_range, opener, "more than 10000 tracks");

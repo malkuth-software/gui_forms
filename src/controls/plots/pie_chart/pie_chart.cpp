@@ -1,4 +1,5 @@
 #include "gui_forms/controls/pie_chart.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../basic/number_text.hpp"
@@ -422,7 +423,7 @@ void PieChart::build_wedge(const Layout& placed, std::size_t slice, double scale
     const double arc_pixels = sweep * placed.radius * scale;
     const double wanted = std::ceil(arc_pixels / arc_segment_pixels);
     const std::size_t segments =
-        std::clamp(static_cast<std::size_t>(std::max(0.0, wanted)), minimum_arc_segments, maximum_arc_segments);
+        std::clamp(gui_forms::detail::saturating_cast<std::size_t>(std::max(0.0, wanted)), minimum_arc_segments, maximum_arc_segments);
     const double step = sweep / static_cast<double>(segments);
     if (placed.inner_radius <= 0.0 && sweep < whole_turn - 1e-9) state.wedge_.push_back(shifted.centre);
     for (std::size_t point = 0; point <= segments; ++point) {
@@ -563,7 +564,7 @@ stxlib::Optional<std::size_t> PieChart::slice_at(Point local) const {
         }
     }
     if (!placed.legend.empty() && placed.legend.contains(local) && placed.row_height > 0.0) {
-        const std::size_t row = static_cast<std::size_t>((local.y - placed.legend.y) / placed.row_height);
+        const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>((local.y - placed.legend.y) / placed.row_height);
         if (row < slices_.size()) return stxlib::Optional<std::size_t>::of(row);
     }
     return stxlib::Optional<std::size_t>::none();

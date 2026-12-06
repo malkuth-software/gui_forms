@@ -3576,6 +3576,12 @@ void Control::set_requested_bounds(Rect bounds) {
         throw std::invalid_argument(
             "GUI.Forms control bounds must be finite with nonnegative size");
     }
+    // The size has the bound minimum_size and maximum_size have
+    // (control.ic.toml's largest_extent): no retained size is larger than
+    // the extent layout uses for "unbounded".
+    if (bounds.width > practical_unbounded_extent || bounds.height > practical_unbounded_extent) {
+        throw std::invalid_argument("GUI.Forms control bounds are larger than practical_unbounded_extent");
+    }
     bounds.width = std::max(bounds.width, minimum_size.read().width);
     bounds.height = std::max(bounds.height, minimum_size.read().height);
     if (maximum_size.read().width > 0.0) {

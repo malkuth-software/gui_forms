@@ -1,4 +1,5 @@
 #include "gui_forms/surface_material/presets/material_presets.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
 
 #include <algorithm>
@@ -15,7 +16,7 @@ namespace {
 
 std::uint8_t channel_of(double value) noexcept {
     const double bounded = std::clamp(std::round(value), 0.0, 255.0);
-    return static_cast<std::uint8_t>(bounded);
+    return gui_forms::detail::saturating_cast<std::uint8_t>(bounded);
 }
 
 double interpolated(std::uint8_t low, std::uint8_t high, double f) noexcept {

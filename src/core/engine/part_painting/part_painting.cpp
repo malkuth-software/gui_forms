@@ -1,4 +1,5 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 
@@ -214,8 +215,8 @@ bool paint_dotted_ring(Painter& painter, Rect ring, double width, Color colour) 
     const double across_dots = std::ceil(across / pitch);
     const double down_dots = std::ceil(down / pitch);
     if (!(across_dots <= maximum_dots_per_side) || !(down_dots <= maximum_dots_per_side)) return false;
-    const std::size_t across_count = static_cast<std::size_t>(across_dots);
-    const std::size_t down_count = static_cast<std::size_t>(down_dots);
+    const std::size_t across_count = gui_forms::detail::saturating_cast<std::size_t>(across_dots);
+    const std::size_t down_count = gui_forms::detail::saturating_cast<std::size_t>(down_dots);
     const double left = ring.x - half;
     const double top = ring.y - half;
     const double right = left + across;
@@ -284,7 +285,7 @@ void fill_arrow(Painter& painter, Rect bounds, PartMark direction, Color color) 
     const double half = std::min(std::floor(side * 0.5), maximum_arrow_strips);
     const double centre_x = std::floor(bounds.x + bounds.width * 0.5);
     const double centre_y = std::floor(bounds.y + bounds.height * 0.5);
-    const std::int32_t rows = static_cast<std::int32_t>(half);
+    const std::int32_t rows = gui_forms::detail::saturating_cast<std::int32_t>(half);
     const double middle_row = std::floor(half * 0.5);
     switch (direction) {
     case PartMark::arrow_down:
@@ -696,8 +697,8 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         const double across_dots = std::floor((box.width + 1.0) / 4.0);
         const double down_dots = std::floor((box.height + 1.0) / 4.0);
         if (!(across_dots >= 1.0) || !(down_dots >= 1.0)) return;
-        const std::int32_t across = static_cast<std::int32_t>(std::min(across_dots, maximum_grip_dots_per_side));
-        const std::int32_t down = static_cast<std::int32_t>(std::min(down_dots, maximum_grip_dots_per_side));
+        const std::int32_t across = gui_forms::detail::saturating_cast<std::int32_t>(std::min(across_dots, maximum_grip_dots_per_side));
+        const std::int32_t down = gui_forms::detail::saturating_cast<std::int32_t>(std::min(down_dots, maximum_grip_dots_per_side));
         for (std::int32_t row = 0; row < down; ++row) {
             const double y = box.y + 1.0 + 4.0 * static_cast<double>(row);
             for (std::int32_t column = 0; column < across; ++column) {
@@ -1166,7 +1167,7 @@ void paint_beak(Painter& painter, const PartPaint& part, const ControlVisualReci
     const Color face = material_face_colour(recipe.material, up);
     const double depth = vertical ? box.height : box.width;
     const double span = vertical ? box.width : box.height;
-    const std::size_t strips = static_cast<std::size_t>(std::clamp(std::ceil(depth), 1.0, 64.0));
+    const std::size_t strips = gui_forms::detail::saturating_cast<std::size_t>(std::clamp(std::ceil(depth), 1.0, 64.0));
     const double strip = depth / static_cast<double>(strips);
     for (std::size_t index = 0U; index < strips; ++index) {
         // How far the strip's middle lies from the tip, as a fraction of
@@ -1438,7 +1439,7 @@ bool profiled(const PartPaint& part) noexcept {
 // units, so that at an integer scale no antialiased clip edge is painted
 // twice (a seam). One-unit rows through the top corner, where the outline
 // curves, then about a twelfth of the height each. At most this many rows.
-constexpr std::size_t maximum_profile_rows = part_profile_strips + 2U * static_cast<std::size_t>(maximum_part_shape);
+constexpr std::size_t maximum_profile_rows = part_profile_strips + 2U * gui_forms::detail::saturating_cast<std::size_t>(maximum_part_shape);
 
 // One row of a profiled part: its top and bottom and where its outline
 // stands, the least x of the outline over the row, so that the face cut
@@ -1715,7 +1716,7 @@ bool paint_light_plane_part(Painter& painter, const Control& control, const Part
     if (!(device_width >= 1.0 && device_height >= 1.0 && device_width <= largest && device_height <= largest)) {
         return false;
     }
-    const DeviceExtent extent{static_cast<std::uint32_t>(device_width), static_cast<std::uint32_t>(device_height)};
+    const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(device_width), gui_forms::detail::saturating_cast<std::uint32_t>(device_height)};
     const std::string_view part_name = part.key.present() ? (*part.key.value()).part : std::string_view{};
     engine_light::LightPlaneRaster* const kept = (*services).recording_light_raster(control, part_name);
     if (kept == nullptr) return false;

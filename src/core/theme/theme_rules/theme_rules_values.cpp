@@ -4,6 +4,7 @@
 // theme data below the engine (intended layer order, 2026-12-05).
 
 #include "gui_forms/theme/theme_rules/theme_rules.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
@@ -1445,7 +1446,7 @@ void seat_shadows(double height, Color colour, std::vector<MaterialShadow>& shad
     crevice.offset = Point{0.0, 0.0};
     crevice.blur_radius = std::max(1.0, depth * 0.5);
     crevice.spread = 0.0;
-    crevice.color = Color::rgba(colour.red, colour.green, colour.blue, static_cast<std::uint8_t>(crevice_alpha));
+    crevice.color = Color::rgba(colour.red, colour.green, colour.blue, gui_forms::detail::saturating_cast<std::uint8_t>(crevice_alpha));
     crevice.inset = !raised;
     if (shadows.size() < SurfaceMaterial::maximum_shadows) shadows.push_back(cast);
     if (shadows.size() < SurfaceMaterial::maximum_shadows) shadows.push_back(crevice);

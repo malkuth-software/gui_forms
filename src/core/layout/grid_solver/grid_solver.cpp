@@ -4,6 +4,7 @@
 // once, at output, for right-to-left.
 
 #include "gui_forms/layout/grid_solver/grid_solver.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -932,7 +933,7 @@ std::size_t repetitions(const GridTrackList& list, const GridAvailableExtent& ex
     const double room = extent.extent - fixed_sum - fixed_gaps;
     const double count = std::floor(room / per_repetition + 1.0e-9);
     if (!(count >= 1.0)) return 1U;
-    return static_cast<std::size_t>(std::min(count, static_cast<double>(maximum_grid_repetitions)));
+    return gui_forms::detail::saturating_cast<std::size_t>(std::min(count, static_cast<double>(maximum_grid_repetitions)));
 }
 
 struct ExpandedList final {

@@ -1,4 +1,5 @@
 #include "gui_forms/theme.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
@@ -281,7 +282,7 @@ ResolvedFont Theme::resolve_font(const Control& control, FontSpec own, std::stri
         themed.font.size = resolved;
     }
     const RecipeDeclaration* const weight = detail::set_recipe_field(fields, RecipeField::font_weight);
-    if (weight != nullptr) themed.font.weight = static_cast<std::uint16_t>((*weight).number);
+    if (weight != nullptr) themed.font.weight = gui_forms::detail::saturating_cast<std::uint16_t>((*weight).number);
     const RecipeDeclaration* const style = detail::set_recipe_field(fields, RecipeField::font_style);
     if (style != nullptr) themed.font.italic = (*style).italic;
     const RecipeDeclaration* const spacing = detail::set_recipe_field(fields, RecipeField::letter_spacing);

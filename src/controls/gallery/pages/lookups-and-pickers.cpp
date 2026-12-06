@@ -1,5 +1,6 @@
 #include "demo_parts.hpp"
 #include "gui_forms/controls/calendar_values.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/data_grid_view.hpp"
 #include "gui_forms/controls/data_grid_view_row_order.hpp"
 #include "gui_forms/controls/data_grid_view_types.hpp"
@@ -398,7 +399,7 @@ private:
 
     void on_zoom_changed(double value) {
         const double percent = std::round(value);
-        (*zoom_label_).text = std::to_string(static_cast<std::int32_t>(percent)) + "%";
+        (*zoom_label_).text = std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(percent)) + "%";
         (*zoom_state_).percent = percent;
         (*zoom_preview_).invalidate(Dirty::paint);
     }
@@ -459,11 +460,11 @@ private:
     }
 
     void show_duration() {
-        const std::int64_t hours = static_cast<std::int64_t>((*duration_parts_[0]).value.read());
+        const std::int64_t hours = gui_forms::detail::saturating_cast<std::int64_t>((*duration_parts_[0]).value.read());
         const std::int64_t minutes = std::clamp<std::int64_t>(
-            static_cast<std::int64_t>((*duration_parts_[1]).value.read()), 0, 59);
+            gui_forms::detail::saturating_cast<std::int64_t>((*duration_parts_[1]).value.read()), 0, 59);
         const std::int64_t seconds = std::clamp<std::int64_t>(
-            static_cast<std::int64_t>((*duration_parts_[2]).value.read()), 0, 59);
+            gui_forms::detail::saturating_cast<std::int64_t>((*duration_parts_[2]).value.read()), 0, 59);
         const std::int64_t total = hours * 3600 + minutes * 60 + seconds;
         (*duration_total_).text = std::to_string(hours) + " h " + std::to_string(minutes) + " min " +
                                   std::to_string(seconds) + " s  ·  " + std::to_string(total) + " s in all";
@@ -487,7 +488,7 @@ private:
     }
 
     [[nodiscard]] static std::int32_t star_at(const MouseEventArgs& arguments) {
-        const std::int32_t star = static_cast<std::int32_t>(std::floor(arguments.location.x / star_pitch)) + 1;
+        const std::int32_t star = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(arguments.location.x / star_pitch)) + 1;
         return std::clamp(star, 1, star_count);
     }
 

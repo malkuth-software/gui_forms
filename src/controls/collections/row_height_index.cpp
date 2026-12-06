@@ -1,4 +1,5 @@
 #include "row_height_index.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../../platform/stxlib_bridge.hpp"
 
@@ -23,7 +24,7 @@ namespace {
 // within [1 unit, the height limit].
 [[nodiscard]] stxlib::i64 estimate_units(double estimated_height) noexcept {
     if (!std::isfinite(estimated_height) || estimated_height <= 0.0) {
-        const stxlib::i64 one = static_cast<stxlib::i64>(RowHeightIndex::units_per_logical);
+        const stxlib::i64 one = gui_forms::detail::saturating_cast<stxlib::i64>(RowHeightIndex::units_per_logical);
         return one;
     }
     const double held = std::min(estimated_height, RowHeightIndex::maximum_height);
@@ -149,7 +150,7 @@ stxlib::i64 RowHeightIndex::offset_units(double offset) const noexcept {
     if (scaled < 0.0) return -1;
     if (scaled >= static_cast<double>(total)) return total;
     // 0 <= scaled < total < 2^62 and scaled is integral: exact.
-    const stxlib::i64 units = static_cast<stxlib::i64>(scaled);
+    const stxlib::i64 units = gui_forms::detail::saturating_cast<stxlib::i64>(scaled);
     return units;
 }
 

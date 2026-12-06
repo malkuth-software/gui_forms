@@ -5,6 +5,7 @@
 
 #include <stdexcept>
 #include "gui_forms/engine/light_planes/light_planes.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
 #include "gui_forms/theme/perception/perception.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
@@ -239,7 +240,7 @@ engine_light::LightPlanes crop_planes(const engine_light::LightPlanes& source, s
 // A margin as whole bake pixels: `share` of `side`, at least one pixel.
 std::uint32_t margin_pixels(double share, std::uint32_t side) noexcept {
     const double pixels = std::floor(share * static_cast<double>(side) + 0.5);
-    const std::uint32_t whole = pixels < 1.0 ? 1U : static_cast<std::uint32_t>(pixels);
+    const std::uint32_t whole = pixels < 1.0 ? 1U : gui_forms::detail::saturating_cast<std::uint32_t>(pixels);
     return whole;
 }
 
@@ -351,8 +352,8 @@ struct SliceSpans final {
 };
 
 SliceSpans slice_spans(std::uint32_t low, std::uint32_t high, double scale, std::int64_t length) noexcept {
-    std::int64_t near = static_cast<std::int64_t>(std::floor(static_cast<double>(low) * scale + 0.5));
-    std::int64_t far = static_cast<std::int64_t>(std::floor(static_cast<double>(high) * scale + 0.5));
+    std::int64_t near = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(static_cast<double>(low) * scale + 0.5));
+    std::int64_t far = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(static_cast<double>(high) * scale + 0.5));
     if (near + far > length) {
         near = std::min(near, length / 2);
         far = length - near;
@@ -381,7 +382,7 @@ const PrimitiveParameterBlock& face_parameters() noexcept {
 // sizes a raster (theme_engine.cpp, raster_extent).
 std::int64_t device_length(double logical, double scale) noexcept {
     const double pixels = std::ceil(logical * scale);
-    const std::int64_t length = pixels > 0.0 ? static_cast<std::int64_t>(pixels) : 0;
+    const std::int64_t length = pixels > 0.0 ? gui_forms::detail::saturating_cast<std::int64_t>(pixels) : 0;
     return length;
 }
 
@@ -392,7 +393,7 @@ std::int64_t device_length(double logical, double scale) noexcept {
 // destination.
 engine_light::LightPlaneRect box_rect(const PrimitiveTarget& target, DeviceExtent extent) noexcept {
     const double scale = target.scale.value;
-    const std::int64_t inset = static_cast<std::int64_t>(std::floor(material_outset * scale + 0.5));
+    const std::int64_t inset = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(material_outset * scale + 0.5));
     const std::int64_t extent_width = static_cast<std::int64_t>(extent.width);
     const std::int64_t extent_height = static_cast<std::int64_t>(extent.height);
     const std::int64_t left = std::min(inset, extent_width);
@@ -627,8 +628,8 @@ void draw_bake(const PrimitiveParameterBlock& parameters, const DecodedKey& key,
 
 // Whether `parameters` lay a cap into a bake that has a top for one.
 bool capped(const PrimitiveParameterBlock& parameters) noexcept {
-    const std::size_t cap = static_cast<std::size_t>(parameters.values[light_map_cap].number);
-    const std::size_t bake = static_cast<std::size_t>(parameters.values[light_map_bake].number);
+    const std::size_t cap = gui_forms::detail::saturating_cast<std::size_t>(parameters.values[light_map_cap].number);
+    const std::size_t bake = gui_forms::detail::saturating_cast<std::size_t>(parameters.values[light_map_bake].number);
     const bool laid = cap == light_map_cap_glass_cloud && (bake == light_map_candy || bake == light_map_key) &&
                       parameters.values[light_map_turn].number < 0.5;
     return laid;
@@ -725,7 +726,7 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
     const SliceSpans rows = slice_spans(key.margins[engine_light::light_slice_top],
                                         key.margins[engine_light::light_slice_bottom], scale, box.height);
     const double press = std::clamp(parameters.values[light_map_press].number, 0.0, 1.0);
-    const KeyTop declared = key_top(static_cast<std::size_t>(parameters.values[light_map_bake].number));
+    const KeyTop declared = key_top(gui_forms::detail::saturating_cast<std::size_t>(parameters.values[light_map_bake].number));
     std::array<double, 4> shares{};
     for (std::size_t side = 0U; side < shares.size(); ++side) {
         shares[side] = (*declared.up)[side] + ((*declared.down)[side] - (*declared.up)[side]) * press;
@@ -769,12 +770,12 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
     const double gloss_top = top + 0.057 * (bottom - top);
     const double gloss_bottom = top + std::max(0.06, gloss_reach) * (bottom - top);
     const double gloss_radius = std::max(0.0, radius - 0.4 * gloss_inset);
-    const std::int64_t first_column = std::max<std::int64_t>(0, static_cast<std::int64_t>(std::floor(left)));
+    const std::int64_t first_column = std::max<std::int64_t>(0, gui_forms::detail::saturating_cast<std::int64_t>(std::floor(left)));
     const std::int64_t last_column = std::min<std::int64_t>(static_cast<std::int64_t>(destination.extent.width),
-                                                            static_cast<std::int64_t>(std::ceil(right)));
-    const std::int64_t first_row = std::max<std::int64_t>(0, static_cast<std::int64_t>(std::floor(top)));
+                                                            gui_forms::detail::saturating_cast<std::int64_t>(std::ceil(right)));
+    const std::int64_t first_row = std::max<std::int64_t>(0, gui_forms::detail::saturating_cast<std::int64_t>(std::floor(top)));
     const std::int64_t last_row = std::min<std::int64_t>(static_cast<std::int64_t>(destination.extent.height),
-                                                         static_cast<std::int64_t>(std::ceil(bottom)));
+                                                         gui_forms::detail::saturating_cast<std::int64_t>(std::ceil(bottom)));
     if (first_column >= last_column || first_row >= last_row) return;
     try {
         // The lightness table.
@@ -813,7 +814,7 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
                 const double position = (static_cast<double>(first_column + static_cast<std::int64_t>(index)) + 0.5 -
                                          left) / octaves[octave].cell;
                 const double whole = std::floor(position);
-                cells[octave * span + index] = static_cast<std::int64_t>(whole);
+                cells[octave * span + index] = gui_forms::detail::saturating_cast<std::int64_t>(whole);
                 fractions[octave * span + index] = cap_smooth(position - whole);
             }
         }
@@ -841,7 +842,7 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
             for (std::size_t octave = 0U; octave < octaves.size(); ++octave) {
                 const double position = (y - top) / octaves[octave].cell;
                 const double whole = std::floor(position);
-                const std::int64_t cell_row = static_cast<std::int64_t>(whole);
+                const std::int64_t cell_row = gui_forms::detail::saturating_cast<std::int64_t>(whole);
                 const double wy = cap_smooth(position - whole);
                 const std::int64_t first_cell = cell_of[octave * span];
                 const std::int64_t count = cell_of[octave * span + span - 1U] - first_cell + 2;
@@ -875,7 +876,7 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
                 const double coverage = rounded_coverage(x, y, left, top, right, bottom, radius);
                 if (!(coverage > 0.0)) continue;
                 const double offset = std::clamp(band + swing * noise_at[index], -cap_reach, cap_reach);
-                const std::size_t step = static_cast<std::size_t>(
+                const std::size_t step = gui_forms::detail::saturating_cast<std::size_t>(
                     std::floor((offset + cap_reach) / (2.0 * cap_reach) * static_cast<double>(cap_steps - 1U) + 0.5));
                 const Color stepped = shades[std::min(step, cap_steps - 1U)];
                 double gloss = 0.0;
@@ -902,11 +903,11 @@ void lay_cap(const PrimitiveParameterBlock& parameters, const DecodedKey& key, c
                     }
                     const double under = static_cast<double>(destination_pixels[at + lane]);
                     const double mixed = under + (glossed - under) * coverage;
-                    destination_pixels[at + lane] = static_cast<std::uint8_t>(std::clamp(std::floor(mixed + 0.5), 0.0, 255.0));
+                    destination_pixels[at + lane] = gui_forms::detail::saturating_cast<std::uint8_t>(std::clamp(std::floor(mixed + 0.5), 0.0, 255.0));
                 }
                 const double under_alpha = static_cast<double>(destination_pixels[at + 3U]);
                 const double alpha = under_alpha + (255.0 - under_alpha) * coverage;
-                destination_pixels[at + 3U] = static_cast<std::uint8_t>(std::clamp(std::floor(alpha + 0.5), 0.0, 255.0));
+                destination_pixels[at + 3U] = gui_forms::detail::saturating_cast<std::uint8_t>(std::clamp(std::floor(alpha + 0.5), 0.0, 255.0));
             }
         }
     } catch (const std::exception&) {
@@ -1014,7 +1015,7 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
             static_cast<void>(face_material.rasterize(face_parameters(), target, face_preparation, destination));
         }
     }
-    const std::size_t chosen = static_cast<std::size_t>(parameters.values[light_map_bake].number);
+    const std::size_t chosen = gui_forms::detail::saturating_cast<std::size_t>(parameters.values[light_map_bake].number);
     if (chosen >= light_map_bake_names.size()) return;
     const DecodedKey& key = decoded_keys()[chosen];
     if (!key.read) return;
@@ -1025,7 +1026,7 @@ void LightMapPrimitive::fill(const PrimitiveParameterBlock& parameters, const Pr
     const double pressed_by = std::clamp(parameters.values[light_map_press].number, 0.0, 1.0);
     const double travel_pixels =
         std::floor(parameters.values[light_map_travel].number * pressed_by * target.scale.value + 0.5);
-    const std::int64_t sink = std::clamp<std::int64_t>(static_cast<std::int64_t>(travel_pixels), 0, box.height / 3);
+    const std::int64_t sink = std::clamp<std::int64_t>(gui_forms::detail::saturating_cast<std::int64_t>(travel_pixels), 0, box.height / 3);
     box.y += sink;
     box.height -= sink;
     if (!over) {

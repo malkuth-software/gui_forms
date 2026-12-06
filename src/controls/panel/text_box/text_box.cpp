@@ -1,4 +1,5 @@
 #include "gui_forms/controls/text_box.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "text_box_auto_complete_session.hpp"
@@ -678,7 +679,7 @@ Utf8Offset TextBox::multiline_position_at(double x, double y) {
     ensure_multiline_layout();
     const Point offset = scroll_offset();
     const double row = std::max(0.0, std::floor((y - 4.0 + offset.y) / line_height_));
-    const std::size_t index = std::min(static_cast<std::size_t>(row), visual_lines_.size() - 1);
+    const std::size_t index = std::min(gui_forms::detail::saturating_cast<std::size_t>(row), visual_lines_.size() - 1);
     const Utf8Offset position = position_in_line(index, x - text_left_ + offset.x);
     next_upstream_ = position.value() == visual_lines_[index].offsets.back();
     return position;
@@ -821,9 +822,9 @@ Rect TextBox::paint_multiline(Painter& painter) {
     const PartPaint selected_part = text_part_template(content_font, true);
     painter.save();
     painter.clip_rect({text_left_, 4.0, width, height});
-    const std::size_t first = static_cast<std::size_t>(offset.y / line_height_);
+    const std::size_t first = gui_forms::detail::saturating_cast<std::size_t>(offset.y / line_height_);
     const std::size_t last = std::min(visual_lines_.size(), first +
-        static_cast<std::size_t>(std::ceil(height / line_height_)) + 1);
+        gui_forms::detail::saturating_cast<std::size_t>(std::ceil(height / line_height_)) + 1);
     const bool decorated = !decorations_.empty();
     for (std::size_t i = first; i < last; ++i) {
         const VisualLine& row = visual_lines_[i];
@@ -1302,7 +1303,7 @@ void TextBox::handle_key(KeyEvent& event) {
                             event.physical_key == PhysicalKey::page_up;
             const bool page = event.physical_key == PhysicalKey::page_up ||
                               event.physical_key == PhysicalKey::page_down;
-            const std::size_t step = page ? static_cast<std::size_t>(std::max(1.0,
+            const std::size_t step = page ? gui_forms::detail::saturating_cast<std::size_t>(std::max(1.0,
                 std::floor(multiline_text_rectangle().height / line_height_))) : 1U;
             const std::size_t target = up ? row - std::min(row, step)
                 : std::min(visual_lines_.size() - 1, row + step);

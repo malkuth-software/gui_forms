@@ -1,6 +1,7 @@
 // The contrast report (stage T4 phase 1): see theme_contrast.hpp.
 
 #include "theme_contrast.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../../engine/primitives/kernel/pixel_kernel.hpp"
 
@@ -34,7 +35,7 @@ double linear_channel(std::uint8_t value) noexcept {
 std::uint8_t channel_byte(double value) noexcept {
     const double clamped = std::clamp(value, 0.0, 255.0);
     const double rounded = std::floor(clamped + 0.5);
-    return static_cast<std::uint8_t>(rounded);
+    return gui_forms::detail::saturating_cast<std::uint8_t>(rounded);
 }
 
 // The material mode of a ContrastBlend past screen; normal for the rest.

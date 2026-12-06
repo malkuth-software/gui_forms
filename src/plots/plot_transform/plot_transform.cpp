@@ -1,4 +1,5 @@
 #include "gui_forms/plots/plot_transform/plot_transform.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -49,13 +50,13 @@ double PlotTransform::y_from_device(double device_y) const noexcept {
 DeviceColumn PlotTransform::column_of(double device_x) const noexcept {
     const double pixels = std::floor((device_x - plot_.x) * device_scale_);
     DeviceColumn column{};
-    column.value = static_cast<std::int64_t>(std::clamp(pixels, -9.0e15, 9.0e15));
+    column.value = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(pixels, -9.0e15, 9.0e15));
     return column;
 }
 
 std::size_t PlotTransform::column_count() const noexcept {
     const double columns = std::ceil(plot_.width * device_scale_);
-    const std::size_t result = columns < 1.0 ? 1U : static_cast<std::size_t>(columns);
+    const std::size_t result = columns < 1.0 ? 1U : gui_forms::detail::saturating_cast<std::size_t>(columns);
     return result;
 }
 

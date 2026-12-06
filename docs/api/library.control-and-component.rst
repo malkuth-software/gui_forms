@@ -1299,11 +1299,11 @@ Related types
 
    .. cpp:member:: Size minimum_size
 
-      The smallest size layout gives the control (MinimumSize).
+      The smallest size layout gives the control (MinimumSize). Throws std::invalid_argument, changing nothing, unless both sides are finite, from 0 to practical_unbounded_extent, and within a nonzero maximum_size.
 
    .. cpp:member:: Size maximum_size
 
-      The largest size layout gives the control; zero is unbounded.
+      The largest size layout gives the control; zero is unbounded. Throws std::invalid_argument, changing nothing, unless both sides are finite, from 0 to practical_unbounded_extent, and a nonzero side is at least minimum_size's.
 
    .. cpp:member:: ViewportFit viewport_fit
 
@@ -2982,7 +2982,7 @@ Related types
 
    ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
 
-   The largest size layout gives the control; zero is unbounded.
+   The largest size layout gives the control; zero is unbounded. Throws std::invalid_argument, changing nothing, unless both sides are finite, from 0 to practical_unbounded_extent, and a nonzero side is at least minimum_size's.
 
 
    .. rubric:: Methods
@@ -2997,7 +2997,7 @@ Related types
 
    ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
 
-   The smallest size layout gives the control (MinimumSize).
+   The smallest size layout gives the control (MinimumSize). Throws std::invalid_argument, changing nothing, unless both sides are finite, from 0 to practical_unbounded_extent, and within a nonzero maximum_size.
 
 
    .. rubric:: Methods

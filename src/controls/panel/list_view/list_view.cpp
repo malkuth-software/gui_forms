@@ -1,4 +1,5 @@
 #include "gui_forms/controls/list_view.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../collection_control_utilities.hpp"
@@ -73,7 +74,7 @@ std::size_t ceiling_quotient(std::size_t count, std::size_t divisor) noexcept {
 std::size_t fitting_lines(double available, double extent) noexcept {
     if (extent <= 0.0 || available <= 0.0) return 1U;
     const double lines = std::floor(available / extent);
-    const std::size_t result = std::max<std::size_t>(1U, static_cast<std::size_t>(lines));
+    const std::size_t result = std::max<std::size_t>(1U, gui_forms::detail::saturating_cast<std::size_t>(lines));
     return result;
 }
 
@@ -81,7 +82,7 @@ std::size_t fitting_lines(double available, double extent) noexcept {
 std::size_t touched_lines(double available, double extent) noexcept {
     if (extent <= 0.0 || available <= 0.0) return 0U;
     const double lines = std::ceil(available / extent);
-    const std::size_t result = static_cast<std::size_t>(lines);
+    const std::size_t result = gui_forms::detail::saturating_cast<std::size_t>(lines);
     return result;
 }
 
@@ -886,14 +887,14 @@ void ListView::sync_scroll_bars(const Layout& placed) {
 void ListView::on_vertical_scroll(double value) {
     if (synchronizing_scroll_ || !is_alive()) return;
     const double line = std::max(0.0, std::round(value));
-    set_top_line(static_cast<std::size_t>(line));
+    set_top_line(gui_forms::detail::saturating_cast<std::size_t>(line));
 }
 
 void ListView::on_horizontal_scroll(double value) {
     if (synchronizing_scroll_ || !is_alive()) return;
     if (view.read() == ListViewView::list) {
         const double line = std::max(0.0, std::round(value));
-        set_top_line(static_cast<std::size_t>(line));
+        set_top_line(gui_forms::detail::saturating_cast<std::size_t>(line));
         return;
     }
     if (view.read() != ListViewView::details || horizontal_offset_ == value) return;
@@ -2213,20 +2214,20 @@ ListView::Hit ListView::hit_test(const Layout& placed, Point local) const {
     if (placed.grouped) {
         const std::size_t line = line_at_offset(placed, line_offset(placed, placed.top_line) + down);
         const std::size_t along =
-            view.read() == ListViewView::details ? 0U : static_cast<std::size_t>(across / placed.cell.width);
+            view.read() == ListViewView::details ? 0U : gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
         if (along >= line_items(placed, line)) return hit;
         index = index_at(placed, line_first(placed, line) + along);
     } else {
         std::size_t line = 0U;
         std::size_t position = 0U;
         if (view.read() == ListViewView::details) {
-            line = placed.top_line + static_cast<std::size_t>(down / placed.row_height);
+            line = placed.top_line + gui_forms::detail::saturating_cast<std::size_t>(down / placed.row_height);
         } else if (view.read() == ListViewView::list) {
-            line = placed.top_line + static_cast<std::size_t>(across / placed.cell.width);
-            position = static_cast<std::size_t>(down / placed.cell.height);
+            line = placed.top_line + gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
+            position = gui_forms::detail::saturating_cast<std::size_t>(down / placed.cell.height);
         } else {
-            line = placed.top_line + static_cast<std::size_t>(down / placed.cell.height);
-            position = static_cast<std::size_t>(across / placed.cell.width);
+            line = placed.top_line + gui_forms::detail::saturating_cast<std::size_t>(down / placed.cell.height);
+            position = gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
         }
         if (position >= placed.per_line) return hit;
         index = line * placed.per_line + position;
@@ -2370,20 +2371,20 @@ stxlib::Optional<ListViewInsertionMark> ListView::insertion_mark_at(Point window
         // A header names its group's first line.
         if (header_line(placed, line)) ++line;
         std::size_t along =
-            view.read() == ListViewView::details ? 0U : static_cast<std::size_t>(across / placed.cell.width);
+            view.read() == ListViewView::details ? 0U : gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
         along = std::min(along, line_items(placed, line) - 1U);
         index = index_at(placed, line_first(placed, line) + along);
     } else {
         std::size_t line = placed.top_line;
         std::size_t position = 0U;
         if (view.read() == ListViewView::details) {
-            line += static_cast<std::size_t>(down / placed.row_height);
+            line += gui_forms::detail::saturating_cast<std::size_t>(down / placed.row_height);
         } else if (view.read() == ListViewView::list) {
-            line += static_cast<std::size_t>(across / placed.cell.width);
-            position = static_cast<std::size_t>(down / placed.cell.height);
+            line += gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
+            position = gui_forms::detail::saturating_cast<std::size_t>(down / placed.cell.height);
         } else {
-            line += static_cast<std::size_t>(down / placed.cell.height);
-            position = static_cast<std::size_t>(across / placed.cell.width);
+            line += gui_forms::detail::saturating_cast<std::size_t>(down / placed.cell.height);
+            position = gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
         }
         position = std::min(position, placed.per_line - 1U);
         index = std::min(line * placed.per_line + position, placed.shown_count - 1U);

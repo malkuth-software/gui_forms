@@ -1,4 +1,5 @@
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/integrity/sha256/sha256.hpp"
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
@@ -297,8 +298,8 @@ ImageLoadResult load_svg_image(const std::string& encoded, ImageRegistry& images
         width = std::max(1.0, width * maximum_svg_image_side / longest);
         height = std::max(1.0, height * maximum_svg_image_side / longest);
     }
-    const std::uint32_t pixel_width = static_cast<std::uint32_t>(width + 0.5);
-    const std::uint32_t pixel_height = static_cast<std::uint32_t>(height + 0.5);
+    const std::uint32_t pixel_width = gui_forms::detail::saturating_cast<std::uint32_t>(width + 0.5);
+    const std::uint32_t pixel_height = gui_forms::detail::saturating_cast<std::uint32_t>(height + 0.5);
     std::vector<std::byte> pixels(static_cast<std::size_t>(pixel_width) * pixel_height * 4U);
     if (!(*read.drawing).rasterize(pixel_width, pixel_height, VectorColours{}, pixels)) {
         return ImageLoadResult::failure(ImageResourceError::dimension_limit_exceeded);

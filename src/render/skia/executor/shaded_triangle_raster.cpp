@@ -22,6 +22,7 @@
 #include "shaded_triangle_raster.hpp"
 
 #include "gui_forms/types/linear_light/linear_light.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -63,7 +64,7 @@ struct DeviceCorner final {
     const double scaled_y = device_y * static_cast<double>(units_per_pixel);
     const double rounded_x = std::floor(scaled_x + 0.5);
     const double rounded_y = std::floor(scaled_y + 0.5);
-    const DeviceCorner corner{static_cast<std::int64_t>(rounded_x), static_cast<std::int64_t>(rounded_y)};
+    const DeviceCorner corner{gui_forms::detail::saturating_cast<std::int64_t>(rounded_x), gui_forms::detail::saturating_cast<std::int64_t>(rounded_y)};
     return corner;
 }
 
@@ -118,7 +119,7 @@ struct DeviceCorner final {
     if (!(edge > 0.0)) return 0;
     if (edge >= static_cast<double>(limit)) return limit;
     const double rounded = std::floor(edge + 0.5);
-    const std::int64_t pixel = static_cast<std::int64_t>(rounded);
+    const std::int64_t pixel = gui_forms::detail::saturating_cast<std::int64_t>(rounded);
     return std::min(pixel, limit);
 }
 

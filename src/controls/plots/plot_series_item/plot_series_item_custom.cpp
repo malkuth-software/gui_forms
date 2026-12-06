@@ -1,4 +1,5 @@
 #include "gui_forms/controls/plot_series_item_custom.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -35,7 +36,7 @@ namespace {
     if (!std::isfinite(value) || value < range.minimum || value > range.maximum || count == 0U) return count;
     const double share = (value - range.minimum) / range.extent();
     const double scaled = std::floor(share * static_cast<double>(count));
-    const std::size_t index = scaled >= static_cast<double>(count) ? count - 1U : static_cast<std::size_t>(scaled);
+    const std::size_t index = scaled >= static_cast<double>(count) ? count - 1U : gui_forms::detail::saturating_cast<std::size_t>(scaled);
     return index;
 }
 

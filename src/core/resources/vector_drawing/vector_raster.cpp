@@ -22,6 +22,7 @@
 // here when a stop is a role.
 
 #include "gui_forms/resources/vector_drawing/vector_drawing.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "vector_drawing_state.hpp"
 #include "vector_stroker.hpp"
@@ -145,7 +146,7 @@ Premultiplied ramp_colour(const std::span<const float> offsets, const std::span<
     const double high = offsets[span + 1U];
     const double local = high > low ? (t - low) / (high - low) : 1.0;
     const double place = std::clamp(local, 0.0, 1.0) * static_cast<double>(stx_svg::ramp_steps);
-    const std::size_t index = std::min(static_cast<std::size_t>(place), static_cast<std::size_t>(stx_svg::ramp_steps) - 1U);
+    const std::size_t index = std::min(gui_forms::detail::saturating_cast<std::size_t>(place), static_cast<std::size_t>(stx_svg::ramp_steps) - 1U);
     const double weight = place - static_cast<double>(index);
     const std::size_t base = span * (static_cast<std::size_t>(stx_svg::ramp_steps) + 1U) + index;
     const Premultiplied from = unpack(samples[base]);
@@ -258,10 +259,10 @@ PixelBox Rasterizer::bounds_of(const std::span<const Point> points, const double
     }
     const double width = static_cast<double>(width_);
     const double height = static_cast<double>(height_);
-    box.left = static_cast<std::size_t>(std::clamp(std::floor(left - reach), 0.0, width));
-    box.right = static_cast<std::size_t>(std::clamp(std::ceil(right + reach), 0.0, width));
-    box.top = static_cast<std::size_t>(std::clamp(std::floor(top - reach), 0.0, height));
-    box.bottom = static_cast<std::size_t>(std::clamp(std::ceil(bottom + reach), 0.0, height));
+    box.left = gui_forms::detail::saturating_cast<std::size_t>(std::clamp(std::floor(left - reach), 0.0, width));
+    box.right = gui_forms::detail::saturating_cast<std::size_t>(std::clamp(std::ceil(right + reach), 0.0, width));
+    box.top = gui_forms::detail::saturating_cast<std::size_t>(std::clamp(std::floor(top - reach), 0.0, height));
+    box.bottom = gui_forms::detail::saturating_cast<std::size_t>(std::clamp(std::ceil(bottom + reach), 0.0, height));
     return box;
 }
 
@@ -319,8 +320,8 @@ PixelBox Rasterizer::fill_coverage(const std::span<const Point> points, const st
                 const double left = std::clamp(crossings_[index].x, 0.0, side);
                 const double right = std::clamp(crossings_[index + 1U].x, 0.0, side);
                 if (right <= left) continue;
-                const std::size_t first = static_cast<std::size_t>(left);
-                const std::size_t last = std::min(static_cast<std::size_t>(right), row_.size() - 1U);
+                const std::size_t first = gui_forms::detail::saturating_cast<std::size_t>(left);
+                const std::size_t last = std::min(gui_forms::detail::saturating_cast<std::size_t>(right), row_.size() - 1U);
                 if (first == last) {
                     row_[first] += (right - left) * weight;
                     continue;

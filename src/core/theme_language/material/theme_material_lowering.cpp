@@ -4,6 +4,7 @@
 #include "../../resources/bundled_images/bundled_images.hpp"
 
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 
 #include "gui_forms/theme/authored_gradient/authored_gradient.hpp"
@@ -513,7 +514,7 @@ constexpr std::array<NamedFilter, 13> filter_functions{{
     for (std::size_t column = 0U; column < 4U; ++column) sum = sum + matrix.values[first + column] * straight[column];
     const double clamped = std::clamp(sum, 0.0, 1.0);
     const double scaled = std::floor(clamped * 255.0 + 0.5);
-    const std::uint8_t channel = static_cast<std::uint8_t>(scaled);
+    const std::uint8_t channel = gui_forms::detail::saturating_cast<std::uint8_t>(scaled);
     return channel;
 }
 
@@ -1329,7 +1330,7 @@ bool MaterialReader::read_finish(std::size_t index, MaterialFillLayer& layer) {
         if (!whole) {
             return fail(DiagnosticCode::value_out_of_range, seed.token, "a seed from 0 to 2147483647");
         }
-        finish.seed = static_cast<std::int32_t>(seed.number);
+        finish.seed = gui_forms::detail::saturating_cast<std::int32_t>(seed.number);
     }
     if (arguments.size() == 5U) {
         const ValueComponent& grain = value_.components[arguments[4].first];
@@ -3950,7 +3951,7 @@ bool MaterialReader::read_procedural(std::size_t index, CanvasTextureLayer& laye
     }
     layer.pattern = (*named).pattern;
     layer.hatch_style = (*named).hatch_style;
-    layer.seed = static_cast<std::uint32_t>(seed.number);
+    layer.seed = gui_forms::detail::saturating_cast<std::uint32_t>(seed.number);
     layer.tile = tile.units;
     layer.strength = strength.number;
     return true;

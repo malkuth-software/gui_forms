@@ -1,4 +1,5 @@
 #include "gui_forms/controls/help_book.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
@@ -1061,7 +1062,7 @@ void HelpBook::lay_out_table(std::size_t first, std::size_t end, const LayoutFon
 void HelpBook::lay_out_cards(std::size_t first, std::size_t end, const LayoutFonts& fonts, double left,
                              double width, double& top, LayoutMode mode, LaidOut& laid) const {
     const std::size_t columns =
-        std::max<std::size_t>(1U, static_cast<std::size_t>((width + card_gap) / (card_minimum_width + card_gap)));
+        std::max<std::size_t>(1U, gui_forms::detail::saturating_cast<std::size_t>((width + card_gap) / (card_minimum_width + card_gap)));
     const double card_width =
         std::floor((width - card_gap * static_cast<double>(columns - 1U)) / static_cast<double>(columns));
     FontSpec line_font = fonts.body;

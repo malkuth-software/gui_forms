@@ -6,30 +6,37 @@
 // (docs/ic_declarations.md in template_harness).
 
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 namespace gui_forms::detail::ic::control {
 
 // Control::minimum_size: finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height
-// >= 0 and (maximum_size.width <= 0 or incoming.width <= maximum_size.width) and (maximum_size.height <= 0 or
-// incoming.height <= maximum_size.height); else failure invalid_argument.
+// >= 0 and incoming.width <= largest_extent and incoming.height <= largest_extent and (maximum_size.width <= 0 or
+// incoming.width <= maximum_size.width) and (maximum_size.height <= 0 or incoming.height <= maximum_size.height); else
+// failure invalid_argument.
 [[nodiscard]] constexpr bool admits_minimum_size(const Size incoming, const Size maximum_size) noexcept {
     const bool result = __builtin_isfinite(incoming.width)
                      && __builtin_isfinite(incoming.height)
                      && (incoming.width >= 0)
                      && (incoming.height >= 0)
+                     && (incoming.width <= gui_forms::practical_unbounded_extent)
+                     && (incoming.height <= gui_forms::practical_unbounded_extent)
                      && ((maximum_size.width <= 0) || (incoming.width <= maximum_size.width))
                      && ((maximum_size.height <= 0) || (incoming.height <= maximum_size.height));
     return result;
 }
 
 // Control::maximum_size: finite(incoming.width) and finite(incoming.height) and incoming.width >= 0 and incoming.height
-// >= 0 and (incoming.width <= 0 or incoming.width >= minimum_size.width) and (incoming.height <= 0 or incoming.height
-// >= minimum_size.height); else failure invalid_argument.
+// >= 0 and incoming.width <= largest_extent and incoming.height <= largest_extent and (incoming.width <= 0 or
+// incoming.width >= minimum_size.width) and (incoming.height <= 0 or incoming.height >= minimum_size.height); else
+// failure invalid_argument.
 [[nodiscard]] constexpr bool admits_maximum_size(const Size incoming, const Size minimum_size) noexcept {
     const bool result = __builtin_isfinite(incoming.width)
                      && __builtin_isfinite(incoming.height)
                      && (incoming.width >= 0)
                      && (incoming.height >= 0)
+                     && (incoming.width <= gui_forms::practical_unbounded_extent)
+                     && (incoming.height <= gui_forms::practical_unbounded_extent)
                      && ((incoming.width <= 0) || (incoming.width >= minimum_size.width))
                      && ((incoming.height <= 0) || (incoming.height >= minimum_size.height));
     return result;

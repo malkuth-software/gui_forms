@@ -1,4 +1,5 @@
 #include "gui_forms/components/business_card/business_card.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
 
@@ -738,8 +739,8 @@ void BusinessCard::paint_turned(Painter& painter, const Layout& placed, const Pa
         return;
     }
     const Rect client = client_rectangle();
-    const DeviceExtent extent{static_cast<std::uint32_t>(std::ceil(client.width * scale)),
-                              static_cast<std::uint32_t>(std::ceil(client.height * scale))};
+    const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(std::ceil(client.width * scale)),
+                              gui_forms::detail::saturating_cast<std::uint32_t>(std::ceil(client.height * scale))};
     // The kept picture is written again only while nothing else (a
     // recording of an earlier paint) still holds it.
     const bool reusable = picture_ && picture_.use_count() == 1 && (*picture_).extent() == extent &&

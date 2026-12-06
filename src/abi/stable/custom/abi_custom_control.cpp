@@ -7,6 +7,7 @@
 #include "../values/abi_values.hpp"
 
 #include "gui_forms/detail/property_binding_adapters.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 #include "gui_forms/window/window.hpp"
@@ -280,8 +281,8 @@ void CustomControlState::paint(Control& control, Painter& painter, Rect local_da
         return;
     }
     LiveSurfaceDescription description{};
-    description.width = static_cast<std::uint32_t>(pixel_width);
-    description.height = static_cast<std::uint32_t>(pixel_height);
+    description.width = gui_forms::detail::saturating_cast<std::uint32_t>(pixel_width);
+    description.height = gui_forms::detail::saturating_cast<std::uint32_t>(pixel_height);
     // One logical unit is scale pixels: the surface is drawn device-aligned,
     // one pixel per device pixel, over a destination at least the client.
     const Rect destination{0.0, 0.0, pixel_width / scale, pixel_height / scale};

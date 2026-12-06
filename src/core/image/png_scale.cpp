@@ -1,4 +1,5 @@
 #include "png_scale.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "stx_zlib/checksum.hpp"
 
@@ -62,7 +63,7 @@ bool mark_png_scale(std::vector<std::byte>& png, double scale) {
     if (!starts_with_ihdr(png) || declares_density(png)) return false;
     const double per_metre = std::round(png_points_per_inch * scale / metres_per_inch);
     if (!(per_metre >= 1.0) || per_metre > 4294967295.0) return false;
-    const std::uint32_t density = static_cast<std::uint32_t>(per_metre);
+    const std::uint32_t density = gui_forms::detail::saturating_cast<std::uint32_t>(per_metre);
     std::array<std::byte, phys_chunk_length> chunk{};
     put_u32(chunk, 0U, static_cast<std::uint32_t>(phys_data_length));
     chunk[4] = std::byte{'p'};

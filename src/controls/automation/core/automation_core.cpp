@@ -7,6 +7,7 @@
 #include "../model_extensions/model_inspect_sections.hpp"
 
 #include "gui_forms/automation/marks/automation_marks.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/controls/content_surface.hpp"
@@ -1336,7 +1337,7 @@ StepOutcome CoreAccess::find_tool(RunningCall& call, Window& window) {
     const std::optional<double> limit = detail::number_member(call.arguments, "limit");
     std::size_t maximum = core.settings().default_node_limit;
     if (limit.has_value() && *limit >= 1.0) {
-        maximum = std::min(static_cast<std::size_t>(*limit), core.settings().maximum_node_limit);
+        maximum = std::min(gui_forms::detail::saturating_cast<std::size_t>(*limit), core.settings().maximum_node_limit);
     }
     std::string text{};
     std::size_t found = 0U;
@@ -1930,8 +1931,8 @@ StepOutcome CoreAccess::prepare_keyboard(RunningCall& call, Window& window, Fram
         composing.composing = true;
         const std::optional<double> start = detail::number_member(*composition, "replacement_start");
         const std::optional<double> length = detail::number_member(*composition, "replacement_length");
-        if (start.has_value()) composing.replacement_start = static_cast<std::int32_t>(*start);
-        if (length.has_value()) composing.replacement_length = static_cast<std::int32_t>(*length);
+        if (start.has_value()) composing.replacement_start = gui_forms::detail::saturating_cast<std::int32_t>(*start);
+        if (length.has_value()) composing.replacement_length = gui_forms::detail::saturating_cast<std::int32_t>(*length);
         events.push_back(composing);
     }
     PreparedAct& act = call.act;
@@ -1985,8 +1986,8 @@ StepOutcome CoreAccess::prepare_selection(RunningCall& call, Window& window, Fra
     PreparedAct& act = call.act;
     act.kind = ActKind::selection;
     act.control_runtime_id = node.runtime_id;
-    act.selection = SemanticTextSelection{Utf8Offset(static_cast<std::size_t>(*anchor)),
-                                          Utf8Offset(static_cast<std::size_t>(*caret))};
+    act.selection = SemanticTextSelection{Utf8Offset(gui_forms::detail::saturating_cast<std::size_t>(*anchor)),
+                                          Utf8Offset(gui_forms::detail::saturating_cast<std::size_t>(*caret))};
     act.destructive = false;
     act.summary = "select text in " + detail::node_reference(node);
     call.before = std::move(nodes);
@@ -2169,7 +2170,7 @@ StepOutcome CoreAccess::prepare_wait(RunningCall& call, Window& window, FrameTim
     const std::optional<double> given = detail::number_member(call.arguments, "timeout_ms");
     if (given.has_value()) {
         const double clamped = std::min(*given, static_cast<double>(settings.maximum_wait_timeout.count()));
-        timeout = std::chrono::milliseconds(static_cast<std::int64_t>(clamped));
+        timeout = std::chrono::milliseconds(gui_forms::detail::saturating_cast<std::int64_t>(clamped));
     }
     WaitSpec& wait = call.wait;
     if (kind == "frame") {
@@ -2184,8 +2185,8 @@ StepOutcome CoreAccess::prepare_wait(RunningCall& call, Window& window, FrameTim
         }
         const double clamped = std::min(*milliseconds, static_cast<double>(settings.maximum_wait_timeout.count()));
         wait.until = WaitUntil::time;
-        wait.target_time = now + std::chrono::milliseconds(static_cast<std::int64_t>(clamped));
-        timeout = std::chrono::milliseconds(static_cast<std::int64_t>(clamped)) + settings.default_wait_timeout;
+        wait.target_time = now + std::chrono::milliseconds(gui_forms::detail::saturating_cast<std::int64_t>(clamped));
+        timeout = std::chrono::milliseconds(gui_forms::detail::saturating_cast<std::int64_t>(clamped)) + settings.default_wait_timeout;
     } else if (kind == "node") {
         wait.until = WaitUntil::node;
         detail::read_condition(call.arguments, wait.condition);

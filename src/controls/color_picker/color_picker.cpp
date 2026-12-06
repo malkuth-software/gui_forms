@@ -1,4 +1,5 @@
 #include "gui_forms/controls/color_picker.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/color_value_editor.hpp"
@@ -60,7 +61,7 @@ double wrap_hue(double hue) noexcept {
 DeviceExtent device_extent_of(Rect area, double scale) noexcept {
     const double width = std::ceil(std::max(0.0, area.width) * scale);
     const double height = std::ceil(std::max(0.0, area.height) * scale);
-    const DeviceExtent extent{static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
+    const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(width), gui_forms::detail::saturating_cast<std::uint32_t>(height)};
     return extent;
 }
 
@@ -168,7 +169,7 @@ Color ColorPicker::color_of(ColorPickerHsv hsv, std::uint8_t alpha) noexcept {
     double red = 0.0;
     double green = 0.0;
     double blue = 0.0;
-    switch (static_cast<std::int32_t>(std::floor(sector))) {
+    switch (gui_forms::detail::saturating_cast<std::int32_t>(std::floor(sector))) {
     case 0: red = chroma; green = second; break;
     case 1: red = second; green = chroma; break;
     case 2: green = chroma; blue = second; break;

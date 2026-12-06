@@ -4,6 +4,7 @@
 // documents them). Included at the end of decimation.hpp only.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -396,7 +397,7 @@ DecimationStatistics OccupancyGrid::thin(const Source& source, const PlotTransfo
     const double scale = transform.device_scale();
     const std::size_t columns = transform.column_count();
     const double row_pixels = std::ceil(plot.height * scale);
-    const std::size_t rows = row_pixels < 1.0 ? 1U : static_cast<std::size_t>(row_pixels);
+    const std::size_t rows = row_pixels < 1.0 ? 1U : gui_forms::detail::saturating_cast<std::size_t>(row_pixels);
     if (columns > columns_ || rows > rows_) {
         statistics.truncated = true;
         return statistics;
@@ -412,8 +413,8 @@ DecimationStatistics OccupancyGrid::thin(const Source& source, const PlotTransfo
         const double row_pixel = std::floor((device.y - plot.y) * scale);
         if (column_pixel < 0.0 || row_pixel < 0.0) continue;
         if (column_pixel >= static_cast<double>(columns) || row_pixel >= static_cast<double>(rows)) continue;
-        const std::size_t column = static_cast<std::size_t>(column_pixel);
-        const std::size_t row = static_cast<std::size_t>(row_pixel);
+        const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>(column_pixel);
+        const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>(row_pixel);
         std::uint8_t& cell = cells_[row * columns_ + column];
         if (cell != 0U) continue;
         cell = 1U;
@@ -442,7 +443,7 @@ inline std::size_t bin_of(double value, const BinSpec& spec) noexcept {
     // takes the first bin, which the edge corrections below then adjust.
     if (std::isnan(estimate)) estimate = 0.0;
     estimate = std::clamp(estimate, 0.0, count - 1.0);
-    std::size_t bin = static_cast<std::size_t>(estimate);
+    std::size_t bin = gui_forms::detail::saturating_cast<std::size_t>(estimate);
     const double next_edge = spec.minimum + extent * static_cast<double>(bin + 1U) / count;
     if (bin + 1U < spec.count && value >= next_edge) bin = bin + 1U;
     const double edge = spec.minimum + extent * static_cast<double>(bin) / count;

@@ -2,6 +2,7 @@
 // a part raster (stock_icons.hpp: rasterize_stock_icon, bake_stock_icon).
 // Bake work, run once per icon, size and scale; never per frame.
 #include "gui_forms/types/part_raster/part_raster.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "stock_icon_cache.hpp"
@@ -65,8 +66,8 @@ void add_span(std::vector<double>& row, double left, double right) {
     right = std::clamp(right, 0.0, side);
     if (right <= left) return;
     const double weight = 1.0 / static_cast<double>(fill_sub_rows);
-    const std::size_t first = static_cast<std::size_t>(left);
-    const std::size_t last = std::min(static_cast<std::size_t>(right), row.size() - 1U);
+    const std::size_t first = gui_forms::detail::saturating_cast<std::size_t>(left);
+    const std::size_t last = std::min(gui_forms::detail::saturating_cast<std::size_t>(right), row.size() - 1U);
     if (first == last) {
         row[first] += (right - left) * weight;
         return;

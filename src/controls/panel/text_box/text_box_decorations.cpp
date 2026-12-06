@@ -3,6 +3,7 @@
 // row is painted. See text_box.hpp.
 
 #include "gui_forms/controls/text_box.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../text_editing/text_editing_engine.hpp"
 #include "gui_forms/detail/algorithm/binary_search.hpp"
@@ -297,7 +298,7 @@ void TextBox::paint_decorated_row(Painter& painter, const DecoratedRow& decorate
         // A squiggle: strokes of squiggle_step alternating between the top
         // and the bottom of a wave squiggle_height tall, inside the line box.
         const double top = std::min(baseline + 1.0, y + line_height_ - squiggle_height - 0.5);
-        const std::size_t strokes = static_cast<std::size_t>(std::ceil((right - left) / squiggle_step));
+        const std::size_t strokes = gui_forms::detail::saturating_cast<std::size_t>(std::ceil((right - left) / squiggle_step));
         double x = left;
         bool rising = false;
         for (std::size_t stroke = 0U; stroke < strokes; ++stroke) {

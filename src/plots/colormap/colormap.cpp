@@ -1,4 +1,5 @@
 #include "gui_forms/plots/colormap/colormap.hpp"
+#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "stxlib/math.hpp"
 #include "gui_forms/detail/process_static.hpp"
@@ -106,7 +107,7 @@ std::uint8_t mix_channel(std::uint8_t from, std::uint8_t to, double fraction, Co
     if (space == ColormapSpace::srgb_encoded) {
         const double mixed = static_cast<double>(from) + (static_cast<double>(to) - static_cast<double>(from)) * fraction;
         const double rounded = std::clamp(std::round(mixed), 0.0, 255.0);
-        return static_cast<std::uint8_t>(rounded);
+        return gui_forms::detail::saturating_cast<std::uint8_t>(rounded);
     }
     const double low = srgb_to_linear(from);
     const double high = srgb_to_linear(to);
@@ -127,7 +128,7 @@ std::uint64_t mix_key(std::uint64_t key) noexcept {
 std::uint8_t mix_alpha(std::uint8_t from, std::uint8_t to, double fraction) noexcept {
     const double mixed = static_cast<double>(from) + (static_cast<double>(to) - static_cast<double>(from)) * fraction;
     const double rounded = std::clamp(std::round(mixed), 0.0, 255.0);
-    return static_cast<std::uint8_t>(rounded);
+    return gui_forms::detail::saturating_cast<std::uint8_t>(rounded);
 }
 
 } // namespace
@@ -164,7 +165,7 @@ Color sample_colormap(const Colormap& map, double position) noexcept {
         const double index = std::floor(position);
         const double wrapped = std::fmod(index, static_cast<double>(map.stop_count));
         const double positive = wrapped < 0.0 ? wrapped + static_cast<double>(map.stop_count) : wrapped;
-        return map.stops[static_cast<std::size_t>(positive)].color;
+        return map.stops[gui_forms::detail::saturating_cast<std::size_t>(positive)].color;
     }
     const double clamped = std::clamp(position, 0.0, 1.0);
     std::size_t upper = 1U;
