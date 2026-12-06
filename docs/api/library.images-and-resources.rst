@@ -100,10 +100,14 @@ Related types
 
    .. cpp:function:: explicit ApplicationResources(ImageRegistryLimits limits = {})
 
-      Loads the stock icon set (load_stock_icons) first, where no earlier resources have; throws std::runtime_error where the build embedded a pack that does not load.
+      Loads the stock icon set (load_stock_icons) first, where no earlier resources have. A pack that does not load (a broken build) is no exception: the refusal is kept (stock_icons_refusal) and every stock icon lookup answers with the result its callers already handle, no vectors (stock_icon_vectors gives null: a theme's replacement still draws, a stock icon without one draws nothing).
 
 
    .. rubric:: Properties
+
+   .. cpp:function:: std::string_view stock_icons_refusal() const noexcept
+
+      Why the stock icon set did not load (static text), or empty when it did.
 
    .. cpp:function:: bool check_access() const noexcept
 
@@ -809,7 +813,7 @@ Related types
 
    ``#include <gui_forms/resources/stock_icons/stock_icons.hpp>`` (:src:`source <include/gui_forms/resources/stock_icons/stock_icons.hpp>`)
 
-   Loading the set: every variant's vectors read from the embedded pack at once, and kept for the process's life. ``loaded`` false, with ``refusal`` saying why (static text), where the pack does not open or a drawing gives no vectors: the build embedded a broken pack. Loading is never done on a lookup (no first-use population): ApplicationResources loads the set when it is made, and refuses to be made without it; a program that uses the set before it makes resources calls load_stock_icons first. A second call returns at once; two threads may call it together.
+   Loading the set: every variant's vectors read from the embedded pack at once, and kept for the process's life. ``loaded`` false, with ``refusal`` saying why (static text), where the pack does not open or a drawing gives no vectors: the build embedded a broken pack. Loading is never done on a lookup (no first-use population): ApplicationResources loads the set when it is made and keeps a refusal (stock_icons_refusal); a program that uses the set before it makes resources calls load_stock_icons first. A second call returns at once; two threads may call it together.
 
    .. cpp:member:: bool loaded
 

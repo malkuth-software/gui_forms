@@ -61,7 +61,7 @@ inline constexpr std::string_view stock_icon_success = "check-circle";
 // saying why (static text), where the pack does not open or a drawing gives
 // no vectors: the build embedded a broken pack. Loading is never done on a
 // lookup (no first-use population): ApplicationResources loads the set
-// when it is made, and refuses to be made without it; a program that uses
+// when it is made and keeps a refusal (stock_icons_refusal); a program that uses
 // the set before it makes resources calls load_stock_icons first. A second
 // call returns at once; two threads may call it together.
 struct GUI_FORMS_API StockIconLoad final {

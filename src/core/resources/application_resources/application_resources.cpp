@@ -44,9 +44,11 @@ ApplicationResources::ApplicationResources(ImageRegistryLimits limits)
       program_theme_(theme_) {
     // The stock icon set is loaded here, at a point every program reaches
     // before it shows anything, never on a lookup. A pack that does not load
-    // is a broken build: the resources refuse to be made.
+    // is a broken build, and this constructor is no exception edge
+    // (STXC-EXC): the refusal is kept for the program to read, and the
+    // lookups answer with no vectors, which their callers handle.
     const StockIconLoad load = load_stock_icons();
-    if (!load.loaded) throw std::runtime_error("GUI.Forms: " + std::string(load.refusal));
+    if (!load.loaded) stock_icons_refusal_ = load.refusal;
 }
 
 ApplicationResources::~ApplicationResources() = default;

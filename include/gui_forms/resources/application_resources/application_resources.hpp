@@ -89,9 +89,15 @@ struct LightPlanes;
 class GUI_FORMS_API ApplicationResources final {
 public:
     // Loads the stock icon set (load_stock_icons) first, where no earlier
-    // resources have; throws std::runtime_error where the build embedded a
-    // pack that does not load.
+    // resources have. A pack that does not load (a broken build) is no
+    // exception: the refusal is kept (stock_icons_refusal) and every stock
+    // icon lookup answers with the result its callers already handle, no
+    // vectors (stock_icon_vectors gives null: a theme's replacement still
+    // draws, a stock icon without one draws nothing).
     explicit ApplicationResources(ImageRegistryLimits limits = {});
+    // Why the stock icon set did not load (static text), or empty when it
+    // did.
+    [[nodiscard]] std::string_view stock_icons_refusal() const noexcept { return stock_icons_refusal_; }
     ~ApplicationResources();
     ApplicationResources(const ApplicationResources&) = delete;
     ApplicationResources& operator=(const ApplicationResources&) = delete;
@@ -342,6 +348,8 @@ private:
     // detaches in its destructor. Bounded by the roots the program creates
     // on this thread.
     std::vector<SurfaceRoot*> windows_;
+    // The stock icon set's refusal (static text), empty when it loaded.
+    std::string_view stock_icons_refusal_{};
     // The atlases made with these resources, observed; an expired link is an
     // atlas already destroyed.
     std::vector<std::weak_ptr<detail::ImageAtlasLink>> atlases_{};
