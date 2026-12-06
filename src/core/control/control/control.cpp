@@ -5662,6 +5662,8 @@ bool Control::on_ambient_frame(FrameTime) {
     return false;
 }
 
+void Control::on_scale_settled(double) {}
+
 bool Control::paint_depends_on_size() const noexcept {
     const bool depends = has_style(ControlStyles::resize_redraw);
     return depends;

@@ -5264,6 +5264,10 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
         return;
     }
     settle_dirty();
+    if (scale_settle_owed_ && !laying_out()) {
+        settle_scale_change();
+        settle_dirty();
+    }
     if (!(*root_).is_alive()) {
         layout_dirty_ = false;
         hit_test_dirty_ = false;
@@ -5291,6 +5295,36 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
                                  layout_pass_sequence_ + 1U);
     flush_layout_in_frame();
     shadow_frame.returned();
+}
+
+// The settle's scale step. The owed flag is cleared first, so a scale
+// change made by a callback owes a new step at the next settle. The walk
+// holds each control while it is called and reads the child list live
+// (child_count after each call), so a control that rebuilds its children
+// here has the new ones called in the same step; a disposed control is
+// skipped. Iterative: a work list in place of recursion.
+void SurfaceRoot::settle_scale_change() {
+    scale_settle_owed_ = false;
+    const double scale = scale_;
+    std::vector<Control::Ptr> pending;
+    for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+        Control::Ptr overlay_root = (*overlay).overlay();
+        if (overlay_root) pending.push_back(std::move(overlay_root));
+    }
+    if (root_) pending.push_back(root_);
+    while (!pending.empty()) {
+        const Control::Ptr control = std::move(pending.back());
+        pending.pop_back();
+        if (!(*control).is_alive()) continue;
+        (*control).on_scale_settled(scale);
+        if (!(*control).is_alive()) continue;
+        // Children pushed last first, so the first child is called next.
+        const std::size_t count = (*control).child_count();
+        for (std::size_t index = count; index > 0U; --index) {
+            Control::Ptr child = (*control).child_at(index - 1U);
+            if (child) pending.push_back(std::move(child));
+        }
+    }
 }
 
 // The layout flush itself, inside ensure_layout's frame.

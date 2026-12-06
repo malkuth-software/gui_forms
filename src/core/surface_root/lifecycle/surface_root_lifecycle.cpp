@@ -285,6 +285,7 @@ bool SurfaceRoot::set_surface_scale(double scale) {
         return false;
     }
     scale_ = scale;
+    scale_settle_owed_ = true;
     publish_surface_facts();
     refresh_raster_cache_budget();
     // A resolution media query may give the window another backdrop.

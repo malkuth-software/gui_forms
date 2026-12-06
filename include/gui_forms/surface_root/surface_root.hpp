@@ -2884,6 +2884,9 @@ private:
     void add_descendant_damage(const Control& parent, const ScaleFrame& parent_frame, Rect covered,
                                double parent_reach);
     void ensure_layout(bool read_barrier);
+    // The settle's scale step: Control::on_scale_settled on every control of
+    // the tree and its overlays, once per scale change, before layout.
+    void settle_scale_change();
     // The bodies of the frame entries (shadow frames, ShadowFrameCall): each
     // entry opens its frame, calls its body and marks the frame returned.
     bool dispatch_pointer_in_frame(PointerEvent event);
@@ -4546,6 +4549,9 @@ private:
     // paint pass renders).
     bool damage_awaiting_paint_{};
     std::uint64_t surface_epoch_{1U};
+    // A scale change waits for the settle's scale step (settle_scale_change,
+    // run by ensure_layout before the layout pass).
+    bool scale_settle_owed_{};
     std::uint64_t paint_leases_started_{};
     std::uint64_t paint_leases_completed_{};
     std::uint64_t paint_leases_abandoned_{};

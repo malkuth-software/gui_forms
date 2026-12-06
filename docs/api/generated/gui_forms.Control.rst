@@ -1979,6 +1979,10 @@ gui_forms::Control
 
       One ambient frame of the window's motion clock, for a control that enlisted itself (MotionClock::enlist_control_ambient): advance what moves to ``now`` and invalidate what it covers. Return false when the control was not painted since its last frame (it is no longer shown): the clock then drops it, so a control can never keep a window painting by itself. The default returns false.
 
+   .. cpp:function:: virtual void on_scale_settled(double scale)
+
+      The settle's scale step: called once after the window's scale changed to ``scale``, at the next settle and before its layout pass, on every control of the tree and its overlays (parents before children). A control rebakes what it drew for the old scale here (pack images, rasters) and swaps it in, children included; arrange only positions. A child added here is reached in the same step. The default does nothing.
+
    .. cpp:function:: virtual bool paint_depends_on_size() const noexcept
 
       Whether what on_paint and on_paint_overlay draw at a point changes when only the control's size does. A control that answers false keeps its pixels inside its old extent when it is resized in place, and only the strips the resize exposed or vacated are repainted. The default is the resize_redraw style, which is on unless the control clears it.
