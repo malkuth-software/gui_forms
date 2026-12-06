@@ -90,6 +90,7 @@ std::uint32_t plan_order_key(const PaintList& list, const PaintItem& item) noexc
         low = source_key(source);
         break;
     }
+    // The other kinds (gradients, shadows, groups, clips, live items) order by their kind alone.
     default:
         break;
     }
@@ -116,6 +117,9 @@ void FramePlanList::place(const PlanPicture& picture, const std::uint32_t entry,
     }
     case PlanPictureKind::picture:
         break;
+    default:
+        // A kind outside the enumeration places nothing, as none.
+        return;
     }
     if (picture.missing) {
         // A control with no chunk: one item that draws nothing and covers
@@ -203,10 +207,11 @@ bool FramePlanList::replace(const std::size_t first, const std::span<const PlanP
     }
     const std::size_t old_begin = entry_first_[first];
     const std::size_t old_end = entry_first_[first + count];
-    const std::vector<PlanItem>::iterator begin = items_.begin() + static_cast<std::ptrdiff_t>(old_begin);
-    const std::vector<PlanItem>::iterator end = items_.begin() + static_cast<std::ptrdiff_t>(old_end);
-    const std::vector<PlanItem>::iterator after = items_.erase(begin, end);
-    static_cast<void>(items_.insert(after, scratch_.begin(), scratch_.end()));
+    // Each position is taken from items_ as it stands at that call, so none
+    // outlives the change before it.
+    const std::ptrdiff_t at = static_cast<std::ptrdiff_t>(old_begin);
+    static_cast<void>(items_.erase(items_.begin() + at, items_.begin() + static_cast<std::ptrdiff_t>(old_end)));
+    static_cast<void>(items_.insert(items_.begin() + at, scratch_.begin(), scratch_.end()));
     for (std::size_t offset = 0U; offset < count; ++offset) {
         entry_first_[first + offset] = static_cast<std::uint32_t>(old_begin + scratch_first_[offset]);
         entry_generation_[first + offset] = pictures[offset].generation;

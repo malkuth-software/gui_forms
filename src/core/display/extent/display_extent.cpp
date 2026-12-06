@@ -107,6 +107,7 @@ Rect marks_reach(const DisplayCommand& command, bool& known) {
         const double reach = marks.marker.size * 0.5 + marks.marker.edge_width + 1.0;
         return is_nothing(bounds) ? nothing : grown(bounds, reach);
     }
+    // Any other operation carries no DisplayMarks: its reach is not known here.
     default:
         known = false;
         return nothing;
@@ -127,6 +128,7 @@ bool state_operation(const DisplayOperation operation) noexcept {
     case DisplayOperation::begin_transform:
     case DisplayOperation::end_transform:
         return true;
+    // Every other operation draws: it is not a state call.
     default:
         return false;
     }
@@ -199,6 +201,7 @@ Rect display_command_reach(const DisplayCommand& command, Painter& measurer, boo
         const Rect reach = marks_reach(command, known);
         return is_nothing(reach) ? Rect{} : reach;
     }
+    // State calls and prepared text have no reach of their own; they are answered after the switch.
     default:
         break;
     }
@@ -286,6 +289,7 @@ bool step_state(const DisplayCommand& command, std::vector<DisplayExtentLevel>& 
         // An invalid path's bounds are empty: it is taken as no clip.
         if (!command.rect.empty()) clip_level(levels.back(), command.rect);
         return true;
+    // A drawing operation, which the caller places.
     default:
         return false;
     }
@@ -511,6 +515,7 @@ bool spans_with_pixels(const DisplayCommand& first, const DisplayCommand& second
     case DisplayOperation::draw_part_raster:
     case DisplayOperation::draw_part_raster_scaled:
         break;
+    // Only the pixel-source draws above can differ in their pixels alone.
     default:
         return false;
     }

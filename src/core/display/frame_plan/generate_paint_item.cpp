@@ -105,6 +105,9 @@ void fill_geometry(Painter& painter, const PaintGeometry& geometry, const Color 
         painter.fill_path(path, color, geometry.fill_rule);
         break;
     }
+    default:
+        // An outline outside the enumeration has no geometry to fill.
+        break;
     }
 }
 
@@ -124,6 +127,9 @@ void stroke_geometry(Painter& painter, const PaintGeometry& geometry, const Stro
         painter.stroke_path(path, stroke);
         break;
     }
+    default:
+        // An outline outside the enumeration has no geometry to stroke.
+        break;
     }
 }
 
@@ -160,6 +166,9 @@ void fill_gradient(Painter& painter, const GradientPayload& gradient) {
         painter.fill_prepared_gradient(fill);
         break;
     }
+    default:
+        // A gradient kind outside the enumeration has no fill to draw.
+        break;
     }
 }
 
@@ -319,6 +328,7 @@ void draw_prepared_glyphs(Painter& painter, const GlyphsPayload& glyphs, bool& s
         }
         return false;
     }
+    // Fills, groups, clip shapes and coverage are drawn by generate_paint_item itself, not here.
     default:
         return false;
     }
@@ -645,6 +655,7 @@ bool generate_paint_item(Painter& painter, const PaintList& list, const PaintIte
         return draw_coverage(painter, list, item, picture_scale);
     case PaintItemKind::count:
         return false;
+    // The drawing kinds are drawn below, in their own coordinates (draw_own).
     default:
         break;
     }

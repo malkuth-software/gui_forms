@@ -175,6 +175,7 @@ constexpr std::size_t maximum_clip_points = 1U << 20U;
     case DisplayOperation::stroke_polyline:
     case DisplayOperation::fill_rects:
     case DisplayOperation::fill_rects_each: return command.marks != nullptr;
+    // State calls, and calls not listed, have no kind; the walk drops a drawing one (drop_kindless).
     default: return false;
     }
 }
@@ -359,6 +360,7 @@ private:
                 }
                 open_dropped_level();
                 continue;
+            // A drawing command: drawn below with the current level's state.
             default: break;
             }
             if (levels_.back().dropped) continue;
@@ -543,6 +545,7 @@ private:
         case DisplayOperation::fill_radial_gradient_spread:
         case DisplayOperation::fill_focal_radial_gradient:
         case DisplayOperation::fill_conic_gradient: return map_gradient(command, state);
+        // Every other call with a kind (has_kind) is a shape.
         default: return map_shape(command, state);
         }
     }
@@ -1004,6 +1007,7 @@ private:
             gradient.end = Point{command.scalar, command.secondary_scalar};
             gradient.focal_radius = command.tertiary_scalar;
             break;
+        // map_command sends only gradients here; the one left is fill_conic_gradient.
         default:
             gradient.gradient = PaintGradientKind::conic;
             gradient.spread = GradientSpreadMode::pad;
@@ -1094,6 +1098,7 @@ private:
             }
             break;
         }
+        // map_command sends only shapes here; any other call has no shape geometry.
         default: return false;
         }
         return mapped(writer_.emit_shape(placement_of(state), bounds, std::move(shape)));
@@ -1107,6 +1112,7 @@ private:
         case DisplayOperation::stroke_path: return !marks_path_valid(command);
         case DisplayOperation::fill_polygon:
         case DisplayOperation::stroke_polyline: return (*command.marks).points.size() < 2U;
+        // The rectangle and line shapes have no degenerate geometry to drop here.
         default: return false;
         }
     }
@@ -1135,6 +1141,7 @@ private:
             geometry.outline = PaintOutline::rounded_rect;
             geometry.radii = recorded_radii(command);
             break;
+        // The other shaped clip is a path (clip_path).
         default: {
             if (!marks_path_valid(command)) return false;
             const DisplayMarks& marks = *command.marks;
