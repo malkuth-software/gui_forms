@@ -2343,6 +2343,12 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
+   .. cpp:function:: bool layout_flush_running() const noexcept
+
+      *Protected.*
+
+      Whether the layout flush is running, for the derived roots' teardown checks.
+
    .. cpp:function:: BandRecord& owned_band() noexcept
 
       *Protected.*

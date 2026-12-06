@@ -2341,6 +2341,9 @@ protected:
     [[nodiscard]] const bool& owned_focus_wraps() const noexcept { return focus_wraps_; }
     [[nodiscard]] Control::WeakPtr& owned_focused() noexcept { return focused_; }
     [[nodiscard]] const Control::WeakPtr& owned_focused() const noexcept { return focused_; }
+    // Whether the layout flush is running, for the derived roots' teardown
+    // checks.
+    [[nodiscard]] bool layout_flush_running() const noexcept { return laying_out(); }
 
 private:
     // Authority over the root's private state (B10). No party is the root's

@@ -153,7 +153,7 @@ Window::~Window() {
     // raises) is refused at this edge (callback lifetimes): the pass's
     // frames, up to the public call that flushed the layout, hold the
     // window, and none of them can sensibly continue without it.
-    if (laying_out()) {
+    if (layout_flush_running()) {
         detail::fail_fast("window.destroyed_in_layout", "a window was destroyed inside its own layout pass");
     }
     // The bound document area stops observing this window.
