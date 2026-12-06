@@ -1,9 +1,6 @@
 # Order of events in a GUI.Forms window
 
-Draft, 2026-12-04. Source: gui_forms `942c5f6bd`,
-`manifests/abi/interaction_order.json`, `docs/user/input-and-focus.md`,
-`mouse-events.md`, `lifecycle.md`. Companion to
-[GUI.Forms window loop](the-window-loop.md).
+Companion to [GUI.Forms window loop](the-window-loop.md).
 
 ![One press and release, Windows Forms and GUI.Forms](diagrams/press-and-release.svg)
 
@@ -34,8 +31,7 @@ whoever called it. Nothing holds an index or a reference across a
 call-out. A checker (`tools/check_call_outs.py`) fails a raw call outside
 that primitive. Windows Forms has no counterpart: a handler that disposes
 its sender leaves a caller holding a disposed object, and each control
-guards with `IsDisposed` where someone remembered. (As on integration head
-`1ee65e350`.)
+guards with `IsDisposed` where someone remembered.
 
 ## Rules
 
@@ -51,8 +47,7 @@ guards with `IsDisposed` where someone remembered. (As on integration head
    handler sees its control released and may open a modal window at once.
 3. **Physical events, then derived events, then activation.** `MouseUp`
    precedes `Click` and `MouseClick`; a button's `clicked` follows them.
-   Windows Forms raises `MouseUp` last. (Owner's input order, ADR-003
-   amendment 2026-11-12.)
+   Windows Forms raises `MouseUp` last.
 4. **Three-phase route.** Preview from root to target
    (`on_pointer_preview`, `on_key_preview`), target (`on_mouse_down` and
    peers), bubble back to root (`on_pointer_bubble`, `on_key_bubble`).
@@ -241,13 +236,3 @@ here.
 `FocusChangePublication::operator()`, `dispatch_gesture`;
 `manifests/abi/interaction_order.json`; `docs/user/input-and-focus.md`,
 `mouse-events.md`, `lifecycle.md`, `reliability-errors.md`.
-
-## Not read
-
-- `dispatch_key` and text and IME paths in code; their order above is
-  `input-and-focus.md`'s, which matches recorded key sequence.
-- `validate_focus_transition` body.
-- Native drag and drop order per host. Guide states inbound drops exist
-  on macOS and X11, not on Windows, and outbound drags on no host.
-- C# facade: whether it offers a `ThreadException`-shaped hook lives in
-  its own repository, not in this tree.

@@ -1,9 +1,5 @@
 # GUI.Forms Generation: from pictures to pixels
 
-Draft, 2026-12-05. Source: gui_forms `942c5f6bd`
-(`src/core/display/paint_list/`, `src/core/display/frame_plan/`,
-`src/render/frame/`), stx `90446d5` (`stx_skia/include/stx_skia/`).
-Read from header contracts and comments; kernel bodies not read.
 Companion to [How GUI.Forms works](how-gui-forms-works.md).
 
 ![From pictures to pixels](diagrams/generation.svg)
@@ -133,7 +129,7 @@ frame would otherwise wait for run there as one group
 decode together, one image a worker, before a walk needs them. A pool's
 ordinary `run` keeps a small group of short tasks on its caller, since
 waking workers would cost more; `run_on_workers` always publishes to
-workers, for a few long tasks. (As on integration head `1ee65e350`.)
+workers, for a few long tasks.
 
 ## Kernels (`stx_skia`)
 
@@ -171,11 +167,3 @@ Properties stated by their contracts:
 `plan_items`, `plan_items_placed`, `gather_touched`, `gathered_items`,
 `runs`, `batch_bytes`, and, for comparison with an earlier route,
 `commands`, `state_calls`, `chunks_replayed`.
-
-## Not read
-
-- Kernel bodies, `simd.hpp`, `gradient_kernels.hpp`, `shadow_kernels.hpp`
-  beyond their names.
-- `frame_plan.cpp` and `frame_generate.cpp` bodies; thresholds' values.
-- Measured speed. Figures exist in GUI.Forms' kernel lab records; none is
-  quoted here.

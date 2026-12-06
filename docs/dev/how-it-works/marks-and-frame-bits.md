@@ -1,9 +1,6 @@
 # GUI.Forms marks and frame bits
 
-Draft, 2026-12-05. Source: gui_forms `942c5f6bd`: `include/gui_forms/dirty.hpp`,
-`include/gui_forms/tracker/segment/segment.hpp`,
-`SurfaceRoot::mark_dirty`, `settle_touch`, `settle_dirty`,
-`prepare_frame` (since `4e3ce934a`, `detail::FrameSequence::prepare_frame`). Companion to [GUI.Forms window loop](the-window-loop.md).
+Companion to [GUI.Forms window loop](the-window-loop.md).
 
 ![What each kind of write owes a frame](diagrams/marks-and-bits.svg)
 
@@ -122,15 +119,3 @@ out-of-view control owes its description but does not run until shown.
 | owner-draw control repaints on hover | state mark; a remembered picture is reused if one exists for that state |
 | theme or font change invalidates everything | style mark on what changed; kept resolutions cleared for those controls only |
 | hidden control still receives `OnPaint` after `Invalidate` | description deferred until shown |
-
-## Found while reading
-
-`docs/user/update-scopes-and-dirtiness.md` lists `text` and `resource`
-flags, and says `text_content` adds `text`. `dirty.hpp` removed both
-(owner ruling D4); `text_content` equals `bounds`. That guide page needs
-correcting.
-
-## Not read
-
-- `settle_subtree` body.
-- Hit test and semantics rebuild paths after their flags are set.

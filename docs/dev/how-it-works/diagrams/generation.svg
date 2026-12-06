@@ -130,5 +130,4 @@
 </g>
 <text x="40" y="826" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Windows Forms draws inside OnPaint through GDI+. WPF renders a retained visual tree on a composition thread with a GPU. GUI.Forms describes once, keeps data, and generates on a CPU raster from that data.</text>
 <text x="40" y="846" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">No GPU path by design: no device, shader or swap chain in any contract, so output is identical in a remote session, a virtual machine or a headless test.</text>
-<text x="40" y="872" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">Source: gui_forms 942c5f6bd (paint_list, frame_plan, render/frame headers), stx 90446d5 (stx_skia headers). Kernel bodies not read.</text>
 </svg>

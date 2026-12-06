@@ -1,25 +1,17 @@
 # GUI.Forms surfaces, unified
 
-Draft, 2026-12-05. A revision of how GUI.Forms documents surfaces. Source:
-gui_forms `942c5f6bd` (`live_surface` headers, `content_channel.cpp`,
-`content_surface.cpp`, guide pages `content-surfaces.md`,
-`painting-and-damage.md`, `animation-and-live-content.md`,
-`overlays-popups-and-splash.md`); GUI.Forms design records kept outside
-this repository (gathered statements on sub-surfaces; rulings of
-2026-12-03). Companion to
+Companion to
 [GUI.Forms live surfaces and pacing](live-surfaces-and-pacing.md).
 
 ![One route for every kind of surface](diagrams/unified-surface.svg)
 
-## Why revise
+## Why one model
 
-Guide pages today present three things separately: `LiveSurface` under
-animation, `SubSurfaceHost` under painting, `ContentSurface` on a page of
-its own. A reader meets three vocabularies for one idea, and a word,
-"sub-surface", that has meant two different things in GUI.Forms' own
-records: a GUI.Forms control tree on its own thread, and a region drawn by
-a program's own engine. This page states one model and says, per kind,
-what is built.
+GUI.Forms has three kinds of surface: `LiveSurface`, `SubSurfaceHost` and
+`ContentSurface`. They are one idea under three vocabularies, and the word
+"sub-surface" has two senses: a GUI.Forms control tree on its own thread,
+and a region drawn by a program's own engine. This page states one model
+and says, per kind, what is built.
 
 ## One idea
 
@@ -75,15 +67,15 @@ So these hold for all four, without exception, and are documented once:
 | nesting | n/a | hosts no other sub-surface | inert inside a sub-surface | same |
 
 Rows differ on purpose, by who is inside. A sub-surface holds GUI.Forms'
-own controls: its stop follows GUI.Forms' wait rule (2026-11-29): every
+own controls: its stop follows GUI.Forms' wait rule: every
 wait can be ended by its owner, cancel comes before join, nothing waits
 on what must wake it, and no timeout or deadline is added as a safety
 mechanism. A content surface holds code GUI.Forms does not control, which
 may never return: so it alone has a watchdog, a veil and abandonment.
 
-## Direction, ruled 2026-12-03, not yet built
+## Not yet built
 
-By GUI.Forms' owner:
+The direction for surfaces:
 
 1. **One concept.** Sub-surface folds into content surface. A surface may
    hold a GUI.Forms control tree or foreign pixels, in process or out.
@@ -98,17 +90,14 @@ By GUI.Forms' owner:
    panes get a second persistent thread, created only when a program uses
    detachable docking.
 
-## What uses each, today
-
-Checked by search over toolkit, devkit and applications at checkpoint
-2026-12-05:
+## What uses each
 
 | Kind | Used by |
 |---|---|
-| raw `LiveSurface` | PlaySuite (its games), Pocket Library's view, Plan Paint's canvas, Gallery's live-surfaces page |
-| `SubSurfaceHost` | `DataGridView`'s cells region, `PlotView`'s live plot, Pocket Reference's speed mockups (market board, card stream, tile sweep) |
-| `ContentTextEditor` (content editing mode) | SwiftEdit's query field, Plan Paint's canvas text: text an application lays out and draws itself, edited through GUI.Forms' editing engine (caret, selection, input methods, undo, clipboard, accessibility) |
-| `ContentSurface` with a program or hosted content | toolkit examples only (`examples/content_boundary`: a freezing renderer, a crashing program, a hosted crash) and Gallery; no application ships one yet |
+| raw `LiveSurface` | a game's or a canvas's own renderer; Gallery's live-surfaces page |
+| `SubSurfaceHost` | `DataGridView`'s cells region, `PlotView`'s live plot |
+| `ContentTextEditor` (content editing mode) | text an application lays out and draws itself, edited through GUI.Forms' editing engine (caret, selection, input methods, undo, clipboard, accessibility) |
+| `ContentSurface` with a program or hosted content | `examples/content_boundary` (a freezing renderer, a crashing program, a hosted crash) and Gallery |
 
 So content surfaces earn their keep in two ways, and neither is a control
 tree: text an application shapes itself, and pixels from code that may
@@ -122,7 +111,7 @@ keys work across its edge. Each keeps its own rule.
 ## What stays open
 
 - **Text ranges and menus leaving a surface** for a control tree on a
-  sub-surface: deferred after 0.5, not built. An editor made of GUI.Forms
+  sub-surface: not built. An editor made of GUI.Forms
   controls on a sub-surface needs host text ranges there.
 - **Tooltip requests** once tooltips run on a persistent thread: whether a
   sub-surface's request passes through its window first is not stated.
@@ -136,23 +125,4 @@ keys work across its edge. Each keeps its own rule.
 | a busy region that must not freeze a form | second UI thread with its own top-level window, or a child `HWND` from another thread | a surface: same window, same tree, own thread |
 | host a renderer (DirectX, video) | child `HWND`; nothing draws over it | raw live surface; controls draw over it |
 | isolate a component that may crash or hang | separate process and a hosted window handle | hosted content: own process, watchdog, forced end |
-| heavy grid or editor | virtual mode on UI thread | control tree on a sub-surface (today); unified surface (direction) |
-
-## Pages this replaces or absorbs
-
-- `animation-and-live-content.md`: keeps its how-to; its pacing section
-  moves here or to live surfaces and pacing.
-- `painting-and-damage.md`, sections "Live surfaces", "Sub-surfaces",
-  "Pacing producers", "Sub-surface input": move here.
-- `content-surfaces.md`: stays as reference for channel, watchdog and
-  hosted content; its opening points here.
-- `hosts-and-capabilities.md` line that mixes both senses of sub-surface:
-  to correct.
-
-## Not read
-
-- `SubSurfaceHost` and `SubSurface` sources (their behaviour here is
-  guide's and gathered statements').
-- Hosted content's slot protocol.
-- Splash windows' presentation path and persistent-thread code, if any
-  exists yet.
+| heavy grid or editor | virtual mode on UI thread | control tree on a sub-surface |

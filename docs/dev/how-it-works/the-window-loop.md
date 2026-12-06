@@ -1,7 +1,5 @@
 # GUI.Forms window loop
 
-Draft, 2026-12-05. Source: gui_forms `942c5f6bd`. macOS host read in full;
-Windows and Linux hosts read for their loop, entries, collect and wakes.
 Symbols are C++ unless marked.
 
 ![GUI.Forms window loop](diagrams/window-loop.svg)
@@ -94,14 +92,7 @@ Nothing owed: no redraw request, no timer. That is GUI.Forms idle state.
 
 ## Frame preparation
 
-`detail::FrameSequence::prepare_frame()`, fixed order. A frame sequence is
-written once, in window's area, for `Window` and `SubSurface` alike. Each
-frame entry (`paint`, `take_damage`) makes one for that call and keeps
-nothing. It runs the engines and the resolve pass itself and reaches a
-surface root only through `SurfaceFrameAccess`; a surface root keeps its
-tree, its marks and its bits, and calls no engine and no resolver. (As on
-branch `claude/layer-order` at `4e3ce934a`; in `942c5f6bd` this was
-`SurfaceRoot::prepare_frame()`, same steps, same order.)
+`SurfaceRoot::prepare_frame()`, fixed order.
 
 
 | Step | Symbol | Effect | Layer |
@@ -182,7 +173,7 @@ blocked in `invoke` deadlocks; nothing pumps to hide it.
 ## Posting from another thread
 
 A post takes no lock. `begin_invoke` reserves a place against the pending
-bound with one atomic count (a full queue refuses, as before) and hands its
+bound with one atomic count (a full queue refuses) and hands its
 work to a lock-free queue. It asks its host for a wake only when it finds
 none already asked; a turn clears that flag before it takes work, so no
 work is left queued with no wake asked. Cancelling is one compare-exchange
@@ -205,8 +196,6 @@ a first `WM_PAINT`.
 On Windows one vertical-blank clock serves every window of a run and loads
 DXGI on its own thread, so starting a window costs no library load on a UI
 thread.
-
-(Both sections as on integration head `1ee65e350`, 2026-12-05.)
 
 ## Compared
 
@@ -235,10 +224,3 @@ edge names). Core: `scheduler/window_scheduler.cpp`,
 `src/host/surface/manager/surface_manager.cpp`. Guide: `lifecycle.md`,
 `threading.md`, `painting-and-damage.md`,
 `for-windows-forms-developers.md`, `update-scopes-and-dirtiness.md`.
-
-## Not read
-
-- Windows `paint()` and `present_live_surface_updates()` bodies; Linux
-  `service_windows` body beyond its calls into a window.
-- macOS draw request body beyond its call order.
-- Layer of "present" (Acquisition or Production): table gives my reading.

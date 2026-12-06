@@ -74,7 +74,7 @@ s.text(900, cy + ch + 30, 'asks OS to redraw region', 11.5, MUTED, 'end')
 py = 566; ph = 150
 s.rect(40, py, 868, ph, WHITE, ACC)
 s.text(56, py + 22, 'FRAME PREPARATION', 13, ACC, 'start', '700')
-s.text(215, py + 22, 'detail::FrameSequence::prepare_frame(), made by Window or SubSurface per call; inside take_damage and again at draw', 12, MUTED, 'start')
+s.text(215, py + 22, 'SurfaceRoot::prepare_frame(); inside take_damage and again at draw', 12, MUTED, 'start')
 pst = [('settle', 'Evaluation'), ('resolve', 'Acquisition'), ('layout', 'Evaluation'), ('draw order', 'Production'), ('describe', 'Production'), ('present', 'Acquisition'), ('plan', 'Production'), ('region', 'Production')]
 pw = 96; gap = 9; px = 56
 for i, (t, layer) in enumerate(pst):
@@ -108,7 +108,7 @@ s.text(40, 902, 'Native entries are declared fail-fast edges (call_failing_fast)
 s.text(40, 922, 'Hidden window (occluded or minimised): size, raster and pictures kept; motion jumps to its end; only non-resting UI timers wake it.', 12, MUTED, 'start')
 s.text(40, 942, 'Live surface publishing alone: row copy of changed rows plus repaint of what sits above; no describe, no layout.', 12, MUTED, 'start')
 s.text(40, 962, 'First frame: painted before a window is shown, on every host. A post from another thread takes no lock and asks for a wake only when none is already asked.', 12, MUTED, 'start')
-s.text(40, 1002, 'Source: gui_forms 942c5f6bd; frame sequence as on claude/layer-order 4e3ce934a; first frame and posting as on integration head 1ee65e350. Entries shown are macOS\'s.', 11, MUTED, 'start')
+s.text(40, 1002, 'Entries shown are macOS\'s.', 11, MUTED, 'start')
 s.out('window-loop.svg', 'GUI.Forms window loop')
 
 # ---------------- diagram 2: press and release
@@ -163,7 +163,7 @@ gf = [('press', [('s', 'host normalises → dispatch_pointer', 'queued if descri
 column(40, 'Windows Forms', 'typical; position of focus and capture varies by control class', AMB, wf)
 column(580, 'GUI.Forms', 'route_pointer; manifests/abi/interaction_order.json', ACC, gf)
 s.text(40, 912, 'Windows Forms column: Microsoft\'s documented orders (mouse: MouseDown, Click, MouseClick, MouseUp; focus by mouse: Enter, GotFocus, LostFocus, Leave, Validating, Validated).', 11.5, MUTED, 'start')
-s.text(40, 932, 'GUI.Forms column: physical events, then derived events, then activation (ADR-003 amendment, 2026-11-12). Focus order from SurfaceRoot::request_focus.', 11.5, MUTED, 'start')
+s.text(40, 932, 'GUI.Forms column: physical events, then derived events, then activation. Focus order from SurfaceRoot::request_focus.', 11.5, MUTED, 'start')
 s.out('press-and-release.svg', 'One press and release in Windows Forms and GUI.Forms')
 
 # ---------------- diagram 3: theme, control, resolver, presenter
@@ -253,9 +253,9 @@ content = s.items[start:]
 s.items[start:] = ['<g transform="translate(150,0)">'] + content + ['</g>']
 # notes
 s.text(40, 1046, 'Data returns to a control without the control depending on resolver: results are written into its Record (tracker ranks above control) and read from there. product:: calls are declared beside Control and defined in resolver code.', 11.5, MUTED, 'start')
-s.text(40, 1066, 'Checked by tools/check_layers.py against manifests/layers.toml: theme and tracker name no control; resolver names every layer. Upward pairs that remain are named exceptions held at baseline (E1 control and its root, E2 window back link, E7 theme declarations).', 11.5, MUTED, 'start')
+s.text(40, 1066, 'Checked by tools/check_layers.py against manifests/layers.toml: theme and tracker name no control; resolver names every layer. Upward pairs that remain are named exceptions (E1 control and its root, E2 window back link, E7 theme declarations).', 11.5, MUTED, 'start')
 s.text(40, 1086, 'Windows Forms has no such layers: a control owns a handle, paints itself in OnPaint from live state, and reads system colours or VisualStyleRenderer directly.', 11.5, MUTED, 'start')
-s.text(40, 1112, 'Source: gui_forms 942c5f6bd; roles as agreed 2026-12-03. Parts slot is filled by a control\'s paint routine, run by its root at describe. Presenter box from run_present_engine and theme engine header.', 11, MUTED, 'start')
+s.text(40, 1112, 'Parts slot is filled by a control\'s paint routine, run by its root at describe. Presenter box from run_present_engine and theme engine header.', 11, MUTED, 'start')
 s.out('look-hierarchy.svg', 'GUI.Forms: theme, control, resolver, presenter')
 
 # ---------------- diagram 4: marks and frame bits (matrix)
@@ -290,7 +290,7 @@ for r, (what, sym, cells) in enumerate(rows):
 s.text(CX0 + 3 * CW, RY0 + RH + 22, 'or', 11.5, MUTED, 'middle')
 s.text(40, 572, 'Hollow: decided once at settle from final state. Outcomes: nothing; a remembered picture for that state made current (present only); or a paint mark (describe).', 11.5, MUTED, 'start')
 s.text(40, 592, 'describe: control paint routine runs once and its picture is kept.  present only: picture recorded again from retained specification; routine not run.', 11.5, MUTED, 'start')
-s.text(40, 618, 'Source: gui_forms 942c5f6bd: dirty.hpp, tracker/segment/segment.hpp, SurfaceRoot::mark_dirty, settle_touch. A control not shown defers its description until shown.', 11, MUTED, 'start')
+s.text(40, 618, 'A control not shown defers its description until shown.', 11, MUTED, 'start')
 s.out('marks-and-bits.svg', 'What each kind of write owes a frame')
 
 # ---------------- diagram 5: live surface between producer and window
@@ -341,7 +341,6 @@ s.items[start:] = ['<g transform="translate(150,0)">'] + content + ['</g>']
 s.text(40, 806, 'Inventory pacing (default): producer starts whenever a buffer is free; up to 2 frames ahead of screen with three buffers; an untaken frame stays granted until next tick.', 11.5, MUTED, 'start')
 s.text(40, 826, 'Display pacing: producer starts once its last frame was shown (or after one and a half refreshes); one frame in flight; a newer frame replaces an untaken one.', 11.5, MUTED, 'start')
 s.text(40, 846, 'Drawn above a live surface and kept: overlay-plane controls, overlay attachments, and controls painted after it in tree order. A skipped frame\'s damage is folded into next one taken.', 11.5, MUTED, 'start')
-s.text(40, 872, 'Source: gui_forms 942c5f6bd: live_surface headers, guide pages, LIVE_SURFACE_CONTROL_POINT.md. Not read: LiveSurfaceState code.', 11, MUTED, 'start')
 s.out('live-surface.svg', 'GUI.Forms live surface: producer, buffer pool, window')
 
 # ---------------- diagram 6: seven layers beside Windows Forms
@@ -390,7 +389,7 @@ for name, sub, tag, chips, wf in layers:
     y += H + G
 # loop bracket over the three looping layers
 s.text(40, y + 14, 'loops: per event, with no frame.   triggered: when a host entry collects and finds work owed.   follows: draws that region from kept pictures.   managed: by host and by pacing, never by application code.', 11.5, MUTED, 'start')
-s.text(40, y + 38, 'Source: gui_forms 942c5f6bd; layer names and control flow are GUI.Forms\' owner\'s. Windows Forms column from general knowledge of that framework.', 11, MUTED, 'start')
+s.text(40, y + 38, 'Windows Forms column from general knowledge of that framework.', 11, MUTED, 'start')
 s.h = int(y + 56)
 s.out('seven-layers.svg', 'Seven layers of GUI.Forms beside Windows Forms')
 
@@ -460,9 +459,9 @@ strip(624, 'Inventory, fast producer', ['5 ms per frame, 60 Hz display', 'three 
 s.text(40, 892, 'At a tick, presenter takes newest granted frame and retires every other granted or presenting buffer. A frame retired unshown (g2, g4 above) is counted in skipped_frames; its damage is already in presenter\'s region.', 11.5, MUTED, 'start')
 s.text(40, 912, 'Every buffer carries generation it holds: a late retirement of an older frame cannot free a newer one, and a producer taking a buffer knows how stale it is and copies only what changed since (buffer age).', 11.5, MUTED, 'start')
 s.text(40, 932, 'Free buffers are a bitmask: reserving is a count-trailing-zeros, not a scan. A producer refused is never blocked: it waits on connect_presented_wake. State machine is declared in live_surface_slots.ic.toml and model-checked.', 11.5, MUTED, 'start')
-s.text(40, 958, 'Measured 2026-12-01, market board, both pacings side by side: 60 and 60 frames a second at normal priority; at background priority 25 shown under display pacing, 44 under inventory.', 11.5, INK, 'start')
+s.text(40, 958, 'Measured on a market board, both pacings side by side: 60 and 60 frames a second at normal priority; at background priority 25 shown under display pacing, 44 under inventory.', 11.5, INK, 'start')
 s.text(40, 984, 'Same design as STXlib I/O buffering: explicit ownership states, refusal as a state, grant and retire, free slots as a bitmask, work bounded by inventory and not by latency.', 11.5, MUTED, 'start')
-s.text(40, 1012, 'Timelines are computed from slot rules in src/core/live_surface/slots/live_surface_slots.hpp, not captured from a run. Source: gui_forms 942c5f6bd; LIVE_INVENTORY_PACING_2026-12-01.md.', 11, MUTED, 'start')
+s.text(40, 1012, 'Timelines are computed from slot rules in src/core/live_surface/slots/live_surface_slots.hpp, not captured from a run.', 11, MUTED, 'start')
 s.out('inventory.svg', 'GUI.Forms inventory pacing mechanism')
 
 # ---------------- diagram 8: a window with blow-outs: invalidation, regions, aggregation
@@ -568,7 +567,6 @@ mini(1058, 'One host frame', m4, ['Screen region: damage, live regions, scroll c
 s.text(40, 908, 'Region is known before drawing: it comes from marks and from comparing each old picture with its new one, never from scanning pixels after a paint.', 11.5, MUTED, 'start')
 s.text(40, 928, 'Rectangles are grown outward to whole device pixels, and by reach of content effects above a control. At paint, rectangles that overlap or lie within two logical units are merged.', 11.5, MUTED, 'start')
 s.text(40, 948, 'Windows Forms: Invalidate adds a rectangle to an HWND update region; Windows hands OnPaint its bounding rectangle or region; a control repaints whatever it chooses inside it.', 11.5, MUTED, 'start')
-s.text(40, 974, 'Source: gui_forms 942c5f6bd: docs/user/painting-and-damage.md (frame, damage regions), debugging.md (outline styles), LIVE_SURFACE_CONTROL_POINT.md.', 11, MUTED, 'start')
 s.out('window-regions.svg', 'What one GUI.Forms window repaints, and why')
 
 # ---------------- diagram 9: STXlib I/O buffering: send lanes and receive window
@@ -658,7 +656,7 @@ for r, (a, b, c) in enumerate(rows):
     y = CY2 + 34 + r * 20
     w = '700' if r == 0 else '400'
     s.text(56, y, a, 11.3, MUTED, 'start', '600'); s.text(230, y, b, 11.3, INK, 'start', w); s.text(640, y, c, 11.3, INK, 'start', w)
-s.text(40, 990, 'Source: stxlib ff5d61f, docs/dev/io_layer.md sections 3, 5.2, 5.3, 13; src/core/io/lane.ic.toml. Lane contents in figure are an example state, not a capture.', 11, MUTED, 'start')
+s.text(40, 990, 'Lane contents in figure are an example state, not a capture.', 11, MUTED, 'start')
 s.out('stxlib-io-buffering.svg', 'STXlib I/O buffering: send lanes and a receive window')
 
 # ---------------- diagram 10: unified surface
@@ -694,9 +692,8 @@ path([(1190, 506), (1190, 216)], GRN); label(1182, 400, 'writes size, scale, epo
 path([(1010, 216), (1010, 506)], ACC); label(1002, 440, 'returns unhandled keys; publishes', ACC, 'end'); label(1002, 456, 'semantics, heartbeat (per kind)', ACC, 'end')
 content = s.items[start:]
 s.items[start:] = ['<g transform="translate(150,0)">'] + content + ['</g>']
-s.text(40, 792, 'Built today: all four publish through a LiveSurface. Services differ by who is inside: foreign code gets a watchdog and abandonment; GUI.Forms\' own controls get a window\'s theme, ordered input and unhandled keys back.', 11.5, MUTED, 'start')
-s.text(40, 812, 'Direction ruled 2026-12-03, not built: sub-surface folds into content surface; no nesting; tooltips are splashes on a persistent thread. Each kind keeps its own input rule and stop.', 11.5, INK, 'start')
-s.text(40, 838, 'Source: gui_forms 942c5f6bd (live_surface headers, content_channel.cpp, content_surface.cpp, guide); SUB_SURFACES_STATEMENTS.md; DECISIONS.md.', 11, MUTED, 'start')
+s.text(40, 792, 'Built: all four publish through a LiveSurface. Services differ by who is inside: foreign code gets a watchdog and abandonment; GUI.Forms\' own controls get a window\'s theme, ordered input and unhandled keys back.', 11.5, MUTED, 'start')
+s.text(40, 812, 'Not yet built: sub-surface folds into content surface; no nesting; tooltips are splashes on a persistent thread. Each kind keeps its own input rule and stop.', 11.5, INK, 'start')
 s.out('unified-surface.svg', 'GUI.Forms surfaces: four producers, one route')
 
 # ---------------- diagram 11: generation
@@ -737,7 +734,6 @@ content = s.items[start:]
 s.items[start:] = ['<g transform="translate(150,0)">'] + content + ['</g>']
 s.text(40, 826, 'Windows Forms draws inside OnPaint through GDI+. WPF renders a retained visual tree on a composition thread with a GPU. GUI.Forms describes once, keeps data, and generates on a CPU raster from that data.', 11.5, MUTED, 'start')
 s.text(40, 846, 'No GPU path by design: no device, shader or swap chain in any contract, so output is identical in a remote session, a virtual machine or a headless test.', 11.5, MUTED, 'start')
-s.text(40, 872, 'Source: gui_forms 942c5f6bd (paint_list, frame_plan, render/frame headers), stx 90446d5 (stx_skia headers). Kernel bodies not read.', 11, MUTED, 'start')
 s.out('generation.svg', 'GUI.Forms Generation: from pictures to pixels')
 
 # ---------------- diagram 12: decision paths as a hypergraph
@@ -781,7 +777,6 @@ for k, (yes, no, o) in enumerate(rules):
 s.text(40, 868, 'Reading it: a paint mark on a shown control describes it; on a hidden one its debt waits. A state mark on a type that follows GUI.Forms states costs nothing if nothing changed since its', 11.5, MUTED, 'start')
 s.text(40, 886, 'specification was written, a re-recording if those states were seen before, one description otherwise. Whatever ran, an equal picture collects no region and paints nothing.', 11.5, MUTED, 'start')
 s.text(40, 910, 'Windows Forms has two inputs to this decision and both are imperative: Invalidate (a rectangle) and a layout request. What changed, and whether anything visible changed, is not known to it.', 11.5, MUTED, 'start')
-s.text(40, 936, 'Source: gui_forms 942c5f6bd: settle_touch, settle_states, run_describe_engine, run_present_engine, collect rules in docs/user/painting-and-damage.md "The frame".', 11, MUTED, 'start')
 s.out('decision-paths.svg', 'What decides that a control resolves, lays out, describes, presents or does nothing')
 
 # ---------------- diagram 13: control flow, cut by lane (processes, wires, ports)
@@ -869,7 +864,7 @@ s.text(DX + 760, 118, 'entry ends', 10.6, MUTED)
 cf_conn(gin.r(), col.l(14)); cf_conn(col.r(-16), rd.l()); cf_conn(col.r(0), wk.l()); cf_conn(col.r(16), bo.l())
 
 # ---- lane 2: frame preparation
-cf_lane(420, 216, 'Frame preparation', ['Evaluation, Acquisition,', 'Production.', 'FrameSequence::prepare_frame(),', 'made by Window per call,', 'at take_damage and again at', 'draw. Bits drive every step:', 'cost follows what changed,', 'not tree size.'])
+cf_lane(420, 216, 'Frame preparation', ['Evaluation, Acquisition,', 'Production.', 'SurfaceRoot::prepare_frame(),', 'at take_damage and again at', 'draw. Bits drive every step:', 'cost follows what changed,', 'not tree size.'])
 a2 = cf_port(60, 496, 150, 'α', 'PendingTouch'); b2 = cf_port(60, 566, 150, 'β', 'take_damage')
 st = cf_proc(250, 531, 100, 'settle', ['marks become', 'owed work'], 'Evaluation')
 fb = cf_wire(390, 531, 100, 'FrameBit', ['resolve_owed,', 'describe_owed,', 'present_owed'])
@@ -933,18 +928,18 @@ cf_cut('ζ', [(1055, 1170), (1055, 1106), (312, 1106), (312, 1024)])
 
 s.text(24, 1276, 'Reading it: a write crosses to a frame only as marks (α). Production starts only when an entry ends in collect (β), and what comes back is a region (γ). Draw starts only when OS asks, reads a plan (δ) and', 11.5, MUTED, 'start')
 s.text(24, 1294, 'runs no control code. A producer meets a window at two ports only: a published frame (ζ) and a report of what was shown (η). Grey dashed nodes are OS: redraw rectangles leave lane 1 and return as a draw request.', 11.5, MUTED, 'start')
-s.text(24, 1316, 'Source: gui_forms 942c5f6bd (collect, take_damage, prepare_frame, draw request, live-surface presentation). Form after cut hypergraphs of string diagrams.', 11, MUTED, 'start')
+s.text(24, 1316, 'Form after cut hypergraphs of string diagrams.', 11, MUTED, 'start')
 s.out('control-flow.svg', 'GUI.Forms control flow as lanes of processes, wires and ports')
 
 # ---------------- diagram 14: who names whom, with the exceptions traced
 import json as _json
 _m = _json.loads((OUT / 'layer_matrix.json').read_text())
-_a, _b = _m['after'], _m['before']
+_a = _m
 AREAS = _a['areas']
 s = Svg(1500, 820)
 s.text(40, 40, 'Who names whom in GUI.Forms core', 20, INK, 'start', '600')
 s.text(40, 62, 'A row names its columns. Areas stand in the layer manifest\'s order, lowest first, so the rule is a lower triangle: an area names only areas before it.', 12.5, MUTED, 'start')
-s.text(40, 80, 'A number is how many distinct names. Above the diagonal nothing stands unless the manifest names it as an exception. Dashed grey cells are counts in work.', 12.5, MUTED, 'start')
+s.text(40, 80, 'A number is how many distinct names. Above the diagonal nothing stands unless the manifest names it as an exception. Dashed grey cells are recorded counts, which may fall and never rise.', 12.5, MUTED, 'start')
 CW, CH, MX, MY = 70, 44, 150, 150
 short = lambda a: a.split('/')[-1]
 EXC, HELD = '#9a6700', '#cf222e'
@@ -1018,18 +1013,9 @@ for tag, col, cells, head, lines in notes:
         s.items.append(f'<path d="M{x1:.0f},{y1:.0f} L{bend - 8:.0f},{y1:.0f} Q{bend:.0f},{y1:.0f} {bend:.0f},{y1 + (8 if ty > y1 else -8):.0f} L{bend:.0f},{ty + (-8 if ty > y1 else 8):.0f} Q{bend:.0f},{ty:.0f} {bend + 8:.0f},{ty:.0f} L{CX:.0f},{ty:.0f}" fill="none" stroke="{col}" stroke-width="1.5" opacity="0.9"/>')
         s.items.append(f'<circle cx="{x1:.0f}" cy="{y1:.0f}" r="3.2" fill="{col}"/>')
     ny += h + 14
-# ---- what the cleanup changed
+# ---- scope
 by = MY + 11 * CH + 40
-s.text(40, by, 'What the cleanup changed (3e79bb1dd to 4e3ce934a)', 13.5, INK, 'start', '600')
-def n_of(d, a, b): return d['cells'].get(f'core/{a} -> core/{b}', {}).get('names', 0)
-changes = [
-    'display no longer includes anything of control: the one cell above the diagonal that no exception covered is gone.',
-    f'The frame sequence moved onto Window: window names {n_of(_a, "window", "surface_root")} of surface_root\'s names (was {n_of(_b, "window", "surface_root")}) and {n_of(_a, "window", "display")} of display\'s (was {n_of(_b, "window", "display")}).',
-    f'Theme rules were split, values to theme and compiling to engine: control names {n_of(_a, "control", "theme")} of theme\'s names (was {n_of(_b, "control", "theme")}); resolver names {n_of(_a, "resolver", "theme")} (was {n_of(_b, "resolver", "theme")}).',
-    'Not in this matrix: core areas outside the nine are not ranked against each other.',
-]
-for k, line in enumerate(changes):
-    s.text(40, by + 24 + k * 19, line, 11.8, MUTED, 'start')
-s.text(40, by + 24 + len(changes) * 19 + 14, 'Source: tools/check_layers.py and manifests/layers.toml on branch claude/layer-order at 4e3ce934a, which is not in a checkpoint yet. Exception text is the manifest\'s, shortened.', 11, MUTED, 'start')
+s.text(40, by, 'Core areas outside the nine are not ranked against each other. Exception text is the manifest\'s, shortened.', 11.8, MUTED, 'start')
+s.h = max(int(by + 30), int(ny + 10))
 s.out('layer-matrix.svg', 'Who names whom among GUI.Forms core areas, with each exception traced to its reason')
 print('written')
