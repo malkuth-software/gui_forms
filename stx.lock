@@ -75,7 +75,8 @@
 # a5ac37c: stx_svg counts the style sheets' skipped selectors in the drawing's
 # diagnostics (svg_reader_tests test_cascade); 028936e adds d38d040, the reader's
 # blocks declared before the reader (the sanitized builds' stock-icon abort).
-# bd0b3f6 is stx main after the step 13 merge (stx#22), on STXlib main ef8c20b.
+# bd0b3f6 is stx main after the step 13 merge (stx#22), on STXlib main ef8c20b;
+# de438e0 (stx#23) moves STXlib to 2d09ccb, the Windows CRT's math.h reaching libc++'s.
 [stx]
 repository = "malkuth-software/stx"
-commit = "bd0b3f61a49cfd5eb1185cfcfc8b4b721ac5d827"
+commit = "de438e0a8060407e49583dc72c9c4bc157ee9a79"
