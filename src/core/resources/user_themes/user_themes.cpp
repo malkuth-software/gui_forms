@@ -1,5 +1,6 @@
 #include "gui_forms/application/user_themes/user_themes.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
+#include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 
@@ -280,7 +281,8 @@ void report_findings(ThemeRequestReport& report, std::span<const ThemeCompileDia
 
 // The compile options of `context`, borrowing it. A context without a
 // registry of its own borrows the process's installed one, read now
-// (installed_effect_registry); null when neither is there.
+// (installed_effect_registry, installed_primitive_registry); null when
+// neither is there.
 ThemeCompileOptions options_of(const ThemeRequestContext& context) {
     ThemeCompileOptions options{};
     options.controls = context.controls.empty() ? stock_control_anatomies()
@@ -288,6 +290,7 @@ ThemeCompileOptions options_of(const ThemeRequestContext& context) {
     options.published_values = std::span<const std::string>(context.published_values);
     options.base = context.base;
     options.effects = context.effects != nullptr ? context.effects : installed_effect_registry();
+    options.primitives = context.primitives != nullptr ? context.primitives : installed_primitive_registry();
     return options;
 }
 

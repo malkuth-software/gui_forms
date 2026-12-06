@@ -2,6 +2,7 @@
 // values, over the engine state. See gf_abi.h.
 
 #include "abi_tables.hpp"
+#include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "abi_records.hpp"
 #include "abi_theme_packages.hpp"
 
@@ -183,6 +184,9 @@ gf_status load_made_package(const ThemePackage& made, SlotIdentity slot, gf_them
     options.controls = state.controls();
     options.published_values = state.published_names();
     options.icons = resources.icon_declarations();
+    // The primitives a C++ host installed (install_primitive_registry), else
+    // the built-in ones: a C program registers none of its own.
+    options.primitives = installed_primitive_registry();
     const ThemeCompileResult result = resources.compile_theme_package(made, state.library(), options);
     if (result.succeeded()) {
         try {

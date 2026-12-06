@@ -2,6 +2,7 @@
 
 #include "gui_forms/schema/types/schema_types.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "primitive_registry_choice.hpp"
 #include "../primitives/bulge/bulge_primitives.hpp"
 #include "../primitives/lcd/lcd_primitives.hpp"
 #include "../primitives/material/material_primitive.hpp"
@@ -13,6 +14,9 @@
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <atomic>
+#include <exception>
+#include <span>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -405,5 +409,65 @@ const PrimitiveRegistry& builtin_primitive_registry() {
     static const PrimitiveRegistry* const registry = new const PrimitiveRegistry(make_builtin_registry());
     return *registry;
 }
+
+namespace {
+
+// holds_builtin_primitives' comparison, which may build the built-in
+// registry on first use.
+bool holds_builtins(const PrimitiveRegistry& registry) {
+    const std::span<const EnginePrimitive* const> builtin = builtin_primitive_registry().primitives();
+    const std::span<const EnginePrimitive* const> held = registry.primitives();
+    if (held.size() < builtin.size()) return false;
+    for (std::size_t index = 0U; index < builtin.size(); ++index) {
+        if (held[index] != builtin[index]) return false;
+    }
+    return true;
+}
+
+// The process's installed registry (install_primitive_registry), owned by
+// its installer; null while none is installed.
+std::atomic<const PrimitiveRegistry*> installed_primitives{nullptr};
+
+} // namespace
+
+bool holds_builtin_primitives(const PrimitiveRegistry& registry) noexcept {
+    try {
+        const bool holds = holds_builtins(registry);
+        return holds;
+    } catch (const std::exception& error) {
+        detail::fail_fast("theme.primitives", error.what());
+    }
+}
+
+void install_primitive_registry(const PrimitiveRegistry* const registry) noexcept {
+    if (registry != nullptr && !holds_builtin_primitives(*registry)) {
+        detail::fail_fast("theme.primitives", "an installed primitive registry must start from the built-in ones");
+    }
+    installed_primitives.store(registry, std::memory_order_release);
+}
+
+const PrimitiveRegistry* installed_primitive_registry() noexcept {
+    const PrimitiveRegistry* const registry = installed_primitives.load(std::memory_order_acquire);
+    return registry;
+}
+
+namespace detail {
+
+const PrimitiveRegistry& chosen_primitive_registry(const PrimitiveRegistry* const given) {
+    if (given == nullptr) return builtin_primitive_registry();
+    if (!holds_builtin_primitives(*given)) {
+        fail_fast("theme.primitives", "a program's primitive registry must start from the built-in ones");
+    }
+    return *given;
+}
+
+const PrimitiveRegistry& sheet_primitive_registry(const PrimitiveRegistry& theme_registry) {
+    const PrimitiveRegistry& builtin = builtin_primitive_registry();
+    if (&theme_registry != &builtin) return theme_registry;
+    const PrimitiveRegistry& chosen = chosen_primitive_registry(installed_primitive_registry());
+    return chosen;
+}
+
+} // namespace detail
 
 } // namespace gui_forms

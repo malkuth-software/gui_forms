@@ -838,6 +838,7 @@
     _ZGVZN9gui_forms16SourceByteOffset*;
     _ZGVZN9gui_forms16SplitChangeEvent*;
     _ZGVZN9gui_forms16StockIconVectors*;
+    _ZGVZN9gui_forms16StyleDeclaration*;
     _ZGVZN9gui_forms16SubSurfaceThread*;
     _ZGVZN9gui_forms16TableLayoutStyle*;
     _ZGVZN9gui_forms16TaskDialogButton*;
@@ -2707,6 +2708,7 @@
     _ZGVZNK9gui_forms16SourceByteOffset*;
     _ZGVZNK9gui_forms16SplitChangeEvent*;
     _ZGVZNK9gui_forms16StockIconVectors*;
+    _ZGVZNK9gui_forms16StyleDeclaration*;
     _ZGVZNK9gui_forms16SubSurfaceThread*;
     _ZGVZNK9gui_forms16TableLayoutStyle*;
     _ZGVZNK9gui_forms16TaskDialogButton*;
@@ -4952,6 +4954,7 @@
     _ZN9gui_forms16SourceByteOffset*;
     _ZN9gui_forms16SplitChangeEvent*;
     _ZN9gui_forms16StockIconVectors*;
+    _ZN9gui_forms16StyleDeclaration*;
     _ZN9gui_forms16SubSurfaceThread*;
     _ZN9gui_forms16TableLayoutStyle*;
     _ZN9gui_forms16TaskDialogButton*;
@@ -8489,6 +8492,7 @@
     _ZNK[RO]9gui_forms16SourceByteOffset*;
     _ZNK[RO]9gui_forms16SplitChangeEvent*;
     _ZNK[RO]9gui_forms16StockIconVectors*;
+    _ZNK[RO]9gui_forms16StyleDeclaration*;
     _ZNK[RO]9gui_forms16SubSurfaceThread*;
     _ZNK[RO]9gui_forms16TableLayoutStyle*;
     _ZNK[RO]9gui_forms16TaskDialogButton*;
@@ -10358,6 +10362,7 @@
     _ZN[KRO]9gui_forms16SourceByteOffset*;
     _ZN[KRO]9gui_forms16SplitChangeEvent*;
     _ZN[KRO]9gui_forms16StockIconVectors*;
+    _ZN[KRO]9gui_forms16StyleDeclaration*;
     _ZN[KRO]9gui_forms16SubSurfaceThread*;
     _ZN[KRO]9gui_forms16TableLayoutStyle*;
     _ZN[KRO]9gui_forms16TaskDialogButton*;
@@ -12227,6 +12232,7 @@
     _ZT[VIST]N9gui_forms16SourceByteOffset*E;
     _ZT[VIST]N9gui_forms16SplitChangeEvent*E;
     _ZT[VIST]N9gui_forms16StockIconVectors*E;
+    _ZT[VIST]N9gui_forms16StyleDeclaration*E;
     _ZT[VIST]N9gui_forms16SubSurfaceThread*E;
     _ZT[VIST]N9gui_forms16TableLayoutStyle*E;
     _ZT[VIST]N9gui_forms16TaskDialogButton*E;
@@ -14096,6 +14102,7 @@
     _ZT[hvc]*9gui_forms16SourceByteOffset*;
     _ZT[hvc]*9gui_forms16SplitChangeEvent*;
     _ZT[hvc]*9gui_forms16StockIconVectors*;
+    _ZT[hvc]*9gui_forms16StyleDeclaration*;
     _ZT[hvc]*9gui_forms16SubSurfaceThread*;
     _ZT[hvc]*9gui_forms16TableLayoutStyle*;
     _ZT[hvc]*9gui_forms16TaskDialogButton*;
@@ -15965,6 +15972,7 @@
     _ZZN9gui_forms16SourceByteOffset*;
     _ZZN9gui_forms16SplitChangeEvent*;
     _ZZN9gui_forms16StockIconVectors*;
+    _ZZN9gui_forms16StyleDeclaration*;
     _ZZN9gui_forms16SubSurfaceThread*;
     _ZZN9gui_forms16TableLayoutStyle*;
     _ZZN9gui_forms16TaskDialogButton*;
@@ -17834,6 +17842,7 @@
     _ZZNK9gui_forms16SourceByteOffset*;
     _ZZNK9gui_forms16SplitChangeEvent*;
     _ZZNK9gui_forms16StockIconVectors*;
+    _ZZNK9gui_forms16StyleDeclaration*;
     _ZZNK9gui_forms16SubSurfaceThread*;
     _ZZNK9gui_forms16TableLayoutStyle*;
     _ZZNK9gui_forms16TaskDialogButton*;

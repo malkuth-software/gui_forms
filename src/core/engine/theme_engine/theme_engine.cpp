@@ -1,4 +1,5 @@
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
+#include "../primitive_registry/primitive_registry_choice.hpp"
 
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
@@ -933,8 +934,10 @@ CompiledThemeRules compiled_as(const ThemeRuleSheet& sheet, ThemeRuleSet set, co
 }
 } // namespace
 
-ThemeEngine::ThemeEngine(const ThemeRuleSheet& sheet, ThemeRuleSet set)
-    : registry_(&builtin_primitive_registry()), rules_(compiled_as(sheet, set, *registry_)) {}
+ThemeEngine::ThemeEngine(const ThemeRuleSheet& sheet, ThemeRuleSet set) : ThemeEngine(sheet, set, nullptr) {}
+
+ThemeEngine::ThemeEngine(const ThemeRuleSheet& sheet, ThemeRuleSet set, const PrimitiveRegistry* const primitives)
+    : registry_(&detail::chosen_primitive_registry(primitives)), rules_(compiled_as(sheet, set, *registry_)) {}
 
 void ThemeEngine::paint(Painter& painter, const Control& control, const PartPaint& part) const {
     paint_clipped(painter, control, part, std::span<const Rect>{});

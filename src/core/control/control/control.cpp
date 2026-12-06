@@ -34,6 +34,11 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "control_ic_checks.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "arrangement_answers.hpp"
+#include "../../engine/primitive_registry/primitive_registry_choice.hpp"
+#include "../../theme/theme/theme_access.hpp"
+#include "../../theme/theme_compiler/theme_source_record.hpp"
+#include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 
@@ -1981,11 +1986,15 @@ Dirty Control::refresh_text_font() noexcept {
     // root that is next asked for (style_place.hpp).
     ++detail::tracker::style_marks(*this).revision;
     advance_style_generation();
+    // A registered arrangement property whose answer moved owes a layout as
+    // a moved font does (product::part_value); one no one has asked for
+    // owes nothing.
+    const Dirty arrangement = detail::arrangement_answers_moved(*this) ? Dirty::layout : Dirty::none;
     // A font no one has asked the theme for owes nothing.
-    if (!last_text_font_.answered) return Dirty::none;
+    if (!last_text_font_.answered) return arrangement;
     const ResolvedFont before = last_text_font_.resolved;
     const ResolvedFont after = resolved_text_font(last_text_font_.own);
-    if (after.font == before.font) return Dirty::none;
+    if (after.font == before.font) return arrangement;
     return Dirty::layout;
 }
 
@@ -2286,8 +2295,33 @@ bool Control::compile_theme_sheet() {
     }
     sheet.pending = false;
     const ThemePackage package = theme_sheet_package(sheet.text, sheet.name);
+    // The application's control types, effects and primitives: the types
+    // its program theme was compiled with (the stock ones and the
+    // program's own), the process's installed effects, and the program
+    // theme's primitives or else the installed ones. Each outlives the
+    // sheet's theme: the record is the program theme's, the registries the
+    // process's or the program's.
+    const Theme& program = (*resources).program_theme();
+    const detail::ThemeSourceRecord& record = detail::ThemeAccess::source(program);
+    // And the control's own type, where those lack it, so that its sheet
+    // may name it.
+    std::vector<ControlAnatomy> controls{};
+    if (record.controls.empty()) {
+        const std::span<const ControlAnatomy> stock = stock_control_anatomies();
+        controls.assign(stock.begin(), stock.end());
+    } else {
+        controls = record.controls;
+    }
+    const ControlAnatomy& own = anatomy();
+    bool listed = false;
+    for (const ControlAnatomy& control : controls) {
+        if (control.control_id == own.control_id) listed = true;
+    }
+    if (!listed) controls.push_back(own);
     ThemeCompileOptions options{};
-    options.controls = stock_control_anatomies();
+    options.controls = controls;
+    options.effects = installed_effect_registry();
+    options.primitives = &detail::sheet_primitive_registry(program.engine().registry());
     // A sheet names no installed package: an empty library.
     const ThemeLibrary library{};
     ThemeCompileResult result = (*resources).compile_theme_package(package, library, options);

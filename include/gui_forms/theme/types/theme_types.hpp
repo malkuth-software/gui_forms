@@ -664,6 +664,9 @@ struct GUI_FORMS_API ThemeDefinition final {
     // themes): a user theme's rules are at the user levels only, and its
     // other fields are unused while it is layered under a program's.
     ThemeRuleSet rule_set{ThemeRuleSet::program};
+    // The primitives the rules may select (ThemeCompileOptions::primitives):
+    // borrowed for the theme's life; null, the built-in ones.
+    const PrimitiveRegistry* primitives{};
     // The backdrop request and backplane bases (stage T5). Empty by
     // default: an opaque window, drawn as before.
     ThemeWindowBackdrop window_backdrop{};
@@ -704,6 +707,7 @@ struct GUI_FORMS_API ThemeDefinition final {
                left.overlay_shadow == right.overlay_shadow &&
                left.high_contrast_overlay_shadow == right.high_contrast_overlay_shadow &&
                left.rules == right.rules && left.rule_set == right.rule_set &&
+               left.primitives == right.primitives &&
                left.window_backdrop == right.window_backdrop &&
                left.dark_variant == right.dark_variant && left.colour_schemes == right.colour_schemes &&
                left.stock_icons == right.stock_icons &&

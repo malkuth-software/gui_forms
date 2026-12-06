@@ -10,6 +10,7 @@
 #include "../../form_language/form_xml/form_xml.hpp"
 #include "../../engine/theme_compiler/composite_look_compile.hpp"
 #include "../../theme_language/compiler/theme_compiler.hpp"
+#include "../../engine/primitive_registry/primitive_registry_choice.hpp"
 
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
@@ -943,7 +944,9 @@ void DefinitionCompiler::compile_look() {
     controls.push_back(definition_.anatomy);
     std::string file = std::string(source_.file) + " <look>";
     const theme_language::ThemeSource look_source{.file = file, .text = definition_.look};
-    const PrimitiveRegistry& registry = builtin_primitive_registry();
+    // The process's installed primitives (a program's, which start from the
+    // built-ins), else the built-in ones.
+    const PrimitiveRegistry& registry = gui_forms::detail::chosen_primitive_registry(installed_primitive_registry());
     const theme_language::ThemeCompileInput input{.source = look_source,
                                                   .registry = registry,
                                                   .vocabulary = theme_language::SelectorVocabulary{controls},
