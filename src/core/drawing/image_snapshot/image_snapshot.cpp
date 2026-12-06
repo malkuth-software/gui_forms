@@ -3,6 +3,8 @@
 #include "../support/drawing_support.hpp"
 #include <cstddef>
 
+namespace gui_drawing {
+
 bool ImageSnapshot::has_pixels() const noexcept {
     return storage_ != nullptr;
 }

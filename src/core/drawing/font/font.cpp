@@ -1,6 +1,8 @@
 #include "../support/drawing_support.hpp"
 #include <cstdint>
 
+namespace gui_drawing {
+
 Font::Font(std::string family, double size, FontStyle style,
            GraphicsUnit unit, std::uint8_t charset) {
     require_finite(size, "font size");

@@ -1,5 +1,7 @@
 #include "../support/drawing_support.hpp"
 
+namespace gui_drawing {
+
 PathGradientBrush::PathGradientBrush(std::span<const PointF> points,
                                      WrapMode wrap_mode)
     : points_(points.begin(), points.end()), wrap_mode_(wrap_mode) {

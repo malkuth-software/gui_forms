@@ -700,3 +700,4 @@ inline void include_element_visibility(const PathElement& element, PointF point,
     return inside;
 }
 
+} // namespace gui_drawing

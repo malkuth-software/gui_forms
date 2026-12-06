@@ -2,6 +2,8 @@
 
 #include <stxlib/threads.hpp>
 
+namespace gui_drawing {
+
 DrawingObject::DrawingObject() : owner_thread_(stxlib::current_thread()) {}
 DrawingObject::~DrawingObject() = default;
 

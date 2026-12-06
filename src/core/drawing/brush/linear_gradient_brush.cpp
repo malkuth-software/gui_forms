@@ -1,5 +1,7 @@
 #include "../support/drawing_support.hpp"
 
+namespace gui_drawing {
+
 LinearGradientBrush::LinearGradientBrush(RectF bounds, Color first, Color second,
                                          double angle, WrapMode wrap_mode)
     : bounds_(bounds), first_(first), second_(second), angle_(angle),

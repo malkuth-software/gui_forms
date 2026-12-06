@@ -155,8 +155,8 @@ addToLibrary({
       }
     },
 
-    // FS.close's hook for saves: the program closing a file it wrote at a
-    // save dialog's path delivers it.
+    // FS.close's and FS.rename's hooks for saves: the program closing a file
+    // it wrote at a save dialog's path, or renaming one onto it, delivers it.
     hookClose() {
       const close = FS.close;
       FS.close = function (stream) {
@@ -164,6 +164,15 @@ addToLibrary({
         const written = (stream.flags & 3) !== 0;
         const result = close.call(FS, stream);
         if (written && GFWeb.saves.has(path)) GFWeb.finishSave(path);
+        return result;
+      };
+      // A program that saves atomically writes a temporary file beside the
+      // path and renames it over the path (Plan Paint's safe_file.cpp): the
+      // rename onto a save dialog's path delivers it, as the close does.
+      const rename = FS.rename;
+      FS.rename = function (oldPath, newPath) {
+        const result = rename.call(FS, oldPath, newPath);
+        if (GFWeb.saves.has(newPath)) GFWeb.finishSave(newPath);
         return result;
       };
     },

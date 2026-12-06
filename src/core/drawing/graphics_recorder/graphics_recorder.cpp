@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace gui_drawing {
+
 GraphicsStateToken GraphicsRecorder::save() {
     require_recordable();
     if (saved_.size() >= maximum_state_depth) {

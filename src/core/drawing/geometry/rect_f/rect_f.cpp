@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 
+namespace gui_drawing {
+
 bool RectF::finite() const noexcept {
     return std::isfinite(x) && std::isfinite(y) &&
            std::isfinite(width) && std::isfinite(height);

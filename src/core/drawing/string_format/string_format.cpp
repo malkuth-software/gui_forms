@@ -1,6 +1,8 @@
 #include "../support/drawing_support.hpp"
 #include <cstdint>
 
+namespace gui_drawing {
+
 StringFormat::StringFormat(std::uint32_t flags) { value_.flags = flags; }
 StringFormat::StringFormat(const StringFormat& source) : value_(source.snapshot()) {}
 
