@@ -178,6 +178,8 @@ Types
      - One painted part's record.
    * - :cpp:class:`EnginePartTable <gui_forms::EnginePartTable>`
      - The table.
+   * - :cpp:class:`EnginePartTable::WindowBackplane <gui_forms::EnginePartTable::WindowBackplane>`
+     - The window's backplane image (SurfaceRoot::make_window_backplane): made by the settle, once per backplane generation, extent and scale, and lent to every reader at its own place; null when none is held.
    * - :cpp:class:`EnginePrimitive <gui_forms::EnginePrimitive>`
      - One kind of effect.
    * - :cpp:class:`EngineVersion <gui_forms::EngineVersion>`
@@ -846,13 +848,6 @@ Types
 
    One backplane image's region (E9-B): ``extent`` device pixels at ``scale``, its top-left pixel at ``origin`` in the window's device pixels (the window's logical origin times the scale; possibly fractional).
 
-
-   .. rubric:: Methods
-
-   .. cpp:function:: constexpr std::uint64_t backplane_image_bytes(const DeviceExtent extent) noexcept
-
-      The bytes of a backplane image over ``extent`` (four per pixel): above shared_bake_budget_bytes it is a panel's, made by the settle (EnginePartRecord::panel_backplane).
-
    .. cpp:member:: Point origin
 
    .. cpp:member:: DeviceExtent extent
@@ -1007,7 +1002,7 @@ Types
 
    .. cpp:member:: bool backplane_lent
 
-      Whether the target lent a backplane image when ``raster`` was drawn: a raster a reader drew while its panel backplane was not yet made (the settle makes it, EnginePartRecord::panel_backplane) is not current once the image is lent, though the generation is the same.
+      Whether the target lent a backplane image when ``raster`` was drawn: a raster a reader drew while the window held none (none could be made) is not current once one is lent, though the generation is the same.
 
    .. cpp:member:: stxlib::Optional<std::uint64_t> awaited_patterns
 
@@ -2951,22 +2946,6 @@ Types
 
       Whether the part's last paint sampled the window's backplane (E9-B): backplane damage within its extent repaints it.
 
-   .. cpp:member:: std::shared_ptr<const PartRaster> panel_backplane
-
-      The backplane image under this part when it is larger than the shared budget (owner, 2026-12-05): made by the settle for the panel, never by a paint (SurfaceRoot::make_panel_backplanes, before the paint and after a description that asked for it), held here outside that budget, lent to its paints, and released with the record (the panel's going) or replaced when the panel's region or the backplane's generation changes. Null otherwise.
-
-   .. cpp:member:: BackplaneRegion panel_backplane_region
-
-   .. cpp:member:: std::uint64_t panel_backplane_generation
-
-   .. cpp:member:: BackplaneRegion panel_backplane_wanted
-
-      The region a paint found no image for (want_panel_backplane), at the generation it asked at; ``panel_backplane_wants`` until the settle has made it, or tried to (a region no raster can hold is not asked for again until the region or the generation changes).
-
-   .. cpp:member:: std::uint64_t panel_backplane_wanted_generation
-
-   .. cpp:member:: bool panel_backplane_wants
-
    .. cpp:member:: FrameTime state_entered
 
       When the part entered the states it was last painted in, on the window's motion clock; time_in_state counts from it.
@@ -3055,6 +3034,8 @@ Types
 
       The most bytes of part rasters the table holds; raster_cache_budget_bytes until set. set_raster_cache_budget raises it to at least raster_cache_budget_bytes and lowers it to at most maximum_raster_cache_budget_bytes; a lower budget than the bytes held evicts the least recently painted rasters until they fit (counted as evictions). The window sets it when its size or scale changes (raster_cache_budget_for), never during a paint.
 
+   .. cpp:function:: const WindowBackplane& window_backplane() const noexcept
+
 
    .. rubric:: Methods
 
@@ -3132,25 +3113,13 @@ Types
 
       Records whether a part's last paint sampled the window's backplane (E9-B), so that backplane damage under it repaints it. A stale handle does nothing.
 
-   .. cpp:function:: std::shared_ptr<const PartRaster> held_backplane(const BackplaneRegion& region, std::uint64_t generation, std::uint64_t paint_sequence)
+   .. cpp:function:: void note_backplane_hit() noexcept
 
-      The backplane image held for ``region`` at the backplane's damage ``generation``, or null; one that is held is marked used by ``paint_sequence`` and counted a hit. Images of an earlier generation are dropped first.
+      Counts a reader's borrow of the window's image.
 
-   .. cpp:function:: void hold_backplane(const BackplaneRegion& region, std::uint64_t generation, const std::shared_ptr<const PartRaster>& image, std::uint64_t skipped, bool replayed, std::uint64_t paint_sequence, stxlib::Optional<PartRecordHandle> reader)
+   .. cpp:function:: void hold_window_backplane(const BackplaneRegion& region, std::uint64_t generation, const std::shared_ptr<const PartRaster>& image, std::uint64_t skipped, bool replayed) noexcept
 
-      Holds ``image``, just made for ``region`` at ``generation``, replayed whole (``replayed``) or with ``skipped`` backplane commands left out, within the shared budget (least recently used evicted first). An image larger than the budget is held by the part that reads it, ``reader``, outside the budget (panel_backplane), and by nothing when there is no live reader. Allocation failure propagates as std::bad_alloc and holds nothing.
-
-   .. cpp:function:: std::shared_ptr<const PartRaster> panel_backplane(PartRecordHandle reader, const BackplaneRegion& region, std::uint64_t generation)
-
-      The image ``reader`` holds for ``region`` at ``generation`` (one larger than the shared budget, made for that panel), or null; a stale handle, or another region or generation, answers null. Counted a hit.
-
-   .. cpp:function:: bool want_panel_backplane(PartRecordHandle reader, const BackplaneRegion& region, std::uint64_t generation) noexcept
-
-      Notes that ``reader``'s paint found no image for ``region`` at ``generation``, one larger than the shared budget: the settle makes it. False, noting nothing, when the settle tried that region at that generation already (and could not make it), or for a stale handle.
-
-   .. cpp:function:: void panel_backplane_tried(PartRecordHandle reader) noexcept
-
-      Marks ``reader``'s wanted image tried (the settle's), before it is made.
+      Holds ``image``, just made for ``region`` at ``generation``, replayed whole (``replayed``) or with ``skipped`` backplane commands left out, in place of the image held before; outside the shared budget. Nothing allocates.
 
    .. cpp:function:: stxlib::Optional<PartRecordHandle> handle_in_slot(std::size_t slot) const noexcept
 
@@ -3171,6 +3140,20 @@ Types
    .. cpp:function:: void set_finish_bake_threads(std::uint32_t threads)
 
       The bake pool's threads: 0 chooses the default (one per hardware thread less one, at most maximum_finish_bake_threads); 1 paints every tile on the window's thread; more are capped at maximum_finish_bake_threads. The pool is made when a frame first needs it and kept for the table's life; a change joins and drops a pool already made (no batch is in flight then, since a batch ends before generate_finish_tiles returns). Shutdown: the table's destructor joins the pool's idle threads.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: EnginePartTable::WindowBackplane final
+
+   ``#include <gui_forms/engine/part_table/engine_part_table.hpp>`` (:src:`source <include/gui_forms/engine/part_table/engine_part_table.hpp>`)
+
+   The window's backplane image (SurfaceRoot::make_window_backplane): made by the settle, once per backplane generation, extent and scale, and lent to every reader at its own place; null when none is held.
+
+   .. cpp:member:: std::shared_ptr<const PartRaster> image
+
+   .. cpp:member:: BackplaneRegion region
+
+   .. cpp:member:: std::uint64_t generation
 
 .. cpp:namespace:: gui_forms
 
@@ -7309,7 +7292,13 @@ Types
 
    .. cpp:member:: Point backplane_origin
 
-      The backplane image's top-left pixel in the window's device pixels.
+      The top-left pixel of the destination grown by the margin, in the window's device pixels.
+
+   .. cpp:member:: std::int64_t backplane_column
+
+      Where that rectangle starts in ``backplane``, in its pixels; either may be negative.
+
+   .. cpp:member:: std::int64_t backplane_row
 
    .. cpp:member:: bool reduced_transparency
 
@@ -7469,11 +7458,9 @@ Types
 
    .. cpp:member:: std::size_t backplane_images
 
-   .. cpp:member:: std::size_t panel_backplanes
+   .. cpp:member:: std::size_t window_backplane_bytes
 
-      Backplane images larger than the shared budget, held by the parts that read them (EnginePartRecord::panel_backplane), and their bytes.
-
-   .. cpp:member:: std::size_t panel_backplane_bytes
+      The bytes of the window's backplane image (hold_window_backplane), held outside the shared budget; 0 when none is held.
 
    .. cpp:member:: std::uint64_t backplane_replays
 

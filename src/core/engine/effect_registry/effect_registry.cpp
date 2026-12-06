@@ -1,6 +1,7 @@
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 
 #include "../../text/localizable/gui_forms_notes.hpp"
+#include "../primitives/kernel/backplane_read.hpp"
 #include "../primitives/kernel/box_blur.hpp"
 #include "../../surface_root/access/surface_engine_access.hpp"
 
@@ -504,15 +505,11 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
     const EffectDeclaration& declaration = *(*entry_).declaration;
     // An effect that is not ticked repaints only when told: the backplane's
     // damage under it tells it (EP-7), through a record of its own.
-    // The record that reads the backplane, when there is one: an image
-    // larger than the shared budget is held for it.
-    stxlib::Optional<PartRecordHandle> reader{};
     if (declaration.time_model != EffectTimeModel::ambient) {
         PartKey key{};
         key.part = declaration.name;
         const stxlib::Optional<PartRecordHandle> record =
             detail::SurfaceEngineAccess::note_part(*root, host, key, AnatomyStateSet{});
-        reader = record;
         if (record.present()) {
             const Rect extent{layer.x + place.origin.x, layer.y + place.origin.y, layer.width, layer.height};
             detail::SurfaceEngineAccess::note_paint(*root, *record.value(), 0U, *place.painted_by, extent);
@@ -529,8 +526,8 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
     const std::uint32_t margin = half * 3U;
     const Point raster_origin{place.window_origin.x + layer.x, place.window_origin.y + layer.y};
     const detail::SurfaceEngineAccess::Backplane lent =
-        detail::SurfaceEngineAccess::backplane(*root, raster_origin, extent, DeviceScale{scale}, margin, reader);
-    if (!lent.image) return {};
+        detail::SurfaceEngineAccess::backplane(*root, raster_origin, extent, DeviceScale{scale}, margin);
+    if (!lent.image || (*lent.image).extent().width == 0U || (*lent.image).extent().height == 0U) return {};
     BackdropKey key{};
     key.generation = lent.generation;
     key.origin = raster_origin;
@@ -538,9 +535,7 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
     key.scale = scale;
     key.half = half;
     if (backdrop_ && backdrop_key_.present() && (*backdrop_key_.value()) == key) return backdrop_;
-    const PartRaster& image = *lent.image;
     const DeviceExtent grown{extent.width + margin * 2U, extent.height + margin * 2U};
-    if (!(image.extent() == grown)) return {};
     backdrop_key_.reset();
     // Refilled in place only while no recorded command holds it.
     const bool reusable = backdrop_ && backdrop_.use_count() == 1 && (*backdrop_).extent() == extent &&
@@ -563,16 +558,15 @@ std::shared_ptr<const PartRaster> EffectInstance::sample_backdrop(Painter& paint
         return {};
     }
     // Into the blur's first image, blurred there (the result, extent-sized,
-    // at its start, rows still `stride` apart), then out to the raster.
+    // at its start, rows still `stride` apart), then out to the raster. The
+    // window's image is lent at this layer's place in it
+    // (backplane_read.hpp).
     engine_primitives::BoxBlurWork& work = *blur_work_;
-    const std::span<const std::uint8_t> source = image.pixels();
-    for (std::size_t row = 0U; row < rows; ++row) {
-        const std::size_t read = row * image.row_bytes();
-        const std::size_t write = row * stride;
-        for (std::size_t element = 0U; element < stride; ++element) {
-            work.first[write + element] = source[read + element];
-        }
-    }
+    PrimitiveTarget lent_at{};
+    lent_at.backplane = lent.image.get();
+    lent_at.backplane_column = lent.column;
+    lent_at.backplane_row = lent.row;
+    engine_primitives::copy_backplane_lanes(lent_at, columns, rows, std::span<std::uint32_t>(work.first), stride);
     if (half > 0U) engine_primitives::blur_three_boxes(work, columns, rows, lanes, half);
     const PartRasterView destination = (*backdrop_).view();
     const std::size_t shown = static_cast<std::size_t>(extent.width) * lanes;
