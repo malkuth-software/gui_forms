@@ -184,6 +184,10 @@ void append_style_properties(std::string& out, const std::span<const StyleProper
             out += ", \"initial\": ";
             append_bool(out, property.initial_boolean);
             break;
+        default:
+            // A kind outside the enumeration: the model's check admits none; no range or
+            // initial value is written.
+            break;
         }
         out += '}';
     }

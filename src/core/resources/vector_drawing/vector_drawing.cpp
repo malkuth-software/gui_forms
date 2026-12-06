@@ -1100,7 +1100,10 @@ void PainterPlayer::play(const Rect destination) {
             break;
         case stx_svg::DrawKind::fill:
         case stx_svg::DrawKind::stroke: draw_item(step, index); break;
-        default: break;
+        default:
+            // A mask's bounds (begin_mask, end_mask) draw nothing in this walk:
+            // a masked group draws its mask through svg_mask when it begins.
+            break;
         }
     }
     painter_.end_transform();

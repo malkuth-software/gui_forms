@@ -342,6 +342,10 @@ void append_style(std::string& text, const StylePropertyDeclaration& style) {
         break;
     }
     case StylePropertyKind::boolean: text += style.initial_boolean ? " initial=true" : " initial=false"; break;
+    default:
+        // A kind outside the enumeration: validate_control_anatomy admits none; no
+        // range or initial value is written.
+        break;
     }
     if (style.animatable) text += " animatable=yes";
     text += '\n';
@@ -681,6 +685,10 @@ struct ControlDeclarationsReader final {
             if (!initial || (*initial != "true" && *initial != "false")) return fail("a boolean needs initial=true|false");
             style.initial_boolean = *initial == "true";
             break;
+        default:
+            // A kind outside the enumeration: the kind word was read from the
+            // vocabulary above, so none reaches here.
+            return fail("an unknown style property kind");
         }
         (*control).styles.push_back(std::move(style));
         return true;

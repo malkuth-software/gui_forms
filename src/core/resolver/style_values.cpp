@@ -70,6 +70,9 @@ StyleValue initial_value(const StylePropertyDeclaration& registered) noexcept {
     case StylePropertyKind::colour: value.colour = registered.initial_colour; break;
     case StylePropertyKind::choice: value.choice = registered.initial_choice; break;
     case StylePropertyKind::boolean: value.boolean = registered.initial_boolean; break;
+    default:
+        // A kind outside the enumeration: validate_control_anatomy admits none.
+        break;
     }
     return value;
 }
@@ -105,6 +108,10 @@ StyleValue declared_value(const Control& control, const StylePropertyDeclaration
         value.choice = declaration.choice < registered.choices.size() ? declaration.choice : registered.initial_choice;
         break;
     case StylePropertyKind::boolean: value.boolean = declaration.boolean; break;
+    default:
+        // A kind outside the enumeration: validate_control_anatomy admits none, and
+        // a declaration of another kind took the initial value above.
+        break;
     }
     return value;
 }

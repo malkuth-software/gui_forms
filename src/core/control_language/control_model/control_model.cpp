@@ -1085,6 +1085,10 @@ void ModelBuilder::read_style_property(const std::uint32_t index, ControlModel& 
         }
         property.initial_boolean = initial == "true";
         break;
+    default:
+        // A kind outside the enumeration: the kind word was checked above (E905),
+        // so none reaches here.
+        break;
     }
     for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
         report(DiagnosticCode::control_element_unknown, element_offset(child), name, {},
