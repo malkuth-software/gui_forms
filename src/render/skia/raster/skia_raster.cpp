@@ -175,6 +175,20 @@ const BundledDecoded* bundled_decoded(const ImageId image) {
     return &decoded;
 }
 
+// One bundled image's decode as a task of a batch (decode_named_bundled):
+// its slot's once-only initialization runs on the worker. A decode that
+// fails there (out of memory) leaves the slot uninitialized, and the
+// synchronizing thread's own read decodes it again and reports the failure
+// at its edge.
+void decode_bundled_task(void* context) noexcept {
+    const ImageId image = *static_cast<const ImageId*>(context);
+    try {
+        static_cast<void>(bundled_decoded(image));
+    } catch (const std::exception&) {
+        // Decoded again, or failed, on the synchronizing thread.
+    }
+}
+
 // Every raster is premultiplied BGRA8 (SK2), which stx_skia's build makes
 // Skia's native order on every host so that fills take its N32 blitters.
 static_assert(kN32_SkColorType == kBGRA_8888_SkColorType, "stx_skia must be built with SK_R32_SHIFT=16");
@@ -1306,6 +1320,16 @@ public:
     // Generate's kernels and pool (draw_frame), made at the first batch
     // holding a paint item.
     std::unique_ptr<frame::FrameGenerator> frame_generator{};
+    // The frame generator, made on first call: by the first batch, or by
+    // the first image walk with bundled images to decode
+    // (decode_named_bundled).
+    [[nodiscard]] frame::FrameGenerator* generator() {
+        if (!frame_generator) {
+            frame_generator = std::make_unique<frame::FrameGenerator>();
+            (*frame_generator).set_image_source(&Impl::frame_image, this);
+        }
+        return frame_generator.get();
+    }
     // The canvas clip as disjoint device rectangles for the kernels
     // (FrameTarget::clip_rects), reused from batch to batch.
     std::vector<Rect> frame_clip_rects{};
@@ -2088,11 +2112,7 @@ std::uint64_t SkiaRaster::draw_frame(const FrameBatch& batch) {
     }
     target.clipped = true;
     target.clip_rects = std::span<const Rect>(impl.frame_clip_rects.data(), impl.frame_clip_rects.size());
-    if (!impl.frame_generator) {
-        impl.frame_generator = std::make_unique<frame::FrameGenerator>();
-        (*impl.frame_generator).set_image_source(&Impl::frame_image, &impl);
-    }
-    return (*impl.frame_generator).draw(batch, target, *this);
+    return (*impl.generator()).draw(batch, target, *this);
 }
 
 namespace {
@@ -2346,6 +2366,25 @@ std::uint64_t SkiaRaster::image_patches_applied() const noexcept {
     return (*impl_).image_patches_applied;
 }
 
+// The bundled images a theme has named and this raster does not hold yet,
+// decoded together on the frame generator's workers, idle at the walk:
+// each image (and each of a stem's variants) decodes on its own. The walk
+// below then finds every one decoded. One image, or a generator without
+// workers, leaves them to the walk.
+void SkiaRaster::decode_named_bundled(const std::vector<ImageId>& bundled) {
+    std::vector<ImageId> wanted{};
+    for (const ImageId id : bundled) {
+        if (!(*impl_).images.contains(id.value)) wanted.push_back(id);
+    }
+    if (wanted.size() < 2U) return;
+    std::vector<AtomicTask> tasks(wanted.size());
+    for (std::size_t index = 0U; index < wanted.size(); ++index) {
+        tasks[index].entry = &decode_bundled_task;
+        tasks[index].context = &wanted[index];
+    }
+    static_cast<void>((*(*impl_).generator()).run_between_frames(tasks));
+}
+
 bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
     const ImageRegistrySnapshot snapshot = registry.snapshot();
     const bool same_registry = &registry == (*impl_).image_registry;
@@ -2372,6 +2411,7 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
     // it is named, and shared (bundled_decoded).
     std::vector<ImageId> ids = registry.image_ids();
     const std::vector<ImageId> bundled = gui_forms::detail::named_bundled_image_ids();
+    decode_named_bundled(bundled);
     ids.insert(ids.end(), bundled.begin(), bundled.end());
     for (const ImageId id : ids) {
         active.insert(id.value);

@@ -327,6 +327,13 @@ AtomicThreadPool* FrameGenerator::pool() {
 #endif
 }
 
+bool FrameGenerator::run_between_frames(const std::span<const AtomicTask> tasks) {
+    AtomicThreadPool* const workers = pool();
+    if (workers == nullptr) return false;
+    (*workers).run(tasks);
+    return true;
+}
+
 FrameWorker& FrameGenerator::worker(const std::size_t slot) {
     while (workers_.size() <= slot) workers_.push_back(std::make_unique<FrameWorker>());
     return *workers_[slot];

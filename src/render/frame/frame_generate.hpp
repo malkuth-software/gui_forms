@@ -97,6 +97,13 @@ public:
     // takes an image.
     void set_image_source(FrameImageSource source, const void* context) noexcept;
 
+    // Runs `tasks` on the generator's workers, which are idle between
+    // frames, and returns when every task has; false, with none run, where
+    // the generator has no workers (one processor, or threads refused):
+    // the caller then runs them itself. From the generator's own thread,
+    // never during draw.
+    [[nodiscard]] bool run_between_frames(std::span<const AtomicTask> tasks);
+
 private:
     // An image pixels item's source (FrameKernelInput::image), read from the
     // image source and planned: one to one where its pixels land on whole
