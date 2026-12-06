@@ -157,6 +157,10 @@ std::shared_ptr<const StockIconVectors> detail::stock_icon_vectors_from_drawing(
             layer.cap = stroke.cap == stx_svg::LineCap::butt    ? StrokeCap::butt
                         : stroke.cap == stx_svg::LineCap::round ? StrokeCap::round
                                                                 : StrokeCap::square;
+            layer.join = stroke.join == stx_svg::LineJoin::miter   ? StrokeJoin::miter
+                         : stroke.join == stx_svg::LineJoin::round ? StrokeJoin::round
+                                                                   : StrokeJoin::bevel;
+            layer.miter_limit = std::max(static_cast<double>(stroke.miter_limit), 1.0);
         }
         const bool width_fits = filled || (layer.stroke_width > 0.0 && layer.stroke_width <= side);
         if (!valid_paint_path(PaintPathView{layer_verbs, layer_points}) || !width_fits) {

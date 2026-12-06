@@ -163,7 +163,8 @@ void paint_vectors(Painter& painter, const StockIconVectors& vectors, Rect squar
             StrokeStyle stroke{};
             stroke.color = drawn;
             stroke.width = layer.stroke_width * factor;
-            stroke.join = StrokeJoin::round;
+            stroke.join = layer.join;
+            stroke.miter_limit = layer.miter_limit;
             stroke.cap = layer.cap;
             painter.stroke_path(placed, stroke);
             break;

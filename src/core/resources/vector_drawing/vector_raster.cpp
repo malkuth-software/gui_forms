@@ -5,9 +5,12 @@
 //
 // The coverage engine is the stock icon bake's (stock_icon_raster.cpp),
 // widened to rectangles and to any affine map: fills sampled on sixteen
-// sub-rows per pixel with exact horizontal coverage under their rule;
-// strokes covered by the distance to the flattened path (round joins,
-// butt, round or square caps, dashes walked along the flattened path).
+// sub-rows per pixel with exact horizontal coverage under their rule.
+// A stroke is its outline (vector_stroker.hpp: segments, the join with its
+// miter limit, caps, dashes) filled under the nonzero rule, stroked in the
+// stroke's own space and mapped after: user space for a scaling stroke, the
+// host's (the drawing's intrinsic size, vector-effect: non-scaling-stroke)
+// for a non-scaling one.
 // Paint is composited source-over in premultiplied floats; an opacity group
 // is a layer of its own, composited at its opacity inside its clip; a clip
 // is the union of its shapes' coverage times its parent's. Gradients are
@@ -17,6 +20,7 @@
 #include "gui_forms/resources/vector_drawing/vector_drawing.hpp"
 
 #include "vector_drawing_state.hpp"
+#include "vector_stroker.hpp"
 
 #include "gui_forms/engine/part_raster/part_raster.hpp"
 #include "stxlib/math.hpp"
@@ -86,6 +90,14 @@ Premultiplied unpack(const std::uint32_t word) noexcept {
                                static_cast<double>(word & 0xFFU) / 255.0,
                                static_cast<double>((word >> 24U) & 0xFFU) / 255.0};
     return result;
+}
+
+// The most `map` stretches any length: its larger singular value.
+double max_stretch(const detail::VectorMap& map) noexcept {
+    const double sum = map.a * map.a + map.b * map.b + map.c * map.c + map.d * map.d;
+    const double determinant = map.a * map.d - map.b * map.c;
+    const double spread = std::sqrt(std::max(sum * sum - 4.0 * determinant * determinant, 0.0));
+    return std::sqrt((sum + spread) * 0.5);
 }
 
 // The inverse of `map`; false when it has no inverse.
@@ -161,13 +173,15 @@ private:
         clip_masks_.assign(drawing_.clips().size(), std::vector<double>());
     }
 
-    FlattenedPath flatten(std::uint32_t path, const detail::VectorMap& map);
-    PixelBox bounds_of(const FlattenedPath& flattened, double reach) const;
+    // `path` flattened within a device tolerance under `device` and mapped
+    // by `map` into points_ (map is device for a fill).
+    FlattenedPath flatten(std::uint32_t path, const detail::VectorMap& device, const detail::VectorMap& map);
+    PixelBox bounds_of(std::span<const Point> points, double reach) const;
     void clear(const PixelBox& box);
-    PixelBox fill_coverage(const FlattenedPath& flattened, PolygonFillRule rule);
-    PixelBox stroke_coverage(const FlattenedPath& flattened, double half_width, stx_svg::LineCap cap,
-                    std::span<const double> dashes, double dash_offset);
-    void stroke_segment(Point from, Point to, double half_width, bool flat_start, bool flat_end);
+    // Coverage of the polygons `points` and `contours` under `rule`.
+    PixelBox fill_coverage(std::span<const Point> points, std::span<const FlattenedContour> contours,
+                           PolygonFillRule rule);
+    PixelBox stroke_coverage(const stx_svg::Draw& draw, const detail::VectorMap& device);
     const std::vector<double>* clip_mask(std::uint32_t clip);
     bool paint_at(const stx_svg::Draw& draw, std::size_t x, std::size_t y, Premultiplied& colour) const;
     void prepare_paint(const stx_svg::Draw& draw);
@@ -182,7 +196,10 @@ private:
     std::vector<Point> points_{};
     std::vector<FlattenedContour> contours_{};
     std::vector<FillEdge> edges_{};
+    std::vector<FillEdge> row_edges_{};
     std::vector<Crossing> crossings_{};
+    detail::VectorStroker stroker_{};
+    std::vector<Point> outline_{};
     std::vector<double> row_{};
     std::vector<double> coverage_{};
     std::vector<std::vector<double>> clip_masks_{};
@@ -194,8 +211,9 @@ private:
     std::vector<std::uint32_t> ramp_samples_{};
 };
 
-FlattenedPath Rasterizer::flatten(const std::uint32_t path, const detail::VectorMap& map) {
-    const double scale = std::max(detail::vector_area_scale(map), 1e-6);
+FlattenedPath Rasterizer::flatten(const std::uint32_t path, const detail::VectorMap& device,
+                                  const detail::VectorMap& map) {
+    const double scale = std::max(max_stretch(device), 1e-6);
     const FlattenedPath flattened =
         flatten_paint_path(state_.path(path), flattening_pixels / scale, points_, contours_);
     for (std::size_t index = 0U; index < flattened.point_count; ++index) {
@@ -204,18 +222,18 @@ FlattenedPath Rasterizer::flatten(const std::uint32_t path, const detail::Vector
     return flattened;
 }
 
-PixelBox Rasterizer::bounds_of(const FlattenedPath& flattened, const double reach) const {
+PixelBox Rasterizer::bounds_of(const std::span<const Point> points, const double reach) const {
     PixelBox box{};
-    if (flattened.point_count == 0U) return box;
-    double left = points_[0].x;
-    double right = points_[0].x;
-    double top = points_[0].y;
-    double bottom = points_[0].y;
-    for (std::size_t index = 1U; index < flattened.point_count; ++index) {
-        left = std::min(left, points_[index].x);
-        right = std::max(right, points_[index].x);
-        top = std::min(top, points_[index].y);
-        bottom = std::max(bottom, points_[index].y);
+    if (points.empty()) return box;
+    double left = points[0].x;
+    double right = points[0].x;
+    double top = points[0].y;
+    double bottom = points[0].y;
+    for (const Point point : points) {
+        left = std::min(left, point.x);
+        right = std::max(right, point.x);
+        top = std::min(top, point.y);
+        bottom = std::max(bottom, point.y);
     }
     const double width = static_cast<double>(width_);
     const double height = static_cast<double>(height_);
@@ -233,15 +251,17 @@ void Rasterizer::clear(const PixelBox& box) {
     }
 }
 
-PixelBox Rasterizer::fill_coverage(const FlattenedPath& flattened, const PolygonFillRule rule) {
-    const PixelBox box = bounds_of(flattened, 1.0);
+PixelBox Rasterizer::fill_coverage(const std::span<const Point> points, const std::span<const FlattenedContour> contours,
+                                   const PolygonFillRule rule) {
+    const PixelBox box = bounds_of(points, 1.0);
+    clear(box);
     edges_.clear();
     std::size_t start = 0U;
-    for (std::size_t contour = 0U; contour < flattened.contour_count; ++contour) {
-        const std::size_t end = contours_[contour].end;
+    for (const FlattenedContour& contour : contours) {
+        const std::size_t end = std::min(contour.end, points.size());
         for (std::size_t index = start; index < end; ++index) {
-            const Point from = points_[index];
-            const Point to = points_[index + 1U < end ? index + 1U : start];
+            const Point from = points[index];
+            const Point to = points[index + 1U < end ? index + 1U : start];
             if (from.y == to.y) continue;
             const bool down = to.y > from.y;
             const FillEdge edge = down ? FillEdge{from.x, from.y, to.x, to.y, 1} : FillEdge{to.x, to.y, from.x, from.y, -1};
@@ -251,12 +271,19 @@ PixelBox Rasterizer::fill_coverage(const FlattenedPath& flattened, const Polygon
     }
     const double weight = 1.0 / static_cast<double>(fill_sub_rows);
     for (std::size_t y = box.top; y < box.bottom; ++y) {
+        // The edges this pixel row crosses, so each sub-row scans only them.
+        const double row_top = static_cast<double>(y);
+        const double row_bottom = row_top + 1.0;
+        row_edges_.clear();
+        for (const FillEdge& edge : edges_) {
+            if (edge.y1 > row_top && edge.y0 < row_bottom) row_edges_.push_back(edge);
+        }
+        if (row_edges_.empty()) continue;
         std::fill(row_.begin(), row_.end(), 0.0);
         for (std::size_t sub = 0U; sub < fill_sub_rows; ++sub) {
-            const double sample_y =
-                static_cast<double>(y) + (static_cast<double>(sub) + 0.5) / static_cast<double>(fill_sub_rows);
+            const double sample_y = row_top + (static_cast<double>(sub) + 0.5) / static_cast<double>(fill_sub_rows);
             crossings_.clear();
-            for (const FillEdge& edge : edges_) {
+            for (const FillEdge& edge : row_edges_) {
                 if (sample_y < edge.y0 || sample_y >= edge.y1) continue;
                 const double x = edge.x0 + (sample_y - edge.y0) * (edge.x1 - edge.x0) / (edge.y1 - edge.y0);
                 crossings_.push_back(Crossing{x, edge.winding});
@@ -287,106 +314,51 @@ PixelBox Rasterizer::fill_coverage(const FlattenedPath& flattened, const Polygon
     return box;
 }
 
-void Rasterizer::stroke_segment(Point from, Point to, const double half_width, const bool flat_start,
-                                const bool flat_end) {
-    const double reach = half_width + 1.0;
-    const double width = static_cast<double>(width_);
-    const double height = static_cast<double>(height_);
-    const std::size_t left = static_cast<std::size_t>(std::clamp(std::floor(std::min(from.x, to.x) - reach), 0.0, width));
-    const std::size_t right = static_cast<std::size_t>(std::clamp(std::ceil(std::max(from.x, to.x) + reach), 0.0, width));
-    const std::size_t top = static_cast<std::size_t>(std::clamp(std::floor(std::min(from.y, to.y) - reach), 0.0, height));
-    const std::size_t bottom =
-        static_cast<std::size_t>(std::clamp(std::ceil(std::max(from.y, to.y) + reach), 0.0, height));
-    const double dx = to.x - from.x;
-    const double dy = to.y - from.y;
-    const double length_squared = dx * dx + dy * dy;
-    const double length = std::sqrt(length_squared);
-    for (std::size_t y = top; y < bottom; ++y) {
-        for (std::size_t x = left; x < right; ++x) {
-            const Point pixel{static_cast<double>(x) + 0.5, static_cast<double>(y) + 0.5};
-            double covered = 0.0;
-            if (length_squared == 0.0) {
-                if (!flat_start && !flat_end) {
-                    covered = std::clamp(half_width + 0.5 - stxlib::math::hypot(pixel.x - from.x, pixel.y - from.y),
-                                         0.0, 1.0);
-                }
-            } else {
-                const double along = ((pixel.x - from.x) * dx + (pixel.y - from.y) * dy) / length;
-                const double t = std::clamp(along / length, 0.0, 1.0);
-                const Point nearest{from.x + dx * t, from.y + dy * t};
-                covered = std::clamp(half_width + 0.5 - stxlib::math::hypot(pixel.x - nearest.x, pixel.y - nearest.y),
-                                     0.0, 1.0);
-                if (flat_start) covered *= std::clamp(along + 0.5, 0.0, 1.0);
-                if (flat_end) covered *= std::clamp(length - along + 0.5, 0.0, 1.0);
-            }
-            double& cell = coverage_[y * width_ + x];
-            cell = std::max(cell, covered);
-        }
+// A stroke's coverage: its outline, stroked in its own space and mapped to
+// the device, filled nonzero. A scaling stroke's space is user space (its
+// width scales with the draw's map, a skew skews it); a non-scaling
+// stroke's is the host's, the drawing's intrinsic size (its width is in the
+// host's units, scaled only by the output's size over the intrinsic size).
+PixelBox Rasterizer::stroke_coverage(const stx_svg::Draw& draw, const detail::VectorMap& device) {
+    const stx_svg::Stroke& stroke = drawing_.strokes()[draw.stroke];
+    detail::VectorMap to_stroke{};
+    detail::VectorMap from_stroke = device;
+    if (stroke.non_scaling != 0U) {
+        const stx_svg::Frame& frame = drawing_.frame();
+        const bool boxed = frame.has_view_box != 0U;
+        const double box_width = boxed ? static_cast<double>(frame.view_box.right - frame.view_box.left) : 0.0;
+        const double box_height = boxed ? static_cast<double>(frame.view_box.bottom - frame.view_box.top) : 0.0;
+        const double host_width = frame.width > 0.0F ? static_cast<double>(frame.width) : box_width;
+        const double host_height = frame.height > 0.0F ? static_cast<double>(frame.height) : box_height;
+        detail::VectorMap host{};
+        host.a = host_width > 0.0 ? static_cast<double>(width_) / host_width : 1.0;
+        host.d = host_height > 0.0 ? static_cast<double>(height_) / host_height : 1.0;
+        detail::VectorMap inverse{};
+        if (!inverted(host, inverse)) return PixelBox{};
+        to_stroke = detail::vector_multiply(inverse, device);
+        from_stroke = host;
     }
-}
-
-PixelBox Rasterizer::stroke_coverage(const FlattenedPath& flattened, const double half_width, const stx_svg::LineCap cap,
-                            const std::span<const double> dashes, const double dash_offset) {
-    const PixelBox box = bounds_of(flattened, half_width * 4.0 + 2.0);
-    clear(box);
-    double pattern = 0.0;
-    for (const double dash : dashes) pattern += dash;
-    const bool dashed = !dashes.empty() && pattern > 0.0;
-    std::size_t start = 0U;
-    for (std::size_t contour = 0U; contour < flattened.contour_count; ++contour) {
-        const std::size_t end = contours_[contour].end;
-        const bool closed = contours_[contour].closed;
-        const bool flat_ends = (!closed || dashed) && cap != stx_svg::LineCap::round;
-        // The dash state at the contour's start.
-        double phase = dashed ? dash_offset - pattern * std::floor(dash_offset / pattern) : 0.0;
-        std::size_t dash = 0U;
-        while (dashed && phase >= dashes[dash]) {
-            phase -= dashes[dash];
-            dash = (dash + 1U) % dashes.size();
-        }
-        const std::size_t segments = closed ? end - start : (end > start ? end - start - 1U : 0U);
-        for (std::size_t step = 0U; step < segments; ++step) {
-            const std::size_t index = start + step;
-            Point from = points_[index];
-            Point to = points_[index + 1U < end ? index + 1U : start];
-            const bool first = step == 0U && !closed;
-            const bool last = step + 1U == segments && !closed;
-            if (!dashed) {
-                if (cap == stx_svg::LineCap::square && (first || last)) {
-                    const double length = stxlib::math::hypot(to.x - from.x, to.y - from.y);
-                    if (length > 0.0) {
-                        const double ux = (to.x - from.x) / length * half_width;
-                        const double uy = (to.y - from.y) / length * half_width;
-                        if (first) from = Point{from.x - ux, from.y - uy};
-                        if (last) to = Point{to.x + ux, to.y + uy};
-                    }
-                }
-                stroke_segment(from, to, half_width, flat_ends && first, flat_ends && last);
-                continue;
-            }
-            // Dashes: the "on" pieces of this segment, each capped.
-            const double length = stxlib::math::hypot(to.x - from.x, to.y - from.y);
-            double at = 0.0;
-            while (at < length) {
-                const double remaining = dashes[dash] - phase;
-                const double piece = std::min(remaining, length - at);
-                if ((dash % 2U) == 0U && piece > 0.0) {
-                    const double t0 = at / length;
-                    const double t1 = (at + piece) / length;
-                    const Point a{from.x + (to.x - from.x) * t0, from.y + (to.y - from.y) * t0};
-                    const Point b{from.x + (to.x - from.x) * t1, from.y + (to.y - from.y) * t1};
-                    stroke_segment(a, b, half_width, flat_ends, flat_ends);
-                }
-                at += piece;
-                phase += piece;
-                if (phase >= dashes[dash]) {
-                    phase = 0.0;
-                    dash = (dash + 1U) % dashes.size();
-                }
-            }
-        }
-        start = end;
+    const FlattenedPath flattened = flatten(draw.path, device, to_stroke);
+    std::array<double, stx_svg::maximum_dashes> dashes{};
+    for (std::size_t index = 0U; index < stroke.dash_count; ++index) {
+        dashes[index] = static_cast<double>(stroke.dashes[index]);
     }
+    detail::VectorStrokeShape shape{};
+    shape.half_width = static_cast<double>(stroke.width) * 0.5;
+    shape.join = stroke.join;
+    shape.miter_limit = static_cast<double>(stroke.miter_limit);
+    shape.cap = stroke.cap;
+    shape.dashes = std::span<const double>(dashes.data(), stroke.dash_count);
+    shape.dash_offset = static_cast<double>(stroke.dash_offset);
+    shape.tolerance = flattening_pixels / std::max(max_stretch(from_stroke), 1e-6);
+    stroker_.stroke(std::span<const Point>(points_.data(), flattened.point_count),
+                    std::span<const FlattenedContour>(contours_.data(), flattened.contour_count), shape);
+    const std::span<const Point> outline = stroker_.points();
+    outline_.resize(outline.size());
+    for (std::size_t index = 0U; index < outline.size(); ++index) {
+        outline_[index] = detail::vector_apply(from_stroke, outline[index]);
+    }
+    const PixelBox box = fill_coverage(outline_, stroker_.contours(), PolygonFillRule::nonzero);
     return box;
 }
 
@@ -401,12 +373,12 @@ const std::vector<double>* Rasterizer::clip_mask(const std::uint32_t clip) {
     for (std::uint32_t index = 0U; index < record.shape_count; ++index) {
         const stx_svg::ClipShape& shape = drawing_.clip_shapes()[record.first_shape + index];
         const detail::VectorMap map = detail::vector_multiply(frame_, detail::vector_map_of(drawing_.maps()[shape.map]));
-        const FlattenedPath flattened = flatten(shape.path, map);
-        const PixelBox box = bounds_of(flattened, 1.0);
-        clear(box);
+        const FlattenedPath flattened = flatten(shape.path, map, map);
         const PolygonFillRule rule = shape.rule == stx_svg::FillRule::even_odd ? PolygonFillRule::even_odd
                                                                                : PolygonFillRule::nonzero;
-        static_cast<void>(fill_coverage(flattened, rule));
+        const PixelBox box = fill_coverage(std::span<const Point>(points_.data(), flattened.point_count),
+                                           std::span<const FlattenedContour>(contours_.data(), flattened.contour_count),
+                                           rule);
         for (std::size_t y = box.top; y < box.bottom; ++y) {
             for (std::size_t x = box.left; x < box.right; ++x) {
                 const std::size_t cell = y * width_ + x;
@@ -597,25 +569,15 @@ void Rasterizer::run(const std::span<std::byte> pixels, const std::uint32_t role
         // storage the draw is about to fill.
         static_cast<void>(clip_mask(draw.clip));
         const detail::VectorMap map = detail::vector_multiply(frame_, detail::vector_map_of(drawing_.maps()[draw.map]));
-        const FlattenedPath flattened = flatten(draw.path, map);
         PixelBox box{};
         if (draw.kind == stx_svg::DrawKind::fill) {
-            box = bounds_of(flattened, 1.0);
-            clear(box);
+            const FlattenedPath flattened = flatten(draw.path, map, map);
             const PolygonFillRule rule = draw.rule == stx_svg::FillRule::even_odd ? PolygonFillRule::even_odd
                                                                                   : PolygonFillRule::nonzero;
-            box = fill_coverage(flattened, rule);
+            box = fill_coverage(std::span<const Point>(points_.data(), flattened.point_count),
+                                std::span<const FlattenedContour>(contours_.data(), flattened.contour_count), rule);
         } else {
-            const stx_svg::Stroke& stroke = drawing_.strokes()[draw.stroke];
-            const double scale = stroke.non_scaling != 0U ? detail::vector_area_scale(frame_)
-                                                          : detail::vector_area_scale(map);
-            std::array<double, stx_svg::maximum_dashes> dashes{};
-            for (std::size_t index = 0U; index < stroke.dash_count; ++index) {
-                dashes[index] = static_cast<double>(stroke.dashes[index]) * scale;
-            }
-            box = stroke_coverage(flattened, static_cast<double>(stroke.width) * scale * 0.5, stroke.cap,
-                               std::span<const double>(dashes.data(), stroke.dash_count),
-                               static_cast<double>(stroke.dash_offset) * scale);
+            box = stroke_coverage(draw, map);
         }
         composite(draw, box, layers.back(), role);
     }

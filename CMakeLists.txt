@@ -816,6 +816,7 @@ add_library(gui_forms_core STATIC
     src/core/resources/stock_icons/stock_icon_cache.cpp
     src/core/resources/vector_drawing/vector_drawing.cpp
     src/core/resources/vector_drawing/vector_raster.cpp
+    src/core/resources/vector_drawing/vector_stroker.cpp
     src/core/resources/image_atlas/image_atlas.cpp
     src/core/resources/application_resources/application_resources.cpp
     src/core/resources/user_themes/theme_files.cpp

@@ -103,8 +103,9 @@ struct GUI_FORMS_API StockIconImage final {
 // `vectors` rasterized as coverage into `coverage`, which the caller owns:
 // side by side bytes, row by row, 0 uncovered to 255 covered, the grid
 // mapped onto the square. Fills are sampled on sixteen sub-rows per pixel
-// with exact horizontal coverage under their fill rule; strokes cover by
-// the distance to the flattened path (round joins, the layer's caps).
+// with exact horizontal coverage under their fill rule; a stroke is its
+// outline (the layer's joins within its miter limit, its caps) filled the
+// same way under the nonzero rule.
 // Overlapping layers combine as one colour painted over itself. Returns
 // false, writing nothing, when `side` is 0 or above 4096 or `coverage` is
 // smaller than side * side.
