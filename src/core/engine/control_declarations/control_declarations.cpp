@@ -550,6 +550,8 @@ struct ControlDeclarationsReader final {
     detail::DeclaredControl* control{};
     detail::DeclaredPrimitive* primitive{};
 
+    [[nodiscard]] bool finish(ControlDeclarationsRead& result);
+
     bool fail(std::string message) {
         if (error.empty()) error = std::move(message);
         return false;
@@ -946,6 +948,55 @@ std::string write_control_declarations(const ControlDeclarationsSource& source) 
     return text;
 }
 
+// The read entries made into the declarations: each anatomy made over text
+// no longer changed and checked, the primitives and effects registered;
+// false with `result`'s line and error at the first refused.
+bool ControlDeclarationsReader::finish(ControlDeclarationsRead& result) {
+    // The anatomies, each made over text no longer changed, and checked.
+    ControlDeclarations& made = output;
+    for (const std::unique_ptr<detail::DeclaredControl>& control : made.storage_) {
+        const ControlAnatomy anatomy = (*control).finish();
+        const AnatomyValidation validation = validate_control_anatomy(anatomy);
+        if (validation.defect != AnatomyDefect::none) {
+            result.line = (*control).line;
+            result.error = std::string(anatomy_defect_name(validation.defect));
+            return false;
+        }
+        made.anatomies_.push_back(anatomy);
+    }
+    // The built-in primitives, then the declared stand-ins, each checked as
+    // the registry checks a program's.
+    made.registry_ = builtin_primitive_registry();
+    for (const std::unique_ptr<detail::DeclaredPrimitive>& primitive : made.declared_primitives_) {
+        (*primitive).finish();
+        const RegistrationOutcome outcome = made.registry_.register_primitive(*primitive);
+        if (outcome != RegistrationOutcome::registered) {
+            result.line = (*primitive).line;
+            result.error = std::string(registration_outcome_name(outcome));
+            return false;
+        }
+    }
+    // The declared effects' stand-ins, each checked as the registry checks
+    // a program's entry.
+    for (const std::unique_ptr<detail::DeclaredEffect>& effect : made.declared_effects_) {
+        detail::DeclaredEffect& declared = *effect;
+        declared.declaration.name = declared.name;
+        declared.entry.declaration = &declared.declaration;
+        declared.entry.parent = declared.parent;
+        declared.entry.size = 1U;
+        declared.entry.alignment = 1U;
+        declared.entry.construct = &stand_in_construct;
+        declared.entry.run = &stand_in_run;
+        const EffectRegistrationOutcome outcome = made.effects_.add(declared.entry);
+        if (outcome != EffectRegistrationOutcome::registered) {
+            result.line = declared.line;
+            result.error = "effect " + declared.name + ": " + std::string(effect_outcome_name(outcome));
+            return false;
+        }
+    }
+    return true;
+}
+
 ControlDeclarations::ControlDeclarations() = default;
 ControlDeclarations::~ControlDeclarations() = default;
 
@@ -984,48 +1035,7 @@ ControlDeclarationsRead read_control_declarations(const std::string_view text) {
         result.error = "the text is empty";
         return result;
     }
-    // The anatomies, each made over text no longer changed, and checked.
-    ControlDeclarations& made = *declarations;
-    for (const std::unique_ptr<detail::DeclaredControl>& control : made.storage_) {
-        const ControlAnatomy anatomy = (*control).finish();
-        const AnatomyValidation validation = validate_control_anatomy(anatomy);
-        if (validation.defect != AnatomyDefect::none) {
-            result.line = (*control).line;
-            result.error = std::string(anatomy_defect_name(validation.defect));
-            return result;
-        }
-        made.anatomies_.push_back(anatomy);
-    }
-    // The built-in primitives, then the declared stand-ins, each checked as
-    // the registry checks a program's.
-    made.registry_ = builtin_primitive_registry();
-    for (const std::unique_ptr<detail::DeclaredPrimitive>& primitive : made.declared_primitives_) {
-        (*primitive).finish();
-        const RegistrationOutcome outcome = made.registry_.register_primitive(*primitive);
-        if (outcome != RegistrationOutcome::registered) {
-            result.line = (*primitive).line;
-            result.error = std::string(registration_outcome_name(outcome));
-            return result;
-        }
-    }
-    // The declared effects' stand-ins, each checked as the registry checks
-    // a program's entry.
-    for (const std::unique_ptr<detail::DeclaredEffect>& effect : made.declared_effects_) {
-        detail::DeclaredEffect& declared = *effect;
-        declared.declaration.name = declared.name;
-        declared.entry.declaration = &declared.declaration;
-        declared.entry.parent = declared.parent;
-        declared.entry.size = 1U;
-        declared.entry.alignment = 1U;
-        declared.entry.construct = &stand_in_construct;
-        declared.entry.run = &stand_in_run;
-        const EffectRegistrationOutcome outcome = made.effects_.add(declared.entry);
-        if (outcome != EffectRegistrationOutcome::registered) {
-            result.line = declared.line;
-            result.error = "effect " + declared.name + ": " + std::string(effect_outcome_name(outcome));
-            return result;
-        }
-    }
+    if (!reader.finish(result)) return result;
     result.declarations = std::move(declarations);
     return result;
 }
