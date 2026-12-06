@@ -282,9 +282,15 @@ HostDialogResult message_dialog(NativeWindow& owner, const HostDialogRequest& re
     const std::vector<HostDialogChoice> choices = message_choices(message);
     for (std::size_t index = 0U; index < choices.size(); ++index) {
         const HostDialogChoice choice = choices[index];
-        std::string name = choice_label(choice);
+        // The button's stable ID: the choice's name with '-' for '_', as the
+        // X11 host's retained dialog names it (stable IDs are lowercase ASCII
+        // segments). The label ("Yes", "Try Again") was used before, and
+        // StableId refused its capitals, so every message box threw before
+        // it opened: Plan Paint's "Save changes?" failed, and with it File >
+        // Open on a modified picture.
+        std::string name = host_dialog_choice_name(choice);
         for (std::size_t letter = 0U; letter < name.size(); ++letter) {
-            if (name[letter] == ' ') name[letter] = '_';
+            if (name[letter] == '_') name[letter] = '-';
         }
         const std::shared_ptr<Button> button =
             make_control<Button>(StableId("host.dialog.choice." + name), choice_label(choice));
