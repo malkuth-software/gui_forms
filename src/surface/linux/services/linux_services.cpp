@@ -375,6 +375,7 @@ void apply_window_state(NativeWindow &window, FormWindowState state) {
     return;
   }
   // Mapping an iconified window again restores it.
+  // first-frame-show: a restore of a window mapped already.
   XMapRaised(display, window.xid);
   const long action = state == FormWindowState::maximized ? wm_state_add : wm_state_remove;
   send_wm_state(window, action, vertical, horizontal);
@@ -521,6 +522,7 @@ HostServiceStatus Services::set_relative_pointer_impl(const HostRelativePointerR
     const unsigned height = device_extent(request.confine.height, scale);
     confine_window_ = XCreateWindow(display, window_.xid, x, y, width, height, 0, CopyFromParent, InputOnly,
                                     CopyFromParent, 0, nullptr);
+    // first-frame-show: an InputOnly window, never drawn.
     XMapWindow(display, confine_window_);
     confine_to = confine_window_;
   } else {

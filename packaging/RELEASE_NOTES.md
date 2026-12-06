@@ -22,6 +22,16 @@ These notes cover pull requests #474 to #488.
 
 ## Breaking changes
 
+- **Start order (1.0.9, owner).** `Application::create` connects to the
+  native host (macOS `NSApplication`, its menu and a hidden first window;
+  Windows COM, DPI awareness and the window class; Linux the X display),
+  so those waits overlap the program's own start. A program that loads
+  data at start does it on a worker started before `create`. A program
+  that never shows a window sets `ApplicationConfig::connect_host` to
+  false. Windows now cloaks a window until its first frame is presented,
+  and the macOS and Linux splash screens appear with their first frame:
+  no host displays a window before its first frame.
+
 - **MCP launch flags (1.0.6, owner).** `--mcp` no longer launches MCP: it
   prints the MCP help (modes, doors, the send line, chaining, help paths,
   release and disconnect) and exits. `--mcp-shared` is the permission-led

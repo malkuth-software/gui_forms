@@ -111,12 +111,19 @@ public:
             std::memcpy(frame_.pixels.data() + static_cast<std::size_t>(row) * row_pixels,
                         pixels + static_cast<std::size_t>(row) * raster_.row_bytes(), row_pixels * 4U);
         }
+        // The first show is cloaked until this frame's WM_PAINT has put
+        // the frame on the window (set_window_cloak: paint first, then
+        // display).
+        bool cloaked = false;
         if (!shown_) {
+            cloaked = set_window_cloak(window_, true);
+            // first-frame-show: cloaked until the WM_PAINT below.
             ShowWindow(window_, SW_SHOWNOACTIVATE);
             shown_ = true;
         }
         InvalidateRect(window_, nullptr, FALSE);
         UpdateWindow(window_);
+        if (cloaked) static_cast<void>(set_window_cloak(window_, false));
         // No run loop runs yet: deliver this window's pending messages.
         MSG message{};
         while (PeekMessageW(&message, window_, 0, 0, PM_REMOVE)) {

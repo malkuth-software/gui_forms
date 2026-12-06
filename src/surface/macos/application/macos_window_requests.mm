@@ -33,6 +33,8 @@ void make_key_and_activate_on_main(void* context) {
     const std::unique_ptr<WindowViewWork> work(static_cast<WindowViewWork*>(context));
     GUIFormsView* const view = (*work).view;
     if (view == nil) {
+        // first-frame-show: no view is left to paint or gate: the window
+        // keeps the frame it last showed.
         [(*work).window makeKeyAndOrderFront:nil];
         [NSApp activateIgnoringOtherApps:YES];
         return;

@@ -330,6 +330,10 @@ Related types
 
       The quotas of the application's shared image registry.
 
+   .. cpp:member:: bool connect_host
+
+      Whether create connects to the host at once (the start order: the host's start-up overlaps the program's data load, which the program runs on a worker meanwhile). False for a program that never runs a window (an offscreen capture, a tool): the host then starts only if ``run`` is called. Without a host library linked, nothing connects. Default: ``{true}``.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: ApplicationCreateResult final

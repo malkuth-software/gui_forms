@@ -2,6 +2,7 @@
 // STXlib's Status (now OperationStatus, which no X11 macro names); kept.
 #include "../../../core/failure/fail_fast.hpp"
 #include "linux_host_internal.hpp"
+#include "linux_host_start.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../../../runtime/automation/automation_run.hpp"
@@ -39,6 +40,7 @@
 #endif
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cerrno>
 #include <chrono>
@@ -1051,7 +1053,11 @@ Runtime::Runtime() {
   // Xutf8LookupString still gives each key's UTF-8 text, and a program that
   // wants the environment's input methods and compose sequences calls
   // setlocale(LC_CTYPE, "") itself before the application starts.
-  display = XOpenDisplay(nullptr);
+  // The connection Application::create opened (linux_host_start.hpp), or
+  // a new one.
+  display = gui_forms::host::take_linux_connected_display();
+  if (display == nullptr)
+    display = XOpenDisplay(nullptr);
   if (display == nullptr)
     throw std::runtime_error("Cannot open the X11 display");
   try {
@@ -1684,6 +1690,8 @@ void NativeWindow::action(ActionKind kind) {
                         static_cast<int>(frame.y),
                         static_cast<unsigned>(frame.width),
                         static_cast<unsigned>(frame.height));
+      // first-frame-show: a re-map of the host's own reparent, of a window
+      // shown already (its raster holds its frame).
       XMapRaised(runtime.display, xid);
       if (fallback_fullscreen)
         XSetInputFocus(runtime.display, xid, RevertToParent, CurrentTime);
@@ -1710,6 +1718,8 @@ void NativeWindow::map_for_show(FirstFrameShowCause cause) {
   // A window manager removes _NET_WM_STATE when a window is withdrawn;
   // restate it before every map.
   restate_wm_state();
+  // first-frame-show: the first-frame gate (first_frame_show.hpp) calls
+  // this once the first frame is in the SHM raster; Expose copies it.
   XMapRaised(runtime.display, xid);
   // Order of events (first_frame_show.hpp): the map, then the Expose burst
   // (copied from the raster when it holds the first frame), MapNotify
@@ -3214,6 +3224,37 @@ void NativeWindow::write_minimum_hint() {
 #include "linux_splashscreen.inc"
 } // namespace gui_forms::host::linux_detail
 namespace gui_forms::host {
+
+namespace {
+
+// The display connection connect_linux_host opened and no run took yet.
+// Trivially destructible: an atomic pointer.
+std::atomic<Display*>& connected_display() noexcept {
+  static std::atomic<Display*> display{nullptr};
+  return display;
+}
+
+} // namespace
+
+void connect_linux_host() noexcept {
+  if (connected_display().load(std::memory_order_relaxed) != nullptr)
+    return;
+  // A refusal leaves the run to open the display and report it.
+  // stxc-wait: host-unbounded the X server's connect and handshake, the same wait the run's own XOpenDisplay makes (Xlib has no deadline)
+  Display* const opened = XOpenDisplay(nullptr);
+  connected_display().store(opened, std::memory_order_relaxed);
+}
+
+void release_linux_host() noexcept {
+  Display* const held = take_linux_connected_display();
+  if (held != nullptr)
+    XCloseDisplay(held);
+}
+
+Display* take_linux_connected_display() noexcept {
+  Display* const held = connected_display().exchange(nullptr, std::memory_order_relaxed);
+  return held;
+}
 
 // OffscreenRaster::create's lookup (offscreen_font_lookup.hpp): the windows' own source.
 gui_forms::detail::BundledFontLocation offscreen_bundled_font_location() {

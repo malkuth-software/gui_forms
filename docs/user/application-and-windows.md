@@ -6,9 +6,9 @@ is made next, usually from a form document; then the program attaches its
 behaviour and runs the window:
 
 ```text
-configure              construct                       set up                  run
-Application::create -> MainWindow window(model)     -> handlers and rules   -> application.run(window)
-  theme, presentation    tree and bindings, at once
+load        configure              construct                       set up                  run
+worker   -> Application::create -> MainWindow window(model)     -> handlers and rules   -> application.run(window)
+  data        theme, host connect    tree and bindings, at once                            first frame, then shown
 ```
 
 Each step needs the one before it, and the types enforce it: the generated
@@ -42,12 +42,47 @@ gf::Application& application = *created.application;     // owned by created.app
 - `presentation`: the presentation defaults (text scale, contrast, motion,
   colour scheme and the rest of `PresentationSettings`) every window starts
   from until the host reports its own;
-- `image_limits`: the quotas of the shared image registry.
+- `image_limits`: the quotas of the shared image registry;
+- `connect_host`: whether `create` connects to the native host (true by
+  default; see [Start order](#start-order)).
 
 The theme compiles once, in `create`. A window holds a reference to the
 compiled, immutable theme and never compiles it again, so making a window
 costs no theme work ([Painting and damage](painting-and-damage) lists the
 instrumentation).
+
+## Start order
+
+`create` connects to the native host before it compiles the theme: on
+macOS, `NSApplication`, the application menu and a first window made
+ahead and kept hidden; on Windows, COM, DPI awareness and the window
+class; on Linux, the X display. Those are waits on the operating system
+(tens of milliseconds warm on macOS), and they overlap the theme compile,
+the window's construction and whatever the program loads meanwhile. The
+first `run` takes what `create` connected; `close` and the application's
+destructor release what no run took.
+
+A program that loads data at start loads it on a worker started before
+`create`, and joins the worker after `create`, before it makes the window
+that shows the data:
+
+```cpp
+ContentLoad load{pack_path};                       // the program's own loader
+stxlib::Thread worker = start_content_load(load);  // reads and parses off the main thread
+gf::ApplicationCreateResult created = gf::Application::create(std::move(config));
+std::shared_ptr<const Content> content = take_content(load, worker);  // joins; rethrows a failure
+my_app::MainWindow window(application, *content);
+```
+
+Nothing is shown early. `run` makes each window's first frame before the
+host displays the window (paint first, then display), on every host: a
+window made ahead stays hidden until then, and a splash screen is shown
+when its first frame is presented. The Pocket Reference sample in the
+devkit loads its book this way.
+
+`connect_host = false` is for programs that never show a window, such as
+an offscreen capture or a figure tool: the host then starts only if `run`
+is called. A program linked without a host library connects nothing.
 
 ## The current application
 
@@ -246,7 +281,8 @@ Construct the window without running it: `my_app::MainWindow window(settings);`.
 It works without a native window, joins the current application if there is
 one, and makes its own resources otherwise. Drive its members, send keys with
 `window.dispatch_key`, read `window.interaction_snapshot()`, and read the
-instrumentation. Every GUI.Forms test runs this way.
+instrumentation. Every GUI.Forms test runs this way. A test or tool that
+makes an application and never calls `run` sets `config.connect_host = false`.
 
 ## The C ABI
 

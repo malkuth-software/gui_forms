@@ -269,6 +269,7 @@ protected:
         }
         if (fields.contains(WindowChromeField::window_state)) {
             if (visible) {
+                // first-frame-show: a state change of a window shown already.
                 ShowWindow(owner_, show_command_for(chrome.window_state, SW_RESTORE));
             } else {
                 pending_window_state_ = chrome.window_state;
@@ -700,6 +701,7 @@ private:
         SetWindowLongPtrW(owner_, GWL_EXSTYLE, static_cast<LONG_PTR>(wanted));
         if (visible) {
             ShowWindow(owner_, SW_HIDE);
+            // first-frame-show: a re-show of a window shown already.
             ShowWindow(owner_, SW_SHOWNA);
         }
         return true;

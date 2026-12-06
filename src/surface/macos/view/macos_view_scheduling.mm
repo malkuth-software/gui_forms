@@ -446,8 +446,11 @@ void perform_first_show_on_main(void* context) {
     // is made only now (the open path detached it to keep the window off
     // screen), and again in case ordering out detached it.
     if (parent != nil && window.parentWindow == nil) {
+        // first-frame-show: the first-frame gate's show (below).
         [parent addChildWindow:window ordered:NSWindowAbove];
     }
+    // first-frame-show: the first-frame gate releases this show after the
+    // painted frame's commit (noteFramePresentedForFirstShow).
     if (_firstShowTakesKey == YES) [window makeKeyAndOrderFront:nil];
     else [window orderFront:nil];
     if (_firstShowActivates == YES) [NSApp activateIgnoringOtherApps:YES];

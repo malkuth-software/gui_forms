@@ -19,6 +19,7 @@
 #include "../../../runtime/automation/automation_run.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "macos_bundled_fonts.hpp"
+#include "macos_host_start.hpp"
 #include "macos_main_work.hpp"
 #include "macos_values.hpp"
 #include "macos_window_delegates.hpp"
@@ -296,8 +297,16 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
         }
         nativeWindow = panelWindow;
     } else {
-        nativeWindow = [[NSWindow alloc] initWithContentRect:frame styleMask:style
-                                                     backing:NSBackingStoreBuffered defer:NO];
+        // The window Application::create made ahead (macos_host_start.hpp),
+        // given this window's style and content frame; it was never shown.
+        nativeWindow = take_macos_standby_window();
+        if (nativeWindow != nil) {
+            [nativeWindow setStyleMask:style];
+            [nativeWindow setFrame:[nativeWindow frameRectForContentRect:frame] display:NO];
+        } else {
+            nativeWindow = [[NSWindow alloc] initWithContentRect:frame styleMask:style
+                                                         backing:NSBackingStoreBuffered defer:NO];
+        }
     }
     [nativeWindow setReleasedWhenClosed:NO];
     if (floating) {
@@ -373,6 +382,9 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
     slots_.push_back(std::move(created));
 
     if (popup.present()) {
+        // first-frame-show: not gated: a popup is a transient its program
+        // places and shows itself (first_frame_show.hpp gates top-level
+        // windows); its first paint follows in the same run-loop turn.
         if (ownerWindow != nil) [ownerWindow addChildWindow:nativeWindow ordered:NSWindowAbove];
         if (!entry.options.initially_visible) [nativeWindow orderOut:nil];
         // Placed where the program put it, before it is shown.
@@ -388,6 +400,8 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
     } else if (ownerWindow == nil) {
         [nativeWindow center];
     } else {
+        // first-frame-show: ordered out again below in the same turn,
+        // before any commit; the first-frame gate shows it.
         [ownerWindow addChildWindow:nativeWindow ordered:NSWindowAbove];
         // addChildWindow:ordered: may order a previously hidden child
         // onscreen. Every owned window is ordered out again here, after
@@ -528,6 +542,7 @@ HostServiceStatus MacApplicationRun::run_modal_impl(gui_forms::HostWindowId wind
     // (SurfaceRoot::restore_focus).
     MacRunSlot* const owner_slot = owner_id != nullptr ? slot(*owner_id) : nullptr;
     if (owner_slot != nullptr && (*owner_slot).window.visible) {
+        // first-frame-show: the owner is visible already.
         [(*owner_slot).window makeKeyAndOrderFront:nil];
         [(*owner_slot).window makeFirstResponder:(*owner_slot).view];
     }
@@ -666,6 +681,7 @@ HostServiceStatus MacApplicationRun::bring_to_front_impl(gui_forms::HostWindowId
     if (topmost == nil || topmost == target) return {};
     // Relative ordering keeps the window below other applications' windows;
     // AppKit keeps child windows above their parents.
+    // first-frame-show: an ordering among windows shown already.
     [target orderWindow:NSWindowAbove relativeTo:topmost.windowNumber];
     return {};
 }
@@ -907,9 +923,12 @@ int run_macos_application(std::vector<MacApplicationWindow> windows,
     if (primary_count != 1U) return 2;
 
     @autoreleasepool {
+        // Application::create has usually made these already
+        // (macos_host_start.hpp); each is idempotent, and the menu bar it
+        // installed is left as it is.
         NSApplication* nativeApplication = [NSApplication sharedApplication];
         [nativeApplication setActivationPolicy:NSApplicationActivationPolicyRegular];
-        detail::install_application_menu();
+        if (!macos_connected_menu_current()) detail::install_application_menu();
 
         MacApplicationRun run;
         GUIFormsActivationObserver* activation = [[GUIFormsActivationObserver alloc] initWithRun:&run];
