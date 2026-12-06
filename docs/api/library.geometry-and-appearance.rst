@@ -6009,6 +6009,10 @@ Types
 
       Narrows the clip to ``path``'s interior under ``rule``: every contour, open ones closed by a straight segment, as fill_path fills them. Any fill drawn under it (a gradient, a pattern, an image, text) then shows in an arbitrary shape: a radial gradient in a star is clip_path, then fill_radial_gradient over the path's bounds. The clip lasts until the matching restore, as clip_rect's does. An invalid path (valid_paint_path) or a rule outside the enumeration clips everything away until that restore, so a refused clip never shows what it was to hide. The base implementation clips to paint_path_bounds(path): a minimal painter shows the path's bounding box, never more.
 
+   .. cpp:function:: virtual void clip_path_with_coverage(PaintPathView path, PolygonFillRule rule, const std::shared_ptr<const detail::ClipShapeCoverage>& coverage, double picture_scale)
+
+      clip_path with the clip's coverage already made: a paint list's shaped clip, rasterised when the list was written (detail::ClipShapeCoverage, in the device space of a picture at ``picture_scale`` whose origin is the painter's current origin). A painter may clip by that coverage rather than rasterise the path again, where its device pixels follow the picture's one for one, placing it on the nearest whole device pixel as a part raster is placed. The default is clip_path(path, rule).
+
    .. cpp:function:: virtual void fill_rect(Rect rect, Color color) = 0
 
    .. cpp:function:: virtual void fill_rounded_rect(Rect rect, double radius, Color color)

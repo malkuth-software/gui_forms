@@ -204,6 +204,14 @@ void Painter::clip_path(PaintPathView path, PolygonFillRule rule) {
     clip_rect(bounds);
 }
 
+void Painter::clip_path_with_coverage(PaintPathView path, PolygonFillRule rule,
+                                      const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                                      double picture_scale) {
+    static_cast<void>(coverage);
+    static_cast<void>(picture_scale);
+    clip_path(path, rule);
+}
+
 // A trimmed stroke flattens the sub-path trim_paint_path cuts (the same
 // one every painter strokes), held in a PaintPath of this call's own: the
 // minimal painter keeps no scratch, so a trimmed stroke allocates once per

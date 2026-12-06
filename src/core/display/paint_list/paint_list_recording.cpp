@@ -223,10 +223,20 @@ struct WalkLevel final {
     return paint_group_payload(group);
 }
 
-// An open shaped clip item: its coverage (null when not built).
+// An open shaped clip: its coverage (null when not built), and whether its
+// begin_clip_shape item is written. A clip whose coverage is built is held
+// back (`pending`, its placement and payload kept) until the first item
+// inside it that is not a clipped-part product, so that a clip holding only
+// part rasters (multiplied by its coverage when written) writes no clip
+// item at all and Generate opens no clip for them. `refused`: the writer
+// refused its item when it was written at last.
 struct OpenClip final {
     std::shared_ptr<const ClipShapeCoverage> coverage{};
     bool built{};
+    bool pending{};
+    bool written{};
+    PaintPlacement placement{};
+    ClipShapePayload payload{};
 };
 
 class RecordedListWalk final {
@@ -379,6 +389,7 @@ private:
         const DrawState state = levels_.back().state;
         WalkLevel inner{};
         inner.state = state;
+        write_pending_clips();
         if (!writer_.begin_group(placement_of(state), recorded_group(command))) {
             inner.dropped = true;
             levels_.push_back(inner);
@@ -557,6 +568,7 @@ private:
         if (visible.empty() || !pixel_aligned(visible) || !valid_paint_rect(visible)) return false;
         PaintPlacement placement{};
         placement.clip = placement_of(state).clip;
+        write_pending_clips();
         return writer_.emit_fill(placement, visible, color);
     }
 
@@ -567,6 +579,7 @@ private:
         shape.geometry.rect = rect;
         shape.color = color;
         const Rect bounds{rect.x - 1.0, rect.y - 1.0, rect.width + 2.0, rect.height + 2.0};
+        write_pending_clips();
         return writer_.emit_shape(placement_of(state), bounds, std::move(shape));
     }
 
@@ -700,6 +713,7 @@ private:
         geometry.fill_rule = PolygonFillRule::nonzero;
         geometry.rect = bounds;
         shape.color = command.color;
+        write_pending_clips();
         return mapped(writer_.emit_shape(placement_of(state), bounds, std::move(shape)));
     }
 
@@ -735,6 +749,7 @@ private:
         shape.stroke = marks.stroke;
         shape.stroke.trim = StrokeTrim{};
         shape.color = marks.stroke.color;
+        write_pending_clips();
         return mapped(writer_.emit_shape(placement_of(state), bounds, std::move(shape)));
     }
 
@@ -808,6 +823,7 @@ private:
                 ShapePayload fill{};
                 fill.geometry = geometry;
                 fill.color = style.fill;
+                write_pending_clips();
                 static_cast<void>(writer_.emit_shape(placement, bounds, std::move(fill)));
             }
             if (draw_edge) {
@@ -816,6 +832,7 @@ private:
                 stroke.stroked = true;
                 stroke.stroke = edge;
                 stroke.color = style.edge;
+                write_pending_clips();
                 static_cast<void>(writer_.emit_shape(placement, bounds, std::move(stroke)));
             }
         }
@@ -832,6 +849,7 @@ private:
         live.surface = command.live_surface;
         live.destination = command.rect;
         live.opacity = command.scalar;
+        write_pending_clips();
         return mapped(writer_.emit_live(placement_of(state), std::move(live)));
     }
 
@@ -852,6 +870,7 @@ private:
         pixels.source_pixel_size = Size{command.first.x, command.first.y};
         pixels.wrap = command.image_pattern_wrap;
         pixels.command = static_cast<std::uint32_t>(index);
+        write_pending_clips();
         return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), false));
     }
 
@@ -869,6 +888,7 @@ private:
         pixels.hatch = pattern;
         pixels.command = static_cast<std::uint32_t>(index);
         const bool solid = pattern.fore.alpha == 255U && pattern.back.alpha == 255U;
+        write_pending_clips();
         return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), solid));
     }
 
@@ -886,6 +906,7 @@ private:
         glyphs.rect = bounds;
         glyphs.color = command.color;
         glyphs.prepared = command.prepared_text;
+        write_pending_clips();
         return mapped(writer_.emit_glyphs(placement_of(state), bounds, std::move(glyphs)));
     }
 
@@ -913,7 +934,10 @@ private:
         pixels.command = static_cast<std::uint32_t>(index);
         pixels.retained = command.retained_cache;
         const bool solid = (*command.part_raster).opaque();
-        return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), solid));
+        const PaintPlacement placement = placement_of(state);
+        if (write_clipped_part(pixels, placement, state)) return true;
+        write_pending_clips();
+        return mapped(writer_.emit_pixels(placement, std::move(pixels), solid));
     }
 
     // Images, whole or a region, at their sampling.
@@ -931,6 +955,7 @@ private:
             if (!valid_paint_rect(pixels.source_region)) return drop_call();
         }
         if (command.operation == DisplayOperation::draw_image_region_sampled) pixels.sampling = command.image_sampling;
+        write_pending_clips();
         return mapped(writer_.emit_pixels(placement_of(state), std::move(pixels), false));
     }
 
@@ -951,6 +976,7 @@ private:
         glyphs.orientation = command.text_orientation;
         glyphs.degrees = command.text_degrees;
         if (kept) glyphs.retained = command.retained_cache;
+        write_pending_clips();
         return mapped(writer_.emit_glyphs(placement_of(state), bounds, std::move(glyphs)));
     }
 
@@ -967,6 +993,7 @@ private:
         shadow.spread = command.tertiary_scalar;
         shadow.color = command.color;
         shadow.inset = command.operation == DisplayOperation::draw_inset_box_shadow;
+        write_pending_clips();
         return mapped(writer_.emit_shadow(placement_of(state), bounds, std::move(shadow)));
     }
 
@@ -1009,6 +1036,7 @@ private:
             gradient.radius = command.scalar;
             break;
         }
+        write_pending_clips();
         return mapped(writer_.emit_gradient(placement_of(state), command.rect, std::move(gradient)));
     }
 
@@ -1090,6 +1118,7 @@ private:
         }
         default: return false;
         }
+        write_pending_clips();
         return mapped(writer_.emit_shape(placement_of(state), bounds, std::move(shape)));
     }
 
@@ -1145,6 +1174,9 @@ private:
     }
 
     // Writes a begin_clip_shape item for `geometry` in `state` and opens it.
+    // A clip with its coverage built is held back (OpenClip::pending): its
+    // item is written by write_pending_clips before the first item inside
+    // it that needs it.
     bool begin_clip_item(PaintGeometry geometry, const PolygonFillRule rule, const DrawState& state) {
         const PaintPlacement placement = placement_of(state);
         OpenClip open{};
@@ -1153,17 +1185,110 @@ private:
         ClipShapePayload clip{};
         clip.geometry = std::move(geometry);
         clip.coverage = open.coverage;
+        if (open.built) {
+            open.pending = true;
+            open.placement = placement;
+            open.payload = std::move(clip);
+            clips_.push_back(std::move(open));
+            return true;
+        }
+        write_pending_clips();
         if (!writer_.begin_clip_shape(placement, std::move(clip))) return false;
+        open.written = true;
         clips_.push_back(std::move(open));
         return true;
     }
 
-    // Ends the innermost `count` clip shape items.
+    // Writes the begin_clip_shape items held back, outermost first: an item
+    // that is not a clipped-part product is about to be written inside
+    // them.
+    void write_pending_clips() {
+        for (OpenClip& open : clips_) {
+            if (!open.pending) continue;
+            open.pending = false;
+            open.written = writer_.begin_clip_shape(open.placement, std::move(open.payload));
+        }
+    }
+
+    // Ends the innermost `count` clips, writing the end item of each whose
+    // begin was written.
     void end_clip_shapes(const std::uint32_t count) {
         for (std::uint32_t at = 0U; at < count && !clips_.empty(); ++at) {
-            static_cast<void>(writer_.end_clip_shape());
+            if (clips_.back().written) static_cast<void>(writer_.end_clip_shape());
             clips_.pop_back();
         }
+    }
+
+    // The clipped-part product (kept clips): a part raster drawn in place,
+    // one raster pixel per device pixel, inside shaped clips whose coverage
+    // is built and none of whose items is written yet, written as its
+    // pixels multiplied by the innermost coverage (which holds the
+    // enclosing clips' already), cut to that coverage's box, as one blit
+    // with no clip. Placed as Generate places an in-place raster (its first
+    // pixel on the device pixel nearest its destination's top-left, the
+    // frame kernel's nearest_device_pixel). False, with nothing written,
+    // where it does not apply: the item is then written as it was, its
+    // clips written first.
+    bool write_clipped_part(const PixelsPayload& pixels, const PaintPlacement& placement, const DrawState& state) {
+        if (clips_.empty() || state.transformed || !pixels.in_place || pixels.material ||
+            pixels.source != PixelSource::part_raster || !pixels.source_region.empty() || !pixels.part_raster) {
+            return false;
+        }
+        for (const OpenClip& open : clips_) {
+            if (!open.pending || !open.built) return false;
+        }
+        const PaintMap& map = placement.map;
+        const PartRaster& raster = *pixels.part_raster;
+        const double scale = raster.scale().value;
+        if (!map.axis_aligned() || !map.finite() || std::fabs(map.a - scale) > 1.0e-9 ||
+            std::fabs(map.d - scale) > 1.0e-9) {
+            return false;
+        }
+        const ClipShapeCoverage& coverage = *clips_.back().coverage;
+        if (coverage.alpha.size() != static_cast<std::size_t>(coverage.width) * coverage.height) return false;
+        const float left_float = static_cast<float>(pixels.destination.x) * static_cast<float>(map.a) +
+                                 static_cast<float>(map.e);
+        const float top_float = static_cast<float>(pixels.destination.y) * static_cast<float>(map.d) +
+                                static_cast<float>(map.f);
+        if (!std::isfinite(left_float) || !std::isfinite(top_float)) return false;
+        const std::int64_t raster_left = std::llround(static_cast<double>(left_float));
+        const std::int64_t raster_top = std::llround(static_cast<double>(top_float));
+        const DeviceExtent extent = raster.extent();
+        // The raster's pixels within the coverage's box; outside it the
+        // clip shows nothing.
+        const std::int64_t left = std::max(raster_left, coverage.left);
+        const std::int64_t top = std::max(raster_top, coverage.top);
+        const std::int64_t right = std::min(raster_left + static_cast<std::int64_t>(extent.width),
+                                            coverage.left + static_cast<std::int64_t>(coverage.width));
+        const std::int64_t bottom = std::min(raster_top + static_cast<std::int64_t>(extent.height),
+                                             coverage.top + static_cast<std::int64_t>(coverage.height));
+        if (left >= right || top >= bottom) return mapped(true);
+        const DeviceExtent cut{static_cast<std::uint32_t>(right - left), static_cast<std::uint32_t>(bottom - top)};
+        std::shared_ptr<PartRaster> product = PartRaster::create(cut, DeviceScale{1.0});
+        if (!product) return false;
+        {
+            const PartRasterView view = (*product).view();
+            const BorrowedSpan<std::uint8_t> source = raster.pixels();
+            for (std::int64_t row = top; row < bottom; ++row) {
+                const std::size_t from_row = static_cast<std::size_t>(row - raster_top) * raster.row_bytes();
+                const std::size_t cover_row = static_cast<std::size_t>(row - coverage.top) * coverage.width;
+                const std::size_t to_row = static_cast<std::size_t>(row - top) * view.row_bytes;
+                for (std::int64_t column = left; column < right; ++column) {
+                    const std::uint32_t alpha =
+                        coverage.alpha[cover_row + static_cast<std::size_t>(column - coverage.left)];
+                    const std::size_t from = from_row + static_cast<std::size_t>(column - raster_left) * 4U;
+                    const std::size_t to = to_row + static_cast<std::size_t>(column - left) * 4U;
+                    for (std::size_t channel = 0U; channel < 4U; ++channel) {
+                        const std::uint32_t value = source[from + channel];
+                        view.pixels[to + channel] = static_cast<std::uint8_t>((value * alpha + 127U) / 255U);
+                    }
+                }
+            }
+        }
+        (*product).record_opacity();
+        const Rect device_bounds{static_cast<double>(left), static_cast<double>(top), static_cast<double>(cut.width),
+                                 static_cast<double>(cut.height)};
+        return mapped(writer_.emit_clipped_pixels(placement, std::move(product), device_bounds, pixels.opacity));
     }
 
     // The outline of `geometry` as a path, in its own coordinates.
@@ -1291,6 +1416,11 @@ private:
                         bounds, std::span<std::uint16_t>(coverage.coverage.data(), coverage.coverage.size()));
                     if (!multiplied) return nullptr;
                 }
+                coverage.alpha.resize(coverage.coverage.size());
+                for (std::size_t at = 0U; at < coverage.coverage.size(); ++at) {
+                    const std::uint32_t covered = coverage.coverage[at];
+                    coverage.alpha[at] = static_cast<std::uint8_t>((covered * 255U + 128U) >> 8U);
+                }
             }
             return made;
         } catch (const std::bad_alloc&) {
@@ -1359,6 +1489,7 @@ private:
             if (side_ == nullptr) continue;
             const std::span<const PaintItem> items = (*side_).items();
             const std::size_t end = std::min<std::size_t>(placed.end, items.size());
+            write_pending_clips();
             const std::uint32_t first = static_cast<std::uint32_t>(writer_.list().size());
             for (std::size_t item = placed.first; item < end; ++item) {
                 static_cast<void>(writer_.append_copy(*side_, items[item]));

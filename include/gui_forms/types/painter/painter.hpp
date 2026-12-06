@@ -235,6 +235,7 @@ struct GUI_FORMS_API ImageDrawOpacity final {
 
 namespace detail {
 class DisplayChunk;
+struct ClipShapeCoverage;
 } // namespace detail
 
 // What one item of a frame batch is (FrameBatchItem).
@@ -401,6 +402,16 @@ public:
     // hide. The base implementation clips to paint_path_bounds(path): a
     // minimal painter shows the path's bounding box, never more.
     virtual void clip_path(PaintPathView path, PolygonFillRule rule);
+    // clip_path with the clip's coverage already made: a paint list's shaped
+    // clip, rasterised when the list was written (detail::ClipShapeCoverage,
+    // in the device space of a picture at `picture_scale` whose origin is the
+    // painter's current origin). A painter may clip by that coverage rather
+    // than rasterise the path again, where its device pixels follow the
+    // picture's one for one, placing it on the nearest whole device pixel as
+    // a part raster is placed. The default is clip_path(path, rule).
+    virtual void clip_path_with_coverage(PaintPathView path, PolygonFillRule rule,
+                                         const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                                         double picture_scale);
     virtual void fill_rect(Rect rect, Color color) = 0;
     virtual void fill_rounded_rect(Rect rect, double radius, Color color);
     virtual void stroke_rect(Rect rect, Color color, double width) = 0;
