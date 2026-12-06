@@ -459,9 +459,10 @@ class CalibrationTests(unittest.TestCase):
                 if not any(name in mentioned for key, mentioned in result.mentions.items()
                            if self.matches(key, source_label, target_label)):
                     missing.append(f"{pair}: {name} ({sources[0]})")
-        # Each restructure stage removes some of the audit's targets (R1 leaves 20 in the tree);
-        # the floor only shows that the calibration still reaches the tree.
-        self.assertGreater(checked, 10)
+        # Each restructure stage removes some of the audit's targets (R1 left 20 in the tree, the
+        # layer order with no held control names 10); the floor only shows that the calibration
+        # still reaches the tree.
+        self.assertGreater(checked, 5)
         self.assertEqual(missing, [])
 
     @staticmethod

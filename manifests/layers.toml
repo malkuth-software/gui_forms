@@ -44,12 +44,10 @@ forbidden = [
     "core/theme -> core/resolver",
 ]
 
-# The upward pairs left, each held at its baseline (no pair may rise):
-# core/* -> controls (ContentSurface, ErrorProvider), core/control ->
-# controls (ContainerControl, ErrorProvider, HelpProvider), core/control ->
-# core/surface_root (three includes; its names are E1's) and
-# core/surface_root -> controls (CaretBlinkSchedule, NotifyIcon,
-# RibbonToolTip, ToolTip).
+# The upward pair left, held at its baseline (it may not rise):
+# core/control -> core/surface_root (three includes; its names are E1's).
+# No core area names a control type: each reaches core through a capability
+# (src/core/*/access/) or a general mechanism, and core holds none of them.
 
 [paths]
 # src/<top>/ and src/core/<sub>/ map by these rules; a longer prefix wins.

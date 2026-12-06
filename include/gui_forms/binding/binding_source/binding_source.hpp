@@ -23,7 +23,6 @@ namespace gui_forms {
 
 class Binding;
 class BindingContext;
-class ErrorProvider;
 class Window;
 namespace detail {
 class BindingSourceAccess;

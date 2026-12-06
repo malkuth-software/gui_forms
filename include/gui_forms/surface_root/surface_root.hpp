@@ -70,13 +70,10 @@ namespace gui_forms {
 class UpdateScope;
 class Timer;
 class BackgroundWorker;
-class ToolTip;
-class RibbonToolTip;
 class ImageList;
 class HostServices;
 class HostSession;
 class BindingSource;
-class NotifyIcon;
 class BindingContext;
 class LiveSurface;
 class PaintFramebuffer;
@@ -197,7 +194,6 @@ class WindowAlerts;
 class SubSurfaceAlertRequester;
 class MessageBoxHelpRoute;
 class InteractionState;
-struct CaretBlinkSchedule;
 // SurfaceRoot's named capabilities (src/core/surface_root/access/).
 class SurfaceTreeAccess;
 class StyleRows;

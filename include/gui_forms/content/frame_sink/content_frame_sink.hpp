@@ -15,7 +15,6 @@ struct ContentChannel;
 class ContentSinkAccess;
 }
 
-class ContentSurface;
 
 // What the surface asks of its content: the device size it shows at and the
 // display scale, under a generation that grows with every change.
