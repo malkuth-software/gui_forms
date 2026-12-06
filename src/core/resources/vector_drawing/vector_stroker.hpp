@@ -56,14 +56,16 @@ public:
     void stroke(std::span<const Point> points, std::span<const FlattenedContour> contours,
                 const VectorStrokeShape& shape);
 
-    [[nodiscard]] std::span<const Point> points() const noexcept {
+    [[nodiscard]] std::span<const Point> points() const& noexcept {
         const std::span<const Point> view(points_.data(), points_.size());
         return view;
     }
-    [[nodiscard]] std::span<const FlattenedContour> contours() const noexcept {
+    std::span<const Point> points() const&& = delete;
+    [[nodiscard]] std::span<const FlattenedContour> contours() const& noexcept {
         const std::span<const FlattenedContour> view(contours_.data(), contours_.size());
         return view;
     }
+    std::span<const FlattenedContour> contours() const&& = delete;
     // The outline as path verbs and points into `verbs` and `path_points`
     // (cleared first): a move, lines and a close a polygon.
     void outline_path(std::vector<PaintPathVerb>& verbs, std::vector<Point>& path_points) const;

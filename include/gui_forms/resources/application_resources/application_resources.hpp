@@ -97,7 +97,8 @@ public:
     explicit ApplicationResources(ImageRegistryLimits limits = {});
     // Why the stock icon set did not load (static text), or empty when it
     // did.
-    [[nodiscard]] std::string_view stock_icons_refusal() const noexcept { return stock_icons_refusal_; }
+    [[nodiscard]] std::string_view stock_icons_refusal() const& noexcept { return stock_icons_refusal_; }
+    std::string_view stock_icons_refusal() const&& = delete;
     ~ApplicationResources();
     ApplicationResources(const ApplicationResources&) = delete;
     ApplicationResources& operator=(const ApplicationResources&) = delete;
