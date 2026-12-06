@@ -651,17 +651,29 @@ bool TokenBox::on_semantic_action(SemanticAction action, std::string_view value)
 }
 
 bool TokenBox::on_semantic_child_action(std::string_view id, SemanticAction action, std::string_view) {
+    // The token is found first and acted on after the walk: selecting and
+    // removing both change tokens_ (and run handlers that may), so neither
+    // runs under the walk.
+    stxlib::Optional<TokenId> selected{};
+    stxlib::Optional<TokenId> removed{};
     for (const Token& token : tokens_) {
         const std::string node = token_stable_id(token.id);
         if (id == node && action == SemanticAction::select) {
-            set_selected(stxlib::Optional<TokenId>::of(token.id));
-            return true;
+            selected.set(token.id);
+            break;
         }
         if (id == node + ".remove" && action == SemanticAction::press) {
-            const TokenId removed = token.id;
-            static_cast<void>(remove_token(removed));
-            return true;
+            removed.set(token.id);
+            break;
         }
+    }
+    if (selected.present()) {
+        set_selected(selected);
+        return true;
+    }
+    if (removed.present()) {
+        static_cast<void>(remove_token(*removed.value()));
+        return true;
     }
     return false;
 }

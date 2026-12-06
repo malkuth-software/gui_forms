@@ -130,6 +130,11 @@ struct GUI_FORMS_API CachedPartRaster final {
     // generator), kept as a copy, its content shared; empty for a part
     // drawn without any.
     PartGeneratorInputs generator{};
+    // Whether the target lent a backplane image when `raster` was drawn: a
+    // raster a reader drew while its panel backplane was not yet made (the
+    // settle makes it, EnginePartRecord::panel_backplane) is not current
+    // once the image is lent, though the generation is the same.
+    bool backplane_lent{};
     // Set when `raster` drew a procedural fill's ground because its pattern
     // was not ready (E10): the table's pattern generation then. Such a
     // raster is current only until the table makes another pattern.
@@ -244,6 +249,14 @@ private:
 // window's logical origin times the scale; possibly fractional).
 struct GUI_FORMS_API BackplaneRegion final {
     Point origin{};
+
+// The bytes of a backplane image over `extent` (four per pixel): above
+// shared_bake_budget_bytes it is a panel's, made by the settle
+// (EnginePartRecord::panel_backplane).
+[[nodiscard]] constexpr std::uint64_t backplane_image_bytes(const DeviceExtent extent) noexcept {
+    const std::uint64_t result = static_cast<std::uint64_t>(extent.width) * extent.height * 4U;
+    return result;
+}
     DeviceExtent extent{};
     DeviceScale scale{};
 
@@ -306,13 +319,22 @@ struct GUI_FORMS_API EnginePartRecord final {
     // backplane damage within its extent repaints it.
     bool reads_backplane{};
     // The backplane image under this part when it is larger than the shared
-    // budget (owner, 2026-12-05): made once for the panel, held here outside
-    // that budget, lent to its paints, and released with the record (the
+    // budget (owner, 2026-12-05): made by the settle for the panel, never by
+    // a paint (SurfaceRoot::make_panel_backplanes, before the paint and
+    // after a description that asked for it), held here outside that
+    // budget, lent to its paints, and released with the record (the
     // panel's going) or replaced when the panel's region or the backplane's
     // generation changes. Null otherwise.
     std::shared_ptr<const PartRaster> panel_backplane{};
     BackplaneRegion panel_backplane_region{};
     std::uint64_t panel_backplane_generation{};
+    // The region a paint found no image for (want_panel_backplane), at the
+    // generation it asked at; `panel_backplane_wants` until the settle has
+    // made it, or tried to (a region no raster can hold is not asked for
+    // again until the region or the generation changes).
+    BackplaneRegion panel_backplane_wanted{};
+    std::uint64_t panel_backplane_wanted_generation{};
+    bool panel_backplane_wants{};
     // When the part entered the states it was last painted in, on the
     // window's motion clock; time_in_state counts from it.
     FrameTime state_entered{};
@@ -834,6 +856,16 @@ public:
     [[nodiscard]] std::shared_ptr<const PartRaster> panel_backplane(PartRecordHandle reader,
                                                                     const BackplaneRegion& region,
                                                                     std::uint64_t generation);
+    // Notes that `reader`'s paint found no image for `region` at
+    // `generation`, one larger than the shared budget: the settle makes it.
+    // False, noting nothing, when the settle tried that region at that
+    // generation already (and could not make it), or for a stale handle.
+    [[nodiscard]] bool want_panel_backplane(PartRecordHandle reader, const BackplaneRegion& region,
+                                            std::uint64_t generation) noexcept;
+    // Marks `reader`'s wanted image tried (the settle's), before it is made.
+    void panel_backplane_tried(PartRecordHandle reader) noexcept;
+    // The handle of the live record in `slot`, or none.
+    [[nodiscard]] stxlib::Optional<PartRecordHandle> handle_in_slot(std::size_t slot) const noexcept;
     // Draws the window's backplane `material` over `region` into `image`
     // (E9-B), for a window of `window_size` logical units whose images are
     // `images` (null for none): the material kernel over that region of

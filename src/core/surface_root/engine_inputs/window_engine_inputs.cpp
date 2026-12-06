@@ -183,8 +183,29 @@ void SurfaceRoot::damage_backplane_readers(const Rect* damage) {
     if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
 }
 
+void SurfaceRoot::owe_backplane_reader(const PartRecordHandle handle) {
+    const EnginePartRecord* const record = engine_parts_.record(handle);
+    if (record == nullptr) return;
+    if (describing_now()) {
+        const std::size_t slot = handle.slot;
+        if (std::find(backplane_readers_owed_.begin(), backplane_readers_owed_.end(), slot) ==
+            backplane_readers_owed_.end()) {
+            backplane_readers_owed_.push_back(slot);
+        }
+        return;
+    }
+    EngineDamage damaged{};
+    static_cast<void>(damage_engine_part(*record, damaged));
+    if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
+}
+
 void SurfaceRoot::present_backplane_readers(const bool again) {
     if (backplane_readers_owed_.empty()) return;
+    // The images the descriptions asked for, and those the backplane's new
+    // generation left stale, made before the readers are described again:
+    // their paints only borrow (owner, 2026-12-05). A reader owed only to
+    // the next frame (the second round) is made at that frame's settle.
+    if (again) make_panel_backplanes();
     std::vector<std::size_t> owed{};
     owed.swap(backplane_readers_owed_);
     EngineDamage damaged{};

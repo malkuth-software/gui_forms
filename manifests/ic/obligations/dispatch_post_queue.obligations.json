@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "component": "gui_forms::detail::DispatchPostQueue",
+  "generated_by": "tools/ic_declarations.py",
+  "declaration": {
+    "path": "src/core/dispatcher/state/dispatch_post_queue.ic.toml",
+    "sha256": "f9b73c139ba65255b19ae6a738a8019a0b346f61ecbdfddb3594559ba9de2868"
+  },
+  "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
+  "obligations": [
+    {
+      "id": "gui_forms.detail.dispatchpostqueue.handoff_weak_memory",
+      "kind": "stated",
+      "statement": "Under every execution RC11 and IMM allow, the dispatcher's posting protocol (a bound reserved by a relaxed add to the pending count and given back on refusal or pop; a push onto STXlib's BatchQueue, release; an acq_rel exchange of the wake flag with 1, whose finding 0 asks the host's wake; the turn's acq_rel exchange of the flag with 0, then an acquire take; a cancel by compare-exchange of the work's state from pending to cancelled, which the turn's compare-exchange from pending to running honours; a close by the queue's seal) leaves no posted work queued with no wake asked, runs a work only with what its poster wrote, never both runs and cancels a work, never admits more works than the bound however many posts race, and either refuses a post racing the close or hands its work to the close.",
+      "level": "none",
+      "tool": null,
+      "premises": [
+        "the model's steps are the code's (each names the member of dispatcher_state.hpp, post_dispatch.cpp, surface_root_dispatcher.cpp or dispatch_operation.cpp it copies; BatchQueue's push, take and close are STXlib's, checked by stxlib.batch_queue.handoff_weak_memory)",
+        "two or three posts, one turn, one cancel and one close show every ordering of the protocol's operations on its words (the queue head, the wake flag, the pending count and each work's state)",
+        "the host's wake and its handler's lifetime are under the dispatcher's mutex and outside the model, which records a wake as asked"
+      ],
+      "status": "open",
+      "method": "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_dispatch_post.c, a step-for-step model of DispatchPostQueue::post, take, pop_front and close, the turn's drain and DispatchOperation::cancel, in four scenarios (two posts racing a turn; a cancel racing a turn; three posts racing for a bound of two while a turn pops; a post racing the close), and four deliberately broken variants that must fail (relaxed wake-flag exchanges; a cancel by plain store; a bound checked by load before the add; a close by a separate flag the post reads before its push)."
+    }
+  ]
+}

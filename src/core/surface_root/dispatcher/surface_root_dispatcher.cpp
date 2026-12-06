@@ -22,12 +22,11 @@ namespace gui_forms {
 namespace {
 void record_inline_invoke(
     const std::shared_ptr<detail::DispatcherState>& state) {
-    const stxlib::ScopedLock lock((*state).mutex);
-    if (!(*state).accepting) {
+    if (!(*state).accepting()) {
         throw std::logic_error("GUI.Forms dispatcher is shut down");
     }
-    ++(*state).synchronous_invocations;
-    ++(*state).inline_invocations;
+    (*state).synchronous_invocations.add();
+    (*state).inline_invocations.add();
 }
 
 // The control a work item belongs to. The dispatcher keeps only the
@@ -103,50 +102,40 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
             "GUI.Forms dispatch turn callback bound is invalid");
     }
 
-    // The turn is a FIFO snapshot: the work queued now, up to the bound, by
-    // its last post sequence. Each item leaves the queue only when it runs,
-    // so a callback that runs a nested loop (a modal dialog) leaves the rest
-    // of the turn queued, where the nested loop's turns reach it; taken out
-    // as one batch, it waited behind the nested loop (round 3: an MCP act's
-    // step behind Plan Paint's modal Resize dialog).
-    std::uint64_t last_sequence = 0U;
-    {
-        const stxlib::ScopedLock lock((*dispatcher_state_).mutex);
-        (*dispatcher_state_).wake_pending = false;
-        const std::size_t count = std::min(
-            maximum_callbacks, (*dispatcher_state_).queue.size());
-        if (count != 0U) last_sequence = (*(*dispatcher_state_).queue[count - 1U]).sequence;
-    }
+    // The turn is a FIFO snapshot: the work posted now, up to the bound, by
+    // the order the root took it in. Each item leaves the held list only
+    // when it runs, so a callback that runs a nested loop (a modal dialog)
+    // leaves the rest of the turn held, where the nested loop's turns reach
+    // it; taken out as one batch, it waited behind the nested loop (round
+    // 3: an MCP act's step behind Plan Paint's modal Resize dialog).
+    detail::DispatcherState& state = *dispatcher_state_;
+    detail::DispatchPostQueue& posts = state.posts;
+    posts.take();
+    const std::size_t count = std::min(maximum_callbacks, posts.held());
+    const std::uint64_t last_ordinal = count != 0U ? posts.ordinal_at(count - 1U) : 0U;
 
     DispatchDrainResult result;
-    while (last_sequence != 0U) {
-        std::shared_ptr<gui_forms::detail::DispatchWork> work;
-        {
-            const stxlib::ScopedLock lock((*dispatcher_state_).mutex);
-            if ((*dispatcher_state_).queue.empty() ||
-                (*(*dispatcher_state_).queue.front()).sequence > last_sequence) {
-                break;
-            }
-            // Work still queued behind this callback keeps a wake pending
-            // while it runs: if it enters a nested loop, that loop's turns
-            // drain the queue. The wake this turn answered covered work
-            // posted before it, and nothing else would wake the nested loop
-            // for that work. Asked before the pop.
-            if ((*dispatcher_state_).queue.size() > 1U && (*dispatcher_state_).accepting &&
-                (*dispatcher_state_).wake && !(*dispatcher_state_).wake_pending) {
-                // The drain is the host's own turn: a wake that throws here
-                // has no caller to reach, a defect stopped at the gate.
-                detail::call_failing_fast("dispatcher.drain_wake", &detail::wake_host_locked, *dispatcher_state_);
-            }
-            work = std::move((*dispatcher_state_).queue.front());
-            (*dispatcher_state_).queue.pop_front();
+    while (last_ordinal != 0U) {
+        const detail::DispatchWork* const next = posts.front();
+        if (next == nullptr || (*next).taken_ordinal > last_ordinal) break;
+        // Work still held behind this callback keeps a wake asked while it
+        // runs: if it enters a nested loop, that loop's turns drain it. The
+        // wake this turn answered covered work posted before it, and
+        // nothing else would wake the nested loop for that work. Asked
+        // before the pop. The drain is the host's own turn: a wake that
+        // throws here has no caller to reach, a defect stopped at the gate.
+        if (posts.held() > 1U && state.accepting() && posts.ask_wake()) {
+            detail::call_failing_fast("dispatcher.drain_wake", &detail::wake_host, state);
         }
+        const std::shared_ptr<gui_forms::detail::DispatchWork> work = posts.pop_front();
         DispatchOperationState expected = DispatchOperationState::pending;
         if (!(*work).state.compare_exchange(
                 expected, DispatchOperationState::running,
                 stxlib::MemoryOrder::acquire_release, stxlib::MemoryOrder::acquire)) {
             if (expected == DispatchOperationState::cancelled) {
-                ++result.cancelled;
+                // A post that withdrew its work failed as a whole: counted
+                // nowhere.
+                if ((*work).withdrawn.load(stxlib::MemoryOrder::relaxed) == 0U) ++result.cancelled;
                 (*work).callback = {};
             }
             continue;
@@ -190,113 +179,86 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
         metrics_.record_callback_emitted();
     }
 
-    {
-        const stxlib::ScopedLock lock((*dispatcher_state_).mutex);
-        (*dispatcher_state_).invoked += result.invoked;
-        (*dispatcher_state_).cancelled += result.cancelled;
-        (*dispatcher_state_).faulted += result.faulted;
-
-        // Explicitly cancelled work that was beyond this turn's snapshot does
-        // not consume future dispatch capacity.
-        for (detail::DispatcherState::Queue::iterator current =
-                 (*dispatcher_state_).queue.begin();
-             current != (*dispatcher_state_).queue.end();) {
-            if ((*(*current)).state.load(stxlib::MemoryOrder::acquire) ==
-                DispatchOperationState::cancelled) {
-                (*(*current)).callback = {};
-                current = (*dispatcher_state_).queue.erase(current);
-                ++(*dispatcher_state_).cancelled;
-                ++result.cancelled;
-            } else {
-                ++current;
-            }
-        }
-
-        result.remaining = (*dispatcher_state_).queue.size();
-        if ((*dispatcher_state_).accepting && result.remaining != 0U &&
-            (*dispatcher_state_).wake && !(*dispatcher_state_).wake_pending) {
-            detail::call_failing_fast("dispatcher.drain_wake", &detail::wake_host_locked, *dispatcher_state_);
-        }
-        result.wake_requested = (*dispatcher_state_).wake_pending;
+    state.invoked.add(result.invoked);
+    state.cancelled.add(result.cancelled);
+    state.faulted.add(result.faulted);
+    // Explicitly cancelled work beyond this turn's snapshot does not
+    // consume future dispatch capacity.
+    const std::size_t removed = posts.remove_cancelled();
+    state.cancelled.add(removed);
+    result.cancelled += removed;
+    result.remaining = posts.pending();
+    if (state.accepting() && result.remaining != 0U && posts.ask_wake()) {
+        detail::call_failing_fast("dispatcher.drain_wake", &detail::wake_host, state);
     }
+    result.wake_requested = posts.wake_asked();
     return result;
 }
 
 DispatcherSnapshot SurfaceRoot::dispatcher_snapshot() const noexcept {
     if (!dispatcher_state_) return {};
-    const stxlib::ScopedLock lock((*dispatcher_state_).mutex);
+    const detail::DispatcherState& state = *dispatcher_state_;
     return {
-        (*dispatcher_state_).posted,
-        (*dispatcher_state_).invoked,
-        (*dispatcher_state_).cancelled,
-        (*dispatcher_state_).faulted,
-        (*dispatcher_state_).wake_requests,
-        (*dispatcher_state_).coalesced_wakes,
-        (*dispatcher_state_).synchronous_invocations,
-        (*dispatcher_state_).inline_invocations,
-        (*dispatcher_state_).marshalled_invocations,
-        (*dispatcher_state_).queue.size(),
-        (*dispatcher_state_).maximum_pending,
-        (*dispatcher_state_).teardown_refusals,
-        (*dispatcher_state_).accepting,
-        (*dispatcher_state_).wake_pending,
+        state.posted.load(),
+        state.invoked.load(),
+        state.cancelled.load(),
+        state.faulted.load(),
+        state.wake_requests.load(),
+        state.coalesced_wakes.load(),
+        state.synchronous_invocations.load(),
+        state.inline_invocations.load(),
+        state.marshalled_invocations.load(),
+        state.posts.pending(),
+        static_cast<std::size_t>(state.maximum_pending.load()),
+        state.teardown_refusals.load(),
+        state.accepting(),
+        state.posts.wake_asked(),
     };
 }
 
 void SurfaceRoot::set_dispatch_wake_handler(std::function<void()> wake_handler) {
     require_root_thread("dispatcher wake-handler mutation");
-    {
-        const stxlib::ScopedLock lock((*dispatcher_state_).mutex);
-        if (!wake_handler) {
-            bool synchronous_waiter{};
-            for (const std::shared_ptr<detail::DispatchWork>& work :
-                 (*dispatcher_state_).queue) {
-                if ((*work).synchronous &&
-                    (*work).state.load(stxlib::MemoryOrder::acquire) ==
-                        DispatchOperationState::pending) {
-                    synchronous_waiter = true;
-                    break;
-                }
-            }
-            if (synchronous_waiter) {
-                throw std::logic_error(
-                    "GUI.Forms cannot remove a host wake handler while a "
-                    "synchronous Invoke is pending");
-            }
-        }
-        (*dispatcher_state_).wake = std::move(wake_handler);
-        (*dispatcher_state_).wake_pending = false;
-        if ((*dispatcher_state_).accepting && !(*dispatcher_state_).queue.empty() &&
-            (*dispatcher_state_).wake) {
-            detail::wake_host_locked(*dispatcher_state_);
-        }
+    detail::DispatcherState& state = *dispatcher_state_;
+    const stxlib::ScopedLock lock(state.mutex);
+    // A synchronous invoke is queued under this lock (post_dispatch_outcome):
+    // taken here, every one posted is held and seen.
+    state.posts.take();
+    if (!wake_handler && state.posts.holds_waiting_invoke()) {
+        throw std::logic_error(
+            "GUI.Forms cannot remove a host wake handler while a "
+            "synchronous Invoke is pending");
+    }
+    state.wake = std::move(wake_handler);
+    // The take answered any wake asked; the new handler is woken for what
+    // is pending.
+    if (state.accepting() && state.posts.pending() != 0U && state.posts.ask_wake()) {
+        detail::wake_host_locked(state);
     }
 }
 
 void SurfaceRoot::begin_dispatcher_teardown() noexcept {
     if (!dispatcher_state_) return;
     const stxlib::ScopedLock lock((*dispatcher_state_).mutex);
-    (*dispatcher_state_).closing = true;
+    (*dispatcher_state_).closing_word.store(1U, stxlib::MemoryOrder::release);
     // No host is woken from here on: the host may be going too. Work posted
     // during the teardown is queued and then cancelled by the shutdown that
     // ends it.
     (*dispatcher_state_).wake = {};
-    (*dispatcher_state_).wake_pending = false;
 }
 
 void SurfaceRoot::close_dispatcher() noexcept {
     if (!dispatcher_state_) return;
-    std::deque<std::shared_ptr<detail::DispatchWork>> pending;
+    detail::DispatcherState& state = *dispatcher_state_;
+    if (!state.accepting()) return;
     {
-        const stxlib::ScopedLock lock((*dispatcher_state_).mutex);
-        if (!(*dispatcher_state_).accepting) return;
-        (*dispatcher_state_).accepting = false;
-        (*dispatcher_state_).wake_pending = false;
-        (*dispatcher_state_).wake = {};
-        pending.swap((*dispatcher_state_).queue);
+        const stxlib::ScopedLock lock(state.mutex);
+        state.wake = {};
     }
+    // The seal: every later post refuses, and everything posted is held.
+    state.posts.close();
     std::uint64_t cancelled = 0U;
-    for (const std::shared_ptr<gui_forms::detail::DispatchWork>& work : pending) {
+    while (state.posts.held() != 0U) {
+        const std::shared_ptr<gui_forms::detail::DispatchWork> work = state.posts.pop_front();
         DispatchOperationState expected = DispatchOperationState::pending;
         if ((*work).state.compare_exchange(
                 expected, DispatchOperationState::cancelled,
@@ -304,12 +266,11 @@ void SurfaceRoot::close_dispatcher() noexcept {
             (*work).callback = {};
             (*work).state.notify_all();
             ++cancelled;
+        } else if (expected == DispatchOperationState::cancelled) {
+            (*work).callback = {};
         }
     }
-    if (cancelled != 0U) {
-        const stxlib::ScopedLock lock((*dispatcher_state_).mutex);
-        (*dispatcher_state_).cancelled += cancelled;
-    }
+    state.cancelled.add(cancelled);
 }
 
 // The root's dispatcher handle (made through DispatcherHandleAccess; the

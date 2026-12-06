@@ -213,11 +213,8 @@ void BackgroundWorker::run_entry(const CancellationFlag& cancellation, void* con
 void BackgroundWorker::run_worker_async(BindingValue argument) {
     require_ui("BackgroundWorker start");
     if (is_busy()) throw std::logic_error("GUI.Forms BackgroundWorker is already running");
-    {
-        const stxlib::ScopedLock lock((*dispatcher_).mutex);
-        if (!(*dispatcher_).accepting) {
-            throw std::logic_error("GUI.Forms BackgroundWorker cannot start after its dispatcher shut down");
-        }
+    if (!(*dispatcher_).accepting()) {
+        throw std::logic_error("GUI.Forms BackgroundWorker cannot start after its dispatcher shut down");
     }
     // An abandoned run's work has returned or is about to; collect it first.
     stop_run();

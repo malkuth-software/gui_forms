@@ -1,0 +1,57 @@
+# The window's posted work, the IC declaration of
+# gui_forms::detail::DispatchPostQueue (src/core/dispatcher/state/dispatcher_state.hpp;
+# the format is template_harness docs/ic_declarations.md; coordinator ruling 2026-12-05,
+# option 2: posting goes through STXlib's BatchQueue, the consumer keeps the bound, cancel
+# and remove). Edit this file, then run
+#   python3 -B tools/ic_declarations.py generate --config tools/ic/project.toml
+#
+# No typestate: producers on any thread change the queue at once. Its hand-off to the
+# root's thread is a property of every weak-memory execution, GenMC's to decide.
+
+schema = 1
+component = "DispatchPostQueue"
+namespace = "gui_forms::detail"
+header = "src/core/dispatcher/state/dispatcher_state.hpp"
+anchor = "class DispatchPostQueue final {"
+thread = "any"
+
+[[call]]
+name = "post"
+declarations = ["[[nodiscard]] DispatchPost post(const std::shared_ptr<DispatchWork>& work) noexcept;"]
+kind = "member"
+transfers = [{ what = "a reference to the work", from = "caller", to = "queue" }]
+returns = { type = "DispatchPost" }
+
+[[call]]
+name = "take"
+declarations = ["void take() noexcept;"]
+kind = "member"
+thread = "ui"
+transfers = [{ what = "every queued work", from = "queue", to = "the consumer's held list" }]
+
+[[call]]
+name = "close"
+declarations = ["void close() noexcept;"]
+kind = "member"
+thread = "ui"
+transfers = [{ what = "every queued work", from = "queue", to = "the consumer's held list" }]
+
+[[call]]
+name = "pop_front"
+declarations = ["[[nodiscard]] std::shared_ptr<DispatchWork> pop_front() noexcept;"]
+kind = "member"
+thread = "ui"
+returns = { type = "std::shared_ptr<DispatchWork>", owns = "caller" }
+
+# The hand-off between the posting threads and the root's thread (posts, the turn's take
+# and drain, cancels, the bound, the close), discharged by the runs tools/ic_record_run.py
+# records (tools/ic/model_checks.toml).
+[[obligation]]
+id = "handoff_weak_memory"
+statement = "Under every execution RC11 and IMM allow, the dispatcher's posting protocol (a bound reserved by a relaxed add to the pending count and given back on refusal or pop; a push onto STXlib's BatchQueue, release; an acq_rel exchange of the wake flag with 1, whose finding 0 asks the host's wake; the turn's acq_rel exchange of the flag with 0, then an acquire take; a cancel by compare-exchange of the work's state from pending to cancelled, which the turn's compare-exchange from pending to running honours; a close by the queue's seal) leaves no posted work queued with no wake asked, runs a work only with what its poster wrote, never both runs and cancels a work, never admits more works than the bound however many posts race, and either refuses a post racing the close or hands its work to the close."
+method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_dispatch_post.c, a step-for-step model of DispatchPostQueue::post, take, pop_front and close, the turn's drain and DispatchOperation::cancel, in four scenarios (two posts racing a turn; a cancel racing a turn; three posts racing for a bound of two while a turn pops; a post racing the close), and four deliberately broken variants that must fail (relaxed wake-flag exchanges; a cancel by plain store; a bound checked by load before the add; a close by a separate flag the post reads before its push)."
+premises = [
+  "the model's steps are the code's (each names the member of dispatcher_state.hpp, post_dispatch.cpp, surface_root_dispatcher.cpp or dispatch_operation.cpp it copies; BatchQueue's push, take and close are STXlib's, checked by stxlib.batch_queue.handoff_weak_memory)",
+  "two or three posts, one turn, one cancel and one close show every ordering of the protocol's operations on its words (the queue head, the wake flag, the pending count and each work's state)",
+  "the host's wake and its handler's lifetime are under the dispatcher's mutex and outside the model, which records a wake as asked",
+]

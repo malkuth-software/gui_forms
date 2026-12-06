@@ -120,6 +120,7 @@ bool describes(const CachedPartRaster& cached, const PartRasterRequest& request)
     // A part that samples the backplane (E9-B) is current only over the
     // same backplane: its region and its damage generation.
     if (cached.target.backplane_generation != request.target.backplane_generation) return false;
+    if (cached.backplane_lent != (request.target.backplane != nullptr)) return false;
     if (cached.target.backplane_margin != request.target.backplane_margin) return false;
     if (!(cached.target.backplane_origin == request.target.backplane_origin)) return false;
     // A generator's raster is current only for the same inputs from its
@@ -159,6 +160,7 @@ void keep_request(CachedPartRaster& cached, const PartRasterRequest& request, st
     cached.target.material = nullptr;
     cached.target.images = nullptr;
     cached.target.variants = nullptr;
+    cached.backplane_lent = request.target.backplane != nullptr;
     cached.target.backplane = nullptr;
     cached.target.generator = nullptr;
     cached.target.memo = nullptr;
@@ -791,11 +793,11 @@ void EnginePartTable::hold_backplane(const BackplaneRegion& region, const std::u
         backplane_generation_ = generation;
     }
     const std::size_t bytes = (*image).pixels().size();
-    if (bytes > shared_bake_budget_bytes) {
-        // Larger than the whole shared budget (owner, 2026-12-05): held for
-        // the panel that reads it, outside the budget, so its paints borrow
-        // it rather than each making it again; released with the panel's
-        // record. Nothing allocates here.
+    if (backplane_image_bytes(region.extent) > shared_bake_budget_bytes) {
+        // Larger than the whole shared budget (owner, 2026-12-05): made by
+        // the settle and held for the panel that reads it, outside the
+        // budget, so its paints borrow it and never make it; released with
+        // the panel's record. Nothing allocates here.
         EnginePartRecord* const found = reader.present() ? record(*reader.value()) : nullptr;
         if (found == nullptr) return;
         forget_panel_backplane(*found);
@@ -821,12 +823,37 @@ std::shared_ptr<const PartRaster> EnginePartTable::panel_backplane(const PartRec
     if (found == nullptr || !(*found).panel_backplane) return nullptr;
     if (!((*found).panel_backplane_region == region) || (*found).panel_backplane_generation != generation) {
         // The panel moved or the backplane under it changed: the old image
-        // goes now, and the caller makes the new one once.
+        // goes now, and the settle makes the new one once.
         forget_panel_backplane(*found);
         return nullptr;
     }
     statistics_.backplane_hits = statistics_.backplane_hits + 1U;
     return (*found).panel_backplane;
+}
+
+bool EnginePartTable::want_panel_backplane(const PartRecordHandle reader, const BackplaneRegion& region,
+                                           const std::uint64_t generation) noexcept {
+    EnginePartRecord* const found = record(reader);
+    if (found == nullptr) return false;
+    const bool tried = !(*found).panel_backplane_wants && (*found).panel_backplane_wanted == region &&
+                       (*found).panel_backplane_wanted_generation == generation;
+    if (tried) return false;
+    (*found).panel_backplane_wanted = region;
+    (*found).panel_backplane_wanted_generation = generation;
+    (*found).panel_backplane_wants = true;
+    return true;
+}
+
+void EnginePartTable::panel_backplane_tried(const PartRecordHandle reader) noexcept {
+    EnginePartRecord* const found = record(reader);
+    if (found != nullptr) (*found).panel_backplane_wants = false;
+}
+
+stxlib::Optional<PartRecordHandle> EnginePartTable::handle_in_slot(const std::size_t slot) const noexcept {
+    stxlib::Optional<PartRecordHandle> result{};
+    if (slot >= slots_.size() || !slots_[slot].record) return result;
+    result.set(PartRecordHandle{static_cast<std::uint32_t>(slot), slots_[slot].generation});
+    return result;
 }
 
 void EnginePartTable::forget_panel_backplane(EnginePartRecord& reader) noexcept {

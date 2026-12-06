@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "component": "gui_forms::detail::DispatchPostQueue",
+  "declaration": "src/core/dispatcher/state/dispatch_post_queue.ic.toml",
+  "generated_by": "tools/ic_declarations.py",
+  "status": "stub: the block bodies are phase IC2 (the engine); each block says what its body must do",
+  "states": [],
+  "initial": null,
+  "state_query": null,
+  "blocks": [
+    {
+      "name": "gui_forms.detail.dispatchpostqueue.post",
+      "mode": "legal",
+      "call": "post",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::DispatchPostQueue"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {
+        "type": "DispatchPost"
+      }
+    },
+    {
+      "name": "gui_forms.detail.dispatchpostqueue.take",
+      "mode": "legal",
+      "call": "take",
+      "kind": "member",
+      "thread": "ui",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::DispatchPostQueue"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.detail.dispatchpostqueue.close",
+      "mode": "legal",
+      "call": "close",
+      "kind": "member",
+      "thread": "ui",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::DispatchPostQueue"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.detail.dispatchpostqueue.pop_front",
+      "mode": "legal",
+      "call": "pop_front",
+      "kind": "member",
+      "thread": "ui",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::detail::DispatchPostQueue"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {
+        "type": "std::shared_ptr<DispatchWork>",
+        "owns": "caller"
+      }
+    }
+  ]
+}

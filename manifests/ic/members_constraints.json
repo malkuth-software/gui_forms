@@ -2710,6 +2710,30 @@
       "declaration": "include/gui_forms/controls/wizard.ic.toml"
     },
     {
+      "type": "gui_forms::detail::DispatchPostQueue",
+      "member": "close",
+      "constraints": "Thread: ui. Transfers every queued work from queue to the consumer's held list.",
+      "declaration": "src/core/dispatcher/state/dispatch_post_queue.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::DispatchPostQueue",
+      "member": "pop_front",
+      "constraints": "Thread: ui. Returns std::shared_ptr<DispatchWork>, owned by the caller.",
+      "declaration": "src/core/dispatcher/state/dispatch_post_queue.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::DispatchPostQueue",
+      "member": "post",
+      "constraints": "Returns DispatchPost. Transfers a reference to the work from caller to queue.",
+      "declaration": "src/core/dispatcher/state/dispatch_post_queue.ic.toml"
+    },
+    {
+      "type": "gui_forms::detail::DispatchPostQueue",
+      "member": "take",
+      "constraints": "Thread: ui. Transfers every queued work from queue to the consumer's held list.",
+      "declaration": "src/core/dispatcher/state/dispatch_post_queue.ic.toml"
+    },
+    {
       "type": "gui_forms::detail::LiveSurfaceSlot",
       "member": "abandon",
       "constraints": "Admitted in writing; then free. In free, granted, presenting: returns LiveSlotStep::violation, unchanged. Returns LiveSlotStep.",

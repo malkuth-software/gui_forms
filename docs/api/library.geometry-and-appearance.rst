@@ -457,7 +457,7 @@ Types
    * - :cpp:class:`PresentationState <gui_forms::PresentationState>`
      - One state of a part's presentational state machine (E7; design language §9.6).
    * - :cpp:class:`PrimitiveCost <gui_forms::PrimitiveCost>`
-     - A declared upper bound on a primitive's work.
+     -  
    * - :cpp:class:`PrimitiveDescriptor <gui_forms::PrimitiveDescriptor>`
      - What a primitive is.
    * - :cpp:class:`PrimitiveParameterBlock <gui_forms::PrimitiveParameterBlock>`
@@ -846,6 +846,13 @@ Types
 
    One backplane image's region (E9-B): ``extent`` device pixels at ``scale``, its top-left pixel at ``origin`` in the window's device pixels (the window's logical origin times the scale; possibly fractional).
 
+
+   .. rubric:: Methods
+
+   .. cpp:function:: constexpr std::uint64_t backplane_image_bytes(const DeviceExtent extent) noexcept
+
+      The bytes of a backplane image over ``extent`` (four per pixel): above shared_bake_budget_bytes it is a panel's, made by the settle (EnginePartRecord::panel_backplane).
+
    .. cpp:member:: Point origin
 
    .. cpp:member:: DeviceExtent extent
@@ -997,6 +1004,10 @@ Types
    .. cpp:member:: PartGeneratorInputs generator
 
       The generator inputs the raster was drawn with (PrimitiveTarget:: generator), kept as a copy, its content shared; empty for a part drawn without any.
+
+   .. cpp:member:: bool backplane_lent
+
+      Whether the target lent a backplane image when ``raster`` was drawn: a raster a reader drew while its panel backplane was not yet made (the settle makes it, EnginePartRecord::panel_backplane) is not current once the image is lent, though the generation is the same.
 
    .. cpp:member:: stxlib::Optional<std::uint64_t> awaited_patterns
 
@@ -2940,6 +2951,22 @@ Types
 
       Whether the part's last paint sampled the window's backplane (E9-B): backplane damage within its extent repaints it.
 
+   .. cpp:member:: std::shared_ptr<const PartRaster> panel_backplane
+
+      The backplane image under this part when it is larger than the shared budget (owner, 2026-12-05): made by the settle for the panel, never by a paint (SurfaceRoot::make_panel_backplanes, before the paint and after a description that asked for it), held here outside that budget, lent to its paints, and released with the record (the panel's going) or replaced when the panel's region or the backplane's generation changes. Null otherwise.
+
+   .. cpp:member:: BackplaneRegion panel_backplane_region
+
+   .. cpp:member:: std::uint64_t panel_backplane_generation
+
+   .. cpp:member:: BackplaneRegion panel_backplane_wanted
+
+      The region a paint found no image for (want_panel_backplane), at the generation it asked at; ``panel_backplane_wants`` until the settle has made it, or tried to (a region no raster can hold is not asked for again until the region or the generation changes).
+
+   .. cpp:member:: std::uint64_t panel_backplane_wanted_generation
+
+   .. cpp:member:: bool panel_backplane_wants
+
    .. cpp:member:: FrameTime state_entered
 
       When the part entered the states it was last painted in, on the window's motion clock; time_in_state counts from it.
@@ -3109,9 +3136,25 @@ Types
 
       The backplane image held for ``region`` at the backplane's damage ``generation``, or null; one that is held is marked used by ``paint_sequence`` and counted a hit. Images of an earlier generation are dropped first.
 
-   .. cpp:function:: void hold_backplane(const BackplaneRegion& region, std::uint64_t generation, const std::shared_ptr<const PartRaster>& image, std::uint64_t skipped, bool replayed, std::uint64_t paint_sequence)
+   .. cpp:function:: void hold_backplane(const BackplaneRegion& region, std::uint64_t generation, const std::shared_ptr<const PartRaster>& image, std::uint64_t skipped, bool replayed, std::uint64_t paint_sequence, stxlib::Optional<PartRecordHandle> reader)
 
-      Holds ``image``, just made for ``region`` at ``generation``, replayed whole (``replayed``) or with ``skipped`` backplane commands left out, within the shared budget (least recently used evicted first; an image larger than the budget is counted but not held). Allocation failure propagates as std::bad_alloc and holds nothing.
+      Holds ``image``, just made for ``region`` at ``generation``, replayed whole (``replayed``) or with ``skipped`` backplane commands left out, within the shared budget (least recently used evicted first). An image larger than the budget is held by the part that reads it, ``reader``, outside the budget (panel_backplane), and by nothing when there is no live reader. Allocation failure propagates as std::bad_alloc and holds nothing.
+
+   .. cpp:function:: std::shared_ptr<const PartRaster> panel_backplane(PartRecordHandle reader, const BackplaneRegion& region, std::uint64_t generation)
+
+      The image ``reader`` holds for ``region`` at ``generation`` (one larger than the shared budget, made for that panel), or null; a stale handle, or another region or generation, answers null. Counted a hit.
+
+   .. cpp:function:: bool want_panel_backplane(PartRecordHandle reader, const BackplaneRegion& region, std::uint64_t generation) noexcept
+
+      Notes that ``reader``'s paint found no image for ``region`` at ``generation``, one larger than the shared budget: the settle makes it. False, noting nothing, when the settle tried that region at that generation already (and could not make it), or for a stale handle.
+
+   .. cpp:function:: void panel_backplane_tried(PartRecordHandle reader) noexcept
+
+      Marks ``reader``'s wanted image tried (the settle's), before it is made.
+
+   .. cpp:function:: stxlib::Optional<PartRecordHandle> handle_in_slot(std::size_t slot) const noexcept
+
+      The handle of the live record in ``slot``, or none.
 
    .. cpp:function:: void bake_backplane_material(const SurfaceMaterial& material, Size window_size, const BackplaneRegion& region, const ImageRegistry* images, const PartRasterView& image, std::uint64_t paint_sequence)
 
@@ -3139,6 +3182,10 @@ Types
 
 
    .. rubric:: Methods
+
+   .. cpp:function:: bool admits(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target) const noexcept
+
+      Whether a bake of this target stays within maximum_bake_operations by the descriptor's declared cost, and the primitive accepts it: what the engine asks before it allocates a part's raster, and rasterize asks again. Every primitive is bounded, not only those that say so in accepts (audit M34).
 
    .. cpp:function:: PreparationOutcome prepare(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target, PrimitivePreparation& preparation) const noexcept
 
@@ -7058,8 +7105,6 @@ Types
 
    ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
 
-   A declared upper bound on a primitive's work. One rasterization costs at most ``per_device_pixel`` arithmetic operations for each destination pixel, plus ``fixed`` for the whole part. One preparation costs at most ``preparation_per_device_pixel`` for each device pixel of the part's box; it runs once per part geometry, not once per frame. Budgets are checked against these at load (E4).
-
    .. cpp:member:: std::uint32_t per_device_pixel
 
    .. cpp:member:: std::uint32_t fixed
@@ -7412,6 +7457,10 @@ Types
 
    .. cpp:member:: std::size_t procedural_queued
 
+   .. cpp:member:: std::uint64_t variant_refusals
+
+      Image variants and procedural patterns refused (audit H9, H10): past their bound before they were made, or made and not held. A refused layer is drawn without (an image) or as its ground (a pattern).
+
    .. cpp:member:: std::uint64_t backplane_bakes
 
       The window's backplane images (E9-B, owner 2026-10-22): made, lent from those held, and held now; those of them the window's renderer replayed whole (stage T5, C6); and the backplane commands their making skipped. Without a renderer that replays, the core bakes a backplane image from the window's backplane material and the backplane plane's engine part rasters alone (option 1), so text and other commands drawn in the backplane plane are absent from glass; each one is counted here every time an image is made over it. A replayed image skips nothing.
@@ -7419,6 +7468,12 @@ Types
    .. cpp:member:: std::uint64_t backplane_hits
 
    .. cpp:member:: std::size_t backplane_images
+
+   .. cpp:member:: std::size_t panel_backplanes
+
+      Backplane images larger than the shared budget, held by the parts that read them (EnginePartRecord::panel_backplane), and their bytes.
+
+   .. cpp:member:: std::size_t panel_backplane_bytes
 
    .. cpp:member:: std::uint64_t backplane_replays
 
@@ -12741,6 +12796,10 @@ Functions, constants and aliases
 
    The first-party primitives, registered once in a fixed order on first use. The registry and its primitives live for the rest of the program.
 
+.. cpp:var:: constexpr std::uint64_t maximum_bake_operations
+
+   A declared upper bound on a primitive's work. One rasterization costs at most ``per_device_pixel`` arithmetic operations for each destination pixel, plus ``fixed`` for the whole part. One preparation costs at most ``preparation_per_device_pixel`` for each device pixel of the part's box; it runs once per part geometry, not once per frame. Budgets are checked against these at load (E4). The most declared operations one bake of a part may cost, its device pixels times the descriptor's per_device_pixel plus fixed (audit M34): about a second of work at the declared rates. A part past it keeps the built-in recipe. Only the material primitive bounded its bake before; every other primitive drew a part of any size up to 16,384 pixels square. Value: ``1073741824U``.
+
 .. cpp:var:: constexpr std::size_t maximum_primitive_parameters
 
    Value: ``24``.
@@ -13081,7 +13140,11 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double maximum_canvas_dash
 
-   What the node canvas's part fields admit (RecipeField::fill_colour on): a dash or gap of 0 to 64 logical units (not both 0 unless both are, which is ``none``), a halo 0 to 16 wide, a corner radius 0 to 64, a grid spacing of 2 to 512 world units, a grid band starting at 2 to 128 view units, a texture contrast of 0 to 0.03 (the design language's sub-3 % texture rule: a declaration above it is refused, and the canvas clamps to it again when it paints), a flow speed of 0 to 512 world units a second and a flow spacing of 4 to 128. Value: ``64.0``.
+   What the node canvas's part fields admit (RecipeField::fill_colour on): a dash or gap of 0, or of 1 to 64 logical units (not both 0 unless both are, which is ``none``), a halo 0 to 16 wide, a corner radius 0 to 64, a grid spacing of 2 to 512 world units, a grid band starting at 2 to 128 view units, a texture contrast of 0 to 0.03 (the design language's sub-3 % texture rule: a declaration above it is refused, and the canvas clamps to it again when it paints), a flow speed of 0 to 512 world units a second and a flow spacing of 4 to 128. Value: ``64.0``.
+
+.. cpp:var:: constexpr double minimum_canvas_dash
+
+   A dash or a gap that is not 0 is at least this long (audit M36: the lower bound every other canvas length has; a dash of 0.00001 asked for millions of dashes a link). Value: ``1.0``.
 
 .. cpp:var:: constexpr double maximum_canvas_halo_width
 
@@ -13986,6 +14049,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_dash_intervals
 
    The most on/off intervals a stroke's dash pattern holds. Value: ``8U``.
+
+.. cpp:var:: constexpr double minimum_dash_period
+
+   The shortest dash pattern a stroke may have, one period's intervals summed, in the painter's coordinates (audit M36): a period of almost nothing cut a line of some hundred units into tens of millions of dashes. A shorter pattern is refused as invalid_stroke_style refuses. Value: ``0.5``.
 
 .. cpp:var:: constexpr std::size_t maximum_marker_vertices
 

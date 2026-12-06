@@ -2483,10 +2483,23 @@ private:
         std::uint64_t generation{};
     };
     // `reader` is the record of the part that reads it, when it has one: an
-    // image larger than the shared budget is held for that panel
-    // (EnginePartTable::hold_backplane) and lent to its later paints.
+    // image larger than the shared budget is that panel's, made by the
+    // settle (make_panel_backplanes) and only borrowed here; when it is not
+    // made yet, the paint asks for it, lends nothing and owes the reader a
+    // description after the settle has made it.
     [[nodiscard]] EngineBackplane engine_backplane(Point raster_origin, DeviceExtent extent, DeviceScale scale,
                                                    std::uint32_t margin, stxlib::Optional<PartRecordHandle> reader);
+    // The settle's half of the panel backplanes (owner, 2026-12-05): makes
+    // the image of every shown reader whose paint asked for one, or whose
+    // image the backplane's generation left stale, before the paint that
+    // borrows it. Run before the frame's descriptions and before the
+    // descriptions owed to readers (present_backplane_readers).
+    void make_panel_backplanes();
+    // Draws the backplane over `region` into a new image (material, then
+    // the backplane plane replayed or composited); null when no raster can
+    // hold it or there is no theme.
+    [[nodiscard]] std::shared_ptr<PartRaster> make_backplane_image(const BackplaneRegion& region,
+                                                                   std::uint64_t& skipped, bool& replayed);
     // Called by ThemeEngine::paint for a keyed part: whether its paint
     // sampled the backplane (EnginePartTable::note_backplane_reader).
     void note_engine_backplane_reader(PartRecordHandle handle, bool reads) noexcept;
@@ -2508,6 +2521,10 @@ private:
     // While the engines describe, the readers are kept (backplane_readers_owed_)
     // and presented again after the frame's descriptions (present_backplane_readers).
     void damage_backplane_readers(const Rect* damage);
+    // A reader whose paint found its panel backplane not made yet: owed a
+    // description after the settle makes it (backplane_readers_owed_) while
+    // the engines describe, else damaged for the next frame.
+    void owe_backplane_reader(PartRecordHandle handle);
     // The backplane readers this frame's descriptions damaged, presented again
     // in the same frame, after the plane's descriptions, so glass shows the
     // backplane as drawn (E9-B); `again` runs the engines once more for them.

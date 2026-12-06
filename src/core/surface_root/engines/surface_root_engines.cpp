@@ -130,6 +130,9 @@ void SurfaceRoot::prepare_frame() {
     run_resolve_engine();
     ensure_layout(true);
     if (!root_ || !(*root_).is_alive()) return;
+    // The panels' backplanes over the shared budget, made before any paint
+    // borrows them (owner, 2026-12-05): a panel's paint only borrows.
+    make_panel_backplanes();
     // With retained presenting off the walks record as they paint (the
     // reference path): the settle placed the damage.
     if (!detail::retained_presenting()) return;
