@@ -324,6 +324,27 @@ one is an error. At most 1,024 custom properties per sheet, a substitution
 of at most 4,096 tokens, and at most 128 copies of one rule for the
 combinations of definitions it reads.
 
+### Registered custom properties
+
+A control type may register custom properties with a kind
+(`StylePropertyDeclaration` in its anatomy; [Custom
+controls](custom-controls.md#style-properties-of-your-own)), as CSS's
+`@property` registers a syntax; no sheet registers one. A definition of a
+registered name in a rule whose subject is that type (and the registered
+part) is checked against the kind after `var()` substitution: `number`,
+`integer` (whole) and `length` (`px`, `em`) and `angle` (`deg`, `rad`,
+`turn`) within the registered range, `colour` in any colour form, `choice`
+one of its keywords, `boolean` `true` or `false`. A wrong kind is `E402`,
+out of range `E403`, a unit the kind does not take `E404`, an unknown
+keyword `E406`, more than one value `E401`, and `inherit`, `unset` or
+`revert` `E405`; `initial` defines the registered initial value. A
+property registered for `arrangement` in a rule naming a state is dropped
+(`W107`), as a font is. The same name in a rule naming no type, or
+another type, is an untyped custom property as before; `var()` reads a
+registered name as any custom property. The control reads the per-part
+winner, which cascades as every property does (levels, `!important`,
+specificity, `@media`, user themes, inline styles and looks).
+
 ## Properties
 
 Property names are CSS's where CSS has the property, and engine-named
@@ -1375,6 +1396,13 @@ rewrite it. A program that parses its own arguments passes them over with
 
 ## Not yet built
 
+- A `transition` naming a registered custom property is refused (`E405`):
+  a transition drives a value the engine draws, while a registered value
+  is read by the control's own routine, which would have to run again on
+  every frame the value moves.
+- A registered custom property whose value reads an engine input or a
+  published value (an expression the engine evaluates per frame) is
+  refused (`E405`).
 - A gradient positioned at the pointer, which the plan lowers to the `sheen`
   primitive, is refused (`E405`).
 - Procedural backgrounds are written `pattern(felt, ...)` and the like
