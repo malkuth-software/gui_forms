@@ -2197,9 +2197,11 @@ HostWindowAdmission RunOpen::operator()(SurfaceApplicationWindow entry) const {
 
 WindowingEndGuard::~WindowingEndGuard() {
     (*state_).windowing = nullptr;
-    try {
-        if ((*options_).windowing_ended) (*options_).windowing_ended();
-    } catch (...) {
+    // The program's callback, from a destructor: its exception ends the
+    // process at the fail-fast gate (STXC-EXC). The run holds the manager
+    // across it (held form).
+    if ((*options_).windowing_ended) {
+        gui_forms::detail::call_out_held_gated("surface_manager.windowing_ended", (*options_).windowing_ended);
     }
     (*windowing_).shutdown();
 }

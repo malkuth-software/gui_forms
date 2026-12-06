@@ -4,6 +4,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
 #include "../../../surface_root/access/surface_lifetime_access.hpp"
+#include "../../../failure/fail_fast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -466,12 +467,12 @@ void ImageList::on_dispose() noexcept {
     release_all();
     tag_.reset();
     ++revision_;
-    try {
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         changed_, {ImageListChangeKind::reset, 0U, {}, revision_})) return;
-    } catch (...) {
-        // Disposal is authoritative even if an observing application callback
-        // faults; Component::dispose is deliberately non-throwing here.
+    // Disposal is noexcept: a changed handler's exception ends the process
+    // at the fail-fast gate (STXC-EXC).
+    const ImageListChange reset{ImageListChangeKind::reset, 0U, {}, revision_};
+    if (!gui_forms::detail::call_out_failing_fast(gui_forms::detail::CallOutCaller::of(*this),
+                                                  "image_list.dispose_changed", changed_, reset)) {
+        return;
     }
     window_lifetime_.reset();
     resources_.reset();

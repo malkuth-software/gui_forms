@@ -7,6 +7,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include "../binding_view/binding_view.hpp"
 #include "../support/binding_support.hpp"
@@ -1576,8 +1577,12 @@ void BindingSource::verify_dispose_thread() {
 }
 
 void BindingSource::on_dispose() noexcept {
-    try { if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                           disposed_event_)) return; } catch (...) {}
+    // Disposal is noexcept: a disposed handler's exception ends the process
+    // at the fail-fast gate (STXC-EXC).
+    if (!gui_forms::detail::call_out_failing_fast(gui_forms::detail::CallOutCaller::of(*this),
+                                                  "binding_source.disposed", disposed_event_)) {
+        return;
+    }
     model_changed_.disconnect_all();
     list_changed_.disconnect_all();
     current_changed_.disconnect_all();
