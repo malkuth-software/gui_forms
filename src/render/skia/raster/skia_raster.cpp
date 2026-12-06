@@ -175,7 +175,39 @@ const BundledDecoded* bundled_decoded(const ImageId image) {
     return &decoded;
 }
 
-// One bundled image's decode as a task of a batch (decode_named_bundled):
+// One registry image's decode ahead of the image walk (decode_ahead): the
+// resource, the raster's layout for it, and on success its pixels and the
+// decoder's result. `done` is false until the decode succeeded; a job not
+// done is decoded by the walk as before.
+struct DecodeAhead final {
+    ImageResourceView resource{};
+    SkImageInfo info{};
+    std::size_t row_bytes{};
+    std::size_t bytes{};
+    sk_sp<SkData> pixels{};
+    gui_forms::image::ResourcePixelResult result{};
+    bool done{};
+};
+
+// A registry image's decode as a task of the batch, with an owned decoder
+// of its own. A failure (out of memory) leaves the job not done: the walk
+// decodes it again and reports the failure at its edge.
+void decode_ahead_task(void* context) noexcept {
+    DecodeAhead& job = *static_cast<DecodeAhead*>(context);
+    try {
+        job.pixels = SkData::MakeUninitialized(job.bytes);
+        gui_forms::image::ResourcePixelDecoder decoder{};
+        const gui_forms::image::PixelTarget target{gui_forms::image::PixelOrder::bgra,
+                                                   gui_forms::image::PixelAlpha::premultiplied};
+        const std::span<std::byte> view(static_cast<std::byte*>((*job.pixels).writable_data()), job.bytes);
+        job.result = decoder.decode(job.resource, target, view, job.row_bytes);
+        job.done = true;
+    } catch (const std::exception&) {
+        job.pixels.reset();
+    }
+}
+
+// One bundled image's decode as a task of a batch (decode_ahead):
 // its slot's once-only initialization runs on the worker. A decode that
 // fails there (out of memory) leaves the slot uninitialized, and the
 // synchronizing thread's own read decodes it again and reports the failure
@@ -1319,6 +1351,9 @@ public:
     // and the refusals counted.
     // Generate's kernels and pool (draw_frame), made at the first batch
     // holding a paint item.
+    // The registry images decode_ahead decoded for the walk in progress;
+    // emptied when the walk ends.
+    std::vector<DecodeAhead> decoded_ahead{};
     std::unique_ptr<frame::FrameGenerator> frame_generator{};
     // The frame generator, made on first call: by the first batch, or by
     // the first image walk with bundled images to decode
@@ -2366,22 +2401,46 @@ std::uint64_t SkiaRaster::image_patches_applied() const noexcept {
     return (*impl_).image_patches_applied;
 }
 
-// The bundled images a theme has named and this raster does not hold yet,
-// decoded together on the frame generator's workers, idle at the walk:
-// each image (and each of a stem's variants) decodes on its own. The walk
-// below then finds every one decoded. One image, or a generator without
-// workers, leaves them to the walk.
-void SkiaRaster::decode_named_bundled(const std::vector<ImageId>& bundled) {
-    std::vector<ImageId> wanted{};
+// The images the walk would decode one after another, decoded together on
+// the frame generator's workers, idle at the walk: the registry's encoded
+// images this raster does not hold at their content (decoded_ahead), and
+// the bundled images a theme has named that it does not hold yet. Each
+// decodes on its own; the walk then takes their pixels. Fewer than two, or
+// a generator without workers, leaves them to the walk. The decode stays
+// at the same walk.
+void SkiaRaster::decode_ahead(const ImageRegistry& registry, const std::vector<ImageId>& ids,
+                              const std::vector<ImageId>& bundled) {
+    std::vector<DecodeAhead>& jobs = (*impl_).decoded_ahead;
+    jobs.clear();
+    for (const ImageId id : ids) {
+        const stxlib::Optional<ImageResourceView> resource = registry.find(id);
+        if (resource.absent()) continue;
+        const ImageResourceView& view = *resource.value();
+        if (view.encoding == ImageResourceEncoding::bgra32_premultiplied) continue;
+        const Impl::ImageMap::const_iterator existing = (*impl_).images.find(id.value);
+        if (existing != (*impl_).images.end() && (*existing).second.content_hash == view.content_hash) continue;
+        const std::uint32_t largest = static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max());
+        if (view.metadata.width > largest || view.metadata.height > largest) continue;
+        DecodeAhead job{};
+        job.resource = view;
+        job.info = SkImageInfo::Make(static_cast<std::int32_t>(view.metadata.width),
+                                     static_cast<std::int32_t>(view.metadata.height), kBGRA_8888_SkColorType,
+                                     kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
+        job.row_bytes = job.info.minRowBytes();
+        const std::optional<std::size_t> bytes = job.info.checkedByteSize(job.row_bytes);
+        if (!bytes || *bytes != view.metadata.decoded_byte_count) continue;
+        job.bytes = *bytes;
+        jobs.push_back(std::move(job));
+    }
+    std::vector<ImageId> named{};
     for (const ImageId id : bundled) {
-        if (!(*impl_).images.contains(id.value)) wanted.push_back(id);
+        if (!(*impl_).images.contains(id.value)) named.push_back(id);
     }
-    if (wanted.size() < 2U) return;
-    std::vector<AtomicTask> tasks(wanted.size());
-    for (std::size_t index = 0U; index < wanted.size(); ++index) {
-        tasks[index].entry = &decode_bundled_task;
-        tasks[index].context = &wanted[index];
-    }
+    if (jobs.size() + named.size() < 2U) return;
+    std::vector<AtomicTask> tasks{};
+    tasks.reserve(jobs.size() + named.size());
+    for (DecodeAhead& job : jobs) tasks.push_back(AtomicTask{&decode_ahead_task, &job});
+    for (ImageId& id : named) tasks.push_back(AtomicTask{&decode_bundled_task, &id});
     static_cast<void>((*(*impl_).generator()).run_between_frames(tasks));
 }
 
@@ -2411,7 +2470,7 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
     // it is named, and shared (bundled_decoded).
     std::vector<ImageId> ids = registry.image_ids();
     const std::vector<ImageId> bundled = gui_forms::detail::named_bundled_image_ids();
-    decode_named_bundled(bundled);
+    decode_ahead(registry, ids, bundled);
     ids.insert(ids.end(), bundled.begin(), bundled.end());
     for (const ImageId id : ids) {
         active.insert(id.value);
@@ -2486,13 +2545,24 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
             pixel_data = SkData::MakeWithCopy(
                 ((*resource.value())).encoded.data(), ((*resource.value())).encoded.size());
         } else {
-            const gui_forms::image::PixelTarget target{gui_forms::image::PixelOrder::bgra,
-                                                       gui_forms::image::PixelAlpha::premultiplied};
-            pixel_data = SkData::MakeUninitialized(*output_bytes);
-            const std::span<std::byte> pixels(
-                static_cast<std::byte*>((*pixel_data).writable_data()), *output_bytes);
-            const gui_forms::image::ResourcePixelResult decoded =
-                decoder.decode((*resource.value()), target, pixels, row_bytes);
+            // Decoded ahead on the workers (decode_ahead), or here.
+            gui_forms::image::ResourcePixelResult decoded{};
+            DecodeAhead* ahead = nullptr;
+            for (DecodeAhead& job : (*impl_).decoded_ahead) {
+                if (job.done && job.resource.image == id && job.bytes == *output_bytes) ahead = &job;
+            }
+            if (ahead != nullptr) {
+                pixel_data = std::move((*ahead).pixels);
+                decoded = (*ahead).result;
+                (*ahead).done = false;
+            } else {
+                const gui_forms::image::PixelTarget target{gui_forms::image::PixelOrder::bgra,
+                                                           gui_forms::image::PixelAlpha::premultiplied};
+                pixel_data = SkData::MakeUninitialized(*output_bytes);
+                const std::span<std::byte> pixels(
+                    static_cast<std::byte*>((*pixel_data).writable_data()), *output_bytes);
+                decoded = decoder.decode((*resource.value()), target, pixels, row_bytes);
+            }
             if (decoded.error != gui_forms::image::ResourcePixelError::none ||
                 decoded.width != ((*resource.value())).metadata.width ||
                 decoded.height != ((*resource.value())).metadata.height) {
@@ -2541,6 +2611,7 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
             ++run;
         }
     }
+    (*impl_).decoded_ahead.clear();
     (*impl_).image_registry_revision = snapshot.revision;
     (*impl_).bundled_images_named = bundled_named;
     (*impl_).image_registry = &registry;
