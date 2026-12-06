@@ -1346,14 +1346,6 @@ public:
     // the clock then drops it, so a control can never keep a window
     // painting by itself. The default returns false.
     virtual bool on_ambient_frame(FrameTime now);
-    // The settle's scale step: called once after the window's scale changed
-    // to `scale`, at the next settle and before its layout pass, on every
-    // control of the tree and its overlays (parents before children). A
-    // control rebakes what it drew for the old scale here (pack images,
-    // rasters) and swaps it in, children included; arrange only positions.
-    // A child added here is reached in the same step. The default does
-    // nothing.
-    virtual void on_scale_settled(double scale);
     // Whether what on_paint and on_paint_overlay draw at a point changes
     // when only the control's size does. A control that answers false keeps
     // its pixels inside its old extent when it is resized in place, and only
@@ -1674,6 +1666,15 @@ protected:
     virtual void on_enter();
     virtual void on_got_focus();
     virtual void on_lost_focus();
+    // The settle's scale step: called once after the window's scale changed
+    // to `scale`, at the next settle and before its layout pass, on every
+    // control of the tree and its overlays (parents before children). A
+    // control rebakes what it drew for the old scale here (pack images,
+    // rasters) and swaps it in, children included; arrange only positions.
+    // A child added here is reached in the same step. The default does
+    // nothing. Application code: the window calls it through the call-out
+    // primitive (call_out.hpp), as it calls on_enter.
+    virtual void on_scale_settled(double scale);
     virtual void on_leave();
     virtual void on_validating(ControlValidationEvent& event);
     virtual void on_validated();

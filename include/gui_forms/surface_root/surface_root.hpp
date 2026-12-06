@@ -2915,8 +2915,9 @@ private:
                                double parent_reach);
     void ensure_layout(bool read_barrier);
     // The settle's scale step: Control::on_scale_settled on every control of
-    // the tree and its overlays, once per scale change, before layout.
-    void settle_scale_change();
+    // the tree and its overlays, once per scale change, before layout;
+    // false when the window did not survive the application code it ran.
+    [[nodiscard]] bool settle_scale_change();
     // The bodies of the frame entries (shadow frames, ShadowFrameCall): each
     // entry opens its frame, calls its body and marks the frame returned.
     bool dispatch_pointer_in_frame(PointerEvent event);

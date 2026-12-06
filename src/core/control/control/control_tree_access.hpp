@@ -371,6 +371,7 @@ public:
     static void on_drag_leave(Control& control, DragEvent& event) { control.on_drag_leave(event); }
     static void on_drag_over(Control& control, DragEvent& event) { control.on_drag_over(event); }
     static void on_enter(Control& control) { control.on_enter(); }
+    static void on_scale_settled(Control& control, double scale) { control.on_scale_settled(scale); }
     static void on_gesture(Control& control, GestureEventArgs& arguments) { control.on_gesture(arguments); }
     static void on_got_focus(Control& control) { control.on_got_focus(); }
     static void on_key_down(Control& control, KeyEventArgs& arguments) { control.on_key_down(arguments); }
