@@ -5,6 +5,7 @@
 #include "../../failure/proven_calls.hpp"
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <new>
@@ -38,6 +39,8 @@ constexpr std::uint64_t bundled_image_tag = (1ULL << 63U) | (1ULL << 62U);
 constexpr std::uint64_t bundled_image_index_mask = 0xFFFFULL;
 
 static_assert(bundled_image_records.size() < bundled_image_index_mask, "the index fits the id's low 16 bits");
+static_assert(bundled_image_records.size() <= maximum_bundled_images,
+              "a painter keeps a decode slot for every shipped image (maximum_bundled_images)");
 
 ImageId bundled_image_id(std::size_t index) noexcept {
     const ImageId made{bundled_image_tag | (static_cast<std::uint64_t>(index) + 1ULL)};
@@ -123,26 +126,6 @@ std::size_t bundled_index(ImageId image) noexcept {
     return index;
 }
 
-} // namespace
-
-const BundledImage* find_bundled_image(std::string_view name) noexcept {
-    const BundleStore& store = bundle_store();
-    for (std::size_t index = 0U; index < store.images.size(); ++index) {
-        if (store.images[index].name == name && store.loaded[index]) return &store.images[index];
-    }
-    // Shipped only as variants: the stem names variant 0.
-    for (std::size_t index = 0U; index < store.images.size(); ++index) {
-        const std::string_view candidate = store.images[index].name;
-        if (store.loaded[index] && candidate.size() == name.size() + 2U && candidate.starts_with(name) &&
-            candidate.ends_with("-0")) {
-            return &store.images[index];
-        }
-    }
-    return nullptr;
-}
-
-namespace {
-
 // `name`'s stem and variant number, when it ends in "-<digits>"; false for a
 // name without one.
 bool variant_of(std::string_view name, std::string_view& stem, std::size_t& number) noexcept {
@@ -159,7 +142,66 @@ bool variant_of(std::string_view name, std::string_view& stem, std::size_t& numb
     return true;
 }
 
+// Which records have been named (find_bundled_image), and how many. Set,
+// never cleared; any thread. A name is counted after its flag is set, so a
+// painter that reads the count and then the flags sees every name counted.
+struct NamedBundles final {
+    std::array<std::atomic<bool>, bundled_image_records.size()> named{};
+    std::atomic<std::uint64_t> count{};
+};
+
+using HeldNamedBundles = ProcessStatic<NamedBundles>;
+static_assert(std::is_trivially_destructible_v<HeldNamedBundles>);
+
+NamedBundles& named_bundles() noexcept {
+    static const HeldNamedBundles held{};
+    return held.get();
+}
+
+// Names record `index` and, when its name is a variant (`window-light-2`),
+// every loaded variant of its stem: the theme engine draws one variant per
+// part (bundled_image_variants).
+void name_bundle(const BundleStore& store, const std::size_t index) noexcept {
+    NamedBundles& names = named_bundles();
+    std::string_view stem{};
+    std::size_t number = 0U;
+    const bool varied = variant_of(store.images[index].name, stem, number);
+    for (std::size_t other = 0U; other < store.images.size(); ++other) {
+        if (!store.loaded[other]) continue;
+        bool same = other == index;
+        if (!same && varied) {
+            std::string_view other_stem{};
+            std::size_t other_number = 0U;
+            same = variant_of(store.images[other].name, other_stem, other_number) && other_stem == stem;
+        }
+        if (!same) continue;
+        if (!names.named[other].exchange(true, std::memory_order_acq_rel)) {
+            static_cast<void>(names.count.fetch_add(1U, std::memory_order_acq_rel));
+        }
+    }
+}
+
 } // namespace
+
+const BundledImage* find_bundled_image(std::string_view name) noexcept {
+    const BundleStore& store = bundle_store();
+    for (std::size_t index = 0U; index < store.images.size(); ++index) {
+        if (store.images[index].name == name && store.loaded[index]) {
+            name_bundle(store, index);
+            return &store.images[index];
+        }
+    }
+    // Shipped only as variants: the stem names variant 0.
+    for (std::size_t index = 0U; index < store.images.size(); ++index) {
+        const std::string_view candidate = store.images[index].name;
+        if (store.loaded[index] && candidate.size() == name.size() + 2U && candidate.starts_with(name) &&
+            candidate.ends_with("-0")) {
+            name_bundle(store, index);
+            return &store.images[index];
+        }
+    }
+    return nullptr;
+}
 
 std::vector<ImageId> bundled_image_variants(ImageId image) {
     const std::size_t index = bundled_index(image);
@@ -210,6 +252,29 @@ std::vector<ImageId> bundled_image_ids() {
         if (store.loaded[index]) ids.push_back(store.images[index].image);
     }
     return ids;
+}
+
+std::size_t bundled_image_slot(const ImageId image) noexcept {
+    const std::size_t index = bundled_index(image);
+    if (index >= bundled_image_records.size()) return maximum_bundled_images;
+    return index;
+}
+
+std::vector<ImageId> named_bundled_image_ids() {
+    const BundleStore& store = bundle_store();
+    const NamedBundles& names = named_bundles();
+    std::vector<ImageId> ids{};
+    for (std::size_t index = 0U; index < store.images.size(); ++index) {
+        if (store.loaded[index] && names.named[index].load(std::memory_order_acquire)) {
+            ids.push_back(store.images[index].image);
+        }
+    }
+    return ids;
+}
+
+std::uint64_t bundled_images_named() noexcept {
+    const std::uint64_t count = named_bundles().count.load(std::memory_order_acquire);
+    return count;
 }
 
 stxlib::Optional<ImageResourceView> bundled_image_view(ImageId image) noexcept {
