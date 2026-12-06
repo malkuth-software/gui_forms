@@ -3393,7 +3393,6 @@ using gui_forms::soft_link_cubic;
 using gui_forms::solve_block_flow;
 using gui_forms::solve_dock_split;
 using gui_forms::split_help_words;
-using gui_forms::srgb_ramp_tolerance;
 using gui_forms::stock_control_anatomies;
 using gui_forms::stock_specimen_dominant_share;
 using gui_forms::stock_specimen_uniform_share;
