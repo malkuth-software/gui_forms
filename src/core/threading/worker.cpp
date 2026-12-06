@@ -14,9 +14,9 @@
 
 #include "gui_forms/threading.hpp"
 
-#include "../failure/fail_fast.hpp"
 
 #include <stxlib/error.hpp>
+#include <stxlib/fail_fast.hpp>
 #include <stxlib/require.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/text_view.hpp>
@@ -321,7 +321,9 @@ bool run_claimed(SharedPool& shared, const std::span<const AtomicTask> tasks) no
         result = shared.pool.begin(batch);
         if (!result.failed()) {
             const stxlib::OperationStatus waited = shared.pool.wait();
-            if (waited.failed()) gui_forms::detail::fail_fast("thread_pool.shared_wait", "the shared pool refused its own batch's wait");
+            // STXlib's fail-fast, not GUI.Forms': GUIForms::Threading links no
+            // GUI.Forms core library.
+            stxlib::check_or_fail_fast(waited);
         }
     }
     release_shared(shared);
