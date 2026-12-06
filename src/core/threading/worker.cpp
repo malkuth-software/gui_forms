@@ -14,6 +14,8 @@
 
 #include "gui_forms/threading.hpp"
 
+#include "../failure/fail_fast.hpp"
+
 #include <stxlib/error.hpp>
 #include <stxlib/require.hpp>
 #include <stxlib/result.hpp>
@@ -271,7 +273,17 @@ bool AtomicThreadPool::run_shared(const std::span<const AtomicTask> tasks) noexc
             slots[index] = stxlib::PoolTask{.function = tasks[index].entry, .argument = tasks[index].context};
         }
         const stxlib::View<stxlib::PoolTask> batch(slots.data(), static_cast<stxlib::usize>(slots.size()));
-        result = shared.pool.run(batch);
+        // begin publishes the batch to the workers whatever its size, as
+        // run_on_workers does (run would keep a batch of up to 64 tasks a
+        // worker on the caller: a font group's few decode steps, a frame
+        // level's few slots, a bake group's tiles); wait ends it. A refused
+        // begin ran nothing; a refused wait would leave tasks unaccounted
+        // for, and cannot happen to the thread that began the batch.
+        result = shared.pool.begin(batch);
+        if (!result.failed()) {
+            const stxlib::OperationStatus waited = shared.pool.wait();
+            if (waited.failed()) gui_forms::detail::fail_fast("thread_pool.shared_wait", "the shared pool refused its own batch's wait");
+        }
     }
     release_shared(shared);
     // A refused batch ran nothing (validation precedes every task,

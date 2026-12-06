@@ -135,7 +135,7 @@ id = "gui_forms.detail.livesurfacewakelist.reclaim_weak_memory"
 declaration = "src/core/live_surface/state/live_surface_wake_list.ic.toml"
 tool = "GenMC"
 level = "model-checked"
-method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_wake_list.c: two scenarios pass and three broken variants fail, under each model."
+method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_wake_list.c: three scenarios (a publish racing a read, a retire racing a read, two readers racing two writes) pass and five broken variants fail, under each model."
 premises = [
   "the model's steps are the code's (ReadWindow, for_each, replace, free_quiet and the destructor in live_surface_wake_list.hpp); writers are serialized by the surface's mutex, one writer thread",
   "one or two readers and two writes show every ordering of a read against a write's exchange, flip and count reads",
@@ -152,12 +152,18 @@ failing_text = ["Assertion violation", "Non-atomic race", "Non-Atomic race"]
 runs = [
   { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_wake_list.c"], expect = "pass" },
   { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_wake_list.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=3", "proofs/genmc/gui_forms_wake_list.c"], expect = "pass" },
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_wake_list.c"], expect = "pass" },
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_wake_list.c"], expect = "pass" },
-  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_ONE_PARITY", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
-  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_ACQUIRE", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
-  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "-DBROKEN_NO_COUNT", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
-  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_ONE_PARITY", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
-  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_ACQUIRE", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
-  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "-DBROKEN_NO_COUNT", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=3", "proofs/genmc/gui_forms_wake_list.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_RELAXED_PUBLISH", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "-DBROKEN_ONE_PARITY", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "-DBROKEN_ACQUIRE", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "-DBROKEN_EARLY_LEAVE", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=3", "-DBROKEN_NO_COUNT", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_RELAXED_PUBLISH", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "-DBROKEN_ONE_PARITY", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "-DBROKEN_ACQUIRE", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "-DBROKEN_EARLY_LEAVE", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=3", "-DBROKEN_NO_COUNT", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
 ]

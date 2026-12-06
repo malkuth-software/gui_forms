@@ -49,8 +49,9 @@ public:
     // The process's one shared pool (owner, 2026-12-05: one pool, not one
     // built and torn down per font group or bake group), made on first use
     // with a worker per processor. Any thread. Runs every task of `tasks`
-    // exactly once and returns after the last: on the shared pool when the
-    // caller claims it, else (another batch holds it, a task or worker of
+    // exactly once and returns after the last: on the shared pool's workers
+    // when the caller claims it, however few the tasks (as run_on_workers),
+    // else (another batch holds it, a task or worker of
     // it calls in, the pool is shut down or could not be made, or a single
     // processor) on the calling thread, in index order. Never waits for
     // another caller's batch. Every entry must be non-null. True when the

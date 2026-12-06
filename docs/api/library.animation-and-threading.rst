@@ -171,9 +171,13 @@ Related types
 
    .. cpp:function:: void run(std::span<const AtomicTask> tasks)
 
+   .. cpp:function:: void run_on_workers(std::span<const AtomicTask> tasks)
+
+      As run, but every task goes to the workers, however few: for a batch of a few long tasks (each a whole image decode, say), which run would keep on the caller (STXlib runs a batch of up to 64 tasks a worker there). The caller waits.
+
    .. cpp:function:: static bool run_shared(std::span<const AtomicTask> tasks) noexcept
 
-      The process's one shared pool (owner, 2026-12-05: one pool, not one built and torn down per font group or bake group), made on first use with a worker per processor. Any thread. Runs every task of ``tasks`` exactly once and returns after the last: on the shared pool when the caller claims it, else (another batch holds it, a task or worker of it calls in, the pool is shut down or could not be made, or a single processor) on the calling thread, in index order. Never waits for another caller's batch. Every entry must be non-null. True when the shared pool ran the batch.
+      The process's one shared pool (owner, 2026-12-05: one pool, not one built and torn down per font group or bake group), made on first use with a worker per processor. Any thread. Runs every task of ``tasks`` exactly once and returns after the last: on the shared pool's workers when the caller claims it, however few the tasks (as run_on_workers), else (another batch holds it, a task or worker of it calls in, the pool is shut down or could not be made, or a single processor) on the calling thread, in index order. Never waits for another caller's batch. Every entry must be non-null. True when the shared pool ran the batch.
 
    .. cpp:function:: static void shutdown_shared() noexcept
 

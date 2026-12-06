@@ -23,20 +23,41 @@
 // non-atomic race; a read of a list not yet published shows as the race
 // with its writing, or as the assertion "live_list".
 //
+// How a reader is off an old list before it is freed: the reader's
+// increment of its count, and its load of the pointer after it, are seq_cst;
+// so are the writer's exchange of the pointer and its reads of the counts
+// after it. Of the reader's load and the writer's exchange, one comes first
+// in the single order seq_cst accesses take. If the load is first (the
+// reader holds the old list), the reader's increment came before the
+// writer's count reads too, so they see its count above 0 until its
+// release decrement, which comes after its last read of the list; a count
+// read at 0 then reads from that decrement or later, and the release makes
+// the reader's reads happen before the free. If the exchange is first, the
+// reader loads the new list (or a later one) and never sees the old. The
+// writer frees only when both counts read 0 after the exchange, so a
+// reader of either parity is covered (store buffering: with acquire and
+// release alone both sides may miss the other, BROKEN_ACQUIRE).
+//
 // Scenarios (-DSCENARIO=n):
-//   1  one reader racing two writes: the reader may load the list a write
-//      installs before that write's flip, and so hold, at the earlier
-//      parity, a list the next write retires at the later one.
-//   2  two readers racing two writes.
+//   1  a publish racing a read: one write, one reader. The reader reads
+//      the old list or the new one, whole.
+//   2  a retire racing a read: one reader racing two writes. The reader
+//      may load the list a write installs before that write's flip, and so
+//      hold, at the earlier parity, a list the next write retires.
+//   3  two readers racing two writes.
 // The checker is shown to see:
-//   -DBROKEN_ONE_PARITY   scenario 1: a retired list is freed once the
-//                         count of the epoch it was retired at reads 0
-//                         (the first version of the list).
-//   -DBROKEN_ACQUIRE      scenario 1: the reader's increment and loads are
-//                         acquire, the writer's exchange, flip and count
-//                         reads release and acquire.
-//   -DBROKEN_NO_COUNT     scenario 2: a retired list is freed at the next
-//                         write without reading the counts.
+//   -DBROKEN_RELAXED_PUBLISH  scenario 1: the new list is exchanged in
+//                             relaxed: its contents race the reader's read.
+//   -DBROKEN_ONE_PARITY       scenario 2: a retired list is freed once the
+//                             count of the epoch it was retired at reads 0
+//                             (the first version of the list).
+//   -DBROKEN_ACQUIRE          scenario 2: the reader's increment and loads
+//                             are acquire, the writer's exchange, flip and
+//                             count reads release and acquire.
+//   -DBROKEN_EARLY_LEAVE      scenario 2: the reader gives its count back
+//                             before it reads the list.
+//   -DBROKEN_NO_COUNT         scenario 3: a retired list is freed at the
+//                             next write without reading the counts.
 //
 // Run (GenMC 0.20), under RC11 (the default) and under IMM:
 //   genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_wake_list.c
@@ -68,6 +89,11 @@
 #define READ_ORDER memory_order_seq_cst
 #define WRITE_ORDER memory_order_seq_cst
 #define RMW_ORDER memory_order_seq_cst
+#endif
+#ifdef BROKEN_RELAXED_PUBLISH
+#define PUBLISH_ORDER memory_order_relaxed
+#else
+#define PUBLISH_ORDER RMW_ORDER
 #endif
 
 // A list's contents (plain memory) and whether the end has freed it.
@@ -105,8 +131,13 @@ static int read_list(void) {
     }
     assert(registered);
     int list = atomic_load_explicit(&current, READ_ORDER);
+#ifdef BROKEN_EARLY_LEAVE
+    atomic_fetch_sub_explicit(&readers[parity], 1, memory_order_release);
+    int read = content[list];
+#else
     int read = content[list];
     atomic_fetch_sub_explicit(&readers[parity], 1, memory_order_release);
+#endif
     int live_list = read == CONTENT(list);
     assert(live_list);
     return read;
@@ -143,7 +174,7 @@ static void free_quiet(void) {
 // add or remove, then replace.
 static void write_list(int list) {
     content[list] = CONTENT(list);
-    int old = atomic_exchange_explicit(&current, list, RMW_ORDER);
+    int old = atomic_exchange_explicit(&current, list, PUBLISH_ORDER);
     int now = atomic_load_explicit(&epoch, memory_order_relaxed);
     retired[retired_count] = old;
     ++retired_count;
@@ -160,8 +191,8 @@ static void end_list(void) {
 }
 
 static void* writer(void* argument) {
-    (void)argument;
-    for (int write = 1; write <= WRITES; ++write) write_list(write);
+    int writes = (int)(long)argument;
+    for (int write = 1; write <= writes; ++write) write_list(write);
     return 0;
 }
 
@@ -174,23 +205,24 @@ static void* reader(void* argument) {
 int main(void) {
     content[0] = CONTENT(0);
     atomic_init(&current, 0);
-#if SCENARIO == 1
+#if SCENARIO == 1 || SCENARIO == 2
     pthread_t threads[2];
-    pthread_create(&threads[0], 0, writer, 0);
+    pthread_create(&threads[0], 0, writer, (void*)(long)(SCENARIO == 1 ? 1 : WRITES));
     pthread_create(&threads[1], 0, reader, 0);
     for (int t = 0; t < 2; ++t) pthread_join(threads[t], 0);
-#elif SCENARIO == 2
+#elif SCENARIO == 3
     pthread_t threads[3];
-    pthread_create(&threads[0], 0, writer, 0);
+    pthread_create(&threads[0], 0, writer, (void*)(long)WRITES);
     pthread_create(&threads[1], 0, reader, 0);
     pthread_create(&threads[2], 0, reader, 0);
     for (int t = 0; t < 3; ++t) pthread_join(threads[t], 0);
 #else
-#error "SCENARIO must be 1 or 2"
+#error "SCENARIO must be 1, 2 or 3"
 #endif
     end_list();
     int all_freed = 1;
-    for (int list = 0; list < LISTS; ++list) all_freed = all_freed && freed[list] == 1;
+    int lists = SCENARIO == 1 ? 2 : LISTS;
+    for (int list = 0; list < lists; ++list) all_freed = all_freed && freed[list] == 1;
     assert(all_freed);
     return 0;
 }

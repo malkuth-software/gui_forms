@@ -4,7 +4,7 @@
   "generated_by": "tools/ic_declarations.py",
   "declaration": {
     "path": "src/core/live_surface/state/live_surface_wake_list.ic.toml",
-    "sha256": "d1006b777e761f43818e39ed508b20818cfe01540907bcb559844a585723829b"
+    "sha256": "f6c9115d96ff0a1f3c660df67d68f75ed902791e86d2d03390e00183f169af3a"
   },
   "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
   "obligations": [
@@ -20,7 +20,7 @@
         "GenMC explores every execution RC11 (the default) and IMM (--imm) allow for the model's bounded loops; a reader's retry bound exceeds the epoch flips (asserted)"
       ],
       "status": "open",
-      "method": "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_wake_list.c, a step-for-step model of ReadWindow, for_each, replace, free_quiet and the destructor, with each list's contents as plain memory that freeing writes, in two scenarios (one reader racing two writes; two readers racing two writes), and three deliberately broken variants that must fail (freeing once the retiring epoch's count alone is zero; acquire and release in place of seq_cst; freeing without reading the counts)."
+      "method": "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_wake_list.c, a step-for-step model of ReadWindow, for_each, replace, free_quiet and the destructor, with each list's contents as plain memory that freeing writes, in three scenarios (a publish racing a read; a retire racing a read, one reader against two writes; two readers racing two writes), and five deliberately broken variants that must fail (a relaxed publish; freeing once the retiring epoch's count alone is zero; acquire and release in place of seq_cst; a reader leaving before it reads; freeing without reading the counts)."
     }
   ]
 }
