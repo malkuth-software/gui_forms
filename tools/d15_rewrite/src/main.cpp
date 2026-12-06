@@ -310,6 +310,7 @@ const char* const common_names[] = {"value", "values", "text", "name", "size", "
     case d15::Stage::v5_ownership:
         kinds.push_back(d15::EntityKind::shared_base);
         break;
+    // V1 keeps the defaults set above.
     default:
         break;
     }

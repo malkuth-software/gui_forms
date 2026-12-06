@@ -33,6 +33,7 @@ namespace {
     case EditRole::close: return 0U;
     case EditRole::open: return 1U;
     case EditRole::replace: return 2U;
+    // Every role is listed; a value outside the enumeration sorts last.
     default: break;
     }
     return 3U;
