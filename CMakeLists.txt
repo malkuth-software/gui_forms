@@ -150,8 +150,16 @@ option(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB
 # GUI_FORMS_MCP on and no such target the configure fails. The test controls
 # (suspend_input) are on in the debug and test presets only. The Windows
 # WM_COPYDATA channel and the X11 --automation flag that came before are
-# retired.
-option(GUI_FORMS_MCP "Build the automation and MCP capability (turned on per launch with --mcp-shared or --mcp-fcfs)" ON)
+# retired. The browser build has it off by default (owner ruling, web I/O
+# study, 2026-12-06): a page has no process for an agent to attach to, so
+# the attach server is not compiled into the wasm.
+if(EMSCRIPTEN)
+    set(_gf_mcp_default OFF)
+else()
+    set(_gf_mcp_default ON)
+endif()
+option(GUI_FORMS_MCP "Build the automation and MCP capability (turned on per launch with --mcp-shared or --mcp-fcfs)"
+       ${_gf_mcp_default})
 # A Debug build has them by default; a Release build (every shipped program)
 # only when asked, as the test-cache job of the test configuration does.
 set(_gf_mcp_test_controls_default OFF)
