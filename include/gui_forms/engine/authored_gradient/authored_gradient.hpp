@@ -38,24 +38,6 @@ enum class GradientCorner : std::uint8_t { none, top_left, top_right, bottom_rig
 // the radii as written.
 enum class RadialExtent : std::uint8_t { lengths, closest_side, farthest_side, closest_corner, farthest_corner };
 
-// How a gradient mixes its colours between two stops: CSS Color 4's
-// <color-interpolation-method>, written first in the gradient's
-// configuration (`linear-gradient(to bottom in srgb, ...)`):
-// - linear_light (`in srgb-linear`, the default): premultiplied in linear
-//   light, as every GUI.Forms gradient mixes (linear_light.hpp);
-// - srgb (`in srgb`): premultiplied on the sRGB-encoded values, as CSS
-//   mixes by default. The engine draws every gradient in linear light, so
-//   such a gradient is resolved into stops that do (resolve_authored_gradient):
-//   between each pair of written stops, the fewest stops, cut on the sRGB
-//   ramp, whose linear-light ramp stays within one level of it. It is done
-//   when the layer is resolved, never per frame.
-enum class GradientInterpolation : std::uint8_t { linear_light, srgb };
-
-// The most a resolved sRGB-mixed ramp's linear-light ramp strays from it,
-// on any premultiplied channel, in 8-bit levels, where the stop budget
-// allows (resolve_authored_gradient).
-inline constexpr double srgb_ramp_tolerance = 1.0;
-
 // One colour stop. `position`, when `positioned`, is along the gradient:
 // - linear: a fraction of the gradient line plus logical units along it;
 // - radial: a fraction of the gradient ray (the horizontal radius) plus
@@ -94,7 +76,9 @@ inline constexpr std::size_t maximum_authored_gradient_stops = maximum_gradient_
 //   language `focus <position>` after its centre), where position 0
 //   lies; only a radial gradient has one, repeating or not (a repeating
 //   one's periods are counted from it);
-// - `interpolation`: how the colours mix between stops;
+// - `interpolation`: how the colours mix between stops
+//   (GradientInterpolation), written first in the gradient's configuration
+//   (`linear-gradient(to bottom in srgb, ...)`) and kept on the layer;
 // - `stops`: at least one, at most maximum_authored_gradient_stops.
 struct GUI_FORMS_API AuthoredGradient final {
     MaterialFillKind kind{MaterialFillKind::linear_gradient};
@@ -145,31 +129,24 @@ inline constexpr std::size_t maximum_reflecting_radial_stops = (maximum_gradient
 [[nodiscard]] GUI_FORMS_API bool authored_gradient_fixed(const AuthoredGradient& gradient) noexcept;
 
 // Writes a valid `gradient`, for a part's box `box` in logical units, into
-// `layer`, which is reset first: its kind, geometry, spread and stops, the
-// other fields at MaterialFillLayer's defaults. A fixed gradient
+// `layer`, which is reset first: its kind, geometry, spread, stops and
+// interpolation (a gradient's, as written: the engine mixes the written
+// stops in that space, so none are added for it), the other fields at
+// MaterialFillLayer's defaults. A fixed gradient
 // (authored_gradient_fixed) ignores `box`. The layer:
 // - places the stops as CSS does: a first stop without a position at 0, a
 //   last one at 1, a stop before an earlier one at the earlier one, the
 //   others evenly between their neighbours;
 // - for a gradient that does not repeat, keeps the stops within the drawn
-//   range and adds the colours at its ends, interpolated as the engine
-//   interpolates (straight colour, rounded to 8 bits: at most half a step
-//   from the exact colour);
+//   range and adds the colours at its ends, interpolated in the gradient's
+//   space as the engine interpolates (interpolate_gradient: straight
+//   colour, rounded to 8 bits, at most half a step from the exact colour);
 // - for a repeating one, scales its geometry to the span from the first
 //   stop to the last; a radial one's stops are rotated to begin at its
 //   centre (or focus). A reflecting one draws spread `reflect`, except a
 //   radial one whose periods do not begin at its centre: that one draws
 //   twice the period, the stops then their mirror image, rotated so, with
 //   spread `repeat`. A span of 0 draws CSS's average colour, a solid;
-// - for an sRGB-mixed gradient (GradientInterpolation::srgb), first adds
-//   stops between the placed ones so that every span's linear-light ramp
-//   is within srgb_ramp_tolerance of its sRGB ramp: along each span, each
-//   added stop as far from the one before as the tolerance allows, its
-//   colour the sRGB mix there, rounded to bytes; the stops in all stay
-//   within maximum_authored_gradient_stops (maximum_reflecting_radial_stops
-//   for a reflecting radial gradient), past which the later spans stay as
-//   they are. Hard stops are not split. The colours a clipped end adds are then
-//   mixed in linear light between stops that already follow the sRGB ramp;
 // - separates coincident stops (CSS's hard stops) by 2^-20 of the
 //   gradient, which the layer's validity requires: under a tenth of a
 //   device pixel on a gradient shorter than 100,000 device pixels;

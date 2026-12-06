@@ -153,7 +153,8 @@ material_affordable_dither(const SurfaceMaterial& material, const PrimitiveTarge
 // plan bake the part at its whole length along it, and a tall well at a
 // high scale then passes the budget, though its rim, shadows and border
 // change only near its edges. Where every fill is a solid or a linear
-// gradient drawn normally at full opacity, and nothing reads the finished
+// gradient mixed in linear light (the painter's gradients take no other
+// space) drawn normally at full opacity, and nothing reads the finished
 // face as a whole (no mask, colour filter, drop shadow, blur, reflection,
 // finish, stucco, transform or clip path), the face is the fills under
 // layers composited over them, so drawing the fills with the painter and

@@ -582,6 +582,15 @@ struct EnumerationChoices<GlintPreset> {
 };
 
 template <>
+struct EnumerationChoices<GradientInterpolation> {
+    static constexpr bool flags = false;
+    static constexpr std::array<EnumerationChoice, 2> choices{{
+        {"linear_light", static_cast<std::int64_t>(GradientInterpolation::linear_light)},
+        {"srgb", static_cast<std::int64_t>(GradientInterpolation::srgb)},
+    }};
+};
+
+template <>
 struct EnumerationChoices<GradientSpreadMode> {
     static constexpr bool flags = false;
     static constexpr std::array<EnumerationChoice, 3> choices{{
@@ -2930,6 +2939,7 @@ inline void append_field(EventFields& fields, std::string_view name, const Mater
     append_field(fields, "radii", value.radii);
     append_field(fields, "stops", value.stops);
     append_field(fields, "spread", value.spread);
+    append_field(fields, "interpolation", value.interpolation);
     append_field(fields, "image", value.image);
     append_field(fields, "image_pixel_size", value.image_pixel_size);
     append_field(fields, "image_slice", value.image_slice);

@@ -17,7 +17,10 @@ namespace gui_forms {
 // blends and in the tritone colour table, decodes its two neighbouring
 // stops from sRGB to linear light, interpolates them premultiplied there,
 // and encodes the result back to an sRGB byte. Alpha is not gamma-encoded:
-// it interpolates as it is.
+// it interpolates as it is. The one exception is a theme gradient written
+// `in srgb` (GradientInterpolation::srgb, paint_types.hpp), which the
+// material kernel mixes on the sRGB values, as CSS does by default
+// (interpolate_srgb).
 //
 // The conversions are tables in integers (detail/linear_light_tables.hpp,
 // written by tools/linear_light_tables.py from the exact sRGB curve), so no
@@ -116,6 +119,56 @@ namespace detail {
     const std::uint8_t blue = detail::linear_light_channel(from.blue, from.alpha, to.blue, to.alpha, keep, later,
                                                            alpha_sum);
     const Color mixed{red, green, blue, alpha};
+    return mixed;
+}
+
+namespace detail {
+
+// One colour channel of interpolate_srgb: as linear_light_channel, on the
+// sRGB bytes themselves. The premultiplied sum is at most 255 × 255 × 65536,
+// below 2^32.
+[[nodiscard]] constexpr std::uint8_t srgb_channel(std::uint8_t from, std::uint8_t from_alpha, std::uint8_t to,
+                                                  std::uint8_t to_alpha, std::uint64_t keep, std::uint64_t weight,
+                                                  std::uint64_t alpha_sum) noexcept {
+    const std::uint64_t from_part = static_cast<std::uint64_t>(from) * from_alpha * keep;
+    const std::uint64_t to_part = static_cast<std::uint64_t>(to) * to_alpha * weight;
+    const std::uint64_t premultiplied = from_part + to_part;
+    const std::uint64_t level = (premultiplied + alpha_sum / 2U) / alpha_sum;
+    const std::uint8_t encoded = static_cast<std::uint8_t>(std::min<std::uint64_t>(level, 255U));
+    return encoded;
+}
+
+} // namespace detail
+
+// As interpolate_linear_light, but premultiplied on the sRGB-encoded values
+// (GradientInterpolation::srgb, CSS's `in srgb`): the straight channels
+// rounded to the nearest byte, halves up, as is alpha.
+[[nodiscard]] constexpr Color interpolate_srgb(Color from, Color to, std::uint32_t weight) noexcept {
+    if (weight == 0U) return from;
+    if (weight >= linear_light_weight_one) return to;
+    if (from == to) return from;
+    const std::uint64_t later = weight;
+    const std::uint64_t keep = linear_light_weight_one - weight;
+    const std::uint64_t from_alpha = from.alpha;
+    const std::uint64_t to_alpha = to.alpha;
+    const std::uint64_t alpha_sum = from_alpha * keep + to_alpha * later;
+    if (alpha_sum == 0U) return Color{0U, 0U, 0U, 0U};
+    const std::uint8_t alpha = static_cast<std::uint8_t>((alpha_sum + 32768U) >> 16U);
+    const std::uint8_t red = detail::srgb_channel(from.red, from.alpha, to.red, to.alpha, keep, later, alpha_sum);
+    const std::uint8_t green = detail::srgb_channel(from.green, from.alpha, to.green, to.alpha, keep, later,
+                                                    alpha_sum);
+    const std::uint8_t blue = detail::srgb_channel(from.blue, from.alpha, to.blue, to.alpha, keep, later,
+                                                   alpha_sum);
+    const Color mixed{red, green, blue, alpha};
+    return mixed;
+}
+
+// The colour `weight` of the way from `from` to `to` in `space`: the
+// engine's mixing of a gradient's two neighbouring stops.
+[[nodiscard]] constexpr Color interpolate_gradient(Color from, Color to, std::uint32_t weight,
+                                                   GradientInterpolation space) noexcept {
+    if (space == GradientInterpolation::srgb) return interpolate_srgb(from, to, weight);
+    const Color mixed = interpolate_linear_light(from, to, weight);
     return mixed;
 }
 

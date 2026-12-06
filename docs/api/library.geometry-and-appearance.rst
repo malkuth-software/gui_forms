@@ -27,7 +27,7 @@ Types
    * - :cpp:class:`AssembledPartMaterial <gui_forms::AssembledPartMaterial>`
      - A part's assembled material (T3 EC1): its recipe's material, the floor, with the winning material fields of the theme's rules in place, and what it was assembled from.
    * - :cpp:class:`AuthoredGradient <gui_forms::AuthoredGradient>`
-     - A gradient as written: - ``kind``: linear_gradient, radial_gradient or conic_gradient; - ``repeating``: CSS's repeating- form; - ``reflecting``: with ``repeating``, the theme language's reflecting- form (owner, 2026-11-16; not CSS): the periods alternate direction, each the one before it mirrored (spread ``reflect``), so the colours meet without a seam; - ``angle_degrees``: a linear gradient's CSS angle (0 up, 90 right), unless ``corner`` names one, or a conic gradient's ``from``; - ``centre_x``, ``centre_y``: a radial or conic gradient's centre, across and down the box; - ``circle``, ``extent``, ``radius_x``, ``radius_y``: a radial gradient's shape and size; with ``lengths``, an ellipse's radii, each along its own axis, or a circle's radius, radius_x's units; - ``focused``, ``focus_x``, ``focus_y``: a radial gradient's focus (theme language ``focus <position>`` after its centre), where position 0 lies; only a radial gradient has one, repeating or not (a repeating one's periods are counted from it); - ``interpolation``: how the colours mix between stops; - ``stops``: at least one, at most maximum_authored_gradient_stops.
+     - A gradient as written: - ``kind``: linear_gradient, radial_gradient or conic_gradient; - ``repeating``: CSS's repeating- form; - ``reflecting``: with ``repeating``, the theme language's reflecting- form (owner, 2026-11-16; not CSS): the periods alternate direction, each the one before it mirrored (spread ``reflect``), so the colours meet without a seam; - ``angle_degrees``: a linear gradient's CSS angle (0 up, 90 right), unless ``corner`` names one, or a conic gradient's ``from``; - ``centre_x``, ``centre_y``: a radial or conic gradient's centre, across and down the box; - ``circle``, ``extent``, ``radius_x``, ``radius_y``: a radial gradient's shape and size; with ``lengths``, an ellipse's radii, each along its own axis, or a circle's radius, radius_x's units; - ``focused``, ``focus_x``, ``focus_y``: a radial gradient's focus (theme language ``focus <position>`` after its centre), where position 0 lies; only a radial gradient has one, repeating or not (a repeating one's periods are counted from it); - ``interpolation``: how the colours mix between stops (GradientInterpolation), written first in the gradient's configuration (``linear-gradient(to bottom in srgb, ...)``) and kept on the layer; - ``stops``: at least one, at most maximum_authored_gradient_stops.
    * - :cpp:class:`AuthoredGradientStop <gui_forms::AuthoredGradientStop>`
      - One colour stop.
    * - :cpp:class:`BackdropDeclaration <gui_forms::BackdropDeclaration>`
@@ -740,7 +740,7 @@ Types
 
    ``#include <gui_forms/engine/authored_gradient/authored_gradient.hpp>`` (:src:`source <include/gui_forms/engine/authored_gradient/authored_gradient.hpp>`)
 
-   A gradient as written: - ``kind``: linear_gradient, radial_gradient or conic_gradient; - ``repeating``: CSS's repeating- form; - ``reflecting``: with ``repeating``, the theme language's reflecting- form (owner, 2026-11-16; not CSS): the periods alternate direction, each the one before it mirrored (spread ``reflect``), so the colours meet without a seam; - ``angle_degrees``: a linear gradient's CSS angle (0 up, 90 right), unless ``corner`` names one, or a conic gradient's ``from``; - ``centre_x``, ``centre_y``: a radial or conic gradient's centre, across and down the box; - ``circle``, ``extent``, ``radius_x``, ``radius_y``: a radial gradient's shape and size; with ``lengths``, an ellipse's radii, each along its own axis, or a circle's radius, radius_x's units; - ``focused``, ``focus_x``, ``focus_y``: a radial gradient's focus (theme language ``focus <position>`` after its centre), where position 0 lies; only a radial gradient has one, repeating or not (a repeating one's periods are counted from it); - ``interpolation``: how the colours mix between stops; - ``stops``: at least one, at most maximum_authored_gradient_stops.
+   A gradient as written: - ``kind``: linear_gradient, radial_gradient or conic_gradient; - ``repeating``: CSS's repeating- form; - ``reflecting``: with ``repeating``, the theme language's reflecting- form (owner, 2026-11-16; not CSS): the periods alternate direction, each the one before it mirrored (spread ``reflect``), so the colours meet without a seam; - ``angle_degrees``: a linear gradient's CSS angle (0 up, 90 right), unless ``corner`` names one, or a conic gradient's ``from``; - ``centre_x``, ``centre_y``: a radial or conic gradient's centre, across and down the box; - ``circle``, ``extent``, ``radius_x``, ``radius_y``: a radial gradient's shape and size; with ``lengths``, an ellipse's radii, each along its own axis, or a circle's radius, radius_x's units; - ``focused``, ``focus_x``, ``focus_y``: a radial gradient's focus (theme language ``focus <position>`` after its centre), where position 0 lies; only a radial gradient has one, repeating or not (a repeating one's periods are counted from it); - ``interpolation``: how the colours mix between stops (GradientInterpolation), written first in the gradient's configuration (``linear-gradient(to bottom in srgb, ...)``) and kept on the layer; - ``stops``: at least one, at most maximum_authored_gradient_stops.
 
    .. cpp:member:: MaterialFillKind kind
 
@@ -5267,6 +5267,10 @@ Types
    .. cpp:member:: GradientSpreadMode spread
 
       Default: ``{GradientSpreadMode::pad}``.
+
+   .. cpp:member:: GradientInterpolation interpolation
+
+      How a gradient layer mixes its colours between two stops (theme language ``in srgb``): the material kernel mixes ``stops`` in this space, exactly. Painter's gradient fills, which a minimal painter's layers draw, mix in linear light: there an sRGB-mixed layer is drawn through expand_srgb_stops (linear_light_stops.hpp). Default: ``{GradientInterpolation::linear_light}``.
 
    .. cpp:member:: ImageId image
 
@@ -10246,7 +10250,7 @@ Enumerations
 
 .. cpp:enum-class:: GradientInterpolation
 
-   ``#include <gui_forms/engine/authored_gradient/authored_gradient.hpp>`` (:src:`source <include/gui_forms/engine/authored_gradient/authored_gradient.hpp>`)
+   ``#include <gui_forms/types/paint_types/paint_types.hpp>`` (:src:`source <include/gui_forms/types/paint_types/paint_types.hpp>`)
 
    .. cpp:enumerator:: linear_light
 
@@ -11977,11 +11981,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void resolve_authored_gradient(const AuthoredGradient& gradient, Size box, MaterialFillLayer& layer)
 
-   Writes a valid ``gradient``, for a part's box ``box`` in logical units, into ``layer``, which is reset first: its kind, geometry, spread and stops, the other fields at MaterialFillLayer's defaults. A fixed gradient (authored_gradient_fixed) ignores ``box``. The layer: - places the stops as CSS does: a first stop without a position at 0, a last one at 1, a stop before an earlier one at the earlier one, the others evenly between their neighbours; - for a gradient that does not repeat, keeps the stops within the drawn range and adds the colours at its ends, interpolated as the engine interpolates (straight colour, rounded to 8 bits: at most half a step from the exact colour); - for a repeating one, scales its geometry to the span from the first stop to the last; a radial one's stops are rotated to begin at its centre (or focus). A reflecting one draws spread ``reflect``, except a radial one whose periods do not begin at its centre: that one draws twice the period, the stops then their mirror image, rotated so, with spread ``repeat``. A span of 0 draws CSS's average colour, a solid; - for an sRGB-mixed gradient (GradientInterpolation::srgb), first adds stops between the placed ones so that every span's linear-light ramp is within srgb_ramp_tolerance of its sRGB ramp: along each span, each added stop as far from the one before as the tolerance allows, its colour the sRGB mix there, rounded to bytes; the stops in all stay within maximum_authored_gradient_stops (maximum_reflecting_radial_stops for a reflecting radial gradient), past which the later spans stay as they are. Hard stops are not split. The colours a clipped end adds are then mixed in linear light between stops that already follow the sRGB ramp; - separates coincident stops (CSS's hard stops) by 2^-20 of the gradient, which the layer's validity requires: under a tenth of a device pixel on a gradient shorter than 100,000 device pixels; - is a solid for a single stop; - keeps a focus (resolved as the centre is) only where it lies strictly inside the resolved ellipse for this box; elsewhere the gradient is drawn about its centre.
-
-.. cpp:var:: constexpr double srgb_ramp_tolerance
-
-   The most a resolved sRGB-mixed ramp's linear-light ramp strays from it, on any premultiplied channel, in 8-bit levels, where the stop budget allows (resolve_authored_gradient). Value: ``1.0``.
+   Writes a valid ``gradient``, for a part's box ``box`` in logical units, into ``layer``, which is reset first: its kind, geometry, spread, stops and interpolation (a gradient's, as written: the engine mixes the written stops in that space, so none are added for it), the other fields at MaterialFillLayer's defaults. A fixed gradient (authored_gradient_fixed) ignores ``box``. The layer: - places the stops as CSS does: a first stop without a position at 0, a last one at 1, a stop before an earlier one at the earlier one, the others evenly between their neighbours; - for a gradient that does not repeat, keeps the stops within the drawn range and adds the colours at its ends, interpolated in the gradient's space as the engine interpolates (interpolate_gradient: straight colour, rounded to 8 bits, at most half a step from the exact colour); - for a repeating one, scales its geometry to the span from the first stop to the last; a radial one's stops are rotated to begin at its centre (or focus). A reflecting one draws spread ``reflect``, except a radial one whose periods do not begin at its centre: that one draws twice the period, the stops then their mirror image, rotated so, with spread ``repeat``. A span of 0 draws CSS's average colour, a solid; - separates coincident stops (CSS's hard stops) by 2^-20 of the gradient, which the layer's validity requires: under a tenth of a device pixel on a gradient shorter than 100,000 device pixels; - is a solid for a single stop; - keeps a focus (resolved as the centre is) only where it lies strictly inside the resolved ellipse for this box; elsewhere the gradient is drawn about its centre.
 
 .. cpp:var:: constexpr std::size_t maximum_authored_gradient_stops
 
@@ -13933,6 +13933,14 @@ Functions, constants and aliases
 
    The colour ``weight`` of the way from ``from`` to ``to`` (straight alpha in, straight alpha out), interpolated premultiplied in linear light: a stop fading to transparent fades the other stop's colour, never towards black. A weight of 0 is ``from`` and one of linear_light_weight_one or more ``to``, exactly; equal colours give that colour. A result whose alpha is zero is transparent black. Alpha is rounded to the nearest byte, halves up.
 
+.. cpp:function:: constexpr Color interpolate_srgb(Color from, Color to, std::uint32_t weight) noexcept
+
+   As interpolate_linear_light, but premultiplied on the sRGB-encoded values (GradientInterpolation::srgb, CSS's ``in srgb``): the straight channels rounded to the nearest byte, halves up, as is alpha.
+
+.. cpp:function:: constexpr Color interpolate_gradient(Color from, Color to, std::uint32_t weight, GradientInterpolation space) noexcept
+
+   The colour ``weight`` of the way from ``from`` to ``to`` in ``space``: the engine's mixing of a gradient's two neighbouring stops.
+
 .. cpp:var:: constexpr std::uint32_t linear_light_weight_one
 
    The interpolation weight of the second colour, in 1/65536: 0 the first colour, linear_light_weight_one the second. Value: ``65536U``.
@@ -13948,6 +13956,10 @@ Functions, constants and aliases
 .. cpp:function:: std::size_t expand_linear_light_stops(stxlib::View<GradientStop> stops, stxlib::MutableView<GradientStop> expanded) noexcept
 
    For a renderer that interpolates its stops in sRGB-encoded space (Skia's gradient shaders, set to premultiplied sRGB interpolation): writes into ``expanded`` the stops of ``stops`` with stops added between each two of different colour, so that interpolating the expanded stops in sRGB follows interpolating ``stops`` in linear light. Returns the number written. Between two stops, the span is halved where its middle colour (exact, by interpolate_linear_light) differs from the premultiplied sRGB chord of its ends by more than half a step in any colour channel, at most eight times deep; added stops lie strictly between the two and keep their order, so hard stops (two at one offset), solid spans and the spread outside [0, 1] are kept. A black-to-white span takes 17 stops, red to blue 29; sampled at 1001 points the expanded gradient stays within 1.3 steps of the exact colour (half a step of which is the exact colour's own rounding). Stops are added only while ``expanded`` keeps room for every remaining original stop, from the first span on; with maximum_linear_light_stops of room only gradients of very many contrasting stops reach that bound, and their later spans then follow less closely. Writes nothing and returns 0 when ``stops`` is empty or ``expanded`` is shorter than ``stops``. ``stops`` and ``expanded`` must not overlap.
+
+.. cpp:function:: std::size_t expand_srgb_stops(stxlib::View<GradientStop> stops, stxlib::MutableView<GradientStop> expanded) noexcept
+
+   The reverse, for a renderer that interpolates its stops in linear light (a Painter's gradient fills) drawing a gradient written to mix in sRGB (GradientInterpolation::srgb): writes into ``expanded`` the stops of ``stops`` with stops added between each two of different colour, so that interpolating the expanded stops in linear light follows interpolating ``stops`` in sRGB (interpolate_srgb). A span is halved where the linear-light middle of its ends differs from the sRGB colour there (exact, by interpolate_srgb) by more than one step in any premultiplied colour channel, at most eight times deep; otherwise as expand_linear_light_stops, with the same bound on room and the same refusals. Its one caller is the material layers a minimal painter draws (Painter::draw_surface_material's base), which take no interpolation space: the engine's material kernel mixes a layer's own stops in its space, exactly.
 
 .. cpp:namespace:: gui_forms
 
@@ -14130,6 +14142,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_gradient_stops
 
    Value: ``32U``.
+
+.. cpp:var:: constexpr GradientInterpolation gradient_interpolation_last
+
+   The last enumerator of GradientInterpolation, for range checks. Value: ``GradientInterpolation::srgb``.
 
 .. cpp:namespace:: gui_forms::types
 
