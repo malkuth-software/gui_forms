@@ -3429,9 +3429,12 @@ void SurfaceRoot::attach_subtree(const Control::Ptr& control, const Control::Wea
         // A settle takes at most one index per slot; reserving once per
         // attachment (doubling) keeps the settle from growing the storage
         // without reallocating it for every attached control (audit N82).
+        // Only the incoming buffer: an attach made while a settle reads its
+        // batch (a geometry report's handler) must not move that batch.
         const std::size_t slots = segment_.slot_count();
-        if (settle_indices_.capacity() < slots) {
-            settle_indices_.reserve(std::max(slots, settle_indices_.capacity() * 2U));
+        if (settle_indices_.capacity() < slots &&
+            settle_indices_.reserve_incoming(std::max(slots, settle_indices_.capacity() * 2U)).failed()) {
+            throw std::bad_alloc();
         }
         // The theme in effect may have changed with the window or the parent
         // (P12b).
@@ -3939,7 +3942,9 @@ void SurfaceRoot::note_content_gather(Control& control) {
     if (!detail::ControlTreeAccess::indexed_by(control, segment())) {
         throw std::invalid_argument("a content region gather requires an attached control");
     }
-    pending_content_gathers_.push_back(detail::ControlTreeAccess::link_slot(control));
+    if (pending_content_gathers_.push_copy(detail::ControlTreeAccess::link_slot(control)).failed()) {
+        throw std::bad_alloc();
+    }
     metrics_.record_mutation();
     touch_paint();
 }
@@ -3951,16 +3956,15 @@ void SurfaceRoot::gather_content_regions() {
         bool& value;
         ~Reset() { value = false; }
     } reset{gathering_regions_};
-    gather_slots_.clear();
-    gather_slots_.swap(pending_content_gathers_);
+    // One batch: a gather that notes again lists for the next gather.
     // A slot released since its note belongs to a detached control, whose
     // regions were folded at the detach.
-    for (const detail::tracker::Slot slot : gather_slots_) {
-        Control* const control = control_in(segment_.record_at(slot));
+    const stxlib::View<detail::tracker::Slot> gathers = pending_content_gathers_.take();
+    for (std::size_t position = 0U; position < gathers.count(); ++position) {
+        Control* const control = control_in(segment_.record_at(gathers[position]));
         if (control == nullptr) continue;
         (*control).gather_content_regions();
     }
-    gather_slots_.clear();
     settle_dirty();
 }
 
@@ -4001,7 +4005,10 @@ void SurfaceRoot::mark_paint_dirty(Control& control, Rect local_damage) {
     local_damage = reach_visual_edges(local_damage, client, detail::ControlTreeAccess::effective_visual_outsets(control));
 
     // The only allocation of the mark, before anything changes.
-    pending_local_damage_.push_back(PendingLocalDamage{detail::ControlTreeAccess::link_slot(control), local_damage});
+    if (pending_local_damage_.push_copy(PendingLocalDamage{detail::ControlTreeAccess::link_slot(control), local_damage})
+            .failed()) {
+        throw std::bad_alloc();
+    }
     // A localized mark is a change of some row's look, unless it is a
     // scroll copy's band (stage C, 2.9): no row is kept then.
     if (scroll_bands_ != &control) {
@@ -5163,9 +5170,15 @@ void SurfaceRoot::settle_dirty() {
     // pending mark of the same kinds is dropped before any is applied, so
     // the outcome does not depend on index order; applying a mark forgets
     // the descendants' touches it covers, whose later take_touch is empty.
-    settle_indices_.clear();
+    // Each kind's indices are taken as one batch (audit H1's class): the
+    // list has no iterators, and settling a control that attaches one (a
+    // geometry report's handler) reserves only the list's incoming buffer
+    // (attach_subtree), never the batch read here.
+    settle_indices_.discard_pending();
     static_cast<void>(segment_.take(detail::tracker::DirtyKind::subtree, settle_indices_));
-    for (const std::uint32_t index : settle_indices_) {
+    const stxlib::View<std::uint32_t> subtree_marks = settle_indices_.take();
+    for (std::size_t position = 0U; position < subtree_marks.count(); ++position) {
+        const std::uint32_t index = subtree_marks[position];
         Control* const control = control_in(segment_.record_at_index(index));
         if (control == nullptr) continue;
         const detail::tracker::PendingTouch pending =
@@ -5176,7 +5189,8 @@ void SurfaceRoot::settle_dirty() {
             segment_.touch(detail::ControlTreeAccess::link_slot(*control), Dirty::none, reduced);
         }
     }
-    for (const std::uint32_t index : settle_indices_) {
+    for (std::size_t position = 0U; position < subtree_marks.count(); ++position) {
+        const std::uint32_t index = subtree_marks[position];
         Control* const control = control_in(segment_.record_at_index(index));
         if (control == nullptr) continue;
         detail::tracker::PendingTouch pending = segment_.take_touch(index);
@@ -5191,22 +5205,35 @@ void SurfaceRoot::settle_dirty() {
     // Then each other kind's touched indices, in index order.
     for (std::size_t kind = 0U; kind < detail::tracker::dirty_kind_count; ++kind) {
         if (static_cast<detail::tracker::DirtyKind>(kind) == detail::tracker::DirtyKind::subtree) continue;
-        settle_indices_.clear();
+        settle_indices_.discard_pending();
         static_cast<void>(segment_.take(static_cast<detail::tracker::DirtyKind>(kind), settle_indices_));
-        for (const std::uint32_t index : settle_indices_) {
+        const stxlib::View<std::uint32_t> touched = settle_indices_.take();
+        for (std::size_t position = 0U; position < touched.count(); ++position) {
+            const std::uint32_t index = touched[position];
             const detail::tracker::PendingTouch owed = segment_.take_touch(index);
             Control* const control = control_in(segment_.record_at_index(index));
             if (control == nullptr) continue;
             settle_touch(*control, owed);
         }
     }
-    settle_indices_.clear();
     // Localized damage after the controls' own, in mark order. A slot
     // released since its mark has nothing to place (a detach settles first,
     // so this is a slot released by a failed attach).
-    for (const PendingLocalDamage& pending : pending_local_damage_) {
+    // Drained in rounds until empty (audit H1): placing damage on the
+    // backplane plane presents its readers again (damage_backplane_readers
+    // -> mark_present_again), which lists their regions for the next round
+    // of this drain, never under the entry being placed. A reader never
+    // paints in the backplane plane (theme_engine: samples_backplane), so
+    // its own region damages no reader and the rounds end. An entry is
+    // popped once placed: a placement that throws leaves it, and the rest,
+    // for the next settle.
+    while (const PendingLocalDamage* const next = pending_local_damage_.front()) {
+        const PendingLocalDamage pending = *next;
         const Control* const control = control_in(segment_.record_at(pending.slot));
-        if (control == nullptr) continue;
+        if (control == nullptr) {
+            pending_local_damage_.pop_front();
+            continue;
+        }
         const ScaleFrame frame = local_frame_of(*control);
         const Rect placed = frame_to_outer(frame, pending.local_damage);
         // Spread by the content effects above it, as paint_damage_bounds_of.
@@ -5216,8 +5243,8 @@ void SurfaceRoot::settle_dirty() {
         const DamageCauseScope cause(*this, InvalidationCause::control, control);
         add_damage(window_damage, detail::ControlTreeAccess::placed_plane(*control));
         metrics_.record_requested_damage(window_damage.area());
+        pending_local_damage_.pop_front();
     }
-    pending_local_damage_.clear();
 }
 
 MetricsSnapshot SurfaceRoot::metrics_snapshot() {
@@ -5974,10 +6001,8 @@ void SurfaceRoot::list_layout_deferred(Control& control) noexcept {
         !detail::ControlTreeAccess::indexed_by(control, segment())) {
         return;
     }
-    try {
-        layout_deferred_controls_.push_back(control.weak_from_this());
-    } catch (const std::exception&) {
-        // Allocation (std::bad_alloc, or std::length_error past max_size).
+    if (layout_deferred_controls_.push_copy(control.weak_from_this()).failed()) {
+        // The list cannot grow: the commit walks the trees instead.
         layout_deferred_list_failed_ = true;
         return;
     }
@@ -5992,9 +6017,11 @@ void SurfaceRoot::commit_layout_requests() noexcept {
             commit_layout_requests_recursive((*overlay).overlay());
         }
     }
-    std::size_t kept = 0U;
-    for (std::size_t index = 0U; index < layout_deferred_controls_.size(); ++index) {
-        const Control::Ptr control = layout_deferred_controls_[index].lock();
+    // One batch; a control still waiting is listed again for the next
+    // commit (nothing here lists a new one, so the batch is the whole list).
+    const stxlib::View<Control::WeakPtr> listed = layout_deferred_controls_.take();
+    for (std::size_t index = 0U; index < listed.count(); ++index) {
+        const Control::Ptr control = listed[index].lock();
         if (!control) continue;
         // A control listed here holds a live slot here with the mark set; a
         // detach released the slot, and its mark with it.
@@ -6011,15 +6038,15 @@ void SurfaceRoot::commit_layout_requests() noexcept {
             current = parent.get();
         }
         if (suspended || has_dirty(detail::ControlTreeAccess::root_subtree_dirty(*control), Dirty::layout)) {
-            if (kept != index) layout_deferred_controls_[kept] = layout_deferred_controls_[index];
-            ++kept;
+            // A refusal walks the trees at the next commit instead.
+            if (layout_deferred_controls_.push_copy(listed[index]).failed()) layout_deferred_list_failed_ = true;
             continue;
         }
         detail::ControlTreeAccess::root_layout_committed_revision(*control) = detail::ControlTreeAccess::root_layout_requested_revision(*control);
         detail::ControlTreeAccess::root_layout_deferred(*control) = false;
         segment_.reset_mark(slot, detail::tracker::SlotMark::layout_deferred_listed);
     }
-    shrink_to(layout_deferred_controls_, kept, "surface_root.commit_layout_requests");
+    layout_deferred_controls_.discard_batch();
 }
 
 ScaleFrame SurfaceRoot::parent_frame_of(const Control& control) const {
@@ -6663,8 +6690,11 @@ void SurfaceRoot::note_describe_owed(const Control& control) noexcept {
 void SurfaceRoot::advance_frame_bits() {
     // The rectangles a routine asked to be painted while the engines
     // described (paint_rectangles) are this frame's damage now.
-    for (const Rect owed : next_frame_damage_) add_damage_all_planes(owed);
-    next_frame_damage_.clear();
+    // Drained (audit H1's class): a rectangle stays listed until placed.
+    while (const Rect* const owed = next_frame_damage_.front()) {
+        add_damage_all_planes(*owed);
+        next_frame_damage_.pop_front();
+    }
     if (!segment_.frame_bits_pending(detail::tracker::FrameBit::describe_next)) return;
     engine_indices_.clear();
     static_cast<void>(segment_.take_frame_bits(detail::tracker::FrameBit::describe_next, engine_indices_));

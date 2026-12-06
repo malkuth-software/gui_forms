@@ -291,6 +291,21 @@ bool EnginePrimitive::accepts(const PrimitiveParameterBlock&, const PrimitiveTar
     return true;
 }
 
+bool EnginePrimitive::admits(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target) const noexcept {
+    if (!target_in_range(target)) return false;
+    // In range, each side is at most maximum_part_raster_side units at a
+    // scale of at most maximum_device_scale, so the pixel count and its
+    // product with a 32-bit cost fit 64 bits.
+    const PrimitiveCost& cost = descriptor().cost;
+    const double scale = target.scale.value;
+    const std::uint64_t width = static_cast<std::uint64_t>(std::ceil(target.logical_size.width * scale));
+    const std::uint64_t height = static_cast<std::uint64_t>(std::ceil(target.logical_size.height * scale));
+    const std::uint64_t operations = width * height * cost.per_device_pixel + cost.fixed;
+    if (operations > maximum_bake_operations) return false;
+    const bool accepted = accepts(parameters, target);
+    return accepted;
+}
+
 MaterialDither EnginePrimitive::affordable_dither(const PrimitiveParameterBlock&,
                                                   const PrimitiveTarget& target) const noexcept {
     if (target.material == nullptr) return MaterialDither::none;
@@ -332,7 +347,7 @@ RasterOutcome EnginePrimitive::rasterize(const PrimitiveParameterBlock& paramete
     const ParameterValidation validation = validate_parameters(descriptor(), parameters);
     if (validation.defect != ParameterDefect::none) return RasterOutcome::invalid_parameters;
     if (!preparation_matches(*this, parameters, target, preparation)) return RasterOutcome::stale_preparation;
-    if (!accepts(parameters, target)) return RasterOutcome::invalid_target;
+    if (!admits(parameters, target)) return RasterOutcome::invalid_target;
     if (destination.extent.width == 0U || destination.extent.height == 0U) return RasterOutcome::empty;
     const std::span<const double> prepared(preparation.values.data(), preparation.count);
     fill(parameters, target, prepared, destination);

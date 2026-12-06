@@ -146,8 +146,11 @@ public:
     // `accepted` is Allow or Take Back Control.
     void dialog_chosen(PresenterDialog dialog, bool accepted);
     void dialog_closed(PresenterDialog dialog) noexcept;
-    // Destroys a dialog now (DeferredClose; close_dialog posts it).
+    // Destroys a dialog now (close_dialog_now), or the one close_dialog
+    // posted for (DeferredClose): that dialog's opening, `generation`, and
+    // nothing when a newer one of its kind has opened since.
     void close_dialog_now(PresenterDialog dialog) noexcept;
+    void close_posted_dialog(PresenterDialog dialog, std::uint64_t generation) noexcept;
     // A read's glint has run its moment (GlintEnd).
     void glint_ended(const WindowRef& window) noexcept;
     // The take question's countdown ticks a second (CountdownTick).
@@ -202,6 +205,11 @@ private:
     std::vector<BandWindow> windows_{};
     std::array<WindowRef, presenter_dialog_count> dialogs_{};
     std::array<ApplicationWindowHandle, presenter_dialog_count> dialog_handles_{};
+    // Per dialog: its close is posted and not yet run (a dialog closing is
+    // not a question on screen: open_dialog replaces it), and which opening
+    // it is, counted from 1, so a posted close finds only its own dialog.
+    std::array<bool, presenter_dialog_count> dialog_closing_{};
+    std::array<std::uint64_t, presenter_dialog_count> dialog_generations_{};
     // The take question's countdown: when it ends, and its tick.
     FrameTime countdown_end_{};
     FrameRequestToken countdown_tick_{};

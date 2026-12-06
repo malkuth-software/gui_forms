@@ -1042,6 +1042,14 @@ void CompositeControl::plan_drag(DragPlan& plan) {
     }
     const CompositePartDefinition& part = (*definition_).parts[(*drag_state_.part.value())];
     const CompositeDragDefinition& drag = (*definition_).drags[*part.drag];
+    // A definition built by a program skips the compiler's check that the
+    // drag maps to a declared property (audit H3): refused here, so preview
+    // and finish never index past the properties.
+    if (drag.maps_to >= (*definition_).properties.size()) {
+        drag_state_ = DragState{};
+        plan.refused = true;
+        return;
+    }
     ensure_geometry();
     const Rect box = geometry_.logical[(*drag_state_.part.value())];
     const bool block = drag.axis == control_language::ControlDragAxis::block_axis;

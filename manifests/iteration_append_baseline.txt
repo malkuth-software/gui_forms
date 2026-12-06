@@ -1,0 +1,2 @@
+# The iteration-append gate's baseline (tools/check_iteration_appends.py, audit H1's class): loops over a member list whose body can change it, safe for a reason the gate cannot see. Shrink-only: drop a line when its loop goes; never add one for new code (walk by position, or change the list after the loop).
+src/controls/panel/token_box/token_box.cpp	TokenBox::on_semantic_child_action	tokens_	remove_token is followed at once by return; the loop never advances past the change

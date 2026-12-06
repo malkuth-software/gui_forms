@@ -14,12 +14,11 @@ namespace gui_forms {
 namespace {
 void record_inline_invoke(
     const std::shared_ptr<detail::DispatcherState>& state) {
-    const stxlib::ScopedLock lock((*state).mutex);
-    if (!(*state).accepting) {
+    if (!(*state).accepting()) {
         throw std::logic_error("GUI.Forms dispatcher is shut down");
     }
-    ++(*state).synchronous_invocations;
-    ++(*state).inline_invocations;
+    (*state).synchronous_invocations.add();
+    (*state).inline_invocations.add();
 }
 
 } // namespace

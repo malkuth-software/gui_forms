@@ -437,6 +437,10 @@ inline std::size_t bin_of(double value, const BinSpec& spec) noexcept {
     const double extent = spec.maximum - spec.minimum;
     const double count = static_cast<double>(spec.count);
     double estimate = std::floor((value - spec.minimum) * count / extent);
+    // A NaN estimate (an infinite extent from a spec built past valid_bins)
+    // would survive the clamp and make the cast undefined (audit H5): it
+    // takes the first bin, which the edge corrections below then adjust.
+    if (std::isnan(estimate)) estimate = 0.0;
     estimate = std::clamp(estimate, 0.0, count - 1.0);
     std::size_t bin = static_cast<std::size_t>(estimate);
     const double next_edge = spec.minimum + extent * static_cast<double>(bin + 1U) / count;
@@ -447,8 +451,12 @@ inline std::size_t bin_of(double value, const BinSpec& spec) noexcept {
 }
 
 inline bool valid_bins(const BinSpec& spec, std::size_t available) noexcept {
+    // The extent too must be finite (audit H5): two finite ends a range
+    // wider than the largest double apart made it infinite, and bin_of's
+    // estimate inf / inf.
     const bool result = spec.count != 0U && std::isfinite(spec.minimum) && std::isfinite(spec.maximum) &&
-                        spec.minimum < spec.maximum && available >= spec.count;
+                        spec.minimum < spec.maximum && std::isfinite(spec.maximum - spec.minimum) &&
+                        available >= spec.count;
     return result;
 }
 

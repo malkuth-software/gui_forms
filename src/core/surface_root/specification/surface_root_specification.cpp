@@ -937,23 +937,20 @@ void SurfaceRoot::mark_present_again(Control& control, const Rect local_damage) 
     // asked for whole, the union of its old and new chunk's extents,
     // collected when the present engine records it (E-3).
     const Rect area = Rect::intersection(local_damage, control.client_rectangle());
-    const bool whole_asked =
-        std::find(whole_presentations_.begin(), whole_presentations_.end(), slot) != whole_presentations_.end();
-    const std::vector<detail::tracker::Slot>::iterator explicit_entry =
-        std::find(explicit_presentations_.begin(), explicit_presentations_.end(), slot);
+    // How it was asked for: frame bits of the slot (FrameBit::present_*),
+    // one test each, cleared by the present engine.
+    const bool whole_asked = segment_.frame_bit(slot, detail::tracker::FrameBit::present_whole);
     // Asked for while describing it is folded into a description, which
     // collects its extents.
     if (!describing_now() && area.empty() && presenting_variant_) {
-        if (std::find(variant_presentations_.begin(), variant_presentations_.end(), slot) ==
-            variant_presentations_.end()) {
-            variant_presentations_.push_back(slot);
-        }
+        segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_variant);
     } else if (!describing_now() && area.empty()) {
-        if (explicit_entry != explicit_presentations_.end()) explicit_presentations_.erase(explicit_entry);
-        if (!whole_asked) whole_presentations_.push_back(slot);
+        segment_.reset_frame_bit(slot, detail::tracker::FrameBit::present_explicit);
+        segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_whole);
     } else if (!describing_now()) {
-        pending_local_damage_.push_back(PendingLocalDamage{slot, area});
-        if (!whole_asked && explicit_entry == explicit_presentations_.end()) explicit_presentations_.push_back(slot);
+        // The only allocation; refused, it throws as an allocation does.
+        if (pending_local_damage_.push_copy(PendingLocalDamage{slot, area}).failed()) throw std::bad_alloc();
+        if (!whole_asked) segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_explicit);
     }
     metrics_.record_mutation();
     touch_paint();

@@ -219,6 +219,14 @@ jobs:
           # carries `// stxc-wait: <class> <reason>` (manifests/wait_baseline.txt only shrinks).
           python3 -B -m unittest discover -s tools -p test_check_wait_rules.py
           python3 -B tools/check_wait_rules.py --baseline manifests/wait_baseline.txt --exclude 'src/abi/conformance/*' --exclude '*_fixture.inc' src tools
+          # The ABI handle gate (audit H6's class): every handle the C ABI hands out is a
+          # generation-checked identity; every void* in the headers is classified.
+          python3 -B -m unittest discover -s tools -p test_check_abi_handles.py
+          python3 -B tools/check_abi_handles.py
+          # The iteration-append gate (audit H1's class): no member list is changed while a
+          # loop holds an iterator into it (manifests/iteration_append_baseline.txt only shrinks).
+          python3 -B -m unittest discover -s tools -p test_check_iteration_appends.py
+          python3 -B tools/check_iteration_appends.py --baseline manifests/iteration_append_baseline.txt src
           # Theme variants stage B: the colour relocation instrument.
           python3 -B -m unittest discover -s tools -p test_relocate_colours.py
           python3 -B -m unittest discover -s tools -p test_generate_library_docs.py

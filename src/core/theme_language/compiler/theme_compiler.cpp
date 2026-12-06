@@ -449,12 +449,27 @@ private:
     // 2026-11-04: escapes name stable IDs and classes); reports the first
     // that is not (E105) and gives false then.
     [[nodiscard]] bool escapes_in_selectors_only();
+    // Tokenizes and parses the source, after `prefix` when it is given and
+    // covers no more than the source (ThemeCompileInput::prefix_parse):
+    // the text after it alone, its tokens, nodes and diagnostics moved to
+    // follow the prefix's. False when the source is refused.
+    [[nodiscard]] bool tokenize_and_parse(const ThemeSheetParse* prefix);
     // Whether a definition is the palette's, or holds everywhere as the
     // palette's do (NameVariation::global_declaration, P12b).
     [[nodiscard]] bool palette_scope(const CustomPropertyDefinition& definition) const noexcept;
     // Whether a node is an inline style's, in a theme compiled for it
     // (ThemeCompileInput::inline_definitions_from).
     [[nodiscard]] bool in_inline_segment(std::size_t node_index) const noexcept;
+    // In a theme compiled again for an inline style (P12b), whether a theme
+    // rule need not be lowered: of the names read_variations has just
+    // found, it reads none the style defines, and (when the style's own
+    // declarations are lowered here, inline_declarations) lower_definitions
+    // found no scoped definition in it. Its output would be dropped
+    // (append_theme_readers keeps only the style's rules, the theme's
+    // readers of the style's names, and the theme's scoped definitions),
+    // and lowering it was most of the cost of compiling the theme again for
+    // each styled control.
+    [[nodiscard]] bool unread_by_inline_style(std::size_t rule_index) const noexcept;
     // Whether a rule's node is the base sheet's, in a program compiled onto
     // the GUI.Forms base (ThemeCompileInput::base_origin_end).
     [[nodiscard]] bool in_base_origin(std::size_t node_index) const noexcept;
@@ -517,6 +532,10 @@ private:
     // of the roles it reads (P8b).
     [[nodiscard]] bool lower_rule_palette(std::size_t rule_index);
     [[nodiscard]] bool lower_rule_once(std::size_t rule_index);
+    // Charges one lowering of the rule at `rule_index` to the compilation's
+    // work budget (audit H8, lowering_budget): its syntax nodes and selector
+    // tokens. False, with compile_work_exceeded reported, once it is spent.
+    [[nodiscard]] bool charge_lowering(std::size_t rule_index);
     // The rule's ordinary or its `!important` declarations (P9) into
     // declarations_, materials_, recipe_fields_ and motion_, parameters
     // being `selection`'s; `other` is the rule's other selection.
@@ -773,21 +792,85 @@ CompilePass::CompilePass(const ThemeCompileInput& input, ThemeRuleSheet& sheet, 
       work_(work),
       cursor_(lines, input.source.text) {}
 
+bool CompilePass::tokenize_and_parse(const ThemeSheetParse* const prefix) {
+    const std::string_view text = input_.source.text;
+    // A prefix without its sheet node (a theme made from a definition
+    // alone keeps none) is no parse.
+    const bool after_prefix = prefix != nullptr && !(*prefix).tree.nodes.empty() && (*prefix).bytes <= text.size() &&
+                              text.size() <= maximum_sheet_bytes;
+    if (!after_prefix) {
+        const std::size_t errors_before = diagnostics_.error_count();
+        const TokenizeOutcome tokenized =
+            tokenize_theme_sheet(input_.source, tokens_, lines_, diagnostics_, NameEscapes::in_names);
+        work_.tokens = tokens_.tokens.size();
+        if (tokenized != TokenizeOutcome::tokens_cover_sheet) return false;
+        // A NUL or ill-formed UTF-8 inside a comment leaves every token
+        // valid, so the parse completes, but the tokenizer's report of it
+        // is an error all the same (B2), and an error refuses the theme
+        // (found by theme_compile_fuzz).
+        if (diagnostics_.error_count() != errors_before) return false;
+        const ParseOutcome parsed = parse_theme_sheet(input_.source, tokens_, lines_, tree_, diagnostics_, input_.form);
+        work_.nodes = tree_.nodes.size();
+        const bool complete = parsed == ParseOutcome::tree_complete;
+        return complete;
+    }
+    // The text after the prefix, alone, into the pass's storage; then the
+    // prefix's tokens and nodes are put first and these moved after them.
+    const std::size_t bytes = (*prefix).bytes;
+    const ThemeSource after{.file = input_.source.file, .text = text.substr(bytes)};
+    ThemeDiagnosticList found{};
+    const TokenizeOutcome tokenized = tokenize_theme_sheet(after, tokens_, lines_, found, NameEscapes::in_names);
+    bool complete = tokenized == TokenizeOutcome::tokens_cover_sheet && found.error_count() == 0U;
+    if (complete) {
+        const ParseOutcome parsed = parse_theme_sheet(after, tokens_, lines_, tree_, found, input_.form);
+        complete = parsed == ParseOutcome::tree_complete;
+    }
+    ThemeTokenBuffer own_tokens = std::move(tokens_);
+    ThemeSyntaxTree own_tree = std::move(tree_);
+    tokens_ = (*prefix).tokens;
+    tree_ = (*prefix).tree;
+    lines_.reset(text);
+    const std::uint32_t shift = static_cast<std::uint32_t>(bytes);
+    const std::uint32_t token_base = static_cast<std::uint32_t>(tokens_.tokens.size());
+    const std::uint32_t number_base = static_cast<std::uint32_t>(tokens_.numbers.size());
+    for (Token token : own_tokens.tokens) {
+        token.offset.value += shift;
+        const bool numeric = token.kind == TokenKind::number || token.kind == TokenKind::percentage ||
+                             token.kind == TokenKind::dimension;
+        if (numeric) token.number += number_base;
+        tokens_.tokens.push_back(token);
+    }
+    tokens_.numbers.insert(tokens_.numbers.end(), own_tokens.numbers.begin(), own_tokens.numbers.end());
+    // The text's nodes but its sheet node, after the prefix's; the prefix's
+    // sheet node spans them all.
+    const std::uint32_t node_base = static_cast<std::uint32_t>(tree_.nodes.size()) - 1U;
+    for (std::size_t index = 1U; index < own_tree.nodes.size(); ++index) {
+        SyntaxNode node = own_tree.nodes[index];
+        node.tokens.first.value += token_base;
+        node.tokens.end.value += token_base;
+        node.content.first.value += token_base;
+        node.content.end.value += token_base;
+        node.subtree_end.value += node_base;
+        tree_.nodes.push_back(node);
+    }
+    SyntaxNode& sheet = tree_.nodes[0];
+    sheet.tokens.end = TokenIndex{static_cast<std::uint32_t>(tokens_.tokens.size())};
+    sheet.subtree_end = NodeIndex{static_cast<std::uint32_t>(tree_.nodes.size())};
+    work_.tokens = tokens_.tokens.size();
+    work_.nodes = tree_.nodes.size();
+    // Its diagnostics, placed in the whole text.
+    for (const ThemeDiagnostic& diagnostic : found.records()) {
+        ThemeDiagnostic placed = diagnostic;
+        const ByteOffset offset{static_cast<std::uint32_t>(diagnostic.position.offset.value + shift)};
+        placed.position = lines_.position(text, offset);
+        diagnostics_.add(std::move(placed));
+    }
+    return complete;
+}
+
 CompileOutcome CompilePass::run() {
     work_ = ThemeCompileWork{};
-    const std::size_t errors_before = diagnostics_.error_count();
-    const TokenizeOutcome tokenized =
-        tokenize_theme_sheet(input_.source, tokens_, lines_, diagnostics_, NameEscapes::in_names);
-    work_.tokens = tokens_.tokens.size();
-    if (tokenized != TokenizeOutcome::tokens_cover_sheet) return CompileOutcome::refused;
-    // A NUL or ill-formed UTF-8 inside a comment leaves every token valid,
-    // so the parse completes, but the tokenizer's report of it is an error
-    // all the same (B2), and an error refuses the theme (found by
-    // theme_compile_fuzz).
-    if (diagnostics_.error_count() != errors_before) return CompileOutcome::refused;
-    const ParseOutcome parsed = parse_theme_sheet(input_.source, tokens_, lines_, tree_, diagnostics_, input_.form);
-    work_.nodes = tree_.nodes.size();
-    if (parsed != ParseOutcome::tree_complete) return CompileOutcome::refused;
+    if (!tokenize_and_parse(input_.prefix_parse)) return CompileOutcome::refused;
     if (!escapes_in_selectors_only()) return CompileOutcome::refused;
     newer_engine_ = current_engine_version < input_.requires_engine;
     substitution_.clear_theme_read();
@@ -1583,7 +1666,36 @@ bool CompilePass::candidates_meet(std::size_t depth, std::size_t world, const Me
 // above them (a candidate's value may read further names), so its
 // conditions name those alone, and the copies of a world still cover
 // every part once.
+bool CompilePass::charge_lowering(std::size_t rule_index) {
+    const SyntaxNode& rule = tree_.nodes[rule_index];
+    const std::uint64_t nodes = rule.subtree_end.value - rule_index;
+    const std::uint64_t selector_tokens = rule.content.end.value - rule.content.first.value;
+    work_.lowering_steps += nodes + selector_tokens;
+    const std::uint64_t budget = lowering_budget(input_.source.text.size());
+    if (work_.lowering_steps <= budget) return true;
+    report(DiagnosticCode::compile_work_exceeded, rule.content.first.value, std::to_string(budget));
+    return false;
+}
+
+bool CompilePass::unread_by_inline_style(const std::size_t rule_index) const noexcept {
+    if (!input_.inline_definitions_from || in_inline_segment(rule_index)) return false;
+    for (const std::uint32_t name_index : variations_.visited) {
+        if (variations_.names[name_index].inline_defined) return false;
+    }
+    // The theme's scoped definitions are kept with the style's declarations
+    // (theme_definition_taken): a rule lower_definitions found one in is
+    // lowered.
+    const bool defines = !variations_.ordinary.empty() || !variations_.important.empty();
+    if (input_.inline_declarations && defines) return false;
+    return true;
+}
+
 bool CompilePass::lower_rule(std::size_t rule_index) {
+    // Every lowering is charged, a rule whose selector is dropped and each
+    // query of an `@media` list included: work that emits nothing was free
+    // (audit H8), and one sheet of `@media all,all,...` over rules naming
+    // unknown types ran for hours.
+    if (!charge_lowering(rule_index)) return false;
     // The palette's own block was collected first.
     if (selects_root(rule_index)) return true;
     source_position_ = static_cast<std::uint32_t>(rule_index);
@@ -1596,6 +1708,10 @@ bool CompilePass::lower_rule(std::size_t rule_index) {
         return definitions;
     }
     read_variations(rule_index);
+    if (unread_by_inline_style(rule_index)) {
+        source_position_ = 0U;
+        return true;
+    }
     VariationStorage& variations = variations_;
     variations.world = 0U;
     // The names it reads, for the inline styles that redefine one (P12b).
@@ -2183,6 +2299,8 @@ bool CompilePass::collect_palette_block(std::size_t rule_index, bool record) {
 }
 
 bool CompilePass::lower_rule_once(std::size_t rule_index) {
+    // Each world's and each palette variant's copy is a lowering too.
+    if (!charge_lowering(rule_index)) return false;
     const SyntaxNode& rule = tree_.nodes[rule_index];
     const std::string_view written = range_text(rule.content);
     rule_ = clipped_theme_detail(written);
@@ -4137,7 +4255,16 @@ bool CompilePass::collect_relations(std::size_t index) {
             earlier = relation;
             replaced = true;
         }
-        if (!replaced) sheet_.depth.relations.push_back(std::move(relation));
+        if (replaced) continue;
+        // Each relation is checked against every family and state it names
+        // at every compile of a program theme (audit M35): their number is
+        // bounded.
+        if (sheet_.depth.relations.size() >= maximum_depth_relations) {
+            report(DiagnosticCode::too_many_relations, node.tokens.first.value,
+                   std::to_string(maximum_depth_relations));
+            return false;
+        }
+        sheet_.depth.relations.push_back(std::move(relation));
     }
     rule_.clear();
     property_.clear();
@@ -4890,6 +5017,16 @@ void ThemeCompiler::append_defined_names(std::vector<std::string>& names) const 
     for (std::size_t index = 0U; index < definitions.size(); ++index) {
         const bool first_of_name = index == 0U || definitions[index].name_index != definitions[index - 1U].name_index;
         if (first_of_name) names.push_back(std::string(definitions[index].name));
+    }
+}
+
+void ThemeCompiler::keep_parse(ThemeSheetParse& parse) const {
+    parse.tokens = tokens_;
+    parse.tree = tree_;
+    parse.bytes = 0U;
+    if (!tokens_.tokens.empty()) {
+        const Token& last = tokens_.tokens.back();
+        parse.bytes = static_cast<std::size_t>(last.offset.value) + last.length.value;
     }
 }
 

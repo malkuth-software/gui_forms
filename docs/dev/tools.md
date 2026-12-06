@@ -317,6 +317,28 @@ removes `const` and writes through the result at once, fails the compile.
   `manifests/wait_baseline.txt`, which may only shrink.
   `python3 -B tools/check_wait_rules.py --baseline manifests/wait_baseline.txt --exclude 'src/abi/conformance/*' --exclude '*_fixture.inc' src tools`
 
+`tools/check_abi_handles.py`
+: The ABI handle gate (the class of security audit H6, 2026-12-05): every
+  handle the stable C ABI hands a client is a generation-checked identity.
+  Every `void*` in `include/gui_forms/c/*.h` is classified (a client's
+  pointer, a caller's buffer, or a token the library issues); no handle
+  typedef is a pointer; every function in `src/abi` taking an issued token
+  looks it up with the token table's `live_entry`, directly or through a
+  function that does; and no issued token is cast to a pointer.
+  `python3 -B tools/check_abi_handles.py`
+
+`tools/check_iteration_appends.py`
+: The iteration-append gate (the class of security audit H1, 2026-12-05):
+  no member list is changed while a loop holds an iterator into it. It
+  finds range-for and iterator loops over a member (`name_`) whose body
+  changes it, directly or through the class's own non-const methods,
+  transitively (H1: settle_dirty's walk of pending_local_damage_ reached
+  mark_present_again, which appended to it). A loop by position that
+  re-reads the size and copies the element is the form for a list that
+  grows while it is walked. `manifests/iteration_append_baseline.txt`
+  holds the known safe sites, with reasons, and only shrinks.
+  `python3 -B tools/check_iteration_appends.py --baseline manifests/iteration_append_baseline.txt src`
+
 `tools/warning_baseline.py`
 : Counts the distinct warning sites per directory in a build's compiler
   output and compares them with `tools/warning_baseline.json`, per host.

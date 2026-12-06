@@ -230,6 +230,12 @@ std::size_t Segment::take(DirtyKind kind, std::vector<std::uint32_t>& indices) {
     return appended;
 }
 
+std::size_t Segment::take(DirtyKind kind, stxlib::detail::BatchList<std::uint32_t>& indices) {
+    const std::size_t appended = pending_[static_cast<std::size_t>(kind)].take(indices);
+    pending_kinds_ = static_cast<std::uint8_t>(pending_kinds_ & ~(1U << static_cast<std::size_t>(kind)));
+    return appended;
+}
+
 void Segment::set_mark(Slot slot, SlotMark mark) noexcept {
     if (!live(slot)) return;
     marks_[static_cast<std::size_t>(mark)].set(slot.index);
@@ -281,6 +287,12 @@ std::size_t Segment::take_frame_bits(FrameBit bit, std::vector<std::uint32_t>& i
     const std::size_t appended = frame_bits_[kind].take(indices);
     frame_kinds_ = static_cast<std::uint8_t>(frame_kinds_ & ~(1U << kind));
     return appended;
+}
+
+void Segment::clear_frame_bits(FrameBit bit) noexcept {
+    const std::size_t kind = static_cast<std::size_t>(bit);
+    frame_bits_[kind].clear();
+    frame_kinds_ = static_cast<std::uint8_t>(frame_kinds_ & ~(1U << kind));
 }
 
 void Segment::set_shown_bit(Slot slot, ShownBit bit, const bool value) noexcept {

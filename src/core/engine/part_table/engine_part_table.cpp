@@ -120,6 +120,7 @@ bool describes(const CachedPartRaster& cached, const PartRasterRequest& request)
     // A part that samples the backplane (E9-B) is current only over the
     // same backplane: its region and its damage generation.
     if (cached.target.backplane_generation != request.target.backplane_generation) return false;
+    if (cached.backplane_lent != (request.target.backplane != nullptr)) return false;
     if (cached.target.backplane_margin != request.target.backplane_margin) return false;
     if (!(cached.target.backplane_origin == request.target.backplane_origin)) return false;
     // A generator's raster is current only for the same inputs from its
@@ -159,6 +160,7 @@ void keep_request(CachedPartRaster& cached, const PartRasterRequest& request, st
     cached.target.material = nullptr;
     cached.target.images = nullptr;
     cached.target.variants = nullptr;
+    cached.backplane_lent = request.target.backplane != nullptr;
     cached.target.backplane = nullptr;
     cached.target.generator = nullptr;
     cached.target.memo = nullptr;
@@ -381,6 +383,8 @@ void EnginePartTable::unlist_raster(CachedPartRaster& cached) noexcept {
 void EnginePartTable::release_slot(const std::uint32_t slot) noexcept {
     RecordSlot& released = slots_[slot];
     drop_raster(*released.record);
+    // The panel's own backplane image goes with the panel.
+    forget_panel_backplane(*released.record);
     count_readers((*released.record).inputs_read, 0U);
     unlink_control(slot);
     if (released.item) {
@@ -779,7 +783,8 @@ std::shared_ptr<const PartRaster> EnginePartTable::held_backplane(const Backplan
 
 void EnginePartTable::hold_backplane(const BackplaneRegion& region, const std::uint64_t generation,
                                      const std::shared_ptr<const PartRaster>& image, const std::uint64_t skipped,
-                                     const bool replayed, const std::uint64_t paint_sequence) {
+                                     const bool replayed, const std::uint64_t paint_sequence,
+                                     const stxlib::Optional<PartRecordHandle> reader) {
     statistics_.backplane_bakes = statistics_.backplane_bakes + 1U;
     if (replayed) statistics_.backplane_replays = statistics_.backplane_replays + 1U;
     statistics_.backplane_skipped_commands = statistics_.backplane_skipped_commands + skipped;
@@ -788,13 +793,74 @@ void EnginePartTable::hold_backplane(const BackplaneRegion& region, const std::u
         backplane_generation_ = generation;
     }
     const std::size_t bytes = (*image).pixels().size();
-    if (bytes > shared_bake_budget_bytes) return;
+    if (backplane_image_bytes(region.extent) > shared_bake_budget_bytes) {
+        // Larger than the whole shared budget (owner, 2026-12-05): made by
+        // the settle and held for the panel that reads it, outside the
+        // budget, so its paints borrow it and never make it; released with
+        // the panel's record. Nothing allocates here.
+        EnginePartRecord* const found = reader.present() ? record(*reader.value()) : nullptr;
+        if (found == nullptr) return;
+        forget_panel_backplane(*found);
+        (*found).panel_backplane = image;
+        (*found).panel_backplane_region = region;
+        (*found).panel_backplane_generation = generation;
+        statistics_.panel_backplanes = statistics_.panel_backplanes + 1U;
+        statistics_.panel_backplane_bytes = statistics_.panel_backplane_bytes + bytes;
+        return;
+    }
     detail::reserve_one_more(backplanes_);
     // Commit: nothing below allocates.
     make_shared_room(bytes);
     backplanes_.push_back(HeldBackplane{region, image, paint_sequence});
     statistics_.backplane_images = statistics_.backplane_images + 1U;
     statistics_.shared_bytes = statistics_.shared_bytes + bytes;
+}
+
+std::shared_ptr<const PartRaster> EnginePartTable::panel_backplane(const PartRecordHandle reader,
+                                                                   const BackplaneRegion& region,
+                                                                   const std::uint64_t generation) {
+    EnginePartRecord* const found = record(reader);
+    if (found == nullptr || !(*found).panel_backplane) return nullptr;
+    if (!((*found).panel_backplane_region == region) || (*found).panel_backplane_generation != generation) {
+        // The panel moved or the backplane under it changed: the old image
+        // goes now, and the settle makes the new one once.
+        forget_panel_backplane(*found);
+        return nullptr;
+    }
+    statistics_.backplane_hits = statistics_.backplane_hits + 1U;
+    return (*found).panel_backplane;
+}
+
+bool EnginePartTable::want_panel_backplane(const PartRecordHandle reader, const BackplaneRegion& region,
+                                           const std::uint64_t generation) noexcept {
+    EnginePartRecord* const found = record(reader);
+    if (found == nullptr) return false;
+    const bool tried = !(*found).panel_backplane_wants && (*found).panel_backplane_wanted == region &&
+                       (*found).panel_backplane_wanted_generation == generation;
+    if (tried) return false;
+    (*found).panel_backplane_wanted = region;
+    (*found).panel_backplane_wanted_generation = generation;
+    (*found).panel_backplane_wants = true;
+    return true;
+}
+
+void EnginePartTable::panel_backplane_tried(const PartRecordHandle reader) noexcept {
+    EnginePartRecord* const found = record(reader);
+    if (found != nullptr) (*found).panel_backplane_wants = false;
+}
+
+stxlib::Optional<PartRecordHandle> EnginePartTable::handle_in_slot(const std::size_t slot) const noexcept {
+    stxlib::Optional<PartRecordHandle> result{};
+    if (slot >= slots_.size() || !slots_[slot].record) return result;
+    result.set(PartRecordHandle{static_cast<std::uint32_t>(slot), slots_[slot].generation});
+    return result;
+}
+
+void EnginePartTable::forget_panel_backplane(EnginePartRecord& reader) noexcept {
+    if (!reader.panel_backplane) return;
+    statistics_.panel_backplanes = statistics_.panel_backplanes - 1U;
+    statistics_.panel_backplane_bytes = statistics_.panel_backplane_bytes - (*reader.panel_backplane).pixels().size();
+    reader.panel_backplane.reset();
 }
 
 void EnginePartTable::bake_backplane_material(const SurfaceMaterial& material, const Size window_size,
@@ -855,6 +921,15 @@ stxlib::Optional<std::uint64_t> EnginePartTable::lend_image_variants(const PartR
             lent.layers[asked.layer] = image_variants_[found].raster;
             continue;
         }
+        if (pattern && !engine_primitives::procedural_pattern_bounded((*asked.procedural.value()), asked.extent)) {
+            // Past the pattern bound, refused here for every caller (audit
+            // H10: the backplane's bake skipped the bound a part's bake
+            // applies in accepts, and a pattern too large to hold was
+            // generated, dropped and asked for again without end). The fill
+            // draws its ground and nothing is queued.
+            statistics_.variant_refusals = statistics_.variant_refusals + 1U;
+            continue;
+        }
         if (pattern) {
             // Never generated inside a paint (E10): queued for an idle
             // frame, and the fill draws its ground meanwhile.
@@ -864,11 +939,23 @@ stxlib::Optional<std::uint64_t> EnginePartTable::lend_image_variants(const PartR
             continue;
         }
         if (images == nullptr) continue;
+        // A variant that could not be held, or whose working storage passes
+        // its bound, is refused before it is made (audit H9): the fill draws
+        // without that layer.
+        if (!engine_primitives::image_variant_bounded(asked, shared_bake_budget_bytes)) {
+            statistics_.variant_refusals = statistics_.variant_refusals + 1U;
+            continue;
+        }
         const std::shared_ptr<PartRaster> made = engine_primitives::make_image_variant(*images, asked);
         if (!made) continue;
         statistics_.image_variant_bakes = statistics_.image_variant_bakes + 1U;
+        // Made but not held is a refusal, never a success: it would be made
+        // again on every bake.
+        if (!hold_variant(asked, made, paint_sequence)) {
+            statistics_.variant_refusals = statistics_.variant_refusals + 1U;
+            continue;
+        }
         lent.layers[asked.layer] = made;
-        hold_variant(asked, made, paint_sequence);
     }
     return awaited;
 }
@@ -886,11 +973,11 @@ void EnginePartTable::count_image_mask_fallback(const PartRasterRequest& request
     }
 }
 
-void EnginePartTable::hold_variant(const ImageVariantRequest& asked, const std::shared_ptr<PartRaster>& made,
+bool EnginePartTable::hold_variant(const ImageVariantRequest& asked, const std::shared_ptr<PartRaster>& made,
                                    const std::uint64_t paint_sequence) {
     // A variant larger than the whole budget is not held.
     const std::size_t bytes = (*made).pixels().size();
-    if (bytes > shared_bake_budget_bytes) return;
+    if (bytes > shared_bake_budget_bytes) return false;
     detail::reserve_one_more(image_variants_);
     // Commit: nothing below allocates.
     make_shared_room(bytes);
@@ -901,6 +988,7 @@ void EnginePartTable::hold_variant(const ImageVariantRequest& asked, const std::
         statistics_.image_variants = statistics_.image_variants + 1U;
     }
     statistics_.shared_bytes = statistics_.shared_bytes + bytes;
+    return true;
 }
 
 void EnginePartTable::queue_pattern(const ImageVariantRequest& asked) {
@@ -925,7 +1013,13 @@ PatternGeneration EnginePartTable::generate_pattern(const std::uint64_t paint_se
         const std::shared_ptr<PartRaster> made =
             engine_primitives::make_procedural_pattern((*asked.procedural.value()), asked.scale.value, asked.extent);
         if (!made) continue;
-        hold_variant(asked, made, paint_sequence);
+        // A pattern made but not held is refused, not made (audit H10): the
+        // generation stays, so no bake is told its ground is stale and no
+        // repaint asks for the same pattern again.
+        if (!hold_variant(asked, made, paint_sequence)) {
+            statistics_.variant_refusals = statistics_.variant_refusals + 1U;
+            continue;
+        }
         statistics_.procedural_generations = statistics_.procedural_generations + 1U;
         pattern_generation_ = pattern_generation_ + 1U;
         // The shared bakes that drew a ground are no longer current.

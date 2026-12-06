@@ -17,18 +17,16 @@ namespace ic = detail::ic::window_dispatcher;
 // Whether the window still accepts work: its dispatcher has not been shut
 // down and its teardown has not begun.
 bool accepting_work(detail::DispatcherState& state) {
-    const stxlib::ScopedLock lock(state.mutex);
-    const bool accepting = state.accepting && !state.closing;
+    const bool accepting = state.accepting() && !state.closing();
     return accepting;
 }
 
 // Counts one inline Invoke, as Window::invoke does, when the window still
 // accepts work; returns false, counting nothing, when it does not.
 bool record_inline_invoke(detail::DispatcherState& state) {
-    const stxlib::ScopedLock lock(state.mutex);
-    if (!state.accepting || state.closing) return false;
-    ++state.synchronous_invocations;
-    ++state.inline_invocations;
+    if (!state.accepting() || state.closing()) return false;
+    state.synchronous_invocations.add();
+    state.inline_invocations.add();
     return true;
 }
 

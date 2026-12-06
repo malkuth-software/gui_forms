@@ -320,6 +320,20 @@ struct PopupLayer final {
 
 // The largest composite side, in pixels.
 constexpr std::int64_t maximum_composite_pixels = 16384;
+// The most device pixels one capture draws, the composite included (audit
+// M23): 16 Mi pixels, 64 MiB of BGRA. A side bound alone admitted a 1 GiB
+// canvas, and a window at scale 8 is 64 times its logical area.
+constexpr double maximum_capture_area = 16777216.0;
+
+// Whether a capture of `logical` at `scale` stays within
+// maximum_capture_area. Checked before anything is drawn.
+bool capture_area_admitted(Size logical, double scale) {
+    const double width = std::ceil(std::max(logical.width, 0.0) * scale);
+    const double height = std::ceil(std::max(logical.height, 0.0) * scale);
+    const double area = width * height;
+    const bool admitted = std::isfinite(area) && area <= maximum_capture_area;
+    return admitted;
+}
 
 // `capture` (the owner's) with its showing Popup windows and its tooltip's
 // Splash window over it, in screen order (a menu's depths open in turn,
@@ -364,6 +378,8 @@ std::size_t composite_popups(AutomationCore& core, Window& window, WindowCapture
         bottom = std::max(bottom, y + static_cast<std::int64_t>(layer.capture.pixel_height));
     }
     if (right - left > maximum_composite_pixels || bottom - top > maximum_composite_pixels) return 0U;
+    const double composite_area = static_cast<double>(right - left) * static_cast<double>(bottom - top);
+    if (composite_area > maximum_capture_area) return 0U;
     WindowCapture canvas{};
     canvas.scale = capture.scale;
     canvas.pixel_width = static_cast<std::uint32_t>(right - left);
@@ -631,6 +647,13 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
         options.include_overlays = !overlays.has_value() || *overlays;
         options.include_model_sign = sign;
         if (scale.has_value() && *scale > 0.0 && *scale <= 8.0) options.scale = *scale;
+        const double drawn_scale = options.scale > 0.0 ? options.scale : window.scale();
+        if (!capture_area_admitted(window.client_size(), drawn_scale)) {
+            return ToolReply::failure(ToolError::invalid_arguments,
+                                      "the capture would be larger than 16 Mi pixels at scale " +
+                                          number_text(drawn_scale),
+                                      "capture at a smaller scale, or capture one control");
+        }
         capture = window.capture_window(options);
         what = "window [" + core.window_stable_id(window) + "]";
     } else {
@@ -654,6 +677,14 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
         if (scale.has_value() && *scale > 0.0 && *scale <= 8.0) options.scale = *scale;
         const std::optional<double> margin = number_member(arguments, "margin");
         if (margin.has_value() && *margin >= 0.0 && *margin <= 64.0) options.margin = *margin;
+        const double drawn_scale = options.scale > 0.0 ? options.scale : window.scale();
+        const Size drawn{node.bounds.width + 2.0 * options.margin, node.bounds.height + 2.0 * options.margin};
+        if (!capture_area_admitted(drawn, drawn_scale)) {
+            return ToolReply::failure(ToolError::invalid_arguments,
+                                      node_reference(node) + "'s capture would be larger than 16 Mi pixels at scale " +
+                                          number_text(drawn_scale),
+                                      "capture at a smaller scale");
+        }
         capture = window.capture_control(control, options);
         origin = Point{node.bounds.x - options.margin, node.bounds.y - options.margin};
         origin.x = std::max(origin.x, 0.0);

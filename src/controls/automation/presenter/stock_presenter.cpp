@@ -184,9 +184,10 @@ struct DialogClosed final {
 struct DeferredClose final {
     std::weak_ptr<StockPresenter*> presenter{};
     PresenterDialog dialog{};
+    std::uint64_t generation{};
     void operator()() const noexcept {
         const std::shared_ptr<StockPresenter*> live = presenter.lock();
-        if (live) (**live).close_dialog_now(dialog);
+        if (live) (**live).close_posted_dialog(dialog, generation);
     }
 };
 
@@ -528,6 +529,14 @@ void StockPresenter::countdown_ticked() noexcept {
     countdown_tick_.disconnect();
     if (control_ == nullptr || (*control_).state() != ControlState::asking) return;
     const FrameTime now = FrameClock::now();
+    const std::size_t take = dialog_index(PresenterDialog::take);
+    if (dialogs_[take].get() == nullptr || dialog_closing_[take]) {
+        // The question is no longer on screen (audit M24): a question not
+        // shown is never Allow. Don't Allow only changes the control's
+        // state (AutomationControl::answer_take), and calls no presenter.
+        (*control_).answer_take(false);
+        return;
+    }
     if (now >= countdown_end_) {
         // The countdown ran out: Allow (the owner's control model).
         close_dialog(PresenterDialog::take);
@@ -553,7 +562,8 @@ void StockPresenter::countdown_ticked() noexcept {
 
 void StockPresenter::offer_take_back(const ClientIdentity& client) {
     client_ = client;
-    if (dialogs_[dialog_index(PresenterDialog::take_back)].get() != nullptr) return;
+    const std::size_t take_back = dialog_index(PresenterDialog::take_back);
+    if (dialogs_[take_back].get() != nullptr && !dialog_closing_[take_back]) return;
     std::string why{};
     const std::string label = model_label(client);
     static_cast<void>(open_dialog(PresenterDialog::take_back, "Do you want to take back control of this program?",
@@ -647,7 +657,12 @@ bool StockPresenter::dialog_open(PresenterDialog dialog) const noexcept {
 bool StockPresenter::open_dialog(PresenterDialog dialog, const std::string& heading, const std::string& text,
                                  const std::string& warning, std::string& why) {
     const std::size_t index = dialog_index(dialog);
-    if (dialogs_[index].get() != nullptr) return true;
+    // A dialog already on screen is the question asked. One whose close is
+    // posted is not (audit M24: the take question re-asked before the user's
+    // Don't Allow closed it counted as shown, and its countdown then
+    // allowed with nothing on screen): it closes now and a fresh one opens.
+    if (dialogs_[index].get() != nullptr && !dialog_closing_[index]) return true;
+    if (dialogs_[index].get() != nullptr) close_dialog_now(dialog);
     if (!owner_.active()) {
         why = "the program has no window to ask from";
         return false;
@@ -681,6 +696,8 @@ bool StockPresenter::open_dialog(PresenterDialog dialog, const std::string& head
     // Set before opening: the gate asks presenter_window for the dialog's
     // first input, which may come during open_window.
     dialogs_[index] = reference;
+    dialog_closing_[index] = false;
+    dialog_generations_[index] = dialog_generations_[index] + 1U;
     const ApplicationWindowOpenResult opened = windowing.open_window(std::move(entry));
     if (!opened.status.accepted()) {
         dialogs_[index] = WindowRef{};
@@ -692,12 +709,15 @@ bool StockPresenter::open_dialog(PresenterDialog dialog, const std::string& head
 }
 
 void StockPresenter::close_dialog(PresenterDialog dialog) noexcept {
-    if (self_) {
+    const std::size_t index = dialog_index(dialog);
+    if (self_ && dialogs_[index].get() != nullptr) {
         for (const BandWindow& entry : windows_) {
             Window* const window = entry.window.get();
             if (window == nullptr) continue;
             try {
-                static_cast<void>((*window).begin_invoke(DeferredClose{self_, dialog}));
+                static_cast<void>(
+                    (*window).begin_invoke(DeferredClose{self_, dialog, dialog_generations_[index]}));
+                dialog_closing_[index] = true;
                 return;
             } catch (...) {
                 // The window stopped accepting work: close now.
@@ -708,8 +728,15 @@ void StockPresenter::close_dialog(PresenterDialog dialog) noexcept {
     close_dialog_now(dialog);
 }
 
+void StockPresenter::close_posted_dialog(PresenterDialog dialog, std::uint64_t generation) noexcept {
+    const std::size_t index = dialog_index(dialog);
+    if (generation != dialog_generations_[index]) return;
+    close_dialog_now(dialog);
+}
+
 void StockPresenter::close_dialog_now(PresenterDialog dialog) noexcept {
     const std::size_t index = dialog_index(dialog);
+    dialog_closing_[index] = false;
     ApplicationWindowHandle& handle = dialog_handles_[index];
     if (!handle.active()) {
         dialogs_[index] = WindowRef{};
@@ -733,6 +760,7 @@ void StockPresenter::dialog_closed(PresenterDialog dialog) noexcept {
     const bool by_user = handle.active();
     handle = ApplicationWindowHandle{};
     dialogs_[index] = WindowRef{};
+    dialog_closing_[index] = false;
     if (!by_user || control_ == nullptr) return;
     try {
         // Closing the take question or the destructive-act question is

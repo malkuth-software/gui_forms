@@ -81,6 +81,8 @@ DiagnosticSeverity diagnostic_severity(DiagnosticCode code) noexcept {
     case DiagnosticCode::lowered_sheet_too_large:
     case DiagnosticCode::too_many_keyframes:
     case DiagnosticCode::too_many_scoped_variables:
+    case DiagnosticCode::compile_work_exceeded:
+    case DiagnosticCode::too_many_relations:
     case DiagnosticCode::manifest_invalid:
     case DiagnosticCode::file_hash_mismatch:
     case DiagnosticCode::import_not_installed:
@@ -224,6 +226,8 @@ std::string_view diagnostic_code_name(DiagnosticCode code) noexcept {
     case DiagnosticCode::lowered_sheet_too_large: return "lowered_sheet_too_large";
     case DiagnosticCode::too_many_keyframes: return "too_many_keyframes";
     case DiagnosticCode::too_many_scoped_variables: return "too_many_scoped_variables";
+    case DiagnosticCode::compile_work_exceeded: return "compile_work_exceeded";
+    case DiagnosticCode::too_many_relations: return "too_many_relations";
     case DiagnosticCode::manifest_invalid: return "manifest_invalid";
     case DiagnosticCode::file_hash_mismatch: return "file_hash_mismatch";
     case DiagnosticCode::import_not_installed: return "import_not_installed";

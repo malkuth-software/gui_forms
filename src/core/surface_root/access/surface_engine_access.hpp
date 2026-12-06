@@ -134,8 +134,9 @@ public:
     }
     // The window's backplane under a part (SurfaceRoot::engine_backplane).
     [[nodiscard]] static Backplane backplane(SurfaceRoot& root, Point raster_origin, DeviceExtent extent,
-                                             DeviceScale scale, std::uint32_t margin) {
-        const Backplane result = root.engine_backplane(raster_origin, extent, scale, margin);
+                                             DeviceScale scale, std::uint32_t margin,
+                                             stxlib::Optional<PartRecordHandle> reader) {
+        const Backplane result = root.engine_backplane(raster_origin, extent, scale, margin, reader);
         return result;
     }
     // One of a part's transition values stepped (PartMotion).
