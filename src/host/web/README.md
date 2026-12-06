@@ -44,7 +44,8 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
     closes the file it wrote there, the page writes it to the file the
     browser's save chooser picked (`showSaveFilePicker`, where offered), or
     starts a download.
-  - The folder dialog is unsupported.
+  - The folder dialog is the window manager's own (a page has no folder
+    chooser): a modal window listing the program's file system.
   - Message boxes are drawn by the host.
 - **Clipboard.** A browser grants no synchronous read. The page keeps the
   text of every paste event and of the program's own writes. A paste key

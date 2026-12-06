@@ -577,7 +577,11 @@ private:
 // over its owner, run with nested turns.
 HostDialogResult message_dialog(NativeWindow& owner, const HostDialogRequest& request,
                                 const HostMessageDialogRequest& message);
-// The host's own file, save and colour choosers (surface_dialogs.cpp).
+// The manager's own folder chooser, for a host without one (surface_dialogs.cpp).
+HostDialogResult folder_dialog(NativeWindow& owner, const HostDialogRequest& request,
+                               const HostFolderDialogRequest& folder);
+// The host's own file, save and colour choosers (surface_dialogs.cpp); a
+// folder dialog the host does not offer goes to folder_dialog.
 HostDialogResult host_dialog(NativeWindow& owner, const HostDialogRequest& request);
 
 // The run's open operation (SurfaceOpenWindow), as RunOpen on Linux.

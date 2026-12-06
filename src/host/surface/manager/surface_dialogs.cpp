@@ -2,12 +2,19 @@
 // box is drawn by the manager as a modal layer over its owner, as the X11
 // host's retained dialog is. The file, folder and colour dialogs are the
 // host's own (SurfaceHost::start_dialog): the run's thread runs nested turns
-// until the host answers.
+// until the host answers. A folder dialog the host does not offer (the
+// browser has none) is the manager's own, drawn like the message box.
 #include "surface_manager_internal.hpp"
+#include "gui_forms/controls/list_box.hpp"
+#include "gui_forms/controls/text_box.hpp"
+#include "../../../platform/library_files.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
+#include <span>
 #include <string>
 #include <stxlib/ascii.hpp>
 #include <stxlib/optional.hpp>
@@ -148,6 +155,117 @@ HostDialogResult path_result(const HostDialogRequest& request, const PendingDial
     return result;
 }
 
+// The manager's folder chooser: the folder shown (its path in an editable
+// line, Enter goes there), its subfolders (a double click or Enter opens
+// one), Up, and Choose, which answers the selected subfolder or, with none
+// selected, the folder shown.
+struct FolderState;
+struct FolderAction final {
+    FolderState* state;
+    std::int32_t action;
+    void operator()(ButtonBase&) const;
+};
+struct FolderActivate final {
+    FolderState* state;
+    void operator()(std::size_t index) const;
+};
+struct FolderEnterPath final {
+    FolderState* state;
+    void operator()(const std::string& text) const;
+};
+struct FolderClosed final {
+    FolderState* state;
+    void operator()() const;
+};
+
+struct FolderState final {
+    const HostDialogRequest& request;
+    std::shared_ptr<Panel> root;
+    std::shared_ptr<TextBox> location;
+    std::shared_ptr<ListBox> list;
+    std::shared_ptr<Label> status;
+    std::shared_ptr<Button> accept_button;
+    std::shared_ptr<Button> cancel_button;
+    std::vector<SubscriptionToken> tokens;
+    // The subfolders listed, in the list's order.
+    std::vector<std::filesystem::path> folders;
+    std::filesystem::path directory;
+    HostDialogResult result;
+    bool done{};
+
+    explicit FolderState(const HostDialogRequest& source) : request(source) {
+        result.request_id = request.request_id;
+        result.payload = HostPathDialogResult{};
+        root = make_control<Panel>(StableId("host.dialog.root"));
+        (*root).set_background({244, 246, 249, 255});
+    }
+    std::shared_ptr<Button> button(std::string id, std::string text, Rect bounds, std::int32_t action) {
+        const std::shared_ptr<Button> control = make_control<Button>(StableId(std::move(id)), std::move(text));
+        (*control).set_bounds(bounds);
+        (*control).font = FontSpec{FontRole::control, 14, 400, false};
+        (*root).add_child(control);
+        tokens.push_back((*control).clicked().subscribe(FolderAction{this, action}));
+        return control;
+    }
+    // Shows `destination` when it names a folder; otherwise the folder
+    // shown stays, with a note.
+    void show(const std::filesystem::path& destination) {
+        const std::filesystem::path absolute = platform::absolute_path(destination);
+        if (absolute.empty() || !platform::names_directory(absolute)) {
+            (*status).text = "Choose an existing folder.";
+            return;
+        }
+        directory = absolute.lexically_normal();
+        (*location).text = directory.string();
+        folders.clear();
+        std::vector<platform::ListedEntry> listed;
+        const bool listing_read = platform::list_directory_entries(directory, listed);
+        for (std::size_t index = 0U; index < listed.size(); ++index) {
+            if (listed[index].kind == stxlib::FileKind::directory) folders.push_back(listed[index].path);
+        }
+        std::vector<std::string> names;
+        names.reserve(folders.size());
+        for (std::size_t index = 0U; index < folders.size(); ++index) {
+            names.push_back(folders[index].filename().string() + "/");
+        }
+        (*list).items = std::move(names);
+        (*status).text = listing_read ? "" : "This folder cannot be listed.";
+    }
+    void choose() {
+        std::filesystem::path chosen = directory;
+        const std::span<const std::size_t> selected = (*list).selected_indices();
+        if (!selected.empty() && selected[0] < folders.size()) chosen = folders[selected[0]];
+        if (chosen.empty() || !platform::names_directory(chosen)) {
+            (*status).text = "Choose an existing folder.";
+            return;
+        }
+        HostPathDialogResult accepted{};
+        accepted.outcome = HostDialogOutcome::accepted;
+        accepted.paths.push_back(chosen.string());
+        result.payload = std::move(accepted);
+        done = true;
+    }
+};
+
+void FolderAction::operator()(ButtonBase&) const {
+    switch (action) {
+    case 1:
+        (*state).choose();
+        break;
+    case 2:
+        (*state).show((*state).directory.parent_path());
+        break;
+    default:
+        (*state).done = true;
+        break;
+    }
+}
+void FolderActivate::operator()(std::size_t index) const {
+    if (index < (*state).folders.size()) (*state).show((*state).folders[index]);
+}
+void FolderEnterPath::operator()(const std::string& text) const { (*state).show(std::filesystem::path(text)); }
+void FolderClosed::operator()() const { (*state).done = true; }
+
 } // namespace
 
 HostDialogResult message_dialog(NativeWindow& owner, const HostDialogRequest& request,
@@ -247,10 +365,102 @@ HostDialogResult message_dialog(NativeWindow& owner, const HostDialogRequest& re
     return state.result;
 }
 
+HostDialogResult folder_dialog(NativeWindow& owner, const HostDialogRequest& request,
+                               const HostFolderDialogRequest& folder) {
+    Runtime& runtime = owner.runtime;
+    FolderState state(request);
+    const Size size{560.0, 420.0};
+    state.location = make_control<TextBox>(StableId("host.dialog.location"));
+    (*state.location).set_bounds({16.0, 16.0, 456.0, 32.0});
+    (*state.location).accepts_enter = true;
+    (*state.root).add_child(state.location);
+    static_cast<void>(state.button("host.dialog.up", "Up", {484.0, 16.0, 60.0, 32.0}, 2));
+    state.list = make_control<ListBox>(StableId("host.dialog.folders"));
+    (*state.list).set_bounds({16.0, 60.0, 528.0, 260.0});
+    (*state.list).font = FontSpec{FontRole::content, 15, 400, false};
+    (*state.root).add_child(state.list);
+    state.status = make_control<Label>(StableId("host.dialog.status"), std::string());
+    (*state.status).set_bounds({16.0, 330.0, 528.0, 28.0});
+    (*state.root).add_child(state.status);
+    state.accept_button = state.button("host.dialog.accept", "Choose", {324.0, 372.0, 104.0, 32.0}, 1);
+    state.cancel_button = state.button("host.dialog.cancel", "Cancel", {440.0, 372.0, 104.0, 32.0}, 0);
+    state.tokens.push_back((*state.list).item_activated().subscribe(FolderActivate{&state}));
+    state.tokens.push_back((*state.location).committed().subscribe(FolderEnterPath{&state}));
+    // The request's folder, else the home directory, else the root.
+    const char* home = std::getenv("HOME");
+    std::filesystem::path start = folder.initial_directory.empty()
+                                      ? std::filesystem::path(home == nullptr ? "/" : home)
+                                      : std::filesystem::path(folder.initial_directory);
+    if (!platform::names_directory(start)) start = "/";
+    state.show(start);
+    SurfaceApplicationWindow entry;
+    entry.stable_id = "host.dialog";
+    entry.owner_id = owner.entry.stable_id;
+    entry.tool_window = true;
+    entry.options.title = folder.title.empty() ? std::string("Choose a folder") : folder.title;
+    entry.options.initial_size = size;
+    entry.options.minimum_size = size;
+    entry.options.print_metrics_on_close = false;
+    entry.options.closed = FolderClosed{&state};
+    entry.model = std::make_unique<Window>(state.root, size);
+    (*entry.model).set_accept_button(state.accept_button);
+    (*state.accept_button).default_button = true;
+    (*entry.model).set_cancel_button(state.cancel_button);
+    // A layer of its own over the owner, outside the run's windowing table,
+    // as the message box's (message_dialog).
+    const HostWindowId id = runtime.allocate_private_window();
+    SurfaceDeskLayerInit layer{};
+    layer.id = id;
+    layer.owner = owner.window_id;
+    layer.kind = HostWindowKind::standard;
+    layer.content = runtime.desk.placement(HostWindowKind::standard, owner.window_id, size);
+    layer.minimum = size;
+    layer.resizable = false;
+    if (!runtime.desk.add(layer)) {
+        HostDialogResult refused;
+        refused.request_id = request.request_id;
+        refused.status.error = HostServiceError::too_large;
+        return refused;
+    }
+    const std::optional<Rect> placed = runtime.desk.content(id);
+    std::shared_ptr<NativeWindow> native;
+    try {
+        native = runtime.add(std::move(entry), id, placed.has_value() ? *placed : layer.content, false);
+    } catch (...) {
+        runtime.desk.remove(id);
+        HostDialogResult failed;
+        failed.request_id = request.request_id;
+        failed.status.error = HostServiceError::backend_failure;
+        return failed;
+    }
+    runtime.begin_modal_scope(id);
+    runtime.activate(id, true);
+    static_cast<void>((*(*native).entry.model).request_focus(state.list));
+    // A turn that throws closes the dialog's window before this frame
+    // unwinds (its closed callback points at state; A-gf-host-02-F9).
+    try {
+        while (!state.done && !owner.closed && !runtime.quitting) runtime.step();
+    } catch (...) {
+        runtime.desk.end_modal(id);
+        (*native).close(HostCloseReason::application, true);
+        throw;
+    }
+    runtime.desk.end_modal(id);
+    (*native).close(HostCloseReason::application, true);
+    if (!owner.closed) runtime.activate(owner.window_id, true);
+    state.tokens.clear();
+    return state.result;
+}
+
 HostDialogResult host_dialog(NativeWindow& owner, const HostDialogRequest& request) {
     Runtime& runtime = owner.runtime;
     const std::uint64_t ticket = runtime.next_dialog_ticket();
     const HostServiceStatus started = runtime.host.start_dialog(request, ticket);
+    const HostFolderDialogRequest* folder = std::get_if<HostFolderDialogRequest>(&request.payload);
+    if (!started.accepted() && started.error == HostServiceError::unsupported && folder != nullptr) {
+        const HostDialogResult chosen = folder_dialog(owner, request, *folder);
+        return chosen;
+    }
     if (!started.accepted()) {
         HostDialogResult refused;
         refused.request_id = request.request_id;
