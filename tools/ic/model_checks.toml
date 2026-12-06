@@ -92,3 +92,72 @@ runs = [
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=3", "-DBROKEN_CHECK_THEN_ADD", "proofs/genmc/gui_forms_dispatch_post.c"], expect = "fail", failing_text = "Assertion violation: within_bound" },
   { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=4", "-DBROKEN_FLAG_CLOSE", "proofs/genmc/gui_forms_dispatch_post.c"], expect = "fail", failing_text = "Assertion violation: no_stranded_work" },
 ]
+
+[[check]]
+id = "gui_forms.bundledfontset.face_once_weak_memory"
+declaration = "src/core/resources/fonts/bundled_font_set.ic.toml"
+tool = "GenMC"
+level = "model-checked"
+method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_font_once.c: three scenarios pass and four broken variants fail, under each model."
+premises = [
+  "the model's steps are the code's (result_of, enter_gate, GateRun::finish, decode_group and keep in bundled_font_set.cpp); a decode's own work is outside the model",
+  "a wait is modelled as an await (GenMC's assume); the model's decoders do not throw",
+  "GenMC explores every execution RC11 (the default) and IMM (--imm) allow",
+]
+sources = [
+  "proofs/genmc/gui_forms_font_once.c",
+  "src/core/resources/fonts/bundled_font_set.hpp",
+  "src/core/resources/fonts/bundled_font_set.cpp",
+]
+passing_text = "No errors were detected"
+# A broken variant fails on the assertion it names or on GenMC's race report
+# for the plain result (its wording differs between releases).
+failing_text = ["Assertion violation", "Non-atomic race", "Non-Atomic race"]
+runs = [
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_font_once.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_font_once.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=3", "proofs/genmc/gui_forms_font_once.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_font_once.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_font_once.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=3", "proofs/genmc/gui_forms_font_once.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_RELAXED_PUBLISH", "proofs/genmc/gui_forms_font_once.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_CHECK_THEN_RUN", "proofs/genmc/gui_forms_font_once.c"], expect = "fail", failing_text = "Assertion violation: decoded_once" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "-DBROKEN_ONE_GATE", "proofs/genmc/gui_forms_font_once.c"], expect = "fail", failing_text = "Assertion violation: no_cross_wait" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=3", "-DBROKEN_CHECK_THEN_KEEP", "proofs/genmc/gui_forms_font_once.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_RELAXED_PUBLISH", "proofs/genmc/gui_forms_font_once.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_CHECK_THEN_RUN", "proofs/genmc/gui_forms_font_once.c"], expect = "fail", failing_text = "Assertion violation: decoded_once" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "-DBROKEN_ONE_GATE", "proofs/genmc/gui_forms_font_once.c"], expect = "fail", failing_text = "Assertion violation: no_cross_wait" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=3", "-DBROKEN_CHECK_THEN_KEEP", "proofs/genmc/gui_forms_font_once.c"], expect = "fail" },
+]
+
+[[check]]
+id = "gui_forms.detail.livesurfacewakelist.reclaim_weak_memory"
+declaration = "src/core/live_surface/state/live_surface_wake_list.ic.toml"
+tool = "GenMC"
+level = "model-checked"
+method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_wake_list.c: two scenarios pass and three broken variants fail, under each model."
+premises = [
+  "the model's steps are the code's (ReadWindow, for_each, replace, free_quiet and the destructor in live_surface_wake_list.hpp); writers are serialized by the surface's mutex, one writer thread",
+  "one or two readers and two writes show every ordering of a read against a write's exchange, flip and count reads",
+  "GenMC explores every execution RC11 (the default) and IMM (--imm) allow for the model's bounded loops (a reader's retry bound is asserted)",
+]
+sources = [
+  "proofs/genmc/gui_forms_wake_list.c",
+  "src/core/live_surface/state/live_surface_wake_list.hpp",
+]
+passing_text = "No errors were detected"
+# A broken variant frees a list a reader still reads: GenMC's race report
+# for the plain contents, or the assertion live_list.
+failing_text = ["Assertion violation", "Non-atomic race", "Non-Atomic race"]
+runs = [
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_wake_list.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_wake_list.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "proofs/genmc/gui_forms_wake_list.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "proofs/genmc/gui_forms_wake_list.c"], expect = "pass" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_ONE_PARITY", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=1", "-DBROKEN_ACQUIRE", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--", "-DSCENARIO=2", "-DBROKEN_NO_COUNT", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_ONE_PARITY", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=1", "-DBROKEN_ACQUIRE", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+  { command = ["genmc", "--disable-estimation", "--imm", "--", "-DSCENARIO=2", "-DBROKEN_NO_COUNT", "proofs/genmc/gui_forms_wake_list.c"], expect = "fail" },
+]

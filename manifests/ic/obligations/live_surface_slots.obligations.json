@@ -183,59 +183,15 @@
       "id": "gui_forms.detail.livesurfaceslot.handoff_weak_memory",
       "kind": "stated",
       "statement": "Under every execution the C11 memory model allows, with the surface's mutex as the one synchronisation, a producer never writes a buffer the presenter is reading (granted or presenting, or leased by a frame), the presenter reads only pixels its producer finished before the grant, a late retirement of an older frame never frees a newer one, and the latest frame is never retired while it is the newest.",
-      "level": "model-checked",
-      "tool": "GenMC",
+      "level": "none",
+      "tool": null,
       "premises": [
-        "the model's steps are the code's (each names the member of live_surface_slots.hpp, live_surface.cpp or live_surface_write_lease.cpp it copies)",
-        "three buffers, four frames and three ticks show every ordering of the producer's and the presenter's operations on one surface",
-        "GenMC explores every execution RC11 allows for the model's bounded loops; the model has no assume and no wait (a refused reservation drops its frame)"
+        "the model's steps are the code's (each names the member of live_surface_slots.hpp or live_surface.cpp it copies)",
+        "three buffers, four frames and three ticks show every ordering of the producer's and the presenter's operations on one surface (each operation touches only that surface's state, under its mutex)",
+        "GenMC explores every execution RC11 allows for the model's bounded loops"
       ],
-      "status": "discharged",
-      "method": "GenMC (RC11) over proofs/genmc/gui_forms_live_surface_slots.c: three scenarios pass, three broken variants fail.",
-      "proved_against": {
-        "proofs/genmc/gui_forms_live_surface_slots.c": "2d2c295f02bcb6c0b7ce8d031846954436b18d28fb1cbc239110d7b9bb25c533",
-        "src/core/live_surface/slots/live_surface_slots.hpp": "73bced714a4adb0c67eaad9b5e2e899b795958ef506793747c1c824a59b8f4a8",
-        "src/core/live_surface/surface/live_surface.cpp": "9a52111314f13194e751adc49a12b4e6afba8f5584b0d1a06a13048b7ffd4cd8",
-        "src/core/live_surface/write_lease/live_surface_write_lease.cpp": "44ca4db8c44f165ae95a220cd8c69df7ea541690b926cb563a7193dec76dc15c"
-      },
-      "runs": [
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_live_surface_slots.c",
-          "expect": "pass",
-          "ended": "pass",
-          "last_line": "Total wall-clock time: 0.58s"
-        },
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_live_surface_slots.c",
-          "expect": "pass",
-          "ended": "pass",
-          "last_line": "Total wall-clock time: 0.36s"
-        },
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_live_surface_slots.c",
-          "expect": "pass",
-          "ended": "pass",
-          "last_line": "Total wall-clock time: 0.59s"
-        },
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_RETIRE_LATEST proofs/genmc/gui_forms_live_surface_slots.c",
-          "expect": "fail",
-          "ended": "fail",
-          "last_line": "Total wall-clock time: 0.02s"
-        },
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_IGNORE_LEASE proofs/genmc/gui_forms_live_surface_slots.c",
-          "expect": "fail",
-          "ended": "fail",
-          "last_line": "Total wall-clock time: 0.02s"
-        },
-        {
-          "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_NO_FENCE proofs/genmc/gui_forms_live_surface_slots.c",
-          "expect": "fail",
-          "ended": "fail",
-          "last_line": "Total wall-clock time: 0.02s"
-        }
-      ]
+      "status": "open",
+      "method": "GenMC (RC11) over proofs/genmc/gui_forms_live_surface_slots.c, a step-for-step model of LiveSurfaceSlots' reserve, grant, take_latest and retire_presented under the surface's mutex, with the producer writing and the presenter reading the buffer outside it and the frame lease as an atomic count, in three scenarios (three buffers, a producer trying four frames against a presenter of three ticks: inventory pacing; inventory pacing with every report one frame late; display pacing), and three deliberately broken variants that must fail (a report that retires the latest frame whatever its generation; a reservation that ignores frame leases; no acquire fence after the reservation)."
     }
   ]
 }

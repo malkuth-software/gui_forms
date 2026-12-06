@@ -154,11 +154,11 @@ private:
     // clips open around them (open_clips_): the clips' begin items, the
     // items, the clips' end items.
     std::uint64_t draw_scoped(Painter& painter, const FrameBatch& batch, std::size_t first, std::size_t last);
-    [[nodiscard]] AtomicThreadPool* pool();
+    // How many slots a level is split into on the shared pool: one per
+    // processor, at most maximum_frame_tasks; 1 where no pool can run.
+    [[nodiscard]] std::size_t parallel_slots() const noexcept;
     [[nodiscard]] FrameWorker& worker(std::size_t slot);
 
-    std::unique_ptr<AtomicThreadPool> pool_{};
-    bool pool_tried_{};
     // One worker's scratch per task slot, the calling thread's first.
     std::vector<std::unique_ptr<FrameWorker>> workers_{};
     // A segment's tasks, sorted by level and order, reused.

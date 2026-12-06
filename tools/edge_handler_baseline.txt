@@ -9,7 +9,6 @@ src/abi/stable/tables/abi_objects.cpp objects_create_with 1
 src/abi/stable/tables/abi_rules.cpp AbiInteractionSource::fired 1
 src/core/failure/fail_fast.cpp classify_fail_fast_exception 2
 src/core/failure/failure_snapshot.cpp record_failure_snapshot 2
-src/core/resources/fonts/bundled_font_set.cpp run_pool_workers 1
 src/core/surface_root/sub_surface/sub_surface.cpp SubSurfaceLoop::run 1
 src/core/text/text_mask/text_mask_queue.cpp TextMaskSessionState::run 2
 src/render/text/prepared_service.cpp PreparedSessionState::run 3

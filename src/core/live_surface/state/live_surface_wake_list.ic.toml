@@ -1,0 +1,48 @@
+# A live surface's wake list, the IC declaration of
+# gui_forms::detail::LiveSurfaceWakeList
+# (src/core/live_surface/state/live_surface_wake_list.hpp; the format is
+# template_harness docs/ic_declarations.md; owner, 2026-12-05: an atomic
+# snapshot pointer in place of the copy under the mutex). Edit this file,
+# then run
+#   python3 -B tools/ic_declarations.py generate --config tools/ic/project.toml
+#
+# No typestate: readers on any thread take the current list while a writer
+# (serialized by the surface's mutex) replaces it. Reclaiming the lists
+# replaced is a property of every weak-memory execution, GenMC's to decide.
+
+schema = 1
+component = "LiveSurfaceWakeList"
+namespace = "gui_forms::detail"
+header = "src/core/live_surface/state/live_surface_wake_list.hpp"
+anchor = "class LiveSurfaceWakeList final {"
+thread = "any"
+
+[[call]]
+name = "for_each"
+declarations = ["void for_each(Visit&& visit) const {"]
+kind = "member"
+
+# under the surface's mutex
+[[call]]
+name = "add"
+declarations = ["void add(const std::shared_ptr<LiveSurfaceWake>& wake) {"]
+kind = "member"
+transfers = [{ what = "a reference to the wake", from = "caller", to = "list" }]
+
+# under the surface's mutex
+[[call]]
+name = "remove"
+declarations = ["void remove(const std::uint64_t sequence) {"]
+kind = "member"
+
+# The reclamation of replaced lists, discharged by the runs
+# tools/ic_record_run.py records (tools/ic/model_checks.toml).
+[[obligation]]
+id = "reclaim_weak_memory"
+statement = "Under every execution RC11 and IMM allow, the wake list's protocol (a reader registers in the count its epoch picks, by seq_cst add, and stays only if a seq_cst reload finds the epoch unmoved, then loads the list pointer seq_cst, reads the list and leaves by release subtraction; a writer exchanges the pointer seq_cst, retires the old list, advances the epoch seq_cst, reads both counts seq_cst and frees a retired list once it has seen both at zero since it was retired) never frees a list a reader is reading, gives every reader a whole published list, and frees every list by the list's end."
+method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_wake_list.c, a step-for-step model of ReadWindow, for_each, replace, free_quiet and the destructor, with each list's contents as plain memory that freeing writes, in two scenarios (one reader racing two writes; two readers racing two writes), and three deliberately broken variants that must fail (freeing once the retiring epoch's count alone is zero; acquire and release in place of seq_cst; freeing without reading the counts)."
+premises = [
+  "the model's steps are the code's (each names the member of live_surface_wake_list.hpp it copies); writers are serialized by the surface's mutex, modelled as one writer thread",
+  "one or two readers and two writes show every ordering of a read against the exchange, the flip and the count reads, including a reader that loads a list between the write that installs it and that write's flip",
+  "GenMC explores every execution RC11 (the default) and IMM (--imm) allow for the model's bounded loops; a reader's retry bound exceeds the epoch flips (asserted)",
+]

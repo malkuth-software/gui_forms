@@ -171,9 +171,13 @@ Related types
 
    .. cpp:function:: void run(std::span<const AtomicTask> tasks)
 
-   .. cpp:function:: void run_on_workers(std::span<const AtomicTask> tasks)
+   .. cpp:function:: static bool run_shared(std::span<const AtomicTask> tasks) noexcept
 
-      As run, but every task goes to the workers, however few: for a batch of a few long tasks (each a whole image decode, say), which run would keep on the caller (STXlib runs a batch of up to 64 tasks a worker there). The caller waits.
+      The process's one shared pool (owner, 2026-12-05: one pool, not one built and torn down per font group or bake group), made on first use with a worker per processor. Any thread. Runs every task of ``tasks`` exactly once and returns after the last: on the shared pool when the caller claims it, else (another batch holds it, a task or worker of it calls in, the pool is shut down or could not be made, or a single processor) on the calling thread, in index order. Never waits for another caller's batch. Every entry must be non-null. True when the shared pool ran the batch.
+
+   .. cpp:function:: static void shutdown_shared() noexcept
+
+      Shuts the shared pool down for the rest of the process: later run_shared calls run on their callers. Joins the workers now when the pool is idle; when a batch holds it, the caller that runs that batch joins them once it finishes, so nothing here waits (the wait rule: the work is ended before its join, with no timeout). Any thread.
 
 .. cpp:namespace:: gui_forms
 

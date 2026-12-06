@@ -209,10 +209,6 @@ struct FinishTileBake final {
 } // namespace detail
 
 struct EnginePartTable::FinishBakeBatch final {
-    // Null until a batch of two or more first needs it, and while the
-    // table bakes serially; tried records that it was attempted.
-    std::unique_ptr<AtomicThreadPool> pool{};
-    bool tried{};
     // The frame's tiles in queue order, cleared each frame; the scratch
     // rows, one per tile, grown to the largest batch and kept; the tasks.
     std::vector<detail::FinishTileBake> bakes{};
@@ -235,22 +231,11 @@ void paint_finish_tile_bake(void* context) noexcept {
                                                          bake.view, *bake.scratch);
 }
 
-// The pool's threads for `requested` (set_finish_bake_threads): 0 when the
-// table bakes on the window's thread.
-std::uint32_t finish_bake_pool_threads(const std::uint32_t requested) noexcept {
-#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
-    static_cast<void>(requested);
-    return 0U;
-#else
-    std::uint32_t threads = requested;
-    if (threads == 0U) {
-        const std::uint32_t hardware = stxlib::processor_count();
-        threads = hardware > 1U ? hardware - 1U : 0U;
-    }
-    threads = std::min(threads, maximum_finish_bake_threads);
-    const std::uint32_t pooled = threads < 2U ? 0U : threads;
+// Whether the table's bakes go to the process's shared pool for
+// `requested` (set_finish_bake_threads): not when it asks for one thread.
+bool finish_bakes_pooled(const std::uint32_t requested) noexcept {
+    const bool pooled = requested != 1U;
     return pooled;
-#endif
 }
 
 } // namespace
@@ -261,12 +246,7 @@ EnginePartTable::EnginePartTable(const std::size_t item_record_cap) noexcept
 EnginePartTable::~EnginePartTable() = default;
 
 void EnginePartTable::set_finish_bake_threads(const std::uint32_t threads) {
-    if (threads == finish_bake_threads_) return;
     finish_bake_threads_ = threads;
-    if (!finish_batch_) return;
-    // Joins the old pool's idle threads; the next batch makes another.
-    (*finish_batch_).pool.reset();
-    (*finish_batch_).tried = false;
 }
 
 void EnginePartTable::link_newest(const std::uint32_t slot) noexcept {
@@ -1067,33 +1047,21 @@ bool EnginePartTable::generate_finish_tiles(const std::uint64_t paint_sequence) 
         if (!sized) engine_primitives::reserve_finish_scratch(scratch, finish_tile_raster_side);
         batch.bakes[index].scratch = &scratch;
     }
-    const std::uint32_t threads = finish_bake_pool_threads(finish_bake_threads_);
-    if (count >= 2U && threads != 0U && !batch.tried) {
-        batch.tried = true;
-        try {
-            batch.pool = std::make_unique<AtomicThreadPool>(threads);
-        } catch (const std::exception&) {
-            // The pool stays null: the frames bake here.
-        }
-    }
+    // On the process's shared pool (AtomicThreadPool::run_shared), which
+    // runs every bake once, on the pool or here, and never waits for
+    // another caller's batch.
     bool pooled = false;
-    if (count >= 2U && batch.pool) {
+    if (count >= 2U && finish_bakes_pooled(finish_bake_threads_)) {
         batch.tasks.resize(count);
         for (std::size_t index = 0U; index < count; ++index) {
             batch.tasks[index].entry = &paint_finish_tile_bake;
             batch.tasks[index].context = &batch.bakes[index];
         }
-        try {
-            (*batch.pool).run(std::span<const AtomicTask>(batch.tasks.data(), count));
-            pooled = true;
-        } catch (const std::exception&) {
-            // run started nothing or returned after every task: the bakes
-            // are painted again here, which writes the same pixels.
-        }
+        pooled = AtomicThreadPool::run_shared(std::span<const AtomicTask>(batch.tasks.data(), count));
     }
-    if (pooled) {
-        statistics_.finish_tile_parallel_batches = statistics_.finish_tile_parallel_batches + 1U;
-    } else {
+    const bool painted = count >= 2U && finish_bakes_pooled(finish_bake_threads_);
+    if (pooled) statistics_.finish_tile_parallel_batches = statistics_.finish_tile_parallel_batches + 1U;
+    if (!painted) {
         for (detail::FinishTileBake& bake : batch.bakes) paint_finish_tile_bake(&bake);
     }
     // 3. Hold them in queue order.

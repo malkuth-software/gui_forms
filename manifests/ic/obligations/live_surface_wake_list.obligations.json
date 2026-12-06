@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "component": "gui_forms::detail::LiveSurfaceWakeList",
+  "generated_by": "tools/ic_declarations.py",
+  "declaration": {
+    "path": "src/core/live_surface/state/live_surface_wake_list.ic.toml",
+    "sha256": "d1006b777e761f43818e39ed508b20818cfe01540907bcb559844a585723829b"
+  },
+  "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
+  "obligations": [
+    {
+      "id": "gui_forms.detail.livesurfacewakelist.reclaim_weak_memory",
+      "kind": "stated",
+      "statement": "Under every execution RC11 and IMM allow, the wake list's protocol (a reader registers in the count its epoch picks, by seq_cst add, and stays only if a seq_cst reload finds the epoch unmoved, then loads the list pointer seq_cst, reads the list and leaves by release subtraction; a writer exchanges the pointer seq_cst, retires the old list, advances the epoch seq_cst, reads both counts seq_cst and frees a retired list once it has seen both at zero since it was retired) never frees a list a reader is reading, gives every reader a whole published list, and frees every list by the list's end.",
+      "level": "none",
+      "tool": null,
+      "premises": [
+        "the model's steps are the code's (each names the member of live_surface_wake_list.hpp it copies); writers are serialized by the surface's mutex, modelled as one writer thread",
+        "one or two readers and two writes show every ordering of a read against the exchange, the flip and the count reads, including a reader that loads a list between the write that installs it and that write's flip",
+        "GenMC explores every execution RC11 (the default) and IMM (--imm) allow for the model's bounded loops; a reader's retry bound exceeds the epoch flips (asserted)"
+      ],
+      "status": "open",
+      "method": "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_wake_list.c, a step-for-step model of ReadWindow, for_each, replace, free_quiet and the destructor, with each list's contents as plain memory that freeing writes, in two scenarios (one reader racing two writes; two readers racing two writes), and three deliberately broken variants that must fail (freeing once the retiring epoch's count alone is zero; acquire and release in place of seq_cst; freeing without reading the counts)."
+    }
+  ]
+}

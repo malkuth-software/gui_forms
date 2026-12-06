@@ -3081,7 +3081,7 @@ Types
 
    .. cpp:function:: std::shared_ptr<const PartRaster> finish_tile(const FinishTileKey& key, PartRecordHandle waiter, std::uint64_t paint_sequence)
 
-      World finish tiles (cp31). finish_tile returns the tile held for ``key``, marked used by ``paint_sequence``, or null after queueing it (unless queued already or the queue is full) and noting ``waiter``, the part that asked, to be repainted. Nothing is painted inside a paint. generate_finish_tiles paints queued tiles, oldest first, until an idle frame's effort (finish_tile_idle_effort) is spent, at least one; it returns true when it held a tile and the queue is then empty: the waiters are to be repainted (take_finish_tile_waiters), once for the whole queue rather than once a tile. Allocation failure propagates as std::bad_alloc and leaves this frame's tiles unheld (their keys are queued again when a paint next asks for them). Parallel material bakes (claude/geometry-1): an idle frame's tiles are chosen, their rasters made and their room found first, in queue order, on the window's thread; then each is painted with its own scratch rows, on the table's bake pool when two or more are chosen and a pool runs, else in turn on the window's thread; then they are held in queue order. A tile's pixels depend on its key alone, so the tiles held, their order and their bytes are the same however the frame was painted. While the pool paints, each task reads only its tile's key and writes only its tile's raster and scratch; the window's thread waits for every task (AtomicThreadPool::run returns after the last), and nothing else in the table is read or written meanwhile. A pool that cannot start or run paints the frame on the window's thread instead.
+      World finish tiles (cp31). finish_tile returns the tile held for ``key``, marked used by ``paint_sequence``, or null after queueing it (unless queued already or the queue is full) and noting ``waiter``, the part that asked, to be repainted. Nothing is painted inside a paint. generate_finish_tiles paints queued tiles, oldest first, until an idle frame's effort (finish_tile_idle_effort) is spent, at least one; it returns true when it held a tile and the queue is then empty: the waiters are to be repainted (take_finish_tile_waiters), once for the whole queue rather than once a tile. Allocation failure propagates as std::bad_alloc and leaves this frame's tiles unheld (their keys are queued again when a paint next asks for them). Parallel material bakes (claude/geometry-1): an idle frame's tiles are chosen, their rasters made and their room found first, in queue order, on the window's thread; then each is painted with its own scratch rows, on the process's shared pool when two or more are chosen and the window claims it, else in turn on the window's thread; then they are held in queue order. A tile's pixels depend on its key alone, so the tiles held, their order and their bytes are the same however the frame was painted. While the pool paints, each task reads only its tile's key and writes only its tile's raster and scratch; the window's thread waits for every task (AtomicThreadPool::run_shared returns after the last), and nothing else in the table is read or written meanwhile. A pool another caller holds, or none, paints the frame on the window's thread instead.
 
    .. cpp:function:: bool generate_finish_tiles(std::uint64_t paint_sequence)
 
@@ -3139,7 +3139,7 @@ Types
 
    .. cpp:function:: void set_finish_bake_threads(std::uint32_t threads)
 
-      The bake pool's threads: 0 chooses the default (one per hardware thread less one, at most maximum_finish_bake_threads); 1 paints every tile on the window's thread; more are capped at maximum_finish_bake_threads. The pool is made when a frame first needs it and kept for the table's life; a change joins and drops a pool already made (no batch is in flight then, since a batch ends before generate_finish_tiles returns). Shutdown: the table's destructor joins the pool's idle threads.
+      Whether the bakes go to the process's one shared pool (AtomicThreadPool::run_shared; owner, 2026-12-05): 1 paints every tile on the window's thread; any other value pools them, the shared pool's own threads painting (one per processor). The table owns no pool, so nothing is made, joined or dropped here.
 
 .. cpp:namespace:: gui_forms
 
@@ -12747,7 +12747,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::uint32_t maximum_finish_bake_threads
 
-   The most threads a window's finish-tile bake pool runs (claude/geometry-1, parallel material bakes). By default the pool has one thread per hardware thread less one, at most this many; fewer than two bakes serially on the window's thread. Value: ``4U``.
+   Kept for the API: the finish-tile bakes run on the process's shared pool (AtomicThreadPool::run_shared), whose threads it does not bound. Value: ``4U``.
 
 .. cpp:namespace:: gui_forms
 

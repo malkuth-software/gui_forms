@@ -233,7 +233,6 @@ src/core/host/frame_capture/frame_capture.cpp write_file 1
 src/core/host/services/host_services.cpp HostServices::play_sound_cue 1
 src/core/host/services/host_services.cpp HostServices::show_dialog 3
 src/core/host/windowing/host_windowing.cpp HostWindowing::window_created 2
-src/core/resources/fonts/bundled_font_set.cpp make_decode_pool 1
 src/core/resources/image_atlas/image_atlas.cpp ImageAtlas::ImageAtlas 1
 src/core/resources/image_atlas/image_atlas.cpp ImageAtlas::apply_pending_fills 1
 src/core/resources/image_list/image_list/image_list.cpp ImageList::add_png 1

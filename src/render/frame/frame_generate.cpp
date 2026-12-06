@@ -306,24 +306,13 @@ void FrameGenerator::resolve_live(FrameKernelInput& input) {
     plan_frame_image(input);
 }
 
-AtomicThreadPool* FrameGenerator::pool() {
-    if (pool_tried_) return pool_.get();
-    pool_tried_ = true;
+std::size_t FrameGenerator::parallel_slots() const noexcept {
 #if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
-    return nullptr;
+    return 1U;
 #else
-    const std::uint32_t threads =
-        std::min<std::uint32_t>(stxlib::processor_count(), static_cast<std::uint32_t>(maximum_frame_tasks));
-    if (threads < 2U) return nullptr;
-    try {
-        pool_ = std::make_unique<AtomicThreadPool>(threads);
-    } catch (const std::runtime_error&) {
-        // The system refused the pool's threads (AtomicThreadPool reports
-        // stxlib's failure so): every level runs on the calling thread. Out
-        // of memory passes on to the frame's edge.
-        pool_.reset();
-    }
-    return pool_.get();
+    const std::size_t processors = stxlib::processor_count();
+    const std::size_t slots = std::min<std::size_t>(processors, maximum_frame_tasks);
+    return slots < 2U ? 1U : slots;
 #endif
 }
 
@@ -490,11 +479,8 @@ void FrameGenerator::run_level(const FrameTarget& target, const std::size_t begi
     for (std::size_t index = begin; index < end; ++index) {
         if (index == begin || tasks_[index].kind != tasks_[index - 1U].kind) ++runs;
     }
-    AtomicThreadPool* const workers = pixels >= minimum_parallel_frame_pixels && end - begin > 1U ? pool() : nullptr;
-    const std::size_t slots =
-        workers != nullptr ? std::min<std::size_t>(std::min<std::size_t>((*workers).thread_count(), maximum_frame_tasks),
-                                                   end - begin)
-                           : 1U;
+    const bool parallel = pixels >= minimum_parallel_frame_pixels && end - begin > 1U;
+    const std::size_t slots = parallel ? std::min<std::size_t>(parallel_slots(), end - begin) : 1U;
     std::array<AtomicTask, maximum_frame_tasks> entries{};
     for (std::size_t slot = 0U; slot < slots; ++slot) {
         FrameWorker& share = worker(slot);
@@ -507,14 +493,17 @@ void FrameGenerator::run_level(const FrameTarget& target, const std::size_t begi
         share.dropped = 0U;
         entries[slot] = AtomicTask{&run_worker, &share};
     }
+    // On the process's shared pool (owner, 2026-12-05), which runs every
+    // slot once, there or here, and never waits for another caller.
+    bool pooled = false;
     if (slots > 1U) {
-        (*workers).run(std::span<const AtomicTask>(entries.data(), slots));
+        pooled = AtomicThreadPool::run_shared(std::span<const AtomicTask>(entries.data(), slots));
     } else {
         run_worker(workers_[0].get());
     }
     if (counts == nullptr) return;
     (*counts).runs += runs;
-    if (slots > 1U) (*counts).runs_to_workers += runs;
+    if (pooled) (*counts).runs_to_workers += runs;
     for (std::size_t slot = 0U; slot < slots; ++slot) (*counts).dropped += (*workers_[slot]).dropped;
 }
 
