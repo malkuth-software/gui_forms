@@ -791,6 +791,27 @@ void BundledFontSet::load_from_pack(std::size_t index) {
     }
 }
 
+void BundledFontSet::decode_core_faces(const CancellationFlag& cancellation) {
+    if (!pack_set_) {
+        for (const BundledFaceUse& use : face_uses) {
+            if (cancellation.requested()) return;
+            if (!use.required) continue;
+            const std::optional<std::size_t> position = manifest_position(use.file_name);
+            if (position) static_cast<void>(result_of(*position));
+        }
+        return;
+    }
+    std::uint32_t unclaimed = 0U;
+    if (!eager_claimed_.compare_exchange_strong(unclaimed, 1U, std::memory_order_acq_rel, std::memory_order_relaxed))
+        return;
+    if (!pack_opened_) return;
+    for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) {
+        if (cancellation.requested()) return;
+        if (!(*index_).groups[group].eager) continue;
+        decode_group_once(group);
+    }
+}
+
 void BundledFontSet::decode_eager_groups() {
     if (!pack_opened_) return;
     for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) {

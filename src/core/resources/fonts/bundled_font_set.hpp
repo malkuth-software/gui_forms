@@ -21,6 +21,10 @@ namespace stx_fontpack {
 struct PackIndex;
 } // namespace stx_fontpack
 
+namespace gui_forms {
+class CancellationFlag;
+} // namespace gui_forms
+
 namespace gui_forms::detail {
 
 class ProgramTypeface;
@@ -224,6 +228,16 @@ public:
     [[nodiscard]] std::uint64_t loaded_bytes() const;
     // Pack groups decoded so far, refused ones included; 0 for a directory set.
     [[nodiscard]] std::size_t decoded_group_count() const;
+    // Decodes the core faces now, before anything asks for them: a pack set's eager groups,
+    // or a directory set's required faces, each through its gate as a request would, so a
+    // face decoded here is kept and handed to every later request. Stops between groups (or
+    // faces) once `cancellation` is requested; a group already decoding finishes. A pack
+    // set's eager groups are claimed here, so the first request does not decode them again:
+    // a request meanwhile waits only for its own face's group, and only while that group is
+    // being decoded; a group not yet reached is decoded by the request that needs it.
+    // Nothing for a set whose eager groups a request or the start-up check already claimed.
+    // Any thread: CoreFontStart calls it on its worker at Application::create.
+    void decode_core_faces(const CancellationFlag& cancellation);
 
 private:
     struct OnceGate;

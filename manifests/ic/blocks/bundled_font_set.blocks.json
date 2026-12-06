@@ -28,6 +28,24 @@
         "type": "FontFaceLoad",
         "owns": "caller"
       }
+    },
+    {
+      "name": "gui_forms.bundledfontset.decode_core_faces",
+      "mode": "legal",
+      "call": "decode_core_faces",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::BundledFontSet"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
     }
   ]
 }
