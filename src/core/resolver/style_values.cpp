@@ -160,16 +160,24 @@ bool forced_colours_of(const Control& control) noexcept {
 // the pass draws for its origin as a fill, as a primitive's colour
 // parameter is (part_plan): a literal takes the state's plate, a role its
 // side's colour.
-StyleValue resolve_fresh(const Control& control, const Theme& theme, const StylePropertyDeclaration& registered,
-                         const AnatomyStateSet states) {
-    std::vector<AncestorFacts> ancestors{};
-    const CompiledThemeRules::StyleResolution resolved = style_cascade(control, theme, registered, states, ancestors);
+// The value `resolved` gives `registered` in `states`, mapped for forced
+// colours.
+StyleValue value_of(const Control& control, const StylePropertyDeclaration& registered,
+                    const CompiledThemeRules::StyleResolution& resolved, const AnatomyStateSet states) {
     StyleValue value = resolved.declaration == nullptr ? initial_value(registered)
                                                        : declared_value(control, registered, *resolved.declaration);
     if (value.kind == StylePropertyKind::colour && forced_colours_of(control)) {
         value.colour = high_contrast_colour(value.origin, ColourPosition::fill, surface_state_of(states),
                                             states.contains(AnatomyState::selected));
     }
+    return value;
+}
+
+StyleValue resolve_fresh(const Control& control, const Theme& theme, const StylePropertyDeclaration& registered,
+                         const AnatomyStateSet states) {
+    std::vector<AncestorFacts> ancestors{};
+    const CompiledThemeRules::StyleResolution resolved = style_cascade(control, theme, registered, states, ancestors);
+    const StyleValue value = value_of(control, registered, resolved, states);
     return value;
 }
 
@@ -368,18 +376,40 @@ StyleValue kept_or_resolved(const Control& control, const StylePropertyDeclarati
 
 } // namespace
 
-CompiledThemeRules::FieldProvenance Theme::style_provenance(const Control& control, const std::string_view part,
-                                                           const std::string_view name,
-                                                           const AnatomyStateSet states) const {
-    const stxlib::Optional<std::size_t> found = find_style_property(control.anatomy(), part, name);
-    if (found.absent()) return CompiledThemeRules::FieldProvenance{};
-    const StylePropertyDeclaration& registered = control.anatomy().style_properties[*found.value()];
-    std::vector<AncestorFacts> ancestors{};
-    const CompiledThemeRules::StyleResolution resolved = style_cascade(control, *this, registered, states, ancestors);
-    return resolved.provenance;
-}
-
 namespace product {
+
+ObservedStyleValue observe_value(const Control& control, const std::string_view part, const std::string_view name) {
+    ObservedStyleValue observed{};
+    const ControlAnatomy& anatomy = control.anatomy();
+    const stxlib::Optional<std::size_t> found = find_style_property(anatomy, part, name);
+    if (found.absent()) return observed;
+    const StylePropertyDeclaration& registered = anatomy.style_properties[*found.value()];
+    // One set of states for the value and its provenance: the published
+    // ones part_value reads.
+    const AnatomyStateSet states = detail::ControlTreeAccess::published_states(control);
+    std::vector<AncestorFacts> ancestors{};
+    const CompiledThemeRules::StyleResolution resolved =
+        style_cascade(control, control.effective_theme(), registered, states, ancestors);
+    observed.destination = value_of(control, registered, resolved, states);
+    observed.value = observed.destination;
+    observed.provenance = resolved.provenance;
+    // The motion as it stands, read and never stepped: a value under way
+    // is the one it has reached; a settled one not yet released stands at
+    // its end. A change the control has not read yet starts nothing here.
+    const detail::KeptResolutions* const kept = detail::existing_kept_storage(control);
+    if (kept == nullptr || !registered.animatable) return observed;
+    for (const std::unique_ptr<detail::StyleMotion>& held : (*kept).style_motions) {
+        const detail::StyleMotion& motion = *held;
+        if (motion.part != registered.part || motion.name != registered.name) continue;
+        const bool moving = motion.progress && !(*motion.progress).settled();
+        StyleValue shown = motion.to;
+        if (moving) shown = motion_value_at(motion, (*motion.progress).current());
+        observed.moving = moving;
+        observed.pending = !(motion.to == observed.destination);
+        observed.value = shown;
+    }
+    return observed;
+}
 
 StyleValue part_value(const Control& control, const std::string_view part, const std::string_view name) {
     const StylePropertyDeclaration& registered = registered_or_fail(control, part, name);

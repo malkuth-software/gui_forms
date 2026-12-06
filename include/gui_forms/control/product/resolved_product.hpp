@@ -62,6 +62,25 @@ struct GUI_FORMS_API StyleValue final {
     }
 };
 
+// What an inspection shows of a registered style property, read without
+// effect: for the control's published states, the value `part_value`
+// would answer and where it came from (FieldProvenance, for those same
+// states). `moving`: a transition is under way and `value` is the value it
+// has reached. `pending`: the resolved value has changed and the control
+// has not read it since, so a transition that the control's next read
+// would start has not started; `value` is then the value last answered
+// and `destination` the resolved one (otherwise the two are equal). Nothing
+// is resolved into the control's kept answers, no arrangement answer is
+// recorded, and no motion is started or advanced. A name its type did not
+// register for that part answers an unauthored default.
+struct GUI_FORMS_API ObservedStyleValue final {
+    StyleValue value{};
+    StyleValue destination{};
+    bool moving{};
+    bool pending{};
+    CompiledThemeRules::FieldProvenance provenance{};
+};
+
 namespace product {
 
 // --- A part's look in a state.
@@ -111,6 +130,9 @@ namespace product {
                                                   std::string_view name);
 [[nodiscard]] GUI_FORMS_API StyleValue part_value(const Control& control, std::string_view part,
                                                   std::string_view name, AnatomyStateSet states);
+// observe_value: see ObservedStyleValue.
+[[nodiscard]] GUI_FORMS_API ObservedStyleValue observe_value(const Control& control, std::string_view part,
+                                                             std::string_view name);
 // A drawing canvas's look (resolve_canvas_look) in `context`, or an item's.
 [[nodiscard]] GUI_FORMS_API CanvasLook canvas_look(const Control& control, ControlVisualContext context);
 [[nodiscard]] GUI_FORMS_API CanvasLook canvas_look(const Control& control, ControlVisualContext context,

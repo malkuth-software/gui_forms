@@ -249,21 +249,27 @@ std::string style_value_text(const StylePropertyDeclaration& registered, const S
 }
 
 // The control's registered style properties (the theme extension), each
-// with its resolved value in the control's published states and the rule
-// that set it, as the parts' fields list theirs.
-void style_properties_text(const Control& control, const Theme& theme, std::string& text) {
+// with the value it reads in its published states and the rule that set
+// it in those states, as the parts' fields list theirs, read without
+// effect (product::observe_value): nothing is resolved into its kept
+// answers and no motion is started or stepped.
+void style_properties_text(const Control& control, std::string& text) {
     const ControlAnatomy& anatomy = control.anatomy();
     if (anatomy.style_properties.empty()) return;
-    const AnatomyStateSet states = control.anatomy_states();
     for (const StylePropertyDeclaration& registered : anatomy.style_properties) {
-        const StyleValue value = product::part_value(control, registered.part, registered.name);
-        const CompiledThemeRules::FieldProvenance field =
-            theme.style_provenance(control, registered.part, registered.name, states);
+        const ObservedStyleValue observed = product::observe_value(control, registered.part, registered.name);
         text += "style " + std::string(registered.name);
         if (!registered.part.empty()) text += " of " + std::string(registered.part);
         text += " (" + std::string(style_property_kind_name(registered.kind)) + ", " +
-                std::string(style_property_use_name(registered.use)) + "): " + style_value_text(registered, value) +
-                "; " + (value.authored ? field_source(field) : std::string("initial")) + "\n";
+                std::string(style_property_use_name(registered.use)) + "): " +
+                style_value_text(registered, observed.value);
+        if (observed.moving) text += ", moving to " + style_value_text(registered, observed.destination);
+        if (observed.pending) {
+            text += ", changed to " + style_value_text(registered, observed.destination) +
+                    " (its transition starts when the control next reads it)";
+        }
+        text += "; " + (observed.destination.authored ? field_source(observed.provenance) : std::string("initial")) +
+                "\n";
     }
 }
 
@@ -338,7 +344,7 @@ void parts_section(void* context, const InspectRequest& request, std::string& te
     }
     if (listed == 0U) text += "no part painted by the theme engine is recorded for it\n";
     if (left_out != 0U) text += "... and " + std::to_string(left_out) + " more parts\n";
-    style_properties_text(control, theme, text);
+    style_properties_text(control, text);
 }
 
 } // namespace

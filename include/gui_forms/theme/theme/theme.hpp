@@ -132,16 +132,6 @@ public:
     // style and look, and its window's user theme live.
     void part_provenance(const Control& control, const PartQuery& query, CompiledThemeRules::Resolution& resolution,
                          CompiledThemeRules::PartProvenance& provenance) const;
-    // Where `control`'s registered style property `name` of `part` (empty,
-    // the control's own) came from in `states`, for an inspection: the
-    // winning rule's provenance as product::part_value resolves it,
-    // unauthored where no rule defines the name or the type does not
-    // register it. Paint never calls it; the borrows stay valid while this
-    // theme, the control's inline style and look, and its window's user
-    // theme live.
-    [[nodiscard]] CompiledThemeRules::FieldProvenance style_provenance(const Control& control, std::string_view part,
-                                                                       std::string_view name,
-                                                                       AnatomyStateSet states) const;
     // `control`'s primary text font (T4 fonts): `own`, the font it holds,
     // with the font fields (RecipeField::font_family to letter_spacing) of
     // the theme's rules matching it at rest in place: no part, the region

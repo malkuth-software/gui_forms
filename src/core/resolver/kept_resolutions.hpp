@@ -245,6 +245,9 @@ void clear_full_entries(KeptResolutions& kept, Entries& entries) noexcept {
 // `control`'s table as it is, made empty on first use (in the record's
 // resolver slot), without the check kept_resolutions_of makes.
 [[nodiscard]] KeptResolutions& kept_storage_of(const Control& control);
+// `control`'s table if its slot holds one, else null; makes nothing and
+// clears nothing (an inspection's read).
+[[nodiscard]] const KeptResolutions* existing_kept_storage(const Control& control) noexcept;
 
 // `control`'s table if it holds one made under the facts that stand now,
 // else null; it neither makes nor clears a table (a read outside the
