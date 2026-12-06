@@ -75,9 +75,6 @@ public:
         return root.display_generation_;
     }
     [[nodiscard]] static EnginePartTable& engine_parts(SurfaceRoot& root) noexcept { return root.engine_parts_; }
-    [[nodiscard]] static std::vector<detail::tracker::Slot>& explicit_presentations(SurfaceRoot& root) noexcept {
-        return root.explicit_presentations_;
-    }
     [[nodiscard]] static detail::FramePhaseStack& frame_phases(SurfaceRoot& root) noexcept {
         return root.frame_phases_;
     }
@@ -107,6 +104,10 @@ public:
         return root.resources_;
     }
     // Fills the image atlases deferred during the pass (never throws).
+    // The settle's backplane image at `scale` (SurfaceRoot::make_window_backplane).
+    static void make_window_backplane(SurfaceRoot& root, const DeviceScale scale) {
+        root.make_window_backplane(scale);
+    }
     static void apply_deferred_image_fills(SurfaceRoot& root) noexcept {
         if (root.resources_) (*root.resources_).apply_deferred_image_fills();
     }
@@ -118,12 +119,6 @@ public:
     }
     [[nodiscard]] static TextMetricsProvider*& text_metrics_provider(SurfaceRoot& root) noexcept {
         return root.text_metrics_provider_;
-    }
-    [[nodiscard]] static std::vector<detail::tracker::Slot>& variant_presentations(SurfaceRoot& root) noexcept {
-        return root.variant_presentations_;
-    }
-    [[nodiscard]] static std::vector<detail::tracker::Slot>& whole_presentations(SurfaceRoot& root) noexcept {
-        return root.whole_presentations_;
     }
 
     // The root's thread check (SurfaceRoot::require_root_thread), which the

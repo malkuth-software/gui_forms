@@ -71,10 +71,12 @@ private:
     // everything it reaches (manifests/handover_points.toml).
     void require_root_thread(const std::string_view operation) { Access::require_root_thread(surface_, operation); }
 
-    // The backplane readers this frame's descriptions damaged, presented again
-    // in the same frame, after the plane's descriptions, so glass shows the
-    // backplane as drawn (E9-B); `again` runs the engines once more for them.
-    void present_backplane_readers(bool again);
+    // The backplane readers the backplane plane's descriptions damaged,
+    // presented in the same frame after the window's image is made, so
+    // glass shows the backplane as drawn (E9-B); never described a second
+    // time. Readers damaged later in the frame (a routine marking the
+    // backplane plane) are presented at the next frame's.
+    void present_backplane_readers();
     stxlib::Optional<PaintReceipt> paint_rectangles_in_frame(Painter& painter, std::span<const Rect> rectangles,
                                                           bool explicit_request);
     // A capture at the surface's own scale in retained presenting (E-4):
@@ -110,15 +112,26 @@ private:
     // Each control owing its resolution: its kept resolutions written for
     // what its parts are made of now (product::make_current).
     void run_resolve_engine();
-    // Each control owing its description, in slot order: not shown or being
-    // initialized, it is deferred (describe_deferred); else its routines
-    // specify it (specify_display_chunk, inputs from its record) and collect
-    // takes its region.
-    void run_describe_engine();
-    // Each control owing a presentation from its specification, not shown or
-    // described this frame: recorded again (present_again), its region
-    // collected.
-    void run_present_engine();
+    // Which controls an engine run takes (prepare_frame): those placed in
+    // the backplane plane, whose chunks the window's backplane image is
+    // made of, or every other one, which may read that image.
+    enum class EnginePlanes : std::uint8_t {
+        backplane,
+        rest,
+    };
+    // Each control owing its description among `planes`, in slot order: not
+    // shown or being initialized, it is deferred (describe_deferred); else
+    // its routines specify it (specify_display_chunk, inputs from its
+    // record) and collect takes its region. The others keep their bit.
+    void run_describe_engine(EnginePlanes planes);
+    // Each control owing a presentation from its specification among
+    // `planes`, not shown or described this frame: recorded again
+    // (present_again), its region collected. The others keep their bit; the
+    // run over the rest clears the presentation requests.
+    void run_present_engine(EnginePlanes planes);
+    // Clears every slot's present_explicit, present_whole and present_variant
+    // frame bits (how its presentation was asked for).
+    void clear_presentation_requests() noexcept;
     // Describes one control (E-3): its previous chunk, committed size,
     // frame scale and plane read from its record, specify_display_chunk,
     // collect_region. A routine that throws leaves its old chunk, its paint

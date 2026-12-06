@@ -2075,17 +2075,17 @@ gui_forms::SurfaceRoot
 
       The in-use sign's state, made on first use (out of memory throws std::bad_alloc).
 
-   .. cpp:function:: void refresh_backdrop()
+   .. cpp:function:: bool refresh_backdrop()
 
       *Protected.*
 
-      Resolves the grant from the request, the compositor state, the declaration and the presentation settings, applies a changed backdrop through the host services, and raises backdrop_changed when it changed.
+      Resolves the grant from the request, the compositor state, the declaration and the presentation settings, applies a changed backdrop through the host services, and raises backdrop_changed when it changed. False when a handler of it destroyed the window (call_out.hpp).
 
-   .. cpp:function:: void apply_presentation(PresentationSettings settings)
+   .. cpp:function:: bool apply_presentation(PresentationSettings settings)
 
       *Protected.*
 
-      Puts ``settings``, valid, in force (presentation_settings_), with every consequence: remeasure, motion, backdrop, the scheme's theme and presentation_changed.
+      Puts ``settings``, valid, in force (presentation_settings_), with every consequence: remeasure, motion, backdrop, the scheme's theme and presentation_changed. False when a handler it raised destroyed the window (call_out.hpp): nothing of it may be touched then.
 
    .. cpp:function:: KeyBindings& held_key_bindings()
 
@@ -2093,11 +2093,11 @@ gui_forms::SurfaceRoot
 
       The table the window holds, else the application's it reads; made (one allocation) for a window with neither, which then holds it. Used to seed or share a table.
 
-   .. cpp:function:: void lower_theme_backdrop_chain()
+   .. cpp:function:: bool lower_theme_backdrop_chain()
 
       *Protected.*
 
-      The theme's chain for this window (Theme::window_backdrop_chain), put in force unless the application set its own.
+      The theme's chain for this window (Theme::window_backdrop_chain), put in force unless the application set its own. False when a backdrop_changed handler destroyed the window.
 
    .. cpp:function:: detail::InteractionState& interaction_state()
 

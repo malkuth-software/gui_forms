@@ -163,3 +163,10 @@ from = "threading"
 to = "core/*"
 include = "src/core/threading/start_thread.hpp -> src/core/failure/fail_fast.hpp"
 reason = "Header-only fail-fast used by the thread start"
+
+[[exception]]
+id = "E6b"
+from = "threading"
+to = "core/*"
+include = "src/core/threading/worker.cpp -> src/core/failure/fail_fast.hpp"
+reason = "Header-only fail-fast used by the worker pool (step 11), as E6"

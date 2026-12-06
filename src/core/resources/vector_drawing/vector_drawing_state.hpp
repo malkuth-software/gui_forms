@@ -6,7 +6,7 @@
 // drawing so that every emitter borrows the same geometry. Shared
 // read-only by every copy of the drawing's handle.
 
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/resources/vector_drawing/vector_drawing.hpp"
 #include "gui_forms/types/paint_path/paint_path.hpp"
 

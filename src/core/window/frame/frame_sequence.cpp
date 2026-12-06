@@ -217,6 +217,11 @@ stxlib::Optional<ControlSnapshot> detail::FrameSequence::snapshot_control(const 
     // What the frame owes is described first, its regions collected (E-3).
     prepare_frame();
     // Painting from here to the return, as paint is for its pass.
+    // A capture borrows the window's backplane at its scale, made here
+    // (when not held already), before its walk records anything that reads
+    // it; after one at another scale the next frame makes the window's own
+    // again.
+    Access::make_window_backplane(surface_, DeviceScale{scale});
     const CapturePaintLease painting(surface_, scale);
     std::uint64_t visited_nodes = 0;
     std::uint64_t painted_controls = 0;
@@ -306,6 +311,11 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
     // What the frame owes is described first, its regions collected (E-3).
     prepare_frame();
     // Painting from here to the return, as paint is for its pass.
+    // A capture borrows the window's backplane at its scale, made here
+    // (when not held already), before its walk records anything that reads
+    // it; after one at another scale the next frame makes the window's own
+    // again.
+    Access::make_window_backplane(surface_, DeviceScale{scale});
     const CapturePaintLease painting(surface_, scale);
     std::uint64_t visited_nodes = 0;
     std::uint64_t painted_controls = 0;
@@ -470,6 +480,11 @@ std::optional<WindowCapture> detail::FrameSequence::capture_control(const Contro
     // What the frame owes is described first, its regions collected (E-3).
     prepare_frame();
     // Painting from here to the return, as paint is for its pass.
+    // A capture borrows the window's backplane at its scale, made here
+    // (when not held already), before its walk records anything that reads
+    // it; after one at another scale the next frame makes the window's own
+    // again.
+    Access::make_window_backplane(surface_, DeviceScale{scale});
     const CapturePaintLease painting(surface_, scale);
     std::uint64_t visited_nodes = 0;
     std::uint64_t painted_controls = 0;
@@ -713,7 +728,7 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles(
                 const Rect clipped = Rect::intersection(requested, window_bounds);
                 if (clipped.empty()) continue;
                 if (Access::describing_now(surface_)) {
-                    frame_.next_frame_damage.push_back(clipped);
+                    if (frame_.next_frame_damage.push_copy(clipped).failed()) throw std::bad_alloc();
                 } else {
                     Access::add_damage_all_planes(surface_, clipped);
                 }
@@ -1176,15 +1191,29 @@ void detail::FrameSequence::prepare_frame() {
     Access::ensure_layout(surface_, true);
     if (!Access::root(surface_) || !(*Access::root(surface_)).is_alive()) return;
     // With retained presenting off the walks record as they paint (the
-    // reference path): the settle placed the damage.
+    // reference path): the settle placed the damage, and the window's
+    // backplane image is made between the backplane plane's recording and
+    // the rest (record_ahead).
     if (!detail::retained_presenting()) return;
     // The kept draw order after layout and before describe (D-2).
     Access::refresh_draw_order(surface_);
-    run_describe_engine();
-    run_present_engine();
-    // Glass over a backplane these descriptions changed shows the change in
-    // this frame (E9-B).
-    present_backplane_readers(true);
+    // Paint first, then display, never a partial frame (owner, 2026-12-05).
+    // The window's backplane image is made of its material and the
+    // backplane plane's chunks alone (make_window_backplane): those are
+    // described and presented first, the image made from them, and only
+    // then is anything that reads it described, once.
+    run_describe_engine(EnginePlanes::backplane);
+    run_present_engine(EnginePlanes::backplane);
+    Access::make_window_backplane(surface_, DeviceScale{Access::scale(surface_)});
+    // Glass over a backplane those descriptions changed shows the change in
+    // this frame (E9-B): presented from its specification below, or
+    // described there when it owes that anyway.
+    present_backplane_readers();
+    run_describe_engine(EnginePlanes::rest);
+    run_present_engine(EnginePlanes::rest);
+    // Readers a routine's mark of the backplane plane damaged while the
+    // rest was described: presented at the next frame, after its image.
+    present_backplane_readers();
     // The settle of the window's plan: every chunk the engines replaced
     // noted its entry as it was written (note_display_chunk_change), a
     // rebuilt draw order marked the plan whole; placed once, here, from
@@ -1219,7 +1248,18 @@ void detail::FrameSequence::run_resolve_engine() {
     frame_.engine_indices.clear();
 }
 
-void detail::FrameSequence::run_describe_engine() {
+namespace {
+
+// Whether an engine run takes `control`: the backplane run (`backplane_run`)
+// takes the controls placed in the backplane plane, the other run the rest.
+bool engine_run_takes(const Control& control, const bool backplane_run) noexcept {
+    const bool backplane = detail::ControlTreeAccess::placed_plane(control) == PaintPlane::backplane;
+    return backplane == backplane_run;
+}
+
+} // namespace
+
+void detail::FrameSequence::run_describe_engine(const EnginePlanes planes) {
     if (!Access::segment(surface_).frame_bits_pending(detail::tracker::FrameBit::describe_owed)) return;
     // One snapshot per frame: a mark a routine makes sets the bit again for
     // the next frame.
@@ -1236,16 +1276,26 @@ void detail::FrameSequence::run_describe_engine() {
         // too.
         detail::tracker::Record* const record = Access::segment(surface_).record_at_index(frame_.engine_indices[position]);
         if (record == nullptr) continue;
-        ++frame_.frame_visited;
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
+        // Another run's control keeps its bit for that run.
+        if (!engine_run_takes(control, planes == EnginePlanes::backplane)) {
+            Access::segment(surface_).set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
+            continue;
+        }
+        ++frame_.frame_visited;
         // Before the routines, the shown test alone (decision 4); a control
         // being initialized keeps its last description until end_init.
         if (!Access::shown_for_describe(surface_, control) || detail::ControlTreeAccess::initializing(control)) {
             Access::segment(surface_).set_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
             continue;
         }
-        static_cast<void>(describe_control(control, slot, true));
+        // Held for the routines (audit M2): a routine that releases its own
+        // control (detaches it, drops the program's last reference) leaves
+        // the control alive until its description is placed.
+        const Control::Ptr held = control.weak_from_this().lock();
+        if (held == nullptr) continue;
+        static_cast<void>(describe_control(*held, slot, true));
         ++frame_.frame_described;
     }
     unwind.dismiss();
@@ -1401,11 +1451,15 @@ void detail::FrameSequence::check_localized_claim(const Control& control, const 
     detail::fail_fast("surface_root.localized_mark", message);
 }
 
-void detail::FrameSequence::run_present_engine() {
+void detail::FrameSequence::clear_presentation_requests() noexcept {
+    Access::segment(surface_).clear_frame_bits(detail::tracker::FrameBit::present_explicit);
+    Access::segment(surface_).clear_frame_bits(detail::tracker::FrameBit::present_whole);
+    Access::segment(surface_).clear_frame_bits(detail::tracker::FrameBit::present_variant);
+}
+
+void detail::FrameSequence::run_present_engine(const EnginePlanes planes) {
     if (!Access::segment(surface_).frame_bits_pending(detail::tracker::FrameBit::present_owed)) {
-        Access::explicit_presentations(surface_).clear();
-        Access::whole_presentations(surface_).clear();
-        Access::variant_presentations(surface_).clear();
+        if (planes == EnginePlanes::rest) clear_presentation_requests();
         return;
     }
     frame_.engine_indices.clear();
@@ -1452,22 +1506,17 @@ void detail::FrameSequence::run_present_engine() {
         // revisions). Else the region is collected whether or not the
         // commands compare equal: an engine part may draw new pixels under
         // the same raster.
-        const bool variant = std::find(Access::variant_presentations(surface_).begin(), Access::variant_presentations(surface_).end(), slot) !=
-                             Access::variant_presentations(surface_).end();
-        const bool whole = std::find(Access::whole_presentations(surface_).begin(), Access::whole_presentations(surface_).end(), slot) !=
-                           Access::whole_presentations(surface_).end();
-        const bool explicit_only = !variant && std::find(Access::explicit_presentations(surface_).begin(),
-                                                         Access::explicit_presentations(surface_).end(), slot) !=
-                                                   Access::explicit_presentations(surface_).end();
+        const bool variant = Access::segment(surface_).frame_bit(slot, detail::tracker::FrameBit::present_variant);
+        const bool whole = Access::segment(surface_).frame_bit(slot, detail::tracker::FrameBit::present_whole);
+        const bool explicit_only =
+            !variant && Access::segment(surface_).frame_bit(slot, detail::tracker::FrameBit::present_explicit);
         if (!explicit_only) {
             const bool always = !(variant && !whole);
             Access::collect_region(surface_, control, previous.get(), detail::ControlTreeAccess::root_display_chunk(control).get(),
                            always);
         }
     }
-    Access::explicit_presentations(surface_).clear();
-    Access::whole_presentations(surface_).clear();
-    Access::variant_presentations(surface_).clear();
+    if (planes == EnginePlanes::rest) clear_presentation_requests();
     frame_.engine_indices.clear();
     Access::engine_recorders(surface_).presenting.reset(nullptr, DeviceScale{});
 }
@@ -1511,7 +1560,10 @@ void detail::FrameSequence::describe_for_capture(const std::span<const Control::
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
         Access::segment(surface_).reset_frame_bit(slot, detail::tracker::FrameBit::describe_deferred);
-        static_cast<void>(describe_control(control, slot, false));
+        // Held for the routines, as in the describe engine (audit M2).
+        const Control::Ptr held = control.weak_from_this().lock();
+        if (held == nullptr) continue;
+        static_cast<void>(describe_control(*held, slot, false));
     }
     frame_.engine_chunks_rebuilt = rebuilt_before;
     frame_.engine_invalidations_consumed = consumed_before;
@@ -1519,7 +1571,7 @@ void detail::FrameSequence::describe_for_capture(const std::span<const Control::
     Access::engine_recorders(surface_).specifying.reset(nullptr, DeviceScale{});
 }
 
-void detail::FrameSequence::present_backplane_readers(const bool again) {
+void detail::FrameSequence::present_backplane_readers() {
     if (Access::backplane_readers_owed(surface_).empty()) return;
     std::vector<std::size_t> owed{};
     owed.swap(Access::backplane_readers_owed(surface_));
@@ -1530,12 +1582,6 @@ void detail::FrameSequence::present_backplane_readers(const bool again) {
         static_cast<void>(Access::damage_engine_part(surface_, *record, damaged));
     }
     if (damaged.parts > 0U) Access::metrics(surface_).record_engine_input_damage(damaged.parts, damaged.area);
-    if (!again) return;
-    run_describe_engine();
-    run_present_engine();
-    // Readers this second round damaged (glass over glass on the backplane)
-    // are owed to the next frame, never a third round.
-    present_backplane_readers(false);
 }
 
 void detail::FrameSequence::refresh_frame_plan() {
