@@ -380,13 +380,15 @@ FrameChrome::FrameChrome(Runtime& runtime, std::string_view title, double width,
     : runtime_(runtime),
       size_{std::max(1.0, width), runtime.desk.theme().title_bar_height - runtime.desk.theme().border_width},
       scale_(scale) {
-    const SurfaceFrameTheme& theme = runtime_.desk.theme();
-    const Color text = theme_color(theme.title_text);
+    // The strip takes the program's theme (its Window joins the running
+    // application, and with it the theme): the classes window-frame,
+    // window-frame.active and the labels in it are styled by the theme
+    // (GUI.Forms' light sheet: the chrome role and its ink, as the command
+    // plane), not by colours written here.
     root_ = make_control<Panel>(StableId("host.frame.root"));
-    (*root_).set_background(theme_color(theme.title_inactive));
+    static_cast<void>((*root_).add_class("window-frame"));
     title_ = make_control<Label>(StableId("host.frame.title"), std::string(title));
     (*title_).font = stxlib::Optional<FontSpec>::of(FontSpec{FontRole::control, 13, 400, false});
-    (*title_).fore_color = stxlib::Optional<Color>::of(text);
     (*title_).vertical_alignment = VerticalAlignment::center;
     (*root_).add_child(title_);
     // U+2013, U+25A1 and U+00D7: minimise, maximise and close.
@@ -397,7 +399,6 @@ FrameChrome::FrameChrome(Runtime& runtime, std::string_view title, double width,
     for (std::size_t index = 0U; index < boxes.size(); ++index) {
         Label& box = *boxes[index];
         box.font = stxlib::Optional<FontSpec>::of(FontSpec{FontRole::control, 15, 400, false});
-        box.fore_color = stxlib::Optional<Color>::of(text);
         box.alignment = HorizontalAlignment::center;
         box.vertical_alignment = VerticalAlignment::center;
     }
@@ -436,8 +437,11 @@ void FrameChrome::set_title(std::string_view title) {
 void FrameChrome::set_active(bool active) {
     if (active == active_) return;
     active_ = active;
-    const SurfaceFrameTheme& theme = runtime_.desk.theme();
-    (*root_).set_background(theme_color(active ? theme.title_active : theme.title_inactive));
+    if (active) {
+        static_cast<void>((*root_).add_class("active"));
+    } else {
+        static_cast<void>((*root_).remove_class("active"));
+    }
 }
 
 void FrameChrome::set_boxes(bool minimize, bool maximize, bool maximized) {

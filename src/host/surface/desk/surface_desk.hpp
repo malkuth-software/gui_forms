@@ -194,21 +194,20 @@ struct SurfaceFrameTheme final {
     double tab_width{160.0};
     double tab_height{24.0};
     double tab_gap{4.0};
-    // The surface behind every layer, the edge, and the title bar's
-    // background and text, for the active window and the others.
+    // The title strip itself is the theme's (FrameChrome: the window-frame
+    // class); these are the surface behind the layers and the edge the
+    // manager composes, in the light sheet's lines (dark-line for the
+    // active window, ordinary-line for the others).
     std::uint32_t background{0x1E1E1EU};
-    std::uint32_t border_active{0x3F3F46U};
-    std::uint32_t border_inactive{0x2D2D30U};
-    std::uint32_t title_active{0x2D2D30U};
-    std::uint32_t title_inactive{0x3C3C40U};
-    std::uint32_t title_text{0xF0F0F0U};
+    std::uint32_t border_active{0x496C9FU};
+    std::uint32_t border_inactive{0x6384B2U};
     // The capsule's face and glyphs; the half that invites the close's
     // second click (green) and the X (red); the snap target shown during a
     // move, drawn over the scene with snap_preview_alpha (0 to 255). These
     // are defaults (2026-11-15), standing until the theme engine supplies
     // frame and capsule colours.
-    std::uint32_t capsule_face{0x3F3F46U};
-    std::uint32_t capsule_glyph{0xF0F0F0U};
+    std::uint32_t capsule_face{0xA5C4F1U};
+    std::uint32_t capsule_glyph{0x153765U};
     std::uint32_t capsule_ready{0x2EA043U};
     std::uint32_t capsule_close{0xD1242FU};
     std::uint32_t snap_preview{0x3F7FBFU};

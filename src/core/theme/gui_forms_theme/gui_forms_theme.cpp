@@ -703,6 +703,22 @@ radio-button:checked::part(indicator):state(lamp) {
   box-shadow: inset 0 0 3px #eaffdcb0;
 }
 
+/* The window manager's frames (src/host/surface: the browser host and the
+   framebuffer appliance): the title strip in the chrome of the command
+   plane, its text in the chrome's ink. The active window's strip is the
+   command plane's own gradient; the others are its flat chrome. */
+.window-frame {
+  background: role(chrome);
+  border: none;
+}
+.window-frame.active {
+  background: linear-gradient(to bottom, #e8f2ff, #cadefb);
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 #a5c4f1;
+}
+.window-frame label {
+  color: role(ink-on-chrome);
+}
+
 /* The business card (PlaySuite and Plan Paint parity, 2026-11-15): a bone
    paper stock with a faint fibre, edged a shade darker, printed in a warm
    black; the vendor name turns to gold foil under the pointer. The card
