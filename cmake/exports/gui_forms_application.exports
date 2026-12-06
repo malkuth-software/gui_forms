@@ -148,6 +148,7 @@ __ZGVZN9gui_forms10UnitFormat*
 __ZGVZN9gui_forms10UnitSuffix*
 __ZGVZN9gui_forms10UpDownBase*
 __ZGVZN9gui_forms10VScrollBar*
+__ZGVZN9gui_forms10VectorPack*
 __ZGVZN9gui_forms10WizardPage*
 __ZGVZN9gui_forms10WorldPoint*
 __ZGVZN9gui_forms10XmlElement*
@@ -454,6 +455,7 @@ __ZGVZN9gui_forms13SheetLayerTag*
 __ZGVZN9gui_forms13SoftLinkShape*
 __ZGVZN9gui_forms13SplitterPanel*
 __ZGVZN9gui_forms13StepIndicator*
+__ZGVZN9gui_forms13StockIconLoad*
 __ZGVZN9gui_forms13StockSpecimen*
 __ZGVZN9gui_forms13StyledTextRun*
 __ZGVZN9gui_forms13TextMaskLease*
@@ -462,6 +464,8 @@ __ZGVZN9gui_forms13TextStyleSpan*
 __ZGVZN9gui_forms13ThemeFallback*
 __ZGVZN9gui_forms13ToolStripMove*
 __ZGVZN9gui_forms13UserThemeScan*
+__ZGVZN9gui_forms13VectorColours*
+__ZGVZN9gui_forms13VectorDrawing*
 __ZGVZN9gui_forms13WindowCapsule*
 __ZGVZN9gui_forms13WindowCapture*
 __ZGVZN9gui_forms13XmlReadResult*
@@ -547,6 +551,7 @@ __ZGVZN9gui_forms14PagePinRequest*
 __ZGVZN9gui_forms14PageSetOptions*
 __ZGVZN9gui_forms14PageTakeResult*
 __ZGVZN9gui_forms14PaintEventArgs*
+__ZGVZN9gui_forms14PaintGroupMask*
 __ZGVZN9gui_forms14PaintTransform*
 __ZGVZN9gui_forms14ParagraphPaint*
 __ZGVZN9gui_forms14ParagraphStyle*
@@ -569,6 +574,7 @@ __ZGVZN9gui_forms14ScrollSnapshot*
 __ZGVZN9gui_forms14SelectionIndex*
 __ZGVZN9gui_forms14ShapingFeature*
 __ZGVZN9gui_forms14ShapingRequest*
+__ZGVZN9gui_forms14SheetStockIcon*
 __ZGVZN9gui_forms14SheetStructure*
 __ZGVZN9gui_forms14SparklineStyle*
 __ZGVZN9gui_forms14SplitContainer*
@@ -689,6 +695,7 @@ __ZGVZN9gui_forms15RuleDeclaration*
 __ZGVZN9gui_forms15RuleSpecificity*
 __ZGVZN9gui_forms15ScopedCondition*
 __ZGVZN9gui_forms15ShadowFrameCall*
+__ZGVZN9gui_forms15SharedPaintPath*
 __ZGVZN9gui_forms15SourceByteRange*
 __ZGVZN9gui_forms15StableIdLiteral*
 __ZGVZN9gui_forms15SubSurfaceInput*
@@ -839,6 +846,8 @@ __ZGVZN9gui_forms16ThemeRoleColours*
 __ZGVZN9gui_forms16UserThemeFolders*
 __ZGVZN9gui_forms16Utf8ScalarDecode*
 __ZGVZN9gui_forms16ValueBarContrast*
+__ZGVZN9gui_forms16VectorReadResult*
+__ZGVZN9gui_forms16VectorSlotColour*
 __ZGVZN9gui_forms16VirtualRowScroll*
 __ZGVZN9gui_forms16WindowDispatcher*
 __ZGVZN9gui_forms16WrongThreadError*
@@ -919,6 +928,7 @@ __ZGVZN9gui_forms17MessageBoxRequest*
 __ZGVZN9gui_forms17NodeLinkConnected*
 __ZGVZN9gui_forms17ObjectDetailsCell*
 __ZGVZN9gui_forms17ObjectDetailsSort*
+__ZGVZN9gui_forms17PaintGroupSupport*
 __ZGVZN9gui_forms17PartGeneratorMemo*
 __ZGVZN9gui_forms17PartRasterRequest*
 __ZGVZN9gui_forms17PerceptualPalette*
@@ -964,6 +974,7 @@ __ZGVZN9gui_forms17ToastNotification*
 __ZGVZN9gui_forms17ToolStripItemSpec*
 __ZGVZN9gui_forms17TreeListRowSource*
 __ZGVZN9gui_forms17TreeListRowSplice*
+__ZGVZN9gui_forms17VectorPaintReport*
 __ZGVZN9gui_forms17ViewportPlacement*
 __ZGVZN9gui_forms17VirtualRowMeasure*
 __ZGVZN9gui_forms17VirtualRowsColumn*
@@ -1047,6 +1058,7 @@ __ZGVZN9gui_forms18NodePaletteRequest*
 __ZGVZN9gui_forms18PageContentRequest*
 __ZGVZN9gui_forms18PageControlContent*
 __ZGVZN9gui_forms18PageSelectingEvent*
+__ZGVZN9gui_forms18PaintGroupMaskClip*
 __ZGVZN9gui_forms18PaintLeaseSnapshot*
 __ZGVZN9gui_forms18ParagraphGlyphRuns*
 __ZGVZN9gui_forms18PartGeometryBuffer*
@@ -1094,6 +1106,7 @@ __ZGVZN9gui_forms18TreeListSortChange*
 __ZGVZN9gui_forms18UnkeptPartAssembly*
 __ZGVZN9gui_forms18UserThemeCandidate*
 __ZGVZN9gui_forms18ValidationSnapshot*
+__ZGVZN9gui_forms18VectorRoleCoverage*
 __ZGVZN9gui_forms18WindowBandSnapshot*
 __ZGVZN9gui_forms18WindowChromeFields*
 __ZGVZN9gui_forms18WindowCornerReport*
@@ -1168,6 +1181,7 @@ __ZGVZN9gui_forms19NodeCanvasSelection*
 __ZGVZN9gui_forms19ObjectDetailsColumn*
 __ZGVZN9gui_forms19OffscreenAttachment*
 __ZGVZN9gui_forms19PageSelectionChange*
+__ZGVZN9gui_forms19PaintGroupMaskShape*
 __ZGVZN9gui_forms19PaintTransformGroup*
 __ZGVZN9gui_forms19ParameterValidation*
 __ZGVZN9gui_forms19PartGeneratorInputs*
@@ -1262,6 +1276,8 @@ __ZGVZN9gui_forms20ObjectContextRequest*
 __ZGVZN9gui_forms20PartGeneratorContent*
 __ZGVZN9gui_forms20PerceptualThemeBuild*
 __ZGVZN9gui_forms20PointerCaptureChange*
+__ZGVZN9gui_forms20PreparedGradientFill*
+__ZGVZN9gui_forms20PreparedGradientRamp*
 __ZGVZN9gui_forms20PresentationSettings*
 __ZGVZN9gui_forms20PrimitivePreparation*
 __ZGVZN9gui_forms20ProgressWovenStripes*
@@ -1403,6 +1419,7 @@ __ZGVZN9gui_forms22ModalLayerClosingEvent*
 __ZGVZN9gui_forms22ObjectDetailsPaintWork*
 __ZGVZN9gui_forms22OffscreenRasterOptions*
 __ZGVZN9gui_forms22PageContextMenuRequest*
+__ZGVZN9gui_forms22PaintGroupMaskGradient*
 __ZGVZN9gui_forms22PreparedParagraphProof*
 __ZGVZN9gui_forms22PreparedSourceEndpoint*
 __ZGVZN9gui_forms22PreparedTextWakeTarget*
@@ -1706,6 +1723,7 @@ __ZGVZN9gui_forms6detail11DrawSegment*
 __ZGVZN9gui_forms6detail12BorrowLender*
 __ZGVZN9gui_forms6detail12RasterExtent*
 __ZGVZN9gui_forms6detail13AscendingLess*
+__ZGVZN9gui_forms6detail13CallOutCaller*
 __ZGVZN9gui_forms6detail13DispatchOwner*
 __ZGVZN9gui_forms6detail14ImageAtlasLink*
 __ZGVZN9gui_forms6detail14WindowLifetime*
@@ -1715,6 +1733,7 @@ __ZGVZN9gui_forms6detail15FailureSnapshot*
 __ZGVZN9gui_forms6detail15FramePhaseScope*
 __ZGVZN9gui_forms6detail15FramePhaseStack*
 __ZGVZN9gui_forms6detail16BorrowOwnerState*
+__ZGVZN9gui_forms6detail17ComponentLifetime*
 __ZGVZN9gui_forms6detail17ControlHelpFields*
 __ZGVZN9gui_forms6detail17FailureStatistics*
 __ZGVZN9gui_forms6detail17RecordingServices*
@@ -1996,6 +2015,7 @@ __ZGVZNK9gui_forms10UnitFormat*
 __ZGVZNK9gui_forms10UnitSuffix*
 __ZGVZNK9gui_forms10UpDownBase*
 __ZGVZNK9gui_forms10VScrollBar*
+__ZGVZNK9gui_forms10VectorPack*
 __ZGVZNK9gui_forms10WizardPage*
 __ZGVZNK9gui_forms10WorldPoint*
 __ZGVZNK9gui_forms10XmlElement*
@@ -2302,6 +2322,7 @@ __ZGVZNK9gui_forms13SheetLayerTag*
 __ZGVZNK9gui_forms13SoftLinkShape*
 __ZGVZNK9gui_forms13SplitterPanel*
 __ZGVZNK9gui_forms13StepIndicator*
+__ZGVZNK9gui_forms13StockIconLoad*
 __ZGVZNK9gui_forms13StockSpecimen*
 __ZGVZNK9gui_forms13StyledTextRun*
 __ZGVZNK9gui_forms13TextMaskLease*
@@ -2310,6 +2331,8 @@ __ZGVZNK9gui_forms13TextStyleSpan*
 __ZGVZNK9gui_forms13ThemeFallback*
 __ZGVZNK9gui_forms13ToolStripMove*
 __ZGVZNK9gui_forms13UserThemeScan*
+__ZGVZNK9gui_forms13VectorColours*
+__ZGVZNK9gui_forms13VectorDrawing*
 __ZGVZNK9gui_forms13WindowCapsule*
 __ZGVZNK9gui_forms13WindowCapture*
 __ZGVZNK9gui_forms13XmlReadResult*
@@ -2395,6 +2418,7 @@ __ZGVZNK9gui_forms14PagePinRequest*
 __ZGVZNK9gui_forms14PageSetOptions*
 __ZGVZNK9gui_forms14PageTakeResult*
 __ZGVZNK9gui_forms14PaintEventArgs*
+__ZGVZNK9gui_forms14PaintGroupMask*
 __ZGVZNK9gui_forms14PaintTransform*
 __ZGVZNK9gui_forms14ParagraphPaint*
 __ZGVZNK9gui_forms14ParagraphStyle*
@@ -2417,6 +2441,7 @@ __ZGVZNK9gui_forms14ScrollSnapshot*
 __ZGVZNK9gui_forms14SelectionIndex*
 __ZGVZNK9gui_forms14ShapingFeature*
 __ZGVZNK9gui_forms14ShapingRequest*
+__ZGVZNK9gui_forms14SheetStockIcon*
 __ZGVZNK9gui_forms14SheetStructure*
 __ZGVZNK9gui_forms14SparklineStyle*
 __ZGVZNK9gui_forms14SplitContainer*
@@ -2537,6 +2562,7 @@ __ZGVZNK9gui_forms15RuleDeclaration*
 __ZGVZNK9gui_forms15RuleSpecificity*
 __ZGVZNK9gui_forms15ScopedCondition*
 __ZGVZNK9gui_forms15ShadowFrameCall*
+__ZGVZNK9gui_forms15SharedPaintPath*
 __ZGVZNK9gui_forms15SourceByteRange*
 __ZGVZNK9gui_forms15StableIdLiteral*
 __ZGVZNK9gui_forms15SubSurfaceInput*
@@ -2687,6 +2713,8 @@ __ZGVZNK9gui_forms16ThemeRoleColours*
 __ZGVZNK9gui_forms16UserThemeFolders*
 __ZGVZNK9gui_forms16Utf8ScalarDecode*
 __ZGVZNK9gui_forms16ValueBarContrast*
+__ZGVZNK9gui_forms16VectorReadResult*
+__ZGVZNK9gui_forms16VectorSlotColour*
 __ZGVZNK9gui_forms16VirtualRowScroll*
 __ZGVZNK9gui_forms16WindowDispatcher*
 __ZGVZNK9gui_forms16WrongThreadError*
@@ -2767,6 +2795,7 @@ __ZGVZNK9gui_forms17MessageBoxRequest*
 __ZGVZNK9gui_forms17NodeLinkConnected*
 __ZGVZNK9gui_forms17ObjectDetailsCell*
 __ZGVZNK9gui_forms17ObjectDetailsSort*
+__ZGVZNK9gui_forms17PaintGroupSupport*
 __ZGVZNK9gui_forms17PartGeneratorMemo*
 __ZGVZNK9gui_forms17PartRasterRequest*
 __ZGVZNK9gui_forms17PerceptualPalette*
@@ -2812,6 +2841,7 @@ __ZGVZNK9gui_forms17ToastNotification*
 __ZGVZNK9gui_forms17ToolStripItemSpec*
 __ZGVZNK9gui_forms17TreeListRowSource*
 __ZGVZNK9gui_forms17TreeListRowSplice*
+__ZGVZNK9gui_forms17VectorPaintReport*
 __ZGVZNK9gui_forms17ViewportPlacement*
 __ZGVZNK9gui_forms17VirtualRowMeasure*
 __ZGVZNK9gui_forms17VirtualRowsColumn*
@@ -2895,6 +2925,7 @@ __ZGVZNK9gui_forms18NodePaletteRequest*
 __ZGVZNK9gui_forms18PageContentRequest*
 __ZGVZNK9gui_forms18PageControlContent*
 __ZGVZNK9gui_forms18PageSelectingEvent*
+__ZGVZNK9gui_forms18PaintGroupMaskClip*
 __ZGVZNK9gui_forms18PaintLeaseSnapshot*
 __ZGVZNK9gui_forms18ParagraphGlyphRuns*
 __ZGVZNK9gui_forms18PartGeometryBuffer*
@@ -2942,6 +2973,7 @@ __ZGVZNK9gui_forms18TreeListSortChange*
 __ZGVZNK9gui_forms18UnkeptPartAssembly*
 __ZGVZNK9gui_forms18UserThemeCandidate*
 __ZGVZNK9gui_forms18ValidationSnapshot*
+__ZGVZNK9gui_forms18VectorRoleCoverage*
 __ZGVZNK9gui_forms18WindowBandSnapshot*
 __ZGVZNK9gui_forms18WindowChromeFields*
 __ZGVZNK9gui_forms18WindowCornerReport*
@@ -3016,6 +3048,7 @@ __ZGVZNK9gui_forms19NodeCanvasSelection*
 __ZGVZNK9gui_forms19ObjectDetailsColumn*
 __ZGVZNK9gui_forms19OffscreenAttachment*
 __ZGVZNK9gui_forms19PageSelectionChange*
+__ZGVZNK9gui_forms19PaintGroupMaskShape*
 __ZGVZNK9gui_forms19PaintTransformGroup*
 __ZGVZNK9gui_forms19ParameterValidation*
 __ZGVZNK9gui_forms19PartGeneratorInputs*
@@ -3110,6 +3143,8 @@ __ZGVZNK9gui_forms20ObjectContextRequest*
 __ZGVZNK9gui_forms20PartGeneratorContent*
 __ZGVZNK9gui_forms20PerceptualThemeBuild*
 __ZGVZNK9gui_forms20PointerCaptureChange*
+__ZGVZNK9gui_forms20PreparedGradientFill*
+__ZGVZNK9gui_forms20PreparedGradientRamp*
 __ZGVZNK9gui_forms20PresentationSettings*
 __ZGVZNK9gui_forms20PrimitivePreparation*
 __ZGVZNK9gui_forms20ProgressWovenStripes*
@@ -3251,6 +3286,7 @@ __ZGVZNK9gui_forms22ModalLayerClosingEvent*
 __ZGVZNK9gui_forms22ObjectDetailsPaintWork*
 __ZGVZNK9gui_forms22OffscreenRasterOptions*
 __ZGVZNK9gui_forms22PageContextMenuRequest*
+__ZGVZNK9gui_forms22PaintGroupMaskGradient*
 __ZGVZNK9gui_forms22PreparedParagraphProof*
 __ZGVZNK9gui_forms22PreparedSourceEndpoint*
 __ZGVZNK9gui_forms22PreparedTextWakeTarget*
@@ -3554,6 +3590,7 @@ __ZGVZNK9gui_forms6detail11DrawSegment*
 __ZGVZNK9gui_forms6detail12BorrowLender*
 __ZGVZNK9gui_forms6detail12RasterExtent*
 __ZGVZNK9gui_forms6detail13AscendingLess*
+__ZGVZNK9gui_forms6detail13CallOutCaller*
 __ZGVZNK9gui_forms6detail13DispatchOwner*
 __ZGVZNK9gui_forms6detail14ImageAtlasLink*
 __ZGVZNK9gui_forms6detail14WindowLifetime*
@@ -3563,6 +3600,7 @@ __ZGVZNK9gui_forms6detail15FailureSnapshot*
 __ZGVZNK9gui_forms6detail15FramePhaseScope*
 __ZGVZNK9gui_forms6detail15FramePhaseStack*
 __ZGVZNK9gui_forms6detail16BorrowOwnerState*
+__ZGVZNK9gui_forms6detail17ComponentLifetime*
 __ZGVZNK9gui_forms6detail17ControlHelpFields*
 __ZGVZNK9gui_forms6detail17FailureStatistics*
 __ZGVZNK9gui_forms6detail17RecordingServices*
@@ -3898,6 +3936,7 @@ __ZN9gui_forms10UnitFormat*
 __ZN9gui_forms10UnitSuffix*
 __ZN9gui_forms10UpDownBase*
 __ZN9gui_forms10VScrollBar*
+__ZN9gui_forms10VectorPack*
 __ZN9gui_forms10WizardPage*
 __ZN9gui_forms10WorldPoint*
 __ZN9gui_forms10XmlElement*
@@ -4390,6 +4429,7 @@ __ZN9gui_forms13SheetLayerTag*
 __ZN9gui_forms13SoftLinkShape*
 __ZN9gui_forms13SplitterPanel*
 __ZN9gui_forms13StepIndicator*
+__ZN9gui_forms13StockIconLoad*
 __ZN9gui_forms13StockSpecimen*
 __ZN9gui_forms13StyledTextRun*
 __ZN9gui_forms13TextMaskLease*
@@ -4398,6 +4438,8 @@ __ZN9gui_forms13TextStyleSpan*
 __ZN9gui_forms13ThemeFallback*
 __ZN9gui_forms13ToolStripMove*
 __ZN9gui_forms13UserThemeScan*
+__ZN9gui_forms13VectorColours*
+__ZN9gui_forms13VectorDrawing*
 __ZN9gui_forms13WindowCapsule*
 __ZN9gui_forms13WindowCapture*
 __ZN9gui_forms13XmlReadResult*
@@ -4503,6 +4545,7 @@ __ZN9gui_forms14PagePinRequest*
 __ZN9gui_forms14PageSetOptions*
 __ZN9gui_forms14PageTakeResult*
 __ZN9gui_forms14PaintEventArgs*
+__ZN9gui_forms14PaintGroupMask*
 __ZN9gui_forms14PaintTransform*
 __ZN9gui_forms14ParagraphPaint*
 __ZN9gui_forms14ParagraphStyle*
@@ -4525,6 +4568,7 @@ __ZN9gui_forms14ScrollSnapshot*
 __ZN9gui_forms14SelectionIndex*
 __ZN9gui_forms14ShapingFeature*
 __ZN9gui_forms14ShapingRequest*
+__ZN9gui_forms14SheetStockIcon*
 __ZN9gui_forms14SheetStructure*
 __ZN9gui_forms14SparklineStyle*
 __ZN9gui_forms14SplitContainer*
@@ -4707,6 +4751,7 @@ __ZN9gui_forms15RuleDeclaration*
 __ZN9gui_forms15RuleSpecificity*
 __ZN9gui_forms15ScopedCondition*
 __ZN9gui_forms15ShadowFrameCall*
+__ZN9gui_forms15SharedPaintPath*
 __ZN9gui_forms15SourceByteRange*
 __ZN9gui_forms15StableIdLiteral*
 __ZN9gui_forms15SubSurfaceInput*
@@ -4911,6 +4956,8 @@ __ZN9gui_forms16ThemeRoleColours*
 __ZN9gui_forms16UserThemeFolders*
 __ZN9gui_forms16Utf8ScalarDecode*
 __ZN9gui_forms16ValueBarContrast*
+__ZN9gui_forms16VectorReadResult*
+__ZN9gui_forms16VectorSlotColour*
 __ZN9gui_forms16VirtualRowScroll*
 __ZN9gui_forms16WindowDispatcher*
 __ZN9gui_forms16WrongThreadError*
@@ -4950,6 +4997,8 @@ __ZN9gui_forms16lcd_lamp_changesB*
 __ZN9gui_forms16lcd_lamp_changesE*
 __ZN9gui_forms16line_box_metricsB*
 __ZN9gui_forms16line_box_metricsE*
+__ZN9gui_forms16load_stock_iconsB*
+__ZN9gui_forms16load_stock_iconsE*
 __ZN9gui_forms16page_set_optionsB*
 __ZN9gui_forms16page_set_optionsE*
 __ZN9gui_forms16paint_plane_nameB*
@@ -5075,6 +5124,7 @@ __ZN9gui_forms17MessageBoxRequest*
 __ZN9gui_forms17NodeLinkConnected*
 __ZN9gui_forms17ObjectDetailsCell*
 __ZN9gui_forms17ObjectDetailsSort*
+__ZN9gui_forms17PaintGroupSupport*
 __ZN9gui_forms17PartGeneratorMemo*
 __ZN9gui_forms17PartRasterRequest*
 __ZN9gui_forms17PerceptualPalette*
@@ -5120,6 +5170,7 @@ __ZN9gui_forms17ToastNotification*
 __ZN9gui_forms17ToolStripItemSpec*
 __ZN9gui_forms17TreeListRowSource*
 __ZN9gui_forms17TreeListRowSplice*
+__ZN9gui_forms17VectorPaintReport*
 __ZN9gui_forms17ViewportPlacement*
 __ZN9gui_forms17VirtualRowMeasure*
 __ZN9gui_forms17VirtualRowsColumn*
@@ -5303,6 +5354,7 @@ __ZN9gui_forms18NodePaletteRequest*
 __ZN9gui_forms18PageContentRequest*
 __ZN9gui_forms18PageControlContent*
 __ZN9gui_forms18PageSelectingEvent*
+__ZN9gui_forms18PaintGroupMaskClip*
 __ZN9gui_forms18PaintLeaseSnapshot*
 __ZN9gui_forms18ParagraphGlyphRuns*
 __ZN9gui_forms18PartGeometryBuffer*
@@ -5350,6 +5402,7 @@ __ZN9gui_forms18TreeListSortChange*
 __ZN9gui_forms18UnkeptPartAssembly*
 __ZN9gui_forms18UserThemeCandidate*
 __ZN9gui_forms18ValidationSnapshot*
+__ZN9gui_forms18VectorRoleCoverage*
 __ZN9gui_forms18WindowBandSnapshot*
 __ZN9gui_forms18WindowChromeFields*
 __ZN9gui_forms18WindowCornerReport*
@@ -5536,6 +5589,7 @@ __ZN9gui_forms19NodeCanvasSelection*
 __ZN9gui_forms19ObjectDetailsColumn*
 __ZN9gui_forms19OffscreenAttachment*
 __ZN9gui_forms19PageSelectionChange*
+__ZN9gui_forms19PaintGroupMaskShape*
 __ZN9gui_forms19PaintTransformGroup*
 __ZN9gui_forms19ParameterValidation*
 __ZN9gui_forms19PartGeneratorInputs*
@@ -5780,6 +5834,8 @@ __ZN9gui_forms20ObjectContextRequest*
 __ZN9gui_forms20PartGeneratorContent*
 __ZN9gui_forms20PerceptualThemeBuild*
 __ZN9gui_forms20PointerCaptureChange*
+__ZN9gui_forms20PreparedGradientFill*
+__ZN9gui_forms20PreparedGradientRamp*
 __ZN9gui_forms20PresentationSettings*
 __ZN9gui_forms20PrimitivePreparation*
 __ZN9gui_forms20ProgressWovenStripes*
@@ -6117,6 +6173,7 @@ __ZN9gui_forms22ModalLayerClosingEvent*
 __ZN9gui_forms22ObjectDetailsPaintWork*
 __ZN9gui_forms22OffscreenRasterOptions*
 __ZN9gui_forms22PageContextMenuRequest*
+__ZN9gui_forms22PaintGroupMaskGradient*
 __ZN9gui_forms22PreparedParagraphProof*
 __ZN9gui_forms22PreparedSourceEndpoint*
 __ZN9gui_forms22PreparedTextWakeTarget*
@@ -6241,6 +6298,8 @@ __ZN9gui_forms22stock_icon_bake_countsB*
 __ZN9gui_forms22stock_icon_bake_countsE*
 __ZN9gui_forms22stock_icon_image_partsB*
 __ZN9gui_forms22stock_icon_image_partsE*
+__ZN9gui_forms22valid_paint_group_maskB*
+__ZN9gui_forms22valid_paint_group_maskE*
 __ZN9gui_forms22valid_pointer_settingsB*
 __ZN9gui_forms22valid_pointer_settingsE*
 __ZN9gui_forms22valid_style_class_nameB*
@@ -6736,6 +6795,8 @@ __ZN9gui_forms27first_frame_show_cause_nameB*
 __ZN9gui_forms27first_frame_show_cause_nameE*
 __ZN9gui_forms27first_frame_show_state_nameB*
 __ZN9gui_forms27first_frame_show_state_nameE*
+__ZN9gui_forms27focal_circle_inside_ellipseB*
+__ZN9gui_forms27focal_circle_inside_ellipseE*
 __ZN9gui_forms27form_start_position_definedB*
 __ZN9gui_forms27form_start_position_definedE*
 __ZN9gui_forms27initialization_has_finishedB*
@@ -6800,6 +6861,8 @@ __ZN9gui_forms28surface_material_resize_bandB*
 __ZN9gui_forms28surface_material_resize_bandE*
 __ZN9gui_forms28thread_allocation_statisticsB*
 __ZN9gui_forms28thread_allocation_statisticsE*
+__ZN9gui_forms28valid_prepared_gradient_rampB*
+__ZN9gui_forms28valid_prepared_gradient_rampE*
 __ZN9gui_forms28validate_content_text_layoutB*
 __ZN9gui_forms28validate_content_text_layoutE*
 __ZN9gui_forms28window_backdrop_support_nameB*
@@ -7148,6 +7211,7 @@ __ZN9gui_forms6detail11item_piecesE*
 __ZN9gui_forms6detail12BorrowLender*
 __ZN9gui_forms6detail12RasterExtent*
 __ZN9gui_forms6detail13AscendingLess*
+__ZN9gui_forms6detail13CallOutCaller*
 __ZN9gui_forms6detail13DispatchOwner*
 __ZN9gui_forms6detail13count_releaseB*
 __ZN9gui_forms6detail13count_releaseE*
@@ -7175,6 +7239,7 @@ __ZN9gui_forms6detail16straight_channelB*
 __ZN9gui_forms6detail16straight_channelE*
 __ZN9gui_forms6detail16well_formed_textB*
 __ZN9gui_forms6detail16well_formed_textE*
+__ZN9gui_forms6detail17ComponentLifetime*
 __ZN9gui_forms6detail17ControlHelpFields*
 __ZN9gui_forms6detail17FailureStatistics*
 __ZN9gui_forms6detail17RecordingServices*
@@ -7708,6 +7773,7 @@ __ZNK[RO]9gui_forms10UnitFormat*
 __ZNK[RO]9gui_forms10UnitSuffix*
 __ZNK[RO]9gui_forms10UpDownBase*
 __ZNK[RO]9gui_forms10VScrollBar*
+__ZNK[RO]9gui_forms10VectorPack*
 __ZNK[RO]9gui_forms10WizardPage*
 __ZNK[RO]9gui_forms10WorldPoint*
 __ZNK[RO]9gui_forms10XmlElement*
@@ -8014,6 +8080,7 @@ __ZNK[RO]9gui_forms13SheetLayerTag*
 __ZNK[RO]9gui_forms13SoftLinkShape*
 __ZNK[RO]9gui_forms13SplitterPanel*
 __ZNK[RO]9gui_forms13StepIndicator*
+__ZNK[RO]9gui_forms13StockIconLoad*
 __ZNK[RO]9gui_forms13StockSpecimen*
 __ZNK[RO]9gui_forms13StyledTextRun*
 __ZNK[RO]9gui_forms13TextMaskLease*
@@ -8022,6 +8089,8 @@ __ZNK[RO]9gui_forms13TextStyleSpan*
 __ZNK[RO]9gui_forms13ThemeFallback*
 __ZNK[RO]9gui_forms13ToolStripMove*
 __ZNK[RO]9gui_forms13UserThemeScan*
+__ZNK[RO]9gui_forms13VectorColours*
+__ZNK[RO]9gui_forms13VectorDrawing*
 __ZNK[RO]9gui_forms13WindowCapsule*
 __ZNK[RO]9gui_forms13WindowCapture*
 __ZNK[RO]9gui_forms13XmlReadResult*
@@ -8107,6 +8176,7 @@ __ZNK[RO]9gui_forms14PagePinRequest*
 __ZNK[RO]9gui_forms14PageSetOptions*
 __ZNK[RO]9gui_forms14PageTakeResult*
 __ZNK[RO]9gui_forms14PaintEventArgs*
+__ZNK[RO]9gui_forms14PaintGroupMask*
 __ZNK[RO]9gui_forms14PaintTransform*
 __ZNK[RO]9gui_forms14ParagraphPaint*
 __ZNK[RO]9gui_forms14ParagraphStyle*
@@ -8129,6 +8199,7 @@ __ZNK[RO]9gui_forms14ScrollSnapshot*
 __ZNK[RO]9gui_forms14SelectionIndex*
 __ZNK[RO]9gui_forms14ShapingFeature*
 __ZNK[RO]9gui_forms14ShapingRequest*
+__ZNK[RO]9gui_forms14SheetStockIcon*
 __ZNK[RO]9gui_forms14SheetStructure*
 __ZNK[RO]9gui_forms14SparklineStyle*
 __ZNK[RO]9gui_forms14SplitContainer*
@@ -8249,6 +8320,7 @@ __ZNK[RO]9gui_forms15RuleDeclaration*
 __ZNK[RO]9gui_forms15RuleSpecificity*
 __ZNK[RO]9gui_forms15ScopedCondition*
 __ZNK[RO]9gui_forms15ShadowFrameCall*
+__ZNK[RO]9gui_forms15SharedPaintPath*
 __ZNK[RO]9gui_forms15SourceByteRange*
 __ZNK[RO]9gui_forms15StableIdLiteral*
 __ZNK[RO]9gui_forms15SubSurfaceInput*
@@ -8399,6 +8471,8 @@ __ZNK[RO]9gui_forms16ThemeRoleColours*
 __ZNK[RO]9gui_forms16UserThemeFolders*
 __ZNK[RO]9gui_forms16Utf8ScalarDecode*
 __ZNK[RO]9gui_forms16ValueBarContrast*
+__ZNK[RO]9gui_forms16VectorReadResult*
+__ZNK[RO]9gui_forms16VectorSlotColour*
 __ZNK[RO]9gui_forms16VirtualRowScroll*
 __ZNK[RO]9gui_forms16WindowDispatcher*
 __ZNK[RO]9gui_forms16WrongThreadError*
@@ -8479,6 +8553,7 @@ __ZNK[RO]9gui_forms17MessageBoxRequest*
 __ZNK[RO]9gui_forms17NodeLinkConnected*
 __ZNK[RO]9gui_forms17ObjectDetailsCell*
 __ZNK[RO]9gui_forms17ObjectDetailsSort*
+__ZNK[RO]9gui_forms17PaintGroupSupport*
 __ZNK[RO]9gui_forms17PartGeneratorMemo*
 __ZNK[RO]9gui_forms17PartRasterRequest*
 __ZNK[RO]9gui_forms17PerceptualPalette*
@@ -8524,6 +8599,7 @@ __ZNK[RO]9gui_forms17ToastNotification*
 __ZNK[RO]9gui_forms17ToolStripItemSpec*
 __ZNK[RO]9gui_forms17TreeListRowSource*
 __ZNK[RO]9gui_forms17TreeListRowSplice*
+__ZNK[RO]9gui_forms17VectorPaintReport*
 __ZNK[RO]9gui_forms17ViewportPlacement*
 __ZNK[RO]9gui_forms17VirtualRowMeasure*
 __ZNK[RO]9gui_forms17VirtualRowsColumn*
@@ -8607,6 +8683,7 @@ __ZNK[RO]9gui_forms18NodePaletteRequest*
 __ZNK[RO]9gui_forms18PageContentRequest*
 __ZNK[RO]9gui_forms18PageControlContent*
 __ZNK[RO]9gui_forms18PageSelectingEvent*
+__ZNK[RO]9gui_forms18PaintGroupMaskClip*
 __ZNK[RO]9gui_forms18PaintLeaseSnapshot*
 __ZNK[RO]9gui_forms18ParagraphGlyphRuns*
 __ZNK[RO]9gui_forms18PartGeometryBuffer*
@@ -8654,6 +8731,7 @@ __ZNK[RO]9gui_forms18TreeListSortChange*
 __ZNK[RO]9gui_forms18UnkeptPartAssembly*
 __ZNK[RO]9gui_forms18UserThemeCandidate*
 __ZNK[RO]9gui_forms18ValidationSnapshot*
+__ZNK[RO]9gui_forms18VectorRoleCoverage*
 __ZNK[RO]9gui_forms18WindowBandSnapshot*
 __ZNK[RO]9gui_forms18WindowChromeFields*
 __ZNK[RO]9gui_forms18WindowCornerReport*
@@ -8728,6 +8806,7 @@ __ZNK[RO]9gui_forms19NodeCanvasSelection*
 __ZNK[RO]9gui_forms19ObjectDetailsColumn*
 __ZNK[RO]9gui_forms19OffscreenAttachment*
 __ZNK[RO]9gui_forms19PageSelectionChange*
+__ZNK[RO]9gui_forms19PaintGroupMaskShape*
 __ZNK[RO]9gui_forms19PaintTransformGroup*
 __ZNK[RO]9gui_forms19ParameterValidation*
 __ZNK[RO]9gui_forms19PartGeneratorInputs*
@@ -8822,6 +8901,8 @@ __ZNK[RO]9gui_forms20ObjectContextRequest*
 __ZNK[RO]9gui_forms20PartGeneratorContent*
 __ZNK[RO]9gui_forms20PerceptualThemeBuild*
 __ZNK[RO]9gui_forms20PointerCaptureChange*
+__ZNK[RO]9gui_forms20PreparedGradientFill*
+__ZNK[RO]9gui_forms20PreparedGradientRamp*
 __ZNK[RO]9gui_forms20PresentationSettings*
 __ZNK[RO]9gui_forms20PrimitivePreparation*
 __ZNK[RO]9gui_forms20ProgressWovenStripes*
@@ -8963,6 +9044,7 @@ __ZNK[RO]9gui_forms22ModalLayerClosingEvent*
 __ZNK[RO]9gui_forms22ObjectDetailsPaintWork*
 __ZNK[RO]9gui_forms22OffscreenRasterOptions*
 __ZNK[RO]9gui_forms22PageContextMenuRequest*
+__ZNK[RO]9gui_forms22PaintGroupMaskGradient*
 __ZNK[RO]9gui_forms22PreparedParagraphProof*
 __ZNK[RO]9gui_forms22PreparedSourceEndpoint*
 __ZNK[RO]9gui_forms22PreparedTextWakeTarget*
@@ -9266,6 +9348,7 @@ __ZNK[RO]9gui_forms6detail11DrawSegment*
 __ZNK[RO]9gui_forms6detail12BorrowLender*
 __ZNK[RO]9gui_forms6detail12RasterExtent*
 __ZNK[RO]9gui_forms6detail13AscendingLess*
+__ZNK[RO]9gui_forms6detail13CallOutCaller*
 __ZNK[RO]9gui_forms6detail13DispatchOwner*
 __ZNK[RO]9gui_forms6detail14ImageAtlasLink*
 __ZNK[RO]9gui_forms6detail14WindowLifetime*
@@ -9275,6 +9358,7 @@ __ZNK[RO]9gui_forms6detail15FailureSnapshot*
 __ZNK[RO]9gui_forms6detail15FramePhaseScope*
 __ZNK[RO]9gui_forms6detail15FramePhaseStack*
 __ZNK[RO]9gui_forms6detail16BorrowOwnerState*
+__ZNK[RO]9gui_forms6detail17ComponentLifetime*
 __ZNK[RO]9gui_forms6detail17ControlHelpFields*
 __ZNK[RO]9gui_forms6detail17FailureStatistics*
 __ZNK[RO]9gui_forms6detail17RecordingServices*
@@ -9556,6 +9640,7 @@ __ZN[KRO]9gui_forms10UnitFormat*
 __ZN[KRO]9gui_forms10UnitSuffix*
 __ZN[KRO]9gui_forms10UpDownBase*
 __ZN[KRO]9gui_forms10VScrollBar*
+__ZN[KRO]9gui_forms10VectorPack*
 __ZN[KRO]9gui_forms10WizardPage*
 __ZN[KRO]9gui_forms10WorldPoint*
 __ZN[KRO]9gui_forms10XmlElement*
@@ -9862,6 +9947,7 @@ __ZN[KRO]9gui_forms13SheetLayerTag*
 __ZN[KRO]9gui_forms13SoftLinkShape*
 __ZN[KRO]9gui_forms13SplitterPanel*
 __ZN[KRO]9gui_forms13StepIndicator*
+__ZN[KRO]9gui_forms13StockIconLoad*
 __ZN[KRO]9gui_forms13StockSpecimen*
 __ZN[KRO]9gui_forms13StyledTextRun*
 __ZN[KRO]9gui_forms13TextMaskLease*
@@ -9870,6 +9956,8 @@ __ZN[KRO]9gui_forms13TextStyleSpan*
 __ZN[KRO]9gui_forms13ThemeFallback*
 __ZN[KRO]9gui_forms13ToolStripMove*
 __ZN[KRO]9gui_forms13UserThemeScan*
+__ZN[KRO]9gui_forms13VectorColours*
+__ZN[KRO]9gui_forms13VectorDrawing*
 __ZN[KRO]9gui_forms13WindowCapsule*
 __ZN[KRO]9gui_forms13WindowCapture*
 __ZN[KRO]9gui_forms13XmlReadResult*
@@ -9955,6 +10043,7 @@ __ZN[KRO]9gui_forms14PagePinRequest*
 __ZN[KRO]9gui_forms14PageSetOptions*
 __ZN[KRO]9gui_forms14PageTakeResult*
 __ZN[KRO]9gui_forms14PaintEventArgs*
+__ZN[KRO]9gui_forms14PaintGroupMask*
 __ZN[KRO]9gui_forms14PaintTransform*
 __ZN[KRO]9gui_forms14ParagraphPaint*
 __ZN[KRO]9gui_forms14ParagraphStyle*
@@ -9977,6 +10066,7 @@ __ZN[KRO]9gui_forms14ScrollSnapshot*
 __ZN[KRO]9gui_forms14SelectionIndex*
 __ZN[KRO]9gui_forms14ShapingFeature*
 __ZN[KRO]9gui_forms14ShapingRequest*
+__ZN[KRO]9gui_forms14SheetStockIcon*
 __ZN[KRO]9gui_forms14SheetStructure*
 __ZN[KRO]9gui_forms14SparklineStyle*
 __ZN[KRO]9gui_forms14SplitContainer*
@@ -10097,6 +10187,7 @@ __ZN[KRO]9gui_forms15RuleDeclaration*
 __ZN[KRO]9gui_forms15RuleSpecificity*
 __ZN[KRO]9gui_forms15ScopedCondition*
 __ZN[KRO]9gui_forms15ShadowFrameCall*
+__ZN[KRO]9gui_forms15SharedPaintPath*
 __ZN[KRO]9gui_forms15SourceByteRange*
 __ZN[KRO]9gui_forms15StableIdLiteral*
 __ZN[KRO]9gui_forms15SubSurfaceInput*
@@ -10247,6 +10338,8 @@ __ZN[KRO]9gui_forms16ThemeRoleColours*
 __ZN[KRO]9gui_forms16UserThemeFolders*
 __ZN[KRO]9gui_forms16Utf8ScalarDecode*
 __ZN[KRO]9gui_forms16ValueBarContrast*
+__ZN[KRO]9gui_forms16VectorReadResult*
+__ZN[KRO]9gui_forms16VectorSlotColour*
 __ZN[KRO]9gui_forms16VirtualRowScroll*
 __ZN[KRO]9gui_forms16WindowDispatcher*
 __ZN[KRO]9gui_forms16WrongThreadError*
@@ -10327,6 +10420,7 @@ __ZN[KRO]9gui_forms17MessageBoxRequest*
 __ZN[KRO]9gui_forms17NodeLinkConnected*
 __ZN[KRO]9gui_forms17ObjectDetailsCell*
 __ZN[KRO]9gui_forms17ObjectDetailsSort*
+__ZN[KRO]9gui_forms17PaintGroupSupport*
 __ZN[KRO]9gui_forms17PartGeneratorMemo*
 __ZN[KRO]9gui_forms17PartRasterRequest*
 __ZN[KRO]9gui_forms17PerceptualPalette*
@@ -10372,6 +10466,7 @@ __ZN[KRO]9gui_forms17ToastNotification*
 __ZN[KRO]9gui_forms17ToolStripItemSpec*
 __ZN[KRO]9gui_forms17TreeListRowSource*
 __ZN[KRO]9gui_forms17TreeListRowSplice*
+__ZN[KRO]9gui_forms17VectorPaintReport*
 __ZN[KRO]9gui_forms17ViewportPlacement*
 __ZN[KRO]9gui_forms17VirtualRowMeasure*
 __ZN[KRO]9gui_forms17VirtualRowsColumn*
@@ -10455,6 +10550,7 @@ __ZN[KRO]9gui_forms18NodePaletteRequest*
 __ZN[KRO]9gui_forms18PageContentRequest*
 __ZN[KRO]9gui_forms18PageControlContent*
 __ZN[KRO]9gui_forms18PageSelectingEvent*
+__ZN[KRO]9gui_forms18PaintGroupMaskClip*
 __ZN[KRO]9gui_forms18PaintLeaseSnapshot*
 __ZN[KRO]9gui_forms18ParagraphGlyphRuns*
 __ZN[KRO]9gui_forms18PartGeometryBuffer*
@@ -10502,6 +10598,7 @@ __ZN[KRO]9gui_forms18TreeListSortChange*
 __ZN[KRO]9gui_forms18UnkeptPartAssembly*
 __ZN[KRO]9gui_forms18UserThemeCandidate*
 __ZN[KRO]9gui_forms18ValidationSnapshot*
+__ZN[KRO]9gui_forms18VectorRoleCoverage*
 __ZN[KRO]9gui_forms18WindowBandSnapshot*
 __ZN[KRO]9gui_forms18WindowChromeFields*
 __ZN[KRO]9gui_forms18WindowCornerReport*
@@ -10576,6 +10673,7 @@ __ZN[KRO]9gui_forms19NodeCanvasSelection*
 __ZN[KRO]9gui_forms19ObjectDetailsColumn*
 __ZN[KRO]9gui_forms19OffscreenAttachment*
 __ZN[KRO]9gui_forms19PageSelectionChange*
+__ZN[KRO]9gui_forms19PaintGroupMaskShape*
 __ZN[KRO]9gui_forms19PaintTransformGroup*
 __ZN[KRO]9gui_forms19ParameterValidation*
 __ZN[KRO]9gui_forms19PartGeneratorInputs*
@@ -10670,6 +10768,8 @@ __ZN[KRO]9gui_forms20ObjectContextRequest*
 __ZN[KRO]9gui_forms20PartGeneratorContent*
 __ZN[KRO]9gui_forms20PerceptualThemeBuild*
 __ZN[KRO]9gui_forms20PointerCaptureChange*
+__ZN[KRO]9gui_forms20PreparedGradientFill*
+__ZN[KRO]9gui_forms20PreparedGradientRamp*
 __ZN[KRO]9gui_forms20PresentationSettings*
 __ZN[KRO]9gui_forms20PrimitivePreparation*
 __ZN[KRO]9gui_forms20ProgressWovenStripes*
@@ -10811,6 +10911,7 @@ __ZN[KRO]9gui_forms22ModalLayerClosingEvent*
 __ZN[KRO]9gui_forms22ObjectDetailsPaintWork*
 __ZN[KRO]9gui_forms22OffscreenRasterOptions*
 __ZN[KRO]9gui_forms22PageContextMenuRequest*
+__ZN[KRO]9gui_forms22PaintGroupMaskGradient*
 __ZN[KRO]9gui_forms22PreparedParagraphProof*
 __ZN[KRO]9gui_forms22PreparedSourceEndpoint*
 __ZN[KRO]9gui_forms22PreparedTextWakeTarget*
@@ -11114,6 +11215,7 @@ __ZN[KRO]9gui_forms6detail11DrawSegment*
 __ZN[KRO]9gui_forms6detail12BorrowLender*
 __ZN[KRO]9gui_forms6detail12RasterExtent*
 __ZN[KRO]9gui_forms6detail13AscendingLess*
+__ZN[KRO]9gui_forms6detail13CallOutCaller*
 __ZN[KRO]9gui_forms6detail13DispatchOwner*
 __ZN[KRO]9gui_forms6detail14ImageAtlasLink*
 __ZN[KRO]9gui_forms6detail14WindowLifetime*
@@ -11123,6 +11225,7 @@ __ZN[KRO]9gui_forms6detail15FailureSnapshot*
 __ZN[KRO]9gui_forms6detail15FramePhaseScope*
 __ZN[KRO]9gui_forms6detail15FramePhaseStack*
 __ZN[KRO]9gui_forms6detail16BorrowOwnerState*
+__ZN[KRO]9gui_forms6detail17ComponentLifetime*
 __ZN[KRO]9gui_forms6detail17ControlHelpFields*
 __ZN[KRO]9gui_forms6detail17FailureStatistics*
 __ZN[KRO]9gui_forms6detail17RecordingServices*
@@ -11404,6 +11507,7 @@ __ZT[VIST]N9gui_forms10UnitFormat*E
 __ZT[VIST]N9gui_forms10UnitSuffix*E
 __ZT[VIST]N9gui_forms10UpDownBase*E
 __ZT[VIST]N9gui_forms10VScrollBar*E
+__ZT[VIST]N9gui_forms10VectorPack*E
 __ZT[VIST]N9gui_forms10WizardPage*E
 __ZT[VIST]N9gui_forms10WorldPoint*E
 __ZT[VIST]N9gui_forms10XmlElement*E
@@ -11710,6 +11814,7 @@ __ZT[VIST]N9gui_forms13SheetLayerTag*E
 __ZT[VIST]N9gui_forms13SoftLinkShape*E
 __ZT[VIST]N9gui_forms13SplitterPanel*E
 __ZT[VIST]N9gui_forms13StepIndicator*E
+__ZT[VIST]N9gui_forms13StockIconLoad*E
 __ZT[VIST]N9gui_forms13StockSpecimen*E
 __ZT[VIST]N9gui_forms13StyledTextRun*E
 __ZT[VIST]N9gui_forms13TextMaskLease*E
@@ -11718,6 +11823,8 @@ __ZT[VIST]N9gui_forms13TextStyleSpan*E
 __ZT[VIST]N9gui_forms13ThemeFallback*E
 __ZT[VIST]N9gui_forms13ToolStripMove*E
 __ZT[VIST]N9gui_forms13UserThemeScan*E
+__ZT[VIST]N9gui_forms13VectorColours*E
+__ZT[VIST]N9gui_forms13VectorDrawing*E
 __ZT[VIST]N9gui_forms13WindowCapsule*E
 __ZT[VIST]N9gui_forms13WindowCapture*E
 __ZT[VIST]N9gui_forms13XmlReadResult*E
@@ -11803,6 +11910,7 @@ __ZT[VIST]N9gui_forms14PagePinRequest*E
 __ZT[VIST]N9gui_forms14PageSetOptions*E
 __ZT[VIST]N9gui_forms14PageTakeResult*E
 __ZT[VIST]N9gui_forms14PaintEventArgs*E
+__ZT[VIST]N9gui_forms14PaintGroupMask*E
 __ZT[VIST]N9gui_forms14PaintTransform*E
 __ZT[VIST]N9gui_forms14ParagraphPaint*E
 __ZT[VIST]N9gui_forms14ParagraphStyle*E
@@ -11825,6 +11933,7 @@ __ZT[VIST]N9gui_forms14ScrollSnapshot*E
 __ZT[VIST]N9gui_forms14SelectionIndex*E
 __ZT[VIST]N9gui_forms14ShapingFeature*E
 __ZT[VIST]N9gui_forms14ShapingRequest*E
+__ZT[VIST]N9gui_forms14SheetStockIcon*E
 __ZT[VIST]N9gui_forms14SheetStructure*E
 __ZT[VIST]N9gui_forms14SparklineStyle*E
 __ZT[VIST]N9gui_forms14SplitContainer*E
@@ -11945,6 +12054,7 @@ __ZT[VIST]N9gui_forms15RuleDeclaration*E
 __ZT[VIST]N9gui_forms15RuleSpecificity*E
 __ZT[VIST]N9gui_forms15ScopedCondition*E
 __ZT[VIST]N9gui_forms15ShadowFrameCall*E
+__ZT[VIST]N9gui_forms15SharedPaintPath*E
 __ZT[VIST]N9gui_forms15SourceByteRange*E
 __ZT[VIST]N9gui_forms15StableIdLiteral*E
 __ZT[VIST]N9gui_forms15SubSurfaceInput*E
@@ -12095,6 +12205,8 @@ __ZT[VIST]N9gui_forms16ThemeRoleColours*E
 __ZT[VIST]N9gui_forms16UserThemeFolders*E
 __ZT[VIST]N9gui_forms16Utf8ScalarDecode*E
 __ZT[VIST]N9gui_forms16ValueBarContrast*E
+__ZT[VIST]N9gui_forms16VectorReadResult*E
+__ZT[VIST]N9gui_forms16VectorSlotColour*E
 __ZT[VIST]N9gui_forms16VirtualRowScroll*E
 __ZT[VIST]N9gui_forms16WindowDispatcher*E
 __ZT[VIST]N9gui_forms16WrongThreadError*E
@@ -12175,6 +12287,7 @@ __ZT[VIST]N9gui_forms17MessageBoxRequest*E
 __ZT[VIST]N9gui_forms17NodeLinkConnected*E
 __ZT[VIST]N9gui_forms17ObjectDetailsCell*E
 __ZT[VIST]N9gui_forms17ObjectDetailsSort*E
+__ZT[VIST]N9gui_forms17PaintGroupSupport*E
 __ZT[VIST]N9gui_forms17PartGeneratorMemo*E
 __ZT[VIST]N9gui_forms17PartRasterRequest*E
 __ZT[VIST]N9gui_forms17PerceptualPalette*E
@@ -12220,6 +12333,7 @@ __ZT[VIST]N9gui_forms17ToastNotification*E
 __ZT[VIST]N9gui_forms17ToolStripItemSpec*E
 __ZT[VIST]N9gui_forms17TreeListRowSource*E
 __ZT[VIST]N9gui_forms17TreeListRowSplice*E
+__ZT[VIST]N9gui_forms17VectorPaintReport*E
 __ZT[VIST]N9gui_forms17ViewportPlacement*E
 __ZT[VIST]N9gui_forms17VirtualRowMeasure*E
 __ZT[VIST]N9gui_forms17VirtualRowsColumn*E
@@ -12303,6 +12417,7 @@ __ZT[VIST]N9gui_forms18NodePaletteRequest*E
 __ZT[VIST]N9gui_forms18PageContentRequest*E
 __ZT[VIST]N9gui_forms18PageControlContent*E
 __ZT[VIST]N9gui_forms18PageSelectingEvent*E
+__ZT[VIST]N9gui_forms18PaintGroupMaskClip*E
 __ZT[VIST]N9gui_forms18PaintLeaseSnapshot*E
 __ZT[VIST]N9gui_forms18ParagraphGlyphRuns*E
 __ZT[VIST]N9gui_forms18PartGeometryBuffer*E
@@ -12350,6 +12465,7 @@ __ZT[VIST]N9gui_forms18TreeListSortChange*E
 __ZT[VIST]N9gui_forms18UnkeptPartAssembly*E
 __ZT[VIST]N9gui_forms18UserThemeCandidate*E
 __ZT[VIST]N9gui_forms18ValidationSnapshot*E
+__ZT[VIST]N9gui_forms18VectorRoleCoverage*E
 __ZT[VIST]N9gui_forms18WindowBandSnapshot*E
 __ZT[VIST]N9gui_forms18WindowChromeFields*E
 __ZT[VIST]N9gui_forms18WindowCornerReport*E
@@ -12424,6 +12540,7 @@ __ZT[VIST]N9gui_forms19NodeCanvasSelection*E
 __ZT[VIST]N9gui_forms19ObjectDetailsColumn*E
 __ZT[VIST]N9gui_forms19OffscreenAttachment*E
 __ZT[VIST]N9gui_forms19PageSelectionChange*E
+__ZT[VIST]N9gui_forms19PaintGroupMaskShape*E
 __ZT[VIST]N9gui_forms19PaintTransformGroup*E
 __ZT[VIST]N9gui_forms19ParameterValidation*E
 __ZT[VIST]N9gui_forms19PartGeneratorInputs*E
@@ -12518,6 +12635,8 @@ __ZT[VIST]N9gui_forms20ObjectContextRequest*E
 __ZT[VIST]N9gui_forms20PartGeneratorContent*E
 __ZT[VIST]N9gui_forms20PerceptualThemeBuild*E
 __ZT[VIST]N9gui_forms20PointerCaptureChange*E
+__ZT[VIST]N9gui_forms20PreparedGradientFill*E
+__ZT[VIST]N9gui_forms20PreparedGradientRamp*E
 __ZT[VIST]N9gui_forms20PresentationSettings*E
 __ZT[VIST]N9gui_forms20PrimitivePreparation*E
 __ZT[VIST]N9gui_forms20ProgressWovenStripes*E
@@ -12659,6 +12778,7 @@ __ZT[VIST]N9gui_forms22ModalLayerClosingEvent*E
 __ZT[VIST]N9gui_forms22ObjectDetailsPaintWork*E
 __ZT[VIST]N9gui_forms22OffscreenRasterOptions*E
 __ZT[VIST]N9gui_forms22PageContextMenuRequest*E
+__ZT[VIST]N9gui_forms22PaintGroupMaskGradient*E
 __ZT[VIST]N9gui_forms22PreparedParagraphProof*E
 __ZT[VIST]N9gui_forms22PreparedSourceEndpoint*E
 __ZT[VIST]N9gui_forms22PreparedTextWakeTarget*E
@@ -12962,6 +13082,7 @@ __ZT[VIST]N9gui_forms6detail11DrawSegment*E
 __ZT[VIST]N9gui_forms6detail12BorrowLender*E
 __ZT[VIST]N9gui_forms6detail12RasterExtent*E
 __ZT[VIST]N9gui_forms6detail13AscendingLess*E
+__ZT[VIST]N9gui_forms6detail13CallOutCaller*E
 __ZT[VIST]N9gui_forms6detail13DispatchOwner*E
 __ZT[VIST]N9gui_forms6detail14ImageAtlasLink*E
 __ZT[VIST]N9gui_forms6detail14WindowLifetime*E
@@ -12971,6 +13092,7 @@ __ZT[VIST]N9gui_forms6detail15FailureSnapshot*E
 __ZT[VIST]N9gui_forms6detail15FramePhaseScope*E
 __ZT[VIST]N9gui_forms6detail15FramePhaseStack*E
 __ZT[VIST]N9gui_forms6detail16BorrowOwnerState*E
+__ZT[VIST]N9gui_forms6detail17ComponentLifetime*E
 __ZT[VIST]N9gui_forms6detail17ControlHelpFields*E
 __ZT[VIST]N9gui_forms6detail17FailureStatistics*E
 __ZT[VIST]N9gui_forms6detail17RecordingServices*E
@@ -13252,6 +13374,7 @@ __ZT[hvc]*9gui_forms10UnitFormat*
 __ZT[hvc]*9gui_forms10UnitSuffix*
 __ZT[hvc]*9gui_forms10UpDownBase*
 __ZT[hvc]*9gui_forms10VScrollBar*
+__ZT[hvc]*9gui_forms10VectorPack*
 __ZT[hvc]*9gui_forms10WizardPage*
 __ZT[hvc]*9gui_forms10WorldPoint*
 __ZT[hvc]*9gui_forms10XmlElement*
@@ -13558,6 +13681,7 @@ __ZT[hvc]*9gui_forms13SheetLayerTag*
 __ZT[hvc]*9gui_forms13SoftLinkShape*
 __ZT[hvc]*9gui_forms13SplitterPanel*
 __ZT[hvc]*9gui_forms13StepIndicator*
+__ZT[hvc]*9gui_forms13StockIconLoad*
 __ZT[hvc]*9gui_forms13StockSpecimen*
 __ZT[hvc]*9gui_forms13StyledTextRun*
 __ZT[hvc]*9gui_forms13TextMaskLease*
@@ -13566,6 +13690,8 @@ __ZT[hvc]*9gui_forms13TextStyleSpan*
 __ZT[hvc]*9gui_forms13ThemeFallback*
 __ZT[hvc]*9gui_forms13ToolStripMove*
 __ZT[hvc]*9gui_forms13UserThemeScan*
+__ZT[hvc]*9gui_forms13VectorColours*
+__ZT[hvc]*9gui_forms13VectorDrawing*
 __ZT[hvc]*9gui_forms13WindowCapsule*
 __ZT[hvc]*9gui_forms13WindowCapture*
 __ZT[hvc]*9gui_forms13XmlReadResult*
@@ -13651,6 +13777,7 @@ __ZT[hvc]*9gui_forms14PagePinRequest*
 __ZT[hvc]*9gui_forms14PageSetOptions*
 __ZT[hvc]*9gui_forms14PageTakeResult*
 __ZT[hvc]*9gui_forms14PaintEventArgs*
+__ZT[hvc]*9gui_forms14PaintGroupMask*
 __ZT[hvc]*9gui_forms14PaintTransform*
 __ZT[hvc]*9gui_forms14ParagraphPaint*
 __ZT[hvc]*9gui_forms14ParagraphStyle*
@@ -13673,6 +13800,7 @@ __ZT[hvc]*9gui_forms14ScrollSnapshot*
 __ZT[hvc]*9gui_forms14SelectionIndex*
 __ZT[hvc]*9gui_forms14ShapingFeature*
 __ZT[hvc]*9gui_forms14ShapingRequest*
+__ZT[hvc]*9gui_forms14SheetStockIcon*
 __ZT[hvc]*9gui_forms14SheetStructure*
 __ZT[hvc]*9gui_forms14SparklineStyle*
 __ZT[hvc]*9gui_forms14SplitContainer*
@@ -13793,6 +13921,7 @@ __ZT[hvc]*9gui_forms15RuleDeclaration*
 __ZT[hvc]*9gui_forms15RuleSpecificity*
 __ZT[hvc]*9gui_forms15ScopedCondition*
 __ZT[hvc]*9gui_forms15ShadowFrameCall*
+__ZT[hvc]*9gui_forms15SharedPaintPath*
 __ZT[hvc]*9gui_forms15SourceByteRange*
 __ZT[hvc]*9gui_forms15StableIdLiteral*
 __ZT[hvc]*9gui_forms15SubSurfaceInput*
@@ -13943,6 +14072,8 @@ __ZT[hvc]*9gui_forms16ThemeRoleColours*
 __ZT[hvc]*9gui_forms16UserThemeFolders*
 __ZT[hvc]*9gui_forms16Utf8ScalarDecode*
 __ZT[hvc]*9gui_forms16ValueBarContrast*
+__ZT[hvc]*9gui_forms16VectorReadResult*
+__ZT[hvc]*9gui_forms16VectorSlotColour*
 __ZT[hvc]*9gui_forms16VirtualRowScroll*
 __ZT[hvc]*9gui_forms16WindowDispatcher*
 __ZT[hvc]*9gui_forms16WrongThreadError*
@@ -14023,6 +14154,7 @@ __ZT[hvc]*9gui_forms17MessageBoxRequest*
 __ZT[hvc]*9gui_forms17NodeLinkConnected*
 __ZT[hvc]*9gui_forms17ObjectDetailsCell*
 __ZT[hvc]*9gui_forms17ObjectDetailsSort*
+__ZT[hvc]*9gui_forms17PaintGroupSupport*
 __ZT[hvc]*9gui_forms17PartGeneratorMemo*
 __ZT[hvc]*9gui_forms17PartRasterRequest*
 __ZT[hvc]*9gui_forms17PerceptualPalette*
@@ -14068,6 +14200,7 @@ __ZT[hvc]*9gui_forms17ToastNotification*
 __ZT[hvc]*9gui_forms17ToolStripItemSpec*
 __ZT[hvc]*9gui_forms17TreeListRowSource*
 __ZT[hvc]*9gui_forms17TreeListRowSplice*
+__ZT[hvc]*9gui_forms17VectorPaintReport*
 __ZT[hvc]*9gui_forms17ViewportPlacement*
 __ZT[hvc]*9gui_forms17VirtualRowMeasure*
 __ZT[hvc]*9gui_forms17VirtualRowsColumn*
@@ -14151,6 +14284,7 @@ __ZT[hvc]*9gui_forms18NodePaletteRequest*
 __ZT[hvc]*9gui_forms18PageContentRequest*
 __ZT[hvc]*9gui_forms18PageControlContent*
 __ZT[hvc]*9gui_forms18PageSelectingEvent*
+__ZT[hvc]*9gui_forms18PaintGroupMaskClip*
 __ZT[hvc]*9gui_forms18PaintLeaseSnapshot*
 __ZT[hvc]*9gui_forms18ParagraphGlyphRuns*
 __ZT[hvc]*9gui_forms18PartGeometryBuffer*
@@ -14198,6 +14332,7 @@ __ZT[hvc]*9gui_forms18TreeListSortChange*
 __ZT[hvc]*9gui_forms18UnkeptPartAssembly*
 __ZT[hvc]*9gui_forms18UserThemeCandidate*
 __ZT[hvc]*9gui_forms18ValidationSnapshot*
+__ZT[hvc]*9gui_forms18VectorRoleCoverage*
 __ZT[hvc]*9gui_forms18WindowBandSnapshot*
 __ZT[hvc]*9gui_forms18WindowChromeFields*
 __ZT[hvc]*9gui_forms18WindowCornerReport*
@@ -14272,6 +14407,7 @@ __ZT[hvc]*9gui_forms19NodeCanvasSelection*
 __ZT[hvc]*9gui_forms19ObjectDetailsColumn*
 __ZT[hvc]*9gui_forms19OffscreenAttachment*
 __ZT[hvc]*9gui_forms19PageSelectionChange*
+__ZT[hvc]*9gui_forms19PaintGroupMaskShape*
 __ZT[hvc]*9gui_forms19PaintTransformGroup*
 __ZT[hvc]*9gui_forms19ParameterValidation*
 __ZT[hvc]*9gui_forms19PartGeneratorInputs*
@@ -14366,6 +14502,8 @@ __ZT[hvc]*9gui_forms20ObjectContextRequest*
 __ZT[hvc]*9gui_forms20PartGeneratorContent*
 __ZT[hvc]*9gui_forms20PerceptualThemeBuild*
 __ZT[hvc]*9gui_forms20PointerCaptureChange*
+__ZT[hvc]*9gui_forms20PreparedGradientFill*
+__ZT[hvc]*9gui_forms20PreparedGradientRamp*
 __ZT[hvc]*9gui_forms20PresentationSettings*
 __ZT[hvc]*9gui_forms20PrimitivePreparation*
 __ZT[hvc]*9gui_forms20ProgressWovenStripes*
@@ -14507,6 +14645,7 @@ __ZT[hvc]*9gui_forms22ModalLayerClosingEvent*
 __ZT[hvc]*9gui_forms22ObjectDetailsPaintWork*
 __ZT[hvc]*9gui_forms22OffscreenRasterOptions*
 __ZT[hvc]*9gui_forms22PageContextMenuRequest*
+__ZT[hvc]*9gui_forms22PaintGroupMaskGradient*
 __ZT[hvc]*9gui_forms22PreparedParagraphProof*
 __ZT[hvc]*9gui_forms22PreparedSourceEndpoint*
 __ZT[hvc]*9gui_forms22PreparedTextWakeTarget*
@@ -14810,6 +14949,7 @@ __ZT[hvc]*9gui_forms6detail11DrawSegment*
 __ZT[hvc]*9gui_forms6detail12BorrowLender*
 __ZT[hvc]*9gui_forms6detail12RasterExtent*
 __ZT[hvc]*9gui_forms6detail13AscendingLess*
+__ZT[hvc]*9gui_forms6detail13CallOutCaller*
 __ZT[hvc]*9gui_forms6detail13DispatchOwner*
 __ZT[hvc]*9gui_forms6detail14ImageAtlasLink*
 __ZT[hvc]*9gui_forms6detail14WindowLifetime*
@@ -14819,6 +14959,7 @@ __ZT[hvc]*9gui_forms6detail15FailureSnapshot*
 __ZT[hvc]*9gui_forms6detail15FramePhaseScope*
 __ZT[hvc]*9gui_forms6detail15FramePhaseStack*
 __ZT[hvc]*9gui_forms6detail16BorrowOwnerState*
+__ZT[hvc]*9gui_forms6detail17ComponentLifetime*
 __ZT[hvc]*9gui_forms6detail17ControlHelpFields*
 __ZT[hvc]*9gui_forms6detail17FailureStatistics*
 __ZT[hvc]*9gui_forms6detail17RecordingServices*
@@ -15100,6 +15241,7 @@ __ZZN9gui_forms10UnitFormat*
 __ZZN9gui_forms10UnitSuffix*
 __ZZN9gui_forms10UpDownBase*
 __ZZN9gui_forms10VScrollBar*
+__ZZN9gui_forms10VectorPack*
 __ZZN9gui_forms10WizardPage*
 __ZZN9gui_forms10WorldPoint*
 __ZZN9gui_forms10XmlElement*
@@ -15406,6 +15548,7 @@ __ZZN9gui_forms13SheetLayerTag*
 __ZZN9gui_forms13SoftLinkShape*
 __ZZN9gui_forms13SplitterPanel*
 __ZZN9gui_forms13StepIndicator*
+__ZZN9gui_forms13StockIconLoad*
 __ZZN9gui_forms13StockSpecimen*
 __ZZN9gui_forms13StyledTextRun*
 __ZZN9gui_forms13TextMaskLease*
@@ -15414,6 +15557,8 @@ __ZZN9gui_forms13TextStyleSpan*
 __ZZN9gui_forms13ThemeFallback*
 __ZZN9gui_forms13ToolStripMove*
 __ZZN9gui_forms13UserThemeScan*
+__ZZN9gui_forms13VectorColours*
+__ZZN9gui_forms13VectorDrawing*
 __ZZN9gui_forms13WindowCapsule*
 __ZZN9gui_forms13WindowCapture*
 __ZZN9gui_forms13XmlReadResult*
@@ -15499,6 +15644,7 @@ __ZZN9gui_forms14PagePinRequest*
 __ZZN9gui_forms14PageSetOptions*
 __ZZN9gui_forms14PageTakeResult*
 __ZZN9gui_forms14PaintEventArgs*
+__ZZN9gui_forms14PaintGroupMask*
 __ZZN9gui_forms14PaintTransform*
 __ZZN9gui_forms14ParagraphPaint*
 __ZZN9gui_forms14ParagraphStyle*
@@ -15521,6 +15667,7 @@ __ZZN9gui_forms14ScrollSnapshot*
 __ZZN9gui_forms14SelectionIndex*
 __ZZN9gui_forms14ShapingFeature*
 __ZZN9gui_forms14ShapingRequest*
+__ZZN9gui_forms14SheetStockIcon*
 __ZZN9gui_forms14SheetStructure*
 __ZZN9gui_forms14SparklineStyle*
 __ZZN9gui_forms14SplitContainer*
@@ -15641,6 +15788,7 @@ __ZZN9gui_forms15RuleDeclaration*
 __ZZN9gui_forms15RuleSpecificity*
 __ZZN9gui_forms15ScopedCondition*
 __ZZN9gui_forms15ShadowFrameCall*
+__ZZN9gui_forms15SharedPaintPath*
 __ZZN9gui_forms15SourceByteRange*
 __ZZN9gui_forms15StableIdLiteral*
 __ZZN9gui_forms15SubSurfaceInput*
@@ -15791,6 +15939,8 @@ __ZZN9gui_forms16ThemeRoleColours*
 __ZZN9gui_forms16UserThemeFolders*
 __ZZN9gui_forms16Utf8ScalarDecode*
 __ZZN9gui_forms16ValueBarContrast*
+__ZZN9gui_forms16VectorReadResult*
+__ZZN9gui_forms16VectorSlotColour*
 __ZZN9gui_forms16VirtualRowScroll*
 __ZZN9gui_forms16WindowDispatcher*
 __ZZN9gui_forms16WrongThreadError*
@@ -15871,6 +16021,7 @@ __ZZN9gui_forms17MessageBoxRequest*
 __ZZN9gui_forms17NodeLinkConnected*
 __ZZN9gui_forms17ObjectDetailsCell*
 __ZZN9gui_forms17ObjectDetailsSort*
+__ZZN9gui_forms17PaintGroupSupport*
 __ZZN9gui_forms17PartGeneratorMemo*
 __ZZN9gui_forms17PartRasterRequest*
 __ZZN9gui_forms17PerceptualPalette*
@@ -15916,6 +16067,7 @@ __ZZN9gui_forms17ToastNotification*
 __ZZN9gui_forms17ToolStripItemSpec*
 __ZZN9gui_forms17TreeListRowSource*
 __ZZN9gui_forms17TreeListRowSplice*
+__ZZN9gui_forms17VectorPaintReport*
 __ZZN9gui_forms17ViewportPlacement*
 __ZZN9gui_forms17VirtualRowMeasure*
 __ZZN9gui_forms17VirtualRowsColumn*
@@ -15999,6 +16151,7 @@ __ZZN9gui_forms18NodePaletteRequest*
 __ZZN9gui_forms18PageContentRequest*
 __ZZN9gui_forms18PageControlContent*
 __ZZN9gui_forms18PageSelectingEvent*
+__ZZN9gui_forms18PaintGroupMaskClip*
 __ZZN9gui_forms18PaintLeaseSnapshot*
 __ZZN9gui_forms18ParagraphGlyphRuns*
 __ZZN9gui_forms18PartGeometryBuffer*
@@ -16046,6 +16199,7 @@ __ZZN9gui_forms18TreeListSortChange*
 __ZZN9gui_forms18UnkeptPartAssembly*
 __ZZN9gui_forms18UserThemeCandidate*
 __ZZN9gui_forms18ValidationSnapshot*
+__ZZN9gui_forms18VectorRoleCoverage*
 __ZZN9gui_forms18WindowBandSnapshot*
 __ZZN9gui_forms18WindowChromeFields*
 __ZZN9gui_forms18WindowCornerReport*
@@ -16120,6 +16274,7 @@ __ZZN9gui_forms19NodeCanvasSelection*
 __ZZN9gui_forms19ObjectDetailsColumn*
 __ZZN9gui_forms19OffscreenAttachment*
 __ZZN9gui_forms19PageSelectionChange*
+__ZZN9gui_forms19PaintGroupMaskShape*
 __ZZN9gui_forms19PaintTransformGroup*
 __ZZN9gui_forms19ParameterValidation*
 __ZZN9gui_forms19PartGeneratorInputs*
@@ -16214,6 +16369,8 @@ __ZZN9gui_forms20ObjectContextRequest*
 __ZZN9gui_forms20PartGeneratorContent*
 __ZZN9gui_forms20PerceptualThemeBuild*
 __ZZN9gui_forms20PointerCaptureChange*
+__ZZN9gui_forms20PreparedGradientFill*
+__ZZN9gui_forms20PreparedGradientRamp*
 __ZZN9gui_forms20PresentationSettings*
 __ZZN9gui_forms20PrimitivePreparation*
 __ZZN9gui_forms20ProgressWovenStripes*
@@ -16355,6 +16512,7 @@ __ZZN9gui_forms22ModalLayerClosingEvent*
 __ZZN9gui_forms22ObjectDetailsPaintWork*
 __ZZN9gui_forms22OffscreenRasterOptions*
 __ZZN9gui_forms22PageContextMenuRequest*
+__ZZN9gui_forms22PaintGroupMaskGradient*
 __ZZN9gui_forms22PreparedParagraphProof*
 __ZZN9gui_forms22PreparedSourceEndpoint*
 __ZZN9gui_forms22PreparedTextWakeTarget*
@@ -16658,6 +16816,7 @@ __ZZN9gui_forms6detail11DrawSegment*
 __ZZN9gui_forms6detail12BorrowLender*
 __ZZN9gui_forms6detail12RasterExtent*
 __ZZN9gui_forms6detail13AscendingLess*
+__ZZN9gui_forms6detail13CallOutCaller*
 __ZZN9gui_forms6detail13DispatchOwner*
 __ZZN9gui_forms6detail14ImageAtlasLink*
 __ZZN9gui_forms6detail14WindowLifetime*
@@ -16667,6 +16826,7 @@ __ZZN9gui_forms6detail15FailureSnapshot*
 __ZZN9gui_forms6detail15FramePhaseScope*
 __ZZN9gui_forms6detail15FramePhaseStack*
 __ZZN9gui_forms6detail16BorrowOwnerState*
+__ZZN9gui_forms6detail17ComponentLifetime*
 __ZZN9gui_forms6detail17ControlHelpFields*
 __ZZN9gui_forms6detail17FailureStatistics*
 __ZZN9gui_forms6detail17RecordingServices*
@@ -16948,6 +17108,7 @@ __ZZNK9gui_forms10UnitFormat*
 __ZZNK9gui_forms10UnitSuffix*
 __ZZNK9gui_forms10UpDownBase*
 __ZZNK9gui_forms10VScrollBar*
+__ZZNK9gui_forms10VectorPack*
 __ZZNK9gui_forms10WizardPage*
 __ZZNK9gui_forms10WorldPoint*
 __ZZNK9gui_forms10XmlElement*
@@ -17254,6 +17415,7 @@ __ZZNK9gui_forms13SheetLayerTag*
 __ZZNK9gui_forms13SoftLinkShape*
 __ZZNK9gui_forms13SplitterPanel*
 __ZZNK9gui_forms13StepIndicator*
+__ZZNK9gui_forms13StockIconLoad*
 __ZZNK9gui_forms13StockSpecimen*
 __ZZNK9gui_forms13StyledTextRun*
 __ZZNK9gui_forms13TextMaskLease*
@@ -17262,6 +17424,8 @@ __ZZNK9gui_forms13TextStyleSpan*
 __ZZNK9gui_forms13ThemeFallback*
 __ZZNK9gui_forms13ToolStripMove*
 __ZZNK9gui_forms13UserThemeScan*
+__ZZNK9gui_forms13VectorColours*
+__ZZNK9gui_forms13VectorDrawing*
 __ZZNK9gui_forms13WindowCapsule*
 __ZZNK9gui_forms13WindowCapture*
 __ZZNK9gui_forms13XmlReadResult*
@@ -17347,6 +17511,7 @@ __ZZNK9gui_forms14PagePinRequest*
 __ZZNK9gui_forms14PageSetOptions*
 __ZZNK9gui_forms14PageTakeResult*
 __ZZNK9gui_forms14PaintEventArgs*
+__ZZNK9gui_forms14PaintGroupMask*
 __ZZNK9gui_forms14PaintTransform*
 __ZZNK9gui_forms14ParagraphPaint*
 __ZZNK9gui_forms14ParagraphStyle*
@@ -17369,6 +17534,7 @@ __ZZNK9gui_forms14ScrollSnapshot*
 __ZZNK9gui_forms14SelectionIndex*
 __ZZNK9gui_forms14ShapingFeature*
 __ZZNK9gui_forms14ShapingRequest*
+__ZZNK9gui_forms14SheetStockIcon*
 __ZZNK9gui_forms14SheetStructure*
 __ZZNK9gui_forms14SparklineStyle*
 __ZZNK9gui_forms14SplitContainer*
@@ -17489,6 +17655,7 @@ __ZZNK9gui_forms15RuleDeclaration*
 __ZZNK9gui_forms15RuleSpecificity*
 __ZZNK9gui_forms15ScopedCondition*
 __ZZNK9gui_forms15ShadowFrameCall*
+__ZZNK9gui_forms15SharedPaintPath*
 __ZZNK9gui_forms15SourceByteRange*
 __ZZNK9gui_forms15StableIdLiteral*
 __ZZNK9gui_forms15SubSurfaceInput*
@@ -17639,6 +17806,8 @@ __ZZNK9gui_forms16ThemeRoleColours*
 __ZZNK9gui_forms16UserThemeFolders*
 __ZZNK9gui_forms16Utf8ScalarDecode*
 __ZZNK9gui_forms16ValueBarContrast*
+__ZZNK9gui_forms16VectorReadResult*
+__ZZNK9gui_forms16VectorSlotColour*
 __ZZNK9gui_forms16VirtualRowScroll*
 __ZZNK9gui_forms16WindowDispatcher*
 __ZZNK9gui_forms16WrongThreadError*
@@ -17719,6 +17888,7 @@ __ZZNK9gui_forms17MessageBoxRequest*
 __ZZNK9gui_forms17NodeLinkConnected*
 __ZZNK9gui_forms17ObjectDetailsCell*
 __ZZNK9gui_forms17ObjectDetailsSort*
+__ZZNK9gui_forms17PaintGroupSupport*
 __ZZNK9gui_forms17PartGeneratorMemo*
 __ZZNK9gui_forms17PartRasterRequest*
 __ZZNK9gui_forms17PerceptualPalette*
@@ -17764,6 +17934,7 @@ __ZZNK9gui_forms17ToastNotification*
 __ZZNK9gui_forms17ToolStripItemSpec*
 __ZZNK9gui_forms17TreeListRowSource*
 __ZZNK9gui_forms17TreeListRowSplice*
+__ZZNK9gui_forms17VectorPaintReport*
 __ZZNK9gui_forms17ViewportPlacement*
 __ZZNK9gui_forms17VirtualRowMeasure*
 __ZZNK9gui_forms17VirtualRowsColumn*
@@ -17847,6 +18018,7 @@ __ZZNK9gui_forms18NodePaletteRequest*
 __ZZNK9gui_forms18PageContentRequest*
 __ZZNK9gui_forms18PageControlContent*
 __ZZNK9gui_forms18PageSelectingEvent*
+__ZZNK9gui_forms18PaintGroupMaskClip*
 __ZZNK9gui_forms18PaintLeaseSnapshot*
 __ZZNK9gui_forms18ParagraphGlyphRuns*
 __ZZNK9gui_forms18PartGeometryBuffer*
@@ -17894,6 +18066,7 @@ __ZZNK9gui_forms18TreeListSortChange*
 __ZZNK9gui_forms18UnkeptPartAssembly*
 __ZZNK9gui_forms18UserThemeCandidate*
 __ZZNK9gui_forms18ValidationSnapshot*
+__ZZNK9gui_forms18VectorRoleCoverage*
 __ZZNK9gui_forms18WindowBandSnapshot*
 __ZZNK9gui_forms18WindowChromeFields*
 __ZZNK9gui_forms18WindowCornerReport*
@@ -17968,6 +18141,7 @@ __ZZNK9gui_forms19NodeCanvasSelection*
 __ZZNK9gui_forms19ObjectDetailsColumn*
 __ZZNK9gui_forms19OffscreenAttachment*
 __ZZNK9gui_forms19PageSelectionChange*
+__ZZNK9gui_forms19PaintGroupMaskShape*
 __ZZNK9gui_forms19PaintTransformGroup*
 __ZZNK9gui_forms19ParameterValidation*
 __ZZNK9gui_forms19PartGeneratorInputs*
@@ -18062,6 +18236,8 @@ __ZZNK9gui_forms20ObjectContextRequest*
 __ZZNK9gui_forms20PartGeneratorContent*
 __ZZNK9gui_forms20PerceptualThemeBuild*
 __ZZNK9gui_forms20PointerCaptureChange*
+__ZZNK9gui_forms20PreparedGradientFill*
+__ZZNK9gui_forms20PreparedGradientRamp*
 __ZZNK9gui_forms20PresentationSettings*
 __ZZNK9gui_forms20PrimitivePreparation*
 __ZZNK9gui_forms20ProgressWovenStripes*
@@ -18203,6 +18379,7 @@ __ZZNK9gui_forms22ModalLayerClosingEvent*
 __ZZNK9gui_forms22ObjectDetailsPaintWork*
 __ZZNK9gui_forms22OffscreenRasterOptions*
 __ZZNK9gui_forms22PageContextMenuRequest*
+__ZZNK9gui_forms22PaintGroupMaskGradient*
 __ZZNK9gui_forms22PreparedParagraphProof*
 __ZZNK9gui_forms22PreparedSourceEndpoint*
 __ZZNK9gui_forms22PreparedTextWakeTarget*
@@ -18506,6 +18683,7 @@ __ZZNK9gui_forms6detail11DrawSegment*
 __ZZNK9gui_forms6detail12BorrowLender*
 __ZZNK9gui_forms6detail12RasterExtent*
 __ZZNK9gui_forms6detail13AscendingLess*
+__ZZNK9gui_forms6detail13CallOutCaller*
 __ZZNK9gui_forms6detail13DispatchOwner*
 __ZZNK9gui_forms6detail14ImageAtlasLink*
 __ZZNK9gui_forms6detail14WindowLifetime*
@@ -18515,6 +18693,7 @@ __ZZNK9gui_forms6detail15FailureSnapshot*
 __ZZNK9gui_forms6detail15FramePhaseScope*
 __ZZNK9gui_forms6detail15FramePhaseStack*
 __ZZNK9gui_forms6detail16BorrowOwnerState*
+__ZZNK9gui_forms6detail17ComponentLifetime*
 __ZZNK9gui_forms6detail17ControlHelpFields*
 __ZZNK9gui_forms6detail17FailureStatistics*
 __ZZNK9gui_forms6detail17RecordingServices*

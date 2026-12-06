@@ -1,4 +1,5 @@
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 
 #include "gui_forms/window.hpp"
@@ -276,15 +277,15 @@ void SubSurfaceHost::notice_thread_ended() {
     SubSurfaceStopped ended;
     ended.state = SubSurfaceState::failed;
     ended.failure = (*thread_).failure();
-    stopped_.emit(ended);
+    gui_forms::detail::call_out_last(stopped_, ended);
 }
 
 void SubSurfaceHost::notice_stopped(const SubSurfaceStopped& stopped) {
-    stopped_.emit(stopped);
+    gui_forms::detail::call_out_last(stopped_, stopped);
 }
 
 void SubSurfaceHost::notice_pairing_missed(std::uint64_t epoch) {
-    pairing_missed_.emit(epoch);
+    gui_forms::detail::call_out_last(pairing_missed_, epoch);
 }
 
 void SubSurfaceHost::notice_framebuffer_available() {

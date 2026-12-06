@@ -1,4 +1,5 @@
 #include "gui_forms/application/workspace_transaction/workspace_transaction.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "application_state.hpp"
 
@@ -149,7 +150,9 @@ WorkspaceTransactionResult WorkspaceTransaction::commit() {
     std::vector<std::function<void()>> notifications = std::move(notifications_);
     notifications_.clear();
     for (std::size_t index = 0U; index < notifications.size(); ++index) {
-        detail::call_object_relaying("workspace_transaction.notify", notifications[index]);
+        // Nothing of the transaction is read after the notifications (the
+        // queue and the result are this call's): held.
+        detail::call_out_held_relaying("workspace_transaction.notify", notifications[index]);
         ++result.notifications;
     }
     return result;

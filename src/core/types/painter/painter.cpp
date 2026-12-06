@@ -54,6 +54,15 @@ bool focus_inside_ellipse(Point center, Size radii, Point focus) noexcept {
     return std::isfinite(reach) && reach < 1.0;
 }
 
+bool focal_circle_inside_ellipse(Point center, Size radii, Point focus, double focus_radius) noexcept {
+    if (!(radii.width > 0.0) || !(radii.height > 0.0) || !(focus_radius >= 0.0) || !(focus_radius < 1.0)) return false;
+    const double across = (focus.x - center.x) / radii.width;
+    const double down = (focus.y - center.y) / radii.height;
+    const double room = 1.0 - focus_radius;
+    const double reach = across * across + down * down;
+    return std::isfinite(reach) && reach < room * room;
+}
+
 void Painter::clip_rounded_rect(Rect rect, double) {
     clip_rect(rect);
 }
@@ -522,6 +531,12 @@ void Painter::begin_group(const PaintGroup& group) {
     save();
     clip_rect(group.bounds);
     if (!(group.opacity > 0.0)) clip_rect(Rect{});
+}
+
+PaintGroupSupport Painter::group_support() const {
+    // A minimal painter neither isolates nor composites rasters.
+    const PaintGroupSupport support{};
+    return support;
 }
 
 void Painter::begin_transform(const PaintTransformGroup& group) {

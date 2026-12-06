@@ -112,7 +112,7 @@ struct CompositeEventForwarder final {
             // for this emission.
             return;
         }
-        (*binding).emit(event);
+        (*binding).raise_callback(event);
         fields.end_publication();
     }
 };

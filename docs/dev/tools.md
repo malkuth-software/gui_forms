@@ -216,13 +216,6 @@ with the change that needs it.
   identifiers a consumer may define.
   `python3 -B tools/consumer_shield.py c --root . --check`
 
-`tools/stock_icon_codec.py`
-: Converts the Heroicons SVG files under `assets/icons/heroicons/` into the
-  stock icon records. It is the oracle of the build's C++ generator,
-  `tools/stock_icon_generator/`, whose output must be byte-identical to
-  `generate`; gui_forms_tests runs `check` over the build's copy.
-  `python3 -B tools/stock_icon_codec.py check --output <build>/generated/stock_icons/stock_icon_data.inc`
-
 `tools/export_annotations.py`
 : Checks that every public declaration carries its library's export macro
   (`check`), adds missing ones (`apply`) and writes the export lists under

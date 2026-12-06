@@ -1,4 +1,5 @@
 #include "gui_forms/controls/tab_control.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/controls/page_strip.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/image_list.hpp"
@@ -138,7 +139,7 @@ ItemDrawMode TabControl::read_view(const decltype(draw_mode)&) const {
 }
 
 void TabControl::on_strip_draw_item_content(ItemContentPaint& item) {
-    draw_item_content_.emit(item);
+    gui_forms::detail::call_out_last(draw_item_content_, item);
 }
 
 TabControl::~TabControl() {
@@ -352,13 +353,14 @@ bool TabControl::selection_allowed(const std::shared_ptr<TabPage>& target) {
     const stxlib::Optional<std::size_t> current_index = index_of(current);
     if (current && current_index.present()) {
         TabControlCancelEvent leaving{current, *current_index.value(), TabControlAction::deselecting, false};
-        deselecting_.emit(leaving);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         deselecting_, leaving)) return false;
         if (!is_alive() || leaving.cancel) return false;
     }
     const stxlib::Optional<std::size_t> target_index = index_of(target);
     if (target_index.absent()) return false;
     TabControlCancelEvent choosing{target, *target_index.value(), TabControlAction::selecting, false};
-    selecting_.emit(choosing);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), selecting_, choosing)) return false;
     if (!is_alive() || choosing.cancel) return false;
     const bool result = index_of(target).present();
     return result;

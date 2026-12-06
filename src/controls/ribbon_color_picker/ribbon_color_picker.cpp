@@ -1,4 +1,5 @@
 #include "gui_forms/controls/ribbon_color_picker.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "ribbon_color_palette.hpp"
@@ -113,7 +114,7 @@ void RibbonColorPicker::CommandValueChanged::operator()(const stxlib::Optional<C
     if (picker == nullptr || !(*picker).is_alive()) return;
     (*picker).invalidate(Dirty::paint | Dirty::semantics);
     if ((*picker).palette_overlay_) (*(*picker).palette_overlay_).invalidate(Dirty::arrange | Dirty::paint);
-    (*picker).value_changed_.emit(value);
+    gui_forms::detail::call_out_last((*picker).value_changed_, value);
 }
 
 void RibbonColorPicker::CommandStateChanged::operator()(const CommandState&) const {
@@ -158,7 +159,7 @@ void RibbonColorPicker::write_view(const decltype(value)&, stxlib::Optional<Colo
     if (own_value_ == incoming) return;
     own_value_ = incoming;
     invalidate(Dirty::paint | Dirty::semantics);
-    value_changed_.emit(own_value_);
+    gui_forms::detail::call_out_last(value_changed_, own_value_);
 }
 
 void RibbonColorPicker::set_palette(std::vector<Color> palette) {
@@ -202,7 +203,7 @@ void RibbonColorPicker::commit(stxlib::Optional<Color> color) {
     if (own_value_ == color) return;
     own_value_ = color;
     invalidate(Dirty::paint | Dirty::semantics);
-    value_changed_.emit(own_value_);
+    gui_forms::detail::call_out_last(value_changed_, own_value_);
 }
 
 // -- geometry ------------------------------------------------------------------
@@ -688,7 +689,7 @@ bool RibbonColorPicker::open_palette(MenuOpenMode mode) {
     // State-only (stage C, 2.6): the arrow's open state.
     invalidate(Dirty::semantics);
     invalidate_states();
-    palette_open_changed_.emit(true);
+    gui_forms::detail::call_out_last(palette_open_changed_, true);
     return true;
 }
 
@@ -766,7 +767,8 @@ void RibbonColorPicker::close_palette() noexcept {
     try {
         invalidate(Dirty::semantics);
         invalidate_states();
-        palette_open_changed_.emit(false);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         palette_open_changed_, false)) return;
     } catch (...) {
     }
 }
@@ -785,7 +787,7 @@ void RibbonColorPicker::on_overlay_revoked() {
     palette_focused_ = false;
     invalidate(Dirty::semantics);
     invalidate_states();
-    palette_open_changed_.emit(false);
+    gui_forms::detail::call_out_last(palette_open_changed_, false);
 }
 
 void RibbonColorPicker::on_popup_window_closed(const std::size_t slot) {

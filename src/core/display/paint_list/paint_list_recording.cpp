@@ -1002,12 +1002,19 @@ private:
             gradient.radius = command.second.x;
             gradient.radii = Size{command.second.x, command.second.y};
             gradient.end = Point{command.scalar, command.secondary_scalar};
+            gradient.focal_radius = command.tertiary_scalar;
             break;
         default:
             gradient.gradient = PaintGradientKind::conic;
             gradient.spread = GradientSpreadMode::pad;
             gradient.radius = command.scalar;
             break;
+        }
+        if (command.ramp_owner != nullptr) {
+            gradient.prepared_owner = command.ramp_owner;
+            gradient.prepared_offsets = command.ramp_offsets;
+            gradient.prepared_samples = command.ramp_samples;
+            return mapped(writer_.emit_prepared_gradient(placement_of(state), command.rect, std::move(gradient)));
         }
         return mapped(writer_.emit_gradient(placement_of(state), command.rect, std::move(gradient)));
     }
@@ -1061,8 +1068,7 @@ private:
         case DisplayOperation::stroke_path: {
             const DisplayMarks& marks = *command.marks;
             geometry.outline = PaintOutline::path;
-            geometry.verbs = marks.path_verbs;
-            geometry.points = marks.points;
+            share_path(marks, geometry);
             geometry.fill_rule = marks.fill_rule;
             geometry.rect = paint_path_bounds(marks.path());
             if (command.operation == DisplayOperation::stroke_path) {
@@ -1133,8 +1139,7 @@ private:
             if (!marks_path_valid(command)) return false;
             const DisplayMarks& marks = *command.marks;
             geometry.outline = PaintOutline::path;
-            geometry.verbs = marks.path_verbs;
-            geometry.points = marks.points;
+            share_path(marks, geometry);
             geometry.fill_rule = marks.fill_rule;
             rule = marks.fill_rule;
             break;
@@ -1142,6 +1147,20 @@ private:
         }
         if (!command.rect.finite()) return false;
         return begin_clip_item(std::move(geometry), rule, state);
+    }
+
+    // A recorded path into `geometry`: a shared path's owner and spans as
+    // they are (no copy, one path for every instance and present), else a
+    // copy of the recorded verbs and points.
+    static void share_path(const DisplayMarks& marks, PaintGeometry& geometry) {
+        if (marks.shared_path_owner != nullptr) {
+            geometry.shared_owner = marks.shared_path_owner;
+            geometry.shared_verbs = marks.shared_verbs;
+            geometry.shared_points = marks.shared_points;
+            return;
+        }
+        geometry.verbs = marks.path_verbs;
+        geometry.points = marks.points;
     }
 
     // Writes a begin_clip_shape item for `geometry` in `state` and opens it.
@@ -1172,8 +1191,9 @@ private:
         verbs.clear();
         points.clear();
         if (geometry.outline == PaintOutline::path) {
-            verbs = geometry.verbs;
-            points = geometry.points;
+            const PaintPathView path = geometry.path();
+            verbs.assign(path.verbs.begin(), path.verbs.end());
+            points.assign(path.points.begin(), path.points.end());
             return;
         }
         const Rect rect = geometry.rect;

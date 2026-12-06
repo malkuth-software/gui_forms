@@ -1,4 +1,5 @@
 #include "gui_forms/controls/object_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../collection_control_utilities.hpp"
 #include "../details_columns.hpp"
@@ -879,7 +880,7 @@ void ObjectView::select_index(std::size_t index, bool activate,
         apply_selection({target}, target, target, true);
     }
     ensure_visible(index);
-    if (activate && is_alive()) item_activated_.emit(target);
+    if (activate && is_alive()) gui_forms::detail::call_out_last(item_activated_, target);
 }
 
 void ObjectView::arrange(const Rect final_bounds) {
@@ -1279,7 +1280,8 @@ void ObjectView::handle_pointer(PointerEvent& event) {
                 // A copy: a handler may replace the items, which frees the
                 // item's own string while later handlers still read it.
                 const std::string activated_id = items_[*index.value()].stable_id;
-                item_activated_.emit(activated_id);
+                if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                 item_activated_, activated_id)) return;
             }
             event.handled = true;
         }
@@ -1352,7 +1354,7 @@ void ObjectView::on_context_menu_requested(ContextMenuRequest& request) {
     const stxlib::Optional<std::size_t> index = index_at(request.window_position);
     if (index.absent()) {
         clear_selection();
-        if (is_alive()) context_requested_.emit({{}, request.window_position});
+        if (is_alive()) gui_forms::detail::call_out_last(context_requested_, {{}, request.window_position});
         return;
     }
     // A copy: a selection handler may replace the items.
@@ -1363,7 +1365,7 @@ void ObjectView::on_context_menu_requested(ContextMenuRequest& request) {
     } else {
         focus_index(hit);
     }
-    if (is_alive()) context_requested_.emit({target, request.window_position});
+    if (is_alive()) gui_forms::detail::call_out_last(context_requested_, {target, request.window_position});
 }
 
 void ObjectView::handle_key(KeyEvent& event) {
@@ -1385,7 +1387,8 @@ void ObjectView::handle_key(KeyEvent& event) {
     if (event.physical_key == PhysicalKey::enter) {
         if (items_[index].enabled && is_alive()) {
             const std::string activated_id = items_[index].stable_id;
-            item_activated_.emit(activated_id);
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             item_activated_, activated_id)) return;
         }
         event.handled = true;
         return;
@@ -1636,8 +1639,8 @@ bool ObjectView::on_semantic_child_action(std::string_view id,
         if (shown_index.absent()) return true;
         const Rect local = shown(item_bounds(*shown_index.value()));
         const ScaleFrame local_frame = window_frame();
-        context_requested_.emit({identity,
-            frame_to_outer(local_frame, Point{local.x + local.width * .5, local.y + local.height * .5})});
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), context_requested_, {identity,
+            frame_to_outer(local_frame, Point{local.x + local.width * .5, local.y + local.height * .5})})) return false;
     } else if (action == SemanticAction::focus) {
         focus_index(current_index);
     } else {
@@ -1773,7 +1776,7 @@ void ObjectView::request_header_sort(const std::size_t column) {
     if (!details_pointer_context_valid(context) || !header_focused_ ||
         focused_column_ != column || pressed_column_.present() || resizing_column_.present() ||
         has_pointer_capture()) return;
-    sort_requested_.emit(request);
+    gui_forms::detail::call_out_last(sort_requested_, request);
 }
 
 void ObjectView::cancel_header_interaction() {

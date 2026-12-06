@@ -848,7 +848,7 @@ struct EventForwarder final {
             // for this emission.
             return;
         }
-        (*binding).emit(event);
+        (*binding).raise_callback(event);
         fields.end_publication();
         if constexpr (any_mutable) {
             (read_argument<mutable_argument<Arguments>>(fields, Indices, count, arguments), ...);

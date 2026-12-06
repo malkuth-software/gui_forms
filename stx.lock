@@ -62,6 +62,11 @@
 #
 # 7f6f32c8 is bcd705aa with the windows-arm64 track (d6e6674: the arm64 Windows
 # switches and a windows-11-arm job) and STXlib e654467.
+# Then claude/stx-svg: stx_svg, the SVG reader (STXlib b63b6bd, path_data);
+# df52fe9 adds stx_skia's focal radius (SVG 2 fr) and drawn masks (stx_svg
+# drawing version 2).
+# a4054fd1 is 7f6f32c8 merged with df52fe9, with STXlib 3dffef6 (e654467 + the
+# batch queue round 3 + b63b6bd).
 [stx]
 repository = "malkuth-software/stx"
-commit = "7f6f32c8bf0c2f860482da6be13facb66fa6020d"
+commit = "a4054fd1a5b2ff6392b56a12f9bf0647a5be9b09"

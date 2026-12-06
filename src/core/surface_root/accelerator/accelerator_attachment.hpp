@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/window.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../access/surface_handle_access.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
@@ -22,7 +23,7 @@ public:
     [[nodiscard]] KeyGesture gesture() const noexcept { return gesture_; }
     [[nodiscard]] AcceleratorOptions options() const noexcept { return options_; }
     // The callback is application code, called behind the fail-fast gate.
-    bool invoke() { return callback_ && detail::call_object_failing_fast("accelerator.invoke", callback_); }
+    bool invoke() { return callback_ && detail::call_out_last_gated("accelerator.invoke", callback_); }
     void revoke() noexcept {
         connected_ = false;
         window_ = nullptr;

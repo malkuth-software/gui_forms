@@ -39,7 +39,7 @@ constexpr SlotIdentity field_element_slot{GF_TABLE_EVENTS, 4U};
 struct PlainForwarder {
     std::shared_ptr<SubscriptionBinding> binding;
     void operator()() const {
-        (*binding).emit(nullptr);
+        (*binding).raise_callback(nullptr);
     }
 };
 

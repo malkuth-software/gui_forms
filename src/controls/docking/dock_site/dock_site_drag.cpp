@@ -9,6 +9,7 @@
 
 #include "gui_forms/controls/dock_site_effects.hpp"
 #include "gui_forms/delegate.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
@@ -286,13 +287,21 @@ bool DockSite::begin_drag(const DockSubject& subject, DockNodeId source_stack, b
     if (workspace_ == nullptr || !drag_layer_) return false;
     if (drag_.phase != DockDragPhase::idle && drag_.phase != DockDragPhase::armed) return false;
     Window* const host = attached_window();
-    StackSlot* const slot = slot_for(source_stack);
+    const StackSlot* const first = slot_for(source_stack);
     // A stack behind side tabs is dragged only from its open flyout (phase
     // D5), whose rectangle is the stamp's start.
-    if (host == nullptr || slot == nullptr || (*slot).bounds.empty()) return false;
-    if ((*slot).collapsed && !(*slot).in_flyout) return false;
+    if (host == nullptr || first == nullptr || (*first).bounds.empty()) return false;
+    if ((*first).collapsed && !(*first).in_flyout) return false;
+    // Closing the menu and the navigator ends their focus scopes, whose
+    // handlers are application code: the site, its window and stacks_ are
+    // checked again after them (audit M8).
+    const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
     close_position_menu();
+    if (!caller.survived()) return false;
     close_navigator();
+    if (!caller.survived() || attached_window() != host || workspace_ == nullptr) return false;
+    StackSlot* const slot = slot_for(source_stack);
+    if (slot == nullptr || (*slot).bounds.empty()) return false;
     const DockNode* const node = (*workspace_).layout().find_node(source_stack);
     if (node == nullptr || (*node).panels.empty()) return false;
     DragSession session{};
@@ -589,9 +598,7 @@ void DockSite::end_drag(DockDragEnd end) {
         return;
     }
     if (ending != DockDragEnd::dropped && ending != DockDragEnd::floated && panel_only) {
-        StackSlot* const slot = slot_for(source_stack);
-        const DockNode* const node = (*workspace_).layout().find_node(source_stack);
-        if (slot != nullptr && node != nullptr) sync_pages(*slot, *node);
+        if (!sync_pages(source_stack)) return;
     }
     if (ending == DockDragEnd::dropped) {
         drag_.announcement = drag_.title + ": " + described + ", done";
@@ -613,7 +620,7 @@ void DockSite::end_drag(DockDragEnd end) {
     } else if (ending == DockDragEnd::floated) {
         outcome = DockDragOutcome::floated(subject, result, (*float_frame.value()));
     }
-    drag_ended_.emit(outcome);
+    gui_forms::detail::call_out_last(drag_ended_, outcome);
 }
 
 // At the layout pass after the end: the stamp grows from where the drag
@@ -1301,7 +1308,7 @@ void DockSite::end_window_move(bool cancelled) {
     // A window moved onto another site's target is always across windows.
     DockDragOutcome outcome = DockDragOutcome::ended(DockDragEnd::rejected, subject);
     if (result.applied) outcome = DockDragOutcome::dropped(subject, (*target.value()), result, true);
-    drag_ended_.emit(outcome);
+    gui_forms::detail::call_out_last(drag_ended_, outcome);
 }
 
 // -- the drop-cue pulse ---------------------------------------------------------

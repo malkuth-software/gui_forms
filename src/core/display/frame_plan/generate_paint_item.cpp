@@ -101,8 +101,7 @@ void fill_geometry(Painter& painter, const PaintGeometry& geometry, const Color 
     case PaintOutline::line:
         break;
     case PaintOutline::path: {
-        const PaintPathView path{std::span<const PaintPathVerb>(geometry.verbs.data(), geometry.verbs.size()),
-                                 std::span<const Point>(geometry.points.data(), geometry.points.size())};
+        const PaintPathView path = geometry.path();
         painter.fill_path(path, color, geometry.fill_rule);
         break;
     }
@@ -121,8 +120,7 @@ void stroke_geometry(Painter& painter, const PaintGeometry& geometry, const Stro
         painter.draw_line(geometry.from, geometry.to, stroke.color, stroke.width);
         break;
     case PaintOutline::path: {
-        const PaintPathView path{std::span<const PaintPathVerb>(geometry.verbs.data(), geometry.verbs.size()),
-                                 std::span<const Point>(geometry.points.data(), geometry.points.size())};
+        const PaintPathView path = geometry.path();
         painter.stroke_path(path, stroke);
         break;
     }
@@ -142,10 +140,26 @@ void fill_gradient(Painter& painter, const GradientPayload& gradient) {
     case PaintGradientKind::conic:
         painter.fill_conic_gradient(rect, gradient.start, gradient.radius, stops);
         break;
-    case PaintGradientKind::focal:
-        painter.fill_focal_radial_gradient(rect, gradient.start, gradient.radii, gradient.end, stops,
-                                           gradient.spread);
+    case PaintGradientKind::focal: {
+        if (gradient.focal_radius == 0.0) {
+            painter.fill_focal_radial_gradient(rect, gradient.start, gradient.radii, gradient.end, stops,
+                                               gradient.spread);
+            break;
+        }
+        // A focal circle has only the prepared call.
+        PreparedGradientFill fill{};
+        fill.kind = PreparedGradientKind::focal;
+        fill.rect = rect;
+        fill.start = gradient.start;
+        fill.radii = gradient.radii;
+        fill.focus = gradient.end;
+        fill.focus_radius = gradient.focal_radius;
+        fill.spread = gradient.spread;
+        fill.stops = stops;
+        fill.ramp = PreparedGradientRamp{gradient.prepared_owner, gradient.prepared_offsets, gradient.prepared_samples};
+        painter.fill_prepared_gradient(fill);
         break;
+    }
     }
 }
 
@@ -414,19 +428,20 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
                       std::vector<PaintPathVerb>& verbs, std::vector<Point>& points) {
     verbs.clear();
     points.clear();
+    const PaintPathView path = geometry.path();
     std::size_t arcs = 0U;
-    for (const PaintPathVerb verb : geometry.verbs) {
+    for (const PaintPathVerb verb : path.verbs) {
         if (verb == PaintPathVerb::arc_to) ++arcs;
     }
-    verbs.reserve(geometry.verbs.size() + arcs * arc_cubics_most);
-    points.reserve(geometry.points.size() + arcs * (3U * arc_cubics_most - 2U));
-    const std::size_t available = geometry.points.size();
+    verbs.reserve(path.verbs.size() + arcs * arc_cubics_most);
+    points.reserve(path.points.size() + arcs * (3U * arc_cubics_most - 2U));
+    const std::size_t available = path.points.size();
     std::size_t consumed = 0U;
     bool have_current = false;
-    for (const PaintPathVerb verb : geometry.verbs) {
+    for (const PaintPathVerb verb : path.verbs) {
         const std::size_t taken = paint_path_points_for(verb);
         if (taken > available - consumed) return;
-        const Point* const operands = geometry.points.data() + consumed;
+        const Point* const operands = path.points.data() + consumed;
         consumed += taken;
         if (verb != PaintPathVerb::arc_to) {
             verbs.push_back(verb);

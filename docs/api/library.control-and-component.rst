@@ -3867,6 +3867,8 @@ Enumerations
 
    .. cpp:enumerator:: disposed
 
+   .. cpp:enumerator:: destroyed
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: ContentAlignment

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/ribbon_gallery.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "../scrollable_control/scrolling_utilities.hpp"
@@ -229,7 +230,7 @@ void RibbonGallery::write_view(const decltype(selected_id)&, std::optional<std::
         if (position != nullptr) scroll_into_view(*position);
     }
     invalidate(Dirty::paint | Dirty::semantics);
-    selection_changed_.emit(platform::standard_optional_text(own_selection_));
+    gui_forms::detail::call_out_last(selection_changed_, platform::standard_optional_text(own_selection_));
 }
 
 void RibbonGallery::on_command_value(const std::optional<std::string>& carried) {
@@ -240,7 +241,7 @@ void RibbonGallery::on_command_value(const std::optional<std::string>& carried) 
         if (position != nullptr) scroll_into_view(*position);
     }
     invalidate(Dirty::paint | Dirty::semantics);
-    selection_changed_.emit(carried);
+    gui_forms::detail::call_out_last(selection_changed_, carried);
 }
 
 void RibbonGallery::on_command_state(const CommandState& state) {
@@ -371,7 +372,8 @@ void RibbonGallery::commit(std::size_t position) {
     } else if (!(own_selection_.present() && (*own_selection_.value()) == item_id)) {
         own_selection_.set(item_id);
         invalidate(Dirty::paint | Dirty::semantics);
-        selection_changed_.emit(platform::standard_optional_text(own_selection_));
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         selection_changed_, platform::standard_optional_text(own_selection_))) return;
     }
     if (is_alive() && presentation_.is_shown()) close_overlay();
 }
@@ -729,7 +731,7 @@ bool RibbonGallery::open_overlay(const Control::Ptr& anchor) {
     }
     (*presentation_.open_state()).lease.scope = started;
     invalidate(Dirty::paint | Dirty::semantics);
-    overlay_open_changed_.emit(true);
+    gui_forms::detail::call_out_last(overlay_open_changed_, true);
     return true;
 }
 
@@ -756,7 +758,7 @@ void RibbonGallery::close_overlay() {
     hot_.reset();
     pressed_.reset();
     invalidate(Dirty::paint | Dirty::semantics);
-    overlay_open_changed_.emit(false);
+    gui_forms::detail::call_out_last(overlay_open_changed_, false);
 }
 
 // An opening whose scope was refused: its record is dismantled and the
@@ -800,7 +802,7 @@ void RibbonGallery::on_overlay_revoked() {
     release_lift();
     release_layer_content();
     invalidate(Dirty::paint | Dirty::semantics);
-    overlay_open_changed_.emit(false);
+    gui_forms::detail::call_out_last(overlay_open_changed_, false);
 }
 
 // The gallery owns its layer (layer_), and while open the layer holds the
@@ -858,7 +860,8 @@ void RibbonGallery::on_more_open_changed(bool open) {
     // Without a command the full gallery's choice becomes this gallery's.
     if (!open && !command.read() && more_gallery_ && (*more_gallery_).own_selection_ != own_selection_) {
         own_selection_ = (*more_gallery_).own_selection_;
-        selection_changed_.emit(platform::standard_optional_text(own_selection_));
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         selection_changed_, platform::standard_optional_text(own_selection_))) return;
     }
     invalidate(Dirty::paint | Dirty::semantics);
 }

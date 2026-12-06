@@ -188,6 +188,11 @@ inline constexpr std::size_t maximum_hatch_squares = 65536U;
 // positive) about `center`, as Painter::fill_focal_radial_gradient
 // requires; false for radii that are not positive or a non-finite result.
 [[nodiscard]] GUI_FORMS_API bool focus_inside_ellipse(Point center, Size radii, Point focus) noexcept;
+// Whether the focal ellipse of focus_radius * `radii` about `focus` lies
+// strictly inside the ellipse of `radii` about `center`: in the ellipse's
+// unit circle, |focus| + focus_radius < 1 with focus_radius at least 0.
+[[nodiscard]] GUI_FORMS_API bool focal_circle_inside_ellipse(Point center, Size radii, Point focus,
+                                                             double focus_radius) noexcept;
 
 // How draw_text_utf8_fitted shortens text that does not fit: cut it at
 // the last code point that fits, or cut it so U+2026 fits after it.
@@ -297,6 +302,59 @@ struct GUI_FORMS_API FrameBatchItem final {
 // drew, the items the default drew by replaying the recorded call they
 // came from and the commands those replays issued, and the commands of
 // window chunks the default replayed as recorded.
+// A path its owner keeps alive and never changes: `path`'s spans borrow
+// `owner`'s storage for as long as `owner` lives. A recording keeps the owner
+// instead of copying the path (Painter::fill_shared_path), so one path
+// serves every instance of it and every present (a drawing's geometry,
+// DESIGN_OUTPUT_FIRST.md section 6). `owner` is null only for a path that is
+// not shared, which the painter copies as it copies any path.
+struct GUI_FORMS_API SharedPaintPath final {
+    std::shared_ptr<const void> owner{};
+    PaintPathView path{};
+};
+
+// A gradient's colours prepared by its producer (stx_svg's drawings sample
+// them once when they are read): the stops' offsets and, for each span
+// between two stops, ramp_steps + 1 premultiplied BGRA8 words sampled evenly
+// across it (gradient_ramp_steps; one word for a single stop), in whatever
+// interpolation space the producer chose. Borrowed from `owner`, which keeps
+// them alive and unchanged.
+inline constexpr std::uint32_t gradient_ramp_steps = 64U;
+struct GUI_FORMS_API PreparedGradientRamp final {
+    std::shared_ptr<const void> owner{};
+    std::span<const float> offsets{};
+    std::span<const std::uint32_t> samples{};
+};
+
+// Whether `ramp` is well formed: an owner, one to 64 offsets rising within
+// 0 to 1, and gradient_ramp_steps + 1 samples a span (one for one offset).
+[[nodiscard]] GUI_FORMS_API bool valid_prepared_gradient_ramp(const PreparedGradientRamp& ramp) noexcept;
+
+enum class PreparedGradientKind : std::uint8_t { linear, radial, focal };
+
+// A gradient fill with a prepared ramp (Painter::fill_prepared_gradient):
+// over `rect`, linear from `start` to `end`; radial about `start` with
+// `radii`; focal as fill_focal_radial_gradient, about `start` with `radii`
+// from `focus`, or with `focus_radius` above 0 from the focal ellipse of
+// focus_radius * `radii` about `focus` (SVG 2's fr: offset t on the ellipse
+// of (focus_radius + t * (1 - focus_radius)) * `radii` centred at
+// focus + t * (start - focus), the two-point conical gradient), which must
+// lie strictly inside the end ellipse (focal_circle_inside_ellipse);
+// `spread` beyond. `stops` are the same colours as plain stops (at most
+// maximum_gradient_stops), for painters that draw from stops.
+struct GUI_FORMS_API PreparedGradientFill final {
+    PreparedGradientKind kind{PreparedGradientKind::linear};
+    Rect rect{};
+    Point start{};
+    Point end{};
+    Size radii{};
+    Point focus{};
+    double focus_radius{0.0};
+    GradientSpreadMode spread{GradientSpreadMode::pad};
+    std::span<const GradientStop> stops{};
+    PreparedGradientRamp ramp{};
+};
+
 struct GUI_FORMS_API FrameGenerateCounts final {
     std::uint64_t runs{};
     std::uint64_t legacy_items{};
@@ -326,6 +384,22 @@ struct GUI_FORMS_API FrameBatch final {
     FrameGenerateCounts* generated{};
 };
 
+// What a painter would do with a paint group begun now, for a producer
+// that draws another way where the group would not be drawn as given
+// (VectorDrawing's masks and overlapping clips bake the group with their
+// raster emitter instead, so no wrong picture is drawn silently):
+// `effects`, whether the group would be isolated with its effect applied
+// (false for a painter that cannot isolate, past maximum_paint_group_depth,
+// and where the painter skips effects: under a turning map or a path
+// clip); `raster_scale`, the display scale it composites part rasters at
+// (draw_part_raster_scaled), 0 when it cannot. A recording answers for its
+// replay as far as it knows it: its group depth and its raster scale. The
+// base painter answers {false, 0}.
+struct GUI_FORMS_API PaintGroupSupport final {
+    bool effects{false};
+    double raster_scale{0.0};
+};
+
 class GUI_FORMS_API Painter : public TextMetricsProvider {
 public:
     virtual ~Painter() = default;
@@ -341,6 +415,8 @@ public:
     // save() and clip_rect(bounds), then restore().
     virtual void begin_group(const PaintGroup& group);
     virtual void end_group();
+    // What a group begun now would be drawn with (PaintGroupSupport).
+    [[nodiscard]] virtual PaintGroupSupport group_support() const;
     // Transform groups (see PaintTransformGroup). Between begin_transform
     // and its end_transform, coordinates are the group's content
     // coordinates: a point p drawn there lands at transform(p) in the
@@ -490,6 +566,19 @@ public:
     // fill_path's does and strokes each contour as stroke_polyline's
     // fallback does (solid, no joins of its own).
     virtual void stroke_path(PaintPathView path, const StrokeStyle& style);
+    // fill_path, stroke_path and clip_path of a shared path (SharedPaintPath):
+    // drawn the same; a recording keeps the owner rather than a copy of the
+    // path. The base implementations call the plain calls with the path.
+    virtual void fill_shared_path(const SharedPaintPath& path, Color color, PolygonFillRule rule);
+    virtual void stroke_shared_path(const SharedPaintPath& path, const StrokeStyle& style);
+    virtual void clip_shared_path(const SharedPaintPath& path, PolygonFillRule rule);
+    // A gradient whose ramp its producer prepared (PreparedGradientFill): a
+    // recording keeps the ramp, and the frame's gradient kernel reads it
+    // instead of sampling the stops. A ramp that is not
+    // valid_prepared_gradient_ramp is ignored and the stops drawn. The base
+    // implementation draws the stops with fill_linear_gradient_spread,
+    // fill_radial_gradient_spread or fill_focal_radial_gradient.
+    virtual void fill_prepared_gradient(const PreparedGradientFill& fill);
     // The area between two polylines sampled at the same positions (a
     // plot's shaded band, area or stacked area): `upper` and `lower` hold
     // the same count, at least 2, all finite; the band's outline runs along

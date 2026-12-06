@@ -8,6 +8,7 @@
 #include "requests/alert_route.hpp"
 
 #include "../dispatcher/state/dispatcher_state.hpp"
+#include "../failure/fail_fast.hpp"
 // The constructor destroys its built members if a later one throws, so every
 // member held through a forward-declared type must be complete here.
 #include "tool_tips/tool_tip_presenter.hpp"
@@ -92,7 +93,18 @@ WindowRef SurfaceRoot::window_ref() const {
 }
 
 bool SurfaceRoot::check_access() const noexcept {
+    check_root_poison();
     return stxlib::current_thread() == root_thread_;
+}
+
+void SurfaceRoot::check_root_poison() const noexcept {
+#if !defined(NDEBUG)
+    if (root_poison_.code != RootPoison::alive) {
+        detail::fail_fast("surface_root.poison", root_poison_.code == RootPoison::destroyed
+                                                     ? "a window or surface root was used after its destruction"
+                                                     : "a window or surface root's storage is not a live root");
+    }
+#endif
 }
 
 void SurfaceRoot::verify_access(std::string_view operation) {
@@ -100,6 +112,7 @@ void SurfaceRoot::verify_access(std::string_view operation) {
 }
 
 void SurfaceRoot::require_root_thread(std::string_view operation) {
+    check_root_poison();
     if (stxlib::current_thread() == root_thread_) {
         return;
     }

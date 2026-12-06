@@ -4,6 +4,7 @@
 // expressions in composite_evaluator.cpp.
 
 #include "gui_forms/composites/composite_control/composite_control.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "composite_internal.hpp"
 
@@ -324,7 +325,7 @@ void CompositeControl::raise(const std::size_t event, BindingValue payload) {
     CompositeEvent raised{};
     raised.name = (*definition_).events[event].name;
     raised.payload = std::move(payload);
-    raised_.emit(raised);
+    gui_forms::detail::call_out_last(raised_, raised);
 }
 
 BindingValue CompositeControl::presentational_value(const std::string_view name) const {

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/property_grid.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "gui_forms/controls/color_value_editor.hpp"
@@ -878,7 +879,9 @@ struct PropertyGrid::Impl final {
                 if (const InstalledEditorMap::iterator installed =
                         installed_editors.find(path_name);
                     installed != installed_editors.end()) {
-                    detail::call_object_relaying("property_grid.synchronize",
+                    // The editor's synchronize is application code; the grid's
+                    // refresh holds the grid (its caller pins it) across it.
+                    detail::call_out_held_relaying("property_grid.synchronize",
                                                  (*installed).second.binding.synchronize, *path_value);
                 }
                 static_cast<void>((*list).set_validation((*path_row).second, {}));
@@ -948,7 +951,7 @@ struct PropertyGrid::Impl final {
         // A copy: a handler that selects another object resets last_error,
         // which ends the error's lifetime while later handlers still read it.
         const PropertyGridEditError failure = (*last_error.value());
-        owner.edit_failed_.emit(failure);
+        gui_forms::detail::call_out_last(owner.edit_failed_, failure);
     }
 
     bool set_value(std::string_view property_name, BindingValue value,

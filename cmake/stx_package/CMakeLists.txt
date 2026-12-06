@@ -90,3 +90,5 @@ install(FILES "${GUI_FORMS_STX_SOURCE_DIR}/stx_png/LICENSE" DESTINATION ${_stx_n
 install(FILES "${GUI_FORMS_STX_SOURCE_DIR}/stx_raster3d/LICENSE" DESTINATION ${_stx_notice_root}/stx_raster3d)
 install(FILES "${GUI_FORMS_STX_SOURCE_DIR}/stx_rtf2md/LICENSE" DESTINATION ${_stx_notice_root}/stx_rtf2md)
 install(FILES "${GUI_FORMS_STX_SOURCE_DIR}/stx_fontpack/LICENSE" DESTINATION ${_stx_notice_root}/stx_fontpack)
+install(FILES "${GUI_FORMS_STX_SOURCE_DIR}/stx_svg/LICENSE" "${GUI_FORMS_STX_SOURCE_DIR}/stx_svg/PROVENANCE.md"
+    DESTINATION ${_stx_notice_root}/stx_svg)

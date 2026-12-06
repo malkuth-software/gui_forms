@@ -1,4 +1,5 @@
 #include "pages.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/feedback/semantic_feedback/semantic_feedback.hpp"
 #include "gui_forms/controls/command_bar.hpp"
@@ -129,7 +130,12 @@ bool SemanticFeedbackPage::ensure_feedback() {
 void SemanticFeedbackPage::on_announce(const std::int32_t index) {
     if (index < 0 || static_cast<std::size_t>(index) >= kinds.size()) return;
     if (!ensure_feedback()) return;
-    static_cast<void>((*feedback_).emit(kinds[static_cast<std::size_t>(index)]));
+    // SemanticFeedback::emit raises emitted_: the page may not survive it.
+    SemanticFeedbackRecord record{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), record, &SemanticFeedback::emit, *feedback_,
+                              kinds[static_cast<std::size_t>(index)])) {
+        return;
+    }
     refresh_records();
 }
 

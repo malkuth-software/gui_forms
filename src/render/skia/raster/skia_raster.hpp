@@ -210,6 +210,9 @@ public:
     // origin, the radii scaled to 1) under a clip to the rectangle.
     void fill_focal_radial_gradient(Rect rect, Point center, Size radii, Point focus,
                                     std::span<const GradientStop> stops, GradientSpreadMode spread) override;
+    // A focal fill with a focal circle (SVG 2's fr) as the two-point
+    // conical shader from that circle; every other fill as the base's.
+    void fill_prepared_gradient(const PreparedGradientFill& fill) override;
     // As fill_rounded_rect and stroke_rounded_rect, with each corner's
     // radius; a corner of radius 0 stays square on both sides of a stroke.
     void fill_rounded_rect_corners(Rect rect, PaintCornerRadii radii, Color color) override;
@@ -337,6 +340,10 @@ public:
     // the clip in force when it began, as part rasters are composited.
     void begin_group(const PaintGroup& group) override;
     void end_group() override;
+    // Isolated with its effect within maximum_paint_group_depth over a
+    // canvas whose clips are recorded, neither path clipped nor turned;
+    // rasters at the surface's scale.
+    [[nodiscard]] PaintGroupSupport group_support() const override;
     // Paint groups drawn without isolation although they asked for it:
     // begun deeper than maximum_paint_group_depth, over a parent whose clips
     // or pixels are unknown, or whose isolation surface could not be
@@ -389,6 +396,9 @@ public:
     [[nodiscard]] std::uint64_t retained_memo_misses() const noexcept;
 
 private:
+    // fill_focal_radial_gradient and the prepared focal fill, with its
+    // focal circle.
+    void fill_focal_circle(const PreparedGradientFill& fill);
     [[nodiscard]] bool apply_image_patch(const ImageResourceView& resource);
     bool replace_surface(std::int32_t width, std::int32_t height, Size logical_size, double scale);
 #if defined(GUI_FORMS_PREPARED_TEXT)

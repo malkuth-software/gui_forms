@@ -1,4 +1,5 @@
 #include "gui_forms/controls/pie_chart.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../basic/number_text.hpp"
 
@@ -262,7 +263,7 @@ void PieChart::choose_slice(std::size_t slice) {
 void PieChart::activate_slice(std::size_t slice) {
     if (slice >= slices_.size()) return;
     const PieSliceActivation activation{slices_[slice].stable_id};
-    slice_activated_.emit(activation);
+    gui_forms::detail::call_out_last(slice_activated_, activation);
 }
 
 // -- geometry -------------------------------------------------------------------------------

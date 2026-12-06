@@ -1,4 +1,5 @@
 #include "gui_forms/controls/value_bar.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../range_control_rendering.hpp"
 #include "value_text.hpp"
@@ -104,7 +105,7 @@ void ValueBarScrub::end_scrub(ScrubEnd end, double value) {
     bar.invalidate(Dirty::paint | Dirty::semantics);
     if (end != ScrubEnd::committed) return;
     const double committed = bar.value.read();
-    if (committed != start_) bar.value_committed_.emit(committed);
+    if (committed != start_) gui_forms::detail::call_out_last(bar.value_committed_, committed);
 }
 
 // The value as the bar shows it, written without allocating.
@@ -220,7 +221,7 @@ bool ValueBar::commit_value(double requested, RangeAction action) {
     static_cast<void>(set_value_from_input(requested, action));
     const double after = value.read();
     if (after == before) return false;
-    value_committed_.emit(after);
+    gui_forms::detail::call_out_last(value_committed_, after);
     return true;
 }
 

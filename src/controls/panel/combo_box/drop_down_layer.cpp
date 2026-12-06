@@ -1,4 +1,5 @@
 #include "drop_down_layer.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../list_box/list_box_anatomy.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -227,7 +228,7 @@ DropDownLayer::DropDownLayer(StableId stable_id) : Panel(std::move(stable_id)) {
 
 void DropDownLayer::on_mouse_down(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary) {
-        dismissed_.emit();
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), dismissed_)) return;
         arguments.handled = true;
     }
     Control::on_mouse_down(arguments);
@@ -236,7 +237,7 @@ void DropDownLayer::on_mouse_down(MouseEventArgs& arguments) {
 void DropDownLayer::on_key_preview(KeyEvent& event) {
     if (event.action == KeyAction::down &&
         event.physical_key == PhysicalKey::escape) {
-        dismissed_.emit();
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), dismissed_)) return;
         event.handled = true;
     }
 }

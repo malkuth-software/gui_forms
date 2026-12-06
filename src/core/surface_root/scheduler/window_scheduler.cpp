@@ -279,14 +279,17 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
     // Ends the poll on every path: the scratch is emptied (keeping its
     // capacity) and the copied requests are released (before the phase
     // ends: destroyed first).
+    // A poll whose window application code destroyed abandons both (the
+    // members are gone).
     struct Reset final {
-        FrameRequestList& requests;
-        std::unordered_set<std::uint64_t>& invalidated;
+        FrameRequestList* requests;
+        std::unordered_set<std::uint64_t>* invalidated;
         ~Reset() {
-            requests.clear();
-            invalidated.clear();
+            if (requests == nullptr) return;
+            (*requests).clear();
+            (*invalidated).clear();
         }
-    } reset{frame_poll_requests_, frame_poll_invalidated_};
+    } reset{&frame_poll_requests_, &frame_poll_invalidated_};
     compact_frame_requests();
 
     FramePollResult result;
@@ -301,7 +304,13 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
     if (occluded_) metrics_.record_occluded_frame_poll();
     frame_poll_invalidated_.clear();
     frame_poll_requests_.assign(frame_requests_.begin(), frame_requests_.end());
-    for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& request : frame_poll_requests_) {
+    // A timer tick, a motion listener or an invalidation's handler may close
+    // and destroy this window (audit M1): the poll then stops at once, and
+    // walks a list of its own, not the member a destroyed window frees.
+    const detail::CallOutCaller caller = call_out_caller();
+    std::vector<std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>> polled{};
+    polled.swap(frame_poll_requests_);
+    for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& request : polled) {
         if (!(*request).connected() || (*request).deadline > now) {
             continue;
         }
@@ -331,7 +340,11 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             // (needs_settling_frame).
             const bool ambient = (*request).ambient;
             if (ambient) ++ambient_wake_depth_;
-            if (callback) gui_forms::detail::call_object_failing_fast("scheduler.ui_timer", callback, tick_time);
+            if (callback && !detail::call_out_gated(caller, "scheduler.ui_timer", callback, tick_time)) {
+                polling.abandon();
+                reset.requests = nullptr;
+                return result;
+            }
             if (ambient) --ambient_wake_depth_;
             if ((*request).connected() && !(*request).callback) (*request).callback = std::move(callback);
             continue;
@@ -354,6 +367,11 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             if (lateness > worst_lateness) worst_lateness = lateness;
             metrics_.record_callback_emitted();
             motion_clock_.advance(presented);
+            if (!caller.survived()) {
+                polling.abandon();
+                reset.requests = nullptr;
+                return result;
+            }
             continue;
         }
         if ((*request).kind == detail::FrameRequestKind::engine_idle) {
@@ -393,8 +411,16 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             ++result.coalesced_requests;
         } else {
             (*target).invalidate(invalidation::paint_only);
+            if (!caller.survived()) {
+                polling.abandon();
+                reset.requests = nullptr;
+                return result;
+            }
         }
     }
+    // The member's storage back for the next poll.
+    polled.clear();
+    frame_poll_requests_.swap(polled);
 
     compact_frame_requests();
     // wake_on_time: the latest due timer or motion frame was polled within

@@ -1,4 +1,5 @@
 #include "../../control/control/control_tree_access.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../dispatcher/access/dispatcher_access.hpp"
@@ -64,7 +65,7 @@ void SurfaceRoot::invoke(std::function<void()> callback) {
         record_inline_invoke(dispatcher_state_);
         // Invoke rethrows the callback's std::exception on the calling
         // thread, as documented (relayed through the gate).
-        detail::call_object_relaying("surface_root.invoke", callback);
+        detail::call_out_last_relaying("surface_root.invoke", callback);
         return;
     }
     DispatchOperation operation = detail::post_dispatch(
@@ -86,7 +87,7 @@ void SurfaceRoot::invoke(const Control::Ptr& owner,
                 "GUI.Forms owned Invoke requires an attached live control");
         }
         record_inline_invoke(dispatcher_state_);
-        detail::call_object_relaying("surface_root.invoke", callback);
+        detail::call_out_last_relaying("surface_root.invoke", callback);
         return;
     }
     DispatchOperation operation = detail::post_dispatch(

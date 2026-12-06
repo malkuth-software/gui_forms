@@ -1,4 +1,5 @@
 #include "gui_forms/animation/animation_timer/animation_timer.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/window/window.hpp"
@@ -209,7 +210,9 @@ void AnimationTimer::on_tick(const std::shared_ptr<State>& shared, FrameTime now
     const std::shared_ptr<const Tick> tick = state.tick;
     const std::uint64_t generation = state.generation;
     // The tick is application code, called behind the fail-fast gate.
-    const AnimationTickResult result = detail::call_object_failing_fast("animation_timer.tick", *tick, now);
+    // The state is held by `shared` across the tick (held); the timer itself
+    // is not read after it.
+    const AnimationTickResult result = detail::call_out_held_gated("animation_timer.tick", *tick, now);
     if (state.generation != generation) return;
     if (result == AnimationTickResult::damaged) state.painted_since_tick = false;
 }

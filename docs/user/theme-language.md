@@ -636,12 +636,15 @@ There is no `transform-origin`: the centre is the only origin.
 A material's `clip-path` (`none`, `polygon()` or `path()`) draws only the
 inside of an outline: the face, its shadows, glows, filters and
 reflection alike. `polygon([nonzero | evenodd,] <x> <y>, ...)` takes three
-to 256 vertices, each a length or a percentage of the box (an em length
+to 16384 vertices, each a length or a percentage of the box (an em length
 refuses the theme, so the outline never follows the font).
 `path([nonzero | evenodd,] "<SVG path data>")` takes every SVG path
 command (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z`), absolute or
-relative, in pixels from the box's top-left corner, up to 256 points
-after lowering. `S` and `T` become a cubic and a quadratic whose first
+relative, in pixels from the box's top-left corner, up to 16384 points
+after lowering. Written `path([nonzero | evenodd,] box <w> <h>, "...")`, the
+path is drawn on a `w` by `h` grid stretched over the box, so an icon's
+outline (`box 24 24`) fits any size. The path data is read by STXlib's
+path reader, the one the SVG reader uses. `S` and `T` become a cubic and a quadratic whose first
 control point is the previous curve's last one reflected about the
 current point, as in SVG. An arc becomes cubic curves by a fixed
 subdivision: SVG's conversion to a centre and sweep (radii enlarged when
@@ -1271,9 +1274,25 @@ The header is the sheet's first item (`E207` elsewhere); its descriptors
 are strings, and `engine` is a bound as a manifest's (`">=0.3"`). The
 folder's top-level `.css` files are further sheets of the theme, loaded
 before the main file in filename order, or where an `@import "editor.css";`
-names one; its top-level `.png` files are images
-(`url("resource:wood.png")`); `icons/<identifier>.png` overrides one of the
-program's icons. `@import "<package>"` imports one of the program's own
+names one; its top-level `.png` and `.svg` files are images
+(`url("resource:wood.png")`); `icons/<identifier>.png` (or `.svg`) overrides
+one of the program's icons. An SVG file is read the way the property that
+names it uses it, not by the folder it sits in. Named by an image property
+(`background-image`, `border-image`, `mask-image`), it is drawn once, in its
+own colours, at twice its intrinsic size (at most 1024 pixels a side).
+Named in `@stock-icons`, it replaces one stock icon variant, keeps only its
+geometry and takes the icon's colours, as the stock icon would, so dark
+schemes and high contrast follow:
+
+```css
+@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }
+```
+
+Each declaration's name is the variant, `<style>-<grid>-<name>`: `outline`
+or `solid`, then 16, 20 or 24, then the icon's name. A variant the stock set
+does not hold warns `W501`, and a file that does not read as vectors, or
+draws nothing on the grid, warns `W503`; the stock icon stays. One file may
+serve both uses. Theme packages write the same at-rule. `@import "<package>"` imports one of the program's own
 theme packages. `compile_user_theme` compiles the files a host read.
 
 Under a program's own theme (the layered policy,

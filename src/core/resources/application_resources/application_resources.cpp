@@ -1,4 +1,5 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/application/user_themes/user_themes.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
@@ -11,6 +12,7 @@
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/access/surface_resource_access.hpp"
 #include "gui_forms/resources/image_atlas/image_atlas.hpp"
+#include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/optional.hpp>
@@ -40,7 +42,15 @@ ApplicationResources::ApplicationResources(ImageRegistryLimits limits)
     : ui_thread_(stxlib::current_thread()),
       images_(limits),
       theme_(default_theme()),
-      program_theme_(theme_) {}
+      program_theme_(theme_) {
+    // The stock icon set is loaded here, at a point every program reaches
+    // before it shows anything, never on a lookup. A pack that does not load
+    // is a broken build, and this constructor is no exception edge
+    // (STXC-EXC): the refusal is kept for the program to read, and the
+    // lookups answer with no vectors, which their callers handle.
+    const StockIconLoad load = load_stock_icons();
+    if (!load.loaded) stock_icons_refusal_ = load.refusal;
+}
 
 ApplicationResources::~ApplicationResources() = default;
 
@@ -145,7 +155,7 @@ void ApplicationResources::note_system_colour_hints(const SystemColourHints& hin
     system_colour_hints_ = hints;
     follow_host_accent();
     const SystemColourHints current = system_colour_hints_;
-    system_colour_hints_changed_.emit(current);
+    gui_forms::detail::call_out_last(system_colour_hints_changed_, current);
 }
 
 // A program theme derived from an accent that follows the host (lodestone,

@@ -1289,6 +1289,9 @@ public:
         std::int64_t effect_top{};
         Size effect_size{};
         double effect_scale{1.0};
+        // The bounds' device rectangle on the group's image (the vector
+        // mask's frame, GroupEffectPlacement::device_bounds).
+        Rect effect_device{};
     };
     std::array<GroupLevel, maximum_paint_group_depth> groups{};
     // An isolated group drawn under a turning map (begin_group): its image,
@@ -3930,6 +3933,19 @@ void SkiaRaster::draw_image(ImageId image, Rect destination, double opacity) {
     (*canvas).drawImageRect(drawn, to_sk_rect(destination), SkSamplingOptions(SkFilterMode::kLinear), &paint);
 }
 
+PaintGroupSupport SkiaRaster::group_support() const {
+    Impl& impl = *impl_;
+    PaintGroupSupport support{};
+    support.raster_scale = impl.scale;
+    SkCanvas* const canvas = impl.canvas();
+    if (canvas == nullptr || impl.group_depth >= maximum_paint_group_depth) return support;
+    // begin_group's own tests: a group under a path clip or unknown clips
+    // draws directly, and one under a turning map skips its effect.
+    const Impl::TextClipState* const state = impl.current_text_clip(*canvas);
+    support.effects = state != nullptr && !(*state).path_clipped && !(*state).transformed;
+    return support;
+}
+
 void SkiaRaster::begin_group(const PaintGroup& group) {
     Impl& impl = *impl_;
     if (impl.group_depth >= maximum_paint_group_depth) {
@@ -4056,6 +4072,10 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
         level.effect_top = static_cast<std::int64_t>(std::floor(bounds_device.top())) - device.top();
         level.effect_size = Size{group.bounds.width, group.bounds.height};
         level.effect_scale = static_cast<double>(parent_matrix.getScaleX());
+        level.effect_device = Rect{static_cast<double>(bounds_device.left()) - static_cast<double>(device.left()),
+                                   static_cast<double>(bounds_device.top()) - static_cast<double>(device.top()),
+                                   static_cast<double>(bounds_device.width()),
+                                   static_cast<double>(bounds_device.height())};
         // The group's own commands stay within its bounds.
         clip_rect(group.bounds);
     }
@@ -4106,7 +4126,8 @@ void SkiaRaster::end_group() {
         const detail::GroupEffectPlacement placement{.bounds_left = level.effect_left,
                                                      .bounds_top = level.effect_top,
                                                      .bounds_size = level.effect_size,
-                                                     .scale = DeviceScale{level.effect_scale}};
+                                                     .scale = DeviceScale{level.effect_scale},
+                                                     .device_bounds = level.effect_device};
         const detail::GroupEffectStatus status =
             detail::apply_group_effect(level.effect, image, placement, impl.effect_work);
         if (status == detail::GroupEffectStatus::refused) impl.group_refusals = impl.group_refusals + 1U;
@@ -5243,19 +5264,48 @@ void SkiaRaster::fill_hatch(Rect rect, const HatchPattern& pattern) {
 
 void SkiaRaster::fill_focal_radial_gradient(Rect rect, Point center, Size radii, Point focus,
                                             std::span<const GradientStop> stops, GradientSpreadMode spread) {
+    PreparedGradientFill fill{};
+    fill.kind = PreparedGradientKind::focal;
+    fill.rect = rect;
+    fill.start = center;
+    fill.radii = radii;
+    fill.focus = focus;
+    fill.stops = stops;
+    fill.spread = spread;
+    fill_focal_circle(fill);
+}
+
+void SkiaRaster::fill_prepared_gradient(const PreparedGradientFill& fill) {
+    if (fill.kind != PreparedGradientKind::focal) {
+        Painter::fill_prepared_gradient(fill);
+        return;
+    }
+    fill_focal_circle(fill);
+}
+
+// A focal gradient from the focal circle of `fill.focus_radius` (0: the
+// focus point) to the unit circle, in the ellipse's own coordinates.
+void SkiaRaster::fill_focal_circle(const PreparedGradientFill& fill) {
+    const Rect rect = fill.rect;
+    const Point center = fill.start;
+    const Size radii = fill.radii;
+    const Point focus = fill.focus;
+    const std::span<const GradientStop> stops = fill.stops;
+    const GradientSpreadMode spread = fill.spread;
     SkCanvas* canvas = (*impl_).canvas();
     const bool known_spread = spread == GradientSpreadMode::pad || spread == GradientSpreadMode::repeat ||
                               spread == GradientSpreadMode::reflect;
     if (canvas == nullptr || rect.empty() || !rect.finite() || !finite_mark_point(center) || !known_spread ||
-        !valid_gradient_stops(stops) || !focus_inside_ellipse(center, radii, focus)) {
+        !valid_gradient_stops(stops) || !focal_circle_inside_ellipse(center, radii, focus, fill.focus_radius)) {
         return;
     }
     // The focus in the ellipse's own coordinates, inside the unit circle.
     const SkPoint start = SkPoint::Make(static_cast<SkScalar>((focus.x - center.x) / radii.width),
                                         static_cast<SkScalar>((focus.y - center.y) / radii.height));
     const SkGradientData data = to_sk_gradient(stops);
-    SkGradientShaderResult made = SkShaders::TwoPointConicalGradient(start, 0.0F, SkPoint::Make(0.0F, 0.0F), 1.0F,
-                                                                     make_sk_gradient(data, spread));
+    SkGradientShaderResult made =
+        SkShaders::TwoPointConicalGradient(start, static_cast<SkScalar>(fill.focus_radius), SkPoint::Make(0.0F, 0.0F),
+                                           1.0F, make_sk_gradient(data, spread));
     if (made.rejection != SkGradientRejection::kNone) return;
     SkPaint paint;
     paint.setAntiAlias(true);

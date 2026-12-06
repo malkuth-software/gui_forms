@@ -1,4 +1,5 @@
 #include "gui_forms/components/business_card/business_card.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
 
 #include "card_turn.hpp"
@@ -1218,7 +1219,7 @@ bool BusinessCard::take_key(const std::uint32_t physical_key) {
 
 void BusinessCard::ask_to_open() {
     BusinessCardRequest request{};
-    open_requested_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), open_requested_, request)) return;
     if (request.handled || !is_alive()) return;
     Window* const window = attached_window();
     if (window != nullptr) static_cast<void>(show_business_card(*window));
@@ -1230,7 +1231,7 @@ void BusinessCard::ask_for_website() {
     const ProgramIdentity& identity = program_identity();
     if (identity.website.empty()) return;
     BusinessCardRequest request{};
-    website_requested_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), website_requested_, request)) return;
     if (!is_alive()) return;
     if (request.handled) {
         last_website_request_ = BusinessCardLinkOutcome::handled;
@@ -1275,7 +1276,7 @@ void BusinessCard::announce_put_away() {
     // The card comes out face up next time.
     turn_.jump_to(0.0);
     pitch_.jump_to(0.0);
-    put_away_.emit();
+    gui_forms::detail::call_out_last(put_away_);
 }
 
 // -- the heading band rule ---------------------------------------------------------

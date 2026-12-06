@@ -1,4 +1,5 @@
 #include "dispatcher_state.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -181,7 +182,8 @@ void wake_host_locked(DispatcherState& state) {
     if (!state.wake) return;
     state.wake_requests.add();
     try {
-        gui_forms::detail::call_object_relaying("dispatcher.wake", state.wake);
+        // The dispatcher state is held by its poster across the wake: held.
+        gui_forms::detail::call_out_held_relaying("dispatcher.wake", state.wake);
     } catch (const std::exception&) {
         state.wake_requests.subtract();
         state.posts.forget_wake();

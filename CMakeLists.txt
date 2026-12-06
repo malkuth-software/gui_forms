@@ -595,26 +595,21 @@ add_custom_command(
     COMMENT "Embedding the built-in theme packages"
     VERBATIM)
 
-# The stock icon records (src/core/resources/stock_icons/stock_icon_records.hpp):
-# gui_forms_stock_icon_generator (tools/stock_icon_generator/, C++20, standard
-# library only) converts the committed Heroicons SVG files,
-# assets/icons/heroicons/ (assets/icons/heroicons/PROVENANCE.md), into
-# stock_icon_data.inc in the build tree, regenerated when an SVG file or the
-# generator changes. The build needs no Python: tools/stock_icon_codec.py is
-# the generator's test oracle and runs only with the tests. A cross build
-# runs the host's generator (cmake/HostTools.cmake) and compiles none.
+# The stock icon pack (src/core/resources/stock_icons/stock_icon_records.hpp):
+# gui_forms_stock_icon_generator (tools/stock_icon_generator/) reads the
+# committed Heroicons SVG files, assets/icons/heroicons/
+# (assets/icons/heroicons/PROVENANCE.md), with stx_svg into one stx_svg pack,
+# written as stock_icon_data.inc in the build tree and regenerated when an SVG
+# file or the generator changes. A cross build runs the host's generator
+# (cmake/HostTools.cmake) and compiles none.
 if(GUI_FORMS_USE_HOST_TOOLS)
     gui_forms_host_tool_for(_gf_stock_icon_generator gui_forms_stock_icon_generator)
 else()
     add_executable(gui_forms_stock_icon_generator tools/stock_icon_generator/stock_icon_generator.cpp)
     target_compile_features(gui_forms_stock_icon_generator PRIVATE cxx_std_20)
-    # It reads the SVG folders and writes its output through STXlib's files
-    # (the shield).
-    target_link_libraries(gui_forms_stock_icon_generator PRIVATE stxlib::boundary stxlib::state)
-    # Byte-identical to the Python oracle: no fused multiply-adds.
-    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-        target_compile_options(gui_forms_stock_icon_generator PRIVATE -ffp-contract=off)
-    endif()
+    # It reads the SVG folders with stx_svg and writes its output through
+    # STXlib's files (the shield).
+    target_link_libraries(gui_forms_stock_icon_generator PRIVATE stx_svg::stx_svg stxlib::boundary stxlib::state)
     # A target name in COMMAND and DEPENDS runs its file and orders the build.
     set(_gf_stock_icon_generator gui_forms_stock_icon_generator)
 endif()
@@ -633,7 +628,7 @@ add_custom_command(
     DEPENDS
         ${GUI_FORMS_STOCK_ICON_SVGS}
         ${_gf_stock_icon_generator}
-    COMMENT "Generating the stock icon records from the Heroicons SVG files"
+    COMMENT "Packing the Heroicons SVG files into the stock icon pack"
     VERBATIM)
 
 add_library(gui_forms_core STATIC
@@ -819,6 +814,9 @@ add_library(gui_forms_core STATIC
     ${GUI_FORMS_STOCK_ICON_RECORDS}
     src/core/resources/stock_icons/stock_icon_raster.cpp
     src/core/resources/stock_icons/stock_icon_cache.cpp
+    src/core/resources/vector_drawing/vector_drawing.cpp
+    src/core/resources/vector_drawing/vector_raster.cpp
+    src/core/resources/vector_drawing/vector_stroker.cpp
     src/core/resources/image_atlas/image_atlas.cpp
     src/core/resources/application_resources/application_resources.cpp
     src/core/resources/user_themes/theme_files.cpp
@@ -938,6 +936,7 @@ add_library(gui_forms_core STATIC
     src/core/display/extent/display_extent.cpp
     src/core/display/recording_painter/recording_painter.cpp
     src/core/display/group_effect/group_effect.cpp
+    src/core/display/group_effect/group_mask.cpp
     src/core/display/frame_batch/frame_batch.cpp
     src/core/display/frame_plan/frame_plan.cpp
     src/core/display/frame_plan/generate_paint_item.cpp
@@ -990,6 +989,7 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/relative_pointer/window_relative_pointer.cpp
     src/core/surface_root/accelerator/accelerator_token.cpp
     src/core/control/dispatcher/control_dispatcher.cpp
+    src/core/component/call_out/call_out.cpp
     src/core/component/component/component.cpp
     src/core/component/component_container/component_container.cpp
     src/core/timer/timer/timer.cpp
@@ -1028,6 +1028,10 @@ endif()
 # stx_fontpack's loader, from the stx package (stx's stx_fontpack/README.md), which
 # opens the embedded font pack (cmake/FontPack.cmake); no stx_fontpack type is public.
 target_link_libraries(gui_forms_core PRIVATE stx_fontpack::stx_fontpack)
+# The SVG reader (stx's stx_svg/README.md): stock icons, a theme's linked
+# SVG resources and the public vector drawing read with it; no stx_svg type
+# is public (VectorDrawing is opaque).
+target_link_libraries(gui_forms_core PRIVATE stx_svg::stx_svg)
 if(GUI_FORMS_DEVELOPMENT_FONT_DIRECTORY)
     # The checkout's own faces: development_source_font_directory, offered after GUI_FORMS_FONT_DIR.
     target_compile_definitions(gui_forms_core PRIVATE
@@ -3093,6 +3097,8 @@ install(FILES ${gui_forms_stx_licenses}/stx_rtf2md/LICENSE DESTINATION ${CMAKE_I
 install(FILES ${gui_forms_stx_licenses}/stx_rtf2md/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_rtf2md-PROVENANCE.md)
 install(FILES ${gui_forms_stx_licenses}/stx_fontpack/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_fontpack-LICENSE.txt)
 install(FILES ${gui_forms_stx_licenses}/stx_fontpack/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_fontpack-PROVENANCE.md)
+install(FILES ${gui_forms_stx_licenses}/stx_svg/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_svg-LICENSE.txt)
+install(FILES ${gui_forms_stx_licenses}/stx_svg/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_svg-PROVENANCE.md)
 install(FILES ${gui_forms_stx_licenses}/stx_png/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_png-PROVENANCE.md)
 install(FILES ${gui_forms_stx_licenses}/stx_raster3d/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_raster3d-LICENSE.txt)
 install(FILES ${gui_forms_stx_licenses}/stx_raster3d/PROVENANCE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_raster3d-PROVENANCE.md)

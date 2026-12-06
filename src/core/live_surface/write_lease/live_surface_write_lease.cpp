@@ -107,7 +107,7 @@ std::uint64_t LiveSurfaceWriteLease::publish(Rect damage, const std::uint64_t co
         }
         // A wake is housekeeping, no-throw by construction (LiveSurface):
         // one that throws is a defect, reported and stopped at the gate.
-        detail::call_object_failing_fast("live_surface.wake", (*wake).callback);
+        detail::call_library_failing_fast("live_surface.wake", (*wake).callback);
     }
     return published;
 }

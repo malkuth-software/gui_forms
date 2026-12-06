@@ -62,9 +62,10 @@ public:
         add(geometry.from);
         add(geometry.to);
         add(static_cast<std::uint64_t>(geometry.fill_rule));
-        add(static_cast<std::uint64_t>(geometry.verbs.size()));
-        for (const PaintPathVerb verb : geometry.verbs) add(static_cast<std::uint64_t>(verb));
-        for (const Point& point : geometry.points) add(point);
+        const PaintPathView path = geometry.path();
+        add(static_cast<std::uint64_t>(path.verbs.size()));
+        for (const PaintPathVerb verb : path.verbs) add(static_cast<std::uint64_t>(verb));
+        for (const Point& point : path.points) add(point);
     }
     [[nodiscard]] std::uint64_t value() const noexcept { return value_; }
 

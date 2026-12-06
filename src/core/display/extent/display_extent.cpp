@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -47,7 +48,7 @@ Rect joined(const Rect first, const Rect second) noexcept {
     return result;
 }
 
-Rect point_bounds(const std::vector<Point>& points) noexcept {
+Rect point_bounds(const std::span<const Point> points) noexcept {
     Rect bounds = nothing;
     for (const Point point : points) bounds = joined(bounds, Rect{point.x, point.y, 0.0, 0.0});
     return bounds;
@@ -67,14 +68,20 @@ Rect marks_reach(const DisplayCommand& command, bool& known) {
     const DisplayMarks& marks = *command.marks;
     const double stroke_reach = marks.stroke.width * 0.5 + 1.0;
     switch (command.operation) {
-    case DisplayOperation::stroke_polyline:
-    case DisplayOperation::stroke_path: {
+    case DisplayOperation::stroke_polyline: {
         const Rect bounds = point_bounds(marks.points);
         return is_nothing(bounds) ? nothing : grown(bounds, stroke_reach);
     }
-    case DisplayOperation::fill_polygon:
-    case DisplayOperation::fill_path: {
+    case DisplayOperation::stroke_path: {
+        const Rect bounds = point_bounds(marks.path().points);
+        return is_nothing(bounds) ? nothing : grown(bounds, stroke_reach);
+    }
+    case DisplayOperation::fill_polygon: {
         const Rect bounds = point_bounds(marks.points);
+        return is_nothing(bounds) ? nothing : grown(bounds, 1.0);
+    }
+    case DisplayOperation::fill_path: {
+        const Rect bounds = point_bounds(marks.path().points);
         return is_nothing(bounds) ? nothing : grown(bounds, 1.0);
     }
     case DisplayOperation::fill_band: {
@@ -390,7 +397,11 @@ bool same_marks(const std::shared_ptr<const DisplayMarks>& first,
     const bool same = a.points == b.points && a.lower_points == b.lower_points && a.rects == b.rects &&
                       a.colors == b.colors && a.segments == b.segments && a.stroke == b.stroke &&
                       a.marker == b.marker && a.checker == b.checker && a.grid == b.grid && a.hatch == b.hatch &&
-                      a.fill_rule == b.fill_rule && a.path_verbs == b.path_verbs;
+                      a.fill_rule == b.fill_rule && a.path_verbs == b.path_verbs &&
+                      a.shared_path_owner == b.shared_path_owner && a.shared_verbs.data() == b.shared_verbs.data() &&
+                      a.shared_verbs.size() == b.shared_verbs.size() &&
+                      a.shared_points.data() == b.shared_points.data() &&
+                      a.shared_points.size() == b.shared_points.size();
     return same;
 }
 
@@ -411,6 +422,17 @@ bool same_prepared_text(const std::shared_ptr<const PreparedTextStorage>& first,
     return same;
 }
 
+// The same prepared ramp: one owner's same spans (a ramp is immutable while
+// its owner lives), or none on either.
+bool same_ramp(const DisplayCommand& first, const DisplayCommand& second) noexcept {
+    const bool same = first.ramp_owner == second.ramp_owner &&
+                      first.ramp_offsets.data() == second.ramp_offsets.data() &&
+                      first.ramp_offsets.size() == second.ramp_offsets.size() &&
+                      first.ramp_samples.data() == second.ramp_samples.data() &&
+                      first.ramp_samples.size() == second.ramp_samples.size();
+    return same;
+}
+
 bool same_command(const DisplayCommand& first, const DisplayCommand& second, const RasterCompare compare) noexcept {
     const bool same = first.operation == second.operation && first.first == second.first &&
                       first.second == second.second && first.rect == second.rect && first.color == second.color &&
@@ -419,7 +441,7 @@ bool same_command(const DisplayCommand& first, const DisplayCommand& second, con
                       first.live_surface == second.live_surface && first.scalar == second.scalar &&
                       first.secondary_scalar == second.secondary_scalar &&
                       first.tertiary_scalar == second.tertiary_scalar && first.gradient_stops == second.gradient_stops &&
-                      first.gradient_spread == second.gradient_spread &&
+                      first.gradient_spread == second.gradient_spread && same_ramp(first, second) &&
                       first.image_pattern_wrap == second.image_pattern_wrap &&
                       first.image_sampling == second.image_sampling && first.text == second.text &&
                       first.text_orientation == second.text_orientation && first.text_degrees == second.text_degrees &&
@@ -550,7 +572,8 @@ std::string_view display_command_difference(const DisplayCommand& first, const D
         first.tertiary_scalar != second.tertiary_scalar) {
         return "scalar";
     }
-    if (!(first.gradient_stops == second.gradient_stops) || first.gradient_spread != second.gradient_spread) {
+    if (!(first.gradient_stops == second.gradient_stops) || first.gradient_spread != second.gradient_spread ||
+        !same_ramp(first, second)) {
         return "gradient";
     }
     if (first.image_pattern_wrap != second.image_pattern_wrap || first.image_sampling != second.image_sampling) {

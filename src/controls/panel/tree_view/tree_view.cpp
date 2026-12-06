@@ -1,4 +1,5 @@
 #include "gui_forms/controls/tree_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../collection_control_utilities.hpp"
 #include "../cut_off_text/cut_off_text_reveal.hpp"
@@ -414,7 +415,7 @@ void TreeView::select_visible_row(std::size_t row, bool activate) {
     active_id_ = item_id;
     selected_id = item_id;
     if (row < visible_.size()) ensure_visible(row);
-    if (activate && is_alive()) item_activated_.emit(item_id);
+    if (activate && is_alive()) gui_forms::detail::call_out_last(item_activated_, item_id);
 }
 
 void TreeView::arrange(Rect final_bounds) {

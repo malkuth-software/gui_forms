@@ -5,6 +5,7 @@
 // virtual_rows_view.cpp, beside the row paint target it follows.
 
 #include "gui_forms/controls/virtual_rows_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/text/types/text_types.hpp"
@@ -75,7 +76,7 @@ void VirtualRowsView::set_column_width(std::size_t column, double width) {
     columns_[column].width = width;
     place_columns();
     invalidate(Dirty::paint | Dirty::semantics);
-    column_resized_.emit(column);
+    gui_forms::detail::call_out_last(column_resized_, column);
 }
 
 void VirtualRowsView::move_column(std::size_t from, std::size_t to) {
@@ -105,7 +106,7 @@ void VirtualRowsView::move_column(std::size_t from, std::size_t to) {
     VirtualRowsColumnMove change{};
     change.from = from;
     change.to = to;
-    column_moved_.emit(change);
+    gui_forms::detail::call_out_last(column_moved_, change);
 }
 
 void VirtualRowsView::set_sort(stxlib::Optional<std::size_t> column, VirtualRowsSort direction) {
@@ -353,7 +354,7 @@ bool VirtualRowsView::header_release(Point local) {
         return false;
     case HeaderGesture::resizing:
         invalidate(Dirty::paint);
-        if (columns_[column].width != gesture_width_) column_resized_.emit(column);
+        if (columns_[column].width != gesture_width_) gui_forms::detail::call_out_last(column_resized_, column);
         return true;
     case HeaderGesture::pressed: {
         invalidate(Dirty::paint);
@@ -362,7 +363,7 @@ bool VirtualRowsView::header_release(Point local) {
             VirtualRowsHeaderClick click{};
             click.column = column;
             click.modifiers = gesture_modifiers_;
-            header_clicked_.emit(click);
+            gui_forms::detail::call_out_last(header_clicked_, click);
         }
         return true;
     }

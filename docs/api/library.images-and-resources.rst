@@ -67,11 +67,27 @@ Related types
    * - :cpp:class:`StockIconImage <gui_forms::StockIconImage>`
      - What a stock icon id names: the icon's name (static storage), its style, and its fixed size if it has one (else the nearest is chosen when drawn).
    * - :cpp:class:`StockIconLayer <gui_forms::StockIconLayer>`
-     - One layer of an icon's vectors: the layer's verbs end at ``verb_end`` and its points at ``point_end`` (each layer starts where the previous one ended, the first at zero); a stroke is ``stroke_width`` grid units wide with ``cap`` at its open ends and round joins.
+     - One layer of an icon's vectors: the layer's verbs end at ``verb_end`` and its points at ``point_end`` (each layer starts where the previous one ended, the first at zero); a stroke is ``stroke_width`` grid units wide with ``cap`` at its open ends and ``join`` at its corners (a miter longer than ``miter_limit`` times the width is bevelled, as SVG's stroke-miterlimit says).
+   * - :cpp:class:`StockIconLoad <gui_forms::StockIconLoad>`
+     - Loading the set: every variant's vectors read from the embedded pack at once, and kept for the process's life.
    * - :cpp:class:`StockIconReplacement <gui_forms::StockIconReplacement>`
      - A theme's drawing for one stock icon variant (ThemeDefinition::stock_icons): shown wherever ``icon`` would be, in the same colour.
    * - :cpp:class:`StockIconVectors <gui_forms::StockIconVectors>`
      - An icon's drawing on its grid: layers of curved paths (PaintPath's verbs and points, in grid units with y down), each filled or stroked.
+   * - :cpp:class:`VectorColours <gui_forms::VectorColours>`
+     - The colours a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
+   * - :cpp:class:`VectorDrawing <gui_forms::VectorDrawing>`
+     -  
+   * - :cpp:class:`VectorPack <gui_forms::VectorPack>`
+     - A pack of named drawings (stx_svg's pack, DESIGN_OUTPUT_FIRST.md Q1 and Q7): drawings read from SVG once at build time (stx_svg_pack) and opened here with no SVG parse.
+   * - :cpp:class:`VectorPaintReport <gui_forms::VectorPaintReport>`
+     - What VectorDrawing::paint did besides the painter's own drawing: the groups it baked with the raster emitter because the painter would not draw them as given (a mask or overlapping clip it cannot isolate or say, a group past maximum_paint_group_depth), and the groups it could do neither for (a painter that composites no rasters, or a group too large to bake: drawn as the painter draws them, which may differ).
+   * - :cpp:class:`VectorReadResult <gui_forms::VectorReadResult>`
+     - What a read gave: the drawing, or null and the refusal's name ("not_svg", "draws_exceeded", "xml at 3:14", ...).
+   * - :cpp:class:`VectorRoleCoverage <gui_forms::VectorRoleCoverage>`
+     - One role's coverage (role_coverage): 0 to 255 per pixel, row by row.
+   * - :cpp:class:`VectorSlotColour <gui_forms::VectorSlotColour>`
+     - One role's colour.
 
 .. cpp:namespace:: gui_forms
 
@@ -86,8 +102,14 @@ Related types
 
    .. cpp:function:: explicit ApplicationResources(ImageRegistryLimits limits = {})
 
+      Loads the stock icon set (load_stock_icons) first, where no earlier resources have. A pack that does not load (a broken build) is no exception: the refusal is kept (stock_icons_refusal) and every stock icon lookup answers with the result its callers already handle, no vectors (stock_icon_vectors gives null: a theme's replacement still draws, a stock icon without one draws nothing).
+
 
    .. rubric:: Properties
+
+   .. cpp:function:: std::string_view stock_icons_refusal() const& noexcept
+
+      Why the stock icon set did not load (static text), or empty when it did.
 
    .. cpp:function:: bool check_access() const noexcept
 
@@ -763,7 +785,7 @@ Related types
 
    ``#include <gui_forms/resources/stock_icons/stock_icon_vectors.hpp>`` (:src:`source <include/gui_forms/resources/stock_icons/stock_icon_vectors.hpp>`)
 
-   One layer of an icon's vectors: the layer's verbs end at ``verb_end`` and its points at ``point_end`` (each layer starts where the previous one ended, the first at zero); a stroke is ``stroke_width`` grid units wide with ``cap`` at its open ends and round joins.
+   One layer of an icon's vectors: the layer's verbs end at ``verb_end`` and its points at ``point_end`` (each layer starts where the previous one ended, the first at zero); a stroke is ``stroke_width`` grid units wide with ``cap`` at its open ends and ``join`` at its corners (a miter longer than ``miter_limit`` times the width is bevelled, as SVG's stroke-miterlimit says).
 
    .. cpp:member:: std::size_t verb_end
 
@@ -778,6 +800,28 @@ Related types
    .. cpp:member:: StrokeCap cap
 
       Default: ``{StrokeCap::round}``.
+
+   .. cpp:member:: StrokeJoin join
+
+      Default: ``{StrokeJoin::round}``.
+
+   .. cpp:member:: double miter_limit
+
+      Default: ``{4.0}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: StockIconLoad final
+
+   ``#include <gui_forms/resources/stock_icons/stock_icons.hpp>`` (:src:`source <include/gui_forms/resources/stock_icons/stock_icons.hpp>`)
+
+   Loading the set: every variant's vectors read from the embedded pack at once, and kept for the process's life. ``loaded`` false, with ``refusal`` saying why (static text), where the pack does not open or a drawing gives no vectors: the build embedded a broken pack. Loading is never done on a lookup (no first-use population): ApplicationResources loads the set when it is made and keeps a refusal (stock_icons_refusal); a program that uses the set before it makes resources calls load_stock_icons first. A second call returns at once; two threads may call it together.
+
+   .. cpp:member:: bool loaded
+
+      Default: ``{true}``.
+
+   .. cpp:member:: std::string_view refusal
 
 .. cpp:namespace:: gui_forms
 
@@ -818,6 +862,152 @@ Related types
       Layer ``index`` (below layer_count()) and its path, borrowed from these vectors: valid while they live. Not for a temporary.
 
    .. cpp:function:: PaintPathView layer_path(std::size_t index) const& noexcept
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: VectorColours final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   The colours a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
+
+   .. cpp:member:: Color current_color
+
+      Default: ``{0U, 0U, 0U, 255U}``.
+
+   .. cpp:member:: std::vector<VectorSlotColour> slots
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: VectorDrawing final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: Size intrinsic_size() const noexcept
+
+      The intrinsic size in logical units (width and height, or the viewBox's size).
+
+   .. cpp:function:: std::vector<std::string> slot_names() const
+
+      The roles the file leaves open, in first-use order ("currentColor" among them when it paints with it).
+
+   .. cpp:function:: bool skipped_content() const noexcept
+
+      Whether anything was skipped, and what ("text x2, image x1").
+
+   .. cpp:function:: std::string skipped_summary() const
+
+   .. cpp:function:: bool has_text() const noexcept
+
+      Whether the file holds text, raster images or filter effects, each skipped. Masks are drawn (the raster emitters exactly, the painter through a group's vector mask, PaintGroupMask); a mask the drawing cannot hold (stx_svg's Skipped::mask: one used inside its own content, or content in bounding-box units on a group) draws unmasked and counts as a filter here, as an effect the file asked for and does not get.
+
+   .. cpp:function:: bool has_images() const noexcept
+
+   .. cpp:function:: bool has_filters() const noexcept
+
+   .. cpp:function:: std::size_t draw_count() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static VectorReadResult read(std::span<const std::byte> svg, bool icon = false)
+
+      Reads an SVG file. Never throws for the file's content: a refusal is the result's error.
+
+   .. cpp:function:: bool rasterize(std::uint32_t width, std::uint32_t height, const VectorColours& colours, std::span<std::byte> pixels) const
+
+      Emitter 3: the drawing fitted to ``width`` x ``height`` pixels by its viewBox and preserveAspectRatio, into ``pixels`` (premultiplied BGRA, rows of width * 4 bytes, at least width * height * 4 bytes; cleared first). False, writing nothing, for a side of 0 or above maximum_vector_raster_side or short storage.
+
+   .. cpp:function:: std::shared_ptr<const PartRaster> bake(DeviceExtent extent, DeviceScale scale, const VectorColours& colours) const
+
+      The same into a part raster for Painter::draw_part_raster; null for an extent out of range.
+
+   .. cpp:function:: std::vector<VectorRoleCoverage> role_coverage(std::uint32_t width, std::uint32_t height, std::vector<std::byte>& fixed) const
+
+      Emitter 1: one mask per role (role_coverage()[i].role is a slot name), each the coverage of what that role paints alone, and the fixed-colour rest baked in ``fixed`` (premultiplied BGRA, may be left empty when everything is a role). Meant for icons, whose roles do not overlap; where they do, the masks lose the order between them.
+
+   .. cpp:function:: VectorPaintReport paint(Painter& painter, Rect destination, const VectorColours& colours) const
+
+      Emitter 2: the drawing through ``painter``, fitted to ``destination`` by its viewBox and preserveAspectRatio: paths with fill_path and stroke_path, gradients with the gradient fills under clip_path, clips with clip_path, opacity groups with begin_group. Skews and non-uniform scales are applied to the points; a stroke's width follows the map's area scale. Masks and overlapping clips go as groups' vector masks; a group the painter would not draw as given is baked by the raster emitter and drawn as a part raster (VectorPaintReport).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: VectorPack final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   A pack of named drawings (stx_svg's pack, DESIGN_OUTPUT_FIRST.md Q1 and Q7): drawings read from SVG once at build time (stx_svg_pack) and opened here with no SVG parse. The pack borrows its bytes, which must outlive it (a program's embedded array). Its drawings are copied out on request.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::size_t size() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static std::shared_ptr<const VectorPack> open(std::span<const std::byte> bytes)
+
+      Validates ``bytes`` (every entry and drawing); null when they are not a pack.
+
+   .. cpp:function:: std::string_view name(std::size_t index) const noexcept
+
+      The name at ``index`` (sorted bytewise); empty past size().
+
+   .. cpp:function:: std::shared_ptr<const VectorDrawing> drawing(std::string_view name) const
+
+      The drawing named :cpp:func:`name <gui_forms::VectorPack::name>`, or null.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: VectorPaintReport final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   What VectorDrawing::paint did besides the painter's own drawing: the groups it baked with the raster emitter because the painter would not draw them as given (a mask or overlapping clip it cannot isolate or say, a group past maximum_paint_group_depth), and the groups it could do neither for (a painter that composites no rasters, or a group too large to bake: drawn as the painter draws them, which may differ). A metric: a nonzero ``unexpressed`` names a picture that may be wrong.
+
+   .. cpp:member:: std::size_t raster_fallbacks
+
+   .. cpp:member:: std::size_t unexpressed
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: VectorReadResult final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   What a read gave: the drawing, or null and the refusal's name ("not_svg", "draws_exceeded", "xml at 3:14", ...).
+
+   .. cpp:member:: std::shared_ptr<const VectorDrawing> drawing
+
+   .. cpp:member:: std::string error
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: VectorRoleCoverage final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   One role's coverage (role_coverage): 0 to 255 per pixel, row by row.
+
+   .. cpp:member:: std::string role
+
+   .. cpp:member:: std::vector<std::uint8_t> coverage
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: VectorSlotColour final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   One role's colour.
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: Color color
 
 Enumerations
 ------------
@@ -1097,9 +1287,11 @@ Functions, constants and aliases
 
    The variant of ``name`` in ``style`` to show ``logical_side`` units wide: the authored size nearest it (a tie goes to the larger, a choice: it keeps more of the drawing's detail). Empty for an unknown name, a style the name has no drawing in, or a side that is not finite and positive.
 
-.. cpp:function:: std::shared_ptr<const StockIconVectors> stock_icon_vectors(const StockIcon& icon)
+.. cpp:function:: StockIconLoad load_stock_icons()
 
-   The built-in vectors of ``icon``, or null when the set lacks it. Read from the embedded records once, on the first call for any icon (thread-safe), and kept for the process's life.
+.. cpp:function:: std::shared_ptr<const StockIconVectors> stock_icon_vectors(const StockIcon& icon) noexcept
+
+   The built-in vectors of ``icon``, or null when the set lacks it or is not loaded yet (load_stock_icons). One shared object a variant, so a cache may key on it.
 
 .. cpp:function:: ImageId stock_icon_image(std::string_view name, StockIconStyle style) noexcept
 
@@ -1117,7 +1309,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool rasterize_stock_icon(const StockIconVectors& vectors, std::uint32_t side, std::span<std::uint8_t> coverage)
 
-   ``vectors`` rasterized as coverage into ``coverage``, which the caller owns: side by side bytes, row by row, 0 uncovered to 255 covered, the grid mapped onto the square. Fills are sampled on sixteen sub-rows per pixel with exact horizontal coverage under their fill rule; strokes cover by the distance to the flattened path (round joins, the layer's caps). Overlapping layers combine as one colour painted over itself. Returns false, writing nothing, when ``side`` is 0 or above 4096 or ``coverage`` is smaller than side * side.
+   ``vectors`` rasterized as coverage into ``coverage``, which the caller owns: side by side bytes, row by row, 0 uncovered to 255 covered, the grid mapped onto the square. Fills are sampled on sixteen sub-rows per pixel with exact horizontal coverage under their fill rule; a stroke is its outline (the layer's joins within its miter limit, its caps) filled the same way under the nonzero rule. Overlapping layers combine as one colour painted over itself. Returns false, writing nothing, when ``side`` is 0 or above 4096 or ``coverage`` is smaller than side * side.
 
 .. cpp:function:: std::shared_ptr<const PartRaster> bake_stock_icon(const StockIconVectors& vectors, std::uint32_t side, DeviceScale scale, Color colour)
 
@@ -1156,3 +1348,11 @@ Functions, constants and aliases
 .. cpp:function:: std::string_view image_resource_error_name(ImageResourceError error) noexcept
 
 .. cpp:function:: PngValidationResult validate_png(std::span<const std::byte> encoded, const ImageRegistryLimits& limits = {}) noexcept
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+.. cpp:var:: constexpr std::uint32_t maximum_vector_raster_side
+
+   The largest raster side a drawing bakes to. Value: ``8192U``.

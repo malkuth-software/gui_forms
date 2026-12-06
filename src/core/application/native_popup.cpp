@@ -1,6 +1,7 @@
 // Native popups (owner, 2026-11-04): the record of one popup window and
 // its opening through the run's windowing. See native_popup.hpp.
 #include "native_popup_record.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "application_state.hpp"
@@ -24,7 +25,7 @@ void NativePopupRecord::bind(ApplicationWindowHandle window) noexcept {
 void NativePopupRecord::notify_closed() {
     if (window_closed_) return;
     window_closed_ = true;
-    closed_.emit();
+    gui_forms::detail::call_out_last(closed_);
 }
 
 void NativePopupClosed::operator()() const {

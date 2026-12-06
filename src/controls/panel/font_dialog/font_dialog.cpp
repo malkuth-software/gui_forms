@@ -1,4 +1,5 @@
 #include "gui_forms/controls/font_dialog.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../panel_anatomy.hpp"
 #include "../../dialog_presentation/provisional_child.hpp"
@@ -287,7 +288,7 @@ void FontDialog::on_ok(ButtonBase&) {
     // Placed in a layout, the dialog reports without closing anything.
     font_ = selection_;
     const FontDialogResult result{DialogResult::ok, font_};
-    closed_.emit(result);
+    gui_forms::detail::call_out_last(closed_, result);
 }
 
 void FontDialog::on_cancel(ButtonBase&) {
@@ -298,12 +299,12 @@ void FontDialog::on_cancel(ButtonBase&) {
     selection_ = normalized(font_);
     show_selection();
     const FontDialogResult result{DialogResult::cancel, font_};
-    closed_.emit(result);
+    gui_forms::detail::call_out_last(closed_, result);
 }
 
 void FontDialog::on_apply(ButtonBase&) {
     font_ = selection_;
-    apply_.emit(font_);
+    gui_forms::detail::call_out_last(apply_, font_);
 }
 
 void FontDialog::on_key_preview(KeyEvent& event) {
@@ -451,14 +452,14 @@ void FontDialog::close(DialogResult result) {
     if (result == DialogResult::ok) font_ = selection_;
     release_overlay(FocusScopeCloseReason::explicit_close);
     const FontDialogResult closing{result, font_};
-    closed_.emit(closing);
+    gui_forms::detail::call_out_last(closed_, closing);
 }
 
 void FontDialog::on_overlay_revoked() {
     if (!presentation_.shown()) return;
     release_overlay(FocusScopeCloseReason::owner_unavailable);
     const FontDialogResult closing{DialogResult::cancel, font_};
-    closed_.emit(closing);
+    gui_forms::detail::call_out_last(closed_, closing);
 }
 
 // -- layout and paint ------------------------------------------------------------

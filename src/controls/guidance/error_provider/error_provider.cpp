@@ -1,4 +1,5 @@
 #include "gui_forms/components/error_provider/error_provider.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "../error_layer/error_layer.hpp"
@@ -176,7 +177,7 @@ void ErrorProvider::set_error(const std::shared_ptr<Control>& target,
     refresh_visual(entry, true);
     const ErrorProviderChange change{
         std::string((*target).stable_id().value()), entry.error};
-    error_changed_.emit(change);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), error_changed_, change)) return;
     erase_if_empty((*target).runtime_id().value);
 }
 
@@ -296,7 +297,7 @@ void ErrorProvider::prepare_write(const decltype(right_to_left)&, bool&) {
 
 void ErrorProvider::written(const decltype(right_to_left)&) {
     refresh_all_visuals(false);
-    right_to_left_changed_.emit(right_to_left.read());
+    gui_forms::detail::call_out_last(right_to_left_changed_, right_to_left.read());
 }
 
 void ErrorProvider::prepare_write(const decltype(icon)&, stxlib::Optional<ImageId>& incoming) {
@@ -354,7 +355,7 @@ void ErrorProvider::write_view(const decltype(data_source)&, std::shared_ptr<Bin
             *this, Delegate<>::bind<
                 ErrorProvider, &ErrorProvider::source_disposed>(*this));
     }
-    data_source_changed_.emit();
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), data_source_changed_)) return;
     update_binding();
 }
 
@@ -380,7 +381,7 @@ void ErrorProvider::source_disposed() noexcept {
         clear_bound_errors();
         binding_errors_.clear();
         data_source_.reset();
-        data_source_changed_.emit();
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), data_source_changed_)) return;
     } catch (...) {
     }
 }
@@ -405,7 +406,8 @@ void ErrorProvider::prepare_write(const decltype(data_member)&, std::string& inc
 
 void ErrorProvider::written(const decltype(data_member)&) {
     binding_errors_.clear();
-    data_member_changed_.emit(data_member.read());
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     data_member_changed_, data_member.read())) return;
     update_binding();
 }
 

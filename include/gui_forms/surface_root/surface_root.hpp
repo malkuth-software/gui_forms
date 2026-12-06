@@ -20,6 +20,7 @@
 #include "gui_forms/engine/part_table/engine_part_table.hpp"
 #include "gui_forms/live_surface/wake_connection/live_surface_wake_connection.hpp"
 #include "gui_forms/event.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/metrics.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/host/compositor/window_backdrop.hpp"
@@ -2017,6 +2018,11 @@ protected:
     // which attaches the tree once its own members exist).
     SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationResources> resources);
     [[nodiscard]] static detail::ExtentSize checked_client_extent(Size client_size);
+    // The root as a call-out's caller (call_out.hpp): survived while the
+    // window that presents it now has not been destroyed.
+    [[nodiscard]] detail::CallOutCaller call_out_caller() const noexcept {
+        return detail::CallOutCaller::of_window(lifetime_, (*lifetime_).window);
+    }
     // The native window's state as the host reported it
     // (Window::report_native_window_state): minimized rests the window as
     // occlusion does (occluded_ is derived from both).
@@ -2082,6 +2088,26 @@ private:
     struct StyleRowsDelete final {
         void operator()(detail::StyleRows* rows) const noexcept;
     };
+    // Debug poison (callback lifetimes, item 4). The first data member, so
+    // destroyed last: its code is the live one until every other member is
+    // gone, then the destroyed one. In a debug build require_root_thread and
+    // check_access fail fast on a root whose code is not the live one, at
+    // the use, instead of reading freed members later. Always present, so
+    // the layout does not differ between build types.
+    struct RootPoison final {
+        static constexpr std::uint32_t alive = 0x5AA5A55AU;
+        static constexpr std::uint32_t destroyed = 0x0FF0F00FU;
+        std::uint32_t code{alive};
+        RootPoison() noexcept = default;
+        RootPoison(const RootPoison&) = delete;
+        RootPoison& operator=(const RootPoison&) = delete;
+        RootPoison(RootPoison&&) = delete;
+        RootPoison& operator=(RootPoison&&) = delete;
+        ~RootPoison() { code = destroyed; }
+    };
+    RootPoison root_poison_{};
+    // Fails fast when the poison says the root was destroyed (debug only).
+    void check_root_poison() const noexcept;
     mutable std::unique_ptr<detail::StyleRows, StyleRowsDelete> style_rows_{};
     // Key and text forwarding to a warm Popup window (Window::
     // forward_input_to_popup_window): while set, dispatch_key and
@@ -2345,16 +2371,18 @@ private:
     [[nodiscard]] std::shared_ptr<const Theme> scheme_theme(const std::shared_ptr<const Theme>& application);
     // Puts `settings`, valid, in force (presentation_settings_), with every
     // consequence: remeasure, motion, backdrop, the scheme's theme and
-    // presentation_changed.
-    void apply_presentation(PresentationSettings settings);
+    // presentation_changed. False when a handler it raised destroyed the
+    // window (call_out.hpp): nothing of it may be touched then.
+    [[nodiscard]] bool apply_presentation(PresentationSettings settings);
     // A host's report of the system's settings, as the window's own: for a
     // window joined to an application, the application's, reaching every
     // window joined to it (Application::set_presentation_settings).
     void set_host_presentation(PresentationSettings settings);
     // Makes `shown` the window's theme: no cached raster stands, the
     // backdrop follows it, every control is remeasured, and theme_changed
-    // is raised. Nothing where it is already shown.
-    void show_theme(const std::shared_ptr<const Theme>& shown);
+    // is raised. Nothing where it is already shown. False when a handler
+    // it raised destroyed the window.
+    [[nodiscard]] bool show_theme(const std::shared_ptr<const Theme>& shown);
     // The application's switch for following the host's colour scheme
     // changed (ApplicationResources::set_automatic_colour_scheme): on, the
     // window takes the scheme the host last reported.
@@ -2661,7 +2689,9 @@ private:
                               const Control::WeakPtr& parent,
                               ControlList& attached);
     void detach_subtree(const Control::Ptr& control);
-    void detach_subtree_state(const Control::Ptr& control,
+    // False when application code it ran (on_detaching_from_window)
+    // destroyed the window: nothing more of it is touched.
+    [[nodiscard]] bool detach_subtree_state(const Control::Ptr& control,
                               ControlList& detached);
     // The backstop for a control destroyed while still attached (owner,
     // 2026-11-05), called from ~Control: the window forgets it and every
@@ -2692,7 +2722,7 @@ private:
     void close_overlay(detail::OverlayAttachment& overlay) noexcept;
     // close_overlay's last step, behind its fail-fast gate: the closed
     // event through the owner's keyed change, or at once.
-    void publish_overlay_closed(const Control::Ptr& owner,
+    [[nodiscard]] bool publish_overlay_closed(const Control::Ptr& owner,
                                 const std::shared_ptr<detail::OverlayAttachment>& attachment);
     // The overlays owner sits inside: 0 in the root's tree, one more per
     // overlay; stops counting past maximum_overlay_depth.
@@ -2905,6 +2935,10 @@ private:
     void add_descendant_damage(const Control& parent, const ScaleFrame& parent_frame, Rect covered,
                                double parent_reach);
     void ensure_layout(bool read_barrier);
+    // The settle's scale step: Control::on_scale_settled on every control of
+    // the tree and its overlays, once per scale change, before layout;
+    // false when the window did not survive the application code it ran.
+    [[nodiscard]] bool settle_scale_change();
     // The bodies of the frame entries (shadow frames, ShadowFrameCall): each
     // entry opens its frame, calls its body and marks the frame returned.
     bool dispatch_pointer_in_frame(PointerEvent event);
@@ -2920,7 +2954,9 @@ private:
     void end_relative_pointer_for_subtree(const Control::Ptr& control);
     void end_relative_pointer_for_focus(const Control::Ptr& focused);
     void end_relative_pointer_for_scope(const Control::Ptr& scope_root);
-    void raise_relative_sample(const Control::Ptr& owner, RelativePointerEventArgs& arguments, Point window_position);
+    // False when a handler destroyed the window (call_out.hpp).
+    [[nodiscard]] bool raise_relative_sample(const Control::Ptr& owner, RelativePointerEventArgs& arguments,
+                                             Point window_position);
     // Tells the host the mode (active) or gives the pointer back; false
     // when the host refused an active request.
     bool apply_relative_pointer_to_host(bool active);
@@ -2933,6 +2969,9 @@ private:
     void resume_relative_pointer();
     bool dispatch_text_in_frame(TextInputEvent event);
     DragDispatchResult dispatch_drag_in_frame(DragEvent event);
+    // The overlays' roots now, held: what a walk that runs application code
+    // iterates instead of overlays_ (audit M3).
+    [[nodiscard]] ControlList overlay_roots_now() const;
     void flush_layout_in_frame();
     stxlib::Optional<PaintReceipt> paint_rectangles_in_frame(Painter& painter, std::span<const Rect> rectangles,
                                                           bool explicit_request);
@@ -4566,6 +4605,9 @@ private:
     // paint pass renders).
     bool damage_awaiting_paint_{};
     std::uint64_t surface_epoch_{1U};
+    // A scale change waits for the settle's scale step (settle_scale_change,
+    // run by ensure_layout before the layout pass).
+    bool scale_settle_owed_{};
     std::uint64_t paint_leases_started_{};
     std::uint64_t paint_leases_completed_{};
     std::uint64_t paint_leases_abandoned_{};
@@ -4650,11 +4692,12 @@ private:
     // rather than the theme's.
     bool application_backdrop_chain_{};
     // Puts `chain`, valid or none, in force: the implied request, the
-    // backplane and the repaint (set_backdrop_chain's effects).
-    void apply_backdrop_chain(const stxlib::Optional<BackdropChain>& chain);
+    // backplane and the repaint (set_backdrop_chain's effects). False when
+    // a backdrop_changed handler destroyed the window.
+    [[nodiscard]] bool apply_backdrop_chain(const stxlib::Optional<BackdropChain>& chain);
     // The theme's chain for this window (Theme::window_backdrop_chain), put
-    // in force unless the application set its own.
-    void lower_theme_backdrop_chain();
+    // in force unless the application set its own. False as above.
+    [[nodiscard]] bool lower_theme_backdrop_chain();
     // Resolves the band against its declaration and appearance, the
     // theme's `window` rule, the presentation (high contrast, motion), the
     // scale and full screen. A changed reserved width lays the window out
@@ -4712,7 +4755,8 @@ private:
     // Resolves the grant from the request, the compositor state, the
     // declaration and the presentation settings, applies a changed backdrop
     // through the host services, and raises backdrop_changed when it changed.
-    void refresh_backdrop();
+    // False when a handler of it destroyed the window (call_out.hpp).
+    [[nodiscard]] bool refresh_backdrop();
     // The material the window's backplane is drawn from (PLAN.md §4.1), by
     // the presentation and the engine's backplane image alike: the theme's
     // base for the granted backdrop when it has one, else the window

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/help_book.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
 #include "../../scrollable_control/scrollable_anatomy.hpp"
@@ -333,7 +334,7 @@ void HelpBook::set_section_open(std::size_t section, bool open) {
     relayout();
     invalidate(Dirty::paint | Dirty::semantics);
     const HelpSectionToggle toggle{section, open};
-    section_toggled_.emit(toggle);
+    gui_forms::detail::call_out_last(section_toggled_, toggle);
 }
 
 bool HelpBook::section_open(std::size_t section) const {
@@ -1973,7 +1974,8 @@ bool HelpBook::activate_link(std::size_t link) {
         activation.bounds = frame_to_outer(local_frame, (*local));
     }
     if (page_link.kind == HelpLinkKind::topic || page_link.kind == HelpLinkKind::popup) mark_visited(page_link.target);
-    link_activated_.emit(activation);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     link_activated_, activation)) return false;
     return activation.handled;
 }
 
@@ -2066,7 +2068,7 @@ void HelpBook::emit_hover() {
         hover.target = page_link.target;
         hover.fragment = page_link.fragment;
     }
-    link_hovered_.emit(hover);
+    gui_forms::detail::call_out_last(link_hovered_, hover);
 }
 
 void HelpBook::handle_mouse(MouseEventArgs& arguments) {
@@ -2127,7 +2129,7 @@ void HelpBook::handle_mouse(MouseEventArgs& arguments) {
         }
         if (close_hovered_) {
             arguments.handled = true;
-            close_requested_.emit();
+            gui_forms::detail::call_out_last(close_requested_);
         }
     }
 }

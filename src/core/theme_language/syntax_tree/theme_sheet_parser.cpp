@@ -55,6 +55,7 @@ enum class AtRuleName : std::uint8_t {
     relations,
     seed,
     structure,
+    stock_icons,
     unknown
 };
 
@@ -67,6 +68,7 @@ enum class AtRuleName : std::uint8_t {
     if (equals_ascii_folded(name, "relations")) return AtRuleName::relations;
     if (equals_ascii_folded(name, "seed")) return AtRuleName::seed;
     if (equals_ascii_folded(name, "structure")) return AtRuleName::structure;
+    if (equals_ascii_folded(name, "stock-icons")) return AtRuleName::stock_icons;
     return AtRuleName::unknown;
 }
 
@@ -298,6 +300,10 @@ void SheetParser::parse_at_rule() {
     }
     if (known == AtRuleName::structure) {
         parse_declarations_at_rule(at, SyntaxNodeKind::structure_rule);
+        return;
+    }
+    if (known == AtRuleName::stock_icons) {
+        parse_declarations_at_rule(at, SyntaxNodeKind::stock_icons_rule);
         return;
     }
     parse_unknown_at_rule(at);

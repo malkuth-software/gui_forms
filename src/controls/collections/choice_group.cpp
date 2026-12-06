@@ -1,4 +1,5 @@
 #include "gui_forms/controls/choice_group.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
@@ -353,7 +354,7 @@ void ChoiceGroup::activate_item(const std::int32_t id) {
         // input handling (A-gf-controls-11-F8). The write validates again.
         if (selected != selected_index.read() && !local_selection_accepted(selected)) return;
         selected_index = selected;
-        if (is_alive() && revision_ == revision) activated_.emit(selected);
+        if (is_alive() && revision_ == revision) gui_forms::detail::call_out_last(activated_, selected);
         return;
     }
 }

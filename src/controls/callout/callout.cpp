@@ -1,4 +1,5 @@
 #include "gui_forms/controls/callout.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../dialog_presentation/provisional_child.hpp"
 
 #include "gui_forms/controls/button.hpp"
@@ -524,7 +525,7 @@ void Callout::on_action(ButtonBase&) {
     if (!presentation_.shown()) return;
     // Held across the handler and finish: see finish.
     const Control::Ptr retained = weak_from_this().lock();
-    action_clicked_.emit();
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), action_clicked_)) return;
     // The handler may have closed the callout already.
     if (presentation_.shown()) finish(CalloutCloseReason::action);
 }
@@ -543,7 +544,7 @@ void Callout::finish(CalloutCloseReason reason) {
     pressed_close_ = false;
     closing.dismantle(*this, FocusScopeCloseReason::explicit_close);
     target_.reset();
-    closed_.emit(reason);
+    gui_forms::detail::call_out_last(closed_, reason);
 }
 
 // A show whose scope was refused: the callout leaves its layer and the

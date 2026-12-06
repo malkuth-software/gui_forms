@@ -89,12 +89,21 @@ namespace {
     return false;
 }
 
+// The same path: one shared path's same spans, or equal verbs and points.
+bool same_path(const PaintPathView left, const PaintPathView right) noexcept {
+    if (left.verbs.size() != right.verbs.size() || left.points.size() != right.points.size()) return false;
+    if (left.verbs.data() == right.verbs.data() && left.points.data() == right.points.data()) return true;
+    const bool same = std::equal(left.verbs.begin(), left.verbs.end(), right.verbs.begin()) &&
+                      std::equal(left.points.begin(), left.points.end(), right.points.begin());
+    return same;
+}
+
 } // namespace
 
 bool same_paint_geometry(const PaintGeometry& left, const PaintGeometry& right) noexcept {
     const bool same = left.outline == right.outline && left.rect == right.rect && left.radii == right.radii &&
-                      left.from == right.from && left.to == right.to && left.verbs == right.verbs &&
-                      left.points == right.points && left.fill_rule == right.fill_rule;
+                      left.from == right.from && left.to == right.to && same_path(left.path(), right.path()) &&
+                      left.fill_rule == right.fill_rule;
     return same;
 }
 
@@ -119,6 +128,11 @@ bool same_gradient_payload(const GradientPayload& left, const GradientPayload& r
     const bool same = left.gradient == right.gradient && left.start == right.start && left.end == right.end &&
                       left.radius == right.radius && left.radii == right.radii &&
                       left.focal_radius == right.focal_radius && left.spread == right.spread && left.stops == right.stops &&
+                      left.prepared_owner == right.prepared_owner &&
+                      left.prepared_offsets.data() == right.prepared_offsets.data() &&
+                      left.prepared_offsets.size() == right.prepared_offsets.size() &&
+                      left.prepared_samples.data() == right.prepared_samples.data() &&
+                      left.prepared_samples.size() == right.prepared_samples.size() &&
                       same_paint_geometry(left.geometry, right.geometry);
     return same;
 }

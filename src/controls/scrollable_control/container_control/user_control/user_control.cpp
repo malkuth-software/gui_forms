@@ -1,4 +1,5 @@
 #include "gui_forms/controls/user_control.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../scrollable_anatomy.hpp"
 
 #include <array>
@@ -34,7 +35,7 @@ void UserControl::on_attached_to_window() {
         if (initializing()) {
             publish_change(loaded_event_);
         } else {
-            loaded_event_.emit_delivering();
+            gui_forms::detail::call_out_last_delivering(loaded_event_);
         }
     }
 }

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/plot_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
 
 #include "plot_engine.hpp"
@@ -314,7 +315,7 @@ void PlotView::toggle_series(std::size_t position) {
     if (position >= items.size()) return;
     PlotSeriesItem& item = *items[position];
     item.hidden = !item.hidden.read();
-    legend_toggled_.emit(position);
+    gui_forms::detail::call_out_last(legend_toggled_, position);
 }
 
 PlotQuery PlotView::query() const {
@@ -381,14 +382,16 @@ void PlotView::raise_outcome(bool view, bool selection, const stxlib::Optional<P
                              const stxlib::Optional<std::size_t>& legend_toggle) {
     if (view) {
         const PlotViewRanges ranges = (*engine_).ranges();
-        view_changed_.emit(ranges);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), view_changed_, ranges)) return;
     }
     if (selection) {
         const PlotQuery shown = (*engine_).query();
-        selection_changed_.emit(shown);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         selection_changed_, shown)) return;
     }
     const PlotPointPick* const picked = pick.value();
-    if (picked != nullptr) point_picked_.emit(*picked);
+    if (picked != nullptr && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                          point_picked_, *picked)) return;
     const std::size_t* const toggled = legend_toggle.value();
     if (toggled != nullptr) toggle_series(*toggled);
 }
@@ -699,7 +702,7 @@ void PlotView::preview_handle_drag(const DragTrackerFrame& frame) {
     if (handle.kind != PlotHandleKind::vertical_line) handle.y = (*data).y;
     invalidate(Dirty::paint);
     const PlotHandleMove move{handle.id, handle.x, handle.y, DragEnd::none};
-    handle_moved_.emit(move);
+    gui_forms::detail::call_out_last(handle_moved_, move);
 }
 
 void PlotView::finish_handle_drag(const DragTrackerFrame& frame) {
@@ -721,13 +724,13 @@ void PlotView::finish_handle_drag(const DragTrackerFrame& frame) {
             if (handle.kind != PlotHandleKind::vertical_line) handle.y = (*data).y;
         }
         const PlotHandleMove committed{handle.id, handle.x, handle.y, frame.end};
-        handle_committed_.emit(committed);
+        gui_forms::detail::call_out_last(handle_committed_, committed);
         return;
     }
     handle.x = drag.start_x;
     handle.y = drag.start_y;
     const PlotHandleMove restored{handle.id, handle.x, handle.y, frame.end};
-    handle_moved_.emit(restored);
+    gui_forms::detail::call_out_last(handle_moved_, restored);
 }
 
 void PlotView::paint_handles(Painter& painter) {
@@ -946,15 +949,15 @@ void PlotView::take_live_notice(const detail::PlotLiveNotice& notice) {
         static_cast<void>((*engine_).model().set_y_range(
             0U, plots::PlotRange{notice.ranges.y_minimum, notice.ranges.y_maximum}));
         invalidate(Dirty::semantics);
-        view_changed_.emit(notice.ranges);
+        gui_forms::detail::call_out_last(view_changed_, notice.ranges);
         return;
     case detail::PlotLiveNoticeKind::selection:
-        selection_changed_.emit(notice.query);
+        gui_forms::detail::call_out_last(selection_changed_, notice.query);
         return;
     case detail::PlotLiveNoticeKind::pick:
         live_cursor_.set(notice.pick);
         invalidate(Dirty::semantics);
-        point_picked_.emit(notice.pick);
+        gui_forms::detail::call_out_last(point_picked_, notice.pick);
         return;
     case detail::PlotLiveNoticeKind::legend_toggle:
         toggle_series(notice.series);

@@ -2,6 +2,7 @@
 // Window's show_popup_window family and the standby that keeps them.
 
 #include "../../surface_root/native_popup/popup_standby.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../surface_root/access/surface_application_access.hpp"
 #include "../../surface_root/tool_tips/tool_tip_route.hpp"
@@ -100,7 +101,7 @@ void PopupStandby::slot_closed(const std::size_t slot) {
     const bool was_shown = entry.window && (*entry.window).shown();
     // The window object stays until the next show replaces it: this runs
     // inside its closed() emission.
-    if (was_shown) closed_.emit(slot);
+    if (was_shown) gui_forms::detail::call_out_last(closed_, slot);
 }
 
 } // namespace detail

@@ -5,6 +5,7 @@
 // reports are kept at their place.
 
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 
 #include "../../control/control/control_tree_access.hpp"
@@ -436,14 +437,21 @@ bool SurfaceRoot::specify_display_chunk(Control& control, const double frame_sca
     {
         const detail::PaintScope paint_scope;
         PaintEventArgs background{recorder, logical_bounds};
-        detail::ControlTreeAccess::on_paint_background(control, background);
-        if (left_its_place()) return false;
+        // The window and the control both: left_its_place reads the root.
+        const detail::CallOutCaller caller = call_out_caller().with(control);
+        if (!detail::call_out_to(caller, &detail::ControlTreeAccess::on_paint_background, control, background) ||
+            left_its_place()) {
+            return false;
+        }
         detail::ControlTreeAccess::paint_owned_decorations(control, recorder, logical_bounds,
             OwnerDecorationLayer::before_content);
-        control.on_paint(recorder, logical_bounds);
-        if (left_its_place()) return false;
-        detail::ControlTreeAccess::on_paint_overlay(control, recorder, logical_bounds);
-        if (left_its_place()) return false;
+        if (!detail::call_out_to(caller, &Control::on_paint, control, recorder, logical_bounds) || left_its_place()) {
+            return false;
+        }
+        if (!detail::call_out_to(caller, &detail::ControlTreeAccess::on_paint_overlay, control, recorder, logical_bounds) ||
+            left_its_place()) {
+            return false;
+        }
         detail::ControlTreeAccess::paint_owned_decorations(control, recorder, logical_bounds,
             OwnerDecorationLayer::after_content);
         detail::ControlTreeAccess::paint_active_border(control, recorder);

@@ -1,4 +1,5 @@
 #include "gui_forms/components/about_dialog/about_dialog.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/task_dialog.hpp"
 
@@ -73,7 +74,7 @@ void AboutDialog::close() {
 
 void AboutDialog::on_task_dialog_closed(const TaskDialogResult&) {
     // OK, Escape and a revoked dialog all acknowledge the box.
-    closed_.emit(DialogResult::ok);
+    gui_forms::detail::call_out_last(closed_, DialogResult::ok);
 }
 
 void AboutDialog::release_task_dialog() noexcept {

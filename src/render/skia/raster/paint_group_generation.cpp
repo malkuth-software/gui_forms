@@ -175,6 +175,9 @@ public:
             placement.bounds_top = static_cast<std::int64_t>(std::floor(bounds_device.y)) - region.top;
             placement.bounds_size = Size{group.bounds.width, group.bounds.height};
             placement.scale = DeviceScale{scale};
+            placement.device_bounds = Rect{bounds_device.x - static_cast<double>(region.left),
+                                           bounds_device.y - static_cast<double>(region.top), bounds_device.width,
+                                           bounds_device.height};
             detail::GroupEffectStatus status = detail::GroupEffectStatus::refused;
             try {
                 status = detail::apply_group_effect(group.effect, effect_image, placement, scratch.effect_work_);

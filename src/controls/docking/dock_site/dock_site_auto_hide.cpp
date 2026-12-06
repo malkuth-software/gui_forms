@@ -3,6 +3,7 @@
 // that sizes the strips' bands and plans collapsing is in dock_site.cpp.
 
 #include "gui_forms/controls/dock_site.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "dock_site_internal.hpp"
 #include "../../../core/failure/fail_fast.hpp"
@@ -660,7 +661,7 @@ bool DockSite::open_flyout(const DockPanelId& panel, DockFlyoutCause cause) {
     change.panel = panel;
     change.open = true;
     change.cause = cause;
-    flyout_changed_.emit(change);
+    gui_forms::detail::call_out_last(flyout_changed_, change);
     return true;
 }
 
@@ -675,7 +676,7 @@ void DockSite::settle_closing_flyout(DockFlyoutCause cause) {
 
 void DockSite::publish_flyout_closed(const DockFlyoutChange& change) {
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    flyout_changed_.emit(change);
+    gui_forms::detail::call_out_last(flyout_changed_, change);
 }
 
 void DockSite::close_flyout(DockFlyoutCause cause) noexcept {

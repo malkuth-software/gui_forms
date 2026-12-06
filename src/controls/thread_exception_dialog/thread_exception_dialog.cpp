@@ -1,4 +1,5 @@
 #include "gui_forms/components/thread_exception_dialog/thread_exception_dialog.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/task_dialog.hpp"
 #include "gui_forms/text/types/text_types.hpp"
@@ -123,7 +124,7 @@ void ThreadExceptionDialog::on_task_dialog_closed(const TaskDialogResult& outcom
     // Quit is the only abort; Continue, Escape and a revoked dialog continue.
     const DialogResult result = outcome.button_id == quit_id ? DialogResult::abort : DialogResult::cancel;
     result_ = result;
-    closed_.emit(result);
+    gui_forms::detail::call_out_last(closed_, result);
 }
 
 void ThreadExceptionDialog::release_task_dialog() noexcept {

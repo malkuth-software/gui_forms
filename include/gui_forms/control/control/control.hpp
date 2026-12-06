@@ -1,5 +1,6 @@
 #pragma once
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/types/runtime_id/runtime_id.hpp"
 #include "gui_forms/tracker/record/record.hpp"
 #include "gui_forms/types/cursor_image/cursor_image.hpp"
@@ -148,7 +149,7 @@ public:
 private:
     template <std::size_t... Indexes>
     void emit(std::index_sequence<Indexes...>) {
-        (*event_).emit(std::get<Indexes>(values_)...);
+        gui_forms::detail::call_out_last((*event_), std::get<Indexes>(values_)...);
     }
 
     EventType* event_{};
@@ -1665,6 +1666,15 @@ protected:
     virtual void on_enter();
     virtual void on_got_focus();
     virtual void on_lost_focus();
+    // The settle's scale step: called once after the window's scale changed
+    // to `scale`, at the next settle and before its layout pass, on every
+    // control of the tree and its overlays (parents before children). A
+    // control rebakes what it drew for the old scale here (pack images,
+    // rasters) and swaps it in, children included; arrange only positions.
+    // A child added here is reached in the same step. The default does
+    // nothing. Application code: the window calls it through the call-out
+    // primitive (call_out.hpp), as it calls on_enter.
+    virtual void on_scale_settled(double scale);
     virtual void on_leave();
     virtual void on_validating(ControlValidationEvent& event);
     virtual void on_validated();
@@ -1680,7 +1690,9 @@ protected:
     virtual void on_drag_leave(DragEvent& event);
     // Runs in the window's layout pass right after arrange placed the
     // control and its children, under the same rules as arrange. It raises
-    // no event yet.
+    // no event yet. It may release controls; destroying the window from
+    // here (or from any callback of the layout pass) fails fast
+    // (Window::~Window).
     virtual void on_layout();
     // Paints the control's background, before its owned decorations and
     // on_paint: the base paints the back colour and the authored surface.
@@ -2929,7 +2941,7 @@ private:
         // registration's callable is application code, gated as one.
         template <typename Value>
         void operator()(const Value&) const {
-            detail::call_object_failing_fast("control.property_changed", changed);
+            detail::call_out_last_gated("control.property_changed", changed);
         }
     };
 

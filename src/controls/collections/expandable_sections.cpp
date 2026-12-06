@@ -1,4 +1,5 @@
 #include "gui_forms/controls/expandable_sections.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/text.hpp"
 #include "../panel/panel_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -280,7 +281,7 @@ void ExpandableSections::on_toggled(const std::int32_t id, const bool expanded) 
             }
         }
         invalidate(Dirty::layout | Dirty::paint | Dirty::semantics);
-        toggled_.emit(static_cast<std::int32_t>(index), expanded);
+        gui_forms::detail::call_out_last(toggled_, static_cast<std::int32_t>(index), expanded);
         return;
     }
 }

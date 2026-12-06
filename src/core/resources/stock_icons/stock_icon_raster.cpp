@@ -5,11 +5,13 @@
 #include "stxlib/math.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "stock_icon_cache.hpp"
+#include "../vector_drawing/vector_stroker.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 namespace gui_forms {
@@ -52,6 +54,7 @@ struct BakeStorage final {
     std::vector<Crossing> crossings;
     std::vector<double> row;
     std::vector<double> layer;
+    detail::VectorStroker stroker;
 };
 
 // Adds the span [left, right) of one sub-row to `row`, each pixel by the
@@ -85,16 +88,18 @@ FlattenedPath flatten_scaled(PaintPathView path, double factor, BakeStorage& sto
     return flattened;
 }
 
-// Fills `storage.layer` (side * side) with the coverage of the flattened
-// path filled by `rule`: every contour closed, sampled on sub-rows.
-void fill_coverage(const FlattenedPath& flattened, PolygonFillRule rule, std::uint32_t side, BakeStorage& storage) {
+// Fills `storage.layer` (side * side) with the coverage of the polygons
+// `points` and `contours` filled by `rule`: every contour closed, sampled on
+// sub-rows.
+void fill_polygons(std::span<const Point> points, std::span<const FlattenedContour> contours, PolygonFillRule rule,
+                   std::uint32_t side, BakeStorage& storage) {
     storage.edges.clear();
     std::size_t start = 0U;
-    for (std::size_t contour = 0U; contour < flattened.contour_count; ++contour) {
-        const std::size_t end = storage.contours[contour].end;
+    for (const FlattenedContour& contour : contours) {
+        const std::size_t end = std::min(contour.end, points.size());
         for (std::size_t index = start; index < end; ++index) {
-            const Point from = storage.points[index];
-            const Point to = storage.points[index + 1U < end ? index + 1U : start];
+            const Point from = points[index];
+            const Point to = points[index + 1U < end ? index + 1U : start];
             if (from.y == to.y) continue;
             const bool down = to.y > from.y;
             const FillEdge edge = down ? FillEdge{from.x, from.y, to.x, to.y, 1} : FillEdge{to.x, to.y, from.x, from.y, -1};
@@ -128,72 +133,27 @@ void fill_coverage(const FlattenedPath& flattened, PolygonFillRule rule, std::ui
     }
 }
 
-// The coverage of one stroked segment at `pixel`: one where the pixel centre
-// lies within half the width, falling to zero over one pixel beyond it. A
-// butt end (`flat_start`, `flat_end`) cuts the stroke across at the end
-// point, also over one pixel; other ends are round.
-double segment_coverage(Point pixel, Point from, Point to, double half_width, bool flat_start, bool flat_end) {
-    const double dx = to.x - from.x;
-    const double dy = to.y - from.y;
-    const double length_squared = dx * dx + dy * dy;
-    if (length_squared == 0.0) {
-        if (flat_start || flat_end) return 0.0;
-        const double distance = stxlib::math::hypot(pixel.x - from.x, pixel.y - from.y);
-        return std::clamp(half_width + 0.5 - distance, 0.0, 1.0);
-    }
-    const double length = std::sqrt(length_squared);
-    const double along = ((pixel.x - from.x) * dx + (pixel.y - from.y) * dy) / length;
-    const double t = std::clamp(along / length, 0.0, 1.0);
-    const Point nearest{from.x + dx * t, from.y + dy * t};
-    double coverage = std::clamp(half_width + 0.5 - stxlib::math::hypot(pixel.x - nearest.x, pixel.y - nearest.y), 0.0, 1.0);
-    if (flat_start) coverage *= std::clamp(along + 0.5, 0.0, 1.0);
-    if (flat_end) coverage *= std::clamp(length - along + 0.5, 0.0, 1.0);
-    return coverage;
-}
-
 // Fills `storage.layer` with the coverage of the flattened path stroked
-// `half_width` pixels either side, with round joins and `cap` at the open
-// contours' ends (a square cap is a butt cap moved half the width out).
-void stroke_coverage(const FlattenedPath& flattened, double half_width, StrokeCap cap, std::uint32_t side,
-                     BakeStorage& storage) {
-    std::fill(storage.layer.begin(), storage.layer.end(), 0.0);
-    const double limit = static_cast<double>(side);
-    std::size_t start = 0U;
-    for (std::size_t contour = 0U; contour < flattened.contour_count; ++contour) {
-        const std::size_t end = storage.contours[contour].end;
-        const bool open = !storage.contours[contour].closed;
-        const bool flat = open && cap != StrokeCap::round;
-        for (std::size_t index = start; index + 1U < end; ++index) {
-            Point from = storage.points[index];
-            Point to = storage.points[index + 1U];
-            const bool first = index == start;
-            const bool last = index + 2U == end;
-            if (open && cap == StrokeCap::square) {
-                const double length = stxlib::math::hypot(to.x - from.x, to.y - from.y);
-                if (length > 0.0) {
-                    const double ux = (to.x - from.x) / length * half_width;
-                    const double uy = (to.y - from.y) / length * half_width;
-                    if (first) from = Point{from.x - ux, from.y - uy};
-                    if (last) to = Point{to.x + ux, to.y + uy};
-                }
-            }
-            const double reach = half_width + 1.0;
-            const double left = std::clamp(std::floor(std::min(from.x, to.x) - reach), 0.0, limit);
-            const double right = std::clamp(std::ceil(std::max(from.x, to.x) + reach), 0.0, limit);
-            const double top = std::clamp(std::floor(std::min(from.y, to.y) - reach), 0.0, limit);
-            const double bottom = std::clamp(std::ceil(std::max(from.y, to.y) + reach), 0.0, limit);
-            for (std::size_t y = static_cast<std::size_t>(top); y < static_cast<std::size_t>(bottom); ++y) {
-                for (std::size_t x = static_cast<std::size_t>(left); x < static_cast<std::size_t>(right); ++x) {
-                    const Point centre{static_cast<double>(x) + 0.5, static_cast<double>(y) + 0.5};
-                    const double coverage =
-                        segment_coverage(centre, from, to, half_width, flat && first, flat && last);
-                    double& cell = storage.layer[y * side + x];
-                    cell = std::max(cell, coverage);
-                }
-            }
-        }
-        start = end;
-    }
+// `half_width` pixels either side: its outline (vector_stroker.hpp: the
+// layer's join within its miter limit, its cap at open ends) filled under
+// the nonzero rule.
+void stroke_coverage(const FlattenedPath& flattened, const StockIconLayer& layer, double half_width,
+                     std::uint32_t side, BakeStorage& storage) {
+    detail::VectorStrokeShape shape{};
+    shape.half_width = half_width;
+    shape.join = layer.join == StrokeJoin::miter   ? stx_svg::LineJoin::miter
+                 : layer.join == StrokeJoin::round ? stx_svg::LineJoin::round
+                                                   : stx_svg::LineJoin::bevel;
+    shape.miter_limit = layer.miter_limit;
+    shape.cap = layer.cap == StrokeCap::butt    ? stx_svg::LineCap::butt
+                : layer.cap == StrokeCap::round ? stx_svg::LineCap::round
+                                                : stx_svg::LineCap::square;
+    shape.tolerance = flattening_pixels;
+    storage.stroker.stroke(std::span<const Point>(storage.points.data(), flattened.point_count),
+                           std::span<const FlattenedContour>(storage.contours.data(), flattened.contour_count),
+                           shape);
+    // The outline stays in the stroker, which fill_polygons does not touch.
+    fill_polygons(storage.stroker.points(), storage.stroker.contours(), PolygonFillRule::nonzero, side, storage);
 }
 
 } // namespace
@@ -213,13 +173,17 @@ bool rasterize_stock_icon(const StockIconVectors& vectors, std::uint32_t side, s
         const FlattenedPath flattened = flatten_scaled(vectors.layer_path(index), factor, storage);
         switch (layer.paint) {
         case StockIconPaint::fill_nonzero:
-            fill_coverage(flattened, PolygonFillRule::nonzero, side, storage);
+            fill_polygons(std::span<const Point>(storage.points.data(), flattened.point_count),
+                          std::span<const FlattenedContour>(storage.contours.data(), flattened.contour_count),
+                          PolygonFillRule::nonzero, side, storage);
             break;
         case StockIconPaint::fill_even_odd:
-            fill_coverage(flattened, PolygonFillRule::even_odd, side, storage);
+            fill_polygons(std::span<const Point>(storage.points.data(), flattened.point_count),
+                          std::span<const FlattenedContour>(storage.contours.data(), flattened.contour_count),
+                          PolygonFillRule::even_odd, side, storage);
             break;
         case StockIconPaint::stroke:
-            stroke_coverage(flattened, layer.stroke_width * factor * 0.5, layer.cap, side, storage);
+            stroke_coverage(flattened, layer, layer.stroke_width * factor * 0.5, side, storage);
             break;
         default:
             // Fallback: StockIconVectors::create refuses an unknown paint, so

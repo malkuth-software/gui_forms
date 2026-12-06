@@ -1,4 +1,5 @@
 #include "gui_forms/controls/step_indicator.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../panel/details_columns.hpp"
 #include "gui_forms/text.hpp"
@@ -242,7 +243,8 @@ void StepIndicator::on_mouse_down(MouseEventArgs& arguments) {
         const stxlib::Optional<std::size_t> pressed = step_at(arguments.location);
         if (pressed.present() && *pressed.value() < current_step.read()) {
             arguments.handled = true;
-            step_clicked_.emit(*pressed.value());
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             step_clicked_, *pressed.value())) return;
             if (!is_alive()) return;
         }
     }

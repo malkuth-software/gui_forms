@@ -1,4 +1,5 @@
 #include "gui_forms/controls/splitter.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
@@ -92,7 +93,7 @@ void Splitter::preview_drag(const DragTrackerFrame& frame) {
         return;
     }
     SplitterMoveEvent move{pointer_in_parent(frame.pointer), frame.value};
-    splitter_moving_.emit(move);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), splitter_moving_, move)) return;
     if (!is_alive()) return;
     apply(*resized, clamped(move.split_position, *resized));
     previewed_ = true;
@@ -125,7 +126,7 @@ void Splitter::finish_drag(const DragTrackerFrame& frame) {
     if (frame.end == DragEnd::free && frame.hit == DragHit::value) {
         const SplitterMoveEvent move{pointer_in_parent(frame.pointer), frame.value};
         apply(*resized, move.split_position);
-        splitter_moved_.emit(move);
+        gui_forms::detail::call_out_last(splitter_moved_, move);
         return;
     }
     if (previewed) apply(*resized, drag_start_extent_);

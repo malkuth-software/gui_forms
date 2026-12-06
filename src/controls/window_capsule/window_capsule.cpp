@@ -2,6 +2,7 @@
 // anatomy, its drawing from theme parts, its own gesture's input when
 // interactive, and its semantics.
 #include "gui_forms/controls/window_capsule.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/theme/part_painting/part_painting.hpp"
 
 #include <algorithm>
@@ -300,7 +301,7 @@ void WindowCapsule::take(const WindowCapsuleOutcome& outcome) {
     request.point = outcome.point;
     request.offset = outcome.offset;
     request.snap = outcome.snap;
-    requested_.emit(request);
+    gui_forms::detail::call_out_last(requested_, request);
 }
 
 void WindowCapsule::on_mouse_down(MouseEventArgs& arguments) {

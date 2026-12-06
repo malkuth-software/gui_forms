@@ -1,4 +1,5 @@
 #include "gui_forms/controls/masked_text_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../input_control_utilities.hpp"
 #include "../panel_anatomy.hpp"
@@ -222,7 +223,7 @@ void MaskedTextBox::filter_value(TextEdit& edit) {
 
 void MaskedTextBox::reject(MaskEditResult result, std::string_view text) {
     const MaskInputRejection rejection{result.position, result.hint, std::string(text)};
-    mask_input_rejected_.emit(rejection);
+    gui_forms::detail::call_out_last(mask_input_rejected_, rejection);
 }
 
 void MaskedTextBox::propose(TextEdit& edit, MaskedTextProvider candidate, MaskPosition caret) {
@@ -533,7 +534,7 @@ MaskValidation MaskedTextBox::run_validation() {
     validation.mask_completed = provider_.mask_completed();
     if (!validator_) return validation;
     validator_(validation);
-    type_validation_completed_.emit(validation);
+    gui_forms::detail::call_out_last(type_validation_completed_, validation);
     return validation;
 }
 

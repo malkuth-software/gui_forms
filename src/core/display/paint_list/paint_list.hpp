@@ -130,10 +130,29 @@ struct PaintGeometry final {
     // line: its ends.
     Point from{};
     Point to{};
-    // path: its verbs and points, kept with the payload.
+    // path: its verbs and points, kept with the payload; or, where
+    // `shared_owner` is set, a shared immutable path (Painter::
+    // fill_shared_path) borrowed from it, and `verbs` and `points` stay
+    // empty. Read a path through path(), which answers either.
     std::vector<PaintPathVerb> verbs;
     std::vector<Point> points;
+    std::shared_ptr<const void> shared_owner{};
+    std::span<const PaintPathVerb> shared_verbs{};
+    std::span<const Point> shared_points{};
     PolygonFillRule fill_rule{PolygonFillRule::nonzero};
+
+    [[nodiscard]] PaintPathView path() const& noexcept {
+        PaintPathView view{};
+        if (shared_owner != nullptr) {
+            view.verbs = shared_verbs;
+            view.points = shared_points;
+            return view;
+        }
+        view.verbs = std::span<const PaintPathVerb>(verbs.data(), verbs.size());
+        view.points = std::span<const Point>(points.data(), points.size());
+        return view;
+    }
+    PaintPathView path() const&& = delete;
 };
 
 // shape: a fill or a stroke of an outline.
@@ -183,14 +202,24 @@ struct GradientPayload final {
     // zero: the circle of `radius` (PaintListWriter::emit_gradient sets
     // them so before the item is stored); else both positive.
     Size radii{};
+    // focal: the focal ellipse's radii as a fraction of `radii`
+    // (PreparedGradientFill::focus_radius, SVG 2's fr); 0 from the focus
+    // point.
     double focal_radius{};
     GradientSpreadMode spread{GradientSpreadMode::pad};
     std::vector<GradientStop> stops;
     // The stops' ramp, sampled once when the item is written
     // (PaintListWriter::emit_gradient; a kept product, DRAWING_PLAN.md),
     // which Generate's gradient kernel reads. Null on a payload not written
-    // as an item (a kept one's, the keeper's entry).
+    // as an item (a kept one's, the keeper's entry), and where the producer
+    // prepared the ramp.
     std::shared_ptr<const GradientRamp> ramp{};
+    // A ramp its producer prepared (PaintListWriter::emit_prepared_gradient,
+    // Painter::fill_prepared_gradient), in GradientRamp's layout, borrowed
+    // from `prepared_owner`; null and empty otherwise.
+    std::shared_ptr<const void> prepared_owner{};
+    std::span<const float> prepared_offsets{};
+    std::span<const std::uint32_t> prepared_samples{};
 };
 
 // shadow: an outer or inset blur of a rounded rectangle.

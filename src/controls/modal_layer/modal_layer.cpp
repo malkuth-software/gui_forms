@@ -1,4 +1,5 @@
 #include "gui_forms/controls/modal_layer.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../dialog_presentation/provisional_child.hpp"
 
 #include "gui_forms/delegate.hpp"
@@ -137,7 +138,7 @@ void ModalLayer::on_mouse_down(MouseEventArgs& arguments) {
     arguments.handled = true;
     Control::on_mouse_down(arguments);
     // Last: a handler may close the layer.
-    if (beside) outside_pressed_.emit();
+    if (beside) gui_forms::detail::call_out_last(outside_pressed_);
 }
 
 void ModalLayer::on_mouse_up(MouseEventArgs& arguments) {
@@ -285,7 +286,7 @@ bool ModalLayer::close(DialogResult result) {
     require_mutable();
     if (!presentation_.is_shown()) return false;
     ModalLayerClosingEvent request{result, false};
-    closing_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), closing_, request)) return false;
     // A handler may have closed the layer itself.
     if (!presentation_.is_shown()) return true;
     if (request.cancel) return false;
@@ -321,7 +322,7 @@ void ModalLayer::finish(DialogResult result) {
     closing.lease.overlay.disconnect();
     presentation_.finish_closing();
     result_.set(result);
-    closed_.emit(result);
+    gui_forms::detail::call_out_last(closed_, result);
 }
 
 // An opening whose scope was refused: the content leaves the layer and the

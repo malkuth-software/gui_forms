@@ -3,6 +3,7 @@
 // tab, and Backstage, a BackstageView over everything below the tab row.
 
 #include "gui_forms/controls/ribbon.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "ribbon_application_menu.hpp"
 
@@ -352,7 +353,7 @@ bool Ribbon::show_backstage() {
     }
     backstage_scope_ = scope;
     invalidate(Dirty::paint | Dirty::semantics);
-    backstage_open_changed_.emit(true);
+    gui_forms::detail::call_out_last(backstage_open_changed_, true);
     return true;
 }
 
@@ -373,7 +374,8 @@ void Ribbon::close_backstage() noexcept {
     if (!is_alive()) return;
     try {
         invalidate(Dirty::paint | Dirty::semantics);
-        backstage_open_changed_.emit(false);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         backstage_open_changed_, false)) return;
     } catch (...) {
     }
 }
@@ -388,7 +390,7 @@ void Ribbon::on_backstage_revoked() {
     backstage_scope_ = {};
     backstage_revoked_.disconnect();
     invalidate(Dirty::paint | Dirty::semantics);
-    backstage_open_changed_.emit(false);
+    gui_forms::detail::call_out_last(backstage_open_changed_, false);
 }
 
 } // namespace gui_forms

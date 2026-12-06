@@ -1,6 +1,7 @@
 // The registry behind the C ABI tables. See abi_registry.hpp.
 
 #include "abi_registry.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../../core/failure/failure_snapshot.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
@@ -127,7 +128,7 @@ std::string_view frame_subject(const Component* component) noexcept {
 
 } // namespace
 
-void SubscriptionBinding::emit(const gf_value* payload) noexcept {
+void SubscriptionBinding::raise_callback(const gf_value* payload) noexcept {
     gf_event event{};
     event.struct_size = sizeof(gf_event);
     event.sender = registry().identity_of(source_);
@@ -138,7 +139,7 @@ void SubscriptionBinding::emit(const gf_value* payload) noexcept {
     callback_.invoke(frame, event);
 }
 
-void SubscriptionBinding::emit(gf_event& event) noexcept {
+void SubscriptionBinding::raise_callback(gf_event& event) noexcept {
     event.struct_size = sizeof(gf_event);
     event.sender = registry().identity_of(source_);
     event.name.data = name_.data();
@@ -350,7 +351,8 @@ WindowDispatcher HandleRegistry::wake_locked(ThreadDomain domain) noexcept {
     if (domain.value == ui_domain.value) {
         // The run's wake is the host's callback: its exception is a defect,
         // reported and stopped at the fail-fast gate (STXC A5, class (b)).
-        if (run_wake_) detail::call_object_failing_fast("abi_registry.run_wake", run_wake_);
+        // The registry outlives every run (process-wide): held by its caller.
+        if (run_wake_) detail::call_out_held_gated("abi_registry.run_wake", run_wake_);
         return WindowDispatcher{};
     }
     SubSurfaceDomain& owner = domains_[domain.value - 1U];

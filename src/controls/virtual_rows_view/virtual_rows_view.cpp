@@ -1,4 +1,5 @@
 #include "gui_forms/controls/virtual_rows_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../core/failure/proven_calls.hpp"
 #include "../collections/row_height_index.hpp"
@@ -624,7 +625,7 @@ void VirtualRowsView::report_scroll() {
     change.first_visible = VirtualRowIndex{first_realized_};
     change.offset = offset_;
     change.following_tail = anchored_at_end_;
-    scrolled_.emit(change);
+    gui_forms::detail::call_out_last(scrolled_, change);
 }
 
 void VirtualRowsView::update_realized() noexcept {
@@ -1043,11 +1044,11 @@ void VirtualRowsView::raise_selection(stxlib::Optional<std::size_t> previous) {
     change.previous = as_row_index(previous);
     change.current = as_row_index(selected_);
     change.selected_count = selected_row_count();
-    selection_changed_.emit(change);
+    gui_forms::detail::call_out_last(selection_changed_, change);
 }
 
 void VirtualRowsView::activate(std::size_t row) {
-    row_activated_.emit(VirtualRowIndex{row});
+    gui_forms::detail::call_out_last(row_activated_, VirtualRowIndex{row});
 }
 
 VirtualRowsStatistics VirtualRowsView::statistics() const noexcept {
@@ -1547,7 +1548,7 @@ bool VirtualRowsView::on_semantic_child_action(std::string_view stable_id_text, 
         if (action != SemanticAction::press || !columns_[*column.value()].sortable) return false;
         VirtualRowsHeaderClick click{};
         click.column = *column.value();
-        header_clicked_.emit(click);
+        gui_forms::detail::call_out_last(header_clicked_, click);
         return true;
     }
     const stxlib::Optional<std::size_t> row = row_of_child_id(stable_id_text);

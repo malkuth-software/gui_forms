@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 namespace gui_forms::detail {
 namespace {
@@ -119,6 +120,42 @@ void apply_mask(const PartRaster& mask, const GroupEffectImage& image, const Gro
     }
 }
 
+// The vector mask's frame: the bounds' device rectangle where the painter
+// gave one, else their whole-pixel corner at `scale`.
+GroupMaskFrame vector_mask_frame(const GroupEffectPlacement& placement) noexcept {
+    GroupMaskFrame frame{};
+    const Rect& device = placement.device_bounds;
+    const bool exact = device.width > 0.0 && device.height > 0.0 && placement.bounds_size.width > 0.0 &&
+                       placement.bounds_size.height > 0.0;
+    if (exact) {
+        frame.left = device.x;
+        frame.top = device.y;
+        frame.scale_x = device.width / placement.bounds_size.width;
+        frame.scale_y = device.height / placement.bounds_size.height;
+        return frame;
+    }
+    frame.left = static_cast<double>(placement.bounds_left);
+    frame.top = static_cast<double>(placement.bounds_top);
+    frame.scale_x = placement.scale.value;
+    frame.scale_y = placement.scale.value;
+    return frame;
+}
+
+// Each pixel's channels times its vector mask weight.
+void apply_weights(const std::vector<std::uint8_t>& weights, const GroupEffectImage& image) noexcept {
+    for (std::uint32_t y = 0U; y < image.height; ++y) {
+        std::uint8_t* const row = image.pixels.data() + static_cast<std::size_t>(y) * image.row_bytes;
+        const std::size_t base = static_cast<std::size_t>(y) * image.width;
+        for (std::uint32_t x = 0U; x < image.width; ++x) {
+            std::uint8_t* const pixel = row + static_cast<std::size_t>(x) * 4U;
+            const std::uint32_t weight = weights[base + x];
+            for (std::size_t lane = 0U; lane < 4U; ++lane) {
+                pixel[lane] = static_cast<std::uint8_t>((pixel[lane] * weight + 127U) / 255U);
+            }
+        }
+    }
+}
+
 } // namespace
 
 GroupEffectStatus apply_group_effect(const std::shared_ptr<const PaintGroupEffect>& effect, const GroupEffectImage image,
@@ -136,9 +173,15 @@ GroupEffectStatus apply_group_effect(const std::shared_ptr<const PaintGroupEffec
         mask = group_mask(effect, placement, work);
         if (!mask) return GroupEffectStatus::refused;
     }
+    if (stages.vector_mask) {
+        const bool drawn =
+            draw_group_mask(stages.vector_mask, image.width, image.height, vector_mask_frame(placement), work.vector_mask);
+        if (!drawn) return GroupEffectStatus::refused;
+    }
     if (stages.colour_filter) filter_colours(stages.colour_filter, image);
     if (half != 0U) blur_image(work.blur, image, half);
     if (mask) apply_mask(*mask, image, placement);
+    if (stages.vector_mask) apply_weights(work.vector_mask.weights, image);
     return GroupEffectStatus::applied;
 }
 

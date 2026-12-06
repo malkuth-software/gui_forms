@@ -2289,6 +2289,12 @@ gui_forms::Control
 
       *Protected.*
 
+   .. cpp:function:: virtual void on_scale_settled(double scale)
+
+      *Protected.*
+
+      The settle's scale step: called once after the window's scale changed to ``scale``, at the next settle and before its layout pass, on every control of the tree and its overlays (parents before children). A control rebakes what it drew for the old scale here (pack images, rasters) and swaps it in, children included; arrange only positions. A child added here is reached in the same step. The default does nothing. Application code: the window calls it through the call-out primitive (call_out.hpp), as it calls on_enter.
+
    .. cpp:function:: virtual void on_leave()
 
       *Protected.*
@@ -2329,7 +2335,7 @@ gui_forms::Control
 
       *Protected.*
 
-      Runs in the window's layout pass right after arrange placed the control and its children, under the same rules as arrange. It raises no event yet.
+      Runs in the window's layout pass right after arrange placed the control and its children, under the same rules as arrange. It raises no event yet. It may release controls; destroying the window from here (or from any callback of the layout pass) fails fast (Window::~Window).
 
    .. cpp:function:: virtual void on_paint_background(PaintEventArgs& arguments)
 

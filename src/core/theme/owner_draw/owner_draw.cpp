@@ -1,4 +1,5 @@
 #include "gui_forms/theme/owner_draw/owner_draw.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/types/painter/painter.hpp"
 #include "../../failure/fail_fast.hpp"
@@ -37,7 +38,8 @@ bool raise_item_content_paint(Event<ItemContentPaint&>& event, ItemContentPaint&
     {
         const PainterStateScope scope(item.painter);
         item.painter.clip_rect(item.content);
-        event.emit(item);
+        // A free function: the item is the caller's (held).
+        detail::call_out_held(event, item);
     }
     const bool draw_default = item.draw_default;
     return draw_default;

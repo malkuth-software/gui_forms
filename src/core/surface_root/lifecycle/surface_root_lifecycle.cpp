@@ -285,10 +285,13 @@ bool SurfaceRoot::set_surface_scale(double scale) {
         return false;
     }
     scale_ = scale;
+    scale_settle_owed_ = true;
     publish_surface_facts();
     refresh_raster_cache_budget();
-    // A resolution media query may give the window another backdrop.
-    lower_theme_backdrop_chain();
+    // A resolution media query may give the window another backdrop. A
+    // backdrop_changed handler that destroyed the window: changed, and
+    // nothing more of it is touched.
+    if (!lower_theme_backdrop_chain()) return true;
     // The band is snapped to whole device pixels of the new scale.
     refresh_band();
     ++surface_epoch_;
@@ -391,7 +394,8 @@ void SurfaceRoot::set_presentation_settings(PresentationSettings settings) {
     if (overrides_) effective = overridden_presentation(settings, (*overrides_).presentation);
     validate_presentation_settings(effective);
     presentation_base_ = settings;
-    apply_presentation(effective);
+    // Last: a presentation_changed handler may destroy the window.
+    static_cast<void>(apply_presentation(effective));
 }
 
 void SurfaceRoot::set_presentation_overrides(const PresentationOverrides& overrides) {
@@ -404,7 +408,8 @@ void SurfaceRoot::set_presentation_overrides(const PresentationOverrides& overri
     } else {
         edit_overrides().presentation = overrides;
     }
-    apply_presentation(effective);
+    // Last: a presentation_changed handler may destroy the window.
+    static_cast<void>(apply_presentation(effective));
 }
 
 void SurfaceRoot::set_host_presentation(PresentationSettings settings) {
@@ -416,9 +421,9 @@ void SurfaceRoot::set_host_presentation(PresentationSettings settings) {
     set_presentation_settings(settings);
 }
 
-void SurfaceRoot::apply_presentation(PresentationSettings settings) {
+bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     if (presentation_settings_ == settings) {
-        return;
+        return true;
     }
     const bool text_scale_changed =
         presentation_settings_.text_scale != settings.text_scale;
@@ -468,22 +473,23 @@ void SurfaceRoot::apply_presentation(PresentationSettings settings) {
     // Reduced transparency (stage T5, PLAN.md §4.5): glass draws flattened,
     // so every part that sampled the backplane is baked again.
     if (transparency_switched) damage_backplane_readers(nullptr);
-    presentation_changed_.emit(presentation_settings_);
+    if (!detail::call_out(call_out_caller(), presentation_changed_, presentation_settings_)) return false;
     // Nothing drawn reads the input settings: no backdrop, theme or band
     // follows them.
-    if (!drawing_changed) return;
+    if (!drawing_changed) return true;
     // High contrast and reduced transparency withdraw a backdrop (stage T5).
-    refresh_backdrop();
+    if (!refresh_backdrop()) return false;
     // The theme for the new scheme: the application's where it has the
     // variant, else GUI.Forms' own (T4 theme variants). A handler above may
     // have changed the scheme again; the scheme in force decides.
-    if (scheme_switched && resources_) show_theme(scheme_theme(followed_theme()));
+    if (scheme_switched && resources_ && !show_theme(scheme_theme(followed_theme()))) return false;
     // The window's media changed: its rules may give another backdrop, or
     // another colour for a role in tint(). Where a theme shown above has
     // lowered it already, this changes nothing.
-    lower_theme_backdrop_chain();
+    if (!lower_theme_backdrop_chain()) return false;
     // High contrast, the scheme and the motion settings change the band.
     refresh_band();
+    return true;
 }
 
 const Theme& SurfaceRoot::application_theme() const noexcept {
@@ -530,7 +536,8 @@ void SurfaceRoot::apply_theme(const std::shared_ptr<const Theme>& theme) {
     require_root_thread("theme application");
     // A window showing its own theme keeps it.
     if (overrides_ && (*overrides_).theme) return;
-    show_theme(scheme_theme(theme));
+    // Last: a theme_changed handler may destroy the window.
+    static_cast<void>(show_theme(scheme_theme(theme)));
 }
 
 std::shared_ptr<const Theme> SurfaceRoot::followed_theme() const {
@@ -550,11 +557,12 @@ void SurfaceRoot::set_theme_override(std::shared_ptr<const Theme> theme) {
     // The header's theme choice follows at once (stage C, 2.8).
     publish_surface_facts();
     if (!resources_) return;
-    show_theme(scheme_theme(followed_theme()));
+    // Last: a theme_changed handler may destroy the window.
+    static_cast<void>(show_theme(scheme_theme(followed_theme())));
 }
 
-void SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
-    if (theme_ == shown) return;
+bool SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
+    if (theme_ == shown) return true;
     theme_ = shown;
     // Composite looks are compiled for the new theme here, before anything
     // resolves them (detail::CompositeLook::prepare).
@@ -569,7 +577,7 @@ void SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     damage_backplane_readers(nullptr);
     // The new theme's window backdrop chain first: the request below is
     // implied by it.
-    lower_theme_backdrop_chain();
+    if (!lower_theme_backdrop_chain()) return false;
     // The new theme's `window` band rule.
     refresh_band();
     // A window following its theme's backdrop request takes the new
@@ -577,7 +585,7 @@ void SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     // raised, so handlers see the grant the theme brings.
     if (!application_backdrop_request_) {
         backdrop_request_ = implied_backdrop_request();
-        refresh_backdrop();
+        if (!refresh_backdrop()) return false;
     }
     // Themes include structural spacing/geometry/type tokens as well as paint
     // recipes, so replacement must remeasure and re-hit-test inherited content.
@@ -594,25 +602,29 @@ void SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     // read it. They see this theme, after the handlers of the nested
     // emission have seen the newer one.
     const std::shared_ptr<const Theme> emitted = theme_;
-    theme_changed_.emit(*emitted);
+    const bool survived = detail::call_out(call_out_caller(), theme_changed_, *emitted);
+    return survived;
 }
 
 void SurfaceRoot::report_frame_moved() {
     require_root_thread("frame report");
-    frame_moved_.emit();
+    detail::call_out_last(frame_moved_);
 }
 
 void SurfaceRoot::announce_menu_opening() {
     require_root_thread("menu opening");
-    menu_opening_.emit();
+    detail::call_out_last(menu_opening_);
 }
 
 void SurfaceRoot::set_active(bool active) {
     require_root_thread("activation mutation");
     if (active_ == active) return;
     if (!active && host_services_ != nullptr) { (*host_services_).revoke_cursor_interaction(); }
-    // Deactivation gives a relative pointer back first (relative_pointer.hpp).
+    // Deactivation gives a relative pointer back first (relative_pointer.hpp);
+    // its ended handler may close and destroy this window.
+    const detail::CallOutCaller caller = call_out_caller();
     if (!active) static_cast<void>(end_relative_pointer(RelativePointerEnd::deactivated));
+    if (!caller.survived()) return;
     // Keys and buttons released while the window was inactive never reach
     // it: forget them, raising the held keys' releases (key_events.hpp).
     if (!active && interaction_) {
@@ -646,7 +658,7 @@ void SurfaceRoot::set_active(bool active) {
                                detail::tracker::StateOnlyMark::activity);
         }
     }
-    active_changed_.emit(active_);
+    if (!detail::call_out(call_out_caller(), active_changed_, active_)) return;
     // Reactivated (a modal window over it closed, or the platform gave it
     // back the keyboard): its last focused control takes focus again.
     if (active && active_ && root_) static_cast<void>(restore_focus());

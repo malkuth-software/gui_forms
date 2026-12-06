@@ -1,4 +1,5 @@
 #include "gui_forms/controls/button_base.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/commands.hpp"
@@ -1242,7 +1243,7 @@ void ButtonBase::on_focus_changed(bool focused) {
 }
 
 void ButtonBase::on_activate() {
-    clicked_.emit(*this);
+    gui_forms::detail::call_out_last(clicked_, *this);
 }
 
 SemanticDescriptor ButtonBase::semantic_descriptor() const {

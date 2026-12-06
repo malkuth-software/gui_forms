@@ -46,17 +46,21 @@ enum class StockIconPaint : std::uint8_t { fill_nonzero, fill_even_odd, stroke }
 // One layer of an icon's vectors: the layer's verbs end at `verb_end` and its
 // points at `point_end` (each layer starts where the previous one ended, the
 // first at zero); a stroke is `stroke_width` grid units wide with `cap` at its
-// open ends and round joins.
+// open ends and `join` at its corners (a miter longer than `miter_limit`
+// times the width is bevelled, as SVG's stroke-miterlimit says).
 struct GUI_FORMS_API StockIconLayer final {
     std::size_t verb_end{};
     std::size_t point_end{};
     StockIconPaint paint{StockIconPaint::fill_nonzero};
     double stroke_width{};
     StrokeCap cap{StrokeCap::round};
+    StrokeJoin join{StrokeJoin::round};
+    double miter_limit{4.0};
 
     friend bool operator==(const StockIconLayer& left, const StockIconLayer& right) noexcept {
         return left.verb_end == right.verb_end && left.point_end == right.point_end && left.paint == right.paint &&
-               left.stroke_width == right.stroke_width && left.cap == right.cap;
+               left.stroke_width == right.stroke_width && left.cap == right.cap && left.join == right.join &&
+               left.miter_limit == right.miter_limit;
     }
 };
 

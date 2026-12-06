@@ -604,7 +604,11 @@ void append_operation(std::ostringstream& output,
         const PaintGroupEffect& effect = *operation.group_effect;
         output << ",\"group_effect\":{\"colour_filter\":" << (effect.colour_filter ? "true" : "false")
                << ",\"colour_table\":" << (effect.colour_filter.table() != nullptr ? "true" : "false")
-               << ",\"blur\":" << effect.blur << ",\"masks\":" << effect.masks.size() << '}';
+               << ",\"blur\":" << effect.blur << ",\"masks\":" << effect.masks.size();
+        // Written only for a vector mask, so other snapshots keep their
+        // bytes.
+        if (effect.vector_mask) output << ",\"vector_mask_shapes\":" << (*effect.vector_mask).shapes.size();
+        output << '}';
     }
     output << '}';
 }
