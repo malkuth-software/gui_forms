@@ -7,6 +7,13 @@
 #if defined(__clang__)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-function"
+// miniaudio picks its atomics by _MSC_VER, which clang defines on the msvc
+// targets too; its MSVC arm64 path returns a value from a void function
+// (ma_atomic_flag_clear_explicit). Clang has the GCC __atomic builtins on
+// every target, so miniaudio's own selector is set to them here.
+#if !defined(MA_ATOMIC_MODERN_GCC)
+#define MA_ATOMIC_MODERN_GCC
+#endif
 #endif
 #include "miniaudio.h"
 #if defined(__clang__)
