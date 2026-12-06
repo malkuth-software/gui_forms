@@ -156,6 +156,8 @@ struct AutomationCore::RunningCall final {
     std::unique_ptr<RunningCall> current{};
     std::string transcript{};
     std::vector<ToolImage> images{};
+    // The bytes of `images`, against the batch's image bound.
+    std::size_t image_bytes{};
     bool stop_on_error{true};
     // The user's take-backs when the call began: a different count later
     // means the user took control back while it ran.
@@ -177,9 +179,10 @@ struct AutomationCore::RunningCall final {
     std::vector<std::string> reset_windows{};
     std::vector<std::string> reset_dialogs{};
     // on_unsaved: the answer to a question the program raises during the
-    // call; whether the call holds the model's questions open.
+    // call; the model's question scope the call holds open (post_act), which
+    // ends with the call at the latest.
     gui_forms::detail::ModelQuestionAnswer unsaved{gui_forms::detail::ModelQuestionAnswer::none};
-    bool questions_open{};
+    gui_forms::detail::ModelQuestionScope questions{};
     // disconnect: the hard mode, whose program questions go to the user
     // unless discard_unsaved answers them.
     bool disconnect_hard{};

@@ -964,7 +964,10 @@ void AutomationCore::drop_model_work() noexcept {
     // The calls themselves run on to their replies (a disconnect's own call
     // runs this); only their question scopes close, so what the program
     // asks from here is the user's.
-    for (const std::unique_ptr<RunningCall>& call : calls_) (*call).questions_open = false;
+    for (const std::unique_ptr<RunningCall>& call : calls_) {
+        (*call).questions.forget();
+        if ((*call).current != nullptr) (*(*call).current).questions.forget();
+    }
     std::vector<gui_forms::detail::ModelQuestion> asked{};
     gui_forms::detail::end_model_questions(0U, asked);
 }
@@ -1239,6 +1242,9 @@ struct CoreAccess final {
     bool record_step(RunningCall& call, std::size_t index, ToolReply& reply, ToolReply& finish);
     // Ends a batch, giving back a hold it owns.
     StepOutcome finish_batch(RunningCall& call, ToolReply reply);
+    // Ends a finished batch step's question scope, its questions into its
+    // `reply`.
+    static void finish_step_questions(RunningCall& step, ToolReply& reply);
     // A batch step's record in the structured transcript (round 2), and a
     // failed batch's reply: the failing step's line as the message, every
     // step so far as JSON detail ({"steps":[{"step","tool","ok","text"}]}).
@@ -2033,8 +2039,7 @@ StepOutcome CoreAccess::post_act(RunningCall& call, FrameTime now) {
     call.outcome = gui_forms::detail::make_library_shared<ActOutcome>();
     // A question the program raises from here to the reply is the model's,
     // a close's prompt included, which comes after the act returns.
-    gui_forms::detail::begin_model_questions(call.id.value, call.unsaved);
-    call.questions_open = true;
+    call.questions.open(call.id.value, call.unsaved);
     // So are the effects the program reports (report_model_effect).
     detail::begin_model_effects();
     PostedAct work{call.window, call.act, core.control().client(), call.outcome};
@@ -2499,14 +2504,16 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
         }
     }
     if (tool == "windows") return windows_tool();
-    if (tool == "reset") return reset_tool(call, now);
     if (tool == "release_control") return release_control_tool();
     // An act needs control (the owner's control model): its first ask
-    // waits on the user's answer. disconnect and close are acts.
+    // waits on the user's answer. disconnect, close and reset are acts
+    // (audit M22: reset ran before the gate, acting while the user held
+    // control).
     if (!call.control_checked && needs_control(call)) {
         StepOutcome gate = control_gate(call, now);
         if (!call.control_checked) return gate;
     }
+    if (tool == "reset") return reset_tool(call, now);
     if (tool == "disconnect") return disconnect_tool(call, now);
     if (tool == "close") return close_tool(call, now);
     if (tool == "batch") return prepare_batch(call, now);
@@ -2631,9 +2638,40 @@ ToolReply CoreAccess::batch_failure(RunningCall& call, ToolError error, std::str
     return reply;
 }
 
+namespace {
+
+// Defined with finish_reply, below.
+bool append_model_questions(const std::vector<gui_forms::detail::ModelQuestion>& asked, bool disconnecting,
+                            std::string& text);
+
+} // namespace
+
 StepOutcome CoreAccess::finish_batch(RunningCall& call, ToolReply reply) {
+    // A step still running ends here, and its question scope with it.
     call.current.reset();
     return StepOutcome::finished(std::move(reply));
+}
+
+void CoreAccess::finish_step_questions(RunningCall& step, ToolReply& reply) {
+    // A batch step's question scope ends when the step finishes (audit H2:
+    // left open, the model's standing answer went on answering every
+    // dialog the program raised after the batch, the user's own Save
+    // changes? included). Its questions go into the step's reply, as
+    // finish_reply puts a call's into the call's.
+    if (!step.questions.held()) return;
+    std::vector<gui_forms::detail::ModelQuestion> asked{};
+    step.questions.end(asked);
+    std::string extra{};
+    const bool stopped = append_model_questions(asked, false, extra);
+    if (stopped && step.tool == "close") {
+        reply = ToolReply::success("not closed: the program has unsaved work" + extra);
+        return;
+    }
+    if (ToolSuccess* const success = reply.success_value()) {
+        (*success).text += extra;
+        return;
+    }
+    if (ToolFailure* const failure = reply.failure_value()) (*failure).message += extra;
 }
 
 StepOutcome CoreAccess::batch_step(RunningCall& call, FrameTime now) {
@@ -2652,6 +2690,7 @@ StepOutcome CoreAccess::batch_step(RunningCall& call, FrameTime now) {
             StepOutcome outcome = core.step_call(*call.current, now);
             if (!outcome.done()) return outcome;
             ToolReply reply = *outcome.reply();
+            finish_step_questions(*call.current, reply);
             call.current.reset();
             ToolReply finish{};
             if (record_step(call, call.next_step - 1U, reply, finish)) return finish_batch(call, std::move(finish));
@@ -2746,18 +2785,49 @@ StepOutcome CoreAccess::batch_step(RunningCall& call, FrameTime now) {
             call.current = std::move(step);
             return outcome;
         }
+        ToolReply reply = *outcome.reply();
+        finish_step_questions(*step, reply);
+        step.reset();
         ToolReply finish{};
-        if (record_step(call, index, *outcome.reply(), finish)) return finish_batch(call, std::move(finish));
+        if (record_step(call, index, reply, finish)) return finish_batch(call, std::move(finish));
     }
 }
+
+namespace {
+
+// A batch's reply bounds (audit M23): its images, and its text as the
+// transcript and the structured steps hold it.
+constexpr std::size_t maximum_batch_image_bytes = std::size_t{64} * 1024U * 1024U;
+constexpr std::size_t maximum_batch_text_bytes = std::size_t{4} * 1024U * 1024U;
+
+} // namespace
 
 bool CoreAccess::record_step(RunningCall& call, std::size_t index, ToolReply& reply, ToolReply& finish) {
     const std::size_t total = call.step_tools.size();
     const std::string number = std::to_string(index + 1U);
     const std::string& tool = call.step_tools[index];
     if (ToolSuccess* const success = reply.success_value()) {
+        // A batch holds every step's text twice (transcript, steps_json) and
+        // every image until its reply: bounded in all (audit M23), checked
+        // before this step's are kept.
+        std::size_t image_bytes = call.image_bytes;
+        for (const ToolImage& image : (*success).images) image_bytes += image.bytes.size();
+        const std::size_t text_bytes = call.transcript.size() + call.steps_json.size() + 2U * (*success).text.size();
+        if (image_bytes > maximum_batch_image_bytes || text_bytes > maximum_batch_text_bytes) {
+            std::string hint{};
+            if (index + 1U < total) {
+                hint = "steps " + std::to_string(index + 2U) + " to " + std::to_string(total) + " not run";
+            }
+            note_step(call, index, tool, false, "the batch's replies passed their limit");
+            finish = batch_failure(call, ToolError::invalid_arguments,
+                                   "step " + number + " " + tool +
+                                       ": the batch's replies would pass 64 MiB of images or 4 MiB of text",
+                                   hint.empty() ? std::string("split the batch") : hint + "; split the batch");
+            return true;
+        }
         call.transcript += "step " + number + " " + tool + ": " + (*success).text + "\n";
         note_step(call, index, tool, true, (*success).text);
+        call.image_bytes = image_bytes;
         for (ToolImage& image : (*success).images) call.images.push_back(std::move(image));
         return false;
     }
@@ -2854,10 +2924,9 @@ void AutomationCore::finish_reply(RunningCall& call, StepOutcome& outcome) {
     ToolReply reply = *finished;
     std::string extra{};
     const bool disconnecting = call.tool == "disconnect";
-    if (call.questions_open) {
+    if (call.questions.held()) {
         std::vector<gui_forms::detail::ModelQuestion> asked{};
-        gui_forms::detail::end_model_questions(call.id.value, asked);
-        call.questions_open = false;
+        call.questions.end(asked);
         const bool stopped = append_model_questions(asked, disconnecting, extra);
         if (stopped && call.tool == "close") reply = ToolReply::success("not closed: the program has unsaved work");
         if (stopped && disconnecting) {
@@ -2945,11 +3014,8 @@ CallStart AutomationCore::begin(std::string_view tool, std::string arguments_jso
     } catch (const std::exception& failure) {
         start.outcome = StepOutcome::finished(ToolReply::failure(ToolError::internal, failure.what()));
         // A question scope the failed step opened would answer the program's
-        // questions (a close's save question) for the model from then on.
-        if ((*call).questions_open) {
-            std::vector<gui_forms::detail::ModelQuestion> asked{};
-            gui_forms::detail::end_model_questions((*call).id.value, asked);
-        }
+        // questions (a close's save question) for the model from then on: it
+        // ends with the call, destroyed on this return.
         return start;
     }
     if (start.outcome.done()) finish_reply(*call, start.outcome);
@@ -2986,10 +3052,7 @@ StepOutcome AutomationCore::step(CallId id, FrameTime now) {
 void AutomationCore::cancel(CallId id) noexcept {
     for (std::size_t index = 0U; index < calls_.size(); ++index) {
         if ((*calls_[index]).id != id) continue;
-        if ((*calls_[index]).questions_open) {
-            std::vector<gui_forms::detail::ModelQuestion> asked{};
-            gui_forms::detail::end_model_questions(id.value, asked);
-        }
+        // Its question scope, and its running batch step's, end with it.
         calls_.erase(calls_.begin() + static_cast<std::ptrdiff_t>(index));
         note_calls_finished();
         return;

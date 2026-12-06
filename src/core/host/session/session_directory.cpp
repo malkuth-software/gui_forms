@@ -325,6 +325,46 @@ bool model_questions_open() noexcept {
     return open;
 }
 
+ModelQuestionScope::~ModelQuestionScope() {
+    std::vector<ModelQuestion> dropped{};
+    end(dropped);
+}
+
+ModelQuestionScope::ModelQuestionScope(ModelQuestionScope&& other) noexcept : call_(other.call_) {
+    other.call_ = 0U;
+}
+
+ModelQuestionScope& ModelQuestionScope::operator=(ModelQuestionScope&& other) noexcept {
+    if (this == &other) return *this;
+    std::vector<ModelQuestion> dropped{};
+    end(dropped);
+    call_ = other.call_;
+    other.call_ = 0U;
+    return *this;
+}
+
+void ModelQuestionScope::open(const std::uint64_t call, const ModelQuestionAnswer answer) noexcept {
+    std::vector<ModelQuestion> dropped{};
+    end(dropped);
+    begin_model_questions(call, answer);
+    call_ = call;
+}
+
+void ModelQuestionScope::end(std::vector<ModelQuestion>& asked) noexcept {
+    if (call_ == 0U) return;
+    end_model_questions(call_, asked);
+    call_ = 0U;
+}
+
+void ModelQuestionScope::forget() noexcept {
+    call_ = 0U;
+}
+
+bool ModelQuestionScope::held() const noexcept {
+    const bool holding = call_ != 0U;
+    return holding;
+}
+
 bool answer_model_question(const HostDialogRequest& request, HostDialogResult& result) {
     ModelQuestions& questions = model_questions();
     if (questions.call == 0U) return false;
