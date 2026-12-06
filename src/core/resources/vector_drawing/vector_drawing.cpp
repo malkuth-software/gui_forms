@@ -5,16 +5,22 @@
 #include "gui_forms/resources/vector_drawing/vector_drawing.hpp"
 
 #include "vector_drawing_state.hpp"
+#include "vector_stroker.hpp"
 
 #include "stx_svg/pack.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/types/painter/painter.hpp"
+#include "stxlib/math.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <span>
 #include <string>
+#include <vector>
 #include <utility>
 
 namespace gui_forms {
@@ -28,6 +34,17 @@ PaintPathView VectorDrawingState::path(const std::uint32_t index) const noexcept
     const PaintPathView view{std::span<const PaintPathVerb>(verbs.data() + path.first_verb, path.verb_count),
                              std::span<const Point>(points.data() + path.first_point, path.point_count)};
     return view;
+}
+
+std::span<const float> VectorDrawingState::gradient_offsets(const std::uint32_t index) const noexcept {
+    const std::span<const stx_svg::Gradient> gradients = drawing().gradients();
+    if (index >= gradients.size()) return {};
+    const stx_svg::Gradient& gradient = gradients[index];
+    if (gradient.first_stop > stop_offsets.size() || gradient.stop_count > stop_offsets.size() - gradient.first_stop) {
+        return {};
+    }
+    const std::span<const float> offsets(stop_offsets.data() + gradient.first_stop, gradient.stop_count);
+    return offsets;
 }
 
 std::shared_ptr<const VectorDrawing> VectorDrawingAccess::make(stx_svg::OwnedDrawing owned) {
@@ -44,6 +61,8 @@ std::shared_ptr<const VectorDrawing> VectorDrawingAccess::make(stx_svg::OwnedDra
     for (const stx_svg::Point& point : drawing.points()) {
         (*state).points.push_back(Point{static_cast<double>(point.x), static_cast<double>(point.y)});
     }
+    (*state).stop_offsets.reserve(drawing.stops().size());
+    for (const stx_svg::Stop& stop : drawing.stops()) (*state).stop_offsets.push_back(stop.offset);
     std::shared_ptr<const VectorDrawingState> shared = std::move(state);
     std::shared_ptr<const VectorDrawing> made(new VectorDrawing(std::move(shared)));
     return made;
@@ -143,65 +162,240 @@ GradientSpreadMode spread_of(const stx_svg::Spread spread) noexcept {
     return result;
 }
 
-// Plays a drawing through a painter (emitter 2). Geometry goes to the
-// painter in the drawing's user space (each draw's map applied to its
-// points here); the frame map is the one transform group around it all.
+PaintTransform transform_of(const detail::VectorMap& map) noexcept {
+    const PaintTransform transform{map.a, map.b, map.c, map.d, map.e, map.f};
+    return transform;
+}
+
+bool identity_map(const detail::VectorMap& map) noexcept {
+    const bool identity = map.a == 1.0 && map.b == 0.0 && map.c == 0.0 && map.d == 1.0 && map.e == 0.0 && map.f == 0.0;
+    return identity;
+}
+
+// Whether `map` keeps angles and lengths' ratios (a rotation, a uniform
+// scale, a reflection, a translation): a stroke drawn through it is the
+// stroke of the mapped path, so the painter's own stroke serves.
+bool similarity(const detail::VectorMap& map) noexcept {
+    const double column_x = map.a * map.a + map.b * map.b;
+    const double column_y = map.c * map.c + map.d * map.d;
+    const double skew = map.a * map.c + map.b * map.d;
+    const double size = std::max(column_x, column_y);
+    const bool similar = size > 0.0 && std::fabs(column_x - column_y) <= size * 1e-9 && std::fabs(skew) <= size * 1e-9;
+    return similar;
+}
+
+// The most `map` stretches any length: its larger singular value.
+double max_stretch(const detail::VectorMap& map) noexcept {
+    const double sum = map.a * map.a + map.b * map.b + map.c * map.c + map.d * map.d;
+    const double determinant = map.a * map.d - map.b * map.c;
+    const double spread = std::sqrt(std::max(sum * sum - 4.0 * determinant * determinant, 0.0));
+    return std::sqrt((sum + spread) * 0.5);
+}
+
+bool inverted(const detail::VectorMap& map, detail::VectorMap& inverse) noexcept {
+    const double determinant = map.a * map.d - map.b * map.c;
+    if (!(std::fabs(determinant) > 1e-12)) return false;
+    inverse.a = map.d / determinant;
+    inverse.b = -map.b / determinant;
+    inverse.c = -map.c / determinant;
+    inverse.d = map.a / determinant;
+    inverse.e = -(inverse.a * map.e + inverse.c * map.f);
+    inverse.f = -(inverse.b * map.e + inverse.d * map.f);
+    return true;
+}
+
+// The rectangle bounding `rect`'s corners through `map`.
+Rect mapped_rect(const detail::VectorMap& map, const Rect rect) noexcept {
+    const std::array<Point, 4> corners{Point{rect.x, rect.y}, Point{rect.x + rect.width, rect.y},
+                                       Point{rect.x, rect.y + rect.height},
+                                       Point{rect.x + rect.width, rect.y + rect.height}};
+    double left = 0.0;
+    double top = 0.0;
+    double right = 0.0;
+    double bottom = 0.0;
+    for (std::size_t index = 0U; index < corners.size(); ++index) {
+        const Point point = detail::vector_apply(map, corners[index]);
+        left = index == 0U ? point.x : std::min(left, point.x);
+        right = index == 0U ? point.x : std::max(right, point.x);
+        top = index == 0U ? point.y : std::min(top, point.y);
+        bottom = index == 0U ? point.y : std::max(bottom, point.y);
+    }
+    const Rect result{left, top, right - left, bottom - top};
+    return result;
+}
+
+Rect grown(const Rect rect, const double reach) noexcept {
+    const Rect result{rect.x - reach, rect.y - reach, rect.width + 2.0 * reach, rect.height + 2.0 * reach};
+    return result;
+}
+
+bool rects_meet(const Rect first, const Rect second) noexcept {
+    const bool meet = first.x < second.x + second.width && second.x < first.x + first.width &&
+                      first.y < second.y + second.height && second.y < first.y + first.height;
+    return meet;
+}
+
+// A ramp sampled while the drawing is played: a gradient with a role among
+// its stops, or one drawn at an opacity below 1 (the drawing's own samples
+// are for full opacity). Owned by the recording that keeps it.
+struct PlayedRamp final {
+    std::vector<float> offsets{};
+    std::vector<std::uint32_t> samples{};
+};
+
+// `word` (premultiplied BGRA) times `opacity`.
+std::uint32_t faded_word(const std::uint32_t word, const double opacity) noexcept {
+    std::uint32_t result = 0U;
+    for (std::uint32_t shift = 0U; shift < 32U; shift += 8U) {
+        const double channel = static_cast<double>((word >> shift) & 0xFFU) * opacity;
+        const std::uint32_t faded = static_cast<std::uint32_t>(std::clamp(std::lround(channel), 0L, 255L));
+        result |= faded << shift;
+    }
+    return result;
+}
+
+// The most shapes of one clip compared pairwise for overlap.
+constexpr std::uint32_t maximum_split_clip_shapes = 16U;
+// The flattening tolerance of strokes drawn as outlines, in the painter's
+// units: a quarter of paint_path_flattening_tolerance, finer than any
+// device pixel up to scale 4.
+constexpr double outline_tolerance = paint_path_flattening_tolerance * 0.25;
+constexpr std::size_t maximum_outline_points = std::size_t{1} << 20U;
+
+// Plays a drawing through a painter (emitter 2). Each draw's geometry is
+// the drawing's own shared path (SharedPaintPath), drawn inside a
+// transform group of the draw's map, so a recording keeps one path for
+// every instance and every present; the frame map is the one transform
+// group around it all. A gradient carries the drawing's prepared ramp
+// (PreparedGradientFill) and is filled in its own space inside a transform
+// group of its map, so a radial gradient under a skew is the skewed
+// ellipse it is. A stroke the painter cannot draw as the stroke of the
+// mapped path (a gradient stroke, a non-scaling stroke, a stroke under a
+// map that is not a similarity) is drawn as its outline
+// (vector_stroker.hpp), filled, or clipped to and filled with its gradient.
+// A clip of one shape keeps its own rule; a clip of several shapes whose
+// bounds do not meet draws the item once per shape, each under its own
+// rule, which is the union exactly; overlapping shapes are joined into one
+// nonzero path, the one case the painter cannot draw exactly (it has no
+// composite or mask to form a union of rules).
 class PainterPlayer final {
 public:
-    PainterPlayer(const detail::VectorDrawingState& state, Painter& painter, const VectorColours& colours) noexcept
-        : state_(state), drawing_(state.drawing()), painter_(painter), colours_(colours) {}
+    PainterPlayer(std::shared_ptr<const detail::VectorDrawingState> owner, Painter& painter,
+                  const VectorColours& colours) noexcept
+        : owner_(std::move(owner)), state_(*owner_), drawing_(state_.drawing()), painter_(painter),
+          colours_(colours) {}
 
     void play(Rect destination);
 
 private:
-    // `path` through `map` into the player's storage.
+    [[nodiscard]] SharedPaintPath shared_path(std::uint32_t path) const noexcept;
+    // `path` through `map` into `verbs` and `points` (a clip shape's: a clip
+    // cannot sit inside a transform group, whose end would undo it).
     PaintPathView mapped(std::uint32_t path, const detail::VectorMap& map, std::vector<PaintPathVerb>& verbs,
                          std::vector<Point>& points) const;
-    void clip_to(std::uint32_t clip);
+    [[nodiscard]] std::uint32_t split_level(std::uint32_t clip);
+    void clip_to(std::uint32_t clip, std::uint32_t split, std::uint32_t shape);
     void draw_item(const stx_svg::Draw& item);
-    void gradient_fill(const stx_svg::Draw& item, PaintPathView path, const detail::VectorMap& map);
-    Color paint_colour(const stx_svg::Paint& paint, double opacity) const;
+    void draw_once(const stx_svg::Draw& item);
+    // A gradient over `region` (in the coordinates in force) under the clip
+    // in force; `to_space` maps the gradient's space into those
+    // coordinates.
+    void paint_gradient(const stx_svg::Draw& item, const detail::VectorMap& to_space, Rect region);
+    // The stroke's outline into outline_verbs_ and outline_points_, in the
+    // frame's content coordinates; false when it is empty.
+    bool stroke_outline(const stx_svg::Draw& item, const detail::VectorMap& map);
+    [[nodiscard]] Color paint_colour(const stx_svg::Paint& paint, double opacity) const;
 
+    std::shared_ptr<const detail::VectorDrawingState> owner_;
     const detail::VectorDrawingState& state_;
     const stx_svg::Drawing& drawing_;
     Painter& painter_;
     const VectorColours& colours_;
-    std::vector<PaintPathVerb> verbs_{};
-    std::vector<Point> points_{};
+    Rect destination_{};
+    detail::VectorMap frame_{};
     std::vector<PaintPathVerb> clip_verbs_{};
     std::vector<Point> clip_points_{};
+    std::vector<Point> flat_points_{};
+    std::vector<FlattenedContour> flat_contours_{};
+    detail::VectorStroker stroker_{};
+    std::vector<PaintPathVerb> outline_verbs_{};
+    std::vector<Point> outline_points_{};
+    std::vector<GradientStop> stops_{};
+    std::vector<stx_svg::Colour> ramp_colours_{};
 };
+
+SharedPaintPath PainterPlayer::shared_path(const std::uint32_t path) const noexcept {
+    const SharedPaintPath shared{owner_, state_.path(path)};
+    return shared;
+}
 
 PaintPathView PainterPlayer::mapped(const std::uint32_t path, const detail::VectorMap& map,
                                     std::vector<PaintPathVerb>& verbs, std::vector<Point>& points) const {
     const PaintPathView source = state_.path(path);
-    verbs.assign(source.verbs.begin(), source.verbs.end());
-    points.clear();
-    points.reserve(source.points.size());
+    verbs.insert(verbs.end(), source.verbs.begin(), source.verbs.end());
     for (const Point& point : source.points) points.push_back(detail::vector_apply(map, point));
     const PaintPathView view{verbs, points};
     return view;
 }
 
-void PainterPlayer::clip_to(const std::uint32_t clip) {
-    // A clip and its parents, each its shapes' union as one path (their
-    // contours together, nonzero) in user space.
+// The level of `clip`'s chain whose shapes are drawn one at a time: the
+// first of several shapes whose bounds meet none of the others'; no_index
+// when there is none.
+std::uint32_t PainterPlayer::split_level(const std::uint32_t clip) {
     std::uint32_t current = clip;
-    for (std::size_t depth = 0U; depth < 4U && current != stx_svg::no_index; ++depth) {
+    for (std::size_t depth = 0U; depth < drawing_.clips().size() && current != stx_svg::no_index; ++depth) {
+        const stx_svg::Clip& record = drawing_.clips()[current];
+        const bool several = record.shape_count > 1U && record.shape_count <= maximum_split_clip_shapes;
+        if (several) {
+            std::array<Rect, maximum_split_clip_shapes> bounds{};
+            for (std::uint32_t index = 0U; index < record.shape_count; ++index) {
+                const stx_svg::ClipShape& shape = drawing_.clip_shapes()[record.first_shape + index];
+                clip_verbs_.clear();
+                clip_points_.clear();
+                const detail::VectorMap map = detail::vector_map_of(drawing_.maps()[shape.map]);
+                bounds[index] = paint_path_bounds(mapped(shape.path, map, clip_verbs_, clip_points_));
+            }
+            bool apart = true;
+            for (std::uint32_t first = 0U; first < record.shape_count; ++first) {
+                for (std::uint32_t second = first + 1U; second < record.shape_count; ++second) {
+                    if (rects_meet(bounds[first], bounds[second])) apart = false;
+                }
+            }
+            if (apart) return current;
+        }
+        current = record.parent;
+    }
+    return stx_svg::no_index;
+}
+
+void PainterPlayer::clip_to(const std::uint32_t clip, const std::uint32_t split, const std::uint32_t shape) {
+    // A clip and its parents, each narrowing the clip in force, in user
+    // space: one shape under its own rule; the split level's one shape
+    // `shape`; several shapes that meet as one nonzero path.
+    std::uint32_t current = clip;
+    for (std::size_t depth = 0U; depth < drawing_.clips().size() && current != stx_svg::no_index; ++depth) {
         const stx_svg::Clip& record = drawing_.clips()[current];
         clip_verbs_.clear();
         clip_points_.clear();
-        for (std::uint32_t index = 0U; index < record.shape_count; ++index) {
-            const stx_svg::ClipShape& shape = drawing_.clip_shapes()[record.first_shape + index];
-            const detail::VectorMap map = detail::vector_map_of(drawing_.maps()[shape.map]);
-            const PaintPathView source = state_.path(shape.path);
-            clip_verbs_.insert(clip_verbs_.end(), source.verbs.begin(), source.verbs.end());
-            for (const Point& point : source.points) clip_points_.push_back(detail::vector_apply(map, point));
+        const bool one = record.shape_count == 1U || current == split;
+        PolygonFillRule rule = PolygonFillRule::nonzero;
+        if (one && record.shape_count != 0U) {
+            const std::uint32_t chosen = current == split ? shape : 0U;
+            const stx_svg::ClipShape& only = drawing_.clip_shapes()[record.first_shape + chosen];
+            static_cast<void>(mapped(only.path, detail::vector_map_of(drawing_.maps()[only.map]), clip_verbs_,
+                                     clip_points_));
+            rule = rule_of(only.rule);
+        } else {
+            for (std::uint32_t index = 0U; index < record.shape_count; ++index) {
+                const stx_svg::ClipShape& each = drawing_.clip_shapes()[record.first_shape + index];
+                static_cast<void>(mapped(each.path, detail::vector_map_of(drawing_.maps()[each.map]), clip_verbs_,
+                                         clip_points_));
+            }
         }
         // No shapes clip everything away: an empty path is refused, which
         // clip_path answers by clipping everything.
         const PaintPathView path{clip_verbs_, clip_points_};
-        painter_.clip_path(path, PolygonFillRule::nonzero);
+        painter_.clip_path(path, rule);
         current = record.parent;
     }
 }
@@ -209,110 +403,221 @@ void PainterPlayer::clip_to(const std::uint32_t clip) {
 Color PainterPlayer::paint_colour(const stx_svg::Paint& paint, const double opacity) const {
     Color colour{paint.colour.red, paint.colour.green, paint.colour.blue, paint.colour.alpha};
     if (paint.kind == stx_svg::PaintKind::slot) colour = detail::vector_slot_colour(drawing_, paint.slot, colours_);
-    if (paint.kind == stx_svg::PaintKind::gradient) {
-        // A gradient stroke is drawn in its stops' mean colour.
-        const std::span<const stx_svg::Stop> stops = drawing_.gradient_stops(paint.gradient);
-        std::array<double, 4> sum{};
-        for (const stx_svg::Stop& stop : stops) {
-            Color stop_colour{stop.colour.red, stop.colour.green, stop.colour.blue, stop.colour.alpha};
-            if (stop.slot != stx_svg::no_index) {
-                stop_colour = with_opacity(detail::vector_slot_colour(drawing_, stop.slot, colours_), stop.opacity);
-            }
-            sum[0] += stop_colour.red;
-            sum[1] += stop_colour.green;
-            sum[2] += stop_colour.blue;
-            sum[3] += stop_colour.alpha;
-        }
-        const double count = stops.empty() ? 1.0 : static_cast<double>(stops.size());
-        colour = Color{static_cast<std::uint8_t>(std::lround(sum[0] / count)),
-                       static_cast<std::uint8_t>(std::lround(sum[1] / count)),
-                       static_cast<std::uint8_t>(std::lround(sum[2] / count)),
-                       static_cast<std::uint8_t>(std::lround(sum[3] / count))};
-    }
     const Color result = with_opacity(colour, opacity);
     return result;
 }
 
-void PainterPlayer::gradient_fill(const stx_svg::Draw& item, const PaintPathView path, const detail::VectorMap& map) {
+void PainterPlayer::paint_gradient(const stx_svg::Draw& item, const detail::VectorMap& to_space, const Rect region) {
     const stx_svg::Paint& paint = drawing_.paints()[item.paint];
     const stx_svg::Gradient& gradient = drawing_.gradients()[paint.gradient];
-    const detail::VectorMap to_user = detail::vector_multiply(map, detail::vector_map_of(paint.map));
+    detail::VectorMap from_space{};
+    if (!inverted(to_space, from_space)) return;
     const std::span<const stx_svg::Stop> stops = drawing_.gradient_stops(paint.gradient);
-    std::vector<GradientStop> painted;
-    const std::size_t count = std::min(stops.size(), maximum_gradient_stops);
-    for (std::size_t index = 0U; index < count; ++index) {
-        const stx_svg::Stop& stop = stops[index];
+    if (stops.empty()) return;
+    // The stops as plain stops, for painters that draw from them.
+    const double opacity = std::clamp(static_cast<double>(item.opacity), 0.0, 1.0);
+    stops_.clear();
+    ramp_colours_.clear();
+    for (const stx_svg::Stop& stop : stops) {
         Color colour{stop.colour.red, stop.colour.green, stop.colour.blue, stop.colour.alpha};
         if (stop.slot != stx_svg::no_index) {
             colour = with_opacity(detail::vector_slot_colour(drawing_, stop.slot, colours_), stop.opacity);
         }
-        painted.push_back(GradientStop{static_cast<double>(stop.offset), with_opacity(colour, item.opacity)});
-    }
-    if (painted.size() == 1U) painted.push_back(GradientStop{1.0, painted[0].color});
-    const Rect bounds = paint_path_bounds(path);
-    painter_.save();
-    painter_.clip_path(path, rule_of(item.rule));
-    const GradientSpreadMode spread = spread_of(gradient.spread);
-    if (gradient.kind == stx_svg::GradientKind::linear) {
-        const Point start = detail::vector_apply(to_user, Point{gradient.x1, gradient.y1});
-        const Point end = detail::vector_apply(to_user, Point{gradient.x2, gradient.y2});
-        painter_.fill_linear_gradient_spread(bounds, start, end, painted, spread);
-    } else {
-        const Point centre = detail::vector_apply(to_user, Point{gradient.cx, gradient.cy});
-        const Point focus = detail::vector_apply(to_user, Point{gradient.fx, gradient.fy});
-        // The radius along each axis: the map's columns' lengths (exact
-        // without rotation or skew).
-        const double rx = std::hypot(to_user.a, to_user.b) * gradient.r;
-        const double ry = std::hypot(to_user.c, to_user.d) * gradient.r;
-        const Size radii{rx, ry};
-        if (focus == centre || !focus_inside_ellipse(centre, radii, focus)) {
-            painter_.fill_radial_gradient_spread(bounds, centre, radii, painted, spread);
-        } else {
-            painter_.fill_focal_radial_gradient(bounds, centre, radii, focus, painted, spread);
+        ramp_colours_.push_back(stx_svg::Colour{colour.red, colour.green, colour.blue, colour.alpha});
+        if (stops_.size() < maximum_gradient_stops) {
+            stops_.push_back(GradientStop{static_cast<double>(stop.offset), with_opacity(colour, opacity)});
         }
     }
-    painter_.restore();
+    if (stops_.size() == 1U) stops_.push_back(GradientStop{1.0, stops_[0].color});
+    // The ramp: the drawing's own samples where it has them and the draw is
+    // opaque, borrowed from the drawing; otherwise sampled now, once per
+    // play, and owned by what records it.
+    PreparedGradientRamp ramp{};
+    const std::span<const std::uint32_t> ready = drawing_.gradient_samples(paint.gradient);
+    if (!ready.empty() && opacity >= 1.0) {
+        ramp = PreparedGradientRamp{owner_, state_.gradient_offsets(paint.gradient), ready};
+    } else {
+        std::shared_ptr<PlayedRamp> played = detail::make_library_shared<PlayedRamp>();
+        const std::span<const float> offsets = state_.gradient_offsets(paint.gradient);
+        (*played).offsets.assign(offsets.begin(), offsets.end());
+        (*played).samples.assign(stx_svg::ramp_sample_count(ramp_colours_.size()), 0U);
+        if (stx_svg::sample_ramp(ramp_colours_, gradient.interpolation, (*played).samples)) {
+            for (std::uint32_t& word : (*played).samples) word = faded_word(word, opacity);
+            const std::span<const float> played_offsets((*played).offsets.data(), (*played).offsets.size());
+            const std::span<const std::uint32_t> played_samples((*played).samples.data(), (*played).samples.size());
+            std::shared_ptr<const PlayedRamp> kept = std::move(played);
+            ramp = PreparedGradientRamp{std::move(kept), played_offsets, played_samples};
+        }
+    }
+    PreparedGradientFill fill{};
+    fill.rect = mapped_rect(from_space, region);
+    fill.spread = spread_of(gradient.spread);
+    fill.stops = std::span<const GradientStop>(stops_.data(), stops_.size());
+    fill.ramp = ramp;
+    if (gradient.kind == stx_svg::GradientKind::linear) {
+        fill.kind = PreparedGradientKind::linear;
+        fill.start = Point{gradient.x1, gradient.y1};
+        fill.end = Point{gradient.x2, gradient.y2};
+    } else {
+        // In the gradient's own space the ellipse is a circle. A focus on or
+        // outside it moves just inside (SVG 1.1 section 13.2.3), as the
+        // raster does; a focal radius (SVG 2 fr) has no painter form and is
+        // drawn as zero.
+        const Point centre{gradient.cx, gradient.cy};
+        const double radius = gradient.r;
+        Point focus{gradient.fx, gradient.fy};
+        const double distance = stxlib::math::hypot(focus.x - centre.x, focus.y - centre.y);
+        if (distance > radius * 0.99 && distance > 0.0) {
+            focus = Point{centre.x + (focus.x - centre.x) * (radius * 0.99 / distance),
+                          centre.y + (focus.y - centre.y) * (radius * 0.99 / distance)};
+        }
+        fill.kind = distance > 0.0 ? PreparedGradientKind::focal : PreparedGradientKind::radial;
+        fill.start = centre;
+        fill.radii = Size{radius, radius};
+        fill.focus = focus;
+        if (!(radius > 0.0)) return;
+    }
+    const bool transformed = !identity_map(to_space);
+    if (transformed) painter_.begin_transform(PaintTransformGroup{fill.rect, transform_of(to_space)});
+    painter_.fill_prepared_gradient(fill);
+    if (transformed) painter_.end_transform();
 }
 
-void PainterPlayer::draw_item(const stx_svg::Draw& item) {
-    const detail::VectorMap map = detail::vector_map_of(drawing_.maps()[item.map]);
-    const PaintPathView path = mapped(item.path, map, verbs_, points_);
-    const stx_svg::Paint& paint = drawing_.paints()[item.paint];
-    const bool clipped = item.clip != stx_svg::no_index;
-    if (clipped) {
-        painter_.save();
-        clip_to(item.clip);
+bool PainterPlayer::stroke_outline(const stx_svg::Draw& item, const detail::VectorMap& map) {
+    const stx_svg::Stroke& stroke = drawing_.strokes()[item.stroke];
+    // The stroke's space: the path's own for a scaling stroke, the host's
+    // (the drawing's intrinsic size over the destination) for a non-scaling
+    // one. `to_stroke` takes the path there, `to_content` the outline into
+    // the frame's content coordinates.
+    detail::VectorMap to_stroke{};
+    detail::VectorMap to_content = map;
+    if (stroke.non_scaling != 0U) {
+        const stx_svg::Frame& frame = drawing_.frame();
+        const bool boxed = frame.has_view_box != 0U;
+        const double box_width = boxed ? static_cast<double>(frame.view_box.right - frame.view_box.left) : 0.0;
+        const double box_height = boxed ? static_cast<double>(frame.view_box.bottom - frame.view_box.top) : 0.0;
+        const double host_width = frame.width > 0.0F ? static_cast<double>(frame.width) : box_width;
+        const double host_height = frame.height > 0.0F ? static_cast<double>(frame.height) : box_height;
+        detail::VectorMap host{};
+        host.a = host_width > 0.0 ? destination_.width / host_width : 1.0;
+        host.d = host_height > 0.0 ? destination_.height / host_height : 1.0;
+        host.e = destination_.x;
+        host.f = destination_.y;
+        detail::VectorMap host_inverse{};
+        detail::VectorMap frame_inverse{};
+        if (!inverted(host, host_inverse) || !inverted(frame_, frame_inverse)) return false;
+        to_stroke = detail::vector_multiply(host_inverse, detail::vector_multiply(frame_, map));
+        to_content = detail::vector_multiply(frame_inverse, host);
     }
+    const detail::VectorMap path_to_device = detail::vector_multiply(frame_, map);
+    const detail::VectorMap stroke_to_device = detail::vector_multiply(frame_, to_content);
+    const PaintPathView path = state_.path(item.path);
+    const double tolerance = outline_tolerance / std::max(max_stretch(path_to_device), 1e-9);
+    FlattenedPath flattened{};
+    for (std::size_t capacity = 4096U; capacity <= maximum_outline_points; capacity *= 4U) {
+        flat_points_.resize(capacity);
+        flat_contours_.resize(std::max<std::size_t>(capacity / 8U, 256U));
+        flattened = flatten_paint_path(path, tolerance, flat_points_, flat_contours_);
+        if (!flattened.truncated) break;
+    }
+    for (std::size_t index = 0U; index < flattened.point_count; ++index) {
+        flat_points_[index] = detail::vector_apply(to_stroke, flat_points_[index]);
+    }
+    std::array<double, stx_svg::maximum_dashes> dashes{};
+    for (std::size_t index = 0U; index < stroke.dash_count; ++index) {
+        dashes[index] = static_cast<double>(stroke.dashes[index]);
+    }
+    detail::VectorStrokeShape shape{};
+    shape.half_width = static_cast<double>(stroke.width) * 0.5;
+    shape.join = stroke.join;
+    shape.miter_limit = static_cast<double>(stroke.miter_limit);
+    shape.cap = stroke.cap;
+    shape.dashes = std::span<const double>(dashes.data(), stroke.dash_count);
+    shape.dash_offset = static_cast<double>(stroke.dash_offset);
+    shape.tolerance = outline_tolerance / std::max(max_stretch(stroke_to_device), 1e-9);
+    stroker_.stroke(std::span<const Point>(flat_points_.data(), flattened.point_count),
+                    std::span<const FlattenedContour>(flat_contours_.data(), flattened.contour_count), shape);
+    stroker_.outline_path(outline_verbs_, outline_points_);
+    for (Point& point : outline_points_) point = detail::vector_apply(to_content, point);
+    return !outline_verbs_.empty();
+}
+
+void PainterPlayer::draw_once(const stx_svg::Draw& item) {
+    const detail::VectorMap map = detail::vector_map_of(drawing_.maps()[item.map]);
+    const stx_svg::Paint& paint = drawing_.paints()[item.paint];
+    const bool gradient = paint.kind == stx_svg::PaintKind::gradient;
+    const SharedPaintPath path = shared_path(item.path);
+    const bool transformed = !identity_map(map);
     if (item.kind == stx_svg::DrawKind::fill) {
-        if (paint.kind == stx_svg::PaintKind::gradient) {
-            gradient_fill(item, path, map);
+        const Rect bounds = paint_path_bounds(path.path);
+        if (transformed) painter_.begin_transform(PaintTransformGroup{bounds, transform_of(map)});
+        if (gradient) {
+            painter_.save();
+            painter_.clip_shared_path(path, rule_of(item.rule));
+            paint_gradient(item, detail::vector_map_of(paint.map), bounds);
+            painter_.restore();
         } else {
-            painter_.fill_path(path, paint_colour(paint, item.opacity), rule_of(item.rule));
+            painter_.fill_shared_path(path, paint_colour(paint, item.opacity), rule_of(item.rule));
         }
-    } else {
-        const stx_svg::Stroke& stroke = drawing_.strokes()[item.stroke];
-        const double scale = stroke.non_scaling != 0U ? 1.0 : detail::vector_area_scale(map);
+        if (transformed) painter_.end_transform();
+        return;
+    }
+    const stx_svg::Stroke& stroke = drawing_.strokes()[item.stroke];
+    const bool native = !gradient && stroke.non_scaling == 0U && similarity(detail::vector_multiply(frame_, map));
+    if (native) {
+        // The painter's stroke, in the path's own space under its map: the
+        // width, joins, caps and dashes all scale with it, as SVG's do.
         StrokeStyle style{};
         style.color = paint_colour(paint, item.opacity);
-        style.width = static_cast<double>(stroke.width) * scale;
+        style.width = static_cast<double>(stroke.width);
         style.join = join_of(stroke.join);
         style.miter_limit = stroke.miter_limit;
         style.cap = cap_of(stroke.cap);
         style.dash_count = std::min<std::size_t>(stroke.dash_count, maximum_dash_intervals);
         for (std::size_t index = 0U; index < style.dash_count; ++index) {
-            style.dashes[index] = static_cast<double>(stroke.dashes[index]) * scale;
+            style.dashes[index] = static_cast<double>(stroke.dashes[index]);
         }
-        style.dash_phase = static_cast<double>(stroke.dash_offset) * scale;
-        painter_.stroke_path(path, style);
+        style.dash_phase = static_cast<double>(stroke.dash_offset);
+        const double reach = style.width * 0.5 * std::max(static_cast<double>(stroke.miter_limit), 1.5) + 1.0;
+        const Rect bounds = grown(paint_path_bounds(path.path), reach);
+        if (transformed) painter_.begin_transform(PaintTransformGroup{bounds, transform_of(map)});
+        painter_.stroke_shared_path(path, style);
+        if (transformed) painter_.end_transform();
+        return;
     }
-    if (clipped) painter_.restore();
+    if (!stroke_outline(item, map)) return;
+    const PaintPathView outline{outline_verbs_, outline_points_};
+    if (!gradient) {
+        painter_.fill_path(outline, paint_colour(paint, item.opacity), PolygonFillRule::nonzero);
+        return;
+    }
+    painter_.save();
+    painter_.clip_path(outline, PolygonFillRule::nonzero);
+    paint_gradient(item, detail::vector_multiply(map, detail::vector_map_of(paint.map)), paint_path_bounds(outline));
+    painter_.restore();
+}
+
+void PainterPlayer::draw_item(const stx_svg::Draw& item) {
+    if (item.clip == stx_svg::no_index) {
+        draw_once(item);
+        return;
+    }
+    const std::uint32_t split = split_level(item.clip);
+    const std::uint32_t shapes = split == stx_svg::no_index ? 1U : drawing_.clips()[split].shape_count;
+    for (std::uint32_t shape = 0U; shape < shapes; ++shape) {
+        painter_.save();
+        clip_to(item.clip, split, shape);
+        draw_once(item);
+        painter_.restore();
+    }
 }
 
 void PainterPlayer::play(const Rect destination) {
     const stx_svg::Frame& frame = drawing_.frame();
-    const detail::VectorMap fitted = detail::vector_frame_map(frame, destination);
+    destination_ = destination;
+    frame_ = detail::vector_frame_map(frame, destination);
     PaintTransformGroup group{};
-    group.transform = PaintTransform{fitted.a, fitted.b, fitted.c, fitted.d, fitted.e, fitted.f};
+    group.transform = transform_of(frame_);
     if (frame.has_view_box != 0U) {
         group.bounds = Rect{frame.view_box.left, frame.view_box.top, frame.view_box.right - frame.view_box.left,
                             frame.view_box.bottom - frame.view_box.top};
@@ -320,7 +625,9 @@ void PainterPlayer::play(const Rect destination) {
         group.bounds = Rect{0.0, 0.0, frame.width, frame.height};
     }
     painter_.begin_transform(group);
-    // Each begin_group's clip, to restore at its end_group.
+    // Each begin_group's clip, to restore at its end_group. A group's clip
+    // of several shapes is joined into one nonzero path: its content cannot
+    // be drawn once per shape.
     std::vector<bool> clipped_groups;
     for (const stx_svg::Draw& step : drawing_.draws()) {
         switch (step.kind) {
@@ -328,7 +635,7 @@ void PainterPlayer::play(const Rect destination) {
             const bool clipped = step.clip != stx_svg::no_index;
             if (clipped) {
                 painter_.save();
-                clip_to(step.clip);
+                clip_to(step.clip, stx_svg::no_index, 0U);
             }
             PaintGroup paint_group{};
             const bool boxed = step.box.left <= step.box.right;
@@ -384,7 +691,7 @@ std::shared_ptr<const VectorPack> VectorPack::open(const std::span<const std::by
     stx_svg::OpenError error{};
     stx_svg::Pack pack = stx_svg::Pack::open(bytes, error);
     if (!pack.valid()) return nullptr;
-    std::shared_ptr<State> state = make_library_shared<State>();
+    std::shared_ptr<State> state = detail::make_library_shared<State>();
     (*state).pack = pack;
     std::shared_ptr<const State> shared = std::move(state);
     std::shared_ptr<const VectorPack> made(new VectorPack(std::move(shared)));
@@ -465,7 +772,7 @@ std::size_t VectorDrawing::draw_count() const noexcept {
 }
 
 void VectorDrawing::paint(Painter& painter, const Rect destination, const VectorColours& colours) const {
-    PainterPlayer player(*state_, painter, colours);
+    PainterPlayer player(state_, painter, colours);
     player.play(destination);
 }
 

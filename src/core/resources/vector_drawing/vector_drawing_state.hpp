@@ -23,9 +23,15 @@ struct VectorDrawingState final {
     // Every path's verbs and points; path i is its stx_svg Path's runs.
     std::vector<PaintPathVerb> verbs{};
     std::vector<Point> points{};
+    // Every gradient stop's offset, in the drawing's stop order, so that a
+    // gradient's offsets and its prepared samples are both spans of state
+    // the drawing owns (PreparedGradientRamp).
+    std::vector<float> stop_offsets{};
 
     [[nodiscard]] const stx_svg::Drawing& drawing() const noexcept { return owned.drawing(); }
     [[nodiscard]] PaintPathView path(std::uint32_t index) const noexcept;
+    // Gradient `index`'s stop offsets (empty for an index out of range).
+    [[nodiscard]] std::span<const float> gradient_offsets(std::uint32_t index) const noexcept;
 };
 
 struct VectorDrawingAccess final {
