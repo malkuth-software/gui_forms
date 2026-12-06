@@ -3084,8 +3084,9 @@ endif()
 # The SDK carries the stx prefix it was built with whole (libraries, headers,
 # package configs, and the licences and provenance under share/licenses/<package>),
 # so GUIFormsConfig's find_dependency calls find the packages beside GUI.Forms.
-# The licences are also copied beside GUI.Forms' others.
-install(DIRECTORY "${GUI_FORMS_STX_PREFIX_DIR}/" DESTINATION .
+# The licences are also copied beside GUI.Forms' others. The package's tools
+# (stx_fontpack, stx_svg_pack) keep their execute bits (USE_SOURCE_PERMISSIONS).
+install(DIRECTORY "${GUI_FORMS_STX_PREFIX_DIR}/" DESTINATION . USE_SOURCE_PERMISSIONS
         PATTERN gui-forms-stx.stamp EXCLUDE)
 set(gui_forms_stx_licenses "${GUI_FORMS_STX_PREFIX_DIR}/share/licenses")
 install(FILES ${gui_forms_stx_licenses}/stx_zlib/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME stx_zlib-LICENSE.txt)
