@@ -93,5 +93,5 @@
 <text x="614" y="860" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="400">collect → settle → frame, if a mark owes one</text>
 <text x="1046" y="860" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="end" font-weight="400">whole window, once</text>
 <text x="40" y="912" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Windows Forms column: Microsoft&#x27;s documented orders (mouse: MouseDown, Click, MouseClick, MouseUp; focus by mouse: Enter, GotFocus, LostFocus, Leave, Validating, Validated).</text>
-<text x="40" y="932" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">GUI.Forms column: physical events, then derived events, then activation (ADR-003 amendment, 2026-11-12). Focus order from SurfaceRoot::request_focus.</text>
+<text x="40" y="932" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">GUI.Forms column: physical events, then derived events, then activation. Focus order from SurfaceRoot::request_focus.</text>
 </svg>

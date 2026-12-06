@@ -1,11 +1,6 @@
 # GUI.Forms live surfaces and pacing
 
-Draft, 2026-12-05. Source: gui_forms `942c5f6bd`:
-`include/gui_forms/live_surface/` (surface, types, pacer),
-`docs/user/animation-and-live-content.md`, `painting-and-damage.md`,
-GUI.Forms design records kept outside this repository (placement rules
-R1 to R7 and their fix). Companion to
-[GUI.Forms window loop](the-window-loop.md).
+Companion to [GUI.Forms window loop](the-window-loop.md).
 
 ![A live surface between its producer and a window](diagrams/live-surface.svg)
 
@@ -196,8 +191,7 @@ confined.
   of its own, with frame slots, forwarded input, and a client library
   (`GUIForms::HostedClient`) that links nothing of an interface.
 
-Direction recorded 2026-12-03 by GUI.Forms' owner, not yet built:
-sub-surface and content surface become one concept; a sub-surface hosts
+Not yet built: sub-surface and content surface become one concept; a sub-surface hosts
 no other; a very large rows view typically lives on its own surface. See
 [GUI.Forms surfaces, unified](surfaces-unified.md).
 
@@ -220,11 +214,3 @@ no other; a very large rows view typically lives on its own surface. See
 | `Thread.Sleep(16)` render loops | `LiveSurfacePacer`; never sleep |
 | vsync as a rate limiter | pacing bounds frames in flight; display timing is reported for motion, not imposed |
 | partial updates into a shared bitmap | whole-frame semantics with a damage rectangle |
-
-## Not read
-
-- `LiveSurfaceState` beyond `live_surface_slots.hpp` (slot ownership read;
-  generation, damage folding and wake code not).
-- Per-host timing sources beyond their header comment.
-- `SubSurfaceHost` header: statistics names are guide's.
-- Splash windows' own presentation path.

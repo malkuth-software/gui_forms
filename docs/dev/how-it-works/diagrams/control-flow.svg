@@ -112,12 +112,11 @@
 <text x="24" y="444" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" fill="#1f2328" text-anchor="start" font-weight="700">Frame preparation</text>
 <text x="24" y="464" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">Evaluation, Acquisition,</text>
 <text x="24" y="479" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">Production.</text>
-<text x="24" y="494" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">FrameSequence::prepare_frame(),</text>
-<text x="24" y="509" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">made by Window per call,</text>
-<text x="24" y="524" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">at take_damage and again at</text>
-<text x="24" y="539" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">draw. Bits drive every step:</text>
-<text x="24" y="554" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">cost follows what changed,</text>
-<text x="24" y="569" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">not tree size.</text>
+<text x="24" y="494" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">SurfaceRoot::prepare_frame(),</text>
+<text x="24" y="509" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">at take_damage and again at</text>
+<text x="24" y="524" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">draw. Bits drive every step:</text>
+<text x="24" y="539" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">cost follows what changed,</text>
+<text x="24" y="554" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.2" fill="#57606a" text-anchor="start" font-weight="400">not tree size.</text>
 <polygon points="210,482 348,482 360,496 348,510 210,510" fill="#fff8e6" stroke="#9a6700" stroke-width="1.7" stroke-linejoin="round"/>
 <text x="281.0" y="500.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.2" fill="#9a6700" text-anchor="middle" font-weight="700">α  PendingTouch</text>
 <polygon points="210,552 348,552 360,566 348,580 210,580" fill="#f6f0ff" stroke="#8250df" stroke-width="1.7" stroke-linejoin="round"/>
@@ -353,5 +352,5 @@
 <path d="M1205,1170 L1205,1115 Q1205,1106 1196,1106 L471,1106 Q462,1106 462,1097 L462,1024" fill="none" stroke="#1b7c83" stroke-width="1.6" stroke-dasharray="5 4"/>
 <text x="24" y="1276" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Reading it: a write crosses to a frame only as marks (α). Production starts only when an entry ends in collect (β), and what comes back is a region (γ). Draw starts only when OS asks, reads a plan (δ) and</text>
 <text x="24" y="1294" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">runs no control code. A producer meets a window at two ports only: a published frame (ζ) and a report of what was shown (η). Grey dashed nodes are OS: redraw rectangles leave lane 1 and return as a draw request.</text>
-<text x="24" y="1316" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">Source: gui_forms 942c5f6bd (collect, take_damage, prepare_frame, draw request, live-surface presentation). Form after cut hypergraphs of string diagrams.</text>
+<text x="24" y="1316" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">Form after cut hypergraphs of string diagrams.</text>
 </svg>

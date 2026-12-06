@@ -1,8 +1,5 @@
 # GUI.Forms layer order
 
-Draft, 2026-12-05. Source: `manifests/layers.toml` and
-`tools/check_layers.py`, scanned on branch `claude/layer-order` at
-`4e3ce934a`; other toolkits from their own documentation, linked below.
 Companion to [How GUI.Forms works](how-gui-forms-works.md).
 
 ![Who names whom in GUI.Forms core, with each exception traced](diagrams/layer-matrix.svg)
@@ -104,5 +101,5 @@ Sources: Qt, [All Modules](https://doc.qt.io/qt-6/qtmodules.html); WPF,
 Flutter, [Flutter architectural overview](https://docs.flutter.dev/resources/architectural-overview);
 Chromium, [Managing Chromium dependencies](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/dependencies.md).
 GTK's and Windows Forms' rows are general knowledge of those systems.
-"None stated" means I found no published order inside a library in those
-sources, not that their authors keep none.
+"None stated" means those sources publish no order inside a library, not
+that their authors keep none.

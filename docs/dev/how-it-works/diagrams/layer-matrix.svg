@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 820" width="1500" height="820" role="img" aria-label="Who names whom among GUI.Forms core areas, with each exception traced to its reason"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker></defs><rect width="1500" height="820" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 704" width="1500" height="704" role="img" aria-label="Who names whom among GUI.Forms core areas, with each exception traced to its reason"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker></defs><rect width="1500" height="704" fill="#ffffff"/>
 <text x="40" y="40" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">Who names whom in GUI.Forms core</text>
 <text x="40" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a" text-anchor="start" font-weight="400">A row names its columns. Areas stand in the layer manifest&#x27;s order, lowest first, so the rule is a lower triangle: an area names only areas before it.</text>
-<text x="40" y="80" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a" text-anchor="start" font-weight="400">A number is how many distinct names. Above the diagonal nothing stands unless the manifest names it as an exception. Dashed grey cells are counts in work.</text>
+<text x="40" y="80" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a" text-anchor="start" font-weight="400">A number is how many distinct names. Above the diagonal nothing stands unless the manifest names it as an exception. Dashed grey cells are recorded counts, which may fall and never rise.</text>
 <text x="185.0" y="138" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.3" fill="#1f2328" text-anchor="middle" font-weight="600">presentation</text>
 <text x="140" y="176.0" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="end" font-weight="600">presentation</text>
 <text x="255.0" y="138" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.3" fill="#1f2328" text-anchor="middle" font-weight="600">theme</text>
@@ -76,7 +76,7 @@
 <rect x="150" y="326" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
 <text x="185.0" y="352.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">1</text>
 <rect x="220" y="326" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="255.0" y="352.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">3</text>
+<text x="255.0" y="352.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">4</text>
 <rect x="290" y="326" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
 <text x="325.0" y="352.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">4</text>
 <rect x="360" y="326" width="70" height="44" rx="0" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
@@ -90,7 +90,7 @@
 <rect x="150" y="370" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
 <text x="185.0" y="396.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">2</text>
 <rect x="220" y="370" width="70" height="44" rx="0" fill="#dbe8ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="255.0" y="396.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">22</text>
+<text x="255.0" y="396.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">27</text>
 <rect x="290" y="370" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
 <text x="325.0" y="396.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">3</text>
 <rect x="360" y="370" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
@@ -110,11 +110,11 @@
 <rect x="150" y="414" width="70" height="44" rx="0" fill="#dbe8ff" stroke="#d0d7de" stroke-width="1"/>
 <text x="185.0" y="440.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">27</text>
 <rect x="220" y="414" width="70" height="44" rx="0" fill="#dbe8ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="255.0" y="440.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">11</text>
+<text x="255.0" y="440.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">10</text>
 <rect x="290" y="414" width="70" height="44" rx="0" fill="#c2d8ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="325.0" y="440.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">36</text>
+<text x="325.0" y="440.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">38</text>
 <rect x="360" y="414" width="70" height="44" rx="0" fill="#dbe8ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="395.0" y="440.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">11</text>
+<text x="395.0" y="440.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">12</text>
 <rect x="430" y="414" width="70" height="44" rx="0" fill="#dbe8ff" stroke="#d0d7de" stroke-width="1"/>
 <text x="465.0" y="440.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">15</text>
 <rect x="500" y="414" width="70" height="44" rx="0" fill="#dbe8ff" stroke="#d0d7de" stroke-width="1"/>
@@ -128,26 +128,25 @@
 <text x="844" y="427" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="end" font-weight="400">+4</text>
 <rect x="850" y="414" width="70" height="44" rx="0" fill="#fbfcfd" stroke="#e6eaef" stroke-width="1"/>
 <rect x="150" y="458" width="70" height="44" rx="0" fill="#dbe8ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="185.0" y="484.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">20</text>
+<text x="185.0" y="484.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">18</text>
 <rect x="220" y="458" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="255.0" y="484.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">2</text>
+<text x="255.0" y="484.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">1</text>
 <rect x="290" y="458" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="325.0" y="484.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">8</text>
+<text x="325.0" y="484.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">1</text>
 <rect x="360" y="458" width="70" height="44" rx="0" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-<rect x="430" y="458" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="465.0" y="484.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">2</text>
+<rect x="430" y="458" width="70" height="44" rx="0" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
 <rect x="500" y="458" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="535.0" y="484.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">4</text>
+<text x="535.0" y="484.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">3</text>
 <rect x="570" y="458" width="70" height="44" rx="0" fill="#dbe8ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="605.0" y="484.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">27</text>
+<text x="605.0" y="484.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">13</text>
 <rect x="640" y="458" width="70" height="44" rx="0" fill="#d0d7de" stroke="#d0d7de" stroke-width="1"/>
 <rect x="710" y="458" width="70" height="44" rx="0" fill="#fbfcfd" stroke="#e6eaef" stroke-width="1"/>
 <rect x="780" y="458" width="70" height="44" rx="0" fill="#fbfcfd" stroke="#e6eaef" stroke-width="1"/>
 <rect x="850" y="458" width="70" height="44" rx="0" fill="#fbfcfd" stroke="#e6eaef" stroke-width="1"/>
 <rect x="150" y="502" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
 <text x="185.0" y="528.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">2</text>
-<rect x="220" y="502" width="70" height="44" rx="0" fill="#c2d8ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="255.0" y="528.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">30</text>
+<rect x="220" y="502" width="70" height="44" rx="0" fill="#dbe8ff" stroke="#d0d7de" stroke-width="1"/>
+<text x="255.0" y="528.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">16</text>
 <rect x="290" y="502" width="70" height="44" rx="0" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
 <rect x="360" y="502" width="70" height="44" rx="0" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
 <rect x="430" y="502" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
@@ -164,7 +163,7 @@
 <rect x="150" y="546" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
 <text x="185.0" y="572.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">8</text>
 <rect x="220" y="546" width="70" height="44" rx="0" fill="#c2d8ff" stroke="#d0d7de" stroke-width="1"/>
-<text x="255.0" y="572.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">61</text>
+<text x="255.0" y="572.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">59</text>
 <rect x="290" y="546" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
 <text x="325.0" y="572.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#0a3069" text-anchor="middle" font-weight="400">1</text>
 <rect x="360" y="546" width="70" height="44" rx="0" fill="#eef4ff" stroke="#d0d7de" stroke-width="1"/>
@@ -234,10 +233,5 @@
 <text x="999" y="490" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#57606a" text-anchor="start" font-weight="400">A designed seam: core holds a window&#x27;s rule set and never names its members.</text>
 <path d="M848,444 L924,444 Q932,444 932,452 L932,454 Q932,462 940,462 L985,462" fill="none" stroke="#9a6700" stroke-width="1.5" opacity="0.9"/>
 <circle cx="848" cy="444" r="3.2" fill="#9a6700"/>
-<text x="40" y="674" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" text-anchor="start" font-weight="600">What the cleanup changed (3e79bb1dd to 4e3ce934a)</text>
-<text x="40" y="698" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#57606a" text-anchor="start" font-weight="400">display no longer includes anything of control: the one cell above the diagonal that no exception covered is gone.</text>
-<text x="40" y="717" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#57606a" text-anchor="start" font-weight="400">The frame sequence moved onto Window: window names 27 of surface_root&#x27;s names (was 12) and 8 of display&#x27;s (was 1).</text>
-<text x="40" y="736" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#57606a" text-anchor="start" font-weight="400">Theme rules were split, values to theme and compiling to engine: control names 22 of theme&#x27;s names (was 27); resolver names 30 (was 16).</text>
-<text x="40" y="755" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#57606a" text-anchor="start" font-weight="400">Not in this matrix: core areas outside the nine are not ranked against each other.</text>
-<text x="40" y="788" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">Source: tools/check_layers.py and manifests/layers.toml on branch claude/layer-order at 4e3ce934a, which is not in a checkpoint yet. Exception text is the manifest&#x27;s, shortened.</text>
+<text x="40" y="674" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.8" fill="#57606a" text-anchor="start" font-weight="400">Core areas outside the nine are not ranked against each other. Exception text is the manifest&#x27;s, shortened.</text>
 </svg>

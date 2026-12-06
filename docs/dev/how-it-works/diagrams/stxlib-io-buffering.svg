@@ -204,5 +204,5 @@
 <text x="56" y="950" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#57606a" text-anchor="start" font-weight="600">bounded by</text>
 <text x="230" y="950" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#1f2328" text-anchor="start" font-weight="400">lanes, not latency</text>
 <text x="640" y="950" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#1f2328" text-anchor="start" font-weight="400">buffers, not display rate</text>
-<text x="40" y="990" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">Source: stxlib ff5d61f, docs/dev/io_layer.md sections 3, 5.2, 5.3, 13; src/core/io/lane.ic.toml. Lane contents in figure are an example state, not a capture.</text>
+<text x="40" y="990" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">Lane contents in figure are an example state, not a capture.</text>
 </svg>

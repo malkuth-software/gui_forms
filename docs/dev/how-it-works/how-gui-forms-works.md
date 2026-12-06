@@ -1,7 +1,6 @@
 # How GUI.Forms works
 
-Draft, 2026-12-05. Source: gui_forms `942c5f6bd`; layer names and control
-flow are GUI.Forms' owner's. This page is a map. Each layer has its own page.
+This page is a map. Each layer has its own page.
 
 ![Seven layers of GUI.Forms beside Windows Forms](diagrams/seven-layers.svg)
 
@@ -172,9 +171,3 @@ buffer pools and are copied in at a present tick.
 - Themes: language, cascade, parts and anatomies, engine primitives.
 - Threads and workers; hosts and their capabilities.
 - C ABI and a Forms-shaped facade.
-
-## Not read for this page
-
-`stx_skia` kernel sources themselves (their contracts are read from
-`src/render/frame` headers); layout solvers for Flex, Grid and Block;
-`present_again` and part baking bodies.

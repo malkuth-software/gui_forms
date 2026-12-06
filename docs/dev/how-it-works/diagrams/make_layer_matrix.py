@@ -4,8 +4,8 @@ whom among the ranked areas, with the names each exception covers.
 
     python3 make_layer_matrix.py <checkout> <out.json>
 
-layer_matrix.json beside this file holds two such scans (before and after a
-cleanup) joined by hand; make_diagrams.py draws layer-matrix.svg from it.
+layer_matrix.json beside this file is one such scan; make_diagrams.py draws
+layer-matrix.svg from it.
 No compiler and no build tree are needed: the checker reads sources.
 """
 import importlib.util, json, sys
