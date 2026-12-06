@@ -140349,19 +140349,34 @@
           "page": "gui-forms-engineparttable-record-in-slot-const-enginepartrecord-std-size-t-const-noexcept-b7f0ca591e.html"
         },
         {
-          "id": "gui_forms::EnginePartTable::backplane_reader_slots|const std::vector<std::uint32_t> &() const noexcept",
+          "id": "gui_forms::EnginePartTable::backplane_reader_slots|const std::vector<std::uint32_t> &() const & noexcept",
           "name": "backplane_reader_slots",
-          "type": "const std::vector<std::uint32_t> &() const noexcept",
+          "type": "const std::vector<std::uint32_t> &() const & noexcept",
           "namespace": "gui_forms::EnginePartTable",
           "kind": "CXXMethodDecl",
           "access": "public",
           "parameters": [],
-          "declaration": "[[nodiscard]] const std::vector<std::uint32_t>& backplane_reader_slots() const noexcept",
+          "declaration": "[[nodiscard]] const std::vector<std::uint32_t>& backplane_reader_slots() const& noexcept",
           "comment": "",
           "header": "gui_forms/engine/part_table/engine_part_table.hpp",
           "source": "include/gui_forms/engine/part_table/engine_part_table.hpp",
           "line": 850,
-          "page": "gui-forms-engineparttable-backplane-reader-slots-const-std-vector-std-uint32-t-const-noexcept-b8c35a1dfd.html"
+          "page": "gui-forms-engineparttable-backplane-reader-slots-const-std-vector-std-uint32-t-const-noexcept-170c0d3731.html"
+        },
+        {
+          "id": "gui_forms::EnginePartTable::backplane_reader_slots|const std::vector<std::uint32_t> &() const &&",
+          "name": "backplane_reader_slots",
+          "type": "const std::vector<std::uint32_t> &() const &&",
+          "namespace": "gui_forms::EnginePartTable",
+          "kind": "CXXMethodDecl",
+          "access": "public",
+          "parameters": [],
+          "declaration": "const std::vector<std::uint32_t>& backplane_reader_slots() const&& = delete",
+          "comment": "",
+          "header": "gui_forms/engine/part_table/engine_part_table.hpp",
+          "source": "include/gui_forms/engine/part_table/engine_part_table.hpp",
+          "line": 853,
+          "page": "gui-forms-engineparttable-backplane-reader-slots-const-std-vector-std-uint32-t-const-cfc55aed10.html"
         }
       ],
       "page": "gui-forms-engineparttable-50a15a9688.html",
@@ -140375,7 +140390,7 @@
       "header": "gui_forms/engine/part_table/engine_part_table.hpp",
       "source": "include/gui_forms/engine/part_table/engine_part_table.hpp",
       "line": 809,
-      "declaration": "struct WindowBackplane final",
+      "declaration": "struct GUI_FORMS_API WindowBackplane final",
       "comment": "",
       "access": "public",
       "bases": [],
