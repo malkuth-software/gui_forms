@@ -24,7 +24,6 @@
 #include "../display/replay/replay_display_chunk.hpp"
 #include "../scheduler/request/scheduled_frame_request.hpp"
 #include "accelerator/accelerator_attachment.hpp"
-#include "engines/settle_resolution.hpp"
 #include "overlay/overlay_attachment.hpp"
 #include "interaction/interaction_state.hpp"
 #include "../control/control/inline_restyle.hpp"
@@ -5357,24 +5356,6 @@ void SurfaceRoot::reset_activity_metrics() {
     metrics_.reset_activity();
 }
 
-namespace detail {
-namespace {
-
-std::atomic<SettleResolution> installed_settle_resolution{nullptr};
-
-} // namespace
-
-void install_settle_resolution(const SettleResolution pass) noexcept {
-    installed_settle_resolution.store(pass, std::memory_order_release);
-}
-
-SettleResolution settle_resolution() noexcept {
-    const SettleResolution pass = installed_settle_resolution.load(std::memory_order_acquire);
-    return pass;
-}
-
-} // namespace detail
-
 void SurfaceRoot::settle_for_read(const detail::ReadSettle kind) {
     switch (kind) {
     case detail::ReadSettle::marks:
@@ -5385,23 +5366,16 @@ void SurfaceRoot::settle_for_read(const detail::ReadSettle kind) {
             return;
         }
         settle_dirty();
-        break;
+        return;
     case detail::ReadSettle::geometry:
         ensure_layout(true);
-        break;
+        return;
     case detail::ReadSettle::layout_now:
         ensure_layout(false);
-        break;
-    default:
-        // An unnamed kind: the strongest read, the barrier.
-        ensure_layout(true);
-        break;
+        return;
     }
-    // The resolutions of what the settle found marked, written as a
-    // frame's resolve engine writes them (settle_resolution.hpp); the pass
-    // returns at once inside a frame, whose own resolve engine runs.
-    const detail::SettleResolution pass = detail::settle_resolution();
-    if (pass != nullptr) pass(*this);
+    // An unnamed kind: the strongest read, the barrier.
+    ensure_layout(true);
 }
 
 void SurfaceRoot::ensure_layout(bool read_barrier) {

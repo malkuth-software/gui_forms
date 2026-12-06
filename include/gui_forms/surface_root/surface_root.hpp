@@ -965,7 +965,7 @@ struct FrameState final {
     bool dirty_after_render{};
     // The resolution writing scope (settle-time resolutions): above zero
     // while a frame sequence runs on the root (paint, take_damage, a
-    // capture, and the resolve pass of a read's settle), the only time the
+    // capture), the only time the
     // resolver keeps what it resolves for the root's controls. A read
     // outside it finds what the settle wrote, or resolves fresh, keeps
     // nothing, and is counted (MetricsSnapshot::fresh_resolutions). Root
@@ -3089,10 +3089,11 @@ private:
     // thread returns the stored value, never changing the root's state);
     // `geometry` is the layout read barrier, ensure_layout(true); and
     // `layout_now` lays out now, ensure_layout(false). Reached only through
-    // SurfaceTreeAccess::settle_for_read. After the settle, each kind runs
-    // the resolve pass for what is marked (detail::settle_resolution, which
-    // the window area installs), so that a read finds its resolutions
-    // written by the settle.
+    // SurfaceTreeAccess::settle_for_read. It writes no resolutions: the
+    // controls owing theirs keep resolve_owed until the window area's frame
+    // sequence takes the slots (through the frame capability) and writes
+    // them; a read before then takes a current entry or resolves fresh
+    // (MetricsSnapshot::fresh_resolutions).
     void settle_for_read(detail::ReadSettle kind);
     // Whether a touch is waiting for settle_dirty.
     [[nodiscard]] bool settle_pending() const noexcept;

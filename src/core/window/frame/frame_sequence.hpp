@@ -20,9 +20,10 @@
 //
 // The resolution writing scope (detail::FrameState::resolution_writing):
 // open while a FrameSequence lives, so that the resolver keeps what the
-// settle and the frame resolve, and only then. Making one also installs
-// the resolve pass of a read's settle (settle_resolution.hpp,
-// resolve_for_read).
+// settle and the frame resolve, and only then. The sequence itself runs the
+// resolve pass (run_resolve_engine): it takes the slots owing their
+// resolution from the root through SurfaceFrameAccess and calls
+// product::make_current for each; the root holds nothing of it.
 
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "../../surface_root/access/surface_frame_access.hpp"
@@ -44,13 +45,6 @@ public:
     FrameSequence(FrameSequence&&) = delete;
     FrameSequence& operator=(FrameSequence&&) = delete;
     ~FrameSequence();
-
-    // The resolve pass of a read's settle (SurfaceRoot::settle_for_read,
-    // through settle_resolution.hpp): the resolve engine over what is
-    // marked. Inside a frame being prepared, painted or described, or while
-    // routines run, it returns at once: the frame's own resolve engine
-    // writes them.
-    static void resolve_for_read(SurfaceRoot& surface);
 
     // The surfaces' frame entry points (Window::paint and take_damage,
     // SubSurface's), as they document them.
