@@ -277,6 +277,7 @@ void Painter::fill_prepared_gradient(const PreparedGradientFill& fill) {
         // Fallback: a kind outside the enumeration draws nothing.
         return;
     }
+}
 
 void Painter::clip_path_with_coverage(PaintPathView path, PolygonFillRule rule,
                                       const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
