@@ -1708,6 +1708,7 @@
     _ZGVZN9gui_forms6detail12BorrowLender*;
     _ZGVZN9gui_forms6detail12RasterExtent*;
     _ZGVZN9gui_forms6detail13AscendingLess*;
+    _ZGVZN9gui_forms6detail13CallOutCaller*;
     _ZGVZN9gui_forms6detail13DispatchOwner*;
     _ZGVZN9gui_forms6detail14ImageAtlasLink*;
     _ZGVZN9gui_forms6detail14WindowLifetime*;
@@ -1717,6 +1718,7 @@
     _ZGVZN9gui_forms6detail15FramePhaseScope*;
     _ZGVZN9gui_forms6detail15FramePhaseStack*;
     _ZGVZN9gui_forms6detail16BorrowOwnerState*;
+    _ZGVZN9gui_forms6detail17ComponentLifetime*;
     _ZGVZN9gui_forms6detail17ControlHelpFields*;
     _ZGVZN9gui_forms6detail17FailureStatistics*;
     _ZGVZN9gui_forms6detail17RecordingServices*;
@@ -3556,6 +3558,7 @@
     _ZGVZNK9gui_forms6detail12BorrowLender*;
     _ZGVZNK9gui_forms6detail12RasterExtent*;
     _ZGVZNK9gui_forms6detail13AscendingLess*;
+    _ZGVZNK9gui_forms6detail13CallOutCaller*;
     _ZGVZNK9gui_forms6detail13DispatchOwner*;
     _ZGVZNK9gui_forms6detail14ImageAtlasLink*;
     _ZGVZNK9gui_forms6detail14WindowLifetime*;
@@ -3565,6 +3568,7 @@
     _ZGVZNK9gui_forms6detail15FramePhaseScope*;
     _ZGVZNK9gui_forms6detail15FramePhaseStack*;
     _ZGVZNK9gui_forms6detail16BorrowOwnerState*;
+    _ZGVZNK9gui_forms6detail17ComponentLifetime*;
     _ZGVZNK9gui_forms6detail17ControlHelpFields*;
     _ZGVZNK9gui_forms6detail17FailureStatistics*;
     _ZGVZNK9gui_forms6detail17RecordingServices*;
@@ -7148,6 +7152,7 @@
     _ZN9gui_forms6detail12BorrowLender*;
     _ZN9gui_forms6detail12RasterExtent*;
     _ZN9gui_forms6detail13AscendingLess*;
+    _ZN9gui_forms6detail13CallOutCaller*;
     _ZN9gui_forms6detail13DispatchOwner*;
     _ZN9gui_forms6detail13count_releaseB*;
     _ZN9gui_forms6detail13count_releaseE*;
@@ -7175,6 +7180,7 @@
     _ZN9gui_forms6detail16straight_channelE*;
     _ZN9gui_forms6detail16well_formed_textB*;
     _ZN9gui_forms6detail16well_formed_textE*;
+    _ZN9gui_forms6detail17ComponentLifetime*;
     _ZN9gui_forms6detail17ControlHelpFields*;
     _ZN9gui_forms6detail17FailureStatistics*;
     _ZN9gui_forms6detail17RecordingServices*;
@@ -9266,6 +9272,7 @@
     _ZNK[RO]9gui_forms6detail12BorrowLender*;
     _ZNK[RO]9gui_forms6detail12RasterExtent*;
     _ZNK[RO]9gui_forms6detail13AscendingLess*;
+    _ZNK[RO]9gui_forms6detail13CallOutCaller*;
     _ZNK[RO]9gui_forms6detail13DispatchOwner*;
     _ZNK[RO]9gui_forms6detail14ImageAtlasLink*;
     _ZNK[RO]9gui_forms6detail14WindowLifetime*;
@@ -9275,6 +9282,7 @@
     _ZNK[RO]9gui_forms6detail15FramePhaseScope*;
     _ZNK[RO]9gui_forms6detail15FramePhaseStack*;
     _ZNK[RO]9gui_forms6detail16BorrowOwnerState*;
+    _ZNK[RO]9gui_forms6detail17ComponentLifetime*;
     _ZNK[RO]9gui_forms6detail17ControlHelpFields*;
     _ZNK[RO]9gui_forms6detail17FailureStatistics*;
     _ZNK[RO]9gui_forms6detail17RecordingServices*;
@@ -11114,6 +11122,7 @@
     _ZN[KRO]9gui_forms6detail12BorrowLender*;
     _ZN[KRO]9gui_forms6detail12RasterExtent*;
     _ZN[KRO]9gui_forms6detail13AscendingLess*;
+    _ZN[KRO]9gui_forms6detail13CallOutCaller*;
     _ZN[KRO]9gui_forms6detail13DispatchOwner*;
     _ZN[KRO]9gui_forms6detail14ImageAtlasLink*;
     _ZN[KRO]9gui_forms6detail14WindowLifetime*;
@@ -11123,6 +11132,7 @@
     _ZN[KRO]9gui_forms6detail15FramePhaseScope*;
     _ZN[KRO]9gui_forms6detail15FramePhaseStack*;
     _ZN[KRO]9gui_forms6detail16BorrowOwnerState*;
+    _ZN[KRO]9gui_forms6detail17ComponentLifetime*;
     _ZN[KRO]9gui_forms6detail17ControlHelpFields*;
     _ZN[KRO]9gui_forms6detail17FailureStatistics*;
     _ZN[KRO]9gui_forms6detail17RecordingServices*;
@@ -12962,6 +12972,7 @@
     _ZT[VIST]N9gui_forms6detail12BorrowLender*E;
     _ZT[VIST]N9gui_forms6detail12RasterExtent*E;
     _ZT[VIST]N9gui_forms6detail13AscendingLess*E;
+    _ZT[VIST]N9gui_forms6detail13CallOutCaller*E;
     _ZT[VIST]N9gui_forms6detail13DispatchOwner*E;
     _ZT[VIST]N9gui_forms6detail14ImageAtlasLink*E;
     _ZT[VIST]N9gui_forms6detail14WindowLifetime*E;
@@ -12971,6 +12982,7 @@
     _ZT[VIST]N9gui_forms6detail15FramePhaseScope*E;
     _ZT[VIST]N9gui_forms6detail15FramePhaseStack*E;
     _ZT[VIST]N9gui_forms6detail16BorrowOwnerState*E;
+    _ZT[VIST]N9gui_forms6detail17ComponentLifetime*E;
     _ZT[VIST]N9gui_forms6detail17ControlHelpFields*E;
     _ZT[VIST]N9gui_forms6detail17FailureStatistics*E;
     _ZT[VIST]N9gui_forms6detail17RecordingServices*E;
@@ -14810,6 +14822,7 @@
     _ZT[hvc]*9gui_forms6detail12BorrowLender*;
     _ZT[hvc]*9gui_forms6detail12RasterExtent*;
     _ZT[hvc]*9gui_forms6detail13AscendingLess*;
+    _ZT[hvc]*9gui_forms6detail13CallOutCaller*;
     _ZT[hvc]*9gui_forms6detail13DispatchOwner*;
     _ZT[hvc]*9gui_forms6detail14ImageAtlasLink*;
     _ZT[hvc]*9gui_forms6detail14WindowLifetime*;
@@ -14819,6 +14832,7 @@
     _ZT[hvc]*9gui_forms6detail15FramePhaseScope*;
     _ZT[hvc]*9gui_forms6detail15FramePhaseStack*;
     _ZT[hvc]*9gui_forms6detail16BorrowOwnerState*;
+    _ZT[hvc]*9gui_forms6detail17ComponentLifetime*;
     _ZT[hvc]*9gui_forms6detail17ControlHelpFields*;
     _ZT[hvc]*9gui_forms6detail17FailureStatistics*;
     _ZT[hvc]*9gui_forms6detail17RecordingServices*;
@@ -16658,6 +16672,7 @@
     _ZZN9gui_forms6detail12BorrowLender*;
     _ZZN9gui_forms6detail12RasterExtent*;
     _ZZN9gui_forms6detail13AscendingLess*;
+    _ZZN9gui_forms6detail13CallOutCaller*;
     _ZZN9gui_forms6detail13DispatchOwner*;
     _ZZN9gui_forms6detail14ImageAtlasLink*;
     _ZZN9gui_forms6detail14WindowLifetime*;
@@ -16667,6 +16682,7 @@
     _ZZN9gui_forms6detail15FramePhaseScope*;
     _ZZN9gui_forms6detail15FramePhaseStack*;
     _ZZN9gui_forms6detail16BorrowOwnerState*;
+    _ZZN9gui_forms6detail17ComponentLifetime*;
     _ZZN9gui_forms6detail17ControlHelpFields*;
     _ZZN9gui_forms6detail17FailureStatistics*;
     _ZZN9gui_forms6detail17RecordingServices*;
@@ -18506,6 +18522,7 @@
     _ZZNK9gui_forms6detail12BorrowLender*;
     _ZZNK9gui_forms6detail12RasterExtent*;
     _ZZNK9gui_forms6detail13AscendingLess*;
+    _ZZNK9gui_forms6detail13CallOutCaller*;
     _ZZNK9gui_forms6detail13DispatchOwner*;
     _ZZNK9gui_forms6detail14ImageAtlasLink*;
     _ZZNK9gui_forms6detail14WindowLifetime*;
@@ -18515,6 +18532,7 @@
     _ZZNK9gui_forms6detail15FramePhaseScope*;
     _ZZNK9gui_forms6detail15FramePhaseStack*;
     _ZZNK9gui_forms6detail16BorrowOwnerState*;
+    _ZZNK9gui_forms6detail17ComponentLifetime*;
     _ZZNK9gui_forms6detail17ControlHelpFields*;
     _ZZNK9gui_forms6detail17FailureStatistics*;
     _ZZNK9gui_forms6detail17RecordingServices*;

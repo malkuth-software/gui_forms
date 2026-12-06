@@ -117,7 +117,10 @@ bool SurfaceRoot::dispatch_context_request(ContextRequestOrigin origin, Point po
     ContextMenuRequest request{};
     request.origin = origin;
     request.window_position = keyboard ? Point{target_bounds.x, target_bounds.y} : position;
-    // From the target outward, until a control handles it.
+    // From the target outward, until a control handles it. A handler may
+    // close and destroy this window: the route ends there (handled, since
+    // nothing of the window may answer).
+    const detail::CallOutCaller caller = call_out_caller();
     const std::vector<Control::Ptr> route = route_to(target);
     for (ControlList::const_reverse_iterator iterator = route.rbegin(); iterator != route.rend(); ++iterator) {
         const Control::Ptr& control = *iterator;
@@ -126,8 +129,12 @@ bool SurfaceRoot::dispatch_context_request(ContextRequestOrigin origin, Point po
         request.location = Point{request.window_position.x - bounds.x, request.window_position.y - bounds.y};
         metrics_.record_callback_emitted();
         (*control).on_context_menu_requested(request);
-        if (request.handled) return true;
-        if (detail::ControlTreeAccess::mouse_events_(*control)) (*detail::ControlTreeAccess::mouse_events_(*control)).context_menu_requested.emit(request);
+        if (!caller.survived() || request.handled) return true;
+        if (detail::ControlTreeAccess::mouse_events_(*control) &&
+            !detail::call_out(caller, (*detail::ControlTreeAccess::mouse_events_(*control)).context_menu_requested,
+                              request)) {
+            return true;
+        }
         if (request.handled) return true;
     }
     return false;

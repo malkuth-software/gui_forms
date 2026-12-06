@@ -35,11 +35,13 @@ public:
         window_ = nullptr;
         // Revocation is teardown: a closed listener's exception is reported
         // and stops the process (STXC A5, class (b)).
-        if (publish_closed) emit_failing_fast("overlay.revoke", closed_);
+        if (publish_closed) detail::emit_failing_fast("overlay.revoke", closed_);
         owner_.reset();
         overlay_.reset();
     }
-    void publish_closed() { closed_.emit(); }
+    // The close's own event: the attachment is held by the window's caller
+    // (close_overlay), which tests its own survival afterwards.
+    void publish_closed() { detail::call_out_last(closed_); }
 
 private:
     SurfaceRoot* window_{};

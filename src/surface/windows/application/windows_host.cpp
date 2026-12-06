@@ -1,5 +1,6 @@
 #include "gui_forms/paint_framebuffer.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
+#include "../../../host/draw/draw_reentry_guard.hpp"
 #include "windows_host.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -3975,6 +3976,7 @@ private:
 #endif
 
     void present_live_surface_updates() {
+        const gui_forms::host::DrawReentryGuard reentry(drawing_, "windows.present_live_surface_updates");
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         // Placements are model-current. Never consume their generations while
         // the retained front belongs to an older layout, scale or revision.
@@ -4035,6 +4037,7 @@ private:
     }
 
     void paint() {
+        const gui_forms::host::DrawReentryGuard reentry(drawing_, "windows.paint");
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         const bool update_region_read = add_update_region_damage();
         PAINTSTRUCT paint_state{};
@@ -5019,6 +5022,8 @@ private:
     std::uint64_t live_present_duration_nanoseconds_{};
     std::uint64_t live_worst_present_duration_nanoseconds_{};
     bool in_size_move_{};
+    // A paint or live presentation is running (host::DrawReentryGuard).
+    bool drawing_{};
     std::shared_ptr<TitleCallbackState> title_state_{gui_forms::detail::make_library_shared<TitleCallbackState>()};
     std::shared_ptr<ClientSizeCallbackState> size_state_{gui_forms::detail::make_library_shared<ClientSizeCallbackState>()};
     bool closed_{};

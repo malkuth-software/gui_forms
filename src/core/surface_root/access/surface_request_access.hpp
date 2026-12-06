@@ -45,10 +45,12 @@ public:
         root.answer_tool_tip_request(id, result);
     }
     // A tooltip visibility change, in its fixed order: the current request
-    // is answered first, then tool_tip_visibility_changed is raised.
-    static void publish_tool_tip_change(SurfaceRoot& root, const ToolTipEvent& change) {
+    // is answered first, then tool_tip_visibility_changed is raised. False
+    // when a handler destroyed the window (call_out.hpp).
+    [[nodiscard]] static bool publish_tool_tip_change(SurfaceRoot& root, const ToolTipEvent& change) {
         root.tool_tip_request_changed(change);
-        root.tool_tip_visibility_changed_.emit(change);
+        const bool survived = detail::call_out(root.call_out_caller(), root.tool_tip_visibility_changed_, change);
+        return survived;
     }
     // A sub-surface's program tooltip, shown for `control`'s part `item_id`
     // (SurfaceRoot::show_requested_tool_tip).

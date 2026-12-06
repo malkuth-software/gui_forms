@@ -863,8 +863,15 @@ private:
 
     // -- realization --
     void realize();
+    // One pass of realize; false when the site did not survive the
+    // application code its views' events ran (realize then touches nothing).
+    [[nodiscard]] bool realize_pass();
     void remove_slot(StackSlot& slot) noexcept;
-    void sync_pages(StackSlot& slot, const DockNode& node);
+    // Brings the view of `stack` in line with its node; the stack is named by
+    // its node and its slot looked up again after the page set's events ran
+    // (an application handler may edit the layout, which realizes the site
+    // and replaces stacks_). False when the site did not survive them.
+    [[nodiscard]] bool sync_pages(DockNodeId stack);
     void supply_content(DockNodeId stack);
     void update_focus_regions();
     void on_layout_changed(const DockLayoutChange& change);
@@ -1317,6 +1324,11 @@ private:
     // Set while the site edits its views' page sets, whose selection events
     // it then ignores.
     bool syncing_{};
+    // realize is running (realize_pass): a realize asked for by application
+    // code its events ran is deferred to another pass (realize_again_), so
+    // stacks_ is never replaced under the pass's own loop (audit M8).
+    bool realizing_{};
+    bool realize_again_{};
     bool focused_{};
     Hit hot_{};
     Hit pressed_{};

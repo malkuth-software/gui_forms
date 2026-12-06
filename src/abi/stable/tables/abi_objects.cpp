@@ -238,6 +238,8 @@ gf_object_state object_state_of(ComponentState state) noexcept {
         return GF_OBJECT_STATE_DISPOSING;
     case ComponentState::disposed:
         return GF_OBJECT_STATE_DISPOSED;
+    case ComponentState::destroyed:
+        return GF_OBJECT_STATE_DISPOSED;
     }
     return GF_OBJECT_STATE_DISPOSED;
 }

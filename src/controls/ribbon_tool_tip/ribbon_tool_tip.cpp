@@ -1,4 +1,5 @@
 #include "gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "ribbon_tool_tip_layer/ribbon_tool_tip_layer.hpp"
 #include "ribbon_tool_tip_bubble.hpp"
@@ -375,7 +376,15 @@ void RibbonToolTip::target_pointer(const std::shared_ptr<Control>& target, const
     const bool same_pending = pending_target_.lock() == target && pending_item_ == item_id;
     const bool same_visible = visible_target_.lock() == target && visible_item_ == item_id;
     if (same_pending || same_visible) return;
-    if (pending_target_.lock() == target || visible_target_.lock() == target) hide();
+    if (pending_target_.lock() == target || visible_target_.lock() == target) {
+        // hide raises the hide event (audit M6): a handler may destroy this
+        // tooltip or change its mappings, so the entry is found again.
+        const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
+        hide();
+        if (!caller.survived()) return;
+        entry = find_entry(*target);
+        if (entry == nullptr) return;
+    }
     if (find_content(*entry, item_id) != nullptr) schedule_show(target, item_id, false);
 }
 
@@ -397,7 +406,14 @@ void RibbonToolTip::strip_focus(const std::shared_ptr<Control>& target, const st
     if (find_content(*entry, shown_id) == nullptr) shown_id.clear();
     const bool same_visible = visible_target_.lock() == target && visible_item_ == shown_id;
     if (same_visible) return;
-    if (pending_target_.lock() == target || visible_target_.lock() == target) hide();
+    if (pending_target_.lock() == target || visible_target_.lock() == target) {
+        // As in target_pointer (audit M6): the entry is found again.
+        const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
+        hide();
+        if (!caller.survived()) return;
+        entry = find_entry(*target);
+        if (entry == nullptr) return;
+    }
     if (find_content(*entry, shown_id) != nullptr) schedule_show(target, shown_id, true);
 }
 

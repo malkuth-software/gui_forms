@@ -127,10 +127,12 @@ Window::Window(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationR
     // The theme's backdrop request (stage T5) until the application makes
     // its own. Undeclared, the window is granted `opaque` whatever it asks.
     backdrop_request_ = (*theme_).definition().window_backdrop.request;
-    refresh_backdrop();
+    // No handler can be subscribed to a window under construction: these
+    // call-outs run no application code, and the window survives them.
+    static_cast<void>(refresh_backdrop());
     // The theme's `window { backdrop: ... }`, which may imply its own
     // request (implied_backdrop_request).
-    lower_theme_backdrop_chain();
+    static_cast<void>(lower_theme_backdrop_chain());
     const Rect initial_damage{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     add_damage_all_planes(initial_damage);
     metrics_.record_dirty_mark(initial_damage.area());
@@ -139,7 +141,7 @@ Window::Window(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationR
     // attached.
     if (application != nullptr && (*application).presentation_settings() != presentation_settings_) {
         presentation_base_ = (*application).presentation_settings();
-        apply_presentation(presentation_base_);
+        static_cast<void>(apply_presentation(presentation_base_));
     }
     // Last: a constructor that throws never leaves itself registered.
     (*resources_).attach(*this);

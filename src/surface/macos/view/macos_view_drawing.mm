@@ -11,6 +11,7 @@
 // reports what was copied (stage DP).
 
 #include "macos_view.hpp"
+#include "../../../host/draw/draw_reentry_guard.hpp"
 #include "../application/macos_main_work.hpp"
 #include "../application/macos_values.hpp"
 
@@ -152,6 +153,9 @@ using gui_forms::host::macos::MacPresentedFrame;
     if (!_model) {
         return;
     }
+    // A nested event loop inside the draw would replace the lists this draw
+    // indexes (audit M4): the second entry fails fast.
+    const gui_forms::host::DrawReentryGuard reentry(_drawing, "macos.draw_retained_rect");
     std::optional<MacCpuScope> cpuScope{};
     if (_cpuAttribution.enabled) cpuScope.emplace(_cpuAttribution, 0U);
     const std::chrono::steady_clock::time_point started =

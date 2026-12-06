@@ -3,6 +3,7 @@
 #include "gui_forms/window.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../surface_root/access/surface_host_access.hpp"
+#include "../../surface_root/access/surface_lifetime_access.hpp"
 #include "drag_items.hpp"
 #include "host_session_ic_checks.hpp"
 #include "session_directory.hpp"
@@ -317,6 +318,10 @@ void HostSession::DispatchVisitor::operator()(
     PayloadValue& payload) const {
     using Payload =
         std::remove_cv_t<std::remove_reference_t<PayloadValue>>;
+    // The window as a call-out's caller (call_out.hpp): a dispatch's
+    // handlers may destroy it, and the visitor then reads nothing of it.
+    const detail::CallOutCaller caller =
+        detail::CallOutCaller::of_window(detail::SurfaceLifetimeAccess::observe(*window).lock(), window);
     if constexpr (std::is_same_v<Payload, HostAttachEvent>) {
         UpdateScope update = (*window).begin_update();
         (*window).resize(payload.client_size);
@@ -357,6 +362,8 @@ void HostSession::DispatchVisitor::operator()(
             (*window).deferred_input_snapshot();
         (*result).handled =
             (*window).dispatch_pointer(std::move(payload));
+        // A handler that destroyed the window: nothing of it is read.
+        if (!caller.survived()) return;
         const DeferredInputSnapshot after =
             (*window).deferred_input_snapshot();
         (*result).input_deferred = after.deferred > before.deferred;
@@ -367,6 +374,8 @@ void HostSession::DispatchVisitor::operator()(
             (*window).deferred_input_snapshot();
         (*result).handled =
             (*window).dispatch_key(std::move(payload));
+        // A handler that destroyed the window: nothing of it is read.
+        if (!caller.survived()) return;
         const DeferredInputSnapshot after =
             (*window).deferred_input_snapshot();
         (*result).input_deferred = after.deferred > before.deferred;
@@ -377,6 +386,8 @@ void HostSession::DispatchVisitor::operator()(
             (*window).deferred_input_snapshot();
         (*result).handled =
             (*window).dispatch_text(std::move(payload));
+        // A handler that destroyed the window: nothing of it is read.
+        if (!caller.survived()) return;
         const DeferredInputSnapshot after =
             (*window).deferred_input_snapshot();
         (*result).input_deferred = after.deferred > before.deferred;

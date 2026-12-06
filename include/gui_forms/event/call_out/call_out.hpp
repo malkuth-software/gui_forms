@@ -1,0 +1,144 @@
+#pragma once
+
+// The one call-out (callback lifetimes, decision 2026-12-05, option c).
+//
+// Every place GUI.Forms runs application code goes through this header: an
+// event's handlers (Event::emit, emit_delivering), a control's overridable
+// handlers and paint routines, layout callbacks, and the C ABI's callbacks.
+// The caller names what it is (CallOutCaller: a component, a window, or
+// both); the call returns, [[nodiscard]], whether the caller survived the
+// application code. A caller that did not survive touches nothing of
+// itself afterwards: its storage may be gone.
+//
+// The tail forms (call_out_last, call_out_last_to) are for a call-out after
+// which the caller uses nothing of itself: the statement after one is the
+// end of the function or a return of nothing the caller owns. They hold no
+// token; tools/check_call_outs.py checks the statement that follows.
+//
+// A raw invocation of application code anywhere else (an emit, an
+// overridable handler called directly) fails tools/check_call_outs.py.
+//
+// What survived means: the caller's storage still exists. A component
+// carries a lifetime cell (Component::lifetime_cell_, made on its first
+// call-out), cleared by its destructor; a window's lifetime (WindowLifetime)
+// names the window until the window's destructor clears it. A disposed but
+// living component survived; the caller checks is_alive() itself where a
+// disposed state matters.
+//
+// Execution: the caller's thread (the root's, for a window or control).
+
+#include "gui_forms/component/component/component.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
+#include "gui_forms/event/event/event.hpp"
+#include "gui_forms/scheduler/types/scheduler_types.hpp"
+
+#include <functional>
+#include <memory>
+#include <utility>
+
+namespace gui_forms {
+class Window;
+} // namespace gui_forms
+
+namespace gui_forms::detail {
+
+class GUI_FORMS_API CallOutCaller final {
+public:
+    CallOutCaller() noexcept = default;
+
+    // The component `component` (a control, a timer, a binding source...).
+    // Makes its lifetime cell on first use (one allocation per component).
+    [[nodiscard]] static CallOutCaller of(const Component& component);
+    // The window or sub-surface whose lifetime is `lifetime` and which
+    // `presenting` named when the call-out began (SurfaceRoot's
+    // presenting window; null for a root presented otherwise).
+    [[nodiscard]] static CallOutCaller of_window(const std::shared_ptr<WindowLifetime>& lifetime,
+                                                 const Window* presenting) noexcept;
+    // This caller and the component `component` both: survived only while
+    // both do (a window's call-out into one of its controls, whose state the
+    // window reads afterwards).
+    [[nodiscard]] CallOutCaller with(const Component& component) const;
+
+    // Whether everything the caller names still exists.
+    [[nodiscard]] bool survived() const noexcept;
+
+private:
+    std::shared_ptr<const ComponentLifetime> component_{};
+    std::shared_ptr<const ComponentLifetime> second_{};
+    std::shared_ptr<const WindowLifetime> window_{};
+    const Window* presenting_{};
+    bool names_window_{};
+};
+
+// Raises `event` with `arguments` (Event::emit); whether `caller` survived.
+template <typename... EventArguments, typename... Passed>
+[[nodiscard]] bool call_out(const CallOutCaller& caller, Event<EventArguments...>& event, Passed&&... arguments) {
+    event.emit(std::forward<Passed>(arguments)...);
+    const bool survived = caller.survived();
+    return survived;
+}
+
+// As call_out, through Event::emit_delivering: a handler's std::exception is
+// rethrown here for the caller to deliver (the caller then did survive).
+template <typename... EventArguments, typename... Passed>
+[[nodiscard]] bool call_out_delivering(const CallOutCaller& caller, Event<EventArguments...>& event,
+                                       Passed&&... arguments) {
+    event.emit_delivering(std::forward<Passed>(arguments)...);
+    const bool survived = caller.survived();
+    return survived;
+}
+
+// Runs application code that is not an event: an overridable handler, a
+// paint routine, a layout callback, an ABI callback (`function` invoked
+// with `arguments`, as std::invoke); whether `caller` survived. The
+// function's own result, where it has one, is written to `*result` by the
+// overload below.
+template <typename Function, typename... Passed>
+[[nodiscard]] bool call_out_to(const CallOutCaller& caller, Function&& function, Passed&&... arguments) {
+    std::invoke(std::forward<Function>(function), std::forward<Passed>(arguments)...);
+    const bool survived = caller.survived();
+    return survived;
+}
+
+template <typename Result, typename Function, typename... Passed>
+[[nodiscard]] bool call_out_for(const CallOutCaller& caller, Result& result, Function&& function,
+                                Passed&&... arguments) {
+    result = std::invoke(std::forward<Function>(function), std::forward<Passed>(arguments)...);
+    const bool survived = caller.survived();
+    return survived;
+}
+
+// Runs application code held as a callable object (a timer's callback, a
+// live surface's handler) behind the fail-fast gate at `site`
+// (call_object_failing_fast: an exception from it ends the process);
+// whether `caller` survived.
+template <typename Target, typename... Arguments>
+[[nodiscard]] bool call_out_gated(const CallOutCaller& caller, const GateSite site, Target& target,
+                                  Arguments&... arguments) noexcept {
+    static_cast<void>(call_object_failing_fast(site, target, arguments...));
+    const bool survived = caller.survived();
+    return survived;
+}
+
+// The tail forms: nothing of the caller is used after them (the header).
+template <typename... EventArguments, typename... Passed>
+void call_out_last(Event<EventArguments...>& event, Passed&&... arguments) {
+    event.emit(std::forward<Passed>(arguments)...);
+}
+
+template <typename... EventArguments, typename... Passed>
+void call_out_last_delivering(Event<EventArguments...>& event, Passed&&... arguments) {
+    event.emit_delivering(std::forward<Passed>(arguments)...);
+}
+
+template <typename Function, typename... Passed>
+void call_out_last_to(Function&& function, Passed&&... arguments) {
+    std::invoke(std::forward<Function>(function), std::forward<Passed>(arguments)...);
+}
+
+template <typename Target, typename... Arguments>
+void call_out_last_gated(const GateSite site, Target& target, Arguments&... arguments) noexcept {
+    static_cast<void>(call_object_failing_fast(site, target, arguments...));
+}
+
+} // namespace gui_forms::detail

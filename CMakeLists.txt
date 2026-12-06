@@ -990,6 +990,7 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/relative_pointer/window_relative_pointer.cpp
     src/core/surface_root/accelerator/accelerator_token.cpp
     src/core/control/dispatcher/control_dispatcher.cpp
+    src/core/component/call_out/call_out.cpp
     src/core/component/component/component.cpp
     src/core/component/component_container/component_container.cpp
     src/core/timer/timer/timer.cpp

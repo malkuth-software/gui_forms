@@ -2045,6 +2045,12 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
+   .. cpp:function:: detail::CallOutCaller call_out_caller() const noexcept
+
+      *Protected.*
+
+      The root as a call-out's caller (call_out.hpp): survived while the window that presents it now has not been destroyed.
+
    .. cpp:function:: void set_native_window_state(NativeWindowState state)
 
       *Protected.*

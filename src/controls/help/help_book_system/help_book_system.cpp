@@ -11,9 +11,11 @@
 #include <array>
 #include <algorithm>
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <span>
 #include <utility>
+#include <vector>
 
 namespace gui_forms {
 namespace detail {
@@ -72,6 +74,21 @@ private:
 } // namespace detail
 
 namespace {
+
+// A retired popup's or pick layer's release at the window's next dispatcher
+// turn: by then no frame of their events is on the stack (HelpBookSystem::
+// retire). Holds the controls only, never the system, which may be gone.
+struct ReleaseRetired final {
+    Control::Ptr first{};
+    Control::Ptr second{};
+    // Earlier ones that had no window to post to (HelpBookSystem::retired_).
+    std::vector<Control::Ptr> earlier{};
+    void operator()() noexcept {
+        first.reset();
+        second.reset();
+        earlier.clear();
+    }
+};
 
 constexpr double popup_gap = 4.0;
 constexpr double popup_minimum_height = 96.0;
@@ -535,8 +552,6 @@ bool HelpBookSystem::open_popup(HelpPageModel page, const Control::Ptr& anchor) 
     close_popup();
     // A popup still closing is not replaced until it has closed.
     if (!popup_presentation_.is_closed()) return false;
-    retired_layer_.reset();
-    retired_book_.reset();
     Window* const window = (*anchor).attached_window();
     if (window == nullptr) return false;
     const std::string prefix = options_.stable_id;
@@ -583,12 +598,28 @@ bool HelpBookSystem::open_popup(HelpPageModel page, const Control::Ptr& anchor) 
 void HelpBookSystem::close_popup() noexcept {
     if (!popup_presentation_.begin_closing()) return;
     PopupShown& closing = *popup_presentation_.closing_state();
+    Window* const window = closing.layer ? (*closing.layer).attached_window() : nullptr;
     closing.overlay.disconnect();
-    if (closing.layer) {
-        retired_layer_ = std::move(closing.layer);
-        retired_book_ = std::move(closing.book);
-    }
+    if (closing.layer) retire(window, std::move(closing.layer), std::move(closing.book));
     popup_presentation_.finish_closing();
+}
+
+// An allocation failure here ends the process (the closing callers are
+// noexcept): there is no state to fall back to that keeps the frames on the
+// stack alive.
+void HelpBookSystem::retire(Window* const window, Control::Ptr first, Control::Ptr second) {
+    if (window != nullptr) {
+        // A window whose dispatcher is closing refuses the post by name (not
+        // pending); the controls then wait here.
+        const DispatchOperation posted =
+            (*window).begin_invoke(std::function<void()>(ReleaseRetired{first, second, retired_}));
+        if (posted.pending()) {
+            retired_.clear();
+            return;
+        }
+    }
+    if (first) retired_.push_back(std::move(first));
+    if (second) retired_.push_back(std::move(second));
 }
 
 bool HelpBookSystem::popup_open() const noexcept {
@@ -630,7 +661,6 @@ bool HelpBookSystem::enter_help_mode(Window& window) {
     const Control::Ptr root = window.root();
     if (!root) return false;
     if (!pick_presentation_.is_closed()) return false;
-    retired_pick_.reset();
     std::shared_ptr<detail::HelpPickLayer> layer =
         make_control<detail::HelpPickLayer>(StableId(options_.stable_id + ".pick"), *this, window);
     const Size client = window.client_size();
@@ -684,7 +714,7 @@ void HelpBookSystem::cancel_help_mode() noexcept {
     closing.lease.scope = FocusScopeId{};
     closing.lease.overlay_closed.disconnect();
     closing.lease.overlay.disconnect();
-    if (closing.layer) retired_pick_ = std::move(closing.layer);
+    if (closing.layer) retire(closing.window, std::move(closing.layer), Control::Ptr{});
     pick_presentation_.finish_closing();
 }
 
@@ -696,7 +726,7 @@ void HelpBookSystem::on_pick_revoked() {
     closing.lease.scope = FocusScopeId{};
     closing.window = nullptr;
     closing.lease.overlay_closed.disconnect();
-    if (closing.layer) retired_pick_ = std::move(closing.layer);
+    if (closing.layer) retire(nullptr, std::move(closing.layer), Control::Ptr{});
     pick_presentation_.finish_closing();
 }
 

@@ -960,12 +960,17 @@ void SurfaceRoot::close_overlay(detail::OverlayAttachment& overlay) noexcept {
     }
     // Publishing the close is the overlay's own event (already behind its
     // gate): a throw past it here is a defect, stopped at the gate.
-    detail::call_failing_fast("overlay.publish_closed", &SurfaceRoot::publish_overlay_closed, *this, owner, attachment);
+    // A closed handler that destroyed the window: nothing of it is touched.
+    const bool survived = detail::call_failing_fast("overlay.publish_closed", &SurfaceRoot::publish_overlay_closed,
+                                                    *this, owner, attachment);
+    if (!survived) return;
     --overlay_close_depth_;
 }
 
-void SurfaceRoot::publish_overlay_closed(const Control::Ptr& owner,
+bool SurfaceRoot::publish_overlay_closed(const Control::Ptr& owner,
                                          const std::shared_ptr<detail::OverlayAttachment>& attachment) {
+    // The attachment is held by the caller; the window is the caller.
+    const detail::CallOutCaller caller = call_out_caller();
     const detail::BoundMemberFunction<
         void (detail::OverlayAttachment::*)()> publish_closed(
             *attachment, &detail::OverlayAttachment::publish_closed);
@@ -974,6 +979,8 @@ void SurfaceRoot::publish_overlay_closed(const Control::Ptr& owner,
     } else {
         publish_closed();
     }
+    const bool survived = caller.survived();
+    return survived;
 }
 
 // recursion-bound: maximum_overlay_depth; stack 160 bytes per level
@@ -1207,11 +1214,14 @@ bool SurfaceRoot::request_focus(const Control::Ptr& control) {
         moved.current_id = (*current).runtime_id();
         moved.stable_id = std::string((*current).stable_id().value());
     }
+    // The presenter's tooltip event may destroy the window.
     if (tool_tips_) (*tool_tips_).focus_changed(current);
+    if (window_destroyed(*lifetime, presenting)) return false;
     // Focus moving outside the relative pointer's owner gives the pointer
     // back, before the change is announced.
     end_relative_pointer_for_focus(current);
-    focused_control_changed_.emit(moved);
+    if (window_destroyed(*lifetime, presenting)) return false;
+    detail::call_out_last(focused_control_changed_, moved);
     return true;
 }
 
@@ -1679,11 +1689,16 @@ FocusScopeId SurfaceRoot::begin_focus_scope(const Control::Ptr& root,
     state.options = options;
     focus_scopes_.push_back(state);
     ++semantic_generation_;
+    // Every raiser below may close and destroy this window: nothing of it is
+    // read after that (the scope's identity is the caller's own copy).
+    const detail::CallOutCaller caller = call_out_caller();
     // A modal layer or menu over the window ends the pointer sequences in
     // progress (input order rule 5), and a relative pointer mode whose owner
     // it does not hold.
     break_pointer_sequences();
+    if (!caller.survived()) return state.id;
     end_relative_pointer_for_scope(root);
+    if (!caller.survived()) return state.id;
 
     const std::size_t depth = focus_scope_depth();
     metrics_.record_focus_scope_opened(depth);
@@ -1693,14 +1708,9 @@ FocusScopeId SurfaceRoot::begin_focus_scope(const Control::Ptr& root,
     change.stable_id = state.stable_id;
     change.depth = depth;
     change.opened = true;
-    // A focus_scope_changed handler may close and destroy this window:
-    // nothing of it is read after that (the scope's identity is the
-    // caller's own copy).
-    const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
-    Window* const presenting = (*lifetime).window;
-    focus_scope_changed_.emit(change);
-    if (window_destroyed(*lifetime, presenting)) return state.id;
+    if (!detail::call_out(caller, focus_scope_changed_, change)) return state.id;
     if (tool_tips_) (*tool_tips_).scope_changed();
+    if (!caller.survived()) return state.id;
 
     bool remains_active = false;
     for (const FocusScopeState& candidate : focus_scopes_) {
@@ -1746,6 +1756,9 @@ bool SurfaceRoot::end_focus_scope(FocusScopeId scope,
     (*found).active = false;
     const bool closes_top = std::next(found) == focus_scopes_.end();
 
+    // Focus handlers and the scope's own event may close and destroy this
+    // window: nothing of it is read after that.
+    const detail::CallOutCaller caller = call_out_caller();
     bool restored = false;
     if (closes_top) {
         Control::Ptr restoration;
@@ -1775,6 +1788,7 @@ bool SurfaceRoot::end_focus_scope(FocusScopeId scope,
             static_cast<void>(move_focus(true));
         }
     }
+    if (!caller.survived()) return true;
 
     const std::size_t depth = focus_scope_depth();
     metrics_.record_focus_scope_closed(restored, depth);
@@ -1796,7 +1810,7 @@ bool SurfaceRoot::end_focus_scope(FocusScopeId scope,
             FocusScopePublication{
                 this, notification_owner, notification_key, change});
     } else {
-        focus_scope_changed_.emit(change);
+        detail::call_out_last(focus_scope_changed_, change);
     }
     return true;
 }
@@ -1885,7 +1899,11 @@ bool SurfaceRoot::move_focus(bool forward) {
                                    : current_index - 1U;
     }
     pending_focus_traversal_ = forward ? FocusTraversal::forward : FocusTraversal::backward;
+    // Focus handlers may close and destroy this window: the traversal mark
+    // is written back only while it lives.
+    const detail::CallOutCaller caller = call_out_caller();
     const bool moved = request_focus(candidates[index]);
+    if (!caller.survived()) return moved;
     pending_focus_traversal_ = FocusTraversal::none;
     return moved;
 }
@@ -2169,9 +2187,11 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
         }
         if (tool_tips_) {
             (*tool_tips_).pointer_moved(event.position, hovered_.lock(), FrameClock::now());
+            if (window_destroyed(*lifetime, presenting)) return true;
         }
     } else if (event.action == PointerAction::down && tool_tips_) {
         (*tool_tips_).pointer_pressed();
+        if (window_destroyed(*lifetime, presenting)) return true;
     } else if (event.action == PointerAction::leave) {
         // The pointer left the window: nothing is hovered until it returns,
         // and the control it was over is no longer hot: its MouseLeave
@@ -2188,6 +2208,7 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
         hovered_.reset();
         interaction.hover_entered({}, event.position, input_time, pointer_settings);
         if (tool_tips_) (*tool_tips_).pointer_left();
+        if (window_destroyed(*lifetime, presenting)) return true;
     }
     sync_hover_wake();
     Control::Ptr pressed_for_release;
@@ -2243,11 +2264,15 @@ bool SurfaceRoot::route_pointer(PointerEvent& event, Control::Ptr& pressed_for_r
     // pressed control for the later click qualification.
     const bool primary_release = event.action == PointerAction::up &&
         event.button == PointerButton::primary;
+    // Every handler below may close and destroy this window: the route ends
+    // there, as dispatch_pointer_in_frame then sees.
+    const detail::CallOutCaller caller = call_out_caller();
     if (primary_release) {
         pressed_for_release = pressed_.lock();
         pressed_.reset();
         defer_capture_changed_ = true;
         release_pointer();
+        if (!caller.survived()) return true;
         defer_capture_changed_ = false;
     }
     // The secondary and middle buttons click too (WinForms' Click on any
@@ -2267,9 +2292,11 @@ bool SurfaceRoot::route_pointer(PointerEvent& event, Control::Ptr& pressed_for_r
         }
         metrics_.record_callback_emitted();
         (*control).on_pointer_preview(event);
+        if (!caller.survived()) return true;
         // A handler may dispose its own control (audit A6).
         if ((*control).is_alive()) {
             detail::ControlTreeAccess::publish_change(*control, detail::ControlTreeAccess::pointer_preview_observed_(*control), event);
+            if (!caller.survived()) return true;
         }
         if (event.handled) {
             if (primary_press) trace_press(event, target.get(), control.get(), PressOutcome::preview_handled);
@@ -5307,6 +5334,15 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
     shadow_frame.returned();
 }
 
+SurfaceRoot::ControlList SurfaceRoot::overlay_roots_now() const {
+    ControlList roots{};
+    roots.reserve(overlays_.size());
+    for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+        if (Control::Ptr overlay_root = (*overlay).overlay()) roots.push_back(std::move(overlay_root));
+    }
+    return roots;
+}
+
 // The layout flush itself, inside ensure_layout's frame.
 void SurfaceRoot::flush_layout_in_frame() {
     detail::FramePhaseScope laying(frame_phases_, detail::FramePhase::laying_out);
@@ -5327,11 +5363,13 @@ void SurfaceRoot::flush_layout_in_frame() {
             const Rect slot = root_layout_rectangle();
             const Size slot_size{slot.width, slot.height};
             measure_dirty_recursive(root_, slot_size, measure_visited, measured);
-            for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-                if (const Control::Ptr overlay_root = (*overlay).overlay()) {
-                    measure_dirty_recursive(overlay_root, client_extent_.size(), measure_visited,
-                                            measured);
-                }
+            // The overlay roots as they stand before the layout callbacks
+            // run, held (audit M3): a callback that opens or closes an
+            // overlay changes overlays_, never this walk. One opened meanwhile
+            // is laid out by the next pass, which its attach requests.
+            ControlList overlay_roots = overlay_roots_now();
+            for (const Control::Ptr& overlay_root : overlay_roots) {
+                measure_dirty_recursive(overlay_root, client_extent_.size(), measure_visited, measured);
             }
             metrics_.record_measure(measure_visited, measured);
 
@@ -5341,11 +5379,10 @@ void SurfaceRoot::flush_layout_in_frame() {
             // A tooltip below a control follows it before the overlays are
             // arranged.
             if (tool_tips_) (*tool_tips_).root_arranged();
-            for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-                if (const Control::Ptr overlay_root = (*overlay).overlay()) {
-                    arrange_dirty_recursive(overlay_root, detail::ControlTreeAccess::requested_bounds_(*overlay_root),
-                                            arrange_visited, arranged);
-                }
+            overlay_roots = overlay_roots_now();
+            for (const Control::Ptr& overlay_root : overlay_roots) {
+                arrange_dirty_recursive(overlay_root, detail::ControlTreeAccess::requested_bounds_(*overlay_root),
+                                        arrange_visited, arranged);
             }
             metrics_.record_arrange(arrange_visited, arranged);
 

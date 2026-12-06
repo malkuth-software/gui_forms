@@ -495,33 +495,50 @@ struct PropertyList::Impl final {
                  std::max(0.0, owner.committed_arranged_bounds().width),
                  header_height});
         }
-        for (RowState& state : rows) {
+        // Each `visible` write raises its change event, whose handler may
+        // replace the rows or dispose the list (audit M7): the placements
+        // are taken from the rows first, holding their controls, and the
+        // writes walk that list, stopping when the list is disposed.
+        std::vector<EditorPlacement> placements{};
+        placements.reserve(rows.size());
+        for (const RowState& state : rows) {
             if (state.group_index >= groups.size() ||
                 state.row_index >= groups[state.group_index].rows.size()) {
                 continue;
             }
-            const bool visible = groups[state.group_index].expanded &&
-                row_visible(state);
-            if (state.editor) {
-                (*state.editor).visible = visible;
+            EditorPlacement placement{};
+            placement.visible = groups[state.group_index].expanded && row_visible(state);
+            placement.editor = state.editor;
+            placement.reset_button = state.reset_button;
+            placement.editor_bounds = {state.value_bounds.x, state.value_bounds.y - scroll_offset,
+                                       state.value_bounds.width, state.value_bounds.height};
+            placement.reset_bounds = {state.reset_bounds.x, state.reset_bounds.y - scroll_offset,
+                                      state.reset_bounds.width, state.reset_bounds.height};
+            placements.push_back(std::move(placement));
+        }
+        const Control::Ptr pinned = owner.weak_from_this().lock();
+        for (const EditorPlacement& placement : placements) {
+            if (placement.editor) (*placement.editor).visible = placement.visible;
+            if (!owner.is_alive()) return;
+            if (placement.reset_button) (*placement.reset_button).visible = placement.visible;
+            if (!owner.is_alive()) return;
+            if (placement.visible && placement.editor && (*placement.editor).parent().get() == &owner) {
+                owner.set_child_layout(placement.editor, placement.editor_bounds);
             }
-            if (state.reset_button) {
-                (*state.reset_button).visible = visible;
-            }
-            if (visible && state.editor) {
-                owner.set_child_layout(state.editor,
-                    {state.value_bounds.x,
-                     state.value_bounds.y - scroll_offset,
-                     state.value_bounds.width, state.value_bounds.height});
-            }
-            if (visible && state.reset_button) {
-                owner.set_child_layout(state.reset_button,
-                    {state.reset_bounds.x,
-                     state.reset_bounds.y - scroll_offset,
-                     state.reset_bounds.width, state.reset_bounds.height});
+            if (placement.visible && placement.reset_button && (*placement.reset_button).parent().get() == &owner) {
+                owner.set_child_layout(placement.reset_button, placement.reset_bounds);
             }
         }
     }
+
+    // One row's editor placement, taken before the writes (arrange_editors).
+    struct EditorPlacement final {
+        Control::Ptr editor;
+        Control::Ptr reset_button;
+        bool visible{};
+        Rect editor_bounds{};
+        Rect reset_bounds{};
+    };
 
     void ensure_visible(std::string_view row_id) {
         RowState* row = find_row(row_id);
