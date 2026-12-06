@@ -4,7 +4,7 @@
   "generated_by": "tools/ic_declarations.py",
   "declaration": {
     "path": "src/core/resources/fonts/bundled_font_set.ic.toml",
-    "sha256": "af70ad8af215ab84a85a51f259df1338d68bb2d8b269aabadcbb025bd3cf46b0"
+    "sha256": "41a26f4970a68837a7e629f6d5084ca230fed756f67126ed0739f42ec9b17993"
   },
   "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
   "obligations": [

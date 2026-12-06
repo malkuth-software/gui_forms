@@ -525,6 +525,10 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
     // or --mcp-script it joins every window as it becomes ready, and ends after the windowing.
     const automation::AutomationRunScope automation_scope{};
 #endif
+    // The core fonts' decode, published at create, ends here, before the
+    // host's windows: the run's first layout finds the faces decoded, and
+    // the shared pool is free for the run's frames.
+    if (core_fonts_ != nullptr) (*core_fonts_).finish();
     // Before any native window exists (stage T5).
     for (ApplicationWindow& entry : windows) {
         if (entry.options.non_opaque) static_cast<void>((*entry.model).declare_non_opaque());

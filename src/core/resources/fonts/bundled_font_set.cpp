@@ -791,6 +791,36 @@ void BundledFontSet::load_from_pack(std::size_t index) {
     }
 }
 
+bool BundledFontSet::claim_core_groups() noexcept {
+    if (!pack_set_ || !pack_opened_) return false;
+    std::uint32_t unclaimed = 0U;
+    const bool claimed = eager_claimed_.compare_exchange_strong(unclaimed, 1U, std::memory_order_acq_rel,
+                                                                std::memory_order_relaxed);
+    return claimed;
+}
+
+std::uint32_t BundledFontSet::core_group_count() const noexcept {
+    if (!pack_set_ || !pack_opened_) return 0U;
+    std::uint32_t count{};
+    for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) {
+        if ((*index_).groups[group].eager) ++count;
+    }
+    return count;
+}
+
+void BundledFontSet::decode_core_group(const std::uint32_t ordinal) {
+    if (!pack_set_ || !pack_opened_) return;
+    std::uint32_t seen{};
+    for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) {
+        if (!(*index_).groups[group].eager) continue;
+        if (seen == ordinal) {
+            decode_group_once(group);
+            return;
+        }
+        ++seen;
+    }
+}
+
 void BundledFontSet::decode_core_faces(const CancellationFlag& cancellation) {
     if (!pack_set_) {
         for (const BundledFaceUse& use : face_uses) {
@@ -801,14 +831,11 @@ void BundledFontSet::decode_core_faces(const CancellationFlag& cancellation) {
         }
         return;
     }
-    std::uint32_t unclaimed = 0U;
-    if (!eager_claimed_.compare_exchange_strong(unclaimed, 1U, std::memory_order_acq_rel, std::memory_order_relaxed))
-        return;
-    if (!pack_opened_) return;
-    for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) {
+    if (!claim_core_groups()) return;
+    const std::uint32_t count = core_group_count();
+    for (std::uint32_t ordinal = 0U; ordinal < count; ++ordinal) {
         if (cancellation.requested()) return;
-        if (!(*index_).groups[group].eager) continue;
-        decode_group_once(group);
+        decode_core_group(ordinal);
     }
 }
 

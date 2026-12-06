@@ -228,15 +228,24 @@ public:
     [[nodiscard]] std::uint64_t loaded_bytes() const;
     // Pack groups decoded so far, refused ones included; 0 for a directory set.
     [[nodiscard]] std::size_t decoded_group_count() const;
-    // Decodes the core faces now, before anything asks for them: a pack set's eager groups,
-    // or a directory set's required faces, each through its gate as a request would, so a
-    // face decoded here is kept and handed to every later request. Stops between groups (or
-    // faces) once `cancellation` is requested; a group already decoding finishes. A pack
-    // set's eager groups are claimed here, so the first request does not decode them again:
-    // a request meanwhile waits only for its own face's group, and only while that group is
-    // being decoded; a group not yet reached is decoded by the request that needs it.
-    // Nothing for a set whose eager groups a request or the start-up check already claimed.
-    // Any thread: CoreFontStart calls it on its worker at Application::create.
+    // The core faces: a pack set's eager groups, or a directory set's required faces, decoded
+    // before anything asks for them, each through its gate as a request would, so a face
+    // decoded here is kept and handed to every later request; a request meanwhile waits only
+    // for its own face's group, and only while that group is being decoded. Any thread
+    // (CoreFontStart publishes them to the shared pool at Application::create).
+    //
+    // Claims a pack set's eager groups, so the first request does not decode them itself:
+    // true when this call claimed them (decode each with decode_core_group); false for a
+    // directory set, a pack that did not open, or groups a request or the start-up check
+    // claimed first. A claimed group no one decodes is decoded by the request that needs it.
+    [[nodiscard]] bool claim_core_groups() noexcept;
+    // The pack's eager groups; 0 for a directory set.
+    [[nodiscard]] std::uint32_t core_group_count() const noexcept;
+    // Decodes the `ordinal`th eager group (0 to core_group_count() - 1) through its gate.
+    void decode_core_group(std::uint32_t ordinal);
+    // The serial form: claims and decodes the eager groups in turn, or reads a directory
+    // set's required faces, stopping between groups (or faces) once `cancellation` is
+    // requested; a group already decoding finishes.
     void decode_core_faces(const CancellationFlag& cancellation);
 
 private:

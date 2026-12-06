@@ -412,9 +412,10 @@ Core, never from files beside the program. The build packs every face of
 groups of `assets/fonts/font-pack.manifest` (`cmake/FontPack.cmake`), and
 the `gui_forms_font_pack_round_trip` test in gui_forms_tests checks the built
 pack against the files. At run time the interface group (every Portsmouth face and Carlito) is
-decoded as the application starts: `Application::create` starts its decode
-on a worker, so it overlaps the theme compile and the windows' construction,
-and text waits for a face only while that face's group is still decoding.
+decoded as the application starts: `Application::create` publishes its
+decode to the core worker pool and returns, so it overlaps the theme compile
+and the windows' construction, and text waits for a face only while that
+face's group is still decoding.
 Without the application library (tests, headless use) it is decoded on the
 first request for any face. Every other group is decoded on the first
 request for one of its faces, on the core worker pool. Each face is checked

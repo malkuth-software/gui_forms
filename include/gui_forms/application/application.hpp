@@ -387,9 +387,10 @@ struct GUI_FORMS_API ApplicationCreateResult final {
 class GUI_FORMS_API Application final {
 public:
     static constexpr std::size_t maximum_windows = 64U;
-    // Makes the application and registers it as current: starts decoding
-    // the core fonts on a worker (the bundled font pack's eager groups,
-    // where the application library knows the host's fonts), then compiles
+    // Makes the application and registers it as current: publishes the
+    // core fonts' decode to the shared pool (the bundled font pack's eager
+    // groups, where the application library knows the host's fonts; run
+    // waits for it before the host's windows), then compiles
     // its theme (the base, then the packages) into fresh resources, so the
     // decode overlaps the compile and the windows' construction. Refused,
     // making nothing, while another application is current
@@ -518,8 +519,8 @@ private:
     // Shared with joined windows, which read it from their threads.
     std::shared_ptr<std::atomic<bool>> tool_tips_shown_{};
     // The core fonts' start (create): the application's font set, its core
-    // faces decoding on a worker, held until the first run has taken the
-    // set (released when run returns, at close, and at shutdown).
+    // faces decoding on the shared pool, held until the first run has taken
+    // the set (released when run returns, at close, and at shutdown).
     std::unique_ptr<detail::CoreFontStart> core_fonts_{};
     // Paths request_open_files kept and take_open_files has not taken.
     std::vector<std::string> pending_open_files_{};

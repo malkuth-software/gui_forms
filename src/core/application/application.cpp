@@ -415,9 +415,9 @@ ApplicationCreateResult Application::create(ApplicationConfig config) {
         return result;
     }
     // The core fonts first, at this fixed point (owner, 2026-12-06: they
-    // load as soon as possible): their decode runs on a worker while the
-    // theme compiles and the program builds its windows. A refusal below
-    // cancels it and waits for the group being decoded.
+    // load as soon as possible): their decode runs on the shared pool while
+    // the theme compiles and the program builds its windows. A refusal
+    // below cancels it and waits for the group being decoded.
     std::unique_ptr<detail::CoreFontStart> core_fonts = detail::CoreFontStart::start();
     std::shared_ptr<ApplicationResources> resources = gui_forms::detail::make_library_shared<ApplicationResources>(config.image_limits);
     // The theme compiles here, once (APP_WINDOW_RULES_DESIGN K.1): the base,

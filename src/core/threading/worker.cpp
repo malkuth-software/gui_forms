@@ -334,6 +334,42 @@ bool run_claimed(SharedPool& shared, const std::span<const AtomicTask> tasks) no
     return true;
 }
 
+} // namespace
+
+// An open begin_shared batch: its own copy of the tasks, which the pool's
+// tasks point at, and whether it is still open.
+struct SharedBatch::State final {
+    std::vector<AtomicTask> entries{};
+    std::vector<stxlib::PoolTask> slots{};
+    bool open{false};
+};
+
+namespace {
+
+// This thread's open begin_shared batch, which its next shared call
+// finishes first (STXlib lets only the beginning thread wait for it).
+thread_local SharedBatch::State* owner_open_batch = nullptr;
+
+// Waits for `batch` and gives the shared pool back.
+void finish_open_batch(SharedBatch::State& batch) noexcept {
+    if (!batch.open) return;
+    SharedPool& shared = shared_pool();
+    const stxlib::OperationStatus waited = shared.pool.wait();
+    // STXlib's fail-fast, not GUI.Forms': GUIForms::Threading links no
+    // GUI.Forms core library. A refused wait means a wait on another
+    // thread than the batch's, which finish's contract rules out.
+    stxlib::check_or_fail_fast(waited);
+    batch.open = false;
+    if (owner_open_batch == &batch) owner_open_batch = nullptr;
+    release_shared(shared);
+}
+
+// Finishes this thread's open batch, so the thread never waits on its own.
+void end_owner_batch() noexcept {
+    SharedBatch::State* const open = owner_open_batch;
+    if (open != nullptr) finish_open_batch(*open);
+}
+
 void require_entries(const std::span<const AtomicTask> tasks) noexcept {
     for (const AtomicTask& task : tasks) STXLIB_REQUIRE(task.entry != nullptr, "AtomicThreadPool::run_shared: a task has no entry");
 }
@@ -343,6 +379,7 @@ void require_entries(const std::span<const AtomicTask> tasks) noexcept {
 bool AtomicThreadPool::run_shared(const std::span<const AtomicTask> tasks) noexcept {
     require_entries(tasks);
     if (tasks.empty()) return false;
+    end_owner_batch();
     SharedPool& shared = shared_pool();
     std::uint32_t seen = shared_idle;
     if (claim_shared(shared, seen)) {
@@ -356,6 +393,7 @@ bool AtomicThreadPool::run_shared(const std::span<const AtomicTask> tasks) noexc
 bool AtomicThreadPool::run_shared_in_turn(const std::span<const AtomicTask> tasks) noexcept {
     require_entries(tasks);
     if (tasks.empty()) return false;
+    end_owner_batch();
     SharedPool& shared = shared_pool();
     for (;;) {
         std::uint32_t seen = shared_idle;
@@ -366,11 +404,68 @@ bool AtomicThreadPool::run_shared_in_turn(const std::span<const AtomicTask> task
         // No pool for the rest of the process, or the caller is a task of
         // a shared batch (whose own batch may hold the pool): here, now.
         if (seen == shared_closed || in_shared_task) break;
-        // stxc-wait: join the holding caller's batch ends it, finite as every batch is (release_shared and shut_down notify); a caller inside a shared batch never waits (in_shared_task)
+        // stxc-wait: join the holding caller's batch ends it, finite as every batch is (release_shared and shut_down notify); a caller inside a shared batch never waits (in_shared_task); an open begin_shared batch is never this thread's own (end_owner_batch)
         shared.phase.wait(seen, std::memory_order_acquire);
     }
     run_inline(tasks);
     return false;
+}
+
+SharedBatch AtomicThreadPool::begin_shared(const std::span<const AtomicTask> tasks) noexcept {
+    require_entries(tasks);
+    end_owner_batch();
+    SharedBatch none{};
+    if (tasks.empty() || in_shared_task || tasks.size() > std::numeric_limits<std::uint32_t>::max()) return none;
+    std::unique_ptr<SharedBatch::State> batch{};
+    try {
+        batch = std::make_unique<SharedBatch::State>();
+        (*batch).entries.assign(tasks.begin(), tasks.end());
+        (*batch).slots.resize(tasks.size());
+    } catch (const std::exception&) {
+        // std::bad_alloc or std::length_error: nothing begun.
+        return none;
+    }
+    SharedPool& shared = shared_pool();
+    std::uint32_t seen = shared_idle;
+    if (!claim_shared(shared, seen)) return none;
+    for (std::size_t index = 0; index < tasks.size(); ++index) {
+        (*batch).slots[index] = stxlib::PoolTask{.function = &run_shared_task, .argument = &(*batch).entries[index]};
+    }
+    const stxlib::View<stxlib::PoolTask> published((*batch).slots.data(),
+                                                   static_cast<stxlib::usize>((*batch).slots.size()));
+    const stxlib::OperationStatus begun = shared.pool.begin(published);
+    if (begun.failed()) {
+        // A refused begin ran nothing.
+        release_shared(shared);
+        return none;
+    }
+    (*batch).open = true;
+    owner_open_batch = batch.get();
+    SharedBatch result(std::move(batch));
+    return result;
+}
+
+SharedBatch::SharedBatch() noexcept = default;
+
+SharedBatch::SharedBatch(std::unique_ptr<State> state) noexcept : state_(std::move(state)) {}
+
+SharedBatch::SharedBatch(SharedBatch&& other) noexcept = default;
+
+SharedBatch& SharedBatch::operator=(SharedBatch&& other) noexcept {
+    if (this == &other) return *this;
+    finish();
+    state_ = std::move(other.state_);
+    return *this;
+}
+
+SharedBatch::~SharedBatch() { finish(); }
+
+bool SharedBatch::begun() const noexcept { return state_ != nullptr; }
+
+bool SharedBatch::open() const noexcept { return state_ != nullptr && (*state_).open; }
+
+void SharedBatch::finish() noexcept {
+    if (state_ != nullptr) finish_open_batch(*state_);
 }
 
 void AtomicThreadPool::shutdown_shared() noexcept {

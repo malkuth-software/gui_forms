@@ -30,6 +30,60 @@
       }
     },
     {
+      "name": "gui_forms.bundledfontset.claim_core_groups",
+      "mode": "legal",
+      "call": "claim_core_groups",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::BundledFontSet"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.bundledfontset.core_group_count",
+      "mode": "legal",
+      "call": "core_group_count",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::BundledFontSet"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
+      "name": "gui_forms.bundledfontset.decode_core_group",
+      "mode": "legal",
+      "call": "decode_core_group",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::BundledFontSet"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {}
+    },
+    {
       "name": "gui_forms.bundledfontset.decode_core_faces",
       "mode": "legal",
       "call": "decode_core_faces",

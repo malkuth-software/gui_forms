@@ -27,6 +27,8 @@ struct AtomicTask final {
     void* context{nullptr};
 };
 
+class SharedBatch;
+
 // The owner's threadpool_atomic_fast algorithm: synchronous batches, reusable
 // task storage, STXlib's AtomicPool workers. Small batches may run on the caller.
 // Methods belong to one owner thread; entries borrow contexts until run returns.
@@ -66,6 +68,21 @@ public:
     // wait) or the caller is itself a task of a shared batch, which could
     // be the batch holding the pool. True when the workers ran it.
     static bool run_shared_in_turn(std::span<const AtomicTask> tasks) noexcept;
+    // Publishes `tasks` to the shared pool's workers and returns at once,
+    // without waiting for them: a batch the caller ends later
+    // (SharedBatch::finish, or its destruction), on this thread. Claims
+    // the pool as run_shared does, never waiting for another caller's
+    // batch; while the batch is open the pool is held, so another caller's
+    // run_shared runs on that caller and run_shared_in_turn waits its
+    // turn. This thread's next shared call (run_shared, run_shared_in_turn
+    // or begin_shared) finishes this thread's open batch first, so the
+    // owner never waits on its own batch. Runs nothing, and returns a batch
+    // not begun, where the pool is held, shut down or cannot be made, on a
+    // task of a shared batch, or when the batch's table cannot be stored:
+    // the caller's work is then done where it is next needed. Every entry
+    // must be non-null; the contexts stay borrowed until the batch is
+    // finished.
+    [[nodiscard]] static SharedBatch begin_shared(std::span<const AtomicTask> tasks) noexcept;
     // Shuts the shared pool down for the rest of the process: later
     // run_shared calls run on their callers. Joins the workers now when the
     // pool is idle; when a batch holds it, the caller that runs that batch
@@ -74,6 +91,35 @@ public:
     static void shutdown_shared() noexcept;
 private:
     struct State;
+    std::unique_ptr<State> state_{};
+};
+
+// A batch begin_shared published to the shared pool: open until finish,
+// which waits for its last task and gives the pool back. Finish and
+// destruction belong to the thread that began it (STXlib's batch owner);
+// both wait without a timeout for tasks that are finite (the wait rule).
+class GUI_FORMS_THREADING_API SharedBatch final {
+public:
+    SharedBatch() noexcept;
+    ~SharedBatch();
+    SharedBatch(SharedBatch&& other) noexcept;
+    // Finishes this batch first, then takes `other`'s.
+    SharedBatch& operator=(SharedBatch&& other) noexcept;
+    SharedBatch(const SharedBatch&) = delete;
+    SharedBatch& operator=(const SharedBatch&) = delete;
+    // Whether the batch was published to the workers.
+    [[nodiscard]] bool begun() const noexcept;
+    // Whether it is still open (begun and not finished).
+    [[nodiscard]] bool open() const noexcept;
+    // Waits for every task and gives the pool back; nothing when the batch
+    // was not begun or is finished. On the beginning thread only.
+    void finish() noexcept;
+
+    struct State;
+
+private:
+    friend class AtomicThreadPool;
+    explicit SharedBatch(std::unique_ptr<State> state) noexcept;
     std::unique_ptr<State> state_{};
 };
 
