@@ -154,11 +154,15 @@ jobs:
       # and a unit whose command reads a missing one fails in the front end
       # with no diagnostics (the check efficiency audit, 1c). The checker now
       # fails the gate on such a unit instead of dropping it.
+      # A generated header waits only for what its command names
+      # (CMAKE_ADD_CUSTOM_COMMAND_DEPENDS_EXPLICIT_ONLY, CMake 3.27), not for every
+      # library its target links (exception-graph.yml, the same tree).
       - name: Configure the tree
         if: steps.scope.outputs.scope != 'none'
         run: |
           cmake -S gui_forms -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm22.cmake" \
+            -DCMAKE_ADD_CUSTOM_COMMAND_DEPENDS_EXPLICIT_ONLY=ON \
             -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package" \
             -DGUI_FORMS_BUILD_GALLERY_MODEL=ON -DGUI_FORMS_BUILD_AUDIO=ON \
             -DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx \
