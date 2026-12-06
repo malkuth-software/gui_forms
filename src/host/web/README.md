@@ -10,6 +10,12 @@ The first program is Plan Paint, at malkuthsoft.com/paint.
   as a desktop loop does, and so do the nested loops of modal windows and
   dialogs. The browser's main thread holds the DOM, the canvas and WebGL2. It
   never waits on the program.
+  - No waiter ever runs on the browser's main thread (owner ruling, web I/O
+    study, 2026-12-06): every blocking wait (the event loop's, a nested
+    modal loop's, a dialog's answer, a futex, a pool's join) is on the
+    program's worker or the pool's threads. The page half only posts to the
+    program and answers its proxied calls; STXlib keeps no I/O backend on
+    the web for the same reason (its docs/dev/io_layer.md, section 4).
 - **Two halves.** The program half (`application/`) is C++. The page half
   (`src/surface/web/page/web_host.js`, an Emscripten `--js-library`) is
   JavaScript. The Emscripten calls live in `src/surface/web/`
