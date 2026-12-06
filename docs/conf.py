@@ -326,6 +326,10 @@ exclude_patterns = [
     # commits and role names the site's writing rules keep out of pages.
     # user/reliability-stxc.md is the site's page on STXC and links to it.
     "integrity/**",
+    # Drafts of the pages on how GUI.Forms works, their figures and the
+    # figures' generator. They cite commits and are not yet in a toctree;
+    # each leaves this list when it is edited into the site.
+    "dev/how-it-works/**",
 ]
 
 html_theme = "pydata_sphinx_theme"
