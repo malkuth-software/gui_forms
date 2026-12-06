@@ -57,16 +57,17 @@ std::string count_text(std::uint64_t value) {
 
 std::string colour_text(Color colour) {
     std::array<char, 16> text{};
-    const int written = std::snprintf(text.data(), text.size(), "#%02x%02x%02x%02x", static_cast<unsigned>(colour.red),
-                                      static_cast<unsigned>(colour.green), static_cast<unsigned>(colour.blue),
-                                      static_cast<unsigned>(colour.alpha));
+    const std::int32_t written =
+        std::snprintf(text.data(), text.size(), "#%02x%02x%02x%02x", static_cast<std::uint32_t>(colour.red),
+                      static_cast<std::uint32_t>(colour.green), static_cast<std::uint32_t>(colour.blue),
+                      static_cast<std::uint32_t>(colour.alpha));
     if (written <= 0) return std::string("#?");
     return std::string(text.data(), static_cast<std::size_t>(written));
 }
 
 std::string number_text(double value) {
     std::array<char, 32> text{};
-    const int written = std::snprintf(text.data(), text.size(), "%.2f", value);
+    const std::int32_t written = std::snprintf(text.data(), text.size(), "%.2f", value);
     if (written <= 0) return std::string("?");
     return std::string(text.data(), static_cast<std::size_t>(written));
 }

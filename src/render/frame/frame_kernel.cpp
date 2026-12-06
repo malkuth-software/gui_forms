@@ -1688,7 +1688,7 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
     if (input.shadow_blur == 0.0) return draw_sharp_shadow(input, target, clip, sk_pixels(*pixels), matrix, scratch);
     // A call that needs more scratch says how much; the inset's second mask
     // may ask again.
-    for (int attempt = 0; attempt < 4; ++attempt) {
+    for (std::int32_t attempt = 0; attempt < 4; ++attempt) {
         const shadow::ShadowStatus status =
             shadow_call(input, target, clip, sk_pixels(*pixels), matrix, scratch.shadow);
         if (status == shadow::ShadowStatus::drawn || status == shadow::ShadowStatus::nothing) return true;

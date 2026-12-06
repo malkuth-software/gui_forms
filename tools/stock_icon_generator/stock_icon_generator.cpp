@@ -204,7 +204,7 @@ std::string render(const std::vector<std::byte>& pack, const std::size_t count) 
     for (std::size_t index = 0U; index < pack.size(); ++index) {
         if (index % 24U == 0U) output += "\n   ";
         output += ' ';
-        output += std::to_string(static_cast<unsigned>(pack[index]));
+        output += std::to_string(static_cast<std::uint32_t>(pack[index]));
         output += ',';
     }
     output += "\n};\n";

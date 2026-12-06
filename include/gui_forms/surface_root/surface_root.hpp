@@ -253,7 +253,14 @@ public:
     virtual bool forward_text(const TextInputEvent& event) = 0;
 
 protected:
-    ~PopupInputForward() {}
+    // An interface: implementers are not copied or moved through it, and a
+    // window holds one by pointer, never deleting it.
+    PopupInputForward() = default;
+    PopupInputForward(const PopupInputForward&) = delete;
+    PopupInputForward& operator=(const PopupInputForward&) = delete;
+    PopupInputForward(PopupInputForward&&) = delete;
+    PopupInputForward& operator=(PopupInputForward&&) = delete;
+    ~PopupInputForward() = default;
 };
 }
 
@@ -981,6 +988,9 @@ class GUI_FORMS_API SurfaceRoot : public LibraryAllocated, public detail::tracke
 public:
     SurfaceRoot(const SurfaceRoot&) = delete;
     SurfaceRoot& operator=(const SurfaceRoot&) = delete;
+    // Controls, the host and the segment hold the root's address.
+    SurfaceRoot(SurfaceRoot&&) = delete;
+    SurfaceRoot& operator=(SurfaceRoot&&) = delete;
 
     // Whether the calling thread is the root's own.
     [[nodiscard]] bool check_access() const noexcept;

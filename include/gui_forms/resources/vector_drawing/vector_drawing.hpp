@@ -95,6 +95,10 @@ public:
 
     VectorDrawing(const VectorDrawing&) = delete;
     VectorDrawing& operator=(const VectorDrawing&) = delete;
+    // Shared as std::shared_ptr<const VectorDrawing>: never copied or moved.
+    VectorDrawing(VectorDrawing&&) = delete;
+    VectorDrawing& operator=(VectorDrawing&&) = delete;
+    ~VectorDrawing() = default;
 
     // The intrinsic size in logical units (width and height, or the
     // viewBox's size).
@@ -167,6 +171,10 @@ public:
 
     VectorPack(const VectorPack&) = delete;
     VectorPack& operator=(const VectorPack&) = delete;
+    // Shared as std::shared_ptr<const VectorPack>: never copied or moved.
+    VectorPack(VectorPack&&) = delete;
+    VectorPack& operator=(VectorPack&&) = delete;
+    ~VectorPack() = default;
 
     [[nodiscard]] std::size_t size() const noexcept;
     // The name at `index` (sorted bytewise); empty past size().

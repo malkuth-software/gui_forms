@@ -434,7 +434,7 @@ public:
         const std::size_t row_bytes = static_cast<std::size_t>(mask.stride);
         // A call that needs more scratch says how much; the inset's second
         // mask may ask again.
-        for (int attempt = 0; attempt < 4; ++attempt) {
+        for (std::int32_t attempt = 0; attempt < 4; ++attempt) {
             const shadow_kernels::ShadowStatus status =
                 device.form == frame::DeviceShadowForm::outer
                     ? shadow_kernels::outer_shadow_coverage(*area, device.outer, out, row_bytes, work.shadow)

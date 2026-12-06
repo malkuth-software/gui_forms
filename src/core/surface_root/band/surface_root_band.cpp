@@ -709,8 +709,8 @@ namespace {
 
 // Premultiplied source over, one byte: d = s + d(1 - sa), rounded.
 std::uint8_t source_over(std::uint8_t source, std::uint8_t destination, std::uint8_t source_alpha) noexcept {
-    const unsigned kept = (static_cast<unsigned>(destination) * (255U - source_alpha) + 127U) / 255U;
-    const unsigned sum = static_cast<unsigned>(source) + kept;
+    const std::uint32_t kept = (static_cast<std::uint32_t>(destination) * (255U - source_alpha) + 127U) / 255U;
+    const std::uint32_t sum = static_cast<std::uint32_t>(source) + kept;
     return static_cast<std::uint8_t>(std::min(sum, 255U));
 }
 

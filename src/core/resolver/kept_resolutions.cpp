@@ -108,13 +108,14 @@ void note_fresh_resolution(const Control& control, const std::string_view kind, 
     if (!SurfaceTreeAccess::note_fresh_resolution(*root)) return;
     // The key as the diagnostic line gives it; a fixed buffer, since the
     // report must not allocate or throw. Each name is cut at 96 bytes.
-    const int part_shown = static_cast<int>(std::min<std::size_t>(part.size(), 96U));
-    const int type_shown = static_cast<int>(std::min<std::size_t>(control_type.size(), 96U));
+    const std::int32_t part_shown = static_cast<std::int32_t>(std::min<std::size_t>(part.size(), 96U));
+    const std::int32_t type_shown = static_cast<std::int32_t>(std::min<std::size_t>(control_type.size(), 96U));
     const std::uint64_t standard = states.standard_bits();
     const std::uint32_t custom = states.custom_bits();
     std::array<char, 320U> key{};
-    const int written = std::snprintf(key.data(), key.size(), "part=%.*s;type=%.*s;states=%016" PRIx64 ".%04" PRIx32,
-                                      part_shown, part.data(), type_shown, control_type.data(), standard, custom);
+    const std::int32_t written =
+        std::snprintf(key.data(), key.size(), "part=%.*s;type=%.*s;states=%016" PRIx64 ".%04" PRIx32, part_shown,
+                      part.data(), type_shown, control_type.data(), standard, custom);
     const std::size_t length = written <= 0 ? 0U : std::min(static_cast<std::size_t>(written), key.size() - 1U);
     SurfaceTreeAccess::report_fresh_resolution(*root, kind, control.stable_id().value(),
                                                std::string_view(key.data(), length));

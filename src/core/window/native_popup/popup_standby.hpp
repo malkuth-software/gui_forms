@@ -26,6 +26,10 @@ public:
     explicit PopupStandby(Window& owner) noexcept : owner_(owner) {}
     PopupStandby(const PopupStandby&) = delete;
     PopupStandby& operator=(const PopupStandby&) = delete;
+    // The owner's popup_input_forward_ names this standby by address.
+    PopupStandby(PopupStandby&&) = delete;
+    PopupStandby& operator=(PopupStandby&&) = delete;
+    ~PopupStandby() = default;
 
     [[nodiscard]] bool show(std::size_t slot, const Control::Ptr& content, Rect bounds);
     // Opens the slot's window hidden when it has none; false when the run

@@ -600,6 +600,9 @@ public:
     explicit GateRun(stxlib::AtomicWord& state) noexcept : state_(&state) {}
     GateRun(const GateRun&) = delete;
     GateRun& operator=(const GateRun&) = delete;
+    // The gate is ended once, by the run that entered it.
+    GateRun(GateRun&&) = delete;
+    GateRun& operator=(GateRun&&) = delete;
     ~GateRun() {
         if (finished_) return;
         (*state_).store(gate_open, stxlib::MemoryOrder::release);

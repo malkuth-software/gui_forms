@@ -9,6 +9,7 @@
 #include <atomic>
 #include <bit>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <new>
 #include <utility>
@@ -402,9 +403,9 @@ KeptPaintProduct PaintKeeper::decide_and_make(const std::size_t index, const Lan
             }
         } else {
             CoverageMask mask{};
-            mask.width = static_cast<int>(landing.box.width);
-            mask.height = static_cast<int>(landing.box.height);
-            mask.stride = static_cast<int>(landing.box.width);
+            mask.width = static_cast<std::int32_t>(landing.box.width);
+            mask.height = static_cast<std::int32_t>(landing.box.height);
+            mask.stride = static_cast<std::int32_t>(landing.box.width);
             mask.coverage.assign(product_bytes, 0U);
             if (entry.kind == PaintItemKind::shadow) {
                 made = (*maker_).shadow_coverage(entry.shadow, placed, landing.box, *work, mask);
