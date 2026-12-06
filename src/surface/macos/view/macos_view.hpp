@@ -313,7 +313,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)answerDisplayLinkTick;
 - (void)answerDrainPostedWork;
 // The first-frame show (macos_view_scheduling.mm; first_frame_show.hpp).
-// Sets the gate's ceiling; zero turns it off (a popup).
+// Sets the gate's ceiling; zero turns it off (no window asks for that).
 - (void)setFirstFrameShowCeiling:(gui_forms::FrameInterval)ceiling;
 // Asks for the window to be shown: at once when the gate says so (a frame
 // already presented, a window shown before, a zero ceiling), else after

@@ -24,6 +24,14 @@ cloak held until the first paint, a background set to the frame, or that
 the window is shown already (a re-show, a restore, an ordering) or is never
 drawn (an input-only window). A hide (SW_HIDE) is not a show.
 
+There are no exceptions (coordinator ruling, 2026-12-06: popups too). A
+reason that claims one ("not gated", "never gated", "ungated", "exempt",
+"exception") does not register the call, and a first-frame gate given a
+zero ceiling (FrameInterval::zero() near set_ceiling or
+setFirstFrameShowCeiling:, which turns the gate off: the way macOS and Linux
+popups had been shown before their first frame) is a finding that no
+comment registers.
+
 The reader is lexical: comments and string literals are skipped when
 finding calls, and both sides of an #if are read.
 
@@ -52,7 +60,10 @@ SHOWS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("addChildWindow", re.compile(r"\baddChildWindow\s*:[^\]]*\bordered\s*:")),
 )
 
-REGISTRATION = re.compile(r"//\s*first-frame-show:\s*\S")
+REGISTRATION = re.compile(r"//\s*first-frame-show:\s*(?P<reason>\S.*)$")
+EXEMPTION = re.compile(r"\b(?:not|never)\s+gated\b|\bungated\b|\bexempt|\bexception", re.IGNORECASE)
+CEILING = re.compile(r"\bset_ceiling\s*\(|\bsetFirstFrameShowCeiling\s*:")
+ZERO = re.compile(r"\bFrameInterval::zero\s*\(")
 
 
 def code_lines(text: str) -> list[str]:
@@ -92,17 +103,27 @@ def code_lines(text: str) -> list[str]:
     return lines
 
 
+def registers(line: str) -> bool:
+    """Whether `line` holds a registration whose reason claims no exemption."""
+    match = REGISTRATION.search(line)
+    return match is not None and EXEMPTION.search(match.group("reason")) is None
+
+
 def scan_text(path: str, text: str) -> list[tuple[str, int, str, bool]]:
-    """(path, line, kind, registered) for every show call in `text`."""
+    """(path, line, kind, registered) for every show call and every
+    zero-ceiling gate in `text`; a zero ceiling is never registered."""
     found: list[tuple[str, int, str, bool]] = []
     raw = text.splitlines()
     code = code_lines(text)
     for number, line in enumerate(code, 1):
+        first = max(0, number - 1 - WINDOW)
+        if CEILING.search(line) and any(ZERO.search(code[index]) for index in range(first, number)):
+            found.append((path, number, "zero first-show ceiling", False))
+            continue
         for kind, pattern in SHOWS:
             if not pattern.search(line):
                 continue
-            first = max(0, number - 1 - WINDOW)
-            registered = any(REGISTRATION.search(raw[index]) for index in range(first, number))
+            registered = any(registers(raw[index]) for index in range(first, number))
             found.append((path, number, kind, registered))
             break
     return found

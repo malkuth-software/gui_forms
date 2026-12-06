@@ -329,11 +329,10 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
                                   transparentFullSizeContent:transparentFullSizeContent
                                          windowDragRegionIds:std::move(windowDragRegionIds)];
     [view installCloseRequestHandler:std::move(entry.options.close_request)];
-    // A popup is never gated: it is a transient the program places and
-    // shows itself (first_frame_show.hpp gates top-level windows).
-    const gui_forms::FrameInterval firstShowCeiling = popup.present()
-        ? gui_forms::FrameInterval::zero()
-        : std::chrono::duration_cast<gui_forms::FrameInterval>(entry.options.first_frame_show_ceiling);
+    // Every window is gated, popups included (paint first, then display;
+    // first_frame_show.hpp).
+    const gui_forms::FrameInterval firstShowCeiling =
+        std::chrono::duration_cast<gui_forms::FrameInterval>(entry.options.first_frame_show_ceiling);
     [view setFirstFrameShowCeiling:firstShowCeiling];
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
@@ -382,11 +381,11 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
     slots_.push_back(std::move(created));
 
     if (popup.present()) {
-        // first-frame-show: not gated: a popup is a transient its program
-        // places and shows itself (first_frame_show.hpp gates top-level
-        // windows); its first paint follows in the same run-loop turn.
+        // Hidden until the first-frame gate shows it once its first frame
+        // is presented (requestFirstShowTakingKey: attaches it again).
+        // first-frame-show: ordered out again on the next line.
         if (ownerWindow != nil) [ownerWindow addChildWindow:nativeWindow ordered:NSWindowAbove];
-        if (!entry.options.initially_visible) [nativeWindow orderOut:nil];
+        [nativeWindow orderOut:nil];
         // Placed where the program put it, before it is shown.
         const gui_forms::Rect content{((*popup.value())).origin.x, ((*popup.value())).origin.y, initialSize.width,
                                       initialSize.height};
@@ -457,9 +456,9 @@ MacApplicationRun::OpenOutcome MacApplicationRun::open(MacApplicationWindow entr
         const bool takesKey = primary == YES ||
             (popup.present() && ((*popup.value())).focus == gui_forms::HostPopupFocus::takes_focus);
         // Shown once its first frame is presented off screen, or at the
-        // ceiling (first_frame_show.hpp); a popup, never gated, at once.
-        NSWindow* const showParent = popup.present() ? nil : ownerWindow;
-        [view requestFirstShowTakingKey:(takesKey ? YES : NO) activating:NO parent:showParent];
+        // ceiling (first_frame_show.hpp), popups included; an owned window
+        // or popup is attached to its owner at that show.
+        [view requestFirstShowTakingKey:(takesKey ? YES : NO) activating:NO parent:ownerWindow];
     }
     if (entry.options.close_after_launch_for_testing) {
         post_perform_close(nativeWindow);

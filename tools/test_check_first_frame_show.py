@@ -58,6 +58,19 @@ class Registration(unittest.TestCase):
     def test_an_empty_reason_does_not(self):
         self.assertEqual(shows("// first-frame-show:\nShowWindow(h, c);"), [("ShowWindow", False)])
 
+    def test_a_reason_claiming_an_exemption_does_not(self):
+        for reason in ("not gated: a popup", "never gated", "ungated transient", "exempt", "a documented exception"):
+            self.assertEqual(shows(f"// first-frame-show: {reason}\n[owner addChildWindow:c ordered:NSWindowAbove];"),
+                             [("addChildWindow", False)], reason)
+
+    def test_a_zero_ceiling_turns_the_gate_off_and_never_registers(self):
+        text = ("// first-frame-show: the gate\nconst FrameInterval c = popup ? FrameInterval::zero()\n"
+                "    : options.ceiling;\nfirst_show.set_ceiling(c);")
+        self.assertEqual(shows(text), [("zero first-show ceiling", False)])
+        self.assertEqual(shows("FrameInterval c = FrameInterval::zero();\n[view setFirstFrameShowCeiling:c];"),
+                         [("zero first-show ceiling", False)])
+        self.assertEqual(shows("const FrameInterval c = options.ceiling;\nfirst_show.set_ceiling(c);"), [])
+
 
 class Gate(unittest.TestCase):
     def test_an_unregistered_show_fails_and_a_registered_one_passes(self):

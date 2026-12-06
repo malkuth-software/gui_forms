@@ -166,8 +166,8 @@ borrowed between acquire and present.
 
 ### The first frame and the show
 
-A newly shown top-level window stays off screen until its first frame is
-presented, at most `first_frame_show_ceiling` (300 ms, the owner's choice)
+A newly shown window, popups included, stays off screen until its first
+frame is presented, at most `first_frame_show_ceiling` (300 ms, the owner's choice)
 after the show was asked for, so that it appears with its interface
 already drawn (`FirstFrameShowGate`,
 `include/gui_forms/host/windowing/first_frame_show.hpp`). The policy and

@@ -1585,11 +1585,10 @@ void NativeWindow::attach() {
   }
   accessibility = std::make_unique<LinuxAccessibility>(runtime.display, xid, *entry.model, entry.options.title);
   (*accessibility).set_scale(scale());
-  // A popup or Splash (override-redirect) is never gated: the program
-  // places and shows it itself.
-  const FrameInterval first_show_ceiling = entry.popup.present()
-      ? FrameInterval::zero()
-      : std::chrono::duration_cast<FrameInterval>(entry.options.first_frame_show_ceiling);
+  // Every window is gated, popups and Splash (override-redirect) included:
+  // paint first, then display (first_frame_show.hpp).
+  const FrameInterval first_show_ceiling =
+      std::chrono::duration_cast<FrameInterval>(entry.options.first_frame_show_ceiling);
   first_show.set_ceiling(first_show_ceiling);
   if (entry.options.initially_visible)
     action(ActionKind::show);
