@@ -13,6 +13,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -2225,11 +2226,21 @@ std::int32_t run_surface_application(SurfaceHost& host, std::vector<SurfaceAppli
     const std::shared_ptr<RunOpenState> open_state = gui_forms::detail::make_library_shared<RunOpenState>();
     try {
         // The run holds the bundled font set, so windows opened and closed
-        // during it share one copy of each face.
-        const std::filesystem::path font_directory = host.fonts_directory();
-        if (font_directory.empty()) throw std::runtime_error(gui_forms::bundled_font_refusal());
+        // during it share one copy of each face. The faces come from the
+        // embedded font pack, as on the other hosts, or in a development
+        // build from the host's directory when it holds them
+        // (locate_bundled_fonts); an empty directory is skipped. None only
+        // when the pack does not open either.
+        std::array<gui_forms::detail::BundledFontCandidate, 1> font_candidates{};
+        font_candidates[0].source = gui_forms::BundledFontSource::environment;
+        font_candidates[0].directory = host.fonts_directory();
+        const gui_forms::detail::BundledFontLocation font_location =
+            gui_forms::detail::locate_bundled_fonts(font_candidates);
+        if (font_location.source == gui_forms::BundledFontSource::none) {
+            throw std::runtime_error(gui_forms::bundled_font_refusal());
+        }
         const std::shared_ptr<gui_forms::detail::BundledFontSet> run_fonts =
-            gui_forms::detail::shared_bundled_font_set(font_directory, host.sealed_pages());
+            gui_forms::detail::shared_bundled_font_set(font_location, host.sealed_pages());
         // The run's Splash baker, after the fonts it paints with and before
         // every window, so it outlives each tooltip that reads it.
         const gui_forms::render::SkiaSplashBakeRun splash_baking(run_fonts);
