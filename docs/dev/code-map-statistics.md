@@ -21,128 +21,89 @@ Scanned: gui_forms `83f5a23d9`, stx `7f6f32c8b`, stxlib `e654467ef`.
 | stxlib | 1,159 | 457,051 | 3,657 | 0 |
 | All | 4,347 | 1,409,743 | 18,840 | 1,200 |
 
-## Before and after the restructure
-
-The same scan of the trees the earlier code map showed, from before the
-restructure and the refactor (gui_forms `1ed2f277a`, stx `0fc2a32b3`, stxlib `b78906e7f`),
-beside the scan above. The change counts all work between the two trees,
-not only the restructure.
-
-| Repository | Count | Before | After | Change |
-|---|---|---:|---:|---:|
-| gui_forms | Files | 2,173 | 2,410 | +237 (+11%) |
-| gui_forms | Lines | 656,862 | 742,289 | +85,427 (+13%) |
-| gui_forms | Include edges | 8,864 | 10,831 | +1,967 (+22%) |
-| gui_forms | Across repositories | 647 | 1,166 | +519 (+80%) |
-| stx | Files | 792 | 778 | -14 (-2%) |
-| stx | Lines | 198,373 | 210,403 | +12,030 (+6%) |
-| stx | Include edges | 4,277 | 4,352 | +75 (+2%) |
-| stx | Across repositories | 24 | 34 | +10 (+42%) |
-| stxlib | Files | 808 | 1,159 | +351 (+43%) |
-| stxlib | Lines | 220,734 | 457,051 | +236,317 (+107%) |
-| stxlib | Include edges | 2,316 | 3,657 | +1,341 (+58%) |
-| stxlib | Across repositories | 0 | 0 | 0 |
-| All | Files | 3,773 | 4,347 | +574 (+15%) |
-| All | Lines | 1,075,969 | 1,409,743 | +333,774 (+31%) |
-| All | Include edges | 15,457 | 18,840 | +3,383 (+22%) |
-| All | Across repositories | 671 | 1,200 | +529 (+79%) |
-
 ## Per area
 
 An area is a file's directory cut to three components under `src/` and
 `include/` and to two elsewhere. Each table lists the 20 largest areas by
-lines; "Lines before" is the area's lines in the earlier scan, and "new"
-marks an area that did not exist then.
+lines.
 
 ### gui_forms
 
-| Area | Files | Lines | Include edges | Lines before | Change |
-|---|---:|---:|---:|---:|---:|
-| `include/gui_forms/controls` | 317 | 50,014 | 1,330 | 46,792 | +3,222 (+7%) |
-| `src/abi/stable` | 97 | 40,013 | 940 | 36,957 | +3,056 (+8%) |
-| `src/controls/panel` | 85 | 39,370 | 429 | 37,201 | +2,169 (+6%) |
-| `src/core/engine` | 72 | 32,711 | 299 | 23,258 | +9,453 (+41%) |
-| `src/core/surface_root` | 71 | 24,726 | 354 | 4,339 | +20,387 (+470%) |
-| `src/core/theme_language` | 31 | 22,157 | 123 | 20,716 | +1,441 (+7%) |
-| `src/surface/windows` | 50 | 21,231 | 201 | 18,084 | +3,147 (+17%) |
-| `src/core/text` | 29 | 18,430 | 92 | 19,652 | -1,222 (-6%) |
-| `src/controls/gallery` | 53 | 18,100 | 444 | 10,069 | +8,031 (+80%) |
-| `include/gui_forms/c` | 5 | 16,027 | 8 | 14,074 | +1,953 (+14%) |
-| `src/core/theme` | 32 | 15,123 | 121 | 15,468 | -345 (-2%) |
-| `src/surface/macos` | 45 | 12,836 | 128 | 11,664 | +1,172 (+10%) |
-| `src/controls/scrollable_control` | 33 | 12,690 | 139 | 12,393 | +297 (+2%) |
-| `src/abi/conformance` | 36 | 12,391 | 92 | 11,929 | +462 (+4%) |
-| `src/controls/automation` | 30 | 12,066 | 144 | - | new |
-| `src/render/skia` | 26 | 11,275 | 187 | 8,712 | +2,563 (+29%) |
-| `src/surface/linux` | 24 | 11,096 | 91 | 9,716 | +1,380 (+14%) |
-| `src/core/display` | 35 | 10,747 | 115 | 2,670 | +8,077 (+303%) |
-| `src/controls/data_grid_view` | 10 | 9,946 | 48 | 9,793 | +153 (+2%) |
-| `src/core/resources` | 26 | 9,900 | 128 | 8,366 | +1,534 (+18%) |
-| 264 other areas | 1,303 | 341,440 | 5,418 |  |  |
-
-New areas (29): `demo/labs`, `examples/link_page`, `include/gui_forms/automation`, `include/gui_forms/forms`, `include/gui_forms/presentation`, `include/gui_forms/tracker`, `proofs/genmc`, `src/controls/automation`, `src/controls/button_text_box`, `src/controls/checked_combo_box`, `src/controls/dialog_presentation`, `src/controls/form_catalog`, `src/controls/form_document_export`, `src/controls/form_documents`, `src/controls/popup_container_box`, `src/controls/toast_notification`, `src/core/model_inspection`, `src/core/presentation`, `src/core/resolver`, `src/core/tracker`, `src/host/touch`, `src/render/frame`, `src/runtime/automation`, `src/runtime/program_allocator`, `tools/allocation_sites_probe`, `tools/allocator_probe`, `tools/attach`, `tools/exception_graph`, `tools/stxc_passes`.
-
-Areas gone (18): `benchmarks`, `benchmarks/focus_labs`, `demo/correspondence`, `demo/process_control`, `examples/high_integrity`, `examples/module_consumer`, `examples/paint_contract`, `file_manager_demoboard/include`, `file_manager_demoboard/src`, `fuzz`, `src/runtime/user_themes`, `stx_fontpack/include`, `stx_fontpack/src`, `stx_fontpack/tests`, `stx_fontpack/tools`, `tools`, `tools/font_metrics_differential`, `tools/png_admission_probe`.
+| Area | Files | Lines | Include edges |
+|---|---:|---:|---:|
+| `include/gui_forms/controls` | 317 | 50,014 | 1,330 |
+| `src/abi/stable` | 97 | 40,013 | 940 |
+| `src/controls/panel` | 85 | 39,370 | 429 |
+| `src/core/engine` | 72 | 32,711 | 299 |
+| `src/core/surface_root` | 71 | 24,726 | 354 |
+| `src/core/theme_language` | 31 | 22,157 | 123 |
+| `src/surface/windows` | 50 | 21,231 | 201 |
+| `src/core/text` | 29 | 18,430 | 92 |
+| `src/controls/gallery` | 53 | 18,100 | 444 |
+| `include/gui_forms/c` | 5 | 16,027 | 8 |
+| `src/core/theme` | 32 | 15,123 | 121 |
+| `src/surface/macos` | 45 | 12,836 | 128 |
+| `src/controls/scrollable_control` | 33 | 12,690 | 139 |
+| `src/abi/conformance` | 36 | 12,391 | 92 |
+| `src/controls/automation` | 30 | 12,066 | 144 |
+| `src/render/skia` | 26 | 11,275 | 187 |
+| `src/surface/linux` | 24 | 11,096 | 91 |
+| `src/core/display` | 35 | 10,747 | 115 |
+| `src/controls/data_grid_view` | 10 | 9,946 | 48 |
+| `src/core/resources` | 26 | 9,900 | 128 |
+| 264 other areas | 1,303 | 341,440 | 5,418 |
 
 ### stx
 
-| Area | Files | Lines | Include edges | Lines before | Change |
-|---|---:|---:|---:|---:|---:|
-| `stx_skia/skia` | 509 | 124,594 | 3,165 | 124,576 | +18 (+0%) |
-| `stx_skia/tests` | 112 | 34,858 | 861 | 30,314 | +4,544 (+15%) |
-| `stx_fontpack/src` | 10 | 8,379 | 19 | - | new |
-| `stx_rtf2md/src` | 10 | 6,926 | 17 | 6,919 | +7 (+0%) |
-| `stx_skia/src` | 10 | 6,756 | 58 | 313 | +6,443 (+2058%) |
-| `stx_map/src` | 7 | 3,553 | 8 | 3,553 | 0 |
-| `stx_vorbis/src` | 15 | 3,150 | 25 | 2,956 | +194 (+7%) |
-| `stx_raster3d/src` | 5 | 2,102 | 8 | 2,102 | 0 |
-| `stx_skia/include` | 9 | 1,694 | 31 | 123 | +1,571 (+1277%) |
-| `stx_rtf2md/tests` | 5 | 1,693 | 16 | 1,685 | +8 (+0%) |
-| `stx_zlib/src` | 3 | 1,689 | 5 | 1,683 | +6 (+0%) |
-| `stx_png/src` | 4 | 1,581 | 9 | 1,576 | +5 (+0%) |
-| `stx_zlib/bench` | 3 | 1,246 | 2 | 1,246 | 0 |
-| `stx_vorbis/tests` | 8 | 1,214 | 19 | 1,009 | +205 (+20%) |
-| `stx_fontpack/tests` | 2 | 1,108 | 8 | - | new |
-| `stx_zlib/tests` | 6 | 1,089 | 8 | 1,089 | 0 |
-| `tools/stxc_passes` | 1 | 1,016 | 0 | - | new |
-| `stx_png/tests` | 5 | 981 | 13 | 981 | 0 |
-| `stx_raster3d/tests` | 1 | 849 | 8 | 832 | +17 (+2%) |
-| `stx_map/tests` | 2 | 832 | 8 | 832 | 0 |
-| 16 other areas | 51 | 5,093 | 64 |  |  |
-
-New areas (5): `stx_fontpack/include`, `stx_fontpack/src`, `stx_fontpack/tests`, `stx_fontpack/tools`, `tools/stxc_passes`.
-
-Areas gone (8): `stx_conv/benchmarks`, `stx_conv/fuzz`, `stx_conv/include`, `stx_conv/src`, `stx_conv/tests`, `stx_conv/tools`, `stx_vorbis/third_party`, `tools/resampler_face_study`.
+| Area | Files | Lines | Include edges |
+|---|---:|---:|---:|
+| `stx_skia/skia` | 509 | 124,594 | 3,165 |
+| `stx_skia/tests` | 112 | 34,858 | 861 |
+| `stx_fontpack/src` | 10 | 8,379 | 19 |
+| `stx_rtf2md/src` | 10 | 6,926 | 17 |
+| `stx_skia/src` | 10 | 6,756 | 58 |
+| `stx_map/src` | 7 | 3,553 | 8 |
+| `stx_vorbis/src` | 15 | 3,150 | 25 |
+| `stx_raster3d/src` | 5 | 2,102 | 8 |
+| `stx_skia/include` | 9 | 1,694 | 31 |
+| `stx_rtf2md/tests` | 5 | 1,693 | 16 |
+| `stx_zlib/src` | 3 | 1,689 | 5 |
+| `stx_png/src` | 4 | 1,581 | 9 |
+| `stx_zlib/bench` | 3 | 1,246 | 2 |
+| `stx_vorbis/tests` | 8 | 1,214 | 19 |
+| `stx_fontpack/tests` | 2 | 1,108 | 8 |
+| `stx_zlib/tests` | 6 | 1,089 | 8 |
+| `tools/stxc_passes` | 1 | 1,016 | 0 |
+| `stx_png/tests` | 5 | 981 | 13 |
+| `stx_raster3d/tests` | 1 | 849 | 8 |
+| `stx_map/tests` | 2 | 832 | 8 |
+| 16 other areas | 51 | 5,093 | 64 |
 
 ### stxlib
 
-| Area | Files | Lines | Include edges | Lines before | Change |
-|---|---:|---:|---:|---:|---:|
-| `src/hosted/windows` | 258 | 155,891 | 933 | 18,683 | +137,208 (+734%) |
-| `tests` | 126 | 67,849 | 507 | 47,750 | +20,099 (+42%) |
-| `src/algorithms/glyphs` | 43 | 20,920 | 96 | 20,895 | +25 (+0%) |
-| `include/stxlib` | 90 | 20,449 | 409 | 13,318 | +7,131 (+54%) |
-| `runtime/supervisor` | 66 | 20,245 | 177 | 20,244 | +1 (+0%) |
-| `src/algorithms/fft` | 22 | 19,723 | 54 | - | new |
-| `tests/ic` | 34 | 19,043 | 139 | - | new |
-| `src/core` | 66 | 13,877 | 259 | 10,048 | +3,829 (+38%) |
-| `runtime/web` | 23 | 10,729 | 70 | 10,729 | 0 |
-| `src/algorithms/stx_btree` | 25 | 10,019 | 87 | 12,653 | -2,634 (-21%) |
-| `src/algorithms/math` | 33 | 9,756 | 92 | 7,626 | +2,130 (+28%) |
-| `src/algorithms/textlayout` | 6 | 7,509 | 16 | 7,507 | +2 (+0%) |
-| `src/algorithms/conv` | 20 | 6,148 | 46 | - | new |
-| `src/algorithms` | 19 | 5,931 | 59 | 4,711 | +1,220 (+26%) |
-| `src/algorithms/markdown` | 12 | 5,890 | 15 | 5,890 | 0 |
-| `src/zones` | 1 | 5,837 | 0 | 5,837 | 0 |
-| `tests/stx_btree` | 11 | 5,515 | 33 | 4,763 | +752 (+16%) |
-| `src/hosted/posix` | 24 | 5,274 | 106 | 3,900 | +1,374 (+35%) |
-| `src/mcp` | 6 | 4,634 | 29 | - | new |
-| `runtime/package` | 15 | 3,614 | 29 | 3,614 | 0 |
-| 37 other areas | 259 | 38,198 | 501 |  |  |
-
-New areas (16): `bench/io`, `fuzz`, `proofs/genmc`, `src/algorithms/conv`, `src/algorithms/fft`, `src/algorithms/stx_hash`, `src/algorithms/syntax`, `src/algorithms/xml`, `src/core/io`, `src/hosted/fixed_region`, `src/hosted/kqueue`, `src/mcp`, `tests/ic`, `tests/install_consume`, `tests/stx_hash`, `tools/stxc_passes`.
-
-Areas gone (0): none.
+| Area | Files | Lines | Include edges |
+|---|---:|---:|---:|
+| `src/hosted/windows` | 258 | 155,891 | 933 |
+| `tests` | 126 | 67,849 | 507 |
+| `src/algorithms/glyphs` | 43 | 20,920 | 96 |
+| `include/stxlib` | 90 | 20,449 | 409 |
+| `runtime/supervisor` | 66 | 20,245 | 177 |
+| `src/algorithms/fft` | 22 | 19,723 | 54 |
+| `tests/ic` | 34 | 19,043 | 139 |
+| `src/core` | 66 | 13,877 | 259 |
+| `runtime/web` | 23 | 10,729 | 70 |
+| `src/algorithms/stx_btree` | 25 | 10,019 | 87 |
+| `src/algorithms/math` | 33 | 9,756 | 92 |
+| `src/algorithms/textlayout` | 6 | 7,509 | 16 |
+| `src/algorithms/conv` | 20 | 6,148 | 46 |
+| `src/algorithms` | 19 | 5,931 | 59 |
+| `src/algorithms/markdown` | 12 | 5,890 | 15 |
+| `src/zones` | 1 | 5,837 | 0 |
+| `tests/stx_btree` | 11 | 5,515 | 33 |
+| `src/hosted/posix` | 24 | 5,274 | 106 |
+| `src/mcp` | 6 | 4,634 | 29 |
+| `runtime/package` | 15 | 3,614 | 29 |
+| 37 other areas | 259 | 38,198 | 501 |
 
 ## Largest files
 

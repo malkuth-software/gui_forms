@@ -553,9 +553,10 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   STXlib sized by line count, with the include graph traced on hover, as one
   script that makes no network request (`widget.js` beside it holds the
   drawing code). `--docs docs` writes the script into the site and the
-  [code map statistics](code-map-statistics.md) page, comparing the counts
-  with `before_restructure.json`; `--output DIRECTORY` writes a standalone
-  page and an embeddable script; `--locked` reads stx and STXlib at the
+  [code map statistics](code-map-statistics.md) page; `--output DIRECTORY`
+  writes a standalone page and an embeddable script; `--exhibit FILE`
+  writes the counts beside those of a `--baseline` summary, as Markdown for
+  release notes; `--locked` reads stx and STXlib at the
   commits the lock files pin ([code map](code-map.md)).
   `python3 -B tools/one_display/one_display.py --docs docs --locked gui_forms=. stx=../stx stxlib=../stxlib`
 
