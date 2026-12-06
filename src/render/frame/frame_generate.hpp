@@ -97,11 +97,11 @@ public:
     // takes an image.
     void set_image_source(FrameImageSource source, const void* context) noexcept;
 
-    // Runs `tasks` on the generator's workers, which are idle between
-    // frames, and returns when every task has; false, with none run, where
-    // the generator has no workers (one processor, or threads refused):
-    // the caller then runs them itself. From the generator's own thread,
-    // never during draw.
+    // Runs `tasks` on the process's shared pool (its workers, idle between
+    // frames for the generator's own levels), and returns when every task
+    // has; false, with none run, where there are no workers (one processor,
+    // threads refused) or another caller holds the pool: the caller then
+    // decides. From the generator's own thread, never during draw.
     [[nodiscard]] bool run_between_frames(std::span<const AtomicTask> tasks);
 
 private:
@@ -154,11 +154,11 @@ private:
     // clips open around them (open_clips_): the clips' begin items, the
     // items, the clips' end items.
     std::uint64_t draw_scoped(Painter& painter, const FrameBatch& batch, std::size_t first, std::size_t last);
-    [[nodiscard]] AtomicThreadPool* pool();
+    // How many slots a level is split into on the shared pool: one per
+    // processor, at most maximum_frame_tasks; 1 where no pool can run.
+    [[nodiscard]] std::size_t parallel_slots() const noexcept;
     [[nodiscard]] FrameWorker& worker(std::size_t slot);
 
-    std::unique_ptr<AtomicThreadPool> pool_{};
-    bool pool_tried_{};
     // One worker's scratch per task slot, the calling thread's first.
     std::vector<std::unique_ptr<FrameWorker>> workers_{};
     // A segment's tasks, sorted by level and order, reused.

@@ -122,6 +122,11 @@ stxlib::Optional<ControlSnapshot> SurfaceRoot::snapshot_control(const Control::P
     // What the frame owes is described first, its regions collected (E-3).
     prepare_frame();
     // Painting from here to the return, as paint is for its pass.
+    // A capture borrows the window's backplane at its scale, made here
+    // (when not held already), before its walk records anything that reads
+    // it; after one at another scale the next frame makes the window's own
+    // again.
+    make_window_backplane(DeviceScale{scale});
     const CapturePaintLease painting(*this, scale);
     std::uint64_t visited_nodes = 0;
     std::uint64_t painted_controls = 0;
@@ -219,6 +224,11 @@ std::optional<WindowCapture> SurfaceRoot::capture_window(const WindowCaptureOpti
     // What the frame owes is described first, its regions collected (E-3).
     prepare_frame();
     // Painting from here to the return, as paint is for its pass.
+    // A capture borrows the window's backplane at its scale, made here
+    // (when not held already), before its walk records anything that reads
+    // it; after one at another scale the next frame makes the window's own
+    // again.
+    make_window_backplane(DeviceScale{scale});
     const CapturePaintLease painting(*this, scale);
     std::uint64_t visited_nodes = 0;
     std::uint64_t painted_controls = 0;
@@ -383,6 +393,11 @@ std::optional<WindowCapture> SurfaceRoot::capture_control(const Control::Ptr& co
     // What the frame owes is described first, its regions collected (E-3).
     prepare_frame();
     // Painting from here to the return, as paint is for its pass.
+    // A capture borrows the window's backplane at its scale, made here
+    // (when not held already), before its walk records anything that reads
+    // it; after one at another scale the next frame makes the window's own
+    // again.
+    make_window_backplane(DeviceScale{scale});
     const CapturePaintLease painting(*this, scale);
     std::uint64_t visited_nodes = 0;
     std::uint64_t painted_controls = 0;

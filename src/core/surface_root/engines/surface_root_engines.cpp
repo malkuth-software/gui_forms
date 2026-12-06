@@ -120,6 +120,17 @@ detail::EngineRecorders& SurfaceRoot::engine_recorders() {
     return *engine_recorders_;
 }
 
+namespace {
+
+// Whether an engine run takes `control`: the backplane run (`backplane_run`)
+// takes the controls placed in the backplane plane, the other run the rest.
+bool engine_run_takes(const Control& control, const bool backplane_run) noexcept {
+    const bool backplane = detail::ControlTreeAccess::placed_plane(control) == PaintPlane::backplane;
+    return backplane == backplane_run;
+}
+
+} // namespace
+
 void SurfaceRoot::prepare_frame() {
     if (frame_phases_.within(detail::FramePhase::preparing) || routines_running() || presenting_now()) return;
     const detail::FramePhaseScope preparing(frame_phases_, detail::FramePhase::preparing);
@@ -130,19 +141,30 @@ void SurfaceRoot::prepare_frame() {
     run_resolve_engine();
     ensure_layout(true);
     if (!root_ || !(*root_).is_alive()) return;
-    // The panels' backplanes over the shared budget, made before any paint
-    // borrows them (owner, 2026-12-05): a panel's paint only borrows.
-    make_panel_backplanes();
     // With retained presenting off the walks record as they paint (the
-    // reference path): the settle placed the damage.
+    // reference path): the settle placed the damage, and the window's
+    // backplane image is made between the backplane plane's recording and
+    // the rest (record_ahead).
     if (!detail::retained_presenting()) return;
     // The kept draw order after layout and before describe (D-2).
     refresh_draw_order();
-    run_describe_engine();
-    run_present_engine();
-    // Glass over a backplane these descriptions changed shows the change in
-    // this frame (E9-B).
-    present_backplane_readers(true);
+    // Paint first, then display, never a partial frame (owner, 2026-12-05).
+    // The window's backplane image is made of its material and the
+    // backplane plane's chunks alone (make_window_backplane): those are
+    // described and presented first, the image made from them, and only
+    // then is anything that reads it described, once.
+    run_describe_engine(EnginePlanes::backplane);
+    run_present_engine(EnginePlanes::backplane);
+    make_window_backplane(DeviceScale{scale()});
+    // Glass over a backplane those descriptions changed shows the change in
+    // this frame (E9-B): presented from its specification below, or
+    // described there when it owes that anyway.
+    present_backplane_readers();
+    run_describe_engine(EnginePlanes::rest);
+    run_present_engine(EnginePlanes::rest);
+    // Readers a routine's mark of the backplane plane damaged while the
+    // rest was described: presented at the next frame, after its image.
+    present_backplane_readers();
     // The settle of the window's plan: every chunk the engines replaced
     // noted its entry as it was written (note_display_chunk_change), a
     // rebuilt draw order marked the plan whole; placed once, here, from
@@ -168,7 +190,7 @@ void SurfaceRoot::run_resolve_engine() {
     engine_indices_.clear();
 }
 
-void SurfaceRoot::run_describe_engine() {
+void SurfaceRoot::run_describe_engine(const EnginePlanes planes) {
     if (!segment_.frame_bits_pending(detail::tracker::FrameBit::describe_owed)) return;
     // One snapshot per frame: a mark a routine makes sets the bit again for
     // the next frame.
@@ -185,9 +207,14 @@ void SurfaceRoot::run_describe_engine() {
         // too.
         detail::tracker::Record* const record = segment_.record_at_index(engine_indices_[position]);
         if (record == nullptr) continue;
-        ++frame_visited_;
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
+        // Another run's control keeps its bit for that run.
+        if (!engine_run_takes(control, planes == EnginePlanes::backplane)) {
+            segment_.set_frame_bit(slot, detail::tracker::FrameBit::describe_owed);
+            continue;
+        }
+        ++frame_visited_;
         // Before the routines, the shown test alone (decision 4); a control
         // being initialized keeps its last description until end_init.
         if (!shown_for_describe(control) || detail::ControlTreeAccess::initializing(control)) {
@@ -382,9 +409,9 @@ void SurfaceRoot::clear_presentation_requests() noexcept {
     segment_.clear_frame_bits(detail::tracker::FrameBit::present_variant);
 }
 
-void SurfaceRoot::run_present_engine() {
+void SurfaceRoot::run_present_engine(const EnginePlanes planes) {
     if (!segment_.frame_bits_pending(detail::tracker::FrameBit::present_owed)) {
-        clear_presentation_requests();
+        if (planes == EnginePlanes::rest) clear_presentation_requests();
         return;
     }
     engine_indices_.clear();
@@ -395,6 +422,12 @@ void SurfaceRoot::run_present_engine() {
         if (record == nullptr) continue;
         Control& control = detail::ControlTreeAccess::control_of(*record);
         const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(control);
+        // Another run's control keeps its bit, and how it was asked for,
+        // for that run.
+        if (!engine_run_takes(control, planes == EnginePlanes::backplane)) {
+            segment_.set_frame_bit(slot, detail::tracker::FrameBit::present_owed);
+            continue;
+        }
         // Not shown: its presentation is deferred as a description
         // (describe_deferred), given back when a shown bit clears; its old
         // chunk is never shown again unchanged. Described again this frame,
@@ -440,7 +473,7 @@ void SurfaceRoot::run_present_engine() {
                            always);
         }
     }
-    clear_presentation_requests();
+    if (planes == EnginePlanes::rest) clear_presentation_requests();
     engine_indices_.clear();
     engine_recorders().presenting.reset(nullptr, DeviceScale{});
 }

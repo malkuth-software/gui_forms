@@ -2711,7 +2711,7 @@ Types
 
    .. cpp:function:: std::uint64_t publish(Rect damage = {}, std::uint64_t content_tag = 0U)
 
-      Validates epoch, slot, and buffer identity under the mutex, clips/defaults damage, advances generation, releases producer ownership, then invokes copied best-effort wakes outside the mutex.
+      Validates epoch, slot, and buffer identity under the mutex, clips/defaults damage, advances generation, releases producer ownership, then invokes the best-effort wakes outside the mutex from the wake list's lock-free snapshot.
 
    .. cpp:function:: void abandon() noexcept
 

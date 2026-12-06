@@ -218,7 +218,12 @@ DispatcherSnapshot SurfaceRoot::dispatcher_snapshot() const noexcept {
 }
 
 void SurfaceRoot::set_dispatch_wake_handler(std::function<void()> wake_handler) {
-    require_root_thread("dispatcher wake-handler mutation");
+    // Root thread only, by contract: a call elsewhere is a defect, ended at
+    // its own site.
+    if (!check_access()) {
+        detail::fail_fast("dispatcher.wake_handler_off_root_thread",
+                          "GUI.Forms: set_dispatch_wake_handler called off the window's root thread");
+    }
     detail::DispatcherState& state = *dispatcher_state_;
     const stxlib::ScopedLock lock(state.mutex);
     // A synchronous invoke is queued under this lock (post_dispatch_outcome):
@@ -248,6 +253,13 @@ void SurfaceRoot::begin_dispatcher_teardown() noexcept {
 }
 
 void SurfaceRoot::close_dispatcher() noexcept {
+    // Root thread only, by contract: the held list is the root's alone
+    // (DispatchPostQueue), so a close elsewhere is a defect, ended at its
+    // own site.
+    if (!check_access()) {
+        detail::fail_fast("dispatcher.close_off_root_thread",
+                          "GUI.Forms: close_dispatcher called off the window's root thread");
+    }
     if (!dispatcher_state_) return;
     detail::DispatcherState& state = *dispatcher_state_;
     if (!state.accepting()) return;

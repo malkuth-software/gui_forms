@@ -131,9 +131,8 @@ struct GUI_FORMS_API CachedPartRaster final {
     // drawn without any.
     PartGeneratorInputs generator{};
     // Whether the target lent a backplane image when `raster` was drawn: a
-    // raster a reader drew while its panel backplane was not yet made (the
-    // settle makes it, EnginePartRecord::panel_backplane) is not current
-    // once the image is lent, though the generation is the same.
+    // raster a reader drew while the window held none (none could be made)
+    // is not current once one is lent, though the generation is the same.
     bool backplane_lent{};
     // Set when `raster` drew a procedural fill's ground because its pattern
     // was not ready (E10): the table's pattern generation then. Such a
@@ -257,13 +256,6 @@ struct GUI_FORMS_API BackplaneRegion final {
     }
 };
 
-// The bytes of a backplane image over `extent` (four per pixel): above
-// shared_bake_budget_bytes it is a panel's, made by the settle
-// (EnginePartRecord::panel_backplane).
-[[nodiscard]] constexpr std::uint64_t backplane_image_bytes(const DeviceExtent extent) noexcept {
-    const std::uint64_t result = static_cast<std::uint64_t>(extent.width) * extent.height * 4U;
-    return result;
-}
 
 // One painted part's record. The identity strings are owned copies of the
 // key the part was first painted with.
@@ -318,23 +310,6 @@ struct GUI_FORMS_API EnginePartRecord final {
     // Whether the part's last paint sampled the window's backplane (E9-B):
     // backplane damage within its extent repaints it.
     bool reads_backplane{};
-    // The backplane image under this part when it is larger than the shared
-    // budget (owner, 2026-12-05): made by the settle for the panel, never by
-    // a paint (SurfaceRoot::make_panel_backplanes, before the paint and
-    // after a description that asked for it), held here outside that
-    // budget, lent to its paints, and released with the record (the
-    // panel's going) or replaced when the panel's region or the backplane's
-    // generation changes. Null otherwise.
-    std::shared_ptr<const PartRaster> panel_backplane{};
-    BackplaneRegion panel_backplane_region{};
-    std::uint64_t panel_backplane_generation{};
-    // The region a paint found no image for (want_panel_backplane), at the
-    // generation it asked at; `panel_backplane_wants` until the settle has
-    // made it, or tried to (a region no raster can hold is not asked for
-    // again until the region or the generation changes).
-    BackplaneRegion panel_backplane_wanted{};
-    std::uint64_t panel_backplane_wanted_generation{};
-    bool panel_backplane_wants{};
     // When the part entered the states it was last painted in, on the
     // window's motion clock; time_in_state counts from it.
     FrameTime state_entered{};
@@ -503,10 +478,9 @@ struct GUI_FORMS_API RasterCacheStatistics final {
     std::uint64_t backplane_bakes{};
     std::uint64_t backplane_hits{};
     std::size_t backplane_images{};
-    // Backplane images larger than the shared budget, held by the parts
-    // that read them (EnginePartRecord::panel_backplane), and their bytes.
-    std::size_t panel_backplanes{};
-    std::size_t panel_backplane_bytes{};
+    // The bytes of the window's backplane image (hold_window_backplane),
+    // held outside the shared budget; 0 when none is held.
+    std::size_t window_backplane_bytes{};
     std::uint64_t backplane_replays{};
     std::uint64_t backplane_skipped_commands{};
     // Bakes whose image mask's variant was asked for and not lent (E9.6):
@@ -616,10 +590,8 @@ inline constexpr std::uint64_t finish_tile_idle_effort = 16'000'000U;
 // The most parts waiting for finish tiles at once; a part beyond it is
 // repainted when the window next repaints it.
 inline constexpr std::size_t maximum_finish_tile_waiters = 32U;
-// The most threads a window's finish-tile bake pool runs (claude/geometry-1,
-// parallel material bakes). By default the pool has one thread per
-// hardware thread less one, at most this many; fewer than two bakes
-// serially on the window's thread.
+// Kept for the API: the finish-tile bakes run on the process's shared pool
+// (AtomicThreadPool::run_shared), whose threads it does not bound.
 inline constexpr std::uint32_t maximum_finish_bake_threads = 4U;
 
 // What EnginePartTable::generate_pattern did (E10): nothing was queued
@@ -764,27 +736,25 @@ public:
     // Parallel material bakes (claude/geometry-1): an idle frame's tiles
     // are chosen, their rasters made and their room found first, in queue
     // order, on the window's thread; then each is painted with its own
-    // scratch rows, on the table's bake pool when two or more are chosen
-    // and a pool runs, else in turn on the window's thread; then they are
+    // scratch rows, on the process's shared pool when two or more are
+    // chosen and the window claims it, else in turn on the window's
+    // thread; then they are
     // held in queue order. A tile's pixels depend on its key alone, so the
     // tiles held, their order and their bytes are the same however the
     // frame was painted. While the pool paints, each task reads only its
     // tile's key and writes only its tile's raster and scratch; the window's
-    // thread waits for every task (AtomicThreadPool::run returns after the
-    // last), and nothing else in the table is read or written meanwhile.
-    // A pool that cannot start or run paints the frame on the window's
-    // thread instead.
+    // thread waits for every task (AtomicThreadPool::run_shared returns
+    // after the last), and nothing else in the table is read or written
+    // meanwhile. A pool another caller holds, or none, paints the frame on
+    // the window's thread instead.
     [[nodiscard]] std::shared_ptr<const PartRaster> finish_tile(const FinishTileKey& key, PartRecordHandle waiter,
                                                                 std::uint64_t paint_sequence);
     bool generate_finish_tiles(std::uint64_t paint_sequence);
-    // The bake pool's threads: 0 chooses the default (one per hardware
-    // thread less one, at most maximum_finish_bake_threads); 1 paints every
-    // tile on the window's thread; more are capped at
-    // maximum_finish_bake_threads. The pool is made when a frame first
-    // needs it and kept for the table's life; a change joins and drops a
-    // pool already made (no batch is in flight then, since a batch ends
-    // before generate_finish_tiles returns). Shutdown: the table's
-    // destructor joins the pool's idle threads.
+    // Whether the bakes go to the process's one shared pool
+    // (AtomicThreadPool::run_shared; owner, 2026-12-05): 1 paints every
+    // tile on the window's thread; any other value pools them, the shared
+    // pool's own threads painting (one per processor). The table owns no
+    // pool, so nothing is made, joined or dropped here.
     void set_finish_bake_threads(std::uint32_t threads);
     [[nodiscard]] bool finish_tiles_waiting() const noexcept;
     // Moves the parts waiting for finish tiles into `waiters` (cleared
@@ -833,37 +803,28 @@ public:
     // does nothing.
     void note_backplane_reader(PartRecordHandle handle, bool reads) noexcept;
 
-    // The backplane image held for `region` at the backplane's damage
-    // `generation`, or null; one that is held is marked used by
-    // `paint_sequence` and counted a hit. Images of an earlier generation
-    // are dropped first.
-    [[nodiscard]] std::shared_ptr<const PartRaster> held_backplane(const BackplaneRegion& region,
-                                                                   std::uint64_t generation,
-                                                                   std::uint64_t paint_sequence);
-    // Holds `image`, just made for `region` at `generation`, replayed
-    // whole (`replayed`) or with `skipped` backplane commands left out,
-    // within the shared budget (least recently used evicted first). An
-    // image larger than the budget is held by the part that reads it,
-    // `reader`, outside the budget (panel_backplane), and by nothing when
-    // there is no live reader. Allocation failure propagates as
-    // std::bad_alloc and holds nothing.
-    void hold_backplane(const BackplaneRegion& region, std::uint64_t generation,
-                        const std::shared_ptr<const PartRaster>& image, std::uint64_t skipped, bool replayed,
-                        std::uint64_t paint_sequence, stxlib::Optional<PartRecordHandle> reader);
-    // The image `reader` holds for `region` at `generation` (one larger than
-    // the shared budget, made for that panel), or null; a stale handle, or
-    // another region or generation, answers null. Counted a hit.
-    [[nodiscard]] std::shared_ptr<const PartRaster> panel_backplane(PartRecordHandle reader,
-                                                                    const BackplaneRegion& region,
-                                                                    std::uint64_t generation);
-    // Notes that `reader`'s paint found no image for `region` at
-    // `generation`, one larger than the shared budget: the settle makes it.
-    // False, noting nothing, when the settle tried that region at that
-    // generation already (and could not make it), or for a stale handle.
-    [[nodiscard]] bool want_panel_backplane(PartRecordHandle reader, const BackplaneRegion& region,
-                                            std::uint64_t generation) noexcept;
-    // Marks `reader`'s wanted image tried (the settle's), before it is made.
-    void panel_backplane_tried(PartRecordHandle reader) noexcept;
+    // The window's backplane image (SurfaceRoot::make_window_backplane):
+    // made by the settle, once per backplane generation, extent and scale,
+    // and lent to every reader at its own place; null when none is held.
+    struct WindowBackplane final {
+        std::shared_ptr<const PartRaster> image{};
+        BackplaneRegion region{};
+        std::uint64_t generation{};
+    };
+    [[nodiscard]] const WindowBackplane& window_backplane() const noexcept { return window_backplane_; }
+    // Counts a reader's borrow of the window's image.
+    void note_backplane_hit() noexcept;
+    // Holds `image`, just made for `region` at `generation`, replayed whole
+    // (`replayed`) or with `skipped` backplane commands left out, in place
+    // of the image held before; outside the shared budget. Nothing
+    // allocates.
+    void hold_window_backplane(const BackplaneRegion& region, std::uint64_t generation,
+                               const std::shared_ptr<const PartRaster>& image, std::uint64_t skipped,
+                               bool replayed) noexcept;
+    // Drops the window's backplane image (clear_backplanes): the window
+    // outgrew the largest image, or a new one is about to be made, so that
+    // two are never held at once.
+    void drop_window_backplane() noexcept { clear_backplanes(); }
     // The handle of the live record in `slot`, or none.
     [[nodiscard]] stxlib::Optional<PartRecordHandle> handle_in_slot(std::size_t slot) const noexcept;
     // Draws the window's backplane `material` over `region` into `image`
@@ -1018,10 +979,8 @@ private:
     void clear_shared_bakes() noexcept;
     // Drops every image variant.
     void clear_image_variants() noexcept;
-    // Drops every backplane image.
+    // Drops the window's backplane image: the settle makes it again.
     void clear_backplanes() noexcept;
-    // Releases `reader`'s panel_backplane, if any, and its statistics.
-    void forget_panel_backplane(EnginePartRecord& reader) noexcept;
 
     // An image variant held: what it is (its layer unused), and the paint
     // that last used it.
@@ -1111,16 +1070,8 @@ private:
     std::uint64_t pattern_generation_{};
     bool unrecorded_awaited_{};
     std::uint64_t unrecorded_awaits_{};
-    // A backplane image held: its region, and the paint that last used it.
-    struct HeldBackplane final {
-        BackplaneRegion region{};
-        std::shared_ptr<const PartRaster> raster{};
-        std::uint64_t last_used{};
-    };
-    // The backplane images, in no order; one for each glass part's region
-    // in use, so lookups scan them. All made at backplane_generation_.
-    std::vector<HeldBackplane> backplanes_;
-    std::uint64_t backplane_generation_{};
+    // The window's backplane image (hold_window_backplane).
+    WindowBackplane window_backplane_{};
     // A finish tile held: its key, and the paint that last used it.
     struct HeldFinishTile final {
         FinishTileKey key{};

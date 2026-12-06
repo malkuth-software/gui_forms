@@ -772,8 +772,10 @@ public:
     [[nodiscard]] DispatchDrainResult drain_posted_work(
         std::size_t maximum_callbacks = maximum_callbacks_per_dispatch_turn);
     [[nodiscard]] DispatcherSnapshot dispatcher_snapshot() const noexcept;
-    // The thread-safe wake a host installs. Installing a handler after work
-    // was queued immediately publishes one coalesced wake. The handler runs
+    // The thread-safe wake a host installs, on the root's thread only: a call
+    // on any other fails fast (dispatcher.wake_handler_off_root_thread).
+    // Installing a handler after work was queued immediately publishes one
+    // coalesced wake. The handler runs
     // under the dispatcher's lock, on whichever thread posted: it may only
     // signal (set a flag, post a message, write a pipe) and must never call
     // back into the root. In return, once this call replaces or removes a
@@ -1398,7 +1400,8 @@ public:
     void set_schedule_wake_handler(std::function<void()> wake);
     // Stops accepting posted work and cancels everything pending. A host
     // releases pointer capture first (see HostSession), so that controls
-    // that post about the release meet an accepting dispatcher.
+    // that post about the release meet an accepting dispatcher. Root thread
+    // only (close_dispatcher fails fast elsewhere).
     void shutdown_dispatcher() noexcept;
 
     [[nodiscard]] ImageLoadResult load_png(std::span<const std::byte> encoded);
@@ -2140,7 +2143,8 @@ private:
     // of throwing (DispatcherState::closing).
     void begin_dispatcher_teardown() noexcept;
     // Stops accepting posted work and cancels everything pending: the part
-    // of shutdown_dispatcher that concerns the queue.
+    // of shutdown_dispatcher that concerns the queue. Root thread only: a
+    // call on any other fails fast (dispatcher.close_off_root_thread).
     void close_dispatcher() noexcept;
 
     ThreadId root_thread_;
@@ -2503,36 +2507,37 @@ private:
     // and where it was drawn (EnginePartTable::note_paint).
     void note_engine_paint(PartRecordHandle handle, std::uint64_t inputs_read, const Control& painted_by,
                            Rect extent);
-    // The window's backplane under a part (E9-B): `image` covers a raster
-    // of `extent` device pixels whose top-left corner lies at
-    // `raster_origin` (window logical units) at `scale`, grown by `margin`
-    // device pixels on every side; `origin` is its top-left pixel in the
-    // window's device pixels and `generation` the backplane's damage
-    // generation it was made at. Held in the engine table's shared cache
-    // per region (EnginePartTable::held_backplane) and made on first need:
-    // the window's backplane base, then the backplane plane's commands,
-    // replayed whole by the window's renderer (stage T5, C6: text and
-    // application drawing included) when it can make a framebuffer, else
-    // only their engine part rasters (option 1; everything else skipped
-    // and counted). `image` is null when no image can be made.
+    // The window's backplane under a part (E9-B): the window's one image,
+    // in which the raster of `extent` device pixels whose top-left corner
+    // lies at `raster_origin` (window logical units) at `scale`, grown by
+    // `margin` device pixels on every side, starts at (`column`, `row`);
+    // `origin` is that rectangle's top-left pixel in the window's device
+    // pixels and `generation` the backplane's damage generation the image
+    // was made at. The paint only borrows: the image is made by the settle
+    // (make_window_backplane), never by a paint. `image` is null when none
+    // could be made, or at a scale no image was made for.
     struct EngineBackplane final {
         std::shared_ptr<const PartRaster> image{};
         Point origin{};
+        std::int64_t column{};
+        std::int64_t row{};
         std::uint64_t generation{};
     };
-    // `reader` is the record of the part that reads it, when it has one: an
-    // image larger than the shared budget is that panel's, made by the
-    // settle (make_panel_backplanes) and only borrowed here; when it is not
-    // made yet, the paint asks for it, lends nothing and owes the reader a
-    // description after the settle has made it.
     [[nodiscard]] EngineBackplane engine_backplane(Point raster_origin, DeviceExtent extent, DeviceScale scale,
-                                                   std::uint32_t margin, stxlib::Optional<PartRecordHandle> reader);
-    // The settle's half of the panel backplanes (owner, 2026-12-05): makes
-    // the image of every shown reader whose paint asked for one, or whose
-    // image the backplane's generation left stale, before the paint that
-    // borrows it. Run before the frame's descriptions and before the
-    // descriptions owed to readers (present_backplane_readers).
-    void make_panel_backplanes();
+                                                   std::uint32_t margin);
+    // The settle's backplane image (owner, 2026-12-05: paint first, then
+    // display; never an empty or partial frame): the window's backplane
+    // over the client area grown on every side by the widest margin a reader
+    // asks (window_backplane.cpp's backplane_image_pad), at
+    // `scale`, made once per backplane generation, extent and scale, after
+    // the backplane plane is described (or recorded, on the reference
+    // walk) and before anything that reads it is. Its pixels are the
+    // window's backplane material and the backplane plane's chunks, and
+    // nothing else: no part in the backplane plane reads the backplane
+    // (ThemeEngine's samples_backplane, EffectInstance::sample_backdrop),
+    // so the order has no cycle. Every reader borrows it at its own place
+    // (engine_backplane); none is described twice for it.
+    void make_window_backplane(DeviceScale scale);
     // Draws the backplane over `region` into a new image (material, then
     // the backplane plane replayed or composited); null when no raster can
     // hold it or there is no theme.
@@ -2557,16 +2562,15 @@ private:
     // of every keyed part that sampled the backplane within `damage`
     // (window logical units), or every such part when `damage` is null.
     // While the engines describe, the readers are kept (backplane_readers_owed_)
-    // and presented again after the frame's descriptions (present_backplane_readers).
+    // and presented after the backplane plane's descriptions
+    // (present_backplane_readers).
     void damage_backplane_readers(const Rect* damage);
-    // A reader whose paint found its panel backplane not made yet: owed a
-    // description after the settle makes it (backplane_readers_owed_) while
-    // the engines describe, else damaged for the next frame.
-    void owe_backplane_reader(PartRecordHandle handle);
-    // The backplane readers this frame's descriptions damaged, presented again
-    // in the same frame, after the plane's descriptions, so glass shows the
-    // backplane as drawn (E9-B); `again` runs the engines once more for them.
-    void present_backplane_readers(bool again);
+    // The backplane readers the backplane plane's descriptions damaged,
+    // presented in the same frame after the window's image is made, so
+    // glass shows the backplane as drawn (E9-B); never described a second
+    // time. Readers damaged later in the frame (a routine marking the
+    // backplane plane) are presented at the next frame's.
+    void present_backplane_readers();
     // After the engine made a procedural pattern (E10): invalidates the
     // extent of every keyed part whose raster drew a fill's ground in its
     // place, or, for made_unrecorded, every control and the backplane.
@@ -3379,15 +3383,23 @@ private:
     // Each control owing its resolution: its kept resolutions made current
     // for what its parts are made of now (product::make_current).
     void run_resolve_engine();
-    // Each control owing its description, in slot order: not shown or being
-    // initialized, it is deferred (describe_deferred); else its routines
-    // specify it (specify_display_chunk, inputs from its record) and collect
-    // takes its region.
-    void run_describe_engine();
-    // Each control owing a presentation from its specification, not shown or
-    // described this frame: recorded again (present_again), its region
-    // collected.
-    void run_present_engine();
+    // Which controls an engine run takes (prepare_frame): those placed in
+    // the backplane plane, whose chunks the window's backplane image is
+    // made of, or every other one, which may read that image.
+    enum class EnginePlanes : std::uint8_t {
+        backplane,
+        rest,
+    };
+    // Each control owing its description among `planes`, in slot order: not
+    // shown or being initialized, it is deferred (describe_deferred); else
+    // its routines specify it (specify_display_chunk, inputs from its
+    // record) and collect takes its region. The others keep their bit.
+    void run_describe_engine(EnginePlanes planes);
+    // Each control owing a presentation from its specification among
+    // `planes`, not shown or described this frame: recorded again
+    // (present_again), its region collected. The others keep their bit; the
+    // run over the rest clears the presentation requests.
+    void run_present_engine(EnginePlanes planes);
     // Clears every slot's present_explicit, present_whole and present_variant
     // frame bits (how its presentation was asked for).
     void clear_presentation_requests() noexcept;

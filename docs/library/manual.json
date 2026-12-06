@@ -1640,11 +1640,11 @@
     },
     "DispatchWork": {
       "status": "OBSERVED: bundle 007 source-private dispatcher state split; M4 build and focused tests pass",
-      "summary": "DispatchWork is one source-private shared FIFO record containing atomic lifecycle state, callback/owner policy, completion synchronization, and a contained exception."
+      "summary": "DispatchWork is one source-private shared post record, linked intrusively into the post queue, containing atomic lifecycle state (cancel is a state the root honours when it drains), callback/owner policy, completion synchronization, and a contained exception."
     },
     "DispatcherState": {
       "status": "OBSERVED: bundle 007 source-private dispatcher state split; M4 build and focused tests pass",
-      "summary": "DispatcherState owns the mutex-protected bounded FIFO, immutable UI thread, coalesced host wake, sequences, outcome counters, and acceptance lifecycle.",
+      "summary": "DispatcherState owns the lock-free post queue (DispatchPostQueue: producers push onto an STXlib BatchQueue under an atomic pending bound, the root thread alone takes, orders, cancels and pops; closing seals it), the immutable UI thread, the coalesced host wake (an atomic asked flag; the mutex is held only to install the wake handler and to queue a synchronous invoke), relaxed atomic outcome counters, and the acceptance lifecycle.",
       "methods": {
         "DispatcherState": "Binds the immutable UI-thread identity and initializes an accepting empty queue."
       }
@@ -1951,7 +1951,7 @@
         "height": "Returns candidate height or zero for an empty lease.",
         "row_bytes": "Returns candidate stride or zero for an empty lease.",
         "pixels": "Returns the mutable candidate byte span; these bytes remain invisible until publish succeeds.",
-        "publish": "Validates epoch, slot, and buffer identity under the mutex, clips/defaults damage, advances generation, releases producer ownership, then invokes copied best-effort wakes outside the mutex.",
+        "publish": "Validates epoch, slot, and buffer identity under the mutex, clips/defaults damage, advances generation, releases producer ownership, then invokes the best-effort wakes outside the mutex from the wake list's lock-free snapshot.",
         "abandon": "Clears the writing slot only when this lease still owns the current epoch and releases candidate state without changing publication identity."
       }
     },
@@ -1978,7 +1978,7 @@
     },
     "LiveSurfaceWake": {
       "status": "OBSERVED: bundle 008 private wake record review; focused M4 tests pass",
-      "summary": "LiveSurfaceWake couples a unique removal sequence, atomic revocation bit, and best-effort callback copied out of the publication critical section."
+      "summary": "LiveSurfaceWake couples a unique removal sequence, atomic revocation bit, and best-effort callback, held in LiveSurfaceWakeList's immutable snapshots that readers take without the mutex."
     },
     "LiveSurfaceState": {
       "status": "OBSERVED: bundle 008 private protocol-state review; focused M4 tests pass",

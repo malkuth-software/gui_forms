@@ -3,6 +3,7 @@
 
 #include "material_bake_policy.hpp"
 #include "material_image.hpp"
+#include "../kernel/backplane_read.hpp"
 #include "../kernel/box_blur.hpp"
 #include "../kernel/dither.hpp"
 #include "../finish/finish_kernel.hpp"
@@ -3256,15 +3257,33 @@ void bake_material(const SurfaceMaterial& authored, const PrimitiveTarget& targe
         // margin; one of any other size is not this destination's, and a
         // window that lends none leaves no reflection.
         bool drawn = !from_backplane;
-        if (from_backplane && target.backplane != nullptr) {
+        // The window's image is lent at this destination's place in it: read
+        // in place where the destination grown by the margin lies inside it,
+        // else through a copy whose pixels past the image are its nearest
+        // edge's (backplane_read.hpp).
+        std::vector<std::uint8_t> edge_copy{};
+        if (from_backplane && backplane_lent(target)) {
             const PartRaster& backplane = *target.backplane;
-            const std::uint64_t grown = std::uint64_t{target.backplane_margin} * 2U;
-            const bool covers = std::uint64_t{backplane.extent().width} == destination.extent.width + grown &&
-                                std::uint64_t{backplane.extent().height} == destination.extent.height + grown;
-            if (covers) {
-                const std::size_t row_bytes = backplane.row_bytes();
-                source = ReflectionSource{backplane.pixels(), row_bytes, target.backplane_margin};
+            const std::size_t grown = static_cast<std::size_t>(target.backplane_margin) * 2U;
+            const std::size_t columns = static_cast<std::size_t>(destination.extent.width) + grown;
+            const std::size_t rows = static_cast<std::size_t>(destination.extent.height) + grown;
+            if (backplane_inside(target, columns, rows)) {
+                const std::span<const std::uint8_t> pixels = backplane.pixels();
+                const std::size_t start = static_cast<std::size_t>(target.backplane_row) * backplane.row_bytes() +
+                                          static_cast<std::size_t>(target.backplane_column) * 4U;
+                source = ReflectionSource{pixels.subspan(start), backplane.row_bytes(), target.backplane_margin};
                 drawn = true;
+            } else {
+                try {
+                    edge_copy.assign(columns * rows * 4U, std::uint8_t{0});
+                    copy_backplane_bytes(target, columns, rows, std::span<std::uint8_t>(edge_copy), columns * 4U);
+                    source = ReflectionSource{std::span<const std::uint8_t>(edge_copy), columns * 4U,
+                                              target.backplane_margin};
+                    drawn = true;
+                } catch (const std::exception&) {
+                    // std::bad_alloc or std::length_error: no reflection.
+                    drawn = false;
+                }
             }
         }
         if (drawn) apply_reflection(reflection, look.box, target.scale.value, source, destination);

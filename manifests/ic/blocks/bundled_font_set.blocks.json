@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "component": "gui_forms::BundledFontSet",
+  "declaration": "src/core/resources/fonts/bundled_font_set.ic.toml",
+  "generated_by": "tools/ic_declarations.py",
+  "status": "stub: the block bodies are phase IC2 (the engine); each block says what its body must do",
+  "states": [],
+  "initial": null,
+  "state_query": null,
+  "blocks": [
+    {
+      "name": "gui_forms.bundledfontset.face",
+      "mode": "legal",
+      "call": "face",
+      "kind": "member",
+      "thread": "any",
+      "state": null,
+      "moves": null,
+      "inputs": [
+        {
+          "name": "self",
+          "type": "gui_forms::BundledFontSet"
+        }
+      ],
+      "requires": [],
+      "fails": [],
+      "returns": {
+        "type": "FontFaceLoad",
+        "owns": "caller"
+      }
+    }
+  ]
+}

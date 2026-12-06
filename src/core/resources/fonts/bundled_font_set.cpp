@@ -1,5 +1,6 @@
 #include "bundled_font_set.hpp"
 #include "program_typefaces.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include "gui_forms/threading.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -21,6 +22,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <stxlib/atomic_word.hpp>
 #include <stxlib/casts.hpp>
 #include <stxlib/files.hpp>
 #include <stxlib/result.hpp>
@@ -316,14 +318,13 @@ void run_pool_worker_call(void* context) noexcept {
     (*task.run)(task.context, call.worker);
 }
 
-// stx_fontpack's Executor::run_workers over the gui_forms::AtomicThreadPool `context`: the
-// step's calls go to the pool as one batch, which returns once every call has (its join).
-// The loader calls this from noexcept code, so nothing may escape: if the pool refuses the
-// batch (it throws, as on an allocation failure), every call it did not start runs here in
-// turn. That is correct for any step, whose calls may run in any order and never wait for one
-// another (stx_fontpack/runtime.hpp); a call the pool started has returned when run does.
+// stx_fontpack's Executor::run_workers over the process's shared pool
+// (gui_forms::AtomicThreadPool::run_shared): the step's calls go to it as one batch, which
+// returns once every call has (its join), run on the pool or, when another caller holds it,
+// in turn here. Either is correct for any step, whose calls may run in any order and never
+// wait for one another (stx_fontpack/runtime.hpp). Nothing escapes: run_shared is noexcept.
 void run_pool_workers(void* context, const stx_fontpack::WorkerTask& task) {
-    gui_forms::AtomicThreadPool& pool = *static_cast<gui_forms::AtomicThreadPool*>(context);
+    static_cast<void>(context);
     const std::uint32_t count = std::min<std::uint32_t>(task.worker_count, stx_fontpack::kMaxWorkers);
     std::array<PoolWorkerCall, stx_fontpack::kMaxWorkers> calls{};
     std::array<gui_forms::AtomicTask, stx_fontpack::kMaxWorkers> entries{};
@@ -333,39 +334,26 @@ void run_pool_workers(void* context, const stx_fontpack::WorkerTask& task) {
         entries[worker].entry = &run_pool_worker_call;
         entries[worker].context = &calls[worker];
     }
-    bool refused = false;
-    try {
-        pool.run(std::span<const gui_forms::AtomicTask>(entries.data(), count));
-    } catch (...) {
-        refused = true;
-    }
-    if (!refused) return;
-    for (std::uint32_t worker = 0U; worker < count; ++worker) {
-        if (calls[worker].started.load(std::memory_order_acquire)) continue;
-        run_pool_worker_call(&calls[worker]);
-    }
+    static_cast<void>(gui_forms::AtomicThreadPool::run_shared(
+        std::span<const gui_forms::AtomicTask>(entries.data(), count)));
 }
 
-// A pool for one pack decode, owned by the decoding thread (AtomicThreadPool's methods belong
-// to one thread), with one thread per hardware thread up to the loader's limit; null where
-// decoding runs serially instead: a single-threaded Emscripten build, one hardware thread, or
-// a pool that fails to start.
-std::unique_ptr<gui_forms::AtomicThreadPool> make_decode_pool() noexcept {
+// How many workers a pack decode splits a step into: one per processor, at most the
+// loader's limit; 1 (serial) where no pool can run.
+std::uint32_t decode_workers() noexcept {
 #if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
-    return {};
+    return 1U;
 #else
     const std::uint32_t hardware = stxlib::processor_count();
-    const std::uint32_t threads = std::min<std::uint32_t>(hardware, stx_fontpack::kMaxWorkers);
-    if (threads < 2U) return {};
-    std::unique_ptr<gui_forms::AtomicThreadPool> pool{};
-    try {
-        pool = std::make_unique<gui_forms::AtomicThreadPool>(threads);
-    } catch (...) {
-        // The pool stays null: this decode runs serially.
-    }
-    return pool;
+    const std::uint32_t workers = std::min<std::uint32_t>(hardware, stx_fontpack::kMaxWorkers);
+    return workers < 2U ? 1U : workers;
 #endif
 }
+
+// A once gate's states (BundledFontSet::OnceGate).
+constexpr std::uint32_t gate_open = 0U;
+constexpr std::uint32_t gate_running = 1U;
+constexpr std::uint32_t gate_done = 2U;
 
 } // namespace
 
@@ -569,6 +557,67 @@ std::optional<FontSetError> FontFaceLoad::error() const noexcept {
     return *error;
 }
 
+// One face's or group's once gate: open (nothing done, or the last try threw), running
+// (one thread reads or decodes), done. The running thread is the only one that reads or
+// decodes; a request finding it running waits on the word for that face or group alone.
+struct BundledFontSet::OnceGate final {
+    stxlib::AtomicWord state{gate_open};
+};
+
+// One face: its gate (a directory set's read), the claim of its result (1 once a thread
+// writes it), the result, and the pointer to it, published with release once written.
+struct BundledFontSet::FaceSlot final {
+    OnceGate gate{};
+    stxlib::AtomicWord claim{};
+    std::optional<FontFaceLoad> value{};
+    std::atomic<const FontFaceLoad*> published{nullptr};
+};
+
+namespace {
+
+// True when the caller is to run the gate's work (it then finishes the gate or opens it
+// again, GateRun); false once the work is done.
+bool enter_gate(stxlib::AtomicWord& state) noexcept {
+    for (;;) {
+        std::uint32_t seen = state.load(stxlib::MemoryOrder::acquire);
+        if (seen == gate_done) return false;
+        if (seen == gate_open) {
+            if (state.compare_exchange(seen, gate_running, stxlib::MemoryOrder::acquire,
+                                       stxlib::MemoryOrder::acquire)) {
+                return true;
+            }
+            continue;
+        }
+        // stxc-wait: lock the running thread's read or decode ends it (GateRun finishes or reopens the gate, also on unwinding)
+        static_cast<void>(state.wait(gate_running, stxlib::MemoryOrder::acquire));
+    }
+}
+
+// A gate the caller entered: opened again if the work unwinds (the next request tries
+// again), finished by name once the work is kept.
+class GateRun final {
+public:
+    explicit GateRun(stxlib::AtomicWord& state) noexcept : state_(&state) {}
+    GateRun(const GateRun&) = delete;
+    GateRun& operator=(const GateRun&) = delete;
+    ~GateRun() {
+        if (finished_) return;
+        (*state_).store(gate_open, stxlib::MemoryOrder::release);
+        (*state_).notify_all();
+    }
+    void finish() noexcept {
+        finished_ = true;
+        (*state_).store(gate_done, stxlib::MemoryOrder::release);
+        (*state_).notify_all();
+    }
+
+private:
+    stxlib::AtomicWord* state_;
+    bool finished_{};
+};
+
+} // namespace
+
 BundledFontSet::BundledFontSet(std::filesystem::path directory, const SealedPageFunctions& pages)
     : BundledFontSet(std::move(directory), bundled_face_manifest(), pages) {}
 
@@ -588,7 +637,7 @@ BundledFontSet::BundledFontSet(std::filesystem::path directory,
             throw std::invalid_argument("bundled face digest is not 64 hexadecimal digits");
         digests_.push_back(digest);
     }
-    results_.resize(manifest_.size());
+    faces_ = std::make_unique<FaceSlot[]>(manifest_.size());
 }
 
 BundledFontSet::BundledFontSet(std::span<const std::byte> pack, const SealedPageFunctions& pages)
@@ -601,7 +650,7 @@ BundledFontSet::BundledFontSet(std::span<const std::byte> pack, std::span<const 
     pack_ = pack;
     index_ = std::make_unique<stx_fontpack::PackIndex>();
     pack_fonts_.assign(manifest_.size(), no_pack_font);
-    group_decoded_.assign(stx_fontpack::kMaxGroups, std::uint8_t{0});
+    group_gates_ = std::make_unique<OnceGate[]>(stx_fontpack::kMaxGroups);
     pack_opened_ = stx_fontpack::pack_open(pack_, *index_);
     if (!pack_opened_) {
         if (stx_fontpack::pack_format(pack_) == stx_fontpack::kPackOtherVersion) {
@@ -627,10 +676,8 @@ BundledFontSet::BundledFontSet(std::span<const std::byte> pack, std::span<const 
     // The start-up check: every group is decoded now, so each face's CRC-32C is checked before
     // the first window draws, and a refusal fails fast (record_pack_refusal). The decoded faces
     // are kept, as a later request would keep them.
-    for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) {
-        if (group_decoded_[group] == 0U) decode_group(group);
-    }
-    eager_decoded_ = true;
+    for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) decode_group_once(group);
+    eager_claimed_.store(1U, std::memory_order_relaxed);
 #endif
 }
 
@@ -638,34 +685,74 @@ BundledFontSet::BundledFontSet(std::span<const std::byte> pack, std::span<const 
 BundledFontSet::~BundledFontSet() = default;
 
 FontFaceLoad BundledFontSet::face(std::string_view file_name) {
-    for (std::size_t index = 0; index < manifest_.size(); ++index) {
-        if (manifest_[index].file_name != file_name) continue;
-        const stxlib::ScopedLock lock(mutex_);
-        std::optional<FontFaceLoad>& kept = results_[index];
-        // A pack set's first request of any face decodes the eager groups, which may answer
-        // this one too.
-        if (!kept && pack_set_ && !eager_decoded_) decode_eager_groups();
-        if (!kept) kept = pack_set_ ? load_from_pack(index) : load(index);
-        return *kept;
+    const std::optional<std::size_t> position = manifest_position(file_name);
+    if (!position) {
+        const FontFaceLoad unknown = FontFaceLoad::failed(FontSetError::unknown_face);
+        return unknown;
     }
-    const FontFaceLoad unknown = FontFaceLoad::failed(FontSetError::unknown_face);
-    return unknown;
+    FontFaceLoad copy = result_of(*position);
+    return copy;
+}
+
+const FontFaceLoad& BundledFontSet::result_of(const std::size_t index) {
+    FaceSlot& slot = faces_[index];
+    // The fast path: a face already kept, one acquire load, no lock.
+    const FontFaceLoad* kept = slot.published.load(std::memory_order_acquire);
+    if (kept != nullptr) return *kept;
+    if (pack_set_) {
+        // A pack set's first request of any face decodes the eager groups, which may answer
+        // this one too; another request meanwhile goes on to its own face's group.
+        std::uint32_t unclaimed = 0U;
+        if (eager_claimed_.compare_exchange_strong(unclaimed, 1U, std::memory_order_acq_rel,
+                                                   std::memory_order_relaxed)) {
+            decode_eager_groups();
+        }
+        kept = slot.published.load(std::memory_order_acquire);
+        if (kept != nullptr) return *kept;
+        load_from_pack(index);
+    } else if (enter_gate(slot.gate.state)) {
+        GateRun run(slot.gate.state);
+        keep(index, load(index));
+        run.finish();
+    }
+    kept = slot.published.load(std::memory_order_acquire);
+    // Every path above keeps a result before it opens or finishes the gate it held; a gate
+    // finished means kept.
+    if (kept == nullptr) gui_forms::detail::fail_fast("bundled_font_set.unkept_face", "a face's gate finished with no result kept");
+    return *kept;
+}
+
+void BundledFontSet::keep(const std::size_t index, FontFaceLoad result) {
+    FaceSlot& slot = faces_[index];
+    std::uint32_t seen = 0U;
+    if (slot.claim.compare_exchange(seen, 1U, stxlib::MemoryOrder::acquire, stxlib::MemoryOrder::acquire)) {
+        slot.value.emplace(std::move(result));
+        slot.published.store(&*slot.value, std::memory_order_release);
+        slot.claim.store(2U, stxlib::MemoryOrder::release);
+        slot.claim.notify_all();
+        return;
+    }
+    // Another group's decode keeps it: its result stands, published before this returns.
+    while (seen == 1U) {
+        // stxc-wait: lock the keeper's store of one result ends it (emplace, publish, store 2; nothing in between waits)
+        seen = slot.claim.wait(1U, stxlib::MemoryOrder::acquire);
+    }
 }
 
 std::size_t BundledFontSet::loaded_face_count() const {
-    const stxlib::ScopedLock lock(mutex_);
     std::size_t count = 0;
-    for (const std::optional<FontFaceLoad>& kept : results_) {
-        if (kept && (*kept).accepted()) ++count;
+    for (std::size_t index = 0; index < manifest_.size(); ++index) {
+        const FontFaceLoad* kept = faces_[index].published.load(std::memory_order_acquire);
+        if (kept != nullptr && (*kept).accepted()) ++count;
     }
     return count;
 }
 
 std::uint64_t BundledFontSet::loaded_bytes() const {
-    const stxlib::ScopedLock lock(mutex_);
     std::uint64_t total = 0;
-    for (const std::optional<FontFaceLoad>& kept : results_) {
-        if (!kept) continue;
+    for (std::size_t index = 0; index < manifest_.size(); ++index) {
+        const FontFaceLoad* kept = faces_[index].published.load(std::memory_order_acquire);
+        if (kept == nullptr) continue;
         const std::shared_ptr<const SealedFontFace>* face = (*kept).face();
         if (face != nullptr) total += (*(*face)).bytes().size();
     }
@@ -673,8 +760,7 @@ std::uint64_t BundledFontSet::loaded_bytes() const {
 }
 
 std::size_t BundledFontSet::decoded_group_count() const {
-    const stxlib::ScopedLock lock(mutex_);
-    const std::size_t count = decoded_groups_;
+    const std::size_t count = decoded_groups_.load(std::memory_order_acquire);
     return count;
 }
 
@@ -685,43 +771,55 @@ std::optional<std::size_t> BundledFontSet::manifest_position(std::string_view fi
     return std::nullopt;
 }
 
-// The face at `index` from its pack group, decoding the group if it has not been. A face the
-// pack does not hold is unreadable; a face of a refused group, or of a pack that did not open,
-// is pack_refused (refuse_group kept that result).
-FontFaceLoad BundledFontSet::load_from_pack(std::size_t index) {
-    if (!pack_opened_) return FontFaceLoad::failed(FontSetError::pack_refused);
+// The face at `index` from its pack group, decoding the group through its gate if it has
+// not been. A face the pack does not hold is unreadable; a face of a refused group, or of a
+// pack that did not open, is pack_refused (refuse_group kept that result).
+void BundledFontSet::load_from_pack(std::size_t index) {
+    if (!pack_opened_) {
+        keep(index, FontFaceLoad::failed(FontSetError::pack_refused));
+        return;
+    }
     const std::uint32_t font = pack_fonts_[index];
-    if (font == no_pack_font) return FontFaceLoad::failed(FontSetError::unreadable);
-    const std::uint32_t group = (*index_).fonts[font].group;
-    if (group_decoded_[group] == 0U) decode_group(group);
-    const std::optional<FontFaceLoad>& decoded = results_[index];
-    if (decoded) return *decoded;
+    if (font == no_pack_font) {
+        keep(index, FontFaceLoad::failed(FontSetError::unreadable));
+        return;
+    }
+    decode_group_once((*index_).fonts[font].group);
     // Not reached for a pack that opened: every font of a decoded group is kept.
-    return FontFaceLoad::failed(FontSetError::unreadable);
-}
-
-void BundledFontSet::decode_eager_groups() {
-    eager_decoded_ = true;
-    if (!pack_opened_) return;
-    for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) {
-        if (!(*index_).groups[group].eager || group_decoded_[group] != 0U) continue;
-        decode_group(group);
+    if (faces_[index].published.load(std::memory_order_acquire) == nullptr) {
+        keep(index, FontFaceLoad::failed(FontSetError::unreadable));
     }
 }
 
-// Decodes `group` once (on the pool, or in turn here), keeps a sealed copy of every manifest
-// face in it and gives the decoded storage back, so the set holds each face once. A refusal
-// refuses every manifest face of the group and is recorded.
+void BundledFontSet::decode_eager_groups() {
+    if (!pack_opened_) return;
+    for (std::uint32_t group = 0U; group < (*index_).group_count; ++group) {
+        if (!(*index_).groups[group].eager) continue;
+        decode_group_once(group);
+    }
+}
+
+// Decodes `group` through its gate: once, by the first request; a request meanwhile waits
+// for this group alone.
+void BundledFontSet::decode_group_once(const std::uint32_t group) {
+    OnceGate& gate = group_gates_[group];
+    if (!enter_gate(gate.state)) return;
+    GateRun run(gate.state);
+    decode_group(group);
+    run.finish();
+}
+
+// Decodes `group` (on the shared pool, or in turn here), keeps a sealed copy of every
+// manifest face in it and gives the decoded storage back, so the set holds each face once.
+// A refusal refuses every manifest face of the group and is recorded.
 void BundledFontSet::decode_group(std::uint32_t group) {
-    group_decoded_[group] = 1U;
-    ++decoded_groups_;
-    const std::unique_ptr<gui_forms::AtomicThreadPool> pool = make_decode_pool();
+    decoded_groups_.fetch_add(1U, std::memory_order_acq_rel);
     stx_fontpack::Executor executor = stx_fontpack::serial_executor();
-    if (pool) {
-        const std::uint32_t threads = (*pool).thread_count();
+    const std::uint32_t workers = decode_workers();
+    if (workers > 1U) {
         executor.run_workers = &run_pool_workers;
-        executor.context = pool.get();
-        executor.worker_count = std::clamp<std::uint32_t>(threads, 1U, stx_fontpack::kMaxWorkers);
+        executor.context = nullptr;
+        executor.worker_count = workers;
     }
     DecodedGroup decoded;
     const stx_fontpack::Allocator allocator = stx_fontpack::standard_allocator();
@@ -735,9 +833,8 @@ void BundledFontSet::decode_group(std::uint32_t group) {
         const std::optional<std::size_t> position = manifest_position(name);
         // A packed font the manifest does not list is never asked for.
         if (!position) continue;
-        std::optional<FontFaceLoad>& kept = results_[*position];
-        if (kept) continue;
-        kept = seal_copy(*position, loaded.data, loaded.size);
+        if (faces_[*position].published.load(std::memory_order_acquire) != nullptr) continue;
+        keep(*position, seal_copy(*position, loaded.data, loaded.size));
     }
 }
 
@@ -752,8 +849,7 @@ void BundledFontSet::refuse_group(std::uint32_t group, std::string_view reason) 
     for (std::size_t index = 0; index < manifest_.size(); ++index) {
         const std::uint32_t font = pack_fonts_[index];
         if (font == no_pack_font || (*index_).fonts[font].group != group) continue;
-        std::optional<FontFaceLoad>& kept = results_[index];
-        if (!kept) kept = FontFaceLoad::failed(FontSetError::pack_refused);
+        keep(index, FontFaceLoad::failed(FontSetError::pack_refused));
         text.append(listed == 0U ? " " : ", ");
         text.append(manifest_[index].file_name);
         ++listed;

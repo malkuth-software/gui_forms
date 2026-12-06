@@ -10,6 +10,7 @@
 
 #include <stxlib/casts.hpp>
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -51,51 +52,63 @@ void copy_framebuffer_rows(const PartRasterView& image, PaintFramebuffer& frameb
     }
 }
 
+// The widest margin a backplane reader asks at `scale`, in device pixels,
+// with two pixels for rounding. Glass at its widest blur (8 units) reads
+// three box half-widths of round(4 × scale) at most, so 12 × scale + 1.5;
+// an effect's backdrop reaches maximum_effect_backdrop_margin (8 units).
+std::uint32_t backplane_image_pad(const DeviceScale scale) noexcept {
+    const double widest = std::ceil(12.0 * scale.value);
+    if (!(widest >= 0.0) || widest > 4096.0) return 4096U;
+    return static_cast<std::uint32_t>(widest) + 2U;
+}
+
 } // namespace
 
 SurfaceRoot::EngineBackplane SurfaceRoot::engine_backplane(Point raster_origin, DeviceExtent extent, DeviceScale scale,
-                                                 std::uint32_t margin, stxlib::Optional<PartRecordHandle> reader) {
+                                                           std::uint32_t margin) {
+    static_cast<void>(extent);
     EngineBackplane lent{};
     lent.generation = backplane_generation_;
     const double grown = static_cast<double>(margin);
     lent.origin = Point{raster_origin.x * scale.value - grown, raster_origin.y * scale.value - grown};
+    // Only borrowed (owner, 2026-12-05): the settle made the image before
+    // anything that reads it was described (make_window_backplane). One of
+    // another generation or scale is not lent.
+    const EnginePartTable::WindowBackplane& held = engine_parts_.window_backplane();
+    if (!held.image || held.generation != backplane_generation_ || !(held.region.scale == scale)) return lent;
+    lent.image = held.image;
+    lent.column = static_cast<std::int64_t>(std::llround(lent.origin.x - held.region.origin.x));
+    lent.row = static_cast<std::int64_t>(std::llround(lent.origin.y - held.region.origin.y));
+    engine_parts_.note_backplane_hit();
+    return lent;
+}
+
+void SurfaceRoot::make_window_backplane(const DeviceScale scale) {
+    // The client area grown on every side by the widest margin a reader
+    // asks (backplane_image_pad), so that no shown pixel's sample falls
+    // past the image.
+    const std::uint32_t pad = backplane_image_pad(scale);
+    const double width = std::ceil(client_extent_.width() * scale.value);
+    const double height = std::ceil(client_extent_.height() * scale.value);
+    const double side = static_cast<double>(maximum_part_raster_side) - 2.0 * static_cast<double>(pad);
+    if (!(width >= 0.0) || !(height >= 0.0) || width > side || height > side) {
+        engine_parts_.drop_window_backplane();
+        return;
+    }
     BackplaneRegion region{};
-    region.origin = lent.origin;
-    region.extent = DeviceExtent{extent.width + margin * 2U, extent.height + margin * 2U};
+    region.origin = Point{-static_cast<double>(pad), -static_cast<double>(pad)};
+    region.extent = DeviceExtent{static_cast<std::uint32_t>(width) + pad * 2U,
+                                 static_cast<std::uint32_t>(height) + pad * 2U};
     region.scale = scale;
-    const std::shared_ptr<const PartRaster> held =
-        engine_parts_.held_backplane(region, backplane_generation_, paint_leases_completed_);
-    if (held) {
-        lent.image = held;
-        return lent;
-    }
-    // One larger than the shared budget is the panel's: made by the settle,
-    // only borrowed here (owner, 2026-12-05: never made again every paint,
-    // never made by the paint that first needs it).
-    if (backplane_image_bytes(region.extent) > shared_bake_budget_bytes) {
-        if (reader.absent()) return lent;
-        const std::shared_ptr<const PartRaster> panel =
-            engine_parts_.panel_backplane(*reader.value(), region, backplane_generation_);
-        if (panel) {
-            lent.image = panel;
-            return lent;
-        }
-        // Asked for: the settle makes it after this description, and the
-        // reader is described again in this frame (present_backplane_readers);
-        // outside a description (the reference walk), its next frame's.
-        if (engine_parts_.want_panel_backplane(*reader.value(), region, backplane_generation_)) {
-            owe_backplane_reader(*reader.value());
-        }
-        return lent;
-    }
+    const EnginePartTable::WindowBackplane& held = engine_parts_.window_backplane();
+    if (held.image && held.generation == backplane_generation_ && held.region == region) return;
+    // The old image goes first, so that two are never held at once.
+    engine_parts_.drop_window_backplane();
     std::uint64_t skipped = 0U;
     bool replayed = false;
     const std::shared_ptr<PartRaster> made = make_backplane_image(region, skipped, replayed);
-    if (!made) return lent;
-    engine_parts_.hold_backplane(region, backplane_generation_, made, skipped, replayed, paint_leases_completed_,
-                                 reader);
-    lent.image = made;
-    return lent;
+    if (!made) return;
+    engine_parts_.hold_window_backplane(region, backplane_generation_, made, skipped, replayed);
 }
 
 std::shared_ptr<PartRaster> SurfaceRoot::make_backplane_image(const BackplaneRegion& region, std::uint64_t& skipped,
@@ -127,32 +140,6 @@ std::shared_ptr<PartRaster> SurfaceRoot::make_backplane_image(const BackplaneReg
     if (!replayed && root_) composite_backplane_subtree(root_, covered, region, image, skipped);
     metrics_.set_backplane_replay(replayed);
     return made;
-}
-
-void SurfaceRoot::make_panel_backplanes() {
-    for (std::size_t slot = 0; slot < engine_parts_.slot_count(); ++slot) {
-        const EnginePartRecord* const record = engine_parts_.record_in_slot(slot);
-        if (record == nullptr || !(*record).reads_backplane) continue;
-        // Asked for by a paint, or held for a generation the backplane has
-        // moved past: made again where the panel last was (a panel that
-        // moved asks again from its paint).
-        const bool stale = (*record).panel_backplane && (*record).panel_backplane_generation != backplane_generation_;
-        if (!(*record).panel_backplane_wants && !stale) continue;
-        const Control::Ptr reader = find((*record).painted_by);
-        if (!reader || !detail::ControlTreeAccess::indexed_by(*reader, segment()) || !shown_for_describe(*reader)) {
-            continue;
-        }
-        const BackplaneRegion region =
-            (*record).panel_backplane_wants ? (*record).panel_backplane_wanted : (*record).panel_backplane_region;
-        const stxlib::Optional<PartRecordHandle> handle = engine_parts_.handle_in_slot(slot);
-        engine_parts_.panel_backplane_tried(*handle.value());
-        std::uint64_t skipped = 0U;
-        bool replayed = false;
-        const std::shared_ptr<PartRaster> made = make_backplane_image(region, skipped, replayed);
-        if (!made) continue;
-        engine_parts_.hold_backplane(region, backplane_generation_, made, skipped, replayed, paint_leases_completed_,
-                                     handle);
-    }
 }
 
 bool SurfaceRoot::replay_backplane(Rect covered, const BackplaneRegion& region, const PartRasterView& image) {

@@ -62,7 +62,6 @@ BorrowedMutableSpan<std::byte> LiveSurfaceWriteLease::pixels() noexcept {
 
 std::uint64_t LiveSurfaceWriteLease::publish(Rect damage, const std::uint64_t content_tag) {
     if (!state_ || !buffer_) return 0U;
-    std::vector<std::shared_ptr<detail::LiveSurfaceWake>> wakes;
     std::uint64_t published{};
     {
         const stxlib::ScopedLock lock((*state_).mutex);
@@ -94,21 +93,17 @@ std::uint64_t LiveSurfaceWriteLease::publish(Rect damage, const std::uint64_t co
         ++(*state_).generation;
         ++(*state_).publishes;
         published = (*state_).generation;
-        wakes = (*state_).wakes;
         // The lease ends: its write views end with it.
         (*buffer_).lender.invalidate();
     }
+    const std::shared_ptr<detail::LiveSurfaceState> state = std::move(state_);
     state_.reset();
     buffer_.reset();
-    for (const std::shared_ptr<gui_forms::detail::LiveSurfaceWake>& wake : wakes) {
-        if (!wake || !(*wake).connected.load(std::memory_order_acquire) ||
-            !(*wake).callback) {
-            continue;
-        }
-        // A wake is housekeeping, no-throw by construction (LiveSurface):
-        // one that throws is a defect, reported and stopped at the gate.
-        detail::call_library_failing_fast("live_surface.wake", (*wake).callback);
-    }
+    // A wake is housekeeping, no-throw by construction (LiveSurface): one
+    // that throws is a defect, reported and stopped at the gate. The list
+    // is read without the lock (LiveSurfaceWakeList); the state is still
+    // held by the surface, whose writer this lease no longer is.
+    (*state).wakes.for_each(detail::CallLiveWake{});
     return published;
 }
 

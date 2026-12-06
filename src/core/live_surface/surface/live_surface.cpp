@@ -100,7 +100,6 @@ bool LiveSurface::reconfigure(LiveSurfaceDescription description) {
         buffer = detail::make_live_surface_buffer(description);
         if (!buffer) return false;
     }
-    std::vector<std::shared_ptr<detail::LiveSurfaceWake>> wakes;
     {
         const stxlib::ScopedLock lock((*state_).mutex);
         if ((*state_).slots.writing() != detail::LiveSurfaceSlots::none) return false;
@@ -120,18 +119,14 @@ bool LiveSurface::reconfigure(LiveSurfaceDescription description) {
         (*state_).damage = {};
         (*state_).presentation_region = detail::full_live_surface_damage(description);
         ++(*state_).epoch;
-        wakes = (*state_).wakes;
     }
-    for (const std::shared_ptr<gui_forms::detail::LiveSurfaceWake>& wake : wakes) {
-        if (!wake || !(*wake).connected.load(std::memory_order_acquire) ||
-            !(*wake).callback) {
-            continue;
-        }
-        // Wakes are host and core housekeeping (a posted message, a
-        // re-armed drain): no-throw by construction, so one that throws is
-        // a defect, reported and stopped at the gate.
-        detail::call_library_failing_fast("live_surface.wake", (*wake).callback);
-    }
+    // Wakes are host and core housekeeping (a posted message, a re-armed
+    // drain): no-throw by construction, so one that throws is a defect,
+    // reported and stopped at the gate. The list is read without the lock
+    // (LiveSurfaceWakeList).
+    // Held here: a wake may end this surface, and with it state_.
+    const std::shared_ptr<detail::LiveSurfaceState> held = state_;
+    (*held).wakes.for_each(detail::CallLiveWake{});
     return true;
 }
 
@@ -214,7 +209,7 @@ LiveSurfaceFrame LiveSurface::acquire_latest() const noexcept {
 LiveSurfaceFrame LiveSurface::acquire_for_presentation(const void* const presenter) noexcept {
     if (!state_) return {};
     LiveSurfaceFrame frame;
-    std::vector<std::shared_ptr<detail::LiveSurfaceWake>> wakes;
+    bool retired = false;
     {
         const stxlib::ScopedLock lock((*state_).mutex);
         detail::LiveSurfaceState& state = *state_;
@@ -245,26 +240,19 @@ LiveSurfaceFrame LiveSurface::acquire_for_presentation(const void* const present
         frame = LiveSurfaceFrame(state.buffers[latest], state.epoch, state.generation, region, state.content_tag);
         // A buffer given back wakes a producer refused for want of one
         // (inventory pacing), as a report would; the wakes run outside the
-        // lock, so they are copied (a failure to allocate the copy is
-        // reported and ends the process, as in notify_presented).
+        // lock, from the list's snapshot (LiveSurfaceWakeList).
         if (take.retired != 0U) {
             ++state.wake_sequence;
-            try {
-                wakes = state.presented_wakes;
-            } catch (const std::exception& error) {
-                detail::fail_fast("live_surface.acquire_for_presentation", error.what());
-            }
+            retired = true;
         }
     }
-    if (wakes.empty()) return frame;
+    if (!retired) return frame;
     (*state_).presented.notify_all();
-    for (const std::shared_ptr<gui_forms::detail::LiveSurfaceWake>& wake : wakes) {
-        if (!wake || !(*wake).connected.load(std::memory_order_acquire) || !(*wake).callback) continue;
-        // As in notify_presented: application code behind the fail-fast
-        // gate (STXC A5, class (b)).
-        // Over a copied list; nothing of the surface is read after: held.
-        detail::call_out_held_gated("live_surface.presented_wake", (*wake).callback);
-    }
+    // As in notify_presented: application code behind the fail-fast gate
+    // (STXC A5, class (b)).
+    // Held here: a wake may end this surface, and with it state_.
+    const std::shared_ptr<detail::LiveSurfaceState> held = state_;
+    (*held).presented_wakes.for_each(detail::CallPresentedWake{});
     return frame;
 }
 
@@ -312,14 +300,13 @@ LiveSurfaceWakeConnection LiveSurface::connect_presentation_wake(
         const stxlib::ScopedLock lock((*state_).mutex);
         (*connection).sequence = (*state_).next_wake_sequence++;
         if ((*state_).next_wake_sequence == 0U) (*state_).next_wake_sequence = 1U;
-        (*state_).wakes.push_back(connection);
+        (*state_).wakes.add(connection);
     }
     return {state_, std::move(connection)};
 }
 
 void LiveSurface::notify_presented(const std::uint64_t generation, const LiveDisplayTiming timing) noexcept {
     if (!state_) return;
-    std::vector<std::shared_ptr<detail::LiveSurfaceWake>> wakes;
     {
         const stxlib::ScopedLock lock((*state_).mutex);
         LivePresentationRecord& record = (*state_).presentation_record;
@@ -332,25 +319,16 @@ void LiveSurface::notify_presented(const std::uint64_t generation, const LiveDis
         record.timing = timing;
         ++record.presents;
         ++(*state_).wake_sequence;
-        // The wakes run outside the lock, so they are copied; a failure to
-        // allocate the copy is reported and ends the process (STXC A5; the
-        // owner accepts a fail-fast stop on exhaustion, MEM52 deviation).
-        try {
-            wakes = (*state_).presented_wakes;
-        } catch (const std::exception& error) {
-            detail::fail_fast("live_surface.notify_presented", error.what());
-        }
     }
     (*state_).presented.notify_all();
-    for (const std::shared_ptr<gui_forms::detail::LiveSurfaceWake>& wake : wakes) {
-        if (!wake || !(*wake).connected.load(std::memory_order_acquire) || !(*wake).callback) continue;
-        // A presented wake is application code (connect_presented_wake takes
-        // any callable), called from this noexcept path: behind the fail-fast
-        // gate, so its exception is reported and ends the process (STXC A5,
-        // class (b)) instead of escaping noexcept.
-        // Over a copied list; nothing of the surface is read after: held.
-        detail::call_out_held_gated("live_surface.presented_wake", (*wake).callback);
-    }
+    // The wakes run outside the lock, from the list's snapshot, which no
+    // copy allocates (LiveSurfaceWakeList). A presented wake is application
+    // code (connect_presented_wake takes any callable), called from this
+    // noexcept path: behind the fail-fast gate, so its exception is reported
+    // and ends the process (STXC A5, class (b)) instead of escaping noexcept.
+    // Held here: a wake may end this surface, and with it state_.
+    const std::shared_ptr<detail::LiveSurfaceState> held = state_;
+    (*held).presented_wakes.for_each(detail::CallPresentedWake{});
 }
 
 LivePresentationRecord LiveSurface::presentation_record() const noexcept {
@@ -367,7 +345,7 @@ LiveSurfaceWakeConnection LiveSurface::connect_presented_wake(std::function<void
         const stxlib::ScopedLock lock((*state_).mutex);
         (*connection).sequence = (*state_).next_wake_sequence++;
         if ((*state_).next_wake_sequence == 0U) (*state_).next_wake_sequence = 1U;
-        (*state_).presented_wakes.push_back(connection);
+        (*state_).presented_wakes.add(connection);
     }
     return {state_, std::move(connection)};
 }
