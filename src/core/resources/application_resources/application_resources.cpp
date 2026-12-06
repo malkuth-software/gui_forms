@@ -11,6 +11,7 @@
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/access/surface_resource_access.hpp"
 #include "gui_forms/resources/image_atlas/image_atlas.hpp"
+#include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/optional.hpp>
@@ -40,7 +41,13 @@ ApplicationResources::ApplicationResources(ImageRegistryLimits limits)
     : ui_thread_(stxlib::current_thread()),
       images_(limits),
       theme_(default_theme()),
-      program_theme_(theme_) {}
+      program_theme_(theme_) {
+    // The stock icon set is loaded here, at a point every program reaches
+    // before it shows anything, never on a lookup. A pack that does not load
+    // is a broken build: the resources refuse to be made.
+    const StockIconLoad load = load_stock_icons();
+    if (!load.loaded) throw std::runtime_error("GUI.Forms: " + std::string(load.refusal));
+}
 
 ApplicationResources::~ApplicationResources() = default;
 

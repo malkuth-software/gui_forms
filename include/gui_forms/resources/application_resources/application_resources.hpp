@@ -88,6 +88,9 @@ struct LightPlanes;
 // the windows' UI thread.
 class GUI_FORMS_API ApplicationResources final {
 public:
+    // Loads the stock icon set (load_stock_icons) first, where no earlier
+    // resources have; throws std::runtime_error where the build embedded a
+    // pack that does not load.
     explicit ApplicationResources(ImageRegistryLimits limits = {});
     ~ApplicationResources();
     ApplicationResources(const ApplicationResources&) = delete;

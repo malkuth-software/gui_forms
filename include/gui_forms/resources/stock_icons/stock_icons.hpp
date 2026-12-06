@@ -22,8 +22,10 @@ class PartRaster;
 
 // The stock icon set (exhibit gap E10; owner decisions, 2026-11-13):
 // Heroicons v2.2.0, read at build time by stx_svg into a drawing pack
-// embedded in the library (tools/stock_icon_generator/), read once into
-// StockIconVectors and baked to rasters at launch for each window scale
+// embedded in the library (tools/stock_icon_generator/) with its index as
+// constant tables, read into StockIconVectors when the set is loaded
+// (load_stock_icons; ApplicationResources loads it when it is made) and
+// baked to rasters at launch for each window scale
 // (Window bakes the status icons when it is made and when its scale
 // changes; any other icon is baked the first time it is shown at a size and
 // scale). Nothing is rasterized per frame: a shown icon is a baked raster
@@ -54,10 +56,24 @@ inline constexpr std::string_view stock_icon_success = "check-circle";
 [[nodiscard]] GUI_FORMS_API stxlib::Optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconStyle style,
                                                                        double logical_side);
 
-// The built-in vectors of `icon`, or null when the set lacks it. Read from
-// the embedded records once, on the first call for any icon (thread-safe),
-// and kept for the process's life.
-[[nodiscard]] GUI_FORMS_API std::shared_ptr<const StockIconVectors> stock_icon_vectors(const StockIcon& icon);
+// Loading the set: every variant's vectors read from the embedded pack at
+// once, and kept for the process's life. `loaded` false, with `refusal`
+// saying why (static text), where the pack does not open or a drawing gives
+// no vectors: the build embedded a broken pack. Loading is never done on a
+// lookup (no first-use population): ApplicationResources loads the set
+// when it is made, and refuses to be made without it; a program that uses
+// the set before it makes resources calls load_stock_icons first. A second
+// call returns at once; two threads may call it together.
+struct GUI_FORMS_API StockIconLoad final {
+    bool loaded{true};
+    std::string_view refusal{};
+};
+[[nodiscard]] GUI_FORMS_API StockIconLoad load_stock_icons();
+
+// The built-in vectors of `icon`, or null when the set lacks it or is not
+// loaded yet (load_stock_icons). One shared object a variant, so a cache may
+// key on it.
+[[nodiscard]] GUI_FORMS_API std::shared_ptr<const StockIconVectors> stock_icon_vectors(const StockIcon& icon) noexcept;
 
 // Stock icons as images (the ImageSource kind of the E10 note): an ImageId
 // naming an icon, accepted wherever an image is (PictureBox::image, a menu

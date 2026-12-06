@@ -9,6 +9,10 @@
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <iterator>
+#include <memory>
+#include <string_view>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -34,132 +38,49 @@ constexpr std::uint64_t stock_icon_payload_mask = 0xFFFF'FFFFULL;
 constexpr std::array<StockIconSize, 3> authored_sizes{StockIconSize::grid_16, StockIconSize::grid_20,
                                                       StockIconSize::grid_24};
 
-// One drawing of the pack: its name's index in BuiltInSet::names, its style
-// and grid, and its index in the pack.
-struct Variant final {
-    std::uint32_t name{0U};
-    std::uint32_t style{0U};
-    std::uint32_t grid{0U};
-    std::size_t entry{0U};
-};
+static_assert(static_cast<std::uint8_t>(StockIconStyle::outline) == 0U &&
+                  static_cast<std::uint8_t>(StockIconStyle::solid) == 1U,
+              "the generated variants table writes outline as 0 and solid as 1");
 
 struct VariantBefore final {
-    bool operator()(const Variant& left, const Variant& right) const noexcept {
-        const std::array<std::uint32_t, 3> first{left.name, left.style, left.grid};
-        const std::array<std::uint32_t, 3> second{right.name, right.style, right.grid};
-        return first < second;
+    bool operator()(const data::VariantRecord& left, const data::VariantRecord& right) const noexcept {
+        if (left.name != right.name) return left.name < right.name;
+        if (left.style != right.style) return left.style < right.style;
+        return left.grid < right.grid;
     }
 };
 
-// The built-in set: the pack, its icon names (sorted, viewing the pack's
-// name storage, which is static), its variants sorted by name, style and
-// grid, and each variant's vectors, read on first use of the set.
-struct BuiltInSet final {
-    stx_svg::Pack pack{};
-    std::vector<std::string_view> names{};
-    std::vector<Variant> variants{};
+// The loaded set (load_stock_icons): each variant's vectors, in the order
+// of data::variants. Published once, whole, and never destroyed (rule 1:
+// process termination releases none of our state).
+struct LoadedSet final {
     std::vector<std::shared_ptr<const StockIconVectors>> vectors{};
 };
 
-// "<grid>/<style>/<name>" into its parts; false for any other name.
-bool split_entry_name(const std::string_view full, std::uint32_t& grid, std::uint32_t& style,
-                      std::string_view& name) noexcept {
-    const std::size_t first = full.find('/');
-    if (first == std::string_view::npos) return false;
-    const std::size_t second = full.find('/', first + 1U);
-    if (second == std::string_view::npos || second + 1U >= full.size()) return false;
-    const std::string_view grid_text = full.substr(0U, first);
-    const std::string_view style_text = full.substr(first + 1U, second - first - 1U);
-    if (grid_text == "16") {
-        grid = 16U;
-    } else if (grid_text == "20") {
-        grid = 20U;
-    } else if (grid_text == "24") {
-        grid = 24U;
-    } else {
-        return false;
-    }
-    if (style_text == "outline") {
-        style = static_cast<std::uint32_t>(StockIconStyle::outline);
-    } else if (style_text == "solid") {
-        style = static_cast<std::uint32_t>(StockIconStyle::solid);
-    } else {
-        return false;
-    }
-    name = full.substr(second + 1U);
-    return true;
-}
+std::atomic<const LoadedSet*> loaded_set{nullptr};
 
-BuiltInSet read_built_in_set() {
-    BuiltInSet set;
-    const std::span<const std::byte> block(reinterpret_cast<const std::byte*>(data::pack), data::pack_size);
-    stx_svg::OpenError error{};
-    set.pack = stx_svg::Pack::open(block, error);
-    if (!set.pack.valid()) return set;
-    struct Found final {
-        std::string_view name;
-        Variant variant;
-    };
-    std::vector<Found> found;
-    found.reserve(set.pack.count());
-    for (std::size_t entry = 0U; entry < set.pack.count(); ++entry) {
-        Found item{};
-        if (!split_entry_name(set.pack.name(entry), item.variant.grid, item.variant.style, item.name)) continue;
-        item.variant.entry = entry;
-        found.push_back(item);
-        set.names.push_back(item.name);
-    }
-    std::sort(set.names.begin(), set.names.end());
-    set.names.erase(std::unique(set.names.begin(), set.names.end()), set.names.end());
-    for (Found& item : found) {
-        const std::vector<std::string_view>::const_iterator at =
-            std::lower_bound(set.names.cbegin(), set.names.cend(), item.name);
-        item.variant.name = static_cast<std::uint32_t>(at - set.names.cbegin());
-        set.variants.push_back(item.variant);
-    }
-    std::sort(set.variants.begin(), set.variants.end(), VariantBefore{});
-    // A drawing that gives no vectors leaves its variant out: the set
-    // answers only for what it can draw.
-    std::vector<Variant> drawn;
-    for (const Variant& variant : set.variants) {
-        std::shared_ptr<const StockIconVectors> vectors =
-            detail::stock_icon_vectors_from_drawing(set.pack.drawing(variant.entry), variant.grid);
-        if (!vectors) continue;
-        drawn.push_back(variant);
-        set.vectors.push_back(std::move(vectors));
-    }
-    set.variants = std::move(drawn);
-    return set;
-}
-
-const BuiltInSet& built_in_set() {
-    // A function-local static: read once, thread-safe, kept until exit.
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static const BuiltInSet* const set = new const BuiltInSet(read_built_in_set());
-    return *set;
-}
-
-// The index of `name` in the set's names, or none.
+// The index of `name` in the set's names, or none. The names are a
+// generated constant table: no lookup allocates or builds anything.
 std::optional<std::size_t> name_index(std::string_view name) noexcept {
-    const std::vector<std::string_view>& names = built_in_set().names;
-    const std::vector<std::string_view>::const_iterator found = std::lower_bound(names.cbegin(), names.cend(), name);
-    if (found == names.cend() || *found != name) return std::nullopt;
-    const std::size_t index = static_cast<std::size_t>(found - names.cbegin());
+    const std::span<const std::string_view> names(data::names);
+    const std::span<const std::string_view>::iterator found = std::lower_bound(names.begin(), names.end(), name);
+    if (found == names.end() || *found != name) return std::nullopt;
+    const std::size_t index = static_cast<std::size_t>(found - names.begin());
     return index;
 }
 
 // The index of the variant for name index `name`, `style` and `size`, or
 // none.
 std::optional<std::size_t> variant_index(std::size_t name, StockIconStyle style, StockIconSize size) noexcept {
-    const std::vector<Variant>& variants = built_in_set().variants;
-    Variant key{};
-    key.name = static_cast<std::uint32_t>(name);
-    key.style = static_cast<std::uint32_t>(style);
-    key.grid = static_cast<std::uint32_t>(size);
-    const std::vector<Variant>::const_iterator found =
-        std::lower_bound(variants.cbegin(), variants.cend(), key, VariantBefore{});
-    if (found == variants.cend() || VariantBefore{}(key, *found)) return std::nullopt;
-    const std::size_t index = static_cast<std::size_t>(found - variants.cbegin());
+    const std::span<const data::VariantRecord> variants(data::variants);
+    data::VariantRecord key{};
+    key.name = static_cast<std::uint16_t>(name);
+    key.style = static_cast<std::uint8_t>(style);
+    key.grid = static_cast<std::uint8_t>(size);
+    const std::span<const data::VariantRecord>::iterator found =
+        std::lower_bound(variants.begin(), variants.end(), key, VariantBefore{});
+    if (found == variants.end() || VariantBefore{}(key, *found)) return std::nullopt;
+    const std::size_t index = static_cast<std::size_t>(found - variants.begin());
     return index;
 }
 
@@ -167,6 +88,13 @@ std::optional<std::size_t> variant_index(const StockIcon& icon) noexcept {
     const std::optional<std::size_t> name = name_index(icon.name);
     if (!name) return std::nullopt;
     return variant_index(*name, icon.style, icon.size);
+}
+
+StockIconLoad load_refused(std::string_view refusal) noexcept {
+    StockIconLoad load{};
+    load.loaded = false;
+    load.refusal = refusal;
+    return load;
 }
 
 bool valid_layer_paint(StockIconPaint paint) noexcept {
@@ -294,9 +222,33 @@ PaintPathView StockIconVectors::layer_path(std::size_t index) const& noexcept {
 }
 
 std::span<const std::string_view> stock_icon_names() noexcept {
-    const std::vector<std::string_view>& names = built_in_set().names;
-    const std::span<const std::string_view> view(names.data(), names.size());
-    return view;
+    const std::span<const std::string_view> names(data::names);
+    return names;
+}
+
+StockIconLoad load_stock_icons() {
+    if (loaded_set.load(std::memory_order_acquire) != nullptr) return StockIconLoad{};
+    const std::span<const std::byte> block(reinterpret_cast<const std::byte*>(data::pack), data::pack_size);
+    stx_svg::OpenError error{};
+    const stx_svg::Pack pack = stx_svg::Pack::open(block, error);
+    if (!pack.valid()) return load_refused("the embedded stock icon pack does not open");
+    std::unique_ptr<LoadedSet> made(new LoadedSet());
+    (*made).vectors.reserve(std::size(data::variants));
+    for (const data::VariantRecord& variant : data::variants) {
+        if (variant.entry >= pack.count()) return load_refused("a stock icon variant names no drawing of the pack");
+        std::shared_ptr<const StockIconVectors> vectors =
+            detail::stock_icon_vectors_from_drawing(pack.drawing(variant.entry), variant.grid);
+        if (!vectors) return load_refused("a stock icon drawing gives no vectors");
+        (*made).vectors.push_back(std::move(vectors));
+    }
+    // Two threads loading at once: the first to publish stands, and the
+    // other's set is dropped unseen.
+    const LoadedSet* expected = nullptr;
+    if (loaded_set.compare_exchange_strong(expected, made.get(), std::memory_order_acq_rel,
+                                           std::memory_order_acquire)) {
+        static_cast<void>(made.release());
+    }
+    return StockIconLoad{};
 }
 
 bool has_stock_icon(const StockIcon& icon) noexcept {
@@ -323,10 +275,12 @@ stxlib::Optional<StockIcon> nearest_stock_icon(std::string_view name, StockIconS
     return stxlib::Optional<StockIcon>::of(icon);
 }
 
-std::shared_ptr<const StockIconVectors> stock_icon_vectors(const StockIcon& icon) {
+std::shared_ptr<const StockIconVectors> stock_icon_vectors(const StockIcon& icon) noexcept {
+    const LoadedSet* const set = loaded_set.load(std::memory_order_acquire);
+    if (set == nullptr) return nullptr;
     const std::optional<std::size_t> index = variant_index(icon);
     if (!index) return nullptr;
-    const std::shared_ptr<const StockIconVectors> vectors = built_in_set().vectors[*index];
+    std::shared_ptr<const StockIconVectors> vectors = (*set).vectors[*index];
     return vectors;
 }
 
@@ -362,7 +316,7 @@ stxlib::Optional<StockIconImage> stock_icon_image_parts(ImageId image) noexcept 
     const std::size_t name = static_cast<std::size_t>(image.value & 0xFFFFU);
     const std::uint64_t style = (image.value >> 16U) & 0xFFU;
     const std::uint64_t size = (image.value >> 24U) & 0xFFU;
-    const std::vector<std::string_view>& names = built_in_set().names;
+    const std::span<const std::string_view> names(data::names);
     if (name >= names.size() || style > static_cast<std::uint64_t>(StockIconStyle::solid)) return stxlib::Optional<StockIconImage>::none();
     StockIconImage parts{};
     parts.name = names[name];
