@@ -522,7 +522,8 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
                               compiled.effect.present() || compiled.effect_primary.present() ||
                               compiled.effect_secondary.present() ||
                               !compiled.materials.empty() || !compiled.recipe_fields.empty() ||
-                              !compiled.style_values.empty() || !compiled.scoped_definitions.empty() || compiled.backdrop.present() ||
+                              !compiled.style_values.empty() || !compiled.style_transitions.empty() ||
+                              !compiled.scoped_definitions.empty() || compiled.backdrop.present() ||
                               compiled.band.present() || !compiled.content_effect.empty();
         // A rule of definitions no condition reads declares nothing the
         // cascade uses, and is dropped without a diagnostic.
@@ -532,7 +533,7 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
             continue;
         }
         if (!compiled.recipe_fields.empty()) result.recipe_fields_set_ = true;
-        if (!compiled.style_values.empty()) result.style_values_set_ = true;
+        if (!compiled.style_values.empty() || !compiled.style_transitions.empty()) result.style_values_set_ = true;
         result.rules_.push_back(std::move(compiled));
     }
 }
@@ -1132,6 +1133,18 @@ void CompiledThemeRules::add_style_values(std::vector<RuleDiagnostic>& diagnosti
             continue;
         }
         compiled.style_values.push_back(declaration);
+    }
+    for (const StyleTransition& transition : rule.style_transitions) {
+        bool repeated = false;
+        for (const StyleTransition& earlier : compiled.style_transitions) {
+            if (earlier.name == transition.name) repeated = true;
+        }
+        const bool full = compiled.style_transitions.size() >= maximum_rule_style_declarations;
+        if (repeated || full || !style_name_valid(transition.name)) {
+            diagnostics.push_back(diagnostic(RuleDiagnosticKind::style_value_invalid, index, rule, transition.name));
+            continue;
+        }
+        compiled.style_transitions.push_back(transition);
     }
 }
 
@@ -2064,6 +2077,26 @@ CompiledThemeRules::StyleResolution CompiledThemeRules::resolve_style_value(cons
             if (declaration.name != name) continue;
             result.declaration = &declaration;
             result.provenance = field_provenance(rule, declaration.origin);
+        }
+    }
+    return result;
+}
+
+stxlib::Optional<MotionCurve> CompiledThemeRules::resolve_style_transition(const PartFacts& facts,
+                                                                          const std::string_view name) const noexcept {
+    stxlib::Optional<MotionCurve> result = stxlib::Optional<MotionCurve>::none();
+    const bool inline_values = facts.inline_rules != nullptr && (*facts.inline_rules).style_values_set_;
+    const bool user_values = facts.user_rules != nullptr && (*facts.user_rules).style_values_set_;
+    const bool look_values = facts.look_rules != nullptr && (*facts.look_rules).style_values_set_;
+    if (!style_values_set_ && !inline_values && !user_values && !look_values) return result;
+    Matches found{};
+    match(facts, found);
+    ScopedWinners winners{};
+    resolve_scoped(facts, found, winners);
+    RuleWalk walk(*this, facts, found, false, &winners);
+    for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
+        for (const StyleTransition& transition : (*next).style_transitions) {
+            if (transition.name == name) result = stxlib::Optional<MotionCurve>::of(transition.curve);
         }
     }
     return result;

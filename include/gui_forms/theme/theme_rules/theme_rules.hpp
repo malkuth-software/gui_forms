@@ -1613,6 +1613,21 @@ struct GUI_FORMS_API StyleDeclaration final {
     }
 };
 
+// A transition of a registered style property (`transition: --name <time>
+// <easing>`; StylePropertyDeclaration::animatable): the curve its value
+// moves on when the control's resolved value changes, the destination's
+// rule's, as CSS takes the transition of the state entered. The theme
+// compiler admits one only in a rule whose subject registers the name, for
+// its part, as animatable. Names are written with their `--`.
+struct GUI_FORMS_API StyleTransition final {
+    std::string name{};
+    MotionCurve curve{};
+
+    friend bool operator==(const StyleTransition& left, const StyleTransition& right) noexcept {
+        return left.name == right.name && left.curve == right.curve;
+    }
+};
+
 // The most style declarations one rule holds: a type registers at most
 // maximum_style_properties names.
 inline constexpr std::size_t maximum_rule_style_declarations = maximum_style_properties;
@@ -1685,8 +1700,10 @@ struct GUI_FORMS_API ThemeRule final {
     std::vector<MaterialDeclaration> materials{};
     std::vector<RecipeDeclaration> recipe_fields{};
     // Registered style properties' definitions (StyleDeclaration), at most
-    // one per name.
+    // one per name, and their transitions (StyleTransition), at most one
+    // per name.
     std::vector<StyleDeclaration> style_values{};
+    std::vector<StyleTransition> style_transitions{};
     // The windows the rule holds in (EC3); by default, all.
     MediaCondition media{};
     // Scoped custom properties (P12): the definitions the rule declares,
@@ -1723,6 +1740,7 @@ struct GUI_FORMS_API ThemeRule final {
                left.requires_engine == right.requires_engine && left.transitions == right.transitions &&
                left.ambient == right.ambient && left.materials == right.materials &&
                left.recipe_fields == right.recipe_fields && left.style_values == right.style_values &&
+               left.style_transitions == right.style_transitions &&
                left.media == right.media && left.scoped_definitions == right.scoped_definitions &&
                left.scoped_conditions == right.scoped_conditions && left.reads == right.reads &&
                left.source_position == right.source_position && left.backdrop == right.backdrop &&

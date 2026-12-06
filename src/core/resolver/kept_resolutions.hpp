@@ -60,6 +60,7 @@
 
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
+#include "gui_forms/engine/motion_value/motion_value.hpp"
 #include "../control/control/style_epoch.hpp"
 #include "style_place.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
@@ -67,6 +68,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -178,6 +181,23 @@ struct AnsweredArrangement final {
     StyleValue value{};
 };
 
+// An animatable registered style property's motion (StyleTransition): the
+// value product::part_value last answered for the control's published
+// states moves from `from` to `to` on `progress`, a timed 0-to-1 motion
+// value on the window's motion clock, owned by the control, which marks the
+// control's paint on each step (a mark recorded and settled as any other,
+// so the control is described again and reads the moving value). Without
+// `progress` the property stands at `to`: settled, nothing on the clock.
+// Held by pointer, as a motion value never moves; never cleared by a mark;
+// released with the control.
+struct StyleMotion final {
+    std::string part;
+    std::string name;
+    StyleValue from{};
+    StyleValue to{};
+    std::optional<MotionValue> progress{};
+};
+
 // At most this many entries of each kind; a full table is cleared, not
 // evicted, before the next insertion.
 inline constexpr std::size_t maximum_kept_recipes = 32U;
@@ -200,6 +220,9 @@ public:
     // At most one per registered arrangement property (a type registers at
     // most maximum_style_properties); never cleared by a mark.
     std::vector<AnsweredArrangement> arrangement_answers;
+    // At most one per animatable registered property read for the published
+    // states.
+    std::vector<std::unique_ptr<StyleMotion>> style_motions;
     // A full table was cleared under these facts while an entry read the
     // window's activity (publish_activity_reading): what was painted from
     // it may still show.

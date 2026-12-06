@@ -661,6 +661,11 @@ private:
     // `selector`'s subject type registers for its part, each checked against
     // its kind, into `output` (cleared first). False after an error.
     [[nodiscard]] bool lower_style_values(const RuleSelector& selector, std::vector<StyleDeclaration>& output);
+    // The level's style transitions (style_declared_) for `selector`'s
+    // subject, into `output` (cleared first): each must name a property the
+    // subject registers for its part as animatable, else the theme is
+    // refused (E405). False after an error.
+    [[nodiscard]] bool lower_style_transitions(const RuleSelector& selector, std::vector<StyleTransition>& output);
     // One definition `node` of `registered` as a typed declaration: false
     // after an error; `declared` false where the value reads a name no
     // definition of which holds (the declaration is then not declared).
@@ -787,6 +792,10 @@ private:
     // selector's typed declarations of them.
     std::vector<std::uint32_t> style_nodes_{};
     std::vector<StyleDeclaration> style_values_{};
+    // The level's transitions of `--` names (StyleTransition), from
+    // apply_transitions, and one selector's checked ones.
+    std::vector<DeclaredTransition> style_declared_{};
+    std::vector<StyleTransition> style_transitions_{};
     std::vector<Color> base_colours_{};
     std::vector<Color> other_colours_{};
     // The rule and the property being lowered, as diagnostics name them.
@@ -3614,6 +3623,20 @@ bool CompilePass::apply_transitions(const PrimitiveSelection& selection, ThemeRu
         report(problem.code, problem.token, std::move(problem.detail));
         return false;
     }
+    // A registered style property's transition is checked per selector
+    // (lower_style_transitions), never a machine of the part.
+    style_declared_.clear();
+    std::vector<DeclaredTransition>::iterator kept = motion_.declared.begin();
+    for (std::vector<DeclaredTransition>::iterator at = motion_.declared.begin(); at != motion_.declared.end(); ++at) {
+        const bool style = (*at).property.size() > 2U && (*at).property[0] == '-' && (*at).property[1] == '-';
+        if (style) {
+            style_declared_.push_back(*at);
+            continue;
+        }
+        if (kept != at) *kept = std::move(*at);
+        ++kept;
+    }
+    motion_.declared.erase(kept, motion_.declared.end());
     // A static value's machine takes its property's declared curve and
     // becomes the transition's resting state; a declared curve with no
     // static value is a machine of its own, whose states the grouping adds.
@@ -4798,6 +4821,31 @@ bool CompilePass::lower_style_values(const RuleSelector& selector, std::vector<S
     return true;
 }
 
+bool CompilePass::lower_style_transitions(const RuleSelector& selector, std::vector<StyleTransition>& output) {
+    output.clear();
+    if (style_declared_.empty()) return true;
+    const ControlAnatomy* const subject = selector_subject(selector);
+    for (const DeclaredTransition& declared : style_declared_) {
+        const stxlib::Optional<std::size_t> found = subject == nullptr
+                                                        ? stxlib::Optional<std::size_t>::none()
+                                                        : find_style_property(*subject, selector.part, declared.property);
+        if (found.absent()) {
+            report(DiagnosticCode::value_form_not_admitted, declared.token,
+                   clipped_theme_detail(declared.property) +
+                       ": a transition of a custom property names one the rule's type registers for its part");
+            return false;
+        }
+        const StylePropertyDeclaration& registered = (*subject).style_properties[*found.value()];
+        if (!registered.animatable) {
+            report(DiagnosticCode::value_form_not_admitted, declared.token,
+                   clipped_theme_detail(declared.property) + ": not registered as animatable");
+            return false;
+        }
+        output.push_back(StyleTransition{declared.property, declared.curve});
+    }
+    return true;
+}
+
 bool CompilePass::lower_style_value(const SyntaxNode& node, const StylePropertyDeclaration& registered,
                                     StyleDeclaration& declaration, bool& declared) {
     declared = true;
@@ -5092,7 +5140,7 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
     const bool nothing = lowered.declarations.size() == owned && lowered.transitions.empty() &&
                          lowered.materials.empty() && lowered.recipe_fields.empty() && lowered.ambient.absent() &&
                          lowered.backdrop.absent() && lowered.band.absent() && lowered.content_effect.empty();
-    if (nothing && style_nodes_.empty()) return true;
+    if (nothing && style_nodes_.empty() && style_declared_.empty()) return true;
     std::size_t bytes = lowered_record_bytes + lowered.label.size();
     for (const RuleDeclaration& declaration : lowered.declarations) bytes += declaration_bytes(declaration);
     for (const MaterialDeclaration& declaration : lowered.materials) bytes += material_bytes(declaration);
@@ -5106,7 +5154,8 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
     }
     for (const LoweredSelector& selector : lowered_selectors_) {
         if (!lower_style_values(selector.selector, style_values_)) return false;
-        if (nothing && style_values_.empty()) continue;
+        if (!lower_style_transitions(selector.selector, style_transitions_)) return false;
+        if (nothing && style_values_.empty() && style_transitions_.empty()) continue;
         std::size_t rule_bytes = bytes;
         for (const StyleDeclaration& declaration : style_values_) {
             rule_bytes += lowered_record_bytes + declaration.name.size();
@@ -5122,6 +5171,7 @@ bool CompilePass::emit_rule(const EmittedRule& emitted, std::uint32_t at) {
         ThemeRule& rule = sheet_.rules.back();
         rule.selector = selector.selector;
         rule.style_values = style_values_;
+        rule.style_transitions = style_transitions_;
         // A rule of style declarations alone keeps no borrowed selection:
         // it selects nothing of its own.
         if (nothing) rule.declarations.clear();

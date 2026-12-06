@@ -361,6 +361,12 @@ public:
         FieldProvenance provenance{};
     };
     [[nodiscard]] StyleResolution resolve_style_value(const PartFacts& facts, std::string_view name) const noexcept;
+    // The transition of the registered style property `name` among the
+    // rules matching `facts` (StyleTransition): the last matching rule's
+    // curve in ascending precedence, or none where no matching rule
+    // declares one.
+    [[nodiscard]] stxlib::Optional<MotionCurve> resolve_style_transition(const PartFacts& facts,
+                                                                       std::string_view name) const noexcept;
     // Whether any rule holds a style declaration.
     [[nodiscard]] bool has_style_values() const noexcept { return style_values_set_; }
 
@@ -615,8 +621,9 @@ private:
         std::vector<MaterialDeclaration> materials{};
         // Checked recipe fields, at most one per field.
         std::vector<RecipeDeclaration> recipe_fields{};
-        // Checked style declarations, at most one per name.
+        // Checked style declarations and transitions, at most one per name.
         std::vector<StyleDeclaration> style_values{};
+        std::vector<StyleTransition> style_transitions{};
         // A surface rule's checked backdrop.
         stxlib::Optional<BackdropDeclaration> backdrop{};
         // A window rule's checked band.

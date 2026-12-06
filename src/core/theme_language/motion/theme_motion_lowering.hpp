@@ -44,7 +44,9 @@ enum class TransitionProperty : std::uint8_t { transition, property, duration, t
 // - translate: CSS's `translate`, the engine's two translations;
 // - parameter: a parameter of the rule's primitive, `name` its registered
 //   name, checked when the rule's transitions are built.
-enum class TransitionTargetKind : std::uint8_t { engine, translate, parameter };
+// `style`: a registered style property, `--name` (StyleTransition), which
+// the compiler checks against the rule's subject type.
+enum class TransitionTargetKind : std::uint8_t { engine, translate, parameter, style };
 
 struct TransitionTarget final {
     TransitionTargetKind kind{TransitionTargetKind::engine};
