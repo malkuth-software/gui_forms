@@ -36,7 +36,16 @@
 // by an apply. Applying is destructive for the tool's marks.
 //
 // Records hold the window's root weakly: a window that ends is forgotten
-// at the next call. window thread.
+// at the next call.
+//
+// Threads: the registry is one per process and windows on different window
+// threads share it. Its list of records is guarded by a leaf lock, held
+// only to find, add, forget or prune a record and never across a load, an
+// apply or anything else that runs a window's code. Each record belongs to
+// its window: every operation on a root runs on that root's window thread,
+// so a record found under the lock is read and written outside it by that
+// thread alone. Records left behind by ended windows are released after
+// the lock is let go (their applied objects are the program's components).
 
 #include "../form_loader/form_loader.hpp"
 #include "../form_model/form_model.hpp"
@@ -50,6 +59,8 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <stxlib/thread_safety.hpp>
+#include <stxlib/threads.hpp>
 #include <vector>
 
 namespace gui_forms::form_language {
@@ -126,10 +137,17 @@ private:
         FormExportState state{FormExportState::registered};
     };
 
-    [[nodiscard]] Record* find(const Control& root);
-    void prune() noexcept;
+    // The record of `root`, shared so that it outlives a prune by another
+    // window's call while its own window works on it; null when `root` is
+    // not registered. Prunes first.
+    [[nodiscard]] std::shared_ptr<Record> find(const Control& root) STXLIB_EXCLUDES(mutex_);
+    // Moves the records of ended or disposed roots into `ended`, for the
+    // caller to release after the lock.
+    void prune_locked(std::vector<std::shared_ptr<Record>>& ended) STXLIB_REQUIRES(mutex_);
 
-    std::vector<Record> records_{};
+    // Leaf: nothing is called under it but list operations and weak locks.
+    stxlib::Mutex mutex_{};
+    std::vector<std::shared_ptr<Record>> records_ STXLIB_GUARDED_BY(mutex_){};
 };
 
 } // namespace gui_forms::form_language
