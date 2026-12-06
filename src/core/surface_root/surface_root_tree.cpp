@@ -472,7 +472,8 @@ bool dispatch_semantic_child_action(Control::Ptr control,
     if (!control || !(*control).effectively_visible() ||
         !(*control).effectively_enabled()) return false;
     SurfaceRoot* const owner = (*control).attached_surface_root();
-    if ((*control).on_semantic_child_action(stable_id, action, value)) return true;
+    // Held: `control` is held by value; `owner` is compared after, never read.
+    if (detail::call_out_held_to(&Control::on_semantic_child_action, *control, stable_id, action, value)) return true;
     if (!(*control).is_alive() || (*control).attached_surface_root() != owner) return false;
     const std::vector<Control::Ptr> children((*control).children().begin(),
                                              (*control).children().end());
@@ -566,7 +567,7 @@ void SurfaceRoot::FocusChangePublication::operator()() const {
     const detail::CallOutCaller caller = detail::CallOutCaller::of_window(lifetime, presenting);
     if (focused && !detail::call_out_to(caller, &detail::ControlTreeAccess::on_enter, *control)) return;
     if (!(*control).is_alive()) return;
-    (*control).on_focus_changed(focused);
+    if (!detail::call_out_to(caller, &Control::on_focus_changed, *control, focused)) return;
     if ((*control).is_alive()) {
         if (focused) {
             if (!detail::call_out_to(caller, &detail::ControlTreeAccess::on_got_focus, *control)) return;
@@ -1241,7 +1242,7 @@ void SurfaceRoot::set_focus_cue_visible(bool visible) {
     publish_surface_facts();
     if (focused && (*focused).is_alive() &&
         detail::ControlTreeAccess::surface_root(*focused) == this) {
-        (*focused).on_focus_cue_changed(visible);
+        if (!detail::call_out_to(call_out_caller(), &Control::on_focus_cue_changed, *focused, visible)) return;
     }
     if (focused && (*focused).is_alive() &&
         detail::ControlTreeAccess::surface_root(*focused) == this) {
@@ -2308,8 +2309,7 @@ bool SurfaceRoot::route_pointer(PointerEvent& event, Control::Ptr& pressed_for_r
             continue;
         }
         metrics_.record_callback_emitted();
-        (*control).on_pointer_preview(event);
-        if (!caller.survived()) return true;
+        if (!detail::call_out_to(caller, &Control::on_pointer_preview, *control, event)) return true;
         // A handler may dispose its own control (audit A6).
         if ((*control).is_alive()) {
             detail::ControlTreeAccess::publish_change(*control, detail::ControlTreeAccess::pointer_preview_observed_(*control), event);
@@ -2372,7 +2372,7 @@ bool SurfaceRoot::route_pointer(PointerEvent& event, Control::Ptr& pressed_for_r
                 continue;
             }
             metrics_.record_callback_emitted();
-            (*(*iterator)).on_pointer_bubble(event);
+            if (!detail::call_out_to(caller, &Control::on_pointer_bubble, *(*iterator), event)) return true;
             if (event.handled) {
                 break;
             }
@@ -2667,7 +2667,7 @@ void SurfaceRoot::raise_release_clicks(const PointerEvent& event, Control& targe
     if (!click_consumed && primary) {
         metrics_.record_callback_emitted();
         metrics_.record_activation();
-        control.on_activate();
+        detail::call_out_last_to(&Control::on_activate, control);
     }
 }
 
@@ -2799,8 +2799,7 @@ bool SurfaceRoot::route_key(KeyEvent event) {
             continue;
         }
         metrics_.record_callback_emitted();
-        (*control).on_key_preview(event);
-        if (event.handled) {
+        if (!detail::call_out_to(detail::CallOutCaller::of_window(lifetime, presenting), &Control::on_key_preview, *control, event) || event.handled) {
             return true;
         }
     }
@@ -2820,7 +2819,7 @@ bool SurfaceRoot::route_key(KeyEvent event) {
                 continue;
             }
             metrics_.record_callback_emitted();
-            (*(*iterator)).on_key_bubble(event);
+            if (!detail::call_out_to(detail::CallOutCaller::of_window(lifetime, presenting), &Control::on_key_bubble, *(*iterator), event)) return true;
             if (event.handled) {
                 break;
             }
@@ -2947,8 +2946,9 @@ bool SurfaceRoot::resume_unhandled_key(const Control::Ptr& from, KeyEvent event)
             continue;
         }
         metrics_.record_callback_emitted();
-        (*(*iterator)).on_key_bubble(event);
-        if (event.handled) return true;
+        if (!detail::call_out_to(call_out_caller(), &Control::on_key_bubble, *(*iterator), event) || event.handled) {
+            return true;
+        }
     }
     const bool handled = finish_unhandled_key(event, false);
     return handled;
@@ -3002,7 +3002,7 @@ bool SurfaceRoot::dispatch_text_in_frame(TextInputEvent event) {
         return false;
     }
     metrics_.record_callback_emitted();
-    (*target).on_text_input(event);
+    if (!detail::call_out_to(call_out_caller(), &Control::on_text_input, *target, event)) return event.handled;
     return event.handled;
 }
 
@@ -3178,8 +3178,9 @@ DragDispatchResult SurfaceRoot::route_drag(const Control::Ptr& target, DragEvent
             continue;
         }
         metrics_.record_callback_emitted();
-        (*control).on_drag_preview(event);
-        if (window_destroyed(*lifetime, presenting)) return drag_result_of(event);
+        if (!detail::call_out_to(detail::CallOutCaller::of_window(lifetime, presenting), &Control::on_drag_preview, *control, event)) {
+            return drag_result_of(event);
+        }
         if (event.handled) {
             break;
         }
@@ -3187,8 +3188,7 @@ DragDispatchResult SurfaceRoot::route_drag(const Control::Ptr& target, DragEvent
     if (!event.handled && eligible(target) && (*target).allow_drop.read()) {
         event.phase = EventPhase::target;
         metrics_.record_callback_emitted();
-        (*target).on_drag(event);
-        if (window_destroyed(*lifetime, presenting)) return drag_result_of(event);
+        if (!detail::call_out_to(detail::CallOutCaller::of_window(lifetime, presenting), &Control::on_drag, *target, event)) return drag_result_of(event);
         // The per-action raiser, after the target's on_drag.
         if (eligible(target)) {
             switch (event.action) {
@@ -3231,8 +3231,9 @@ DragDispatchResult SurfaceRoot::route_drag(const Control::Ptr& target, DragEvent
                 continue;
             }
             metrics_.record_callback_emitted();
-            (*(*iterator)).on_drag_bubble(event);
-            if (window_destroyed(*lifetime, presenting)) return drag_result_of(event);
+            if (!detail::call_out_to(detail::CallOutCaller::of_window(lifetime, presenting), &Control::on_drag_bubble, *(*iterator), event)) {
+                return drag_result_of(event);
+            }
             if (event.handled) {
                 break;
             }
@@ -4288,14 +4289,16 @@ bool SurfaceRoot::perform_semantic_action(std::string_view stable_id,
         // goes. The action is performed only if focus then lies in the
         // control's subtree, so focus is still refused where nothing there
         // can take it.
-        const bool handled = (*control).on_semantic_action(action, value);
-        if (window_destroyed(*lifetime, presenting)) return handled;
+        bool handled = false;
+        if (!detail::call_out_for(detail::CallOutCaller::of_window(lifetime, presenting), handled, &Control::on_semantic_action, *control, action, value)) {
+            return handled;
+        }
         if (!handled || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment())) return false;
         const Control::Ptr now_focused = focused_.lock();
         const bool inside = contains_control(control, now_focused);
         return inside;
     }
-    return (*control).on_semantic_action(action, value);
+    return detail::call_out_last_to(&Control::on_semantic_action, *control, action, value);
 }
 
 bool SurfaceRoot::perform_semantic_action(RuntimeId control_id,
@@ -4331,7 +4334,8 @@ SemanticTextResult SurfaceRoot::semantic_text_layout(RuntimeId control_id, Seman
     if (routines_running()) return SemanticTextResult::during_paint;
     const Control::Ptr control = find_runtime_control(control_id);
     if (!control) return SemanticTextResult::stale_identity;
-    const SemanticTextResult result = (*control).on_semantic_text_layout(layout);
+    SemanticTextResult result = SemanticTextResult::stale_identity;
+    if (!detail::call_out_for(call_out_caller(), result, &Control::on_semantic_text_layout, *control, layout)) return result;
     if (result != SemanticTextResult::done) layout.clear();
     return result;
 }
@@ -4342,8 +4346,7 @@ SemanticTextResult SurfaceRoot::set_semantic_text_selection(RuntimeId control_id
     const Control::Ptr control = find_runtime_control(control_id);
     if (!control) return SemanticTextResult::stale_identity;
     if (!semantic_scope_reaches(control)) return SemanticTextResult::outside_focus_scope;
-    const SemanticTextResult result = (*control).on_set_semantic_text_selection(selection);
-    return result;
+    return detail::call_out_last_to(&Control::on_set_semantic_text_selection, *control, selection);
 }
 
 // The segment indexes its live slots by runtime identity (audit
@@ -5629,7 +5632,9 @@ void SurfaceRoot::measure_dirty_recursive(const Control::Ptr& control,
             if (valid_layout_constraint(constraint)) {
                 static_cast<void>((*control).measure_for_layout(constraint));
             } else {
-                static_cast<void>((*control).measure(available));
+                // Held: the layout pass holds this window (window.destroyed_in_layout)
+                // and `control` by value.
+                static_cast<void>(detail::call_out_held_to(&Control::measure, *control, available));
             }
             layout_measuring_ = nullptr;
         } catch (...) {
@@ -5698,7 +5703,9 @@ void SurfaceRoot::arrange_dirty_recursive(const Control::Ptr& control,
             layout_arranging_ = control.get();
             arranging_dirtied_itself_ = false;
             try {
-                (*control).arrange(final_bounds);
+                // Held: the layout pass holds this window (window.destroyed_in_layout)
+                // and `control` by value.
+                detail::call_out_held_to(&Control::arrange, *control, final_bounds);
             } catch (...) {
                 detail::ControlTreeAccess::root_dirty(*control) |= Dirty::arrange | Dirty::hit_test;
                 detail::ControlTreeAccess::root_subtree_dirty(*control) |= Dirty::arrange | Dirty::hit_test;

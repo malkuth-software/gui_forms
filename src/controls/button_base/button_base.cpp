@@ -407,7 +407,7 @@ std::string ButtonBase::display_text() const {
 bool ButtonBase::perform_click() {
     const Control::Ptr retained = weak_from_this().lock();
     if (!prepare_command_activation()) return false;
-    on_activate();
+    detail::call_out_last_to(&ButtonBase::on_activate, *this);
     return true;
 }
 
@@ -1212,7 +1212,7 @@ void ButtonBase::activation_key_up(KeyEventArgs& arguments) {
     keyboard_pressed_ = false;
     invalidate_states();
     arguments.handled = true;
-    on_activate();
+    detail::call_out_last_to(&ButtonBase::on_activate, *this);
 }
 
 bool ButtonBase::mnemonic_matches(char32_t character) const noexcept {
@@ -1276,7 +1276,7 @@ bool ButtonBase::on_semantic_action(SemanticAction action, std::string_view valu
     const bool* expanded = expanded_state.read().value();
     if (expanded != nullptr &&
         ((action == SemanticAction::expand && !*expanded) || (action == SemanticAction::collapse && *expanded))) {
-        on_activate();
+        detail::call_out_last_to(&ButtonBase::on_activate, *this);
         return true;
     }
     return Control::on_semantic_action(action, value);

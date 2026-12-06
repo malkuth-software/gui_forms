@@ -20,6 +20,11 @@ namespace gui_forms {
 // BackgroundWorker's work, a binding's format or parse handler, a Value's
 // validating handler), the caller invokes through call_delivering instead,
 // and a std::exception from the target comes back to it to deliver there.
+//
+// The library invokes a delegate only through the call-out primitive
+// (gui_forms/event/call_out/call_out.hpp: call_out_to and its forms), never
+// by `call` or `call_delivering` directly; tools/check_call_outs.py reports
+// any other call. Application code calls `call` itself.
 template <typename... Arguments>
 class Delegate final {
 public:
@@ -50,13 +55,13 @@ public:
         return thunk_ != nullptr;
     }
 
-    constexpr void operator()(Arguments... arguments) const noexcept {
+    constexpr void call(Arguments... arguments) const noexcept {
         if (thunk_ != nullptr) {
             thunk_(context_, nullptr, std::forward<Arguments>(arguments)...);
         }
     }
 
-    // As operator(), but a std::exception the target throws is kept in
+    // As call, but a std::exception the target throws is kept in
     // `delivered` (passed empty) for the caller to deliver through its
     // contract's channel; any other exception still fails fast.
     void call_delivering(std::exception_ptr& delivered, Arguments... arguments) const noexcept {

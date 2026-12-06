@@ -803,12 +803,12 @@ void TabControl::on_key_down(KeyEventArgs& arguments) {
                              keys.matches(KeyCommand::move_tab_later, pressed) ||
                              keys.matches(KeyCommand::move_tab_earlier, pressed);
     if (not_offered) return;
-    (*strip_).on_key_down(arguments);
+    detail::call_out_last_to(&PageStrip::on_key_down, *strip_, arguments);
 }
 
 // The strip shows the keyboard's tab while the control has focus.
 void TabControl::on_focus_changed(bool focused) {
-    if (strip_) (*strip_).on_focus_changed(focused);
+    if (strip_ && !detail::call_out_to(detail::CallOutCaller::of(*this), &PageStrip::on_focus_changed, *strip_, focused)) return;
     invalidate(Dirty::paint | Dirty::semantics);
 }
 

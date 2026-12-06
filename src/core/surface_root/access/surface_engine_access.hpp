@@ -55,6 +55,10 @@ public:
         const bool stored = root.store_specified_part(painter, control, part);
         return stored;
     }
+    // The root as a call-out's caller (SurfaceRoot::call_out_caller).
+    [[nodiscard]] static detail::CallOutCaller call_out_caller(const SurfaceRoot& root) noexcept {
+        return root.call_out_caller();
+    }
     // Where a part drawn with `painter` lands (SurfaceRoot::engine_paint_place).
     [[nodiscard]] static PaintPlace paint_place(const SurfaceRoot& root, const Control& control,
                                                 const Painter& painter) {

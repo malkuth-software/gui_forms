@@ -256,7 +256,7 @@ private:
             if (kind == CallbackKind::delegate) {
                 const DelegateCallback local_delegate = delegate;
                 if (delivered == nullptr) {
-                    local_delegate(arguments...);
+                    local_delegate.call(arguments...);
                 } else {
                     local_delegate.call_delivering(*delivered, arguments...);
                 }

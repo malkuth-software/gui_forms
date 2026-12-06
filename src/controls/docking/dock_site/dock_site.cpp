@@ -2654,7 +2654,10 @@ bool DockSite::open_navigator(DockNavigatorList list, std::int32_t direction, Mo
     const std::size_t row = direction >= 0 ? std::min<std::size_t>(1U, count - 1U) : count - 1U;
     static_cast<void>(navigator.select(shown_list, row));
     navigator.release_modifier = release;
-    const Size wanted = navigator.measure(Size{absolute_bounds().width, absolute_bounds().height});
+    // Held: the site's own navigator, library-made; its measure runs no
+    // application code.
+    const Size wanted =
+        detail::call_out_held_to(&Control::measure, navigator, Size{absolute_bounds().width, absolute_bounds().height});
     const Rect absolute = absolute_bounds();
     const Rect placed = centred(absolute, wanted.width, wanted.height);
     navigator.set_requested_bounds(placed);

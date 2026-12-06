@@ -1,6 +1,8 @@
 #include "toast_presenter.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../surface_root/access/surface_schedule_access.hpp"
+#include "../../surface_root/access/surface_engine_access.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -141,11 +143,13 @@ std::optional<ToastDismissal> ToastPresenter::close(ToastDismissReason reason) {
 // client area's; as wide as the content measures within the margins.
 void ToastPresenter::position() {
     if (!showing_) return;
-    const Control::Ptr& content = (*(*showing_).overlay).content;
+    const Control::Ptr content = (*(*showing_).overlay).content;
     const Size client = window_.client_size();
     const Size room{std::max(0.0, client.width - 2.0 * toast_margin),
                     std::max(0.0, client.height - 2.0 * toast_margin)};
-    const Size measured = (*content).measure(room);
+    // The window owns this presenter; the content is the application's.
+    Size measured{};
+    if (!call_out_for(SurfaceEngineAccess::call_out_caller(window_), measured, &Control::measure, *content, room)) return;
     const double width = std::min(measured.width, room.width);
     const double height = std::min(measured.height, room.height);
     const double x = std::floor((client.width - width) * 0.5);

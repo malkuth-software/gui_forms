@@ -129,8 +129,9 @@ bool SurfaceRoot::dispatch_context_request(ContextRequestOrigin origin, Point po
         const Rect bounds = (*control).absolute_bounds();
         request.location = Point{request.window_position.x - bounds.x, request.window_position.y - bounds.y};
         metrics_.record_callback_emitted();
-        (*control).on_context_menu_requested(request);
-        if (!caller.survived() || request.handled) return true;
+        if (!detail::call_out_to(caller, &Control::on_context_menu_requested, *control, request) || request.handled) {
+            return true;
+        }
         if (detail::ControlTreeAccess::mouse_events_(*control) &&
             !detail::call_out(caller, (*detail::ControlTreeAccess::mouse_events_(*control)).context_menu_requested,
                               request)) {

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/info_banner.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/text/types/text_types.hpp"
@@ -199,8 +200,11 @@ Size InfoBanner::measure(Size available) {
     const Control::Ptr retained = action_;
     if (retained && is_current_layout_child(retained)) {
         const double offered = std::isfinite(available.width) ? available.width * 0.5 : available.width;
-        const Size desired = (*retained).measure(Size{offered, available.height});
-        if (!is_alive()) return Size{};
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, Size{offered, available.height}) ||
+            !is_alive()) {
+            return Size{};
+        }
         if (action_ != retained || !is_current_layout_child(retained)) {
             invalidate(Dirty::measure | Dirty::arrange);
         } else {
@@ -223,8 +227,11 @@ void InfoBanner::arrange(Rect final_bounds) {
     const Control::Ptr retained = action_;
     if (!retained || !is_current_layout_child(retained)) return;
     const Rect client = client_rectangle();
-    const Size desired = (*retained).measure(Size{client.width * 0.5, client.height});
-    if (!is_alive()) return;
+    Size desired{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, Size{client.width * 0.5, client.height}) ||
+        !is_alive()) {
+        return;
+    }
     if (action_ != retained || !is_current_layout_child(retained)) {
         invalidate(Dirty::measure | Dirty::arrange);
         return;

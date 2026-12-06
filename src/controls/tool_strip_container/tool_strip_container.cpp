@@ -163,25 +163,27 @@ ToolStripContainer::Layout ToolStripContainer::layout_for(Size client) {
     const double height = std::max(0.0, client.height);
     // Each panel is offered what the panels before it left, and takes at
     // most that.
+    // Held: the container's own panels, library-made; a panel measures its
+    // strips as a free function holding nothing.
     double top = 0.0;
     if (top_ && top_panel_visible.read()) {
-        const Size wanted = (*top_).measure({width, height});
+        const Size wanted = detail::call_out_held_to(&Control::measure, *top_, Size{width, height});
         top = std::min(height, usable(wanted.height));
     }
     double bottom = 0.0;
     if (bottom_ && bottom_panel_visible.read()) {
-        const Size wanted = (*bottom_).measure({width, height - top});
+        const Size wanted = detail::call_out_held_to(&Control::measure, *bottom_, Size{width, height - top});
         bottom = std::min(height - top, usable(wanted.height));
     }
     const double middle = std::max(0.0, height - top - bottom);
     double left = 0.0;
     if (left_ && left_panel_visible.read()) {
-        const Size wanted = (*left_).measure({width, middle});
+        const Size wanted = detail::call_out_held_to(&Control::measure, *left_, Size{width, middle});
         left = std::min(width, usable(wanted.width));
     }
     double right = 0.0;
     if (right_ && right_panel_visible.read()) {
-        const Size wanted = (*right_).measure({width - left, middle});
+        const Size wanted = detail::call_out_held_to(&Control::measure, *right_, Size{width - left, middle});
         right = std::min(width - left, usable(wanted.width));
     }
     placed.top = {0.0, 0.0, width, top};

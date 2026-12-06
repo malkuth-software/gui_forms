@@ -713,8 +713,10 @@ ApplicationWindowOpenResult HeadlessApplication::open(ApplicationWindow&& source
     WindowEntry& opened = *entries_.back();
     // The window options' callbacks are the application's: a std::exception
     // reaches the caller as before (relayed through the gate).
-    if (opened.options.wake_ready)
-        gui_forms::detail::call_out_held_relaying("headless.wake_ready", opened.options.wake_ready, HeadlessWake{});
+    if (opened.options.wake_ready) {
+        HeadlessWake wake{};
+        gui_forms::detail::call_out_held_relaying("headless.wake_ready", opened.options.wake_ready, wake);
+    }
     (*opened.state).ready = true;
     detail::register_run_window(opened.state);
     detail::attach_application_window(*opened.model, opened.state);

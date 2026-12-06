@@ -485,9 +485,11 @@ FontDialog::DialogLayout FontDialog::dialog_layout(double width) const {
     const double title_need = std::ceil(title_extent.logical_size.width);
     if (face_list_) {
         const double caption_allowance = caption_text_allowance * scale;
-        const Size face_caption = (*face_caption_).measure(unbounded);
-        const Size style_caption = (*style_caption_).measure(unbounded);
-        const Size size_caption = (*size_caption_).measure(unbounded);
+        // Held: the dialog's own captions and buttons, library-made; their
+        // measure runs no application code.
+        const Size face_caption = detail::call_out_held_to(&Control::measure, *face_caption_, unbounded);
+        const Size style_caption = detail::call_out_held_to(&Control::measure, *style_caption_, unbounded);
+        const Size size_caption = detail::call_out_held_to(&Control::measure, *size_caption_, unbounded);
         face_need = std::max(face_need, std::ceil(face_caption.width) + caption_allowance);
         style_need = std::max(style_need, std::ceil(style_caption.width) + caption_allowance);
         size_need = std::max(size_need, std::ceil(size_caption.width) + caption_allowance);
@@ -509,9 +511,9 @@ FontDialog::DialogLayout FontDialog::dialog_layout(double width) const {
             const TextExtent extent = (*style_list_).measure_text_extent_utf8(style_name(style), style_font);
             style_need = std::max(style_need, std::ceil(extent.logical_size.width) + list_allowance);
         }
-        const Size ok_wanted = (*ok_button_).measure(unbounded);
-        const Size cancel_wanted = (*cancel_button_).measure(unbounded);
-        const Size apply_wanted = (*apply_button_).measure(unbounded);
+        const Size ok_wanted = detail::call_out_held_to(&Control::measure, *ok_button_, unbounded);
+        const Size cancel_wanted = detail::call_out_held_to(&Control::measure, *cancel_button_, unbounded);
+        const Size apply_wanted = detail::call_out_held_to(&Control::measure, *apply_button_, unbounded);
         ok_width = std::max(ok_width, std::ceil(ok_wanted.width));
         cancel_width = std::max(cancel_width, std::ceil(cancel_wanted.width));
         apply_width = std::max(apply_width, std::ceil(apply_wanted.width));

@@ -251,7 +251,9 @@ Wizard::Placement Wizard::placement(Size size) const {
     }
     y += section_gap;
     if (show_step_indicator.read()) {
-        const double height = std::ceil((*indicator_).measure(Size{inner_width, size.height}).height);
+        // Held: the wizard's own step indicator, library-made.
+        const double height =
+            std::ceil(detail::call_out_held_to(&Control::measure, *indicator_, Size{inner_width, size.height}).height);
         placed.indicator = Rect{wizard_padding, y, inner_width, height};
         y += height + section_gap;
     }
@@ -285,9 +287,11 @@ void Wizard::arrange(Rect final_bounds) {
     // Measured at their full height, so a larger text scale or font gives
     // a taller row instead of clipping the labels; all three share it.
     const Size unbounded{final_bounds.width, final_bounds.height};
-    const Size back_wanted = (*back_).measure(unbounded);
-    const Size next_wanted = (*next_).measure(unbounded);
-    const Size cancel_wanted = (*cancel_).measure(unbounded);
+    // Held: the wizard's own buttons, library-made; their measure runs no
+    // application code.
+    const Size back_wanted = detail::call_out_held_to(&Control::measure, *back_, unbounded);
+    const Size next_wanted = detail::call_out_held_to(&Control::measure, *next_, unbounded);
+    const Size cancel_wanted = detail::call_out_held_to(&Control::measure, *cancel_, unbounded);
     const double row_height = std::max({button_height, std::ceil(back_wanted.height), std::ceil(next_wanted.height),
                                         std::ceil(cancel_wanted.height)});
     back_size_ = Size{std::max(minimum_button_width, std::ceil(back_wanted.width)), row_height};
@@ -300,7 +304,10 @@ void Wizard::arrange(Rect final_bounds) {
     set_child_layout(cancel_, placed.cancel);
     const std::shared_ptr<WizardPage> shown = page(current_page.read());
     if (shown) {
-        static_cast<void>((*shown).measure(Size{placed.page.width, placed.page.height}));
+        Size measured{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), measured, &Control::measure, *shown, Size{placed.page.width, placed.page.height})) {
+            return;
+        }
         set_child_layout(shown, placed.page);
     }
 }

@@ -1347,7 +1347,14 @@ void ObjectView::on_context_menu_requested(ContextMenuRequest& request) {
         // A copy: the action may replace the focused identity.
         const std::string focused = focused_id_;
         if (focused.empty()) return;
-        request.handled = on_semantic_child_action(focused, SemanticAction::show_menu, {});
+        // The request is the caller's: written whether or not this view survives.
+        bool handled = false;
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), handled, &ObjectView::on_semantic_child_action, *this,
+                                  focused, SemanticAction::show_menu, std::string_view{})) {
+            request.handled = handled;
+            return;
+        }
+        request.handled = handled;
         return;
     }
     request.handled = true;

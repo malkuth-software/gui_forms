@@ -103,7 +103,8 @@ public:
         const Size client{final_bounds.width, final_bounds.height};
         for (const Control::Ptr& child : children) {
             if (!is_current_layout_child(child)) continue;
-            const Size wanted = (*child).measure(client);
+            Size wanted{};
+            if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure, *child, client)) return;
             AnchoredOverlayPlacement placement{};
             placement.preferred_size = wanted;
             placement.horizontal_alignment = OverlayHorizontalAlignment::start;
@@ -194,10 +195,16 @@ void Callout::measure_rows(double width) {
     const double title_width = std::max(0.0, inner_width - close_side - close_gap);
     const double text_width = title.read().empty() ? title_width : inner_width;
     rows_ = Rows{};
-    if (!title.read().empty()) rows_.title = std::ceil((*title_label_).measure(Size{title_width, 1.0e6}).height);
-    if (!text.read().empty()) rows_.text = std::ceil((*text_label_).measure(Size{text_width, 1.0e6}).height);
+    // Held: the callout's own labels and action button, library-made; their
+    // measure runs no application code.
+    if (!title.read().empty()) {
+        rows_.title = std::ceil(detail::call_out_held_to(&Control::measure, *title_label_, Size{title_width, 1.0e6}).height);
+    }
+    if (!text.read().empty()) {
+        rows_.text = std::ceil(detail::call_out_held_to(&Control::measure, *text_label_, Size{text_width, 1.0e6}).height);
+    }
     if (action_) {
-        const Size wanted = (*action_).measure(Size{inner_width, 1.0e6});
+        const Size wanted = detail::call_out_held_to(&Control::measure, *action_, Size{inner_width, 1.0e6});
         rows_.action = Size{std::min(inner_width, std::ceil(wanted.width)), std::ceil(wanted.height)};
     }
 }

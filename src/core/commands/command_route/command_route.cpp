@@ -1,5 +1,7 @@
 #include "gui_forms/commands/command_route/command_route.hpp"
 
+#include "gui_forms/event/call_out/call_out.hpp"
+
 #include <cstddef>
 #include <stdexcept>
 #include <utility>
@@ -47,7 +49,7 @@ bool CommandTarget::invoke(const CommandInvocation& invocation) const {
         break;
     }
     if (!run) return false;
-    run(invocation);
+    detail::call_out_last_to(run, invocation);
     return true;
 }
 

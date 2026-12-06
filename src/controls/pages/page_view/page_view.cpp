@@ -349,7 +349,9 @@ PageView::Areas PageView::areas_for(Size surface) const {
         areas.content = {0.0, 0.0, surface.width, surface.height};
         return areas;
     }
-    const Size wanted = (*strip_).measure(surface);
+    // Held: the view's own strip, library-made; its measure runs no
+    // application code.
+    const Size wanted = detail::call_out_held_to(&Control::measure, *strip_, surface);
     const PageStripPlacement placement = (*strip_).placement.read();
     if (placement == PageStripPlacement::left || placement == PageStripPlacement::right) {
         const double width = std::min(surface.width, wanted.width);

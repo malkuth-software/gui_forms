@@ -2523,6 +2523,10 @@ Functions, constants and aliases
 
    Value: ``4194304U``.
 
+.. cpp:var:: constexpr double maximum_graph_coordinate
+
+   The bound on a node's coordinates and size, in world units, for load and for every operation that places a node (audit H4): \|x\|, \|y\|, width and height at most 2^24. Any double was admitted, and a node at 1e308 made the link router's sums infinite and its sort keys NaN. Within the bound every sum the canvas and router form stays finite. Value: ``16777216.0``.
+
 .. cpp:namespace:: gui_forms
 
 ``#include <gui_forms/scene/scene_view/scene_view.hpp>`` (:src:`source <include/gui_forms/scene/scene_view/scene_view.hpp>`)

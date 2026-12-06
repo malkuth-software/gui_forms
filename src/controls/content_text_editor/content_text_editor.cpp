@@ -1,4 +1,5 @@
 #include "gui_forms/controls/content_text_editor.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../panel/input_control_utilities.hpp"
 #include "../panel/text_editing/caret_blink.hpp"
@@ -180,6 +181,7 @@ public:
     }
     // The consumer's text is never masked: a password field is TextBox's.
     [[nodiscard]] bool editing_password_protected() const override { return false; }
+    [[nodiscard]] detail::CallOutCaller editing_caller() const override { return detail::CallOutCaller::of(editor_); }
 
 private:
     ContentTextEditor& editor_;

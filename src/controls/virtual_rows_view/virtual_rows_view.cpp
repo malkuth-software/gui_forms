@@ -178,15 +178,19 @@ constexpr std::array<InteractionDeclaration, 7> virtual_rows_view_interactions{{
 class VirtualRowsView::CallbackScope final {
 public:
     explicit CallbackScope(const VirtualRowsView& view) noexcept
-        : flag_(view.in_callback_), previous_(view.in_callback_) {
-        flag_ = true;
+        : flag_(&view.in_callback_), previous_(view.in_callback_) {
+        *flag_ = true;
     }
-    ~CallbackScope() { flag_ = previous_; }
+    ~CallbackScope() {
+        if (flag_ != nullptr) *flag_ = previous_;
+    }
     CallbackScope(const CallbackScope&) = delete;
     CallbackScope& operator=(const CallbackScope&) = delete;
+    // The target destroyed the view: the destructor restores nothing.
+    void abandon() noexcept { flag_ = nullptr; }
 
 private:
-    bool& flag_;
+    bool* flag_;
     bool previous_{};
 };
 
@@ -479,8 +483,11 @@ stxlib::Optional<double> VirtualRowsView::request_row_height(std::size_t row, do
     request.width = viewport_.width;
     request.height = current;
     if (callbacks_.measure) {
-        const CallbackScope scope(*this);
-        callbacks_.measure(request);
+        CallbackScope scope(*this);
+        if (!gui_forms::detail::call_out_to(gui_forms::detail::CallOutCaller::of(*this), callbacks_.measure, request)) {
+            scope.abandon();
+            return stxlib::Optional<double>::none();
+        }
     }
     ++statistics_.rows_measured;
     if (!std::isfinite(request.height)) return stxlib::Optional<double>::none();
@@ -1182,8 +1189,12 @@ void VirtualRowsView::on_paint(Painter& painter, Rect) {
                 painter.save();
                 painter.clip_rect(bounds);
                 {
-                    const CallbackScope callback_scope(*this);
-                    callbacks_.paint(request);
+                    CallbackScope callback_scope(*this);
+                    if (!gui_forms::detail::call_out_to(gui_forms::detail::CallOutCaller::of(*this), callbacks_.paint,
+                                                        request)) {
+                        callback_scope.abandon();
+                        return;
+                    }
                 }
                 painter.restore();
             }
@@ -1467,8 +1478,12 @@ SemanticDescriptor VirtualRowsView::semantic_descriptor() const {
         description_.name.clear();
         description_.value.clear();
         if (callbacks_.describe) {
-            const CallbackScope scope(*this);
-            callbacks_.describe(description_);
+            CallbackScope scope(*this);
+            if (!gui_forms::detail::call_out_to(gui_forms::detail::CallOutCaller::of(*this), callbacks_.describe,
+                                                description_)) {
+                scope.abandon();
+                return descriptor;
+            }
         }
         if (validate_utf8(description_.name).valid()) descriptor.value = description_.name;
     }
@@ -1495,8 +1510,12 @@ std::vector<SemanticNode> VirtualRowsView::semantic_virtual_children() const {
         description_.name.clear();
         description_.value.clear();
         if (callbacks_.describe) {
-            const CallbackScope scope(*this);
-            callbacks_.describe(description_);
+            CallbackScope scope(*this);
+            if (!gui_forms::detail::call_out_to(gui_forms::detail::CallOutCaller::of(*this), callbacks_.describe,
+                                                description_)) {
+                scope.abandon();
+                return children;
+            }
         }
         ++statistics_.rows_described;
         SemanticNode node{};

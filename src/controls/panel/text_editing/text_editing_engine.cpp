@@ -1,4 +1,5 @@
 #include "text_editing_engine.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../input_control_utilities.hpp"
 
@@ -258,7 +259,8 @@ bool TextEditingEngine::replace(Utf8Offset start, Utf8Offset end, std::string_vi
     if (edit_filter_) {
         TextEdit edit{.kind = kind, .start = start, .end = end, .replacement = replacement};
         const std::uint64_t revision = store_.revision();
-        edit_filter_(edit);
+        // The filter may destroy the control, and this engine with it.
+        if (!call_out_to(host_.editing_caller(), edit_filter_, edit)) return false;
         // A refusing filter may have shown a looked-up value; whatever the
         // verdict, the proposal no longer describes a changed text.
         if (store_.revision() != revision) return false;

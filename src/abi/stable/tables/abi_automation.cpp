@@ -13,6 +13,7 @@
 // find its count at zero); each is a few words per registration.
 
 #include "abi_records.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "abi_tables.hpp"
 
 #include "../failure/abi_failure.hpp"
@@ -290,7 +291,8 @@ void tool_trampoline(void* context, const ModelToolCall& call, ModelToolReply& r
     } else {
         const TokenScope lent(token);
         record.reply = reinterpret_cast<void*>(token);
-        adapter.call(adapter.context, &record);
+        // Held: the reference taken above holds the adapter across the call.
+        gui_forms::detail::call_out_held_to(adapter.call, adapter.context, &record);
     }
     if (drop_reference(adapter.references)) release_tool(adapter);
 }

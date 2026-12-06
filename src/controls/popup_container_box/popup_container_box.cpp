@@ -1,4 +1,5 @@
 #include "gui_forms/controls/popup_container_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -141,8 +142,12 @@ bool PopupContainerBox::show_popup() {
     const Rect field = absolute_bounds();
     Size size = popup_size_;
     if (size.width <= 0.0 || size.height <= 0.0) {
-        const Size desired = (*content_).measure(Size{maximum_popup_extent, maximum_popup_extent});
-        if (!is_alive()) return false;
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *content_,
+                                  Size{maximum_popup_extent, maximum_popup_extent}) ||
+            !is_alive()) {
+            return false;
+        }
         if (size.width <= 0.0) size.width = std::min(maximum_popup_extent, std::ceil(desired.width));
         if (size.height <= 0.0) size.height = std::min(maximum_popup_extent, std::ceil(desired.height));
     }

@@ -198,8 +198,9 @@ void BackgroundWorker::run_entry(const CancellationFlag& cancellation, void* con
     // std::exception it throws is delivered as the completion's error (the
     // contract's channel), and the program keeps running. Anything else
     // fails fast at the gate.
+    // Held: this thread holds the run until it posts the completion.
     std::exception_ptr delivered{};
-    run.work.call_delivering(delivered, task);
+    detail::call_out_held_delivering(run.work, delivered, task);
     if (delivered) {
         run.error = delivered;
         run.result = BindingValue{};

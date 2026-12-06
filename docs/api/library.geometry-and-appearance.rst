@@ -457,7 +457,7 @@ Types
    * - :cpp:class:`PresentationState <gui_forms::PresentationState>`
      - One state of a part's presentational state machine (E7; design language §9.6).
    * - :cpp:class:`PrimitiveCost <gui_forms::PrimitiveCost>`
-     - A declared upper bound on a primitive's work.
+     -  
    * - :cpp:class:`PrimitiveDescriptor <gui_forms::PrimitiveDescriptor>`
      - What a primitive is.
    * - :cpp:class:`PrimitiveParameterBlock <gui_forms::PrimitiveParameterBlock>`
@@ -3139,6 +3139,10 @@ Types
 
 
    .. rubric:: Methods
+
+   .. cpp:function:: bool admits(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target) const noexcept
+
+      Whether a bake of this target stays within maximum_bake_operations by the descriptor's declared cost, and the primitive accepts it: what the engine asks before it allocates a part's raster, and rasterize asks again. Every primitive is bounded, not only those that say so in accepts (audit M34).
 
    .. cpp:function:: PreparationOutcome prepare(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target, PrimitivePreparation& preparation) const noexcept
 
@@ -7058,8 +7062,6 @@ Types
 
    ``#include <gui_forms/engine/primitive_registry/primitive_registry.hpp>`` (:src:`source <include/gui_forms/engine/primitive_registry/primitive_registry.hpp>`)
 
-   A declared upper bound on a primitive's work. One rasterization costs at most ``per_device_pixel`` arithmetic operations for each destination pixel, plus ``fixed`` for the whole part. One preparation costs at most ``preparation_per_device_pixel`` for each device pixel of the part's box; it runs once per part geometry, not once per frame. Budgets are checked against these at load (E4).
-
    .. cpp:member:: std::uint32_t per_device_pixel
 
    .. cpp:member:: std::uint32_t fixed
@@ -7411,6 +7413,10 @@ Types
    .. cpp:member:: std::size_t procedural_patterns
 
    .. cpp:member:: std::size_t procedural_queued
+
+   .. cpp:member:: std::uint64_t variant_refusals
+
+      Image variants and procedural patterns refused (audit H9, H10): past their bound before they were made, or made and not held. A refused layer is drawn without (an image) or as its ground (a pattern).
 
    .. cpp:member:: std::uint64_t backplane_bakes
 
@@ -12741,6 +12747,10 @@ Functions, constants and aliases
 
    The first-party primitives, registered once in a fixed order on first use. The registry and its primitives live for the rest of the program.
 
+.. cpp:var:: constexpr std::uint64_t maximum_bake_operations
+
+   A declared upper bound on a primitive's work. One rasterization costs at most ``per_device_pixel`` arithmetic operations for each destination pixel, plus ``fixed`` for the whole part. One preparation costs at most ``preparation_per_device_pixel`` for each device pixel of the part's box; it runs once per part geometry, not once per frame. Budgets are checked against these at load (E4). The most declared operations one bake of a part may cost, its device pixels times the descriptor's per_device_pixel plus fixed (audit M34): about a second of work at the declared rates. A part past it keeps the built-in recipe. Only the material primitive bounded its bake before; every other primitive drew a part of any size up to 16,384 pixels square. Value: ``1073741824U``.
+
 .. cpp:var:: constexpr std::size_t maximum_primitive_parameters
 
    Value: ``24``.
@@ -13081,7 +13091,11 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double maximum_canvas_dash
 
-   What the node canvas's part fields admit (RecipeField::fill_colour on): a dash or gap of 0 to 64 logical units (not both 0 unless both are, which is ``none``), a halo 0 to 16 wide, a corner radius 0 to 64, a grid spacing of 2 to 512 world units, a grid band starting at 2 to 128 view units, a texture contrast of 0 to 0.03 (the design language's sub-3 % texture rule: a declaration above it is refused, and the canvas clamps to it again when it paints), a flow speed of 0 to 512 world units a second and a flow spacing of 4 to 128. Value: ``64.0``.
+   What the node canvas's part fields admit (RecipeField::fill_colour on): a dash or gap of 0, or of 1 to 64 logical units (not both 0 unless both are, which is ``none``), a halo 0 to 16 wide, a corner radius 0 to 64, a grid spacing of 2 to 512 world units, a grid band starting at 2 to 128 view units, a texture contrast of 0 to 0.03 (the design language's sub-3 % texture rule: a declaration above it is refused, and the canvas clamps to it again when it paints), a flow speed of 0 to 512 world units a second and a flow spacing of 4 to 128. Value: ``64.0``.
+
+.. cpp:var:: constexpr double minimum_canvas_dash
+
+   A dash or a gap that is not 0 is at least this long (audit M36: the lower bound every other canvas length has; a dash of 0.00001 asked for millions of dashes a link). Value: ``1.0``.
 
 .. cpp:var:: constexpr double maximum_canvas_halo_width
 
@@ -13986,6 +14000,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_dash_intervals
 
    The most on/off intervals a stroke's dash pattern holds. Value: ``8U``.
+
+.. cpp:var:: constexpr double minimum_dash_period
+
+   The shortest dash pattern a stroke may have, one period's intervals summed, in the painter's coordinates (audit M36): a period of almost nothing cut a line of some hundred units into tens of millions of dashes. A shorter pattern is refused as invalid_stroke_style refuses. Value: ``0.5``.
 
 .. cpp:var:: constexpr std::size_t maximum_marker_vertices
 

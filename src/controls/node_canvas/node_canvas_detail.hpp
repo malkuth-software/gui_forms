@@ -157,15 +157,19 @@ namespace gui_forms {
 
 class NodeCanvas::CallbackScope final {
 public:
-    explicit CallbackScope(const NodeCanvas& canvas) noexcept : canvas_(canvas), previous_(canvas.in_callback_) {
-        canvas_.in_callback_ = true;
+    explicit CallbackScope(const NodeCanvas& canvas) noexcept : canvas_(&canvas), previous_(canvas.in_callback_) {
+        (*canvas_).in_callback_ = true;
     }
-    ~CallbackScope() { canvas_.in_callback_ = previous_; }
+    ~CallbackScope() {
+        if (canvas_ != nullptr) (*canvas_).in_callback_ = previous_;
+    }
     CallbackScope(const CallbackScope&) = delete;
     CallbackScope& operator=(const CallbackScope&) = delete;
+    // The callback destroyed the canvas: the destructor restores nothing.
+    void abandon() noexcept { canvas_ = nullptr; }
 
 private:
-    const NodeCanvas& canvas_;
+    const NodeCanvas* canvas_;
     bool previous_;
 };
 

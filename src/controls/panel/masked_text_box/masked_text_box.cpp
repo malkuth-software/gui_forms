@@ -533,7 +533,7 @@ MaskValidation MaskedTextBox::run_validation() {
     validation.text = text.read();
     validation.mask_completed = provider_.mask_completed();
     if (!validator_) return validation;
-    validator_(validation);
+    if (!detail::call_out_to(detail::CallOutCaller::of(*this), validator_, validation)) return validation;
     gui_forms::detail::call_out_last(type_validation_completed_, validation);
     return validation;
 }
@@ -622,14 +622,12 @@ bool MaskedTextBox::editor_shows_published_value() const {
 
 SemanticTextResult MaskedTextBox::on_semantic_text_layout(SemanticTextLayout& layout) {
     if (!editor_shows_published_value()) return SemanticTextResult::no_text;
-    const SemanticTextResult result = (*editor_).on_semantic_text_layout(layout);
-    return result;
+    return detail::call_out_last_to(&Control::on_semantic_text_layout, *editor_, layout);
 }
 
 SemanticTextResult MaskedTextBox::on_set_semantic_text_selection(SemanticTextSelection selection) {
     if (!editor_shows_published_value()) return SemanticTextResult::no_text;
-    const SemanticTextResult result = (*editor_).on_set_semantic_text_selection(selection);
-    return result;
+    return detail::call_out_last_to(&Control::on_set_semantic_text_selection, *editor_, selection);
 }
 
 // -- anatomy -----------------------------------------------------------------------

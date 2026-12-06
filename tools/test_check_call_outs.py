@@ -33,6 +33,15 @@ class RawSites(unittest.TestCase):
         raws, _ = findings("// changed_.emit(1);\nconst char* s = \"x.emit(\";\n")
         self.assertEqual(raws, [])
 
+    def test_delegate_call_is_raw(self) -> None:
+        raws, _ = findings("void f() {\n    callback_.call(1);\n    (*run_).call_delivering(e, 1);\n}\n")
+        self.assertEqual(len(raws), 2)
+
+    def test_any_control_access_shim_is_raw(self) -> None:
+        raws, _ = findings("void f() {\n    detail::ControlProviderAccess::on_help_requested(c, r);\n"
+                           "    detail::ControlTreeAccess::measure(c, s);\n}\n")
+        self.assertEqual(len(raws), 2)
+
     def test_primitive_is_not_raw(self) -> None:
         raws, _ = findings("bool f() {\n    return detail::call_out(caller, changed_, 1);\n}\n")
         self.assertEqual(raws, [])
@@ -87,6 +96,55 @@ class TailPosition(unittest.TestCase):
     def test_qualified_call_is_checked(self) -> None:
         _, tails = findings("void A::f() {\n    gui_forms::detail::call_out_last(changed_);\n    x_ = 1;\n}\n")
         self.assertEqual(len(tails), 1)
+
+
+HANDLERS: dict[str, frozenset[int]] = {
+    "on_activate": frozenset({0}), "on_key_down": frozenset({1}), "measure": frozenset({1}),
+    "arrange": frozenset({1}), "on_semantic_action": frozenset({1, 2})}
+
+
+def overrides(source: str) -> list[str]:
+    with tempfile.TemporaryDirectory() as directory:
+        path: Path = Path(directory) / "sample.cpp"
+        path.write_text(source, encoding="utf-8")
+        raws, _ = check_call_outs.findings_of(path, "sample.cpp", HANDLERS)
+    return [text for kind, text in raws if kind == "override"]
+
+
+class OverridableHandlers(unittest.TestCase):
+    def test_member_call_is_found(self) -> None:
+        self.assertEqual(overrides("void A::f() {\n    const Size s = (*child).measure(room);\n}\n"),
+                         ["const Size s = (*child).measure(room);"])
+
+    def test_unqualified_call_is_found(self) -> None:
+        self.assertEqual(len(overrides("void A::f() {\n    x_ = 1;\n    on_activate();\n}\n")), 1)
+
+    def test_call_in_an_expression_is_found(self) -> None:
+        self.assertEqual(len(overrides("bool A::f() {\n    return ok_ && on_semantic_action(a, v);\n}\n")), 1)
+
+    def test_declaration_and_definition_are_not(self) -> None:
+        self.assertEqual(overrides("class A {\n    Size measure(Size available) override;\n};\n"
+                                   "void A::arrange(Rect bounds) {\n}\n"), [])
+
+    def test_qualified_base_call_is_not(self) -> None:
+        self.assertEqual(overrides("Size A::measure(Size a) {\n    return Control::measure(a);\n}\n"), [])
+
+    def test_other_argument_count_is_not(self) -> None:
+        self.assertEqual(overrides("void A::f() {\n    layout.arrange(root, area, seam, out);\n}\n"), [])
+
+    def test_member_pointer_through_the_primitive_is_not(self) -> None:
+        self.assertEqual(overrides("void A::f() {\n    detail::call_out_last_to(&Control::on_activate, c);\n}\n"), [])
+
+    def test_handlers_read_from_control_header(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root: Path = Path(directory)
+            header: Path = root / check_call_outs.CONTROL_HEADER
+            header.parent.mkdir(parents=True)
+            header.write_text("class Control {\npublic:\n    virtual Size measure(Size available);\n"
+                              "    virtual void on_mouse_wheel(MouseEventArgs& a, int b = 0);\n"
+                              "    void on_plain();\n};\n", encoding="utf-8")
+            found: dict[str, frozenset[int]] = check_call_outs.overridable_handlers(root)
+        self.assertEqual(found, {"measure": frozenset({1}), "on_mouse_wheel": frozenset({1, 2})})
 
 
 class NoBaseline(unittest.TestCase):

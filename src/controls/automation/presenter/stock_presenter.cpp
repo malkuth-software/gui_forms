@@ -1,4 +1,5 @@
 #include "stock_presenter.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/controls/label.hpp"
@@ -128,7 +129,8 @@ public:
     // Places `label` at `top` at its measured height; `top` moves below it.
     void place_paragraph(const std::shared_ptr<Label>& label, double width, double height, double& top) {
         if (!label) return;
-        const Size wanted = (*label).measure(Size{width, height});
+        // Held: a library-made Label; its measure runs no application code.
+        const Size wanted = gui_forms::detail::call_out_held_to(&Control::measure, *label, Size{width, height});
         set_child_layout(label, Rect{margin, top, width, wanted.height});
         top += wanted.height + paragraph_gap;
     }

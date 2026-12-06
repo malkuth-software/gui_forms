@@ -1,4 +1,5 @@
 #include "x11_tray_icons.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "x11_foreign_window.hpp"
 #include "../../../core/host/image/host_image_pixels.hpp"
 
@@ -173,7 +174,7 @@ bool X11TrayIcons::handle_event(const XEvent& event) {
         } else {
             return true;
         }
-        sink_(published);
+        gui_forms::detail::call_out_last_to(sink_, published);
     }
     return true;
 }

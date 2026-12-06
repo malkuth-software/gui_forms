@@ -2,6 +2,7 @@
 // scrolling, focus and relative pointer mode. See gf_abi.h.
 
 #include "abi_control_entry.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "abi_records.hpp"
 #include "abi_tables.hpp"
 
@@ -96,7 +97,7 @@ void settle_layout(ScrollableControl& scrollable) {
         return;
     }
     const Rect requested = scrollable.requested_bounds();
-    scrollable.arrange({0.0, 0.0, requested.width, requested.height});
+    gui_forms::detail::call_out_last_to(&Control::arrange, scrollable, Rect{0.0, 0.0, requested.width, requested.height});
 }
 
 gf_status controls_suspend_layout_body(gf_object object) {

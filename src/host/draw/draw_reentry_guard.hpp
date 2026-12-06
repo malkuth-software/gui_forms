@@ -17,7 +17,7 @@ namespace gui_forms::host {
 
 class DrawReentryGuard final {
 public:
-    DrawReentryGuard(bool& drawing, const char* const site) noexcept : drawing_(&drawing) {
+    DrawReentryGuard(bool& drawing, const stxlib::Operation site) noexcept : drawing_(&drawing) {
         if (*drawing_) {
             gui_forms::detail::fail_fast(site,
                                          "a host draw was entered again from inside itself "

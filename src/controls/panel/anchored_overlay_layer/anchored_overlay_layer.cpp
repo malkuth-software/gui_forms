@@ -69,7 +69,12 @@ void AnchoredOverlayLayer::clear_content() {
 }
 
 Size AnchoredOverlayLayer::measure(Size available) {
-    if (content_) static_cast<void>((*content_).measure(placement.read().preferred_size));
+    if (content_) {
+        Size measured{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), measured, &Control::measure, *content_, placement.read().preferred_size)) {
+            return available;
+        }
+    }
     return available;
 }
 
