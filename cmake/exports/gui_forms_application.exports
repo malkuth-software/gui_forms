@@ -527,6 +527,7 @@ __ZGVZN9gui_forms14ImageAtlasSlot*
 __ZGVZN9gui_forms14InputBoxResult*
 __ZGVZN9gui_forms14ItemCheckEvent*
 __ZGVZN9gui_forms14KeyStateChange*
+__ZGVZN9gui_forms14LayoutAuditRun*
 __ZGVZN9gui_forms14LineBoxMetrics*
 __ZGVZN9gui_forms14ListViewColumn*
 __ZGVZN9gui_forms14LocaleFileInfo*
@@ -2394,6 +2395,7 @@ __ZGVZNK9gui_forms14ImageAtlasSlot*
 __ZGVZNK9gui_forms14InputBoxResult*
 __ZGVZNK9gui_forms14ItemCheckEvent*
 __ZGVZNK9gui_forms14KeyStateChange*
+__ZGVZNK9gui_forms14LayoutAuditRun*
 __ZGVZNK9gui_forms14LineBoxMetrics*
 __ZGVZNK9gui_forms14ListViewColumn*
 __ZGVZNK9gui_forms14LocaleFileInfo*
@@ -4521,6 +4523,7 @@ __ZN9gui_forms14ImageAtlasSlot*
 __ZN9gui_forms14InputBoxResult*
 __ZN9gui_forms14ItemCheckEvent*
 __ZN9gui_forms14KeyStateChange*
+__ZN9gui_forms14LayoutAuditRun*
 __ZN9gui_forms14LineBoxMetrics*
 __ZN9gui_forms14ListViewColumn*
 __ZN9gui_forms14LocaleFileInfo*
@@ -8152,6 +8155,7 @@ __ZNK[RO]9gui_forms14ImageAtlasSlot*
 __ZNK[RO]9gui_forms14InputBoxResult*
 __ZNK[RO]9gui_forms14ItemCheckEvent*
 __ZNK[RO]9gui_forms14KeyStateChange*
+__ZNK[RO]9gui_forms14LayoutAuditRun*
 __ZNK[RO]9gui_forms14LineBoxMetrics*
 __ZNK[RO]9gui_forms14ListViewColumn*
 __ZNK[RO]9gui_forms14LocaleFileInfo*
@@ -10019,6 +10023,7 @@ __ZN[KRO]9gui_forms14ImageAtlasSlot*
 __ZN[KRO]9gui_forms14InputBoxResult*
 __ZN[KRO]9gui_forms14ItemCheckEvent*
 __ZN[KRO]9gui_forms14KeyStateChange*
+__ZN[KRO]9gui_forms14LayoutAuditRun*
 __ZN[KRO]9gui_forms14LineBoxMetrics*
 __ZN[KRO]9gui_forms14ListViewColumn*
 __ZN[KRO]9gui_forms14LocaleFileInfo*
@@ -11886,6 +11891,7 @@ __ZT[VIST]N9gui_forms14ImageAtlasSlot*E
 __ZT[VIST]N9gui_forms14InputBoxResult*E
 __ZT[VIST]N9gui_forms14ItemCheckEvent*E
 __ZT[VIST]N9gui_forms14KeyStateChange*E
+__ZT[VIST]N9gui_forms14LayoutAuditRun*E
 __ZT[VIST]N9gui_forms14LineBoxMetrics*E
 __ZT[VIST]N9gui_forms14ListViewColumn*E
 __ZT[VIST]N9gui_forms14LocaleFileInfo*E
@@ -13753,6 +13759,7 @@ __ZT[hvc]*9gui_forms14ImageAtlasSlot*
 __ZT[hvc]*9gui_forms14InputBoxResult*
 __ZT[hvc]*9gui_forms14ItemCheckEvent*
 __ZT[hvc]*9gui_forms14KeyStateChange*
+__ZT[hvc]*9gui_forms14LayoutAuditRun*
 __ZT[hvc]*9gui_forms14LineBoxMetrics*
 __ZT[hvc]*9gui_forms14ListViewColumn*
 __ZT[hvc]*9gui_forms14LocaleFileInfo*
@@ -15620,6 +15627,7 @@ __ZZN9gui_forms14ImageAtlasSlot*
 __ZZN9gui_forms14InputBoxResult*
 __ZZN9gui_forms14ItemCheckEvent*
 __ZZN9gui_forms14KeyStateChange*
+__ZZN9gui_forms14LayoutAuditRun*
 __ZZN9gui_forms14LineBoxMetrics*
 __ZZN9gui_forms14ListViewColumn*
 __ZZN9gui_forms14LocaleFileInfo*
@@ -17487,6 +17495,7 @@ __ZZNK9gui_forms14ImageAtlasSlot*
 __ZZNK9gui_forms14InputBoxResult*
 __ZZNK9gui_forms14ItemCheckEvent*
 __ZZNK9gui_forms14KeyStateChange*
+__ZZNK9gui_forms14LayoutAuditRun*
 __ZZNK9gui_forms14LineBoxMetrics*
 __ZZNK9gui_forms14ListViewColumn*
 __ZZNK9gui_forms14LocaleFileInfo*

@@ -802,7 +802,7 @@ gui_forms::Window
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Form``. Members declared here and by the counterpart: 287 supported, 0 deferred, 13 excluded, 136 unclassified; 296 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Form``. Members declared here and by the counterpart: 289 supported, 0 deferred, 13 excluded, 137 unclassified; 299 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1487,6 +1487,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 287 support
      - supported
    * - property
      - GUI.Forms-only
+     - ``dropped_layout_runs``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
      - ``dropped_overflow_records``
      - unclassified (untested)
    * - property
@@ -1588,6 +1592,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 287 support
    * - property
      - GUI.Forms-only
      - ``last_press_trace``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``layout_audit``
      - supported
    * - property
      - GUI.Forms-only
@@ -2492,6 +2500,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 287 support
    * - method
      - GUI.Forms-only
      - ``take_damage``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``take_layout_runs``
      - supported
    * - method
      - GUI.Forms-only

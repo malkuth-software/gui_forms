@@ -529,6 +529,7 @@
     _ZGVZN9gui_forms14InputBoxResult*;
     _ZGVZN9gui_forms14ItemCheckEvent*;
     _ZGVZN9gui_forms14KeyStateChange*;
+    _ZGVZN9gui_forms14LayoutAuditRun*;
     _ZGVZN9gui_forms14LineBoxMetrics*;
     _ZGVZN9gui_forms14ListViewColumn*;
     _ZGVZN9gui_forms14LocaleFileInfo*;
@@ -2396,6 +2397,7 @@
     _ZGVZNK9gui_forms14InputBoxResult*;
     _ZGVZNK9gui_forms14ItemCheckEvent*;
     _ZGVZNK9gui_forms14KeyStateChange*;
+    _ZGVZNK9gui_forms14LayoutAuditRun*;
     _ZGVZNK9gui_forms14LineBoxMetrics*;
     _ZGVZNK9gui_forms14ListViewColumn*;
     _ZGVZNK9gui_forms14LocaleFileInfo*;
@@ -4523,6 +4525,7 @@
     _ZN9gui_forms14InputBoxResult*;
     _ZN9gui_forms14ItemCheckEvent*;
     _ZN9gui_forms14KeyStateChange*;
+    _ZN9gui_forms14LayoutAuditRun*;
     _ZN9gui_forms14LineBoxMetrics*;
     _ZN9gui_forms14ListViewColumn*;
     _ZN9gui_forms14LocaleFileInfo*;
@@ -8154,6 +8157,7 @@
     _ZNK[RO]9gui_forms14InputBoxResult*;
     _ZNK[RO]9gui_forms14ItemCheckEvent*;
     _ZNK[RO]9gui_forms14KeyStateChange*;
+    _ZNK[RO]9gui_forms14LayoutAuditRun*;
     _ZNK[RO]9gui_forms14LineBoxMetrics*;
     _ZNK[RO]9gui_forms14ListViewColumn*;
     _ZNK[RO]9gui_forms14LocaleFileInfo*;
@@ -10021,6 +10025,7 @@
     _ZN[KRO]9gui_forms14InputBoxResult*;
     _ZN[KRO]9gui_forms14ItemCheckEvent*;
     _ZN[KRO]9gui_forms14KeyStateChange*;
+    _ZN[KRO]9gui_forms14LayoutAuditRun*;
     _ZN[KRO]9gui_forms14LineBoxMetrics*;
     _ZN[KRO]9gui_forms14ListViewColumn*;
     _ZN[KRO]9gui_forms14LocaleFileInfo*;
@@ -11888,6 +11893,7 @@
     _ZT[VIST]N9gui_forms14InputBoxResult*E;
     _ZT[VIST]N9gui_forms14ItemCheckEvent*E;
     _ZT[VIST]N9gui_forms14KeyStateChange*E;
+    _ZT[VIST]N9gui_forms14LayoutAuditRun*E;
     _ZT[VIST]N9gui_forms14LineBoxMetrics*E;
     _ZT[VIST]N9gui_forms14ListViewColumn*E;
     _ZT[VIST]N9gui_forms14LocaleFileInfo*E;
@@ -13755,6 +13761,7 @@
     _ZT[hvc]*9gui_forms14InputBoxResult*;
     _ZT[hvc]*9gui_forms14ItemCheckEvent*;
     _ZT[hvc]*9gui_forms14KeyStateChange*;
+    _ZT[hvc]*9gui_forms14LayoutAuditRun*;
     _ZT[hvc]*9gui_forms14LineBoxMetrics*;
     _ZT[hvc]*9gui_forms14ListViewColumn*;
     _ZT[hvc]*9gui_forms14LocaleFileInfo*;
@@ -15622,6 +15629,7 @@
     _ZZN9gui_forms14InputBoxResult*;
     _ZZN9gui_forms14ItemCheckEvent*;
     _ZZN9gui_forms14KeyStateChange*;
+    _ZZN9gui_forms14LayoutAuditRun*;
     _ZZN9gui_forms14LineBoxMetrics*;
     _ZZN9gui_forms14ListViewColumn*;
     _ZZN9gui_forms14LocaleFileInfo*;
@@ -17489,6 +17497,7 @@
     _ZZNK9gui_forms14InputBoxResult*;
     _ZZNK9gui_forms14ItemCheckEvent*;
     _ZZNK9gui_forms14KeyStateChange*;
+    _ZZNK9gui_forms14LayoutAuditRun*;
     _ZZNK9gui_forms14LineBoxMetrics*;
     _ZZNK9gui_forms14ListViewColumn*;
     _ZZNK9gui_forms14LocaleFileInfo*;
