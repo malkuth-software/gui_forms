@@ -112,9 +112,41 @@ class CacheKeyTests(unittest.TestCase):
             output.write_text('', encoding='utf-8')
             with mock.patch.object(own_runtime, 'stxlib_pin', return_value=('malkuth-software/stxlib', 'c' * 40)), \
                     mock.patch.dict(os.environ, {'GITHUB_OUTPUT': str(output)}), mock.patch('builtins.print'):
-                own_runtime.command_key(mock.Mock(github_output=True))
+                own_runtime.command_key(mock.Mock(github_output=True, arch='x64'))
             expected: str = own_runtime.stamp_digest(own_runtime.stamp_of('c' * 40))
             self.assertEqual(output.read_text(encoding='utf-8'), f'key={expected}\n')
+
+
+
+class ArchitectureTests(unittest.TestCase):
+    """windows-arm64 (owner, 2026-12-05): --arch names the target of a build."""
+
+    def test_the_stamp_names_the_architecture(self) -> None:
+        x64: str = own_runtime.stamp_digest(own_runtime.stamp_of('a' * 40, 'x64'))
+        arm64: str = own_runtime.stamp_digest(own_runtime.stamp_of('a' * 40, 'arm64'))
+        self.assertNotEqual(x64, arm64)
+        self.assertEqual(own_runtime.stamp_of('a' * 40)['arch'], 'x64')
+
+    def test_the_cross_wrapper_names_the_processor(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            path: Path = own_runtime.cross_toolchain(Path(scratch) / 'w.cmake', Path('/g/t.cmake'), '_gf', {},
+                                                     arch='arm64')
+            lines: list[str] = path.read_text(encoding='utf-8').splitlines()
+        self.assertEqual(lines[:2], ['set(CMAKE_SYSTEM_NAME Windows)', 'set(CMAKE_SYSTEM_PROCESSOR ARM64)'])
+
+    def test_the_default_comes_from_the_environment(self) -> None:
+        with mock.patch.dict(os.environ, {'GUI_FORMS_WINDOWS_ARCH': '', 'HARNESS_WINDOWS_ARCH': ''}):
+            self.assertEqual(own_runtime.default_arch(), 'x64')
+        with mock.patch.dict(os.environ, {'GUI_FORMS_WINDOWS_ARCH': '', 'HARNESS_WINDOWS_ARCH': 'arm64'}):
+            self.assertEqual(own_runtime.default_arch(), 'arm64')
+        with mock.patch.dict(os.environ, {'GUI_FORMS_WINDOWS_ARCH': 'ARM64', 'HARNESS_WINDOWS_ARCH': 'x64'}):
+            self.assertEqual(own_runtime.default_arch(), 'arm64')
+        with mock.patch.dict(os.environ, {'GUI_FORMS_WINDOWS_ARCH': 'ia64'}), self.assertRaises(SystemExit):
+            own_runtime.default_arch()
+
+    def test_the_settings_name_the_architecture(self) -> None:
+        values: dict[str, str] = own_runtime.settings(Path('/o'), 'arm64')
+        self.assertEqual(values['GUI_FORMS_WINDOWS_ARCH'], 'arm64')
 
 
 if __name__ == '__main__':

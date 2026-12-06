@@ -34,7 +34,11 @@ import subprocess
 import sys
 from typing import Any
 
-PLATFORMS: tuple[str, ...] = ('linux-x64', 'linux-arm64', 'macos-arm64', 'windows-x64')
+# The platforms every manifest must carry, and windows-arm64 (owner, 2026-12-05, the windows-arm64
+# study): recorded and carried when its record is given, required once its jobs are green and run on
+# every push to main (then it moves into REQUIRED_PLATFORMS).
+REQUIRED_PLATFORMS: tuple[str, ...] = ('linux-x64', 'linux-arm64', 'macos-arm64', 'windows-x64')
+PLATFORMS: tuple[str, ...] = REQUIRED_PLATFORMS + ('windows-arm64',)
 SCHEMA: int = 1
 MANIFEST_NAME: str = 'gui-forms-sdk-manifest.json'
 # The compile environment a cache hit depends on; the devkit's build guard
@@ -97,12 +101,12 @@ def platform_record(platform: str, cache_manifest: dict[str, Any], environment: 
 
 def assemble(version: str, revision: str, records: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """The manifest of every platform's record; raises ManifestError for a missing or foreign record."""
-    missing: list[str] = [platform for platform in PLATFORMS if platform not in records]
+    missing: list[str] = [platform for platform in REQUIRED_PLATFORMS if platform not in records]
     if missing:
         raise ManifestError('no SDK record for ' + ', '.join(missing))
     platforms: dict[str, Any] = {}
     platform: str
-    for platform in PLATFORMS:
+    for platform in [name for name in PLATFORMS if name in records]:
         record: dict[str, Any] = records[platform]
         if record.get('revision') != revision:
             raise ManifestError(platform + "'s record is for " + str(record.get('revision')) + ', not ' + revision)
