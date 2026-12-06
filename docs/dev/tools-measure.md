@@ -31,6 +31,17 @@ The tools that count and draw the code, measure the font bundle and profile hot 
   python3 -B tools/one_display/one_display.py --docs docs --locked gui_forms=. stx=../stx stxlib=../stxlib
   ```
 
+`tools/structure_viewer/structure_viewer.py`
+: Packs the source audit's symbol graph for the
+  [structure viewer](structure-viewer.md): places areas in the layers of
+  `manifests/layers.toml`, groups control areas by `manifests/controls.json`
+  and core's unranked areas by `core_layers.json`, groups long member lists,
+  and writes `viewer.js` with a small summary and the whole graph as packed,
+  compressed columns (`--docs docs` into the site, `--output DIRECTORY` for
+  another host, `--code DIRECTORY` for the sources). Its input comes from
+  `tools/structure_viewer/audit_export.py`, run where the audit database is.
+  `python3 -B tools/structure_viewer/structure_viewer.py --export export.json.gz --docs docs --stx ../stx --stxlib ../stxlib`
+
 `tools/integrity_counts.py`
 : Counts the findings in a set of review records, by source and severity,
   each traced to its finding IDs and commits; `--markdown` and `--json`

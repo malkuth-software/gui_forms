@@ -46,6 +46,7 @@ The top bar has NumPy's five sections. Each is a directory with an index page.
 | `_extra/` | Files copied as they are to the site root (`html_extra_path`): `llms.txt`, the entry for agents, which names the MCP pages | hand |
 | `_static/` | `gui_forms.css` (adapted from NumPy's `numpy.css`), the logo mark and the card icons | hand |
 | `_static/code_map/`, `dev/code-map-statistics.md` | The code map's widget and its statistics page, from `tools/one_display/one_display.py --docs docs` | generated; do not edit |
+| `_static/structure/` | The structure viewer and its data, from `tools/structure_viewer/structure_viewer.py --docs docs` | generated; do not edit |
 | `library/` | API reference inputs: docstrings, `manual.json`, archived captures; see `library/README.md` | hand; excluded |
 | `reference/` | Inputs of `tools/api_reference.py` (clang inventory, reviewed contracts) | generated or reviewed JSON; excluded |
 | `wiki/` | The GitHub wiki's pages, kept here and published to the wiki by hand | hand; excluded |
@@ -218,6 +219,8 @@ python3 tools/winforms_divergences.py render     # writes controls/generated/win
 python3 tools/generate_library_docs.py           # writes api/, and the examples test into a gui_forms_tests checkout
 python3 -B tools/one_display/one_display.py --docs docs --locked gui_forms=. stx=../stx stxlib=../stxlib
                                                  # writes _static/code_map/ and dev/code-map-statistics.md
+python3 -B tools/structure_viewer/structure_viewer.py --export export.json.gz --docs docs --stx ../stx --stxlib ../stxlib
+                                                 # writes _static/structure/ (the export comes from audit_export.py)
 ```
 
 The `docs` CI job builds the site. The `house-style` job runs the registry
