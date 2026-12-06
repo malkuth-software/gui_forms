@@ -864,13 +864,6 @@ Types
 
    One backplane image's region (E9-B): ``extent`` device pixels at ``scale``, its top-left pixel at ``origin`` in the window's device pixels (the window's logical origin times the scale; possibly fractional).
 
-
-   .. rubric:: Methods
-
-   .. cpp:function:: constexpr std::uint64_t backplane_image_bytes(const DeviceExtent extent) noexcept
-
-      The bytes of a backplane image over ``extent`` (four per pixel): above shared_bake_budget_bytes it is a panel's, made by the settle (EnginePartRecord::panel_backplane).
-
    .. cpp:member:: Point origin
 
    .. cpp:member:: DeviceExtent extent
@@ -12943,6 +12936,10 @@ Functions, constants and aliases
 .. cpp:namespace:: gui_forms
 
 ``#include <gui_forms/engine/part_table/engine_part_table.hpp>`` (:src:`source <include/gui_forms/engine/part_table/engine_part_table.hpp>`)
+
+.. cpp:function:: constexpr std::uint64_t backplane_image_bytes(const DeviceExtent extent) noexcept
+
+   The bytes of a backplane image over ``extent`` (four per pixel): above shared_bake_budget_bytes it is a panel's, made by the settle (EnginePartRecord::panel_backplane).
 
 .. cpp:function:: std::size_t raster_cache_budget_for(Size client_size, double scale) noexcept
 

@@ -744,7 +744,7 @@ gui_forms::Window
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Form``. Members declared here and by the counterpart: 284 supported, 0 deferred, 13 excluded, 139 unclassified; 296 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Form``. Members declared here and by the counterpart: 287 supported, 0 deferred, 13 excluded, 136 unclassified; 296 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1350,7 +1350,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 284 support
    * - property
      - GUI.Forms-only
      - ``check_access``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``chrome``
@@ -1778,7 +1778,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 284 support
    * - event
      - GUI.Forms-only
      - ``active_changed``
-     - unclassified (untested)
+     - supported
    * - event
      - GUI.Forms-only
      - ``backdrop_changed``
@@ -1934,7 +1934,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 284 support
    * - method
      - GUI.Forms-only
      - ``compose_band_region``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``containing_block_dependent_count``

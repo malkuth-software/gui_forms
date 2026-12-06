@@ -8,13 +8,13 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 2568 | 3 | 370 | 4144 | 2691 |
+| 2573 | 3 | 370 | 4140 | 2692 |
 
 ## GUI.Forms types
 
 | Type | Windows Forms | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|---|---|
-| `Control` | `Control` | 267 | 0 | 12 | 322 | 244 |
+| `Control` | `Control` | 268 | 0 | 12 | 322 | 245 |
 | `Component` | `Component` | 11 | 0 | 0 | 9 | 11 |
 | `ButtonBase` | `ButtonBase` | 18 | 0 | 0 | 37 | 22 |
 | `Button` | `Button` | 8 | 0 | 0 | 8 | 9 |
@@ -119,7 +119,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `BindingNavigator` | `BindingNavigator` | 8 | 0 | 0 | 18 | 8 |
 | `Ribbon` | GUI.Forms-only | 50 | 0 | 0 | 5 | 55 |
 | `ContextMenu` | `ContextMenuStrip` | 9 | 0 | 0 | 1 | 5 |
-| `DockWorkspace` | GUI.Forms-only | 66 | 0 | 0 | 16 | 82 |
+| `DockWorkspace` | GUI.Forms-only | 67 | 0 | 0 | 15 | 82 |
 | `Command` | GUI.Forms-only | 15 | 0 | 0 | 4 | 19 |
 | `FontCommand` | GUI.Forms-only | 5 | 0 | 0 | 2 | 7 |
 | `ColorCommand` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
@@ -177,7 +177,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ListControl` | `ListControl` | 2 | 0 | 0 | 33 | 1 |
 | `UpDownBase` | `UpDownBase` | 3 | 0 | 5 | 23 | 1 |
 | `BusinessCard` | GUI.Forms-only | 16 | 0 | 0 | 2 | 18 |
-| `Window` | `Form` | 284 | 0 | 13 | 139 | 296 |
+| `Window` | `Form` | 287 | 0 | 13 | 136 | 296 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -320,5 +320,5 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `no-entry` | 497 |
 | `review` | 13 |
 | `unmatched` | 1587 |
-| `untested` | 972 |
+| `untested` | 968 |
 | `w-open` | 5 |
