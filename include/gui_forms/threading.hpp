@@ -40,6 +40,11 @@ public:
     AtomicThreadPool& operator=(AtomicThreadPool&&) = delete;
     [[nodiscard]] std::uint32_t thread_count() const noexcept;
     void run(std::span<const AtomicTask> tasks);
+    // As run, but every task goes to the workers, however few: for a batch
+    // of a few long tasks (each a whole image decode, say), which run would
+    // keep on the caller (STXlib runs a batch of up to 64 tasks a worker
+    // there). The caller waits.
+    void run_on_workers(std::span<const AtomicTask> tasks);
 private:
     struct State;
     std::unique_ptr<State> state_{};

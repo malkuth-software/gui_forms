@@ -330,7 +330,7 @@ AtomicThreadPool* FrameGenerator::pool() {
 bool FrameGenerator::run_between_frames(const std::span<const AtomicTask> tasks) {
     AtomicThreadPool* const workers = pool();
     if (workers == nullptr) return false;
-    (*workers).run(tasks);
+    (*workers).run_on_workers(tasks);
     return true;
 }
 

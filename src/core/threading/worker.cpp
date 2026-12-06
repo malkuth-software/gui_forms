@@ -94,28 +94,58 @@ std::uint32_t AtomicThreadPool::thread_count() const noexcept {
     return result;
 }
 
-void AtomicThreadPool::run(const std::span<const AtomicTask> tasks) {
+namespace {
+
+// A batch checked and laid into `tasks` (State::tasks), as STXlib takes it;
+// throws as run documents.
+stxlib::View<stxlib::PoolTask> lay_batch(std::vector<stxlib::PoolTask>& table, const bool running,
+                                         const bool on_worker, const std::span<const AtomicTask> tasks) {
     if (tasks.size() > std::numeric_limits<std::uint32_t>::max())
         throw std::length_error("atomic pool batch exceeds uint32_t");
     for (const AtomicTask& task : tasks) {
         if (task.entry == nullptr) throw std::invalid_argument("atomic pool entry is null");
     }
-    State& state = *state_;
-    if (state.running || state.pool.is_worker())
-        throw std::logic_error("an atomic pool task cannot reenter its pool");
-    state.tasks.resize(tasks.size());
+    if (running || on_worker) throw std::logic_error("an atomic pool task cannot reenter its pool");
+    table.resize(tasks.size());
     // Through a local span: a PoolTask store holds pointers, which may alias
-    // the vector's own data pointer, so state.tasks[index] would reload it
-    // for every task.
-    const std::span<stxlib::PoolTask> slots(state.tasks);
+    // the vector's own data pointer, so table[index] would reload it for
+    // every task.
+    const std::span<stxlib::PoolTask> slots(table);
     for (std::size_t index = 0; index < tasks.size(); ++index) {
         slots[index] = stxlib::PoolTask{.function = tasks[index].entry, .argument = tasks[index].context};
     }
-    const stxlib::View<stxlib::PoolTask> batch(state.tasks.data(), static_cast<stxlib::usize>(state.tasks.size()));
+    const stxlib::View<stxlib::PoolTask> batch(table.data(), static_cast<stxlib::usize>(table.size()));
+    return batch;
+}
+
+} // namespace
+
+void AtomicThreadPool::run(const std::span<const AtomicTask> tasks) {
+    State& state = *state_;
+    const stxlib::View<stxlib::PoolTask> batch =
+        lay_batch(state.tasks, state.running, state.pool.is_worker(), tasks);
     state.running = true;
     const stxlib::OperationStatus result = state.pool.run(batch);
     state.running = false;
     check_status(result);
+}
+
+void AtomicThreadPool::run_on_workers(const std::span<const AtomicTask> tasks) {
+    State& state = *state_;
+    const stxlib::View<stxlib::PoolTask> batch =
+        lay_batch(state.tasks, state.running, state.pool.is_worker(), tasks);
+    if (tasks.empty()) return;
+    state.running = true;
+    // begin publishes the batch to the workers whatever its size (run keeps
+    // a batch of up to 64 tasks a worker on the caller); wait ends it.
+    const stxlib::OperationStatus begun = state.pool.begin(batch);
+    if (begun.failed()) {
+        state.running = false;
+        check_status(begun);
+    }
+    const stxlib::OperationStatus waited = state.pool.wait();
+    state.running = false;
+    check_status(waited);
 }
 
 // One STXlib thread running the entry. The thread borrows this state until
