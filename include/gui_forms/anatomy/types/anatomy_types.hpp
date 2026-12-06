@@ -380,7 +380,8 @@ struct GUI_FORMS_API StylePropertyDeclaration final {
     // lowercase ASCII letters, digits and single hyphens, starting with a
     // letter.
     std::string_view name{};
-    // A part the anatomy declares (its own parts, not an item system's);
+    // A part the anatomy declares, by its registered (snake_case) name as
+    // PartDeclaration::name holds it (its own parts, not an item system's);
     // empty, the control itself.
     std::string_view part{};
     StylePropertyKind kind{StylePropertyKind::number};
@@ -401,9 +402,6 @@ struct GUI_FORMS_API StylePropertyDeclaration final {
     StylePropertyUse use{StylePropertyUse::paint};
     // A transition may drive it (number, length, angle, colour only).
     bool animatable{};
-    // A user theme may not define it (as a fixed icon may not be replaced):
-    // a user theme's definition is dropped with a warning.
-    bool user_fixed{};
 };
 
 // The most style properties one control type registers.
