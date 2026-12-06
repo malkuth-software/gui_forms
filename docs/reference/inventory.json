@@ -522545,7 +522545,7 @@
       "comment": "",
       "header": "gui_forms/image_list/image_list/image_list.hpp",
       "source": "include/gui_forms/image_list/image_list/image_list.hpp",
-      "line": 165,
+      "line": 169,
       "page": "gui-forms-maximum-image-list-entries-const-std-size-t-4a99d1d7c0.html"
     },
     {
@@ -522560,7 +522560,7 @@
       "comment": "",
       "header": "gui_forms/image_list/image_list/image_list.hpp",
       "source": "include/gui_forms/image_list/image_list/image_list.hpp",
-      "line": 166,
+      "line": 170,
       "page": "gui-forms-maximum-image-list-variants-per-entry-const-std-size-t-0fe73043d7.html"
     },
     {
