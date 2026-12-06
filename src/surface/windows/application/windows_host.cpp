@@ -1507,17 +1507,25 @@ public:
         area.right = std::clamp<int>(damage.right, area.left, width());
         area.bottom = std::clamp<int>(damage.bottom, area.top, height());
         if (area.right == area.left || area.bottom == area.top) return true;
-        // Where the area reaches the outer band, it goes out from a copy
-        // with the band composed: one present, the band in it.
-        const std::byte* const pixels =
-            band_composed_copy(static_cast<const std::byte*>(source), row_bytes, area);
-        detail::DibBandSource band_source{};
-        band_source.pixels = pixels;
-        band_source.row_bytes = row_bytes;
-        band_source.width = width();
-        band_source.height = height();
-        const RECT band{area.left, area.top, area.right, area.bottom};
-        const bool presented = detail::present_dib_band(target, band_source, band);
+        // One present: the area outside the outer band's strips straight
+        // from the painter's frame, and each part of a strip it reaches
+        // through a strip-sized scratch with the band composed (Windows
+        // start-up: no full-frame copy).
+        const std::byte* const pixels = static_cast<const std::byte*>(source);
+        split_at_band(area);
+        detail::DibBandSource frame_source{};
+        frame_source.pixels = pixels;
+        frame_source.row_bytes = row_bytes;
+        frame_source.width = width();
+        frame_source.height = height();
+        bool presented = true;
+        for (const DeviceArea& piece : band_pieces_.interior) {
+            const RECT band{piece.left, piece.top, piece.right, piece.bottom};
+            presented = detail::present_dib_band(target, frame_source, band) && presented;
+        }
+        for (const DeviceArea& piece : band_pieces_.strips) {
+            presented = present_band_strip(target, pixels, row_bytes, piece) && presented;
+        }
         return presented;
     }
 
@@ -1746,33 +1754,83 @@ private:
     }
 
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-    // The pixels `area` goes out from: `source` (the painter's frame) as it
-    // is, or, where the area reaches a band strip, a scratch copy of the
-    // area with the band composed. The painter's frame is never drawn on.
-    [[nodiscard]] const std::byte* band_composed_copy(const std::byte* source, std::size_t row_bytes,
-                                                      const DeviceArea area) {
+    // The parts of one present's area: `interior` outside every band strip,
+    // presented from the painter's frame, and `strips`, each the area's
+    // part of one strip, presented through the scratch. Refilled by each
+    // split_at_band; the capacity is kept between presents.
+    struct BandPieces final {
+        std::vector<DeviceArea> interior;
+        std::vector<DeviceArea> strips;
+        std::vector<DeviceArea> remaining;
+    };
+
+    // Splits `area` (not empty) at the band's strips into band_pieces_. The
+    // strips never overlap one another, so subtracting each from what is
+    // left of the area leaves the interior; each subtraction cuts a piece
+    // into at most four (above, below, left and right of the strip).
+    void split_at_band(const DeviceArea area) {
+        band_pieces_.interior.clear();
+        band_pieces_.strips.clear();
+        band_pieces_.interior.push_back(area);
         const std::array<DevicePixelRect, 4> strips = band_strips();
-        bool meets = false;
         for (const DevicePixelRect& strip : strips) {
-            meets = meets || (strip.right > strip.left && strip.bottom > strip.top && area.left < strip.right &&
-                              strip.left < area.right && area.top < strip.bottom && strip.top < area.bottom);
+            if (strip.right <= strip.left || strip.bottom <= strip.top) continue;
+            band_pieces_.remaining.clear();
+            for (const DeviceArea& piece : band_pieces_.interior) {
+                const int left = std::max(piece.left, strip.left);
+                const int top = std::max(piece.top, strip.top);
+                const int right = std::min(piece.right, strip.right);
+                const int bottom = std::min(piece.bottom, strip.bottom);
+                if (left >= right || top >= bottom) {
+                    band_pieces_.remaining.push_back(piece);
+                    continue;
+                }
+                band_pieces_.strips.push_back(DeviceArea{left, top, right, bottom});
+                if (piece.top < top) band_pieces_.remaining.push_back(DeviceArea{piece.left, piece.top, piece.right, top});
+                if (bottom < piece.bottom) {
+                    band_pieces_.remaining.push_back(DeviceArea{piece.left, bottom, piece.right, piece.bottom});
+                }
+                if (piece.left < left) band_pieces_.remaining.push_back(DeviceArea{piece.left, top, left, bottom});
+                if (right < piece.right) band_pieces_.remaining.push_back(DeviceArea{right, top, piece.right, bottom});
+            }
+            band_pieces_.interior.swap(band_pieces_.remaining);
         }
-        if (!meets) return source;
-        const std::size_t frame_bytes = row_bytes * static_cast<std::size_t>(height());
-        if (band_scratch_.size() != frame_bytes) band_scratch_.assign(frame_bytes, std::byte{0});
-        const std::size_t row_offset = static_cast<std::size_t>(area.left) * 4U;
-        const std::size_t row_length = static_cast<std::size_t>(area.right - area.left) * 4U;
-        for (int y = area.top; y < area.bottom; ++y) {
-            const std::size_t offset = static_cast<std::size_t>(y) * row_bytes + row_offset;
-            std::memcpy(band_scratch_.data() + offset, source + offset, row_length);
+    }
+
+    // Presents `piece` (inside one band strip) of the painter's frame
+    // `source` through band_scratch_: the piece's rows copied there, the
+    // band composed over them (compose_band_region), and the scratch
+    // presented at the piece's place. The painter's frame is never drawn
+    // on. The scratch grows to the largest piece and is kept.
+    [[nodiscard]] bool present_band_strip(HDC target, const std::byte* source, std::size_t row_bytes,
+                                          const DeviceArea piece) {
+        const std::size_t columns = static_cast<std::size_t>(piece.right - piece.left);
+        const std::size_t rows = static_cast<std::size_t>(piece.bottom - piece.top);
+        const std::size_t piece_row_bytes = columns * 4U;
+        const std::size_t piece_bytes = piece_row_bytes * rows;
+        if (band_scratch_.size() < piece_bytes) band_scratch_.resize(piece_bytes);
+        const std::size_t column_offset = static_cast<std::size_t>(piece.left) * 4U;
+        for (std::size_t row = 0U; row < rows; ++row) {
+            const std::size_t from = (static_cast<std::size_t>(piece.top) + row) * row_bytes + column_offset;
+            std::memcpy(band_scratch_.data() + row * piece_row_bytes, source + from, piece_row_bytes);
         }
-        InvalidationOverlayTarget target{};
-        target.pixels = std::span<std::byte>(band_scratch_);
-        target.width = static_cast<std::uint32_t>(width());
-        target.height = static_cast<std::uint32_t>(height());
-        target.row_bytes = row_bytes;
-        (*band_window_).compose_band(target, scale(), DevicePixelRect{area.left, area.top, area.right, area.bottom});
-        return band_scratch_.data();
+        InvalidationOverlayTarget region{};
+        region.pixels = std::span<std::byte>(band_scratch_.data(), piece_bytes);
+        region.width = static_cast<std::uint32_t>(columns);
+        region.height = static_cast<std::uint32_t>(rows);
+        region.row_bytes = piece_row_bytes;
+        const DevicePixelRect placed{piece.left, piece.top, piece.right, piece.bottom};
+        (*band_window_).compose_band_region(region, placed, static_cast<std::uint32_t>(width()),
+                                            static_cast<std::uint32_t>(height()), scale());
+        detail::DibBandSource strip_source{};
+        strip_source.pixels = band_scratch_.data();
+        strip_source.row_bytes = piece_row_bytes;
+        strip_source.width = static_cast<int>(columns);
+        strip_source.height = static_cast<int>(rows);
+        const RECT whole{0, 0, static_cast<LONG>(columns), static_cast<LONG>(rows)};
+        const POINT destination{piece.left, piece.top};
+        const bool presented = detail::present_dib_band_at(target, strip_source, whole, destination);
+        return presented;
     }
 #else
     // Into a DIB candidate (a copy of the front): the painter's pixels again
@@ -1808,11 +1866,13 @@ private:
 
     render::SkiaRaster canvas_;
     // The window whose band is composed into what this raster presents
-    // (set_band_window), and the scratch copy a default-build present
-    // composes it in; transactional: the strips the front holds the band in.
+    // (set_band_window), and the strip-sized scratch a default-build
+    // present composes it in, with the present's pieces (split_at_band);
+    // transactional: the strips the front holds the band in.
     Window* band_window_{};
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
     std::vector<std::byte> band_scratch_;
+    BandPieces band_pieces_;
 #else
     std::array<DevicePixelRect, 4> front_band_strips_{};
 #endif

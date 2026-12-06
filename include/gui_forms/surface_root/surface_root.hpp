@@ -1017,6 +1017,16 @@ public:
     // The strips are rendered through the framebuffer painter once a change
     // and kept. Nothing while band_presented() is false. UI thread.
     void compose_band(const InvalidationOverlayTarget& target, double scale, DevicePixelRect clip);
+    // As compose_band, onto `region`: a copy of only the pixels at `placed`
+    // (device pixels) of a `frame_width` by `frame_height` frame, `region`'s
+    // first row and column being `placed`'s top left. The strips are those
+    // of the whole frame; only their part inside `placed` is composed. A
+    // host presents its interior straight from its raster and sends only
+    // the band's strips through a strip-sized scratch (Windows start-up,
+    // no full-frame copy). Nothing when `region` is smaller than `placed`.
+    // UI thread.
+    void compose_band_region(const InvalidationOverlayTarget& region, DevicePixelRect placed,
+                             std::uint32_t frame_width, std::uint32_t frame_height, double scale);
 
     // The blend and opaque study (2026-11-16; see blend_study.hpp). The
     // window's own setting: a mode, or none to follow the process switch
@@ -4660,6 +4670,13 @@ private:
     // Renders the strips at `devices` and `scale` into their framebuffers
     // unless they are current; false when the painter gives none.
     bool render_band_strips(const std::array<DevicePixelRect, 4>& devices, double scale);
+    // compose_band and compose_band_region's kernel: the band source-over
+    // onto `target`, whose pixel (0, 0) is the frame's (`origin_x`,
+    // `origin_y`), inside `clip` (frame device pixels, already within
+    // `target`), with the strips of a `frame_width` by `frame_height` frame.
+    void compose_band_onto(const InvalidationOverlayTarget& target, std::int32_t origin_x, std::int32_t origin_y,
+                           std::uint32_t frame_width, std::uint32_t frame_height, double scale,
+                           DevicePixelRect clip);
     // Whether `position` (client coordinates) lies in the reserved band.
     [[nodiscard]] bool band_contains(Point position) const noexcept;
     // Draws the band over every plane, clipped to each painted rectangle

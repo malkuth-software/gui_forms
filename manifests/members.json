@@ -5728,6 +5728,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "clear_layout_diagnostics", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/positioning_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "command_target", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/command_route_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "compose_band", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/window_band_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "compose_band_region", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "containing_block_dependent_count", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/positioning_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "control", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/form_language/form_documents_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "control_focused", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/focus_restore_tests.cpp"},
