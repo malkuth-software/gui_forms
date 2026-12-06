@@ -261,6 +261,60 @@ def indent(text: str, levels: int = 1) -> str:
     return "\n".join(prefix + line if line.strip() else "" for line in text.splitlines())
 
 
+# Outside code spans a comment is plain text, but reStructuredText reads some
+# of its characters as inline markup: a name ending in _ (occluded_, a data
+# member) as a hyperlink reference, a * that opens no closed pair (a pointer,
+# *this, a product) as the start of emphasis, and | as a substitution
+# reference. plain_text escapes each of them; a closed *emphasis* or
+# **strong** pair is left as written.
+TRAILING_UNDERSCORE = re.compile(r"(?<=[^\W_])(_{1,2})(?!\w)")
+EMPHASIS_PAIR = re.compile(r"(?<![\w*\\])(\*{1,2})(?=\S)(?:[^*]*?\S)\1(?![\w*])")
+
+
+def plain_text(text: str) -> str:
+    """A run of comment prose outside code spans, with the characters that
+    reStructuredText would read as inline markup escaped."""
+    text = text.replace("|", "\\|")
+    text = TRAILING_UNDERSCORE.sub(lambda match: "\\_" * len(match.group(1)), text)
+    pieces: list[str] = []
+    last: int = 0
+    for match in EMPHASIS_PAIR.finditer(text):
+        pieces.append(text[last:match.start()].replace("*", "\\*"))
+        pieces.append(match.group(0))
+        last = match.end()
+    pieces.append(text[last:].replace("*", "\\*"))
+    return "".join(pieces)
+
+
+def escape_outside_code(text: str, opened: str) -> tuple[str, str]:
+    """plain_text over the parts of one line's run that lie outside code: a
+    ``literal`` or a `span` the line's own spans did not take (one that runs
+    on to the next line) is kept as written. opened is the delimiter of a
+    span left open by the line before, or ""; returns the run and the
+    delimiter still open at its end."""
+    out: list[str] = []
+    position: int = 0
+    while position < len(text):
+        if opened:
+            close: int = text.find(opened, position)
+            if close < 0:
+                out.append(text[position:])
+                return "".join(out), opened
+            out.append(text[position:close + len(opened)])
+            position = close + len(opened)
+            opened = ""
+            continue
+        tick: int = text.find("`", position)
+        if tick < 0:
+            out.append(plain_text(text[position:]))
+            break
+        out.append(plain_text(text[position:tick]))
+        opened = "``" if text.startswith("``", tick) else "`"
+        out.append(opened)
+        position = tick + len(opened)
+    return "".join(out), opened
+
+
 class Linker:
     """Turns single-backtick code spans into C++ domain cross-references."""
 
@@ -290,12 +344,12 @@ class Linker:
 
     def prose(self, text: str, owner: str = "", members: frozenset[str] = frozenset()) -> str:
         pattern = re.compile(r"(?<![`:\\\w])`([^`\n]+)`(?![`_\w])")
-        # Outside the code spans and literal blocks a comment's | (an absolute
-        # value, |x|) is text, not a reStructuredText substitution reference.
-        # A literal block (after a line ending "::", or a code-block
-        # directive) is code and keeps its | as written.
+        # Outside the code spans and literal blocks a comment is plain text
+        # (plain_text). A literal block (after a line ending "::", or a
+        # code-block directive) is code and is kept as written.
         out: list[str] = []
         literal: bool = False
+        opened: str = ""
         line: str
         for line in text.split("\n"):
             stripped: str = line.strip()
@@ -306,12 +360,30 @@ class Linker:
                 continue
             pieces: list[str] = []
             last: int = 0
+            if opened:
+                # A span the line before opened: kept as written up to its close.
+                close: int = line.find(opened)
+                last = len(line) if close < 0 else close + len(opened)
+                pieces.append(line[:last])
+                if close >= 0:
+                    opened = ""
             match: re.Match[str]
-            for match in pattern.finditer(line):
-                pieces.append(line[last:match.start()].replace("|", "\\|"))
+            run: str
+            for match in pattern.finditer(line, last):
+                if opened:
+                    break
+                run, opened = escape_outside_code(line[last:match.start()], opened)
+                pieces.append(run)
+                if opened:
+                    # The match lies inside a span a backtick before it opened.
+                    last = match.start()
+                    break
                 pieces.append(self.span(match.group(1), owner, members))
                 last = match.end()
-            pieces.append(line[last:].replace("|", "\\|"))
+            run, opened = escape_outside_code(line[last:], opened)
+            pieces.append(run)
+            if not stripped:
+                opened = ""
             out.append("".join(pieces))
             if stripped.endswith("::") or stripped.startswith(".. code-block::"):
                 literal = True

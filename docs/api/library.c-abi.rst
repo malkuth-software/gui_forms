@@ -6446,7 +6446,7 @@ Types
 
    .. cpp:member:: gf_status (*submit_bgra)(uint64_t compatibility_handle, uint32_t width, uint32_t height, uint64_t row_bytes, const uint8_t* pixels)
 
-      ic: Fails invalid_argument (code: submit_bgra needs a handle and bounded pixels with rows of at least width * 4 ic: bytes), unchanged.
+      ic: Fails invalid_argument (code: submit_bgra needs a handle and bounded pixels with rows of at least width \* 4 ic: bytes), unchanged.
 
    .. cpp:member:: gf_status (*release)(gf_paint_endpoint endpoint)
 

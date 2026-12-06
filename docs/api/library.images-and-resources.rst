@@ -400,7 +400,7 @@ Related types
 
    ``#include <gui_forms/resources/types/image_resource_types.hpp>`` (:src:`source <include/gui_forms/resources/types/image_resource_types.hpp>`)
 
-   What every resource reports, whatever its encoding. decoded_byte_count is width * height * 4, the size of its 8-bit four-channel pixels.
+   What every resource reports, whatever its encoding. decoded_byte_count is width \* height \* 4, the size of its 8-bit four-channel pixels.
 
    .. cpp:member:: std::uint32_t width
 
@@ -1117,7 +1117,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool rasterize_stock_icon(const StockIconVectors& vectors, std::uint32_t side, std::span<std::uint8_t> coverage)
 
-   ``vectors`` rasterized as coverage into ``coverage``, which the caller owns: side by side bytes, row by row, 0 uncovered to 255 covered, the grid mapped onto the square. Fills are sampled on sixteen sub-rows per pixel with exact horizontal coverage under their fill rule; strokes cover by the distance to the flattened path (round joins, the layer's caps). Overlapping layers combine as one colour painted over itself. Returns false, writing nothing, when ``side`` is 0 or above 4096 or ``coverage`` is smaller than side * side.
+   ``vectors`` rasterized as coverage into ``coverage``, which the caller owns: side by side bytes, row by row, 0 uncovered to 255 covered, the grid mapped onto the square. Fills are sampled on sixteen sub-rows per pixel with exact horizontal coverage under their fill rule; strokes cover by the distance to the flattened path (round joins, the layer's caps). Overlapping layers combine as one colour painted over itself. Returns false, writing nothing, when ``side`` is 0 or above 4096 or ``coverage`` is smaller than side \* side.
 
 .. cpp:function:: std::shared_ptr<const PartRaster> bake_stock_icon(const StockIconVectors& vectors, std::uint32_t side, DeviceScale scale, Color colour)
 

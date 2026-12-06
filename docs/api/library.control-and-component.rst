@@ -4914,7 +4914,7 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr bool valid_stable_id(std::string_view value) noexcept
 
-   Whether ``value`` is a stable ID: one or more segments separated by '.', each one or more runs of lowercase ASCII letters and digits joined by single '-' ([a-z0-9]+(-[a-z0-9]+)*). The dots are hierarchy; theme selectors and locale files name controls by these segments.
+   Whether ``value`` is a stable ID: one or more segments separated by '.', each one or more runs of lowercase ASCII letters and digits joined by single '-' ([a-z0-9]+(-[a-z0-9]+)\*). The dots are hierarchy; theme selectors and locale files name controls by these segments.
 
 .. cpp:namespace:: gui_forms
 

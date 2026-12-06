@@ -327,7 +327,7 @@ Related types
 
    .. cpp:function:: void record_overflow(OverflowAnswer answer, bool answered) noexcept
 
-      An overflow record made (stage VA; MetricsSnapshot::overflow_*): counts it under the answer the owner gives, and under overflow_unanswered when that answer is not carried out.
+      An overflow record made (stage VA; MetricsSnapshot::overflow\_\*): counts it under the answer the owner gives, and under overflow_unanswered when that answer is not carried out.
 
    .. cpp:function:: void record_stale_image_refusals(std::string_view operation, std::uint64_t image, std::uint64_t refusals) noexcept
 

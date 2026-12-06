@@ -319,7 +319,7 @@ Types
    * - :cpp:class:`MaterialClipPath <gui_forms::MaterialClipPath>`
      - A material's clip path (theme ``clip-path: polygon() | path()``, owner 2026-11-16): only the inside of this outline, filled by ``rule``, is drawn: the face, its shadows, glows, filters and reflection alike.
    * - :cpp:class:`MaterialClipPoint <gui_forms::MaterialClipPoint>`
-     - A clip path point in the box: x = box.x + x_units + x_fraction * box.width, and y likewise (a CSS length or percentage of the box).
+     - A clip path point in the box: x = box.x + x_units + x_fraction \* box.width, and y likewise (a CSS length or percentage of the box).
    * - :cpp:class:`MaterialColourFilter <gui_forms::MaterialColourFilter>`
      - A material's colour filter: none, or its stages held out of line: one matrix, then optionally one per-channel table (MaterialColourTable).
    * - :cpp:class:`MaterialColourMatrix <gui_forms::MaterialColourMatrix>`
@@ -393,7 +393,7 @@ Types
    * - :cpp:class:`PaintSegment <gui_forms::PaintSegment>`
      - One independent segment of stroke_segments (no joins between segments).
    * - :cpp:class:`PaintTransform <gui_forms::PaintTransform>`
-     - A two-dimensional affine map (Painter::begin_transform): the point (x, y) goes to (xx * x + xy * y + dx, yx * x + yy * y + dy).
+     - A two-dimensional affine map (Painter::begin_transform): the point (x, y) goes to (xx \* x + xy \* y + dx, yx \* x + yy \* y + dy).
    * - :cpp:class:`PaintTransformGroup <gui_forms::PaintTransformGroup>`
      - A transform group (Painter::begin_transform; owner, 2026-11-16: a scoped transform, never a free concatenation): ``bounds``, in the group's content coordinates, limits what it draws; ``transform`` maps content coordinates into those in force where the group begins.
    * - :cpp:class:`ParameterValidation <gui_forms::ParameterValidation>`
@@ -2512,7 +2512,7 @@ Types
 
    .. cpp:member:: bool backdrop
 
-      Whether the effect reads the window's backplane under its part and outsets (EP-7, EffectCanvas::draw_backdrop), and how far the blur of that backdrop reaches, in logical units, in [0, maximum_effect_backdrop_margin]: three box passes of half width floor(backdrop_margin * scale / 3) device pixels; 0 reads it unblurred.
+      Whether the effect reads the window's backplane under its part and outsets (EP-7, EffectCanvas::draw_backdrop), and how far the blur of that backdrop reaches, in logical units, in [0, maximum_effect_backdrop_margin]: three box passes of half width floor(backdrop_margin \* scale / 3) device pixels; 0 reads it unblurred.
 
    .. cpp:member:: double backdrop_margin
 
@@ -3305,7 +3305,7 @@ Types
 
    ``#include <gui_forms/engine/engine_expression/engine_expression.hpp>`` (:src:`source <include/gui_forms/engine/engine_expression/engine_expression.hpp>`)
 
-   How many inputs and parameters the program may address: an index at or beyond either count is refused when the program is compiled. Each is at most its maximum_expression_* bound.
+   How many inputs and parameters the program may address: an index at or beyond either count is refused when the program is compiled. Each is at most its maximum_expression\_\* bound.
 
    .. cpp:member:: std::size_t inputs
 
@@ -4877,7 +4877,7 @@ Types
 
    ``#include <gui_forms/surface_material/types/surface_material_types.hpp>`` (:src:`source <include/gui_forms/surface_material/types/surface_material_types.hpp>`)
 
-   A clip path point in the box: x = box.x + x_units + x_fraction * box.width, and y likewise (a CSS length or percentage of the box).
+   A clip path point in the box: x = box.x + x_units + x_fraction \* box.width, and y likewise (a CSS length or percentage of the box).
 
    .. cpp:member:: double x_units
 
@@ -6033,7 +6033,7 @@ Types
 
    .. cpp:function:: virtual void fill_focal_radial_gradient(Rect rect, Point center, Size radii, Point focus, std::span<const GradientStop> stops, GradientSpreadMode spread)
 
-      A radial gradient whose stops start at ``focus`` instead of the centre (SVG's fx, fy; a highlight off the middle of a sphere): offset t lies on the ellipse of radii t * ``radii`` centred at focus + t * (center - focus), so 0 is the focus itself and 1 the ellipse of ``radii`` about ``center`` (the HTML two-circle gradient from a point to the ellipse), with ``spread`` beyond. ``focus`` must lie strictly inside the ellipse; a focus on or outside it, an empty rectangle, radii that are not positive, invalid stops or an unknown spread draw nothing. The base implementation draws rings, each centred on its point along the focus-to-centre line, padded as fill_radial_gradient's are.
+      A radial gradient whose stops start at ``focus`` instead of the centre (SVG's fx, fy; a highlight off the middle of a sphere): offset t lies on the ellipse of radii t \* ``radii`` centred at focus + t \* (center - focus), so 0 is the focus itself and 1 the ellipse of ``radii`` about ``center`` (the HTML two-circle gradient from a point to the ellipse), with ``spread`` beyond. ``focus`` must lie strictly inside the ellipse; a focus on or outside it, an empty rectangle, radii that are not positive, invalid stops or an unknown spread draw nothing. The base implementation draws rings, each centred on its point along the focus-to-centre line, padded as fill_radial_gradient's are.
 
    .. cpp:function:: virtual void draw_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius, double spread, Color color)
 
@@ -6307,7 +6307,7 @@ Types
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
 
-   A two-dimensional affine map (Painter::begin_transform): the point (x, y) goes to (xx * x + xy * y + dx, yx * x + yy * y + dy). The default is the identity.
+   A two-dimensional affine map (Painter::begin_transform): the point (x, y) goes to (xx \* x + xy \* y + dx, yx \* x + yy \* y + dy). The default is the identity.
 
    .. cpp:member:: double xx
 
@@ -6476,7 +6476,7 @@ Types
 
    ``#include <gui_forms/theme/part_painting/part_painting.hpp>`` (:src:`source <include/gui_forms/theme/part_painting/part_painting.hpp>`)
 
-   An item scope (structure refactor stage C, 2.9): opened by a list's paint routine around one row, naming the row and its rectangle (in the routine's coordinates). While the routine runs in its surface root's specification, what it specifies inside the scope is that row's item piece, replayed at its place in the control's sequence; a scroll that moves rows (Control::mark_items_moved, and no other paint mark) lets the routine keep a row it specified before, unchanged, at its new place: PartItemScope scope(painter, *this, PartItemIdentity{row, 0U}, bounds); if (scope.keep()) continue; keep() is true only then, for a row whose piece exists and was specified wholly inside the clips in force and lies wholly inside them again, at the same extent. keep() decides: it appends the kept piece, so it is asked once, before anything is drawn inside the scope (asked after, it answers false; under published checking it fails fast). A routine that never asks draws the row, which is then specified in the control's own block: a row is never both kept and drawn. The routine and its delegates draw at the control's coordinates as before: the scope moves nothing. On any other painter (the immediate path, a print, a capture at another scale), with item pieces off, inside another scope, or for a control in no surface, the scope does nothing and keep() is false. ``control`` names the row's control (its surface root's specification is the one written); the piece belongs to the control whose routine runs. Scopes do not nest. Not copied or moved.
+   An item scope (structure refactor stage C, 2.9): opened by a list's paint routine around one row, naming the row and its rectangle (in the routine's coordinates). While the routine runs in its surface root's specification, what it specifies inside the scope is that row's item piece, replayed at its place in the control's sequence; a scroll that moves rows (Control::mark_items_moved, and no other paint mark) lets the routine keep a row it specified before, unchanged, at its new place: PartItemScope scope(painter, \*this, PartItemIdentity{row, 0U}, bounds); if (scope.keep()) continue; keep() is true only then, for a row whose piece exists and was specified wholly inside the clips in force and lies wholly inside them again, at the same extent. keep() decides: it appends the kept piece, so it is asked once, before anything is drawn inside the scope (asked after, it answers false; under published checking it fails fast). A routine that never asks draws the row, which is then specified in the control's own block: a row is never both kept and drawn. The routine and its delegates draw at the control's coordinates as before: the scope moves nothing. On any other painter (the immediate path, a print, a capture at another scale), with item pieces off, inside another scope, or for a control in no surface, the scope does nothing and keep() is false. ``control`` names the row's control (its surface root's specification is the one written); the piece belongs to the control whose routine runs. Scopes do not nest. Not copied or moved.
 
 
    .. rubric:: Construction
@@ -6716,7 +6716,7 @@ Types
 
    ``#include <gui_forms/engine/part_raster/part_raster.hpp>`` (:src:`source <include/gui_forms/engine/part_raster/part_raster.hpp>`)
 
-   One part's pixels as the engine keeps them (T2 plan, PartRaster): premultiplied BGRA8 in device pixels, in PartRasterView's layout, made for one display scale. Rows are tight: row_bytes is width * 4. Lifetime: create() makes a raster with every pixel transparent; its maker fills it through view() and then shares it read-only, as std::shared_ptr<const PartRaster>, with every recorded command that composites it (Painter::draw_part_raster). Recorded commands keep it alive until their display chunk is rebuilt or retired.
+   One part's pixels as the engine keeps them (T2 plan, PartRaster): premultiplied BGRA8 in device pixels, in PartRasterView's layout, made for one display scale. Rows are tight: row_bytes is width \* 4. Lifetime: create() makes a raster with every pixel transparent; its maker fills it through view() and then shares it read-only, as std::shared_ptr<const PartRaster>, with every recorded command that composites it (Painter::draw_part_raster). Recorded commands keep it alive until their display chunk is rebuilt or retired.
 
 
    .. rubric:: Properties
@@ -6816,7 +6816,7 @@ Types
 
    ``#include <gui_forms/engine/types/engine_types.hpp>`` (:src:`source <include/gui_forms/engine/types/engine_types.hpp>`)
 
-   A borrowed destination for one part's pixels. ``pixels`` is caller-owned and must stay valid for the call that fills it. Row y starts at byte y * row_bytes; the bytes of a row past width * 4 are padding and are never read or written.
+   A borrowed destination for one part's pixels. ``pixels`` is caller-owned and must stay valid for the call that fills it. Row y starts at byte y \* row_bytes; the bytes of a row past width \* 4 are padding and are never read or written.
 
    .. cpp:member:: std::span<std::uint8_t> pixels
 
@@ -7724,7 +7724,7 @@ Types
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
 
-   Where a line of text turned about its baseline start lies (Painter::draw_rotated_text_utf8). The run's box is its advance ``width`` along the baseline and its line box ``ascent`` above and ``descent`` below it; turned ``degrees`` anticlockwise as seen about ``anchor``, the box's corners are anchor + s * (cos, -sin) + t * (sin, cos) for s in [0, width] and t in [-ascent, descent].
+   Where a line of text turned about its baseline start lies (Painter::draw_rotated_text_utf8). The run's box is its advance ``width`` along the baseline and its line box ``ascent`` above and ``descent`` below it; turned ``degrees`` anticlockwise as seen about ``anchor``, the box's corners are anchor + s \* (cos, -sin) + t \* (sin, cos) for s in [0, width] and t in [-ascent, descent].
 
    .. cpp:member:: double width
 
@@ -7939,7 +7939,7 @@ Types
 
    ``#include <gui_forms/types/scale_frame/scale_frame.hpp>`` (:src:`source <include/gui_forms/types/scale_frame/scale_frame.hpp>`)
 
-   A uniform scale and a translation: the map of the in-tree scale frame (stage VA). A point p of the inner coordinates lies at origin + scale * p in the outer ones, so rectangles map to rectangles and nothing turns. The default is the identity. scale is positive and finite wherever the window makes a frame. A control's window frame (Control::window_frame) maps its local coordinates into its window's; its content frame (Control:: content_frame) maps its children's coordinates into its own, and is the identity unless the window carries out a contain or cover of its viewport.
+   A uniform scale and a translation: the map of the in-tree scale frame (stage VA). A point p of the inner coordinates lies at origin + scale \* p in the outer ones, so rectangles map to rectangles and nothing turns. The default is the identity. scale is positive and finite wherever the window makes a frame. A control's window frame (Control::window_frame) maps its local coordinates into its window's; its content frame (Control:: content_frame) maps its children's coordinates into its own, and is the identity unless the window carries out a contain or cover of its viewport.
 
    .. cpp:member:: Point origin
 
@@ -12083,7 +12083,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::uint32_t effect_backdrop_half(double margin, double scale) noexcept
 
-   The half width of the box passes for a backdrop blur reaching ``margin`` logical units at display ``scale``: floor(margin * scale / 3) device pixels.
+   The half width of the box passes for a backdrop blur reaching ``margin`` logical units at display ``scale``: floor(margin \* scale / 3) device pixels.
 
 .. cpp:function:: const EffectRegistry& built_in_effect_registry()
 
@@ -12679,11 +12679,11 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::uint32_t finish_tile_side
 
-   World finish tiles (cp31; the node canvas's finish texture): squares of finish_tile_side device pixels of a surface finish evaluated at world device pixels (engine_primitives::paint_world_finish), so that held tiles join with no seam. A tile is named by its finish, the display scale its raster is drawn at, the kernel's scale (device pixels per world unit: the display scale times the canvas's zoom), and its column and row on the lattice of tiles through the world's origin: tile (c, r) covers world device pixels [c * side, (c + 1) * side) by [r * side, (r + 1) * side). A paint takes the tiles held and queues the rest; idle frames paint them (EnginePartTable::generate_finish_tiles). Value: ``128U``.
+   World finish tiles (cp31; the node canvas's finish texture): squares of finish_tile_side device pixels of a surface finish evaluated at world device pixels (engine_primitives::paint_world_finish), so that held tiles join with no seam. A tile is named by its finish, the display scale its raster is drawn at, the kernel's scale (device pixels per world unit: the display scale times the canvas's zoom), and its column and row on the lattice of tiles through the world's origin: tile (c, r) covers world device pixels [c \* side, (c + 1) \* side) by [r \* side, (r + 1) \* side). A paint takes the tiles held and queues the rest; idle frames paint them (EnginePartTable::generate_finish_tiles). Value: ``128U``.
 
 .. cpp:var:: constexpr std::uint32_t finish_tile_apron
 
-   The world pixels a tile's raster carries beyond its square on every side (owner, 2026-11-22: a grid showed where tiles met): its raster is finish_tile_raster_side pixels square, its first pixel world pixel (c * side - apron, r * side - apron), and neighbours overlap by twice the apron. Drawn in order, each tile covers the edge of the one before with the same world pixels, so a tile edge that is not composited whole (a raster resampled at another scale, whose edge pixels read transparent texels beyond it; an antialiased edge between device pixels; a corner rounded to the other pixel) never shows the surface beneath. Value: ``2U``.
+   The world pixels a tile's raster carries beyond its square on every side (owner, 2026-11-22: a grid showed where tiles met): its raster is finish_tile_raster_side pixels square, its first pixel world pixel (c \* side - apron, r \* side - apron), and neighbours overlap by twice the apron. Drawn in order, each tile covers the edge of the one before with the same world pixels, so a tile edge that is not composited whole (a raster resampled at another scale, whose edge pixels read transparent texels beyond it; an antialiased edge between device pixels; a corner rounded to the other pixel) never shows the surface beneath. Value: ``2U``.
 
 .. cpp:var:: constexpr std::uint32_t finish_tile_raster_side
 
@@ -13415,7 +13415,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double finish_lift
 
-   The surface finish's constants (E9.6, owner 2026-10-23), provisional until the owner's eye at the gate: at finish f, the face's top half is lifted towards white by finish_lift * f, the colour just below the break is darkened by finish_break_darkening * f, and the shine keyline's alpha is finish_shine_alpha * f. Value: ``0.25``.
+   The surface finish's constants (E9.6, owner 2026-10-23), provisional until the owner's eye at the gate: at finish f, the face's top half is lifted towards white by finish_lift \* f, the colour just below the break is darkened by finish_break_darkening \* f, and the shine keyline's alpha is finish_shine_alpha \* f. Value: ``0.25``.
 
 .. cpp:var:: constexpr double finish_break_darkening
 
@@ -14075,7 +14075,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t maximum_measured_curve_chords
 
-   Path length and trimming (owner, 2026-11-16: trim paths in the core). Both measure a path on chords, in + - * /, sqrt and STXlib's hypot only, so the same path and tolerance give the same bits on every host. The chord counts are fixed by the geometry: a Bezier curve takes Wang's count for ``tolerance`` (at most maximum_measured_curve_chords), an arc enough equal angular steps that no chord's sagitta exceeds ``tolerance`` and none turns more than a quarter (at most maximum_measured_arc_chords). These are counts of their own, finer for arcs than flatten_paint_path's. Value: ``1024U``.
+   Path length and trimming (owner, 2026-11-16: trim paths in the core). Both measure a path on chords, in + - \* /, sqrt and STXlib's hypot only, so the same path and tolerance give the same bits on every host. The chord counts are fixed by the geometry: a Bezier curve takes Wang's count for ``tolerance`` (at most maximum_measured_curve_chords), an arc enough equal angular steps that no chord's sagitta exceeds ``tolerance`` and none turns more than a quarter (at most maximum_measured_arc_chords). These are counts of their own, finer for arcs than flatten_paint_path's. Value: ``1024U``.
 
 .. cpp:var:: constexpr std::size_t maximum_measured_arc_chords
 
@@ -14199,7 +14199,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double minimum_paint_transform_determinant
 
-   The smallest \|xx * yy - xy * yx\| a transform group accepts: a map that flattens the plane, or nearly, has no usable inverse to clip by. Value: ``1.0e-6``.
+   The smallest \|xx \* yy - xy \* yx\| a transform group accepts: a map that flattens the plane, or nearly, has no usable inverse to clip by. Value: ``1.0e-6``.
 
 .. cpp:var:: constexpr std::size_t maximum_paint_transform_depth
 

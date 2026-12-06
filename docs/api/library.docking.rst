@@ -1487,7 +1487,7 @@ Functions, constants and aliases
 
 .. cpp:function:: DockSplitSizes solve_dock_split(double span, double ratio, double first_minimum, double second_minimum) noexcept
 
-   span is the length shared by the two children (any seam already subtracted); ratio is the first child's share, in (0, 1); the minimums are at least zero. The first child gets span * ratio, clamped so that each child keeps its minimum. first + second equals span exactly. A span that is negative or not finite gives two zero sizes; a ratio outside (0, 1) or not finite is treated as 0.5.
+   span is the length shared by the two children (any seam already subtracted); ratio is the first child's share, in (0, 1); the minimums are at least zero. The first child gets span \* ratio, clamped so that each child keeps its minimum. first + second equals span exactly. A span that is negative or not finite gives two zero sizes; a ratio outside (0, 1) or not finite is treated as 0.5.
 
 .. cpp:namespace:: gui_forms
 
