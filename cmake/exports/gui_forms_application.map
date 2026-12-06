@@ -1126,6 +1126,7 @@
     _ZGVZN9gui_forms19CanvasTextureLayers*;
     _ZGVZN9gui_forms19CompositeLoadResult*;
     _ZGVZN9gui_forms19CompositeStatistics*;
+    _ZGVZN9gui_forms19ControlDeclarations*;
     _ZGVZN9gui_forms19ControlStateRecipes*;
     _ZGVZN9gui_forms19ControlVisualRecipe*;
     _ZGVZN9gui_forms19CursorLeaseSnapshot*;
@@ -1449,6 +1450,7 @@
     _ZGVZN9gui_forms23BackdropChainResolution*;
     _ZGVZN9gui_forms23BlockFlowContainerInput*;
     _ZGVZN9gui_forms23CommandOverflowSnapshot*;
+    _ZGVZN9gui_forms23ControlDeclarationsRead*;
     _ZGVZN9gui_forms23DataGridViewCellAddress*;
     _ZGVZN9gui_forms23DataGridViewCellsUpdate*;
     _ZGVZN9gui_forms23DataGridViewHitTestInfo*;
@@ -2996,6 +2998,7 @@
     _ZGVZNK9gui_forms19CanvasTextureLayers*;
     _ZGVZNK9gui_forms19CompositeLoadResult*;
     _ZGVZNK9gui_forms19CompositeStatistics*;
+    _ZGVZNK9gui_forms19ControlDeclarations*;
     _ZGVZNK9gui_forms19ControlStateRecipes*;
     _ZGVZNK9gui_forms19ControlVisualRecipe*;
     _ZGVZNK9gui_forms19CursorLeaseSnapshot*;
@@ -3319,6 +3322,7 @@
     _ZGVZNK9gui_forms23BackdropChainResolution*;
     _ZGVZNK9gui_forms23BlockFlowContainerInput*;
     _ZGVZNK9gui_forms23CommandOverflowSnapshot*;
+    _ZGVZNK9gui_forms23ControlDeclarationsRead*;
     _ZGVZNK9gui_forms23DataGridViewCellAddress*;
     _ZGVZNK9gui_forms23DataGridViewCellsUpdate*;
     _ZGVZNK9gui_forms23DataGridViewHitTestInfo*;
@@ -5540,6 +5544,7 @@
     _ZN9gui_forms19CanvasTextureLayers*;
     _ZN9gui_forms19CompositeLoadResult*;
     _ZN9gui_forms19CompositeStatistics*;
+    _ZN9gui_forms19ControlDeclarations*;
     _ZN9gui_forms19ControlStateRecipes*;
     _ZN9gui_forms19ControlVisualRecipe*;
     _ZN9gui_forms19CursorLeaseSnapshot*;
@@ -6329,6 +6334,7 @@
     _ZN9gui_forms23BackdropChainResolution*;
     _ZN9gui_forms23BlockFlowContainerInput*;
     _ZN9gui_forms23CommandOverflowSnapshot*;
+    _ZN9gui_forms23ControlDeclarationsRead*;
     _ZN9gui_forms23DataGridViewCellAddress*;
     _ZN9gui_forms23DataGridViewCellsUpdate*;
     _ZN9gui_forms23DataGridViewHitTestInfo*;
@@ -6682,6 +6688,8 @@
     _ZN9gui_forms25property_table_descriptorE*;
     _ZN9gui_forms25read_child_property_entryB*;
     _ZN9gui_forms25read_child_property_entryE*;
+    _ZN9gui_forms25read_control_declarationsB*;
+    _ZN9gui_forms25read_control_declarationsE*;
     _ZN9gui_forms25registration_outcome_nameB*;
     _ZN9gui_forms25registration_outcome_nameE*;
     _ZN9gui_forms25resolve_authored_gradientB*;
@@ -6789,6 +6797,8 @@
     _ZN9gui_forms26validate_content_semanticsE*;
     _ZN9gui_forms26write_child_property_entryB*;
     _ZN9gui_forms26write_child_property_entryE*;
+    _ZN9gui_forms26write_control_declarationsB*;
+    _ZN9gui_forms26write_control_declarationsE*;
     _ZN9gui_forms27ApplicationWindowOpenResult*;
     _ZN9gui_forms27BindingProviderCapabilities*;
     _ZN9gui_forms27DataGridViewCellCancelEvent*;
@@ -8780,6 +8790,7 @@
     _ZNK[RO]9gui_forms19CanvasTextureLayers*;
     _ZNK[RO]9gui_forms19CompositeLoadResult*;
     _ZNK[RO]9gui_forms19CompositeStatistics*;
+    _ZNK[RO]9gui_forms19ControlDeclarations*;
     _ZNK[RO]9gui_forms19ControlStateRecipes*;
     _ZNK[RO]9gui_forms19ControlVisualRecipe*;
     _ZNK[RO]9gui_forms19CursorLeaseSnapshot*;
@@ -9103,6 +9114,7 @@
     _ZNK[RO]9gui_forms23BackdropChainResolution*;
     _ZNK[RO]9gui_forms23BlockFlowContainerInput*;
     _ZNK[RO]9gui_forms23CommandOverflowSnapshot*;
+    _ZNK[RO]9gui_forms23ControlDeclarationsRead*;
     _ZNK[RO]9gui_forms23DataGridViewCellAddress*;
     _ZNK[RO]9gui_forms23DataGridViewCellsUpdate*;
     _ZNK[RO]9gui_forms23DataGridViewHitTestInfo*;
@@ -10650,6 +10662,7 @@
     _ZN[KRO]9gui_forms19CanvasTextureLayers*;
     _ZN[KRO]9gui_forms19CompositeLoadResult*;
     _ZN[KRO]9gui_forms19CompositeStatistics*;
+    _ZN[KRO]9gui_forms19ControlDeclarations*;
     _ZN[KRO]9gui_forms19ControlStateRecipes*;
     _ZN[KRO]9gui_forms19ControlVisualRecipe*;
     _ZN[KRO]9gui_forms19CursorLeaseSnapshot*;
@@ -10973,6 +10986,7 @@
     _ZN[KRO]9gui_forms23BackdropChainResolution*;
     _ZN[KRO]9gui_forms23BlockFlowContainerInput*;
     _ZN[KRO]9gui_forms23CommandOverflowSnapshot*;
+    _ZN[KRO]9gui_forms23ControlDeclarationsRead*;
     _ZN[KRO]9gui_forms23DataGridViewCellAddress*;
     _ZN[KRO]9gui_forms23DataGridViewCellsUpdate*;
     _ZN[KRO]9gui_forms23DataGridViewHitTestInfo*;
@@ -12520,6 +12534,7 @@
     _ZT[VIST]N9gui_forms19CanvasTextureLayers*E;
     _ZT[VIST]N9gui_forms19CompositeLoadResult*E;
     _ZT[VIST]N9gui_forms19CompositeStatistics*E;
+    _ZT[VIST]N9gui_forms19ControlDeclarations*E;
     _ZT[VIST]N9gui_forms19ControlStateRecipes*E;
     _ZT[VIST]N9gui_forms19ControlVisualRecipe*E;
     _ZT[VIST]N9gui_forms19CursorLeaseSnapshot*E;
@@ -12843,6 +12858,7 @@
     _ZT[VIST]N9gui_forms23BackdropChainResolution*E;
     _ZT[VIST]N9gui_forms23BlockFlowContainerInput*E;
     _ZT[VIST]N9gui_forms23CommandOverflowSnapshot*E;
+    _ZT[VIST]N9gui_forms23ControlDeclarationsRead*E;
     _ZT[VIST]N9gui_forms23DataGridViewCellAddress*E;
     _ZT[VIST]N9gui_forms23DataGridViewCellsUpdate*E;
     _ZT[VIST]N9gui_forms23DataGridViewHitTestInfo*E;
@@ -14390,6 +14406,7 @@
     _ZT[hvc]*9gui_forms19CanvasTextureLayers*;
     _ZT[hvc]*9gui_forms19CompositeLoadResult*;
     _ZT[hvc]*9gui_forms19CompositeStatistics*;
+    _ZT[hvc]*9gui_forms19ControlDeclarations*;
     _ZT[hvc]*9gui_forms19ControlStateRecipes*;
     _ZT[hvc]*9gui_forms19ControlVisualRecipe*;
     _ZT[hvc]*9gui_forms19CursorLeaseSnapshot*;
@@ -14713,6 +14730,7 @@
     _ZT[hvc]*9gui_forms23BackdropChainResolution*;
     _ZT[hvc]*9gui_forms23BlockFlowContainerInput*;
     _ZT[hvc]*9gui_forms23CommandOverflowSnapshot*;
+    _ZT[hvc]*9gui_forms23ControlDeclarationsRead*;
     _ZT[hvc]*9gui_forms23DataGridViewCellAddress*;
     _ZT[hvc]*9gui_forms23DataGridViewCellsUpdate*;
     _ZT[hvc]*9gui_forms23DataGridViewHitTestInfo*;
@@ -16260,6 +16278,7 @@
     _ZZN9gui_forms19CanvasTextureLayers*;
     _ZZN9gui_forms19CompositeLoadResult*;
     _ZZN9gui_forms19CompositeStatistics*;
+    _ZZN9gui_forms19ControlDeclarations*;
     _ZZN9gui_forms19ControlStateRecipes*;
     _ZZN9gui_forms19ControlVisualRecipe*;
     _ZZN9gui_forms19CursorLeaseSnapshot*;
@@ -16583,6 +16602,7 @@
     _ZZN9gui_forms23BackdropChainResolution*;
     _ZZN9gui_forms23BlockFlowContainerInput*;
     _ZZN9gui_forms23CommandOverflowSnapshot*;
+    _ZZN9gui_forms23ControlDeclarationsRead*;
     _ZZN9gui_forms23DataGridViewCellAddress*;
     _ZZN9gui_forms23DataGridViewCellsUpdate*;
     _ZZN9gui_forms23DataGridViewHitTestInfo*;
@@ -18130,6 +18150,7 @@
     _ZZNK9gui_forms19CanvasTextureLayers*;
     _ZZNK9gui_forms19CompositeLoadResult*;
     _ZZNK9gui_forms19CompositeStatistics*;
+    _ZZNK9gui_forms19ControlDeclarations*;
     _ZZNK9gui_forms19ControlStateRecipes*;
     _ZZNK9gui_forms19ControlVisualRecipe*;
     _ZZNK9gui_forms19CursorLeaseSnapshot*;
@@ -18453,6 +18474,7 @@
     _ZZNK9gui_forms23BackdropChainResolution*;
     _ZZNK9gui_forms23BlockFlowContainerInput*;
     _ZZNK9gui_forms23CommandOverflowSnapshot*;
+    _ZZNK9gui_forms23ControlDeclarationsRead*;
     _ZZNK9gui_forms23DataGridViewCellAddress*;
     _ZZNK9gui_forms23DataGridViewCellsUpdate*;
     _ZZNK9gui_forms23DataGridViewHitTestInfo*;

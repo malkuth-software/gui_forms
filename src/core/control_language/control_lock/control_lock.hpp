@@ -20,6 +20,11 @@
 //   publish <state>               a published standard state
 //   state <name>                  a custom state
 //   part <name> <role>            the part's role (part_role_name, kebab)
+//   style <identity> <kind>       a registered style property: `<name>` for
+//                                 the control's own, `<part>.<name>` for a
+//                                 part's (`thumb.--thumb-travel`), and its
+//                                 kind (style_property_kind_name), which
+//                                 never changes within a major version
 //
 // Blank lines and lines beginning with `#` are ignored on reading.
 

@@ -698,6 +698,7 @@ add_library(gui_forms_core STATIC
     src/core/theme/authored_gradient/authored_gradient.cpp
     src/core/theme/engine_expression/engine_expression.cpp
     src/core/engine/primitive_registry/primitive_registry.cpp
+    src/core/engine/control_declarations/control_declarations.cpp
     src/core/engine/feature_samples/engine_feature_samples.cpp
     src/core/engine/primitives/bulge/bulge_primitives.cpp
     src/core/engine/primitives/relief/relief_primitives.cpp

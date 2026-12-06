@@ -388,6 +388,10 @@ private:
     void read_command(std::uint32_t index, ControlModel& scratch);
     void read_state(std::uint32_t index, bool custom, ControlModel& scratch);
     void read_part(std::uint32_t index, ControlModel& scratch);
+    void read_style_property(std::uint32_t index, ControlModel& scratch);
+    // A `<style-property>`'s number attribute `name` into `value`; false,
+    // reported, where it is missing or malformed.
+    [[nodiscard]] bool style_number(std::uint32_t index, std::string_view name, std::string_view rule, double& value);
     void read_drag(std::uint32_t index, std::string_view part, ControlModel& scratch);
     void read_children(std::uint32_t index, ControlModel& scratch);
     void read_child(std::uint32_t index, std::optional<std::size_t> parent_child,
@@ -412,6 +416,7 @@ private:
     void check_reachability(const ControlModel& scratch);
     void check_cycles(const ControlModel& scratch);
     void check_look(const ControlModel& scratch);
+    void check_style_properties(const ControlModel& scratch);
 
     // Expressions.
     void check_expression(std::string_view text, std::uint32_t element, std::string_view attribute_name,
@@ -690,6 +695,8 @@ void ModelBuilder::read_declarations(ControlModel& scratch) {
             read_state(index, true, scratch);
         } else if (name == "part") {
             read_part(index, scratch);
+        } else if (name == "style-property") {
+            read_style_property(index, scratch);
         } else if (name == "children") {
             if (children_seen) {
                 report(DiagnosticCode::control_element_unknown, element_offset(index), "children", {},
@@ -974,6 +981,116 @@ void ModelBuilder::read_state(const std::uint32_t index, const bool custom, Cont
                "<" + std::string(name_of(index)) + "> has no element <" + std::string(name_of(child)) + ">");
     }
     scratch.states.push_back(std::move(state));
+}
+
+bool ModelBuilder::style_number(const std::uint32_t index, const std::string_view name, const std::string_view rule,
+                                double& value) {
+    if (!has_attribute(index, name)) {
+        report(DiagnosticCode::control_attribute_missing, element_offset(index), rule, name,
+               "<style-property> of this kind needs " + std::string(name));
+        return false;
+    }
+    const std::string_view written = attribute(index, name);
+    const std::optional<double> number = number_of(written);
+    if (!number) {
+        report(DiagnosticCode::control_value_invalid, value_offset(index, name), rule, name,
+               "'" + std::string(written) + "' is not a number");
+        return false;
+    }
+    value = *number;
+    return true;
+}
+
+void ModelBuilder::read_style_property(const std::uint32_t index, ControlModel& scratch) {
+    const ElementShape shape{"style-property",
+                             {"name", "part", "kind", "minimum", "maximum", "initial", "choices", "use", "animatable"},
+                             {"name", "kind"}};
+    const std::string_view name = attribute(index, "name");
+    check_attributes(index, shape, name);
+    ControlStyleProperty property{};
+    property.name = std::string(name);
+    property.part = std::string(attribute(index, "part"));
+    property.source = source_of(index);
+    const bool named = name.size() > 2U && name.substr(0U, 2U) == "--" && kebab_name(name.substr(2U));
+    if (has_attribute(index, "name") && !named) {
+        report(DiagnosticCode::control_value_invalid, value_offset(index, "name"), name, "name",
+               "'" + std::string(name) + "' is not `--` and a kebab-case name");
+    }
+    if (has_attribute(index, "kind")) {
+        const std::string_view kind = attribute(index, "kind");
+        const stxlib::Optional<StylePropertyKind> known = style_property_kind_from_name(kind);
+        if (known.present()) {
+            property.kind = *known.value();
+        } else {
+            report(DiagnosticCode::control_vocabulary_unknown, value_offset(index, "kind"), name, "kind",
+                   "style property kind '" + std::string(kind) + "'");
+        }
+    }
+    if (has_attribute(index, "use")) {
+        const std::string_view use = attribute(index, "use");
+        const stxlib::Optional<StylePropertyUse> known = style_property_use_from_name(use);
+        if (known.present()) {
+            property.use = *known.value();
+        } else {
+            report(DiagnosticCode::control_vocabulary_unknown, value_offset(index, "use"), name, "use",
+                   "style property use '" + std::string(use) + "'");
+        }
+    }
+    property.animatable = flag(index, "animatable", name, false);
+    const std::string_view initial = attribute(index, "initial");
+    switch (property.kind) {
+    case StylePropertyKind::number:
+    case StylePropertyKind::length:
+    case StylePropertyKind::angle:
+    case StylePropertyKind::integer:
+        static_cast<void>(style_number(index, "minimum", name, property.minimum) &&
+                          style_number(index, "maximum", name, property.maximum) &&
+                          style_number(index, "initial", name, property.initial_number));
+        break;
+    case StylePropertyKind::colour: {
+        // `#rrggbb` or `#rrggbbaa`, as a form document writes a colour.
+        const bool shaped = (initial.size() == 7U || initial.size() == 9U) && initial[0] == '#' &&
+                            std::all_of(initial.begin() + 1, initial.end(), hex_digit);
+        if (!shaped) {
+            report(DiagnosticCode::control_value_invalid, value_offset(index, "initial"), name, "initial",
+                   "a colour's initial is #rrggbb or #rrggbbaa");
+            break;
+        }
+        const std::string digits(initial.substr(1U));
+        const unsigned long packed = std::strtoul(digits.c_str(), nullptr, 16);
+        const unsigned long rgba = initial.size() == 7U ? (packed << 8U) | 0xFFUL : packed;
+        property.initial_colour = Color::rgba(static_cast<std::uint8_t>((rgba >> 24U) & 0xFFUL),
+                                              static_cast<std::uint8_t>((rgba >> 16U) & 0xFFUL),
+                                              static_cast<std::uint8_t>((rgba >> 8U) & 0xFFUL),
+                                              static_cast<std::uint8_t>(rgba & 0xFFUL));
+        break;
+    }
+    case StylePropertyKind::choice: {
+        const std::vector<std::string_view> keywords = words_of(attribute(index, "choices"));
+        for (const std::string_view keyword : keywords) property.choices.push_back(std::string(keyword));
+        const std::vector<std::string>::const_iterator found =
+            std::find(property.choices.begin(), property.choices.end(), initial);
+        if (found == property.choices.end()) {
+            report(DiagnosticCode::control_value_invalid, value_offset(index, "initial"), name, "initial",
+                   "a choice's initial is one of its choices");
+            break;
+        }
+        property.initial_choice = static_cast<std::uint32_t>(found - property.choices.begin());
+        break;
+    }
+    case StylePropertyKind::boolean:
+        if (initial != "true" && initial != "false") {
+            report(DiagnosticCode::control_value_invalid, value_offset(index, "initial"), name, "initial",
+                   "a boolean's initial is true or false");
+        }
+        property.initial_boolean = initial == "true";
+        break;
+    }
+    for (std::uint32_t child = index + 1U; child < flat_[index].end; child = flat_[child].end) {
+        report(DiagnosticCode::control_element_unknown, element_offset(child), name, {},
+               "<style-property> has no element <" + std::string(name_of(child)) + ">");
+    }
+    scratch.style_properties.push_back(std::move(property));
 }
 
 void ModelBuilder::read_part(const std::uint32_t index, ControlModel& scratch) {
@@ -1884,6 +2001,68 @@ void ModelBuilder::written_properties(const std::string_view actions, std::vecto
     }
 }
 
+void ModelBuilder::check_style_properties(const ControlModel& scratch) {
+    // The value checks validate_control_anatomy makes, by element, over a
+    // stand-in anatomy of the registered part names: each property alone,
+    // so every defect is reported.
+    std::vector<std::string> part_names{};
+    for (const ControlPart& part : scratch.parts) part_names.push_back(snake_of(part.name));
+    std::vector<PartDeclaration> parts{};
+    parts.push_back(PartDeclaration{"region", PartRole::region, {}, {}});
+    parts.push_back(PartDeclaration{"focus", PartRole::focus, {}, {}});
+    for (const std::string& part : part_names) parts.push_back(PartDeclaration{part, PartRole::region, {}, {}});
+    for (std::size_t index = 0U; index < scratch.style_properties.size(); ++index) {
+        const ControlStyleProperty& property = scratch.style_properties[index];
+        const std::uint32_t element = property.source.element;
+        if (index == gui_forms::maximum_style_properties) {
+            report(DiagnosticCode::control_limit_exceeded, element_offset(element), property.name, {},
+                   "more than 32 style properties");
+        }
+        const std::string part = snake_of(property.part);
+        if (!property.part.empty() && !part_named(scratch, property.part)) {
+            report(DiagnosticCode::control_reference_unknown, value_offset(element, "part"), property.name, "part",
+                   "part " + property.part + " is not declared");
+            continue;
+        }
+        for (std::size_t earlier = 0U; earlier < index; ++earlier) {
+            const ControlStyleProperty& before = scratch.style_properties[earlier];
+            if (before.name != property.name || before.part != property.part) continue;
+            report(DiagnosticCode::control_name_repeated, element_offset(element), property.name, {},
+                   "style property " + property.name + " is declared twice for its part");
+            break;
+        }
+        std::vector<std::string_view> choices{};
+        for (const std::string& choice : property.choices) choices.push_back(choice);
+        StylePropertyDeclaration declaration{};
+        declaration.name = property.name;
+        declaration.part = part;
+        declaration.kind = property.kind;
+        declaration.minimum = property.minimum;
+        declaration.maximum = property.maximum;
+        declaration.initial_number = property.initial_number;
+        declaration.initial_colour = property.initial_colour;
+        declaration.choices = choices;
+        declaration.initial_choice = property.initial_choice;
+        declaration.initial_boolean = property.initial_boolean;
+        declaration.use = property.use;
+        declaration.animatable = property.animatable;
+        ControlAnatomy alone{};
+        alone.control_id = "control";
+        alone.parts = parts;
+        alone.style_properties = std::span<const StylePropertyDeclaration>(&declaration, 1U);
+        const AnatomyValidation validation = validate_control_anatomy(alone);
+        // The name's form and the choices' were reported where they were
+        // read; the rest by its defect's name.
+        const bool reported_already = validation.defect == AnatomyDefect::none ||
+                                      validation.defect == AnatomyDefect::style_property_name_invalid ||
+                                      validation.defect == AnatomyDefect::style_property_kind_out_of_range ||
+                                      validation.defect == AnatomyDefect::style_property_use_out_of_range;
+        if (reported_already) continue;
+        report(DiagnosticCode::control_value_invalid, element_offset(element), property.name, {},
+               std::string(anatomy_defect_name(validation.defect)));
+    }
+}
+
 void ModelBuilder::check_references(const ControlModel& scratch) {
     for (const ControlProperty& property : scratch.properties) {
         const std::uint32_t element = property.source.element;
@@ -2501,6 +2680,7 @@ bool ModelBuilder::run(ControlModel& scratch) {
     check_reachability(scratch);
     check_cycles(scratch);
     check_look(scratch);
+    check_style_properties(scratch);
     const bool clean = diagnostics_.error_count() == first_record_;
     return clean;
 }

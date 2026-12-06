@@ -7,10 +7,20 @@
 //   gui_forms_theme_check [--base gui-forms|windows-professional]
 //                         [--warnings-as-errors] [--stamp <file>]
 //                         [--library <package directory>]...
+//                         [--controls <declarations file>]...
 //                         <package directory>...
 //   gui_forms_theme_check --depth [--base ...] [--library <directory>]...
 //                         [<package directory>...]
 //   gui_forms_theme_check --depth --familiar <id>
+//
+// --controls <file> (repeatable) reads a control declarations file
+// (gui_forms/engine/control_declarations: a program's own control types,
+// their parts, states and registered style properties, and its own
+// primitives with their parameters, as write_control_declarations writes
+// them), so a package naming the program's types, properties and
+// primitives is checked as the program would compile it: its types beside
+// the stock ones, its primitives (stand-ins of the declared descriptors)
+// beside the built-in ones.
 //
 // With --depth (perceptual depth, owner 2026-11-29) it compiles the
 // packages (the base alone when none is named), or builds the familiar
@@ -38,6 +48,7 @@
 // status: 0 valid, 1 refused (or warned, with --warnings-as-errors), 2
 // usage or I/O.
 
+#include "gui_forms/engine/control_declarations/control_declarations.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "gui_forms/theme.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
@@ -81,12 +92,24 @@ struct Arguments final {
     std::string stamp{};
     bool depth{};
     std::string familiar{};
+    // Control declarations files (--controls).
+    std::vector<std::string> controls{};
+};
+
+// The program's declarations the check compiles with (--controls): each
+// file read, the control types (stock, then each file's), and one
+// registry of the built-in primitives and every file's declared ones.
+// Owns what the options borrow.
+struct DeclaredVocabulary final {
+    std::vector<std::unique_ptr<const gui_forms::ControlDeclarations>> files{};
+    std::vector<gui_forms::ControlAnatomy> controls{};
+    gui_forms::PrimitiveRegistry primitives{};
 };
 
 void print_usage() {
     std::cerr << "usage: gui_forms_theme_check [--base gui-forms|windows-professional] [--warnings-as-errors]\n"
                  "                             [--stamp <file>] [--library <package directory>]...\n"
-                 "                             <package directory>...\n"
+                 "                             [--controls <declarations file>]... <package directory>...\n"
                  "       gui_forms_theme_check --depth [--base ...] [--library <package directory>]...\n"
                  "                             [<package directory>...]\n"
                  "       gui_forms_theme_check --depth --familiar <id>\n";
@@ -121,6 +144,9 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
         } else if (word == "--library" && has_value) {
             ++index;
             arguments.library.emplace_back(words[index]);
+        } else if (word == "--controls" && has_value) {
+            ++index;
+            arguments.controls.emplace_back(words[index]);
         } else if (!word.starts_with("--")) {
             arguments.packages.emplace_back(word);
         } else {
@@ -216,6 +242,43 @@ bool install_library(const Arguments& arguments, ThemeLibrary& library, std::int
     return true;
 }
 
+// Reads each --controls file into `vocabulary`; false after naming a file
+// that cannot be read or is refused (`status` then says which).
+bool read_declarations(const Arguments& arguments, DeclaredVocabulary& vocabulary, std::int32_t& status) {
+    const std::span<const gui_forms::ControlAnatomy> stock = gui_forms::stock_control_anatomies();
+    vocabulary.controls.assign(stock.begin(), stock.end());
+    vocabulary.primitives = gui_forms::builtin_primitive_registry();
+    const std::size_t built_in = vocabulary.primitives.primitives().size();
+    for (const std::string& path : arguments.controls) {
+        const std::optional<std::string> text = read_file(path);
+        if (!text) {
+            std::cerr << path << ": cannot be read\n";
+            status = exit_usage;
+            return false;
+        }
+        gui_forms::ControlDeclarationsRead read = gui_forms::read_control_declarations(*text);
+        if (read.declarations == nullptr) {
+            std::cerr << path << ":" << read.line << ": " << read.error << '\n';
+            status = exit_refused;
+            return false;
+        }
+        const gui_forms::ControlDeclarations& declarations = *read.declarations;
+        for (const gui_forms::ControlAnatomy& anatomy : declarations.controls()) vocabulary.controls.push_back(anatomy);
+        const std::span<const gui_forms::EnginePrimitive* const> declared = declarations.primitives().primitives();
+        for (std::size_t index = built_in; index < declared.size(); ++index) {
+            const gui_forms::RegistrationOutcome outcome = vocabulary.primitives.register_primitive(*declared[index]);
+            if (outcome != gui_forms::RegistrationOutcome::registered) {
+                std::cerr << path << ": primitive " << (*declared[index]).descriptor().name << ": "
+                          << gui_forms::registration_outcome_name(outcome) << '\n';
+                status = exit_refused;
+                return false;
+            }
+        }
+        vocabulary.files.push_back(std::move(read.declarations));
+    }
+    return true;
+}
+
 // Prints `diagnostics`, one per line, then how to supply an import nothing
 // installs when one is among them; whether any is a warning.
 bool print_diagnostics(std::span<const ThemeCompileDiagnostic> diagnostics) {
@@ -244,10 +307,13 @@ std::int32_t check(const Arguments& arguments) {
     ThemeLibrary library{};
     std::int32_t status = exit_valid;
     if (!install_library(arguments, library, status)) return status;
+    DeclaredVocabulary vocabulary{};
+    if (!read_declarations(arguments, vocabulary, status)) return status;
     ThemeCompileOptions options{};
-    options.controls = gui_forms::stock_control_anatomies();
+    options.controls = vocabulary.controls;
     options.base = arguments.base;
     options.effects = &gui_forms::built_in_effect_registry();
+    options.primitives = &vocabulary.primitives;
     const ThemeValidation validation = gui_forms::validate_theme_packages(packages, library, options);
     const bool warned = print_diagnostics(validation.diagnostics);
     const bool passed = validation.valid && !(arguments.warnings_as_errors && warned);

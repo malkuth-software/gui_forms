@@ -921,6 +921,38 @@ void DefinitionCompiler::build_anatomy() {
     definition_.anatomy.parts = definition_.part_declarations;
     definition_.anatomy.states = definition_.anatomy_states;
     definition_.anatomy.custom_states = definition_.custom_states;
+    // The style properties, over text the definition owns and no longer
+    // changes once these views are taken.
+    definition_.style_properties = model_.style_properties;
+    definition_.style_parts.clear();
+    definition_.style_choices.assign(definition_.style_properties.size(), {});
+    for (const control_language::ControlStyleProperty& property : definition_.style_properties) {
+        definition_.style_parts.push_back(property.part.empty() ? std::string{} : composite_registered_name(property.part));
+    }
+    for (std::size_t index = 0U; index < definition_.style_properties.size(); ++index) {
+        for (const std::string& choice : definition_.style_properties[index].choices) {
+            definition_.style_choices[index].push_back(choice);
+        }
+    }
+    definition_.style_declarations.clear();
+    for (std::size_t index = 0U; index < definition_.style_properties.size(); ++index) {
+        const control_language::ControlStyleProperty& property = definition_.style_properties[index];
+        StylePropertyDeclaration declaration{};
+        declaration.name = property.name;
+        declaration.part = definition_.style_parts[index];
+        declaration.kind = property.kind;
+        declaration.minimum = property.minimum;
+        declaration.maximum = property.maximum;
+        declaration.initial_number = property.initial_number;
+        declaration.initial_colour = property.initial_colour;
+        declaration.choices = definition_.style_choices[index];
+        declaration.initial_choice = property.initial_choice;
+        declaration.initial_boolean = property.initial_boolean;
+        declaration.use = property.use;
+        declaration.animatable = property.animatable;
+        definition_.style_declarations.push_back(declaration);
+    }
+    definition_.anatomy.style_properties = definition_.style_declarations;
 }
 
 // The <look>, compiled alone once for the definition against the stock
