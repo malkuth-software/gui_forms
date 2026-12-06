@@ -530,6 +530,7 @@
     _ZGVZN9gui_forms14InputBoxResult*;
     _ZGVZN9gui_forms14ItemCheckEvent*;
     _ZGVZN9gui_forms14KeyStateChange*;
+    _ZGVZN9gui_forms14LayoutAuditRun*;
     _ZGVZN9gui_forms14LineBoxMetrics*;
     _ZGVZN9gui_forms14ListViewColumn*;
     _ZGVZN9gui_forms14LocaleFileInfo*;
@@ -1746,6 +1747,7 @@
     _ZGVZN9gui_forms6detail17ComponentLifetime*;
     _ZGVZN9gui_forms6detail17ControlHelpFields*;
     _ZGVZN9gui_forms6detail17FailureStatistics*;
+    _ZGVZN9gui_forms6detail17PopupInputForward*;
     _ZGVZN9gui_forms6detail17RecordingServices*;
     _ZGVZN9gui_forms6detail18WindowHelpFallback*;
     _ZGVZN9gui_forms6detail19NestedEmissionScope*;
@@ -2405,6 +2407,7 @@
     _ZGVZNK9gui_forms14InputBoxResult*;
     _ZGVZNK9gui_forms14ItemCheckEvent*;
     _ZGVZNK9gui_forms14KeyStateChange*;
+    _ZGVZNK9gui_forms14LayoutAuditRun*;
     _ZGVZNK9gui_forms14LineBoxMetrics*;
     _ZGVZNK9gui_forms14ListViewColumn*;
     _ZGVZNK9gui_forms14LocaleFileInfo*;
@@ -3621,6 +3624,7 @@
     _ZGVZNK9gui_forms6detail17ComponentLifetime*;
     _ZGVZNK9gui_forms6detail17ControlHelpFields*;
     _ZGVZNK9gui_forms6detail17FailureStatistics*;
+    _ZGVZNK9gui_forms6detail17PopupInputForward*;
     _ZGVZNK9gui_forms6detail17RecordingServices*;
     _ZGVZNK9gui_forms6detail18WindowHelpFallback*;
     _ZGVZNK9gui_forms6detail19NestedEmissionScope*;
@@ -4540,6 +4544,7 @@
     _ZN9gui_forms14InputBoxResult*;
     _ZN9gui_forms14ItemCheckEvent*;
     _ZN9gui_forms14KeyStateChange*;
+    _ZN9gui_forms14LayoutAuditRun*;
     _ZN9gui_forms14LineBoxMetrics*;
     _ZN9gui_forms14ListViewColumn*;
     _ZN9gui_forms14LocaleFileInfo*;
@@ -6928,6 +6933,8 @@
     _ZN9gui_forms29fill_semantic_text_boundariesE*;
     _ZN9gui_forms29leading_pointed_face_containsB*;
     _ZN9gui_forms29leading_pointed_face_containsE*;
+    _ZN9gui_forms29material_declaration_admittedB*;
+    _ZN9gui_forms29material_declaration_admittedE*;
     _ZN9gui_forms29media_condition_unconditionalB*;
     _ZN9gui_forms29media_condition_unconditionalE*;
     _ZN9gui_forms29register_progress_bar_effectsB*;
@@ -7290,6 +7297,7 @@
     _ZN9gui_forms6detail17ComponentLifetime*;
     _ZN9gui_forms6detail17ControlHelpFields*;
     _ZN9gui_forms6detail17FailureStatistics*;
+    _ZN9gui_forms6detail17PopupInputForward*;
     _ZN9gui_forms6detail17RecordingServices*;
     _ZN9gui_forms6detail17fail_fast_at_gateB*;
     _ZN9gui_forms6detail17fail_fast_at_gateE*;
@@ -8205,6 +8213,7 @@
     _ZNK[RO]9gui_forms14InputBoxResult*;
     _ZNK[RO]9gui_forms14ItemCheckEvent*;
     _ZNK[RO]9gui_forms14KeyStateChange*;
+    _ZNK[RO]9gui_forms14LayoutAuditRun*;
     _ZNK[RO]9gui_forms14LineBoxMetrics*;
     _ZNK[RO]9gui_forms14ListViewColumn*;
     _ZNK[RO]9gui_forms14LocaleFileInfo*;
@@ -9421,6 +9430,7 @@
     _ZNK[RO]9gui_forms6detail17ComponentLifetime*;
     _ZNK[RO]9gui_forms6detail17ControlHelpFields*;
     _ZNK[RO]9gui_forms6detail17FailureStatistics*;
+    _ZNK[RO]9gui_forms6detail17PopupInputForward*;
     _ZNK[RO]9gui_forms6detail17RecordingServices*;
     _ZNK[RO]9gui_forms6detail18WindowHelpFallback*;
     _ZNK[RO]9gui_forms6detail19NestedEmissionScope*;
@@ -10080,6 +10090,7 @@
     _ZN[KRO]9gui_forms14InputBoxResult*;
     _ZN[KRO]9gui_forms14ItemCheckEvent*;
     _ZN[KRO]9gui_forms14KeyStateChange*;
+    _ZN[KRO]9gui_forms14LayoutAuditRun*;
     _ZN[KRO]9gui_forms14LineBoxMetrics*;
     _ZN[KRO]9gui_forms14ListViewColumn*;
     _ZN[KRO]9gui_forms14LocaleFileInfo*;
@@ -11296,6 +11307,7 @@
     _ZN[KRO]9gui_forms6detail17ComponentLifetime*;
     _ZN[KRO]9gui_forms6detail17ControlHelpFields*;
     _ZN[KRO]9gui_forms6detail17FailureStatistics*;
+    _ZN[KRO]9gui_forms6detail17PopupInputForward*;
     _ZN[KRO]9gui_forms6detail17RecordingServices*;
     _ZN[KRO]9gui_forms6detail18WindowHelpFallback*;
     _ZN[KRO]9gui_forms6detail19NestedEmissionScope*;
@@ -11955,6 +11967,7 @@
     _ZT[VIST]N9gui_forms14InputBoxResult*E;
     _ZT[VIST]N9gui_forms14ItemCheckEvent*E;
     _ZT[VIST]N9gui_forms14KeyStateChange*E;
+    _ZT[VIST]N9gui_forms14LayoutAuditRun*E;
     _ZT[VIST]N9gui_forms14LineBoxMetrics*E;
     _ZT[VIST]N9gui_forms14ListViewColumn*E;
     _ZT[VIST]N9gui_forms14LocaleFileInfo*E;
@@ -13171,6 +13184,7 @@
     _ZT[VIST]N9gui_forms6detail17ComponentLifetime*E;
     _ZT[VIST]N9gui_forms6detail17ControlHelpFields*E;
     _ZT[VIST]N9gui_forms6detail17FailureStatistics*E;
+    _ZT[VIST]N9gui_forms6detail17PopupInputForward*E;
     _ZT[VIST]N9gui_forms6detail17RecordingServices*E;
     _ZT[VIST]N9gui_forms6detail18WindowHelpFallback*E;
     _ZT[VIST]N9gui_forms6detail19NestedEmissionScope*E;
@@ -13830,6 +13844,7 @@
     _ZT[hvc]*9gui_forms14InputBoxResult*;
     _ZT[hvc]*9gui_forms14ItemCheckEvent*;
     _ZT[hvc]*9gui_forms14KeyStateChange*;
+    _ZT[hvc]*9gui_forms14LayoutAuditRun*;
     _ZT[hvc]*9gui_forms14LineBoxMetrics*;
     _ZT[hvc]*9gui_forms14ListViewColumn*;
     _ZT[hvc]*9gui_forms14LocaleFileInfo*;
@@ -15046,6 +15061,7 @@
     _ZT[hvc]*9gui_forms6detail17ComponentLifetime*;
     _ZT[hvc]*9gui_forms6detail17ControlHelpFields*;
     _ZT[hvc]*9gui_forms6detail17FailureStatistics*;
+    _ZT[hvc]*9gui_forms6detail17PopupInputForward*;
     _ZT[hvc]*9gui_forms6detail17RecordingServices*;
     _ZT[hvc]*9gui_forms6detail18WindowHelpFallback*;
     _ZT[hvc]*9gui_forms6detail19NestedEmissionScope*;
@@ -15705,6 +15721,7 @@
     _ZZN9gui_forms14InputBoxResult*;
     _ZZN9gui_forms14ItemCheckEvent*;
     _ZZN9gui_forms14KeyStateChange*;
+    _ZZN9gui_forms14LayoutAuditRun*;
     _ZZN9gui_forms14LineBoxMetrics*;
     _ZZN9gui_forms14ListViewColumn*;
     _ZZN9gui_forms14LocaleFileInfo*;
@@ -16921,6 +16938,7 @@
     _ZZN9gui_forms6detail17ComponentLifetime*;
     _ZZN9gui_forms6detail17ControlHelpFields*;
     _ZZN9gui_forms6detail17FailureStatistics*;
+    _ZZN9gui_forms6detail17PopupInputForward*;
     _ZZN9gui_forms6detail17RecordingServices*;
     _ZZN9gui_forms6detail18WindowHelpFallback*;
     _ZZN9gui_forms6detail19NestedEmissionScope*;
@@ -17580,6 +17598,7 @@
     _ZZNK9gui_forms14InputBoxResult*;
     _ZZNK9gui_forms14ItemCheckEvent*;
     _ZZNK9gui_forms14KeyStateChange*;
+    _ZZNK9gui_forms14LayoutAuditRun*;
     _ZZNK9gui_forms14LineBoxMetrics*;
     _ZZNK9gui_forms14ListViewColumn*;
     _ZZNK9gui_forms14LocaleFileInfo*;
@@ -18796,6 +18815,7 @@
     _ZZNK9gui_forms6detail17ComponentLifetime*;
     _ZZNK9gui_forms6detail17ControlHelpFields*;
     _ZZNK9gui_forms6detail17FailureStatistics*;
+    _ZZNK9gui_forms6detail17PopupInputForward*;
     _ZZNK9gui_forms6detail17RecordingServices*;
     _ZZNK9gui_forms6detail18WindowHelpFallback*;
     _ZZNK9gui_forms6detail19NestedEmissionScope*;

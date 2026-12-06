@@ -384,7 +384,7 @@ gui_forms::SurfaceRoot
       **dropped_layout_runs** : ``std::uint64_t``, read-only
 
       **overflow_records** : ``stxlib::View<OverflowRecord>``, read-only
-         The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow_* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
+         The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow\_\* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
 
       **dropped_overflow_records** : ``std::uint64_t``, read-only
 
@@ -1260,7 +1260,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: stxlib::View<OverflowRecord> overflow_records() const& noexcept
 
-      The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow_* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
+      The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow\_\* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
 
    .. cpp:function:: std::uint64_t dropped_overflow_records() const noexcept
 
@@ -2021,7 +2021,7 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
-      The native window's state as the host reported it (Window::report_native_window_state): minimized rests the window as occlusion does (occluded_ is derived from both).
+      The native window's state as the host reported it (Window::report_native_window_state): minimized rests the window as occlusion does (occluded\_ is derived from both).
 
    .. cpp:function:: bool resize_surface(Size client_size)
 
@@ -2103,7 +2103,7 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
-      Puts ``settings``, valid, in force (presentation_settings_), with every consequence: remeasure, motion, backdrop, the scheme's theme and presentation_changed. False when a handler it raised destroyed the window (call_out.hpp): nothing of it may be touched then.
+      Puts ``settings``, valid, in force (presentation_settings\_), with every consequence: remeasure, motion, backdrop, the scheme's theme and presentation_changed. False when a handler it raised destroyed the window (call_out.hpp): nothing of it may be touched then.
 
    .. cpp:function:: KeyBindings& held_key_bindings()
 
@@ -2371,7 +2371,7 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
-      The owned_ accessors of the two members whose types are declared with them above (as the protected primitives' owned_ accessors).
+      The owned\_ accessors of the two members whose types are declared with them above (as the protected primitives' owned\_ accessors).
 
    .. cpp:function:: const BandRecord& owned_band() const noexcept
 
