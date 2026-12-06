@@ -13,7 +13,11 @@
 // for a non-scaling one.
 // Paint is composited source-over in premultiplied floats; an opacity group
 // is a layer of its own, composited at its opacity inside its clip; a clip
-// is the union of its shapes' coverage times its parent's. Gradients are
+// is the union of its shapes' coverage times its parent's. A masked group's
+// layer is weighted, before it is composited, by its mask: the mask's
+// content played onto a layer of its own (its own clips, groups and masks
+// drawn as anywhere else, with its real paints even for a role's
+// coverage), read by luminance or alpha, times the mask region's coverage. Gradients are
 // sampled from the drawing's ramp (stx_skia's layout), or from a ramp made
 // here when a stop is a role.
 
@@ -186,6 +190,13 @@ private:
     bool paint_at(const stx_svg::Draw& draw, std::size_t x, std::size_t y, Premultiplied& colour) const;
     void prepare_paint(const stx_svg::Draw& draw);
     void composite(const stx_svg::Draw& draw, const PixelBox& box, std::vector<double>& layer, std::uint32_t role);
+    // `draws` played onto `base` (area x 4 premultiplied floats), skipping
+    // the runs of masks nested in them (begin_mask ... end_mask); `depth`
+    // counts the masks whose content is being played.
+    void play(std::span<const stx_svg::Draw> draws, std::vector<double>& base, std::uint32_t role, bool fixed_only,
+              std::size_t depth);
+    // `layer` weighted by mask `mask` (played at `depth` + 1).
+    void apply_mask(std::uint32_t mask, std::vector<double>& layer, std::size_t depth);
 
     const detail::VectorDrawingState& state_;
     const stx_svg::Drawing& drawing_;
@@ -522,28 +533,70 @@ void Rasterizer::composite(const stx_svg::Draw& draw, const PixelBox& box, std::
     }
 }
 
-void Rasterizer::run(const std::span<std::byte> pixels, const std::uint32_t role, const bool fixed_only) {
-    prepare();
+void Rasterizer::apply_mask(const std::uint32_t mask, std::vector<double>& layer, const std::size_t depth) {
+    if (mask >= drawing_.masks().size() || depth >= stx_svg::maximum_mask_nesting) return;
     const std::size_t area = static_cast<std::size_t>(width_) * height_;
-    frame_ = detail::vector_frame_map(drawing_.frame(), Rect{0.0, 0.0, static_cast<double>(width_),
-                                                             static_cast<double>(height_)});
-    // The layer stack: the base, then one per open group.
+    std::vector<double> drawn(area * 4U, 0.0);
+    play(drawing_.mask_content(mask), drawn, stx_svg::no_index, false, depth + 1U);
+    const stx_svg::Mask& record = drawing_.masks()[mask];
+    // The region's coverage, a quadrilateral through its map.
+    std::vector<double> region{};
+    if (record.has_region != 0U && record.region_map < drawing_.maps().size()) {
+        const detail::VectorMap map =
+            detail::vector_multiply(frame_, detail::vector_map_of(drawing_.maps()[record.region_map]));
+        const stx_svg::Box& box = record.region;
+        const std::array<Point, 4> corners{detail::vector_apply(map, Point{box.left, box.top}),
+                                           detail::vector_apply(map, Point{box.right, box.top}),
+                                           detail::vector_apply(map, Point{box.right, box.bottom}),
+                                           detail::vector_apply(map, Point{box.left, box.bottom})};
+        const std::array<FlattenedContour, 1> contour{FlattenedContour{4U, true}};
+        const PixelBox covered = fill_coverage(corners, contour, PolygonFillRule::nonzero);
+        region.assign(area, 0.0);
+        for (std::size_t y = covered.top; y < covered.bottom; ++y) {
+            for (std::size_t x = covered.left; x < covered.right; ++x) region[y * width_ + x] = coverage_[y * width_ + x];
+        }
+    }
+    const bool luminance = record.mode == stx_svg::MaskMode::luminance;
+    for (std::size_t cell = 0U; cell < area; ++cell) {
+        const double* const content = drawn.data() + cell * 4U;
+        const double read = luminance ? 0.2126 * content[0] + 0.7152 * content[1] + 0.0722 * content[2] : content[3];
+        double weight = std::clamp(read, 0.0, 1.0);
+        if (!region.empty()) weight *= region[cell];
+        double* const pixel = layer.data() + cell * 4U;
+        for (std::size_t channel = 0U; channel < 4U; ++channel) pixel[channel] *= weight;
+    }
+}
+
+void Rasterizer::play(const std::span<const stx_svg::Draw> draws, std::vector<double>& base, const std::uint32_t role,
+                      const bool fixed_only, const std::size_t depth) {
+    const std::size_t area = static_cast<std::size_t>(width_) * height_;
+    // The layers of the open groups, above `base`.
     std::vector<std::vector<double>> layers;
     std::vector<const stx_svg::Draw*> groups;
-    layers.emplace_back(area * 4U, 0.0);
-    for (const stx_svg::Draw& draw : drawing_.draws()) {
+    std::size_t nested = 0U;
+    for (const stx_svg::Draw& draw : draws) {
+        if (draw.kind == stx_svg::DrawKind::begin_mask) {
+            ++nested;
+            continue;
+        }
+        if (draw.kind == stx_svg::DrawKind::end_mask) {
+            if (nested != 0U) --nested;
+            continue;
+        }
+        if (nested != 0U) continue;
         if (draw.kind == stx_svg::DrawKind::begin_group) {
             layers.emplace_back(area * 4U, 0.0);
             groups.push_back(&draw);
             continue;
         }
         if (draw.kind == stx_svg::DrawKind::end_group) {
-            if (groups.empty() || layers.size() < 2U) continue;
+            if (groups.empty() || layers.empty()) continue;
             const stx_svg::Draw& group = *groups.back();
+            std::vector<double>& top = layers.back();
+            if (group.mask != stx_svg::no_index) apply_mask(group.mask, top, depth);
+            std::vector<double>& below = layers.size() >= 2U ? layers[layers.size() - 2U] : base;
             const std::vector<double>* const mask = clip_mask(group.clip);
             const double opacity = role != stx_svg::no_index ? 1.0 : static_cast<double>(group.opacity);
-            std::vector<double>& top = layers[layers.size() - 1U];
-            std::vector<double>& below = layers[layers.size() - 2U];
             for (std::size_t cell = 0U; cell < area; ++cell) {
                 double weight = opacity;
                 if (mask != nullptr) weight *= (*mask).size() > cell ? (*mask)[cell] : 0.0;
@@ -579,9 +632,17 @@ void Rasterizer::run(const std::span<std::byte> pixels, const std::uint32_t role
         } else {
             box = stroke_coverage(draw, map);
         }
-        composite(draw, box, layers.back(), role);
+        composite(draw, box, layers.empty() ? base : layers.back(), role);
     }
-    const std::vector<double>& base = layers.front();
+}
+
+void Rasterizer::run(const std::span<std::byte> pixels, const std::uint32_t role, const bool fixed_only) {
+    prepare();
+    const std::size_t area = static_cast<std::size_t>(width_) * height_;
+    frame_ = detail::vector_frame_map(drawing_.frame(), Rect{0.0, 0.0, static_cast<double>(width_),
+                                                             static_cast<double>(height_)});
+    std::vector<double> base(area * 4U, 0.0);
+    play(drawing_.draws(), base, role, fixed_only, 0U);
     for (std::size_t cell = 0U; cell < area; ++cell) {
         const double* const source = base.data() + cell * 4U;
         const double alpha = std::clamp(source[3], 0.0, 1.0);

@@ -553,6 +553,7 @@
     _ZGVZN9gui_forms14PageSetOptions*;
     _ZGVZN9gui_forms14PageTakeResult*;
     _ZGVZN9gui_forms14PaintEventArgs*;
+    _ZGVZN9gui_forms14PaintGroupMask*;
     _ZGVZN9gui_forms14PaintTransform*;
     _ZGVZN9gui_forms14ParagraphPaint*;
     _ZGVZN9gui_forms14ParagraphStyle*;
@@ -1057,6 +1058,7 @@
     _ZGVZN9gui_forms18PageContentRequest*;
     _ZGVZN9gui_forms18PageControlContent*;
     _ZGVZN9gui_forms18PageSelectingEvent*;
+    _ZGVZN9gui_forms18PaintGroupMaskClip*;
     _ZGVZN9gui_forms18PaintLeaseSnapshot*;
     _ZGVZN9gui_forms18ParagraphGlyphRuns*;
     _ZGVZN9gui_forms18PartGeometryBuffer*;
@@ -1179,6 +1181,7 @@
     _ZGVZN9gui_forms19ObjectDetailsColumn*;
     _ZGVZN9gui_forms19OffscreenAttachment*;
     _ZGVZN9gui_forms19PageSelectionChange*;
+    _ZGVZN9gui_forms19PaintGroupMaskShape*;
     _ZGVZN9gui_forms19PaintTransformGroup*;
     _ZGVZN9gui_forms19ParameterValidation*;
     _ZGVZN9gui_forms19PartGeneratorInputs*;
@@ -1416,6 +1419,7 @@
     _ZGVZN9gui_forms22ObjectDetailsPaintWork*;
     _ZGVZN9gui_forms22OffscreenRasterOptions*;
     _ZGVZN9gui_forms22PageContextMenuRequest*;
+    _ZGVZN9gui_forms22PaintGroupMaskGradient*;
     _ZGVZN9gui_forms22PreparedParagraphProof*;
     _ZGVZN9gui_forms22PreparedSourceEndpoint*;
     _ZGVZN9gui_forms22PreparedTextWakeTarget*;
@@ -2412,6 +2416,7 @@
     _ZGVZNK9gui_forms14PageSetOptions*;
     _ZGVZNK9gui_forms14PageTakeResult*;
     _ZGVZNK9gui_forms14PaintEventArgs*;
+    _ZGVZNK9gui_forms14PaintGroupMask*;
     _ZGVZNK9gui_forms14PaintTransform*;
     _ZGVZNK9gui_forms14ParagraphPaint*;
     _ZGVZNK9gui_forms14ParagraphStyle*;
@@ -2916,6 +2921,7 @@
     _ZGVZNK9gui_forms18PageContentRequest*;
     _ZGVZNK9gui_forms18PageControlContent*;
     _ZGVZNK9gui_forms18PageSelectingEvent*;
+    _ZGVZNK9gui_forms18PaintGroupMaskClip*;
     _ZGVZNK9gui_forms18PaintLeaseSnapshot*;
     _ZGVZNK9gui_forms18ParagraphGlyphRuns*;
     _ZGVZNK9gui_forms18PartGeometryBuffer*;
@@ -3038,6 +3044,7 @@
     _ZGVZNK9gui_forms19ObjectDetailsColumn*;
     _ZGVZNK9gui_forms19OffscreenAttachment*;
     _ZGVZNK9gui_forms19PageSelectionChange*;
+    _ZGVZNK9gui_forms19PaintGroupMaskShape*;
     _ZGVZNK9gui_forms19PaintTransformGroup*;
     _ZGVZNK9gui_forms19ParameterValidation*;
     _ZGVZNK9gui_forms19PartGeneratorInputs*;
@@ -3275,6 +3282,7 @@
     _ZGVZNK9gui_forms22ObjectDetailsPaintWork*;
     _ZGVZNK9gui_forms22OffscreenRasterOptions*;
     _ZGVZNK9gui_forms22PageContextMenuRequest*;
+    _ZGVZNK9gui_forms22PaintGroupMaskGradient*;
     _ZGVZNK9gui_forms22PreparedParagraphProof*;
     _ZGVZNK9gui_forms22PreparedSourceEndpoint*;
     _ZGVZNK9gui_forms22PreparedTextWakeTarget*;
@@ -4531,6 +4539,7 @@
     _ZN9gui_forms14PageSetOptions*;
     _ZN9gui_forms14PageTakeResult*;
     _ZN9gui_forms14PaintEventArgs*;
+    _ZN9gui_forms14PaintGroupMask*;
     _ZN9gui_forms14PaintTransform*;
     _ZN9gui_forms14ParagraphPaint*;
     _ZN9gui_forms14ParagraphStyle*;
@@ -5335,6 +5344,7 @@
     _ZN9gui_forms18PageContentRequest*;
     _ZN9gui_forms18PageControlContent*;
     _ZN9gui_forms18PageSelectingEvent*;
+    _ZN9gui_forms18PaintGroupMaskClip*;
     _ZN9gui_forms18PaintLeaseSnapshot*;
     _ZN9gui_forms18ParagraphGlyphRuns*;
     _ZN9gui_forms18PartGeometryBuffer*;
@@ -5569,6 +5579,7 @@
     _ZN9gui_forms19ObjectDetailsColumn*;
     _ZN9gui_forms19OffscreenAttachment*;
     _ZN9gui_forms19PageSelectionChange*;
+    _ZN9gui_forms19PaintGroupMaskShape*;
     _ZN9gui_forms19PaintTransformGroup*;
     _ZN9gui_forms19ParameterValidation*;
     _ZN9gui_forms19PartGeneratorInputs*;
@@ -6152,6 +6163,7 @@
     _ZN9gui_forms22ObjectDetailsPaintWork*;
     _ZN9gui_forms22OffscreenRasterOptions*;
     _ZN9gui_forms22PageContextMenuRequest*;
+    _ZN9gui_forms22PaintGroupMaskGradient*;
     _ZN9gui_forms22PreparedParagraphProof*;
     _ZN9gui_forms22PreparedSourceEndpoint*;
     _ZN9gui_forms22PreparedTextWakeTarget*;
@@ -6276,6 +6288,8 @@
     _ZN9gui_forms22stock_icon_bake_countsE*;
     _ZN9gui_forms22stock_icon_image_partsB*;
     _ZN9gui_forms22stock_icon_image_partsE*;
+    _ZN9gui_forms22valid_paint_group_maskB*;
+    _ZN9gui_forms22valid_paint_group_maskE*;
     _ZN9gui_forms22valid_pointer_settingsB*;
     _ZN9gui_forms22valid_pointer_settingsE*;
     _ZN9gui_forms22valid_style_class_nameB*;
@@ -8150,6 +8164,7 @@
     _ZNK[RO]9gui_forms14PageSetOptions*;
     _ZNK[RO]9gui_forms14PageTakeResult*;
     _ZNK[RO]9gui_forms14PaintEventArgs*;
+    _ZNK[RO]9gui_forms14PaintGroupMask*;
     _ZNK[RO]9gui_forms14PaintTransform*;
     _ZNK[RO]9gui_forms14ParagraphPaint*;
     _ZNK[RO]9gui_forms14ParagraphStyle*;
@@ -8654,6 +8669,7 @@
     _ZNK[RO]9gui_forms18PageContentRequest*;
     _ZNK[RO]9gui_forms18PageControlContent*;
     _ZNK[RO]9gui_forms18PageSelectingEvent*;
+    _ZNK[RO]9gui_forms18PaintGroupMaskClip*;
     _ZNK[RO]9gui_forms18PaintLeaseSnapshot*;
     _ZNK[RO]9gui_forms18ParagraphGlyphRuns*;
     _ZNK[RO]9gui_forms18PartGeometryBuffer*;
@@ -8776,6 +8792,7 @@
     _ZNK[RO]9gui_forms19ObjectDetailsColumn*;
     _ZNK[RO]9gui_forms19OffscreenAttachment*;
     _ZNK[RO]9gui_forms19PageSelectionChange*;
+    _ZNK[RO]9gui_forms19PaintGroupMaskShape*;
     _ZNK[RO]9gui_forms19PaintTransformGroup*;
     _ZNK[RO]9gui_forms19ParameterValidation*;
     _ZNK[RO]9gui_forms19PartGeneratorInputs*;
@@ -9013,6 +9030,7 @@
     _ZNK[RO]9gui_forms22ObjectDetailsPaintWork*;
     _ZNK[RO]9gui_forms22OffscreenRasterOptions*;
     _ZNK[RO]9gui_forms22PageContextMenuRequest*;
+    _ZNK[RO]9gui_forms22PaintGroupMaskGradient*;
     _ZNK[RO]9gui_forms22PreparedParagraphProof*;
     _ZNK[RO]9gui_forms22PreparedSourceEndpoint*;
     _ZNK[RO]9gui_forms22PreparedTextWakeTarget*;
@@ -10009,6 +10027,7 @@
     _ZN[KRO]9gui_forms14PageSetOptions*;
     _ZN[KRO]9gui_forms14PageTakeResult*;
     _ZN[KRO]9gui_forms14PaintEventArgs*;
+    _ZN[KRO]9gui_forms14PaintGroupMask*;
     _ZN[KRO]9gui_forms14PaintTransform*;
     _ZN[KRO]9gui_forms14ParagraphPaint*;
     _ZN[KRO]9gui_forms14ParagraphStyle*;
@@ -10513,6 +10532,7 @@
     _ZN[KRO]9gui_forms18PageContentRequest*;
     _ZN[KRO]9gui_forms18PageControlContent*;
     _ZN[KRO]9gui_forms18PageSelectingEvent*;
+    _ZN[KRO]9gui_forms18PaintGroupMaskClip*;
     _ZN[KRO]9gui_forms18PaintLeaseSnapshot*;
     _ZN[KRO]9gui_forms18ParagraphGlyphRuns*;
     _ZN[KRO]9gui_forms18PartGeometryBuffer*;
@@ -10635,6 +10655,7 @@
     _ZN[KRO]9gui_forms19ObjectDetailsColumn*;
     _ZN[KRO]9gui_forms19OffscreenAttachment*;
     _ZN[KRO]9gui_forms19PageSelectionChange*;
+    _ZN[KRO]9gui_forms19PaintGroupMaskShape*;
     _ZN[KRO]9gui_forms19PaintTransformGroup*;
     _ZN[KRO]9gui_forms19ParameterValidation*;
     _ZN[KRO]9gui_forms19PartGeneratorInputs*;
@@ -10872,6 +10893,7 @@
     _ZN[KRO]9gui_forms22ObjectDetailsPaintWork*;
     _ZN[KRO]9gui_forms22OffscreenRasterOptions*;
     _ZN[KRO]9gui_forms22PageContextMenuRequest*;
+    _ZN[KRO]9gui_forms22PaintGroupMaskGradient*;
     _ZN[KRO]9gui_forms22PreparedParagraphProof*;
     _ZN[KRO]9gui_forms22PreparedSourceEndpoint*;
     _ZN[KRO]9gui_forms22PreparedTextWakeTarget*;
@@ -11868,6 +11890,7 @@
     _ZT[VIST]N9gui_forms14PageSetOptions*E;
     _ZT[VIST]N9gui_forms14PageTakeResult*E;
     _ZT[VIST]N9gui_forms14PaintEventArgs*E;
+    _ZT[VIST]N9gui_forms14PaintGroupMask*E;
     _ZT[VIST]N9gui_forms14PaintTransform*E;
     _ZT[VIST]N9gui_forms14ParagraphPaint*E;
     _ZT[VIST]N9gui_forms14ParagraphStyle*E;
@@ -12372,6 +12395,7 @@
     _ZT[VIST]N9gui_forms18PageContentRequest*E;
     _ZT[VIST]N9gui_forms18PageControlContent*E;
     _ZT[VIST]N9gui_forms18PageSelectingEvent*E;
+    _ZT[VIST]N9gui_forms18PaintGroupMaskClip*E;
     _ZT[VIST]N9gui_forms18PaintLeaseSnapshot*E;
     _ZT[VIST]N9gui_forms18ParagraphGlyphRuns*E;
     _ZT[VIST]N9gui_forms18PartGeometryBuffer*E;
@@ -12494,6 +12518,7 @@
     _ZT[VIST]N9gui_forms19ObjectDetailsColumn*E;
     _ZT[VIST]N9gui_forms19OffscreenAttachment*E;
     _ZT[VIST]N9gui_forms19PageSelectionChange*E;
+    _ZT[VIST]N9gui_forms19PaintGroupMaskShape*E;
     _ZT[VIST]N9gui_forms19PaintTransformGroup*E;
     _ZT[VIST]N9gui_forms19ParameterValidation*E;
     _ZT[VIST]N9gui_forms19PartGeneratorInputs*E;
@@ -12731,6 +12756,7 @@
     _ZT[VIST]N9gui_forms22ObjectDetailsPaintWork*E;
     _ZT[VIST]N9gui_forms22OffscreenRasterOptions*E;
     _ZT[VIST]N9gui_forms22PageContextMenuRequest*E;
+    _ZT[VIST]N9gui_forms22PaintGroupMaskGradient*E;
     _ZT[VIST]N9gui_forms22PreparedParagraphProof*E;
     _ZT[VIST]N9gui_forms22PreparedSourceEndpoint*E;
     _ZT[VIST]N9gui_forms22PreparedTextWakeTarget*E;
@@ -13727,6 +13753,7 @@
     _ZT[hvc]*9gui_forms14PageSetOptions*;
     _ZT[hvc]*9gui_forms14PageTakeResult*;
     _ZT[hvc]*9gui_forms14PaintEventArgs*;
+    _ZT[hvc]*9gui_forms14PaintGroupMask*;
     _ZT[hvc]*9gui_forms14PaintTransform*;
     _ZT[hvc]*9gui_forms14ParagraphPaint*;
     _ZT[hvc]*9gui_forms14ParagraphStyle*;
@@ -14231,6 +14258,7 @@
     _ZT[hvc]*9gui_forms18PageContentRequest*;
     _ZT[hvc]*9gui_forms18PageControlContent*;
     _ZT[hvc]*9gui_forms18PageSelectingEvent*;
+    _ZT[hvc]*9gui_forms18PaintGroupMaskClip*;
     _ZT[hvc]*9gui_forms18PaintLeaseSnapshot*;
     _ZT[hvc]*9gui_forms18ParagraphGlyphRuns*;
     _ZT[hvc]*9gui_forms18PartGeometryBuffer*;
@@ -14353,6 +14381,7 @@
     _ZT[hvc]*9gui_forms19ObjectDetailsColumn*;
     _ZT[hvc]*9gui_forms19OffscreenAttachment*;
     _ZT[hvc]*9gui_forms19PageSelectionChange*;
+    _ZT[hvc]*9gui_forms19PaintGroupMaskShape*;
     _ZT[hvc]*9gui_forms19PaintTransformGroup*;
     _ZT[hvc]*9gui_forms19ParameterValidation*;
     _ZT[hvc]*9gui_forms19PartGeneratorInputs*;
@@ -14590,6 +14619,7 @@
     _ZT[hvc]*9gui_forms22ObjectDetailsPaintWork*;
     _ZT[hvc]*9gui_forms22OffscreenRasterOptions*;
     _ZT[hvc]*9gui_forms22PageContextMenuRequest*;
+    _ZT[hvc]*9gui_forms22PaintGroupMaskGradient*;
     _ZT[hvc]*9gui_forms22PreparedParagraphProof*;
     _ZT[hvc]*9gui_forms22PreparedSourceEndpoint*;
     _ZT[hvc]*9gui_forms22PreparedTextWakeTarget*;
@@ -15586,6 +15616,7 @@
     _ZZN9gui_forms14PageSetOptions*;
     _ZZN9gui_forms14PageTakeResult*;
     _ZZN9gui_forms14PaintEventArgs*;
+    _ZZN9gui_forms14PaintGroupMask*;
     _ZZN9gui_forms14PaintTransform*;
     _ZZN9gui_forms14ParagraphPaint*;
     _ZZN9gui_forms14ParagraphStyle*;
@@ -16090,6 +16121,7 @@
     _ZZN9gui_forms18PageContentRequest*;
     _ZZN9gui_forms18PageControlContent*;
     _ZZN9gui_forms18PageSelectingEvent*;
+    _ZZN9gui_forms18PaintGroupMaskClip*;
     _ZZN9gui_forms18PaintLeaseSnapshot*;
     _ZZN9gui_forms18ParagraphGlyphRuns*;
     _ZZN9gui_forms18PartGeometryBuffer*;
@@ -16212,6 +16244,7 @@
     _ZZN9gui_forms19ObjectDetailsColumn*;
     _ZZN9gui_forms19OffscreenAttachment*;
     _ZZN9gui_forms19PageSelectionChange*;
+    _ZZN9gui_forms19PaintGroupMaskShape*;
     _ZZN9gui_forms19PaintTransformGroup*;
     _ZZN9gui_forms19ParameterValidation*;
     _ZZN9gui_forms19PartGeneratorInputs*;
@@ -16449,6 +16482,7 @@
     _ZZN9gui_forms22ObjectDetailsPaintWork*;
     _ZZN9gui_forms22OffscreenRasterOptions*;
     _ZZN9gui_forms22PageContextMenuRequest*;
+    _ZZN9gui_forms22PaintGroupMaskGradient*;
     _ZZN9gui_forms22PreparedParagraphProof*;
     _ZZN9gui_forms22PreparedSourceEndpoint*;
     _ZZN9gui_forms22PreparedTextWakeTarget*;
@@ -17445,6 +17479,7 @@
     _ZZNK9gui_forms14PageSetOptions*;
     _ZZNK9gui_forms14PageTakeResult*;
     _ZZNK9gui_forms14PaintEventArgs*;
+    _ZZNK9gui_forms14PaintGroupMask*;
     _ZZNK9gui_forms14PaintTransform*;
     _ZZNK9gui_forms14ParagraphPaint*;
     _ZZNK9gui_forms14ParagraphStyle*;
@@ -17949,6 +17984,7 @@
     _ZZNK9gui_forms18PageContentRequest*;
     _ZZNK9gui_forms18PageControlContent*;
     _ZZNK9gui_forms18PageSelectingEvent*;
+    _ZZNK9gui_forms18PaintGroupMaskClip*;
     _ZZNK9gui_forms18PaintLeaseSnapshot*;
     _ZZNK9gui_forms18ParagraphGlyphRuns*;
     _ZZNK9gui_forms18PartGeometryBuffer*;
@@ -18071,6 +18107,7 @@
     _ZZNK9gui_forms19ObjectDetailsColumn*;
     _ZZNK9gui_forms19OffscreenAttachment*;
     _ZZNK9gui_forms19PageSelectionChange*;
+    _ZZNK9gui_forms19PaintGroupMaskShape*;
     _ZZNK9gui_forms19PaintTransformGroup*;
     _ZZNK9gui_forms19ParameterValidation*;
     _ZZNK9gui_forms19PartGeneratorInputs*;
@@ -18308,6 +18345,7 @@
     _ZZNK9gui_forms22ObjectDetailsPaintWork*;
     _ZZNK9gui_forms22OffscreenRasterOptions*;
     _ZZNK9gui_forms22PageContextMenuRequest*;
+    _ZZNK9gui_forms22PaintGroupMaskGradient*;
     _ZZNK9gui_forms22PreparedParagraphProof*;
     _ZZNK9gui_forms22PreparedSourceEndpoint*;
     _ZZNK9gui_forms22PreparedTextWakeTarget*;

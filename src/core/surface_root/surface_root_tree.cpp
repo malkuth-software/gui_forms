@@ -8055,10 +8055,11 @@ std::shared_ptr<const PaintGroupEffect> SurfaceRoot::painted_content_effect(Cont
             // Under forced high contrast the colour stages are suppressed;
             // the blur and masks keep their reach and shape.
             std::shared_ptr<const PaintGroupEffect> suppressed{};
-            if ((*painted).blur > 0.0 || !(*painted).masks.empty()) {
+            if ((*painted).blur > 0.0 || !(*painted).masks.empty() || (*painted).vector_mask) {
                 PaintGroupEffect copy{};
                 copy.blur = (*painted).blur;
                 copy.masks = (*painted).masks;
+                copy.vector_mask = (*painted).vector_mask;
                 suppressed = gui_forms::detail::make_library_shared<const PaintGroupEffect>(std::move(copy));
             }
             detail::ControlTreeAccess::root_contrast_content_effect(control) = std::move(suppressed);

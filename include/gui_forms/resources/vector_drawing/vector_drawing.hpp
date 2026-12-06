@@ -8,8 +8,9 @@
 // - role_coverage: one coverage mask per colour role (each slot the file
 //   leaves open), so a theme recolours an icon at present time without
 //   baking it again;
-// - paint: the drawing's paths, paints, clips and groups through a Painter,
-//   under its transform.
+// - paint: the drawing's paths, paints, clips, groups and masks through a
+//   Painter, under its transform (masks and overlapping clips as groups'
+//   vector masks, PaintGroupMask).
 //
 // Slots are the colours the file leaves open: `currentColor` and each CSS
 // variable a paint names, `var(--accent, #3366cc)` being the role "accent"
@@ -18,8 +19,8 @@
 //
 // Reading is bounded (stx_svg's limits; `icon` reads take the far smaller
 // icon limits) and refuses by name; content the reader does not draw (text,
-// images, patterns, markers, masks, filters) is skipped and counted
-// (skipped_summary). No stx_svg type is public.
+// images, patterns, markers, filters, and masks it cannot hold) is skipped
+// and counted (skipped_summary). No stx_svg type is public.
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/engine/types/engine_types.hpp"
@@ -93,8 +94,12 @@ public:
     [[nodiscard]] bool skipped_content() const noexcept;
     [[nodiscard]] std::string skipped_summary() const;
     // Whether the file holds text, raster images or filter effects, each
-    // skipped. A mask is not a filter: its content draws unmasked and is
-    // counted as "mask" in skipped_summary.
+    // skipped. Masks are drawn (the raster emitters exactly, the painter
+    // through a group's vector mask, PaintGroupMask); a mask the drawing
+    // cannot hold (stx_svg's Skipped::mask: one used inside its own
+    // content, or content in bounding-box units on a group) draws unmasked
+    // and counts as a filter here, as an effect the file asked for and
+    // does not get.
     [[nodiscard]] bool has_text() const noexcept;
     [[nodiscard]] bool has_images() const noexcept;
     [[nodiscard]] bool has_filters() const noexcept;

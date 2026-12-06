@@ -8,8 +8,55 @@
 
 namespace gui_forms {
 
+namespace {
+
+bool valid_mask_shape(const PaintGroupMaskShape& shape) noexcept {
+    if (!valid_paint_path(shape.path.path) || !valid_paint_transform(shape.map)) return false;
+    if (shape.rule != PolygonFillRule::nonzero && shape.rule != PolygonFillRule::even_odd) return false;
+    if (!std::isfinite(shape.opacity)) return false;
+    const PaintGroupMaskGradient& gradient = shape.gradient;
+    if (!gradient.ramp.owner) return true;
+    if (!valid_prepared_gradient_ramp(gradient.ramp) || !valid_paint_transform(gradient.map)) return false;
+    const bool finite = std::isfinite(gradient.start.x) && std::isfinite(gradient.start.y) &&
+                        std::isfinite(gradient.end.x) && std::isfinite(gradient.end.y) &&
+                        std::isfinite(gradient.focus.x) && std::isfinite(gradient.focus.y);
+    if (!finite) return false;
+    if (gradient.kind == PreparedGradientKind::linear) return true;
+    const bool round = gradient.radii.width > 0.0 && gradient.radii.height > 0.0 &&
+                       std::isfinite(gradient.radii.width) && std::isfinite(gradient.radii.height) &&
+                       gradient.focus_radius >= 0.0 && gradient.focus_radius < 1.0;
+    return round;
+}
+
+} // namespace
+
+bool valid_paint_group_mask(const PaintGroupMask& mask) noexcept {
+    const bool known = mask.mode == PaintGroupMaskMode::alpha || mask.mode == PaintGroupMaskMode::luminance ||
+                       mask.mode == PaintGroupMaskMode::coverage;
+    if (!known || !valid_paint_transform(mask.map)) return false;
+    for (const Point corner : mask.region) {
+        if (!std::isfinite(corner.x) || !std::isfinite(corner.y)) return false;
+    }
+    std::size_t count = mask.shapes.size();
+    for (const PaintGroupMaskClip& clip : mask.clips) {
+        if (clip.shapes.size() > maximum_paint_group_mask_shapes) return false;
+        count += clip.shapes.size();
+    }
+    if (count > maximum_paint_group_mask_shapes) return false;
+    for (const PaintGroupMaskShape& shape : mask.shapes) {
+        if (!valid_mask_shape(shape)) return false;
+    }
+    for (const PaintGroupMaskClip& clip : mask.clips) {
+        for (const PaintGroupMaskShape& shape : clip.shapes) {
+            if (!valid_mask_shape(shape)) return false;
+        }
+    }
+    return true;
+}
+
 bool valid_paint_group_effect(const PaintGroupEffect& effect) noexcept {
     if (!(effect.blur >= 0.0 && effect.blur <= maximum_paint_group_effect_blur)) return false;
+    if (effect.vector_mask && !valid_paint_group_mask(*effect.vector_mask)) return false;
     if (effect.masks.size() > SurfaceMaterial::maximum_mask_layers) return false;
     for (const MaterialMaskLayer& layer : effect.masks) {
         if (layer.source.kind == MaterialFillKind::image) return false;

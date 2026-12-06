@@ -1275,6 +1275,9 @@ public:
         std::int64_t effect_top{};
         Size effect_size{};
         double effect_scale{1.0};
+        // The bounds' device rectangle on the group's image (the vector
+        // mask's frame, GroupEffectPlacement::device_bounds).
+        Rect effect_device{};
     };
     std::array<GroupLevel, maximum_paint_group_depth> groups{};
     // An isolated group drawn under a turning map (begin_group): its image,
@@ -4033,6 +4036,10 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
         level.effect_top = static_cast<std::int64_t>(std::floor(bounds_device.top())) - device.top();
         level.effect_size = Size{group.bounds.width, group.bounds.height};
         level.effect_scale = static_cast<double>(parent_matrix.getScaleX());
+        level.effect_device = Rect{static_cast<double>(bounds_device.left()) - static_cast<double>(device.left()),
+                                   static_cast<double>(bounds_device.top()) - static_cast<double>(device.top()),
+                                   static_cast<double>(bounds_device.width()),
+                                   static_cast<double>(bounds_device.height())};
         // The group's own commands stay within its bounds.
         clip_rect(group.bounds);
     }
@@ -4083,7 +4090,8 @@ void SkiaRaster::end_group() {
         const detail::GroupEffectPlacement placement{.bounds_left = level.effect_left,
                                                      .bounds_top = level.effect_top,
                                                      .bounds_size = level.effect_size,
-                                                     .scale = DeviceScale{level.effect_scale}};
+                                                     .scale = DeviceScale{level.effect_scale},
+                                                     .device_bounds = level.effect_device};
         const detail::GroupEffectStatus status =
             detail::apply_group_effect(level.effect, image, placement, impl.effect_work);
         if (status == detail::GroupEffectStatus::refused) impl.group_refusals = impl.group_refusals + 1U;

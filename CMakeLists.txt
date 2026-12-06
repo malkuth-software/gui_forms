@@ -936,6 +936,7 @@ add_library(gui_forms_core STATIC
     src/core/display/extent/display_extent.cpp
     src/core/display/recording_painter/recording_painter.cpp
     src/core/display/group_effect/group_effect.cpp
+    src/core/display/group_effect/group_mask.cpp
     src/core/display/frame_batch/frame_batch.cpp
     src/core/display/frame_plan/frame_plan.cpp
     src/core/display/frame_plan/generate_paint_item.cpp
