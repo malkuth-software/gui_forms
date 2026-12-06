@@ -105,7 +105,8 @@ extern "C" {
  * the controls table's set_viewport_fit and viewport_fit), additions
  * only; and a public state query per stateful handle kind that had
  * none (IC study decision 7): windows.lifecycle (gf_window_lifecycle) and
- * runtime.splashscreen_state (gf_splashscreen_state), additions only. The
+ * runtime.splashscreen_state (gf_splashscreen_state), additions only;
+ * and the automation table's reply_cancelled, appended. The
  * behavioural constraints of every table are declared beside this header
  * (gf_abi_<table>.ic.toml) and generate the // ic: lines above its slots. */
 #define GF_ABI_MAJOR 1u
@@ -6929,9 +6930,10 @@ typedef struct gf_automation_table {
      * release is not called. */
     gf_status (GF_CALL* register_tool)(const gf_automation_tool* tool);
     /* Withdraws the tool name; GF_STATUS_NOT_FOUND when none has it. No
-     * call of it starts after this begins, and this returns once its calls
-     * on other threads returned; a call must not wait for the thread that
-     * withdraws its tool. */
+     * call of it starts after this begins; its running calls are cancelled
+     * (reply_cancelled answers 1), and this returns once those on other
+     * threads returned. A call must not wait for the thread that withdraws
+     * its tool. */
     gf_status (GF_CALL* unregister_tool)(gf_utf8_view name);
     /* Appends UTF-8 text to a call's reply (at most 4 MiB in all), a
      * failed reply too (sent after the error's text).
@@ -6959,6 +6961,14 @@ typedef struct gf_automation_table {
     gf_status (GF_CALL* unregister_inspect_section)(gf_utf8_view name);
     /* Appends UTF-8 text to an inspect request's answer. */
     gf_status (GF_CALL* inspect_append)(void* text, gf_utf8_view utf8);
+    /* Since 1.7. 1 into cancelled once the call's tool was withdrawn
+     * (unregister_tool) during the call, else 0: the handler should then
+     * stop and return. unregister_tool waits for every call of the tool on
+     * another thread, so a handler that runs long polls this between its
+     * steps; one that does not holds unregister_tool until it returns.
+     * GF_STATUS_INVALID_ARGUMENT for a null token or cancelled,
+     * GF_STATUS_STALE_HANDLE for a token not live. */
+    gf_status (GF_CALL* reply_cancelled)(void* reply, uint32_t* cancelled);
 } gf_automation_table;
 
 /*

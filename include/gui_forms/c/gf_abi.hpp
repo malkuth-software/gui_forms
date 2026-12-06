@@ -4136,6 +4136,14 @@ public:
         return called;
     }
 
+    [[nodiscard]] gf_status reply_cancelled(void* reply, uint32_t* cancelled) const noexcept {
+        if (table_.struct_size < 168u || table_.reply_cancelled == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.reply_cancelled(reply, cancelled);
+        return called;
+    }
+
 private:
     gf_automation_table table_;
 };

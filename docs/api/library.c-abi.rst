@@ -569,6 +569,8 @@ Types
 
    .. cpp:function:: gf_status inspect_append(void* text, gf_utf8_view utf8) const noexcept
 
+   .. cpp:function:: gf_status reply_cancelled(void* reply, uint32_t* cancelled) const noexcept
+
    .. cpp:function:: gf_status set_window_drivable(gf_object window, uint32_t drivable) const noexcept
 
    .. cpp:function:: gf_status set_window_destructive(gf_object window, uint32_t destructive) const noexcept
@@ -2050,6 +2052,8 @@ Types
    .. cpp:member:: gf_status (*unregister_inspect_section)(gf_utf8_view name)
 
    .. cpp:member:: gf_status (*inspect_append)(void* text, gf_utf8_view utf8)
+
+   .. cpp:member:: gf_status (*reply_cancelled)(void* reply, uint32_t* cancelled)
 
    .. cpp:member:: uint32_t struct_size
 

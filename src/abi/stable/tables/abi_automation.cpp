@@ -65,6 +65,7 @@ constexpr SlotIdentity reply_fail_slot{GF_TABLE_AUTOMATION, 15U};
 constexpr SlotIdentity register_section_slot{GF_TABLE_AUTOMATION, 16U};
 constexpr SlotIdentity unregister_section_slot{GF_TABLE_AUTOMATION, 17U};
 constexpr SlotIdentity inspect_append_slot{GF_TABLE_AUTOMATION, 18U};
+constexpr SlotIdentity reply_cancelled_slot{GF_TABLE_AUTOMATION, 19U};
 
 // The 1.6 sizes of the records: every field through release.
 constexpr std::uint32_t tool_size_1_6 = 104U;
@@ -725,6 +726,24 @@ gf_status GF_CALL automation_inspect_append(void* text, gf_utf8_view utf8) noexc
     return call_slot(inspect_append_slot, inspect_append_body, text, utf8);
 }
 
+gf_status reply_cancelled_body(void* reply, std::uint32_t* cancelled) {
+    if (reply == nullptr || cancelled == nullptr) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, reply_cancelled_slot, "reply is a call's token; cancelled is required");
+    }
+    TokenTable& table = tokens();
+    const stxlib::ScopedLock lock(table.lock);
+    TokenEntry* const entry = live_entry(table, reply);
+    if (entry == nullptr || (*entry).reply == nullptr) {
+        return fail(GF_STATUS_STALE_HANDLE, reply_cancelled_slot, "the call's token is not live");
+    }
+    *cancelled = (*(*entry).reply).cancelled() ? 1U : 0U;
+    return GF_STATUS_OK;
+}
+
+gf_status GF_CALL automation_reply_cancelled(void* reply, std::uint32_t* cancelled) noexcept {
+    return call_slot(reply_cancelled_slot, reply_cancelled_body, reply, cancelled);
+}
+
 constexpr gf_automation_table table{
     .struct_size = sizeof(gf_automation_table),
     .abi_minor = GF_ABI_MINOR,
@@ -747,6 +766,7 @@ constexpr gf_automation_table table{
     .register_inspect_section = &automation_register_inspect_section,
     .unregister_inspect_section = &automation_unregister_inspect_section,
     .inspect_append = &automation_inspect_append,
+    .reply_cancelled = &automation_reply_cancelled,
 };
 
 } // namespace
