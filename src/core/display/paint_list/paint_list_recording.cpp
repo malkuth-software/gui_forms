@@ -219,7 +219,7 @@ struct WalkLevel final {
     group.opacity = command.scalar;
     const double composite = command.secondary_scalar;
     const bool known = composite >= 0.0 && composite <= static_cast<double>(paint_group_composite_last);
-    group.composite = known ? static_cast<PaintGroupComposite>(gui_forms::detail::saturating_cast<std::uint8_t>(composite))
+    group.composite = known ? static_cast<PaintGroupComposite>(static_cast<std::uint8_t>(composite))
                             : PaintGroupComposite::source_over;
     group.isolated = command.tertiary_scalar != 0.0;
     group.effect = command.group_effect;

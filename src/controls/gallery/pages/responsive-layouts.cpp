@@ -139,7 +139,8 @@ private:
     }
 
     void describe_width(const double width) {
-        (*document_.gallery_responsive_width_value).text = "Stage " + std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(width)) +
+        (*document_.gallery_responsive_width_value).text =
+            "Stage " + std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(width)) +
                                   " px · minimum " +
                                   std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(stage_minimum)) +
                                   " · maximum " +
@@ -222,9 +223,9 @@ private:
 
     void on_scrolled(ScrollEvent& event) {
         (*document_.gallery_responsive_scroll_status).text = "Scroll · x " +
-                                   std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(event.new_value)) +
+                                   std::to_string(static_cast<std::int32_t>(event.new_value)) +
                                    " of " +
-                                   std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(
+                                   std::to_string(static_cast<std::int32_t>(
                                        (*document_.gallery_responsive_scroll).horizontal_scroll().maximum()));
     }
 

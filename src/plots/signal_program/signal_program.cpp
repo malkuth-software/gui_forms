@@ -4,7 +4,6 @@
 // pass verifies them through the entries in signal_entries below.
 
 #include "gui_forms/plots/signal_program/signal_program.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 // Built without the gui_forms plugin's effect pass (GUI_FORMS_EFFECT_VERIFY
 // OFF, or a toolchain that cannot load the plugin), CMake defines this, and
@@ -235,7 +234,7 @@ SignalFrame SignalClock::advance(FrameTime now, std::uint32_t samples_per_tick) 
     if (since.count() < 0.0) return frame;
     // Ticks whose time has come: those at or before now.
     const double due_ticks = std::floor(since.count() * signal_tick_rate) + 1.0;
-    const std::uint64_t due = gui_forms::detail::saturating_cast<std::uint64_t>(due_ticks);
+    const std::uint64_t due = static_cast<std::uint64_t>(due_ticks);
     if (due <= next_tick_) return frame;
     std::uint64_t pending = due - next_tick_;
     if (pending > maximum_ticks_per_frame) {

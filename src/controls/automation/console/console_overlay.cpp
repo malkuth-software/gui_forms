@@ -333,9 +333,9 @@ public:
         screen_.clear();
         screen_.set_visible_rows(wanted_rows_);
         rasters_.clear();
-        const std::uint32_t cell_width = gui_forms::detail::saturating_cast<std::uint32_t>(std::max(1.0, std::round(advance_ * density_)));
+        const std::uint32_t cell_width = static_cast<std::uint32_t>(std::max(1.0, std::round(advance_ * density_)));
         const std::uint32_t cell_height =
-            gui_forms::detail::saturating_cast<std::uint32_t>(std::max(1.0, std::ceil(line_height_ * density_)));
+            static_cast<std::uint32_t>(std::max(1.0, std::ceil(line_height_ * density_)));
         if (cell_width != glyphs_.cell_width() || cell_height != glyphs_.cell_height() ||
             density_ != glyphs_.density()) {
             glyphs_.reset(cell_width, cell_height, std::round(baseline_ * density_), density_);

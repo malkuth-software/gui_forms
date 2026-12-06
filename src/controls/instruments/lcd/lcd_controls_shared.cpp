@@ -34,8 +34,10 @@ DeviceExtent lcd_device_extent(Size size, double scale) noexcept {
                         size.width > 0.0 && size.height > 0.0 && scale > 0.0;
     if (!usable) return extent;
     const double limit = static_cast<double>(maximum_part_raster_side);
-    extent.width = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(std::ceil(size.width * scale), 0.0, limit));
-    extent.height = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(std::ceil(size.height * scale), 0.0, limit));
+    extent.width =
+        gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(std::ceil(size.width * scale), 0.0, limit));
+    extent.height =
+        gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(std::ceil(size.height * scale), 0.0, limit));
     return extent;
 }
 

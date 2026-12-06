@@ -1,6 +1,5 @@
 #include "pages.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "retained-layout-panels_form.hpp"
 #include <cstdint>
@@ -44,7 +43,7 @@ private:
     }
 
     void on_share_changed(const double value) {
-        (*note_).text = "Shared table value " + std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(value)) +
+        (*note_).text = "Shared table value " + std::to_string(static_cast<std::int32_t>(value)) +
                           " · slider and progress bar bind one Value<double>; authored bounds never become the "
                           "parent-assigned slot.";
     }

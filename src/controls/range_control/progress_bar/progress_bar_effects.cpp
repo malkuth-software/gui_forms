@@ -111,7 +111,8 @@ void ProgressStripes::run(const EffectView<ProgressBar>& parent, const EffectFra
     const double bands = span / stripes.pitch;
     std::size_t count = 0U;
     if (span > 0.0) count = maximum_stripes;
-    if (span > 0.0 && bands >= 0.0 && bands < static_cast<double>(maximum_stripes)) count = static_cast<std::size_t>(bands) + 1U;
+    const bool fits = bands >= 0.0 && bands < static_cast<double>(maximum_stripes);
+    if (span > 0.0 && fits) count = static_cast<std::size_t>(bands) + 1U;
 
     canvas.save();
     canvas.clip_rounded_rect(clip, stripes.clip_radius);

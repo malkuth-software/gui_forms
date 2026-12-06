@@ -704,7 +704,8 @@ void NavigationPane::layout_collapsed(Rect surface, std::span<const std::size_t>
     placed.collapse_glyph = centred_square(placed.collapse_button, arrow_glyph_side * scale);
     const double icon_extent = collapsed_icon_height * scale;
     const double room = height - placed.collapse_button.height - minimum_caption_height * scale;
-    const std::size_t fit = room > 0.0 ? gui_forms::detail::saturating_cast<std::size_t>(std::floor(room / icon_extent)) : 0U;
+    const std::size_t fit =
+        room > 0.0 ? gui_forms::detail::saturating_cast<std::size_t>(std::floor(room / icon_extent)) : 0U;
     const std::size_t wanted = std::min(button_count_, shown.size());
     const std::size_t icons = std::min(wanted, fit);
     placed.button_capacity = fit;
@@ -760,7 +761,8 @@ void NavigationPane::layout_expanded(Rect surface, std::span<const std::size_t> 
     const double grip_extent = grip_height * scale;
     const double fixed = header_extent + grip_extent + strip_extent + minimum_content_height * scale;
     const std::size_t capacity =
-        height > fixed ? gui_forms::detail::saturating_cast<std::size_t>(std::floor((height - fixed) / large_extent)) : 0U;
+        height > fixed
+            ? gui_forms::detail::saturating_cast<std::size_t>(std::floor((height - fixed) / large_extent)) : 0U;
     const std::size_t large = std::min({button_count_, shown.size(), capacity});
     placed.button_capacity = capacity;
     placed.large_count = large;
@@ -789,7 +791,8 @@ void NavigationPane::layout_expanded(Rect surface, std::span<const std::size_t> 
     const double strip_end = placed.configure_button.empty() ? width - overflow_padding * scale
                                                              : placed.configure_button.x;
     const double room = strip_end - overflow_padding * scale;
-    const std::size_t cells = room > 0.0 ? gui_forms::detail::saturating_cast<std::size_t>(std::floor(room / cell)) : 0U;
+    const std::size_t cells =
+        room > 0.0 ? gui_forms::detail::saturating_cast<std::size_t>(std::floor(room / cell)) : 0U;
     const std::size_t rest = shown.size() - large;
     const std::size_t icons = std::min(rest, cells);
     const double icons_left = strip_end - static_cast<double>(icons) * cell;

@@ -233,10 +233,13 @@ bool draw_turned_card(const CardFaceView& front, const CardFaceView& back, const
     const double last_y = std::ceil(covered.bottom() * scale) + 1.0;
     const double width_limit = static_cast<double>(destination.extent.width);
     const double height_limit = static_cast<double>(destination.extent.height);
-    const std::uint32_t x_begin = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(first_x, 0.0, width_limit));
-    const std::uint32_t y_begin = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(first_y, 0.0, height_limit));
+    const std::uint32_t x_begin =
+        gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(first_x, 0.0, width_limit));
+    const std::uint32_t y_begin =
+        gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(first_y, 0.0, height_limit));
     const std::uint32_t x_end = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(last_x, 0.0, width_limit));
-    const std::uint32_t y_end = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(last_y, 0.0, height_limit));
+    const std::uint32_t y_end =
+        gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(last_y, 0.0, height_limit));
 
     for (std::uint32_t y = y_begin; y < y_end; ++y) {
         std::uint8_t* const line = destination.pixels.data() + static_cast<std::size_t>(y) * destination.row_bytes;

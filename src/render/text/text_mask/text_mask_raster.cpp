@@ -1,5 +1,4 @@
 #include "text_mask_native.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <stxlib/result.hpp>
 #include <stxlib/types.hpp>
@@ -34,7 +33,7 @@ RasterConfiguration make_raster_configuration(const MaskOptions& options) {
     if (!std::isfinite(scaled_fixed) || scaled_fixed < 1.0 || scaled_fixed > 1073741824.0) {
         throw NativeFailure(TextMaskStatus::unsupported_profile);
     }
-    result.style.size = gui_forms::detail::saturating_cast<stxlib::i64>(std::floor(scaled_fixed + 0.5));
+    result.style.size = static_cast<stxlib::i64>(std::floor(scaled_fixed + 0.5));
     // ADR-004: outline_gray is the shared light auto-hinted grey profile.
     result.style.fit = stxlib::glyphs::Fit::light;
     if (options.raster == TextMaskRaster::true_mono) {

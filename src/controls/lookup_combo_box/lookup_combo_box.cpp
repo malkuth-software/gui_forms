@@ -218,7 +218,8 @@ public:
             arguments.handled = true;
             const double y = arguments.location.y - header_height;
             if (y >= 0.0) {
-                const std::size_t position = first_ + gui_forms::detail::saturating_cast<std::size_t>(std::floor(y / row_height));
+                const std::size_t position =
+                    first_ + gui_forms::detail::saturating_cast<std::size_t>(std::floor(y / row_height));
                 if (position < owner_.filtered_.size() && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
                                                                                        row_activated_, position)) return;
             }

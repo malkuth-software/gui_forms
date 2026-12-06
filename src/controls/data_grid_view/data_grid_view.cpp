@@ -4285,7 +4285,8 @@ void DataGridView::handle_pointer(PointerEvent& event) {
             const std::size_t highest = maximum_first_row(layout);
             const double last = static_cast<double>(highest);
             const double lowest = static_cast<double>(std::min(frozen_rows(), highest));
-            const std::size_t next = gui_forms::detail::saturating_cast<std::size_t>(std::clamp(moved, std::min(lowest, last), last));
+            const std::size_t next =
+                gui_forms::detail::saturating_cast<std::size_t>(std::clamp(moved, std::min(lowest, last), last));
             if (next != first) set_first_displayed_row(DataGridViewRowPosition{next});
         }
         event.handled = true;

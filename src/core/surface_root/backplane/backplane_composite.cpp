@@ -67,7 +67,7 @@ void composite_raster(const PartRaster& raster, Rect placed, Rect clip, double o
     const std::int64_t row_start = first_pixel(std::max(top, clip_top), rows);
     const std::int64_t row_end = first_pixel(std::min(top + height, clip_bottom), rows);
     const double alpha = std::clamp(opacity, 0.0, 1.0);
-    const std::uint32_t weight = gui_forms::detail::saturating_cast<std::uint32_t>(std::floor(alpha * 255.0 + 0.5));
+    const std::uint32_t weight = static_cast<std::uint32_t>(std::floor(alpha * 255.0 + 0.5));
     if (weight == 0U) return;
     const std::span<const std::uint8_t> pixels = raster.pixels();
     // The image's storage and row stride, read once: the byte stores below

@@ -181,9 +181,11 @@ bool SeriesPicker::nearest_unordered(const Source& source, SeriesIdentity series
     const double last_row = static_cast<double>(grid_rows_) - 1.0;
     if (right < 0.0 || bottom < 0.0 || left > last_column || top > last_row) return false;
     const std::size_t first_column = gui_forms::detail::saturating_cast<std::size_t>(std::fmax(0.0, std::floor(left)));
-    const std::size_t end_column = gui_forms::detail::saturating_cast<std::size_t>(std::fmin(last_column, std::floor(right))) + 1U;
+    const std::size_t end_column =
+        gui_forms::detail::saturating_cast<std::size_t>(std::fmin(last_column, std::floor(right))) + 1U;
     const std::size_t first_row = gui_forms::detail::saturating_cast<std::size_t>(std::fmax(0.0, std::floor(top)));
-    const std::size_t end_row = gui_forms::detail::saturating_cast<std::size_t>(std::fmin(last_row, std::floor(bottom))) + 1U;
+    const std::size_t end_row =
+        gui_forms::detail::saturating_cast<std::size_t>(std::fmin(last_row, std::floor(bottom))) + 1U;
     bool replaced = false;
     for (std::size_t row = first_row; row < end_row; ++row) {
         for (std::size_t column = first_column; column < end_column; ++column) {

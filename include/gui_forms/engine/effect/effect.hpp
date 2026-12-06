@@ -238,13 +238,10 @@ GUI_FORMS_EFFECT_VOCABULARY(10, 0)
 GUI_FORMS_EFFECT_VOCABULARY(40, 0)
 [[nodiscard]] GUI_FORMS_API double effect_sine(double x) noexcept;
 
-// A colour with its alpha scaled by `factor`, clamped to [0, 1]; a factor
-// that is not a number fades it out. (Effect code names no library helper,
-// so the conversion is bounded here: NaN passes through effect_clamp.)
+// A colour with its alpha scaled by `factor`, clamped to [0, 1].
 GUI_FORMS_EFFECT_VOCABULARY(6, 0)
 [[nodiscard]] constexpr Color effect_faded(Color color, double factor) noexcept {
-    const double scaled = static_cast<double>(color.alpha) * factor;
-    const double alpha = scaled >= 0.0 ? effect_clamp(scaled, 0.0, 255.0) : 0.0;
+    const double alpha = effect_clamp(static_cast<double>(color.alpha) * factor, 0.0, 255.0);
     const Color faded = Color::rgba(color.red, color.green, color.blue, static_cast<std::uint8_t>(alpha));
     return faded;
 }

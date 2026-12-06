@@ -1154,7 +1154,8 @@ DeviceExtent Plot3DScene::device_extent(const Plot3DFrame& frame) noexcept {
     const double height = std::round(frame.height * scale);
     if (!(width >= 1.0) || !(height >= 1.0)) return DeviceExtent{};
     if (width > static_cast<double>(maximum_side) || height > static_cast<double>(maximum_side)) return DeviceExtent{};
-    const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(width), gui_forms::detail::saturating_cast<std::uint32_t>(height)};
+    const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(width),
+                              gui_forms::detail::saturating_cast<std::uint32_t>(height)};
     return extent;
 }
 

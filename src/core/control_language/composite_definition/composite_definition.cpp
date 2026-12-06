@@ -12,7 +12,6 @@
 #include "../../theme_language/compiler/theme_compiler.hpp"
 
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
@@ -218,7 +217,7 @@ std::int64_t signed_default(const std::string_view written) noexcept {
     if (result.ec == std::errc{} && result.ptr == written.data() + written.size()) return exact;
     const double number = number_of(written);
     if (!(number >= -9223372036854775808.0 && number < 9223372036854775808.0)) return 0;
-    const std::int64_t converted = gui_forms::detail::saturating_cast<std::int64_t>(number);
+    const std::int64_t converted = static_cast<std::int64_t>(number);
     return converted;
 }
 
@@ -229,7 +228,7 @@ std::uint64_t unsigned_default(const std::string_view written) noexcept {
     if (result.ec == std::errc{} && result.ptr == written.data() + written.size()) return exact;
     const double number = number_of(written);
     if (!(number >= 0.0 && number < 18446744073709551616.0)) return 0U;
-    const std::uint64_t converted = gui_forms::detail::saturating_cast<std::uint64_t>(number);
+    const std::uint64_t converted = static_cast<std::uint64_t>(number);
     return converted;
 }
 

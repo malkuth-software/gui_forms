@@ -216,7 +216,8 @@ void Dial::on_paint(Painter& painter, Rect) {
     const double span = maximum.read() - minimum.read();
     if (frequency > 0.0 && span > 0.0) {
         const double requested = std::floor(span / frequency) + 1.0;
-        const std::size_t marks = gui_forms::detail::saturating_cast<std::size_t>(std::clamp(requested, 2.0, static_cast<double>(most_marks)));
+        const double held = std::clamp(requested, 2.0, static_cast<double>(most_marks));
+        const std::size_t marks = gui_forms::detail::saturating_cast<std::size_t>(held);
         PartPaint mark{.role = PartRole::graticule, .states = declared.graticule.drawn_state_set(),
                        .family = ControlVisualRole::progress};
         mark.corner_radius.set(placed.mark * 0.5);

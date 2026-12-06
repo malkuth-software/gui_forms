@@ -12,7 +12,6 @@
 
 #include "stxlib/math.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
@@ -996,8 +995,8 @@ void extend_at_box(std::vector<std::size_t>& map, double start, double end) noex
     const double first = std::clamp(std::ceil(start - 0.5), 0.0, last_output);
     const double last = std::clamp(std::floor(end - 0.5), 0.0, last_output);
     if (first > last) return;
-    const std::size_t first_index = gui_forms::detail::saturating_cast<std::size_t>(first);
-    const std::size_t last_index = gui_forms::detail::saturating_cast<std::size_t>(last);
+    const std::size_t first_index = static_cast<std::size_t>(first);
+    const std::size_t last_index = static_cast<std::size_t>(last);
     const std::size_t first_entry = map[first_index];
     const std::size_t last_entry = map[last_index];
     for (std::size_t output = 0U; output < first_index; ++output) map[output] = first_entry;
@@ -1012,8 +1011,8 @@ FinishRect finish_surface(Rect box) noexcept {
     const double top = std::floor(box.y + 0.5);
     const double right = std::floor(box.right() + 0.5);
     const double bottom = std::floor(box.bottom() + 0.5);
-    const FinishRect surface{gui_forms::detail::saturating_cast<std::int64_t>(left), gui_forms::detail::saturating_cast<std::int64_t>(top),
-                             gui_forms::detail::saturating_cast<std::int64_t>(right - left), gui_forms::detail::saturating_cast<std::int64_t>(bottom - top)};
+    const FinishRect surface{static_cast<std::int64_t>(left), static_cast<std::int64_t>(top),
+                             static_cast<std::int64_t>(right - left), static_cast<std::int64_t>(bottom - top)};
     return surface;
 }
 
@@ -1117,7 +1116,7 @@ constexpr double rim_default_lightness = 0.12;
 std::uint32_t rim_dot_side(double scale) noexcept {
     const double rounded = std::floor(scale + 0.5);
     const double side = std::max(1.0, rounded);
-    return gui_forms::detail::saturating_cast<std::uint32_t>(side);
+    return static_cast<std::uint32_t>(side);
 }
 
 // The device pixels along either axis after which a rim relief's dots
@@ -1182,7 +1181,7 @@ double rim_tone(const RimField& field, double x, double y) noexcept {
 std::int8_t rim_step(double value, double threshold) noexcept {
     const double scaled = std::clamp(value, 0.0, 0.999) * 3.0;
     const double floor_step = std::floor(scaled);
-    std::int32_t step = gui_forms::detail::saturating_cast<std::int32_t>(floor_step);
+    std::int32_t step = static_cast<std::int32_t>(floor_step);
     if (scaled - floor_step > threshold) step = step + 1;
     return static_cast<std::int8_t>(step);
 }
@@ -1223,7 +1222,7 @@ Color rim_mixed(Color face, Color end, double share) noexcept {
     Color mixed = mix_in_oklab(face, end, share);
     const double alpha = static_cast<double>(face.alpha) +
                          (static_cast<double>(end.alpha) - static_cast<double>(face.alpha)) * share;
-    mixed.alpha = gui_forms::detail::saturating_cast<std::uint8_t>(std::clamp(std::floor(alpha + 0.5), 0.0, 255.0));
+    mixed.alpha = static_cast<std::uint8_t>(std::clamp(std::floor(alpha + 0.5), 0.0, 255.0));
     return mixed;
 }
 
@@ -1300,8 +1299,8 @@ void prepare_rim(const SurfaceMaterial& material, const PrimitiveTarget& target,
     RimLattice lattice{};
     lattice.side = rim_dot_side(scale);
     const double cell = 2.0 * static_cast<double>(lattice.side);
-    lattice.columns = gui_forms::detail::saturating_cast<std::size_t>(std::max(0.0, std::floor(look.box.width / cell)));
-    lattice.rows = gui_forms::detail::saturating_cast<std::size_t>(std::max(0.0, std::floor(look.box.height / cell)));
+    lattice.columns = static_cast<std::size_t>(std::max(0.0, std::floor(look.box.width / cell)));
+    lattice.rows = static_cast<std::size_t>(std::max(0.0, std::floor(look.box.height / cell)));
     if (lattice.columns == 0U || lattice.rows == 0U) return;
     lattice.field = RimField{look.box_shape, look.box, relief.band * scale, 0.5 * scale,
                              relief.mode == MaterialRimReliefMode::raised};
@@ -1375,8 +1374,8 @@ void prepare_rim(const SurfaceMaterial& material, const PrimitiveTarget& target,
         rim.shaded[step] = rim_mixed(face, shade, share);
     }
     rim.side = lattice.side;
-    rim.origin_x = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(box.x + 0.5));
-    rim.origin_y = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(box.y + 0.5));
+    rim.origin_x = static_cast<std::int64_t>(std::floor(box.x + 0.5));
+    rim.origin_y = static_cast<std::int64_t>(std::floor(box.y + 0.5));
     rim.columns = lattice.columns;
     rim.rows = lattice.rows;
     rim.drawn = true;
@@ -1666,8 +1665,8 @@ double stucco_position(std::span<const GradientStop> stops, double t, std::size_
     const double span = high.offset - low.offset;
     if (span <= 0.0) return t;
     const double share = std::clamp((t - low.offset) / span, 0.0, 1.0);
-    const std::size_t column = gui_forms::detail::saturating_cast<std::size_t>(static_cast<double>(x) / cell) % 4U;
-    const std::size_t row = gui_forms::detail::saturating_cast<std::size_t>(static_cast<double>(y) / cell) % 4U;
+    const std::size_t column = static_cast<std::size_t>(static_cast<double>(x) / cell) % 4U;
+    const std::size_t row = static_cast<std::size_t>(static_cast<double>(y) / cell) % 4U;
     const double result = share > stucco_thresholds[row][column] ? high.offset : low.offset;
     return result;
 }
@@ -2028,8 +2027,8 @@ PartFilters part_filters(const SurfaceMaterial& material, double scale) noexcept
         const MaterialDropShadow& shadow = (*material.drop_shadow.value());
         filters.shadow = true;
         filters.shadow_half = box_blur_half(shadow.blur_radius, scale);
-        filters.shadow_x = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(shadow.offset.x * scale + 0.5));
-        filters.shadow_y = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(shadow.offset.y * scale + 0.5));
+        filters.shadow_x = static_cast<std::int64_t>(std::floor(shadow.offset.x * scale + 0.5));
+        filters.shadow_y = static_cast<std::int64_t>(std::floor(shadow.offset.y * scale + 0.5));
         filters.shadow_colour = shadow.color;
     }
     filters.blur_half = box_blur_half(material.filter_blur, scale);
@@ -2167,7 +2166,7 @@ void apply_part_filters(const SurfaceMaterial& material, const PrimitiveTarget& 
 // -- the reflection (stage T5, C7) ----------------------------------------------------
 
 std::int64_t nearest_pixel(double value) noexcept {
-    const std::int64_t pixel = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(value + 0.5));
+    const std::int64_t pixel = static_cast<std::int64_t>(std::floor(value + 0.5));
     return pixel;
 }
 
@@ -2401,7 +2400,7 @@ DeviceExtent destination_extent(const PrimitiveTarget& target, double outset) no
     const double scale = target.scale.value;
     const double width = std::ceil((target.logical_size.width + outset * 2.0) * scale);
     const double height = std::ceil((target.logical_size.height + outset * 2.0) * scale);
-    const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(width), gui_forms::detail::saturating_cast<std::uint32_t>(height)};
+    const DeviceExtent extent{static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
     return extent;
 }
 
@@ -2504,7 +2503,7 @@ std::uint64_t corner_pixels(const MaterialLook& look, DeviceExtent extent) noexc
         const Rect& shape = shadow.shape;
         const double columns = corner_span(shape.x, shape.right(), shadow, extent.width);
         const double rows = corner_span(shape.y, shape.bottom(), shadow, extent.height);
-        const std::uint64_t covered = gui_forms::detail::saturating_cast<std::uint64_t>(std::ceil(columns * rows));
+        const std::uint64_t covered = static_cast<std::uint64_t>(std::ceil(columns * rows));
         pixels = pixels + covered;
     }
     return pixels;
@@ -2516,7 +2515,7 @@ std::uint64_t corner_pixels(const MaterialLook& look, DeviceExtent extent) noexc
 std::uint64_t reflected_pixels(const MaterialReflection& reflection, double scale, DeviceExtent extent) noexcept {
     const bool rows = reflection.edge == MaterialEdge::top || reflection.edge == MaterialEdge::bottom;
     const std::uint64_t along = rows ? std::uint64_t{extent.width} : std::uint64_t{extent.height};
-    const std::uint64_t lines = gui_forms::detail::saturating_cast<std::uint64_t>(std::ceil(reflection.reach * scale));
+    const std::uint64_t lines = static_cast<std::uint64_t>(std::ceil(reflection.reach * scale));
     return lines * along;
 }
 
@@ -2844,7 +2843,7 @@ AxisPlan plan_axis(const AxisReach& reach, double logical, double scale, std::ui
         return plan;
     }
     // Whole numbers below 2^32 (the extent's range): the remainder is exact.
-    const std::uint64_t surplus = gui_forms::detail::saturating_cast<std::uint64_t>(length - shortest);
+    const std::uint64_t surplus = static_cast<std::uint64_t>(length - shortest);
     const double phase = static_cast<double>(surplus % std::uint64_t{period});
     for (std::uint32_t attempt = 0U; attempt <= reference_length_tries; ++attempt) {
         const double device = shortest + phase + static_cast<double>(attempt) * whole_period;
@@ -2853,11 +2852,11 @@ AxisPlan plan_axis(const AxisReach& reach, double logical, double scale, std::ui
         const double reference_extent = std::ceil((reference + logical_outset + logical_outset) * scale);
         if (reference * scale != device || reference_extent != outset + device + outset) continue;
         plan.axis.outcome = SliceAxisOutcome::sliced;
-        plan.axis.start = gui_forms::detail::saturating_cast<std::uint32_t>(outset + start);
-        plan.axis.end = gui_forms::detail::saturating_cast<std::uint32_t>(outset + end);
+        plan.axis.start = static_cast<std::uint32_t>(outset + start);
+        plan.axis.end = static_cast<std::uint32_t>(outset + end);
         plan.axis.period = period;
         plan.reference_length = reference;
-        plan.reference_extent = gui_forms::detail::saturating_cast<std::uint32_t>(reference_extent);
+        plan.reference_extent = static_cast<std::uint32_t>(reference_extent);
         return plan;
     }
     plan.axis.outcome = SliceAxisOutcome::fractional;
@@ -2966,7 +2965,7 @@ namespace {
 
 PartShapeKind shape_kind(const PrimitiveParameterBlock& parameters) noexcept {
     const double position = parameters.values[material_shape].number;
-    const PartShapeKind kind = static_cast<PartShapeKind>(gui_forms::detail::saturating_cast<std::uint8_t>(position));
+    const PartShapeKind kind = static_cast<PartShapeKind>(static_cast<std::uint8_t>(position));
     return kind;
 }
 
@@ -2980,7 +2979,7 @@ stxlib::Optional<ControlVisualRole> MaterialPrimitive::theme_material(const Prim
                                                                    ControlVisualRole family) const noexcept {
     const double position = parameters.values[material_recipe].number;
     if (position == family_recipe) return stxlib::Optional<ControlVisualRole>::of(family);
-    const ControlVisualRole role = static_cast<ControlVisualRole>(gui_forms::detail::saturating_cast<std::uint8_t>(position));
+    const ControlVisualRole role = static_cast<ControlVisualRole>(static_cast<std::uint8_t>(position));
     return stxlib::Optional<ControlVisualRole>::of(role);
 }
 
@@ -3114,8 +3113,8 @@ PixelSpan repeating_span(const AxisReach& reach, const double box_start, const d
     const double high = std::floor(box_end - reach.end) - 1.0;
     if (!(low >= 0.0) || !(high > low)) return span;
     const double limit = static_cast<double>(extent);
-    span.first = gui_forms::detail::saturating_cast<std::uint32_t>(std::min(low, limit));
-    span.end = gui_forms::detail::saturating_cast<std::uint32_t>(std::min(high, limit));
+    span.first = static_cast<std::uint32_t>(std::min(low, limit));
+    span.end = static_cast<std::uint32_t>(std::min(high, limit));
     if (span.end <= span.first) return PixelSpan{};
     return span;
 }
@@ -3228,8 +3227,8 @@ void bake_look(const MaterialLook& look, const MaterialImages& images, const Par
 // anchored at the box's top-left corner rounded to the nearest device
 // pixel (dither.hpp), as the finishes are (finish_surface).
 DitherPlane material_dither(const SurfaceMaterial& material, const MaterialLook& look) noexcept {
-    const std::int64_t anchor_x = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(look.box.x + 0.5));
-    const std::int64_t anchor_y = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(look.box.y + 0.5));
+    const std::int64_t anchor_x = static_cast<std::int64_t>(std::floor(look.box.x + 0.5));
+    const std::int64_t anchor_y = static_cast<std::int64_t>(std::floor(look.box.y + 0.5));
     const DitherPlane plane = dither_plane(material.dither, anchor_x, anchor_y);
     return plane;
 }

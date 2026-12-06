@@ -1,7 +1,6 @@
 #pragma once
 
 #include "gui_forms/drawing.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
 
@@ -674,7 +673,7 @@ inline void include_element_visibility(const PathElement& element, PointF point,
         // under the alternate fill.
         const double sweep = std::clamp(element.sweep_angle, -360.0, 360.0);
         const std::int32_t segments = std::max(
-            1, gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(std::abs(sweep) / 12.0)));
+            1, static_cast<std::int32_t>(std::ceil(std::abs(sweep) / 12.0)));
         for (std::int32_t index = 1; index <= segments; ++index) {
             const double ratio = static_cast<double>(index) / segments;
             figure.push_back(point_on_ellipse(element.rect,

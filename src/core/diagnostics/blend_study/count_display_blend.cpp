@@ -2,7 +2,6 @@
 #include "../../display/extent/display_extent.hpp"
 
 #include "gui_forms/types/part_raster/part_raster.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -21,7 +20,7 @@ constexpr double device_limit = 1073741824.0;
 
 std::int32_t device_edge(const double value) noexcept {
     const double bounded = std::clamp(value, -device_limit, device_limit);
-    const std::int32_t edge = gui_forms::detail::saturating_cast<std::int32_t>(bounded);
+    const std::int32_t edge = static_cast<std::int32_t>(bounded);
     return edge;
 }
 
@@ -251,7 +250,7 @@ private:
         level.group.opacity = command.scalar;
         const double composite = command.secondary_scalar;
         const bool known = composite >= 0.0 && composite <= static_cast<double>(PaintGroupComposite::copy);
-        level.group.composite = known ? static_cast<PaintGroupComposite>(gui_forms::detail::saturating_cast<std::uint8_t>(composite))
+        level.group.composite = known ? static_cast<PaintGroupComposite>(static_cast<std::uint8_t>(composite))
                                       : PaintGroupComposite::source_over;
         level.group.isolated = command.tertiary_scalar != 0.0;
         levels_.push_back(level);

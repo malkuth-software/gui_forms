@@ -9,7 +9,6 @@
 #include "theme_compiler.hpp"
 
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 #include "../source_text/theme_source_text.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
@@ -2596,7 +2595,7 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
         } else if (declared.kind == PrimitiveParameterKind::colour) {
             lowered.declaration = RuleDeclaration::colour_value(declared.name, declared.default_colour);
         } else {
-            const std::size_t choice = gui_forms::detail::saturating_cast<std::size_t>(declared.default_number);
+            const std::size_t choice = static_cast<std::size_t>(declared.default_number);
             lowered.declaration = RuleDeclaration::choice_value(declared.name, declared.choices[choice]);
         }
         add_lowered(std::move(lowered));
@@ -3077,7 +3076,7 @@ bool CompilePass::lower_band(const SyntaxNode& node) {
         const double width = first.number;
         if (!(width >= 0.0 && width <= maximum_theme_band_width)) {
             report(DiagnosticCode::value_out_of_range, first.token,
-                   "a band-width from 0 to " + std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(maximum_theme_band_width)) + "px");
+                   "a band-width from 0 to " + std::to_string(static_cast<std::int32_t>(maximum_theme_band_width)) + "px");
             return false;
         }
         band.width.set(width);
@@ -3141,7 +3140,7 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
         }
         const double radius = (*length).number;
         if (!(radius >= 0.0 && radius <= maximum_backdrop_blur)) {
-            report(DiagnosticCode::value_out_of_range, (*length).token, "a blur() radius from 0 to " + std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(maximum_backdrop_blur)) + "px");
+            report(DiagnosticCode::value_out_of_range, (*length).token, "a blur() radius from 0 to " + std::to_string(static_cast<std::int32_t>(maximum_backdrop_blur)) + "px");
             return false;
         }
         step.amount = radius;
@@ -3159,7 +3158,7 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
         }
         const double amount = percent ? (*factor).number / 100.0 : (*factor).number;
         if (!(amount >= 0.0 && amount <= maximum_backdrop_saturation)) {
-            report(DiagnosticCode::value_out_of_range, (*factor).token, "a saturate() factor from 0 to " + std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(maximum_backdrop_saturation)));
+            report(DiagnosticCode::value_out_of_range, (*factor).token, "a saturate() factor from 0 to " + std::to_string(static_cast<std::int32_t>(maximum_backdrop_saturation)));
             return false;
         }
         step.amount = amount;
@@ -3198,7 +3197,7 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
             return false;
         }
         const double scaled = std::round(static_cast<double>(step.colour.alpha) * fraction);
-        step.colour.alpha = gui_forms::detail::saturating_cast<std::uint8_t>(scaled);
+        step.colour.alpha = static_cast<std::uint8_t>(scaled);
     }
     step.amount = 0.0;
     return true;

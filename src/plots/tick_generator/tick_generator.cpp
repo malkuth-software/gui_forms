@@ -1,5 +1,4 @@
 #include "gui_forms/plots/tick_generator/tick_generator.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/binding/number_format/number_format.hpp"
 
@@ -44,7 +43,7 @@ double power_of_ten(std::int32_t exponent) noexcept {
 
 // The exponent of `step` (= mantissa × 10^exponent, mantissa 1, 2 or 5).
 std::int32_t step_exponent(double step) noexcept {
-    std::int32_t exponent = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(engine_log10(step)));
+    std::int32_t exponent = static_cast<std::int32_t>(std::floor(engine_log10(step)));
     if (power_of_ten(exponent) > step) exponent = exponent - 1;
     if (power_of_ten(exponent + 1) <= step) exponent = exponent + 1;
     return exponent;
@@ -260,8 +259,8 @@ TickOutcome linear_ticks(const ScaleMapping& mapping, double low, double high, d
     // Integer positions times the step: never accumulated. Both ends are
     // exact integers below 2^53 (checked above), so the counter is an
     // integer (CERT FLP30-C) and converts both ways exactly.
-    const std::int64_t first_ordinal = gui_forms::detail::saturating_cast<std::int64_t>(first);
-    const std::int64_t last_ordinal = gui_forms::detail::saturating_cast<std::int64_t>(last);
+    const std::int64_t first_ordinal = static_cast<std::int64_t>(first);
+    const std::int64_t last_ordinal = static_cast<std::int64_t>(last);
     for (std::int64_t ordinal = first_ordinal; ordinal <= last_ordinal; ++ordinal) {
         const double position = static_cast<double>(ordinal);
         const double transformed = position * step;
@@ -294,8 +293,8 @@ TickOutcome linear_ticks(const ScaleMapping& mapping, double low, double high, d
     if (!(std::fabs(minor_first) < exact_integer_limit) || !(std::fabs(minor_last) < exact_integer_limit)) {
         return outcome;
     }
-    const std::int64_t minor_first_ordinal = gui_forms::detail::saturating_cast<std::int64_t>(minor_first);
-    const std::int64_t minor_last_ordinal = gui_forms::detail::saturating_cast<std::int64_t>(minor_last);
+    const std::int64_t minor_first_ordinal = static_cast<std::int64_t>(minor_first);
+    const std::int64_t minor_last_ordinal = static_cast<std::int64_t>(minor_last);
     for (std::int64_t ordinal = minor_first_ordinal; ordinal <= minor_last_ordinal; ++ordinal) {
         const double position = static_cast<double>(ordinal);
         if (std::fmod(position, divisions) == 0.0) continue;
@@ -329,7 +328,7 @@ TickOutcome log_ticks(const ScaleMapping& mapping, double extent, const TickRequ
             const double value = position * step;
             const std::size_t index = out.major_count;
             if (!add_major(out, value, mapping.forward(value))) return TickOutcome::truncated;
-            ordinals[index] = gui_forms::detail::saturating_cast<std::int64_t>(position);
+            ordinals[index] = static_cast<std::int64_t>(position);
             label_number(out.major[index].label, value, std::max(0, -exponent), scratch);
         }
         thin_labels(out, request, metrics, std::span<const std::int64_t>(ordinals.data(), out.major_count));
@@ -343,8 +342,8 @@ TickOutcome log_ticks(const ScaleMapping& mapping, double extent, const TickRequ
     out.step = static_cast<double>(stride);
     std::array<std::int64_t, maximum_major_ticks> ordinals{};
     TickOutcome outcome = TickOutcome::generated;
-    const std::int64_t first = gui_forms::detail::saturating_cast<std::int64_t>(std::ceil(low));
-    const std::int64_t last = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(high));
+    const std::int64_t first = static_cast<std::int64_t>(std::ceil(low));
+    const std::int64_t last = static_cast<std::int64_t>(std::floor(high));
     for (std::int64_t decade = first; decade <= last; ++decade) {
         if (decade % stride != 0) continue;
         const double value = engine_exp10(static_cast<double>(decade));
@@ -379,7 +378,7 @@ TickOutcome symlog_ticks(const ScaleMapping& mapping, const TickRequest& request
                          const TickLabelMetrics* metrics, TickSet& out, std::string& scratch) {
     const PlotRange domain = mapping.scale().domain;
     const double width = mapping.scale().symlog_width;
-    const std::int32_t first = gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(engine_log10(width)));
+    const std::int32_t first = static_cast<std::int32_t>(std::ceil(engine_log10(width)));
     // Candidates in device order: negative decades outwards-in, zero,
     // positive decades inwards-out; each kept only when far enough from the
     // last kept.
@@ -436,8 +435,8 @@ TickOutcome time_ticks(const ScaleMapping& mapping, double extent, const TickReq
         return linear_ticks(mapping, domain.minimum, domain.maximum, extent, request, metrics, out, scratch);
     }
     const double seconds_device = extent / domain.extent();
-    const std::int64_t low = gui_forms::detail::saturating_cast<std::int64_t>(std::ceil(domain.minimum));
-    const std::int64_t high = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(domain.maximum));
+    const std::int64_t low = static_cast<std::int64_t>(std::ceil(domain.minimum));
+    const std::int64_t high = static_cast<std::int64_t>(std::floor(domain.maximum));
     std::array<std::int64_t, maximum_major_ticks> ordinals{};
     TickOutcome outcome = TickOutcome::generated;
     for (const std::int64_t step : fixed_time_steps) {
@@ -533,7 +532,7 @@ TickOutcome category_ticks(const ScaleMapping& mapping, const TickRequest& reque
             thin_labels(out, request, metrics, std::span<const std::int64_t>(ordinals.data(), out.major_count));
             return TickOutcome::truncated;
         }
-        const std::size_t category = gui_forms::detail::saturating_cast<std::size_t>(position);
+        const std::size_t category = static_cast<std::size_t>(position);
         ordinals[index] = static_cast<std::int64_t>(category);
         if (category < request.categories.size()) {
             set_label(out.major[index].label, request.categories[category]);
@@ -553,7 +552,7 @@ double EstimatedLabelMetrics::label_extent(std::string_view label) const {
 }
 
 double nice_step(double raw) noexcept {
-    std::int32_t exponent = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(engine_log10(raw)));
+    std::int32_t exponent = static_cast<std::int32_t>(std::floor(engine_log10(raw)));
     double power = power_of_ten(exponent);
     if (power > raw) {
         exponent = exponent - 1;

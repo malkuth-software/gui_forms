@@ -1,5 +1,4 @@
 #include "material_image.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../../../image/resource_pixels.hpp"
 
@@ -40,7 +39,7 @@ stxlib::Optional<ImageResourceView> matching_view(const ImageRegistry& registry,
 std::uint32_t pixel_count(double declared) noexcept {
     if (!(declared >= 1.0) || declared > static_cast<double>(maximum_part_raster_side)) return 0U;
     if (std::floor(declared) != declared) return 0U;
-    const std::uint32_t count = gui_forms::detail::saturating_cast<std::uint32_t>(declared);
+    const std::uint32_t count = static_cast<std::uint32_t>(declared);
     return count;
 }
 
@@ -48,14 +47,14 @@ std::uint32_t pixel_count(double declared) noexcept {
 // largest raster side.
 std::uint32_t variant_length(double length) noexcept {
     const double bounded = std::clamp(std::round(length), 1.0, static_cast<double>(maximum_part_raster_side));
-    const std::uint32_t pixels = gui_forms::detail::saturating_cast<std::uint32_t>(bounded);
+    const std::uint32_t pixels = static_cast<std::uint32_t>(bounded);
     return pixels;
 }
 
 // A fixed segment's device length rounded to whole pixels, within `room`.
 std::uint32_t fixed_length(double length, std::uint32_t room) noexcept {
     const double rounded = std::clamp(std::round(length), 0.0, static_cast<double>(room));
-    const std::uint32_t pixels = gui_forms::detail::saturating_cast<std::uint32_t>(rounded);
+    const std::uint32_t pixels = static_cast<std::uint32_t>(rounded);
     return pixels;
 }
 
@@ -80,7 +79,7 @@ std::uint32_t segment_pixel(const AxisSegment& segment, double centre, std::uint
         index = index + std::clamp(std::floor(along), 0.0, last);
     }
     const double bounded = std::min(index, static_cast<double>(variant_length - 1U));
-    const std::uint32_t pixel = gui_forms::detail::saturating_cast<std::uint32_t>(bounded);
+    const std::uint32_t pixel = static_cast<std::uint32_t>(bounded);
     return pixel;
 }
 
@@ -225,7 +224,7 @@ void map_image_variant(const ImageAxisPlacement& placement, const std::uint32_t 
             const double along = static_cast<double>(output) + 0.5 - placement.tile_origin;
             const double within = along - tile * std::floor(along / tile);
             const double index = std::clamp(std::floor(within * pixels / tile), 0.0, pixels - 1.0);
-            map[output] = gui_forms::detail::saturating_cast<std::uint32_t>(index);
+            map[output] = static_cast<std::uint32_t>(index);
         }
         return;
     }
@@ -242,7 +241,7 @@ void map_image_variant(const ImageAxisPlacement& placement, const std::uint32_t 
             const double within = along - pair * std::floor(along / pair);
             double index = std::clamp(std::floor(within * pixels / tile), 0.0, last);
             if (index >= pixels) index = last - index;
-            map[output] = gui_forms::detail::saturating_cast<std::uint32_t>(index);
+            map[output] = static_cast<std::uint32_t>(index);
         }
         return;
     }
@@ -254,7 +253,7 @@ void map_image_variant(const ImageAxisPlacement& placement, const std::uint32_t 
         for (std::uint32_t output = 0U; output < outputs; ++output) {
             const double along = static_cast<double>(output) + 0.5 - placement.tile_origin;
             const double index = std::clamp(std::floor(along * pixels / tile), 0.0, pixels - 1.0);
-            map[output] = gui_forms::detail::saturating_cast<std::uint32_t>(index);
+            map[output] = static_cast<std::uint32_t>(index);
         }
         return;
     }
@@ -266,7 +265,7 @@ void map_image_variant(const ImageAxisPlacement& placement, const std::uint32_t 
             const double along = static_cast<double>(output) + 0.5 - placement.tile_origin;
             if (!(tile > 0.0) || along < 0.0 || along >= tile) continue;
             const double index = std::clamp(std::floor(along * pixels / tile), 0.0, pixels - 1.0);
-            map[output] = gui_forms::detail::saturating_cast<std::uint32_t>(index);
+            map[output] = static_cast<std::uint32_t>(index);
         }
         return;
     }

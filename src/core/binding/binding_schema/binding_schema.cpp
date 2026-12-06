@@ -2,7 +2,6 @@
 // binding_schema.hpp and binding_key_order.hpp.
 
 #include "gui_forms/binding/binding_schema/binding_schema.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "binding_key_order.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
@@ -217,10 +216,10 @@ std::int32_t compare_integer_with_number(const BindingKeyView& integer, double n
     BindingKeyView whole_key{};
     if (whole < 0.0) {
         whole_key.kind = BindingValueKind::signed_integer;
-        whole_key.signed_value = gui_forms::detail::saturating_cast<std::int64_t>(whole);
+        whole_key.signed_value = static_cast<std::int64_t>(whole);
     } else {
         whole_key.kind = BindingValueKind::unsigned_integer;
-        whole_key.unsigned_value = gui_forms::detail::saturating_cast<std::uint64_t>(whole);
+        whole_key.unsigned_value = static_cast<std::uint64_t>(whole);
     }
     const std::int32_t order = compare_integers(integer, whole_key);
     if (order != 0) {

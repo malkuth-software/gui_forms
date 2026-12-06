@@ -3,7 +3,6 @@
 // Painter. The raster emitters are vector_raster.cpp.
 
 #include "gui_forms/resources/vector_drawing/vector_drawing.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "vector_drawing_state.hpp"
 #include "vector_stroker.hpp"
@@ -832,7 +831,7 @@ bool PainterPlayer::bake_fallback(const std::size_t first, const std::size_t las
     }
     const double side = static_cast<double>(maximum_vector_raster_side);
     if (width > side || height > side) return false;
-    const DeviceExtent extent{gui_forms::detail::saturating_cast<std::uint32_t>(width), gui_forms::detail::saturating_cast<std::uint32_t>(height)};
+    const DeviceExtent extent{static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
     // User space onto the extent: the bounds stretched over it exactly.
     detail::VectorMap bake{};
     bake.a = width / bounds.width;

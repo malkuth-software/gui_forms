@@ -1,5 +1,4 @@
 #include "../support/drawing_support.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include <cstdint>
 
 namespace gui_drawing {
@@ -32,7 +31,7 @@ FontSnapshot Font::snapshot() const {
 
 std::int32_t Font::deterministic_height() const {
     require_alive();
-    return clamp_i32(gui_forms::detail::saturating_cast<std::int64_t>(std::ceil(value_.size * 1.2)));
+    return clamp_i32(static_cast<std::int64_t>(std::ceil(value_.size * 1.2)));
 }
 
 

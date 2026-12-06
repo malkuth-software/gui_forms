@@ -1,5 +1,4 @@
 #include "finish_kernel.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "stxlib/math.hpp"
 
@@ -34,7 +33,7 @@ namespace {
 // cells of at least one pixel) and a seed plus a small stream number, so
 // they lie far within the 64-bit range the conversion needs.
 std::uint32_t wrap32(double value) noexcept {
-    const std::int64_t whole = gui_forms::detail::saturating_cast<std::int64_t>(value);
+    const std::int64_t whole = static_cast<std::int64_t>(value);
     const std::uint32_t wrapped = static_cast<std::uint32_t>(whole);
     return wrapped;
 }
@@ -152,7 +151,7 @@ std::uint8_t encode(double value) noexcept {
     // !(value > 0.0) takes NaN to 0 as well: no value reaches the conversion
     // unclamped (A-gf-core-06-F1).
     const double clamped = !(value > 0.0) ? 0.0 : (value >= 1.0 ? 1.0 : value);
-    const std::size_t step = gui_forms::detail::saturating_cast<std::size_t>(clamped * 4096.0);
+    const std::size_t step = static_cast<std::size_t>(clamped * 4096.0);
     return finish_encode_table[step];
 }
 
@@ -515,7 +514,7 @@ std::int32_t poisson(double lambda, double u, double u2) noexcept {
         const double radius = std::sqrt(-2.0 * stxlib::math::log(std::max(u, 1e-12)));
         const double z = radius * stxlib::math::cos(glint_turn * u2);
         const double n = std::floor(lambda + std::sqrt(lambda) * z + 0.5);
-        const std::int32_t count = n > 0.0 ? gui_forms::detail::saturating_cast<std::int32_t>(n) : 0;
+        const std::int32_t count = n > 0.0 ? static_cast<std::int32_t>(n) : 0;
         return count;
     }
     double p = stxlib::math::exp(-lambda);

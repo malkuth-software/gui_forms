@@ -1,5 +1,4 @@
 #include "gui_forms/engine/lcd_film/lcd_film.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../primitives/kernel/box_blur.hpp"
 #include "../primitives/kernel/engine_noise.hpp"
@@ -150,7 +149,7 @@ void soften_plane(const std::vector<float>& plane, std::uint32_t width, std::uin
                   std::vector<float>& result) {
     result = plane;
     if (!(sigma >= 0.05) || width == 0U || height == 0U) return;
-    const std::int32_t reach = std::clamp(gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(sigma * 3.0)), 1, 4);
+    const std::int32_t reach = std::clamp(static_cast<std::int32_t>(std::ceil(sigma * 3.0)), 1, 4);
     std::array<float, 9> taps{};
     double total = 0.0;
     for (std::int32_t offset = -reach; offset <= reach; ++offset) {
@@ -270,14 +269,14 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
     const double grain_cell = std::max(1e-3, film.grain_size) * scale;
     // The streak: a running mean of `run` pixels across each row of its own
     // grain, read from a row of prefix sums.
-    const std::size_t run = gui_forms::detail::saturating_cast<std::size_t>(std::max(1.0, std::round(film.streak_run * scale)));
+    const std::size_t run = static_cast<std::size_t>(std::max(1.0, std::round(film.streak_run * scale)));
     std::vector<double> prefix(static_cast<std::size_t>(width) + run + 1U, 0.0);
     // The mottle's cells: a coarse grid of noise, each node the mean of a
     // two-by-two block (the study's smoothing), read between nodes with a
     // smoothstep.
     const double cell = std::max(1.0, film.mottle_cell * scale);
-    const std::size_t nodes_across = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(w / cell)) + 2U;
-    const std::size_t nodes_down = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(h / cell)) + 2U;
+    const std::size_t nodes_across = static_cast<std::size_t>(std::ceil(w / cell)) + 2U;
+    const std::size_t nodes_down = static_cast<std::size_t>(std::ceil(h / cell)) + 2U;
     std::vector<double> nodes(nodes_across * nodes_down, 0.0);
     for (std::size_t row = 0U; row < nodes_down; ++row) {
         for (std::size_t column = 0U; column < nodes_across; ++column) {
@@ -320,7 +319,7 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
         const double spots_down = std::exp(-(spot_down * spot_down));
         const double corner_down = 1.0 - py / h;
         const double cell_y = py / cell;
-        const std::size_t node_row = gui_forms::detail::saturating_cast<std::size_t>(cell_y);
+        const std::size_t node_row = static_cast<std::size_t>(cell_y);
         const double between_y = smoothstep_unit(cell_y - static_cast<double>(node_row));
         const double* const upper = nodes.data() + node_row * nodes_across;
         const double* const lower = upper + nodes_across;
@@ -330,7 +329,7 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
             const double grain = lattice_grain(x, y, grain_cell, seed ^ 3U);
             const double streak = (prefix[x + run] - prefix[x]) / static_cast<double>(run);
             const double cell_x = px / cell;
-            const std::size_t node_column = gui_forms::detail::saturating_cast<std::size_t>(cell_x);
+            const std::size_t node_column = static_cast<std::size_t>(cell_x);
             const double between_x = smoothstep_unit(cell_x - static_cast<double>(node_column));
             const double top = upper[node_column] + (upper[node_column + 1U] - upper[node_column]) * between_x;
             const double bottom = lower[node_column] + (lower[node_column + 1U] - lower[node_column]) * between_x;
@@ -436,8 +435,8 @@ void add_window(const LcdGlassSettings& glass, std::uint32_t width, std::uint32_
     const std::size_t last_row = static_cast<std::size_t>(source.height) - 1U;
     const double x = std::clamp(sx, 0.0, static_cast<double>(last_column));
     const double y = std::clamp(sy, 0.0, static_cast<double>(last_row));
-    const std::size_t column = std::min(gui_forms::detail::saturating_cast<std::size_t>(x), last_column);
-    const std::size_t row = std::min(gui_forms::detail::saturating_cast<std::size_t>(y), last_row);
+    const std::size_t column = std::min(static_cast<std::size_t>(x), last_column);
+    const std::size_t row = std::min(static_cast<std::size_t>(y), last_row);
     const std::size_t next_column = std::min(column + 1U, last_column);
     const std::size_t next_row = std::min(row + 1U, last_row);
     const double between_x = x - static_cast<double>(column);
@@ -501,8 +500,8 @@ std::vector<AxisCells> axis_cells(std::uint32_t pixels, double origin, double pi
         const double start = origin + cell * pitch;
         const double next_start = start + pitch;
         AxisCells touched{};
-        touched.first = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(cell + 1.0, 0.0, padded_last));
-        touched.second = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(cell + 2.0, 0.0, padded_last));
+        touched.first = static_cast<std::uint32_t>(std::clamp(cell + 1.0, 0.0, padded_last));
+        touched.second = static_cast<std::uint32_t>(std::clamp(cell + 2.0, 0.0, padded_last));
         touched.first_share = static_cast<float>(engine_primitives::interval_overlap(position, start, start + lit));
         touched.second_share =
             static_cast<float>(engine_primitives::interval_overlap(position, next_start, next_start + lit));
@@ -586,10 +585,10 @@ struct PixelBox final {
 
 PixelBox box_around(double centre_x, double centre_y, double radius, std::uint32_t width, std::uint32_t height) noexcept {
     PixelBox box{};
-    box.left = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(std::floor(centre_x - radius - 1.0), 0.0, static_cast<double>(width)));
-    box.top = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(std::floor(centre_y - radius - 1.0), 0.0, static_cast<double>(height)));
-    box.right = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(std::ceil(centre_x + radius + 1.0), 0.0, static_cast<double>(width)));
-    box.bottom = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(std::ceil(centre_y + radius + 1.0), 0.0, static_cast<double>(height)));
+    box.left = static_cast<std::uint32_t>(std::clamp(std::floor(centre_x - radius - 1.0), 0.0, static_cast<double>(width)));
+    box.top = static_cast<std::uint32_t>(std::clamp(std::floor(centre_y - radius - 1.0), 0.0, static_cast<double>(height)));
+    box.right = static_cast<std::uint32_t>(std::clamp(std::ceil(centre_x + radius + 1.0), 0.0, static_cast<double>(width)));
+    box.bottom = static_cast<std::uint32_t>(std::clamp(std::ceil(centre_y + radius + 1.0), 0.0, static_cast<double>(height)));
     return box;
 }
 
@@ -717,8 +716,8 @@ LcdGridShape lcd_grid_shape(double width, double height, const LcdInkSettings& i
     const double active_height = std::max(0.0, height - 2.0 * margin);
     const double columns = std::min(std::floor(active_width / ink.pitch), static_cast<double>(maximum_lcd_dot_side));
     const double rows = std::min(std::floor(active_height / ink.pitch), static_cast<double>(maximum_lcd_dot_side));
-    shape.columns = gui_forms::detail::saturating_cast<std::uint32_t>(columns);
-    shape.rows = gui_forms::detail::saturating_cast<std::uint32_t>(rows);
+    shape.columns = static_cast<std::uint32_t>(columns);
+    shape.rows = static_cast<std::uint32_t>(rows);
     // The grid centred in the active area, so its spare fraction of a cell
     // falls evenly on both sides.
     shape.left = margin + (active_width - columns * ink.pitch) * 0.5;
@@ -819,10 +818,10 @@ LcdPixelBox lcd_needle_box(const LcdNeedleSettings& needle, const LcdGaugeGeomet
     const double clipped_top = std::clamp(box_top, 0.0, height);
     const double clipped_right = std::clamp(box_right, clipped_left, width);
     const double clipped_bottom = std::clamp(box_bottom, clipped_top, height);
-    box.left = gui_forms::detail::saturating_cast<std::uint32_t>(clipped_left);
-    box.top = gui_forms::detail::saturating_cast<std::uint32_t>(clipped_top);
-    box.width = gui_forms::detail::saturating_cast<std::uint32_t>(clipped_right - clipped_left);
-    box.height = gui_forms::detail::saturating_cast<std::uint32_t>(clipped_bottom - clipped_top);
+    box.left = static_cast<std::uint32_t>(clipped_left);
+    box.top = static_cast<std::uint32_t>(clipped_top);
+    box.width = static_cast<std::uint32_t>(clipped_right - clipped_left);
+    box.height = static_cast<std::uint32_t>(clipped_bottom - clipped_top);
     return box;
 }
 

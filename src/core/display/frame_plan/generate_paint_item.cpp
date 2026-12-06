@@ -3,7 +3,6 @@
 #include "../../text/prepared/prepared_storage.hpp"
 #include "../paint_list/paint_list_writer.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/prepared_text/layout/prepared_text_layout.hpp"
 
 #include <stxlib/math.hpp>
@@ -471,7 +470,7 @@ void mapped_clip_path(const PaintGeometry& geometry, const PaintTransform& trans
         points.push_back(transform_paint_point(transform, ellipse_point(center, radii, start)));
         have_current = true;
         const double quarters = std::ceil(std::fabs(sweep_degrees) / quarter_turn_degrees);
-        const std::size_t cubics = gui_forms::detail::saturating_cast<std::size_t>(std::fmin(quarters, static_cast<double>(arc_cubics_most)));
+        const std::size_t cubics = static_cast<std::size_t>(std::fmin(quarters, static_cast<double>(arc_cubics_most)));
         if (cubics == 0U) continue;
         const double step = sweep / static_cast<double>(cubics);
         const double control = 4.0 / 3.0 * stxlib::math::tan(step / 4.0);

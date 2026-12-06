@@ -7,7 +7,6 @@
 // Private to src/render/skia; pure arithmetic, no Skia type.
 
 #include "gui_forms/types/engine_types/engine_types.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 
 #include <algorithm>
@@ -48,7 +47,7 @@ struct ReducedExtent final {
     const double device = std::ceil(logical * scale);
     if (!(device < static_cast<double>(source))) return source;
     const double kept = std::max(device, 1.0);
-    return gui_forms::detail::saturating_cast<std::uint32_t>(kept);
+    return static_cast<std::uint32_t>(kept);
 }
 
 [[nodiscard]] inline ReducedExtent reduced_part_extent(DeviceExtent source, Size destination,

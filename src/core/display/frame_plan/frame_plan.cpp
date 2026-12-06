@@ -372,10 +372,14 @@ bool PlanLevelGrid::cells_of(const Rect box, std::int64_t& first_column, std::in
     if (box.empty() || columns <= 0 || rows <= 0 || !box.finite()) return false;
     const double columns_held = static_cast<double>(columns);
     const double rows_held = static_cast<double>(rows);
-    first_column = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(std::floor((box.x - left) / width), 0.0, columns_held));
-    end_column = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(std::ceil((box.right() - left) / width), 0.0, columns_held));
-    first_row = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(std::floor((box.y - top) / height), 0.0, rows_held));
-    end_row = gui_forms::detail::saturating_cast<std::int64_t>(std::clamp(std::ceil((box.bottom() - top) / height), 0.0, rows_held));
+    first_column = gui_forms::detail::saturating_cast<std::int64_t>(
+        std::clamp(std::floor((box.x - left) / width), 0.0, columns_held));
+    end_column = gui_forms::detail::saturating_cast<std::int64_t>(
+        std::clamp(std::ceil((box.right() - left) / width), 0.0, columns_held));
+    first_row = gui_forms::detail::saturating_cast<std::int64_t>(
+        std::clamp(std::floor((box.y - top) / height), 0.0, rows_held));
+    end_row = gui_forms::detail::saturating_cast<std::int64_t>(
+        std::clamp(std::ceil((box.bottom() - top) / height), 0.0, rows_held));
     return first_column < end_column && first_row < end_row;
 }
 

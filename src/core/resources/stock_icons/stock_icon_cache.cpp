@@ -1,7 +1,6 @@
 #include "stock_icon_cache.hpp"
 
 #include "gui_forms/control/control/control.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/resources/stock_icons/stock_alert_icon.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
@@ -80,7 +79,7 @@ public:
                 const std::shared_ptr<const StockIconVectors> vectors = stock_icon_vectors(icon);
                 if (!vectors) continue;
                 const double device = std::round(static_cast<double>(size) * scale);
-                const std::uint32_t side = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(device, 1.0, 4096.0));
+                const std::uint32_t side = static_cast<std::uint32_t>(std::clamp(device, 1.0, 4096.0));
                 static_cast<void>(coverage_locked(vectors, side));
             }
         }
@@ -207,7 +206,7 @@ void paint_stock_icon(Painter& painter, const Control& control, ImageId image, R
     }
     const double scale = (*window).scale();
     const double device = std::round(square.width * scale);
-    const std::uint32_t side = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(device, 1.0, 4096.0));
+    const std::uint32_t side = static_cast<std::uint32_t>(std::clamp(device, 1.0, 4096.0));
     const std::shared_ptr<const PartRaster> raster = detail::cached_stock_icon(vectors, side, DeviceScale{scale}, colour);
     if (!raster) return;
     painter.draw_part_raster(raster, Point{square.x, square.y}, std::min(opacity, 1.0));
@@ -261,7 +260,7 @@ std::optional<HostImage> stock_alert_icon_image(const Window& window, HostMessag
     context.surface = surface;
     const Color colour = (*root).effective_theme().resolve(ControlVisualRole::panel, context).glyph;
     const double scale = window.scale();
-    const std::uint32_t side = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(std::round(alert_icon_side * scale), 1.0, 4096.0));
+    const std::uint32_t side = static_cast<std::uint32_t>(std::clamp(std::round(alert_icon_side * scale), 1.0, 4096.0));
     const std::shared_ptr<const PartRaster> raster = detail::cached_stock_icon(vectors, side, DeviceScale{scale}, colour);
     if (!raster) return std::nullopt;
     HostImage image;

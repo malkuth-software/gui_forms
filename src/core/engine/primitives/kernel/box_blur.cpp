@@ -1,5 +1,4 @@
 #include "box_blur.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../../../types/restrict/restrict.hpp"
 
@@ -155,7 +154,7 @@ std::uint32_t box_blur_half(double blur, double scale) noexcept {
     const double width = std::sqrt(4.0 * sigma * sigma + 1.0);
     const double half = std::round((width - 1.0) * 0.5);
     if (!(half > 0.0)) return 0U;
-    const std::uint32_t pixels = gui_forms::detail::saturating_cast<std::uint32_t>(std::min(half, 1024.0));
+    const std::uint32_t pixels = static_cast<std::uint32_t>(std::min(half, 1024.0));
     return pixels;
 }
 

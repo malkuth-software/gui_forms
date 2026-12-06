@@ -2214,7 +2214,8 @@ ListView::Hit ListView::hit_test(const Layout& placed, Point local) const {
     if (placed.grouped) {
         const std::size_t line = line_at_offset(placed, line_offset(placed, placed.top_line) + down);
         const std::size_t along =
-            view.read() == ListViewView::details ? 0U : gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
+            view.read() == ListViewView::details
+                ? 0U : gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
         if (along >= line_items(placed, line)) return hit;
         index = index_at(placed, line_first(placed, line) + along);
     } else {
@@ -2371,7 +2372,8 @@ stxlib::Optional<ListViewInsertionMark> ListView::insertion_mark_at(Point window
         // A header names its group's first line.
         if (header_line(placed, line)) ++line;
         std::size_t along =
-            view.read() == ListViewView::details ? 0U : gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
+            view.read() == ListViewView::details
+                ? 0U : gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
         along = std::min(along, line_items(placed, line) - 1U);
         index = index_at(placed, line_first(placed, line) + along);
     } else {

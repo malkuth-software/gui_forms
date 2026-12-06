@@ -4,7 +4,6 @@
 #include "theme-settings_form.hpp"
 
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/controls/scaled_group_box.hpp"
@@ -586,7 +585,7 @@ void ThemeSettingsPage::rebuild_seeded() {
     themes_[static_cast<std::size_t>(ThemeChoice::candy)] = nullptr;
     themes_[static_cast<std::size_t>(ThemeChoice::gui_material)] = nullptr;
     const Color seed = (*document_.gallery_theme_settings_preview_seed).value.read();
-    std::string caption = "seed " + colour_hex(seed) + ", tint " + std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(tint_.get())) + "%";
+    std::string caption = "seed " + colour_hex(seed) + ", tint " + std::to_string(static_cast<std::int32_t>(tint_.get())) + "%";
     const bool shows_seeded = selected_ && (*selected_ == ThemeChoice::lodestone || *selected_ == ThemeChoice::candy ||
                                             *selected_ == ThemeChoice::gui_material);
     if (shows_seeded) {

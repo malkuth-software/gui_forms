@@ -1,5 +1,4 @@
 #include "gui_forms/binding.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/control.hpp"
 #include "gui_forms/text.hpp"
@@ -240,7 +239,7 @@ std::optional<std::int64_t> enum_numeric_value(
             *item < signed_lowest_as_double || *item >= signed_above_as_double) {
             return std::nullopt;
         }
-        return gui_forms::detail::saturating_cast<std::int64_t>(*item);
+        return static_cast<std::int64_t>(*item);
     }
     if (const std::string* item = std::get_if<std::string>(&value)) {
         if (!descriptor.flags) {
@@ -576,7 +575,7 @@ struct BindingValueSignedVisitor final {
                 item >= signed_above_as_double) {
                 return std::nullopt;
             }
-            return gui_forms::detail::saturating_cast<std::int64_t>(item);
+            return static_cast<std::int64_t>(item);
         } else if constexpr (std::is_same_v<Type, std::int64_t> ||
                              std::is_same_v<Type, bool>) {
             return static_cast<std::int64_t>(item);
@@ -607,7 +606,7 @@ struct BindingValueUnsignedVisitor final {
                 item >= unsigned_above_as_double) {
                 return std::nullopt;
             }
-            return gui_forms::detail::saturating_cast<std::uint64_t>(item);
+            return static_cast<std::uint64_t>(item);
         } else if constexpr (std::is_same_v<Type, std::uint64_t> ||
                              std::is_same_v<Type, bool>) {
             return static_cast<std::uint64_t>(item);

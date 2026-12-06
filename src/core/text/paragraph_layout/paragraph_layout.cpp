@@ -720,7 +720,8 @@ std::size_t paint_lines(Painter& painter, std::string_view text, std::span<const
     const double line_total = static_cast<double>(lines.size());
     if (!std::isfinite(first_row) || !std::isfinite(end_row) || end_row <= 0.0 || first_row >= line_total) return 0U;
     const std::size_t first = first_row > 0.0 ? gui_forms::detail::saturating_cast<std::size_t>(first_row) : 0U;
-    const std::size_t end = end_row < line_total ? gui_forms::detail::saturating_cast<std::size_t>(end_row) : lines.size();
+    const std::size_t end =
+        end_row < line_total ? gui_forms::detail::saturating_cast<std::size_t>(end_row) : lines.size();
     std::size_t drawn = 0U;
     for (std::size_t index = first; index < end; ++index) {
         const ParagraphLine& line = lines[index];

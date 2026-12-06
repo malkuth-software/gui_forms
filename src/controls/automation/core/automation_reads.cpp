@@ -4,7 +4,6 @@
 #include "../marks/automation_marks_internal.hpp"
 
 #include "gui_forms/automation/marks/automation_marks.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/host/session/host_session.hpp"
 #include "gui_forms/visual_inspection/types/visual_inspection_types.hpp"
 #include "gui_forms/window.hpp"
@@ -263,10 +262,10 @@ void paint_out_protected(std::span<const FlatNode> nodes, Point origin, WindowCa
         const double bottom = std::ceil((node.bounds.y + node.bounds.height - origin.y) * scale);
         const double width = static_cast<double>(capture.pixel_width);
         const double height = static_cast<double>(capture.pixel_height);
-        const std::uint32_t x0 = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(left, 0.0, width));
-        const std::uint32_t y0 = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(top, 0.0, height));
-        const std::uint32_t x1 = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(right, 0.0, width));
-        const std::uint32_t y1 = gui_forms::detail::saturating_cast<std::uint32_t>(std::clamp(bottom, 0.0, height));
+        const std::uint32_t x0 = static_cast<std::uint32_t>(std::clamp(left, 0.0, width));
+        const std::uint32_t y0 = static_cast<std::uint32_t>(std::clamp(top, 0.0, height));
+        const std::uint32_t x1 = static_cast<std::uint32_t>(std::clamp(right, 0.0, width));
+        const std::uint32_t y1 = static_cast<std::uint32_t>(std::clamp(bottom, 0.0, height));
         for (std::uint32_t y = y0; y < y1; ++y) {
             std::byte* const row = capture.bgra.data() + static_cast<std::size_t>(y) * capture.pixel_width * 4U;
             for (std::uint32_t x = x0; x < x1; ++x) {
@@ -488,7 +487,7 @@ ToolReply snapshot_tool(AutomationCore& core, Window& window, const JsonValue& a
     const AutomationSettings& settings = core.settings();
     options.node_limit = settings.default_node_limit;
     if (limit.has_value() && *limit >= 1.0) {
-        options.node_limit = std::min(gui_forms::detail::saturating_cast<std::size_t>(*limit), settings.maximum_node_limit);
+        options.node_limit = std::min(static_cast<std::size_t>(*limit), settings.maximum_node_limit);
     }
     const std::optional<bool> bounds = boolean_member(arguments, "bounds");
     options.with_bounds = bounds.has_value() && *bounds;
@@ -598,7 +597,7 @@ ToolReply sample_capture(const WindowCapture& capture, const JsonValue& points, 
             continue;
         }
         const std::size_t offset =
-            (gui_forms::detail::saturating_cast<std::size_t>(pixel_y) * capture.pixel_width + gui_forms::detail::saturating_cast<std::size_t>(pixel_x)) * 4U;
+            (static_cast<std::size_t>(pixel_y) * capture.pixel_width + static_cast<std::size_t>(pixel_x)) * 4U;
         if (offset + 4U > capture.bgra.size()) {
             text += "outside\n";
             continue;

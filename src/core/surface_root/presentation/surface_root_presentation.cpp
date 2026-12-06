@@ -734,8 +734,10 @@ void SurfaceRoot::count_blend_frame(const detail::DisplayChunk& transaction, Pai
         const double device_height = std::ceil(client_extent_.height() * scale_);
         const bool representable = device_width >= 0.0 && device_height >= 0.0 && device_width <= 65536.0 &&
                                    device_height <= 65536.0;
-        const std::uint32_t width = representable ? gui_forms::detail::saturating_cast<std::uint32_t>(device_width) : 0U;
-        const std::uint32_t height = representable ? gui_forms::detail::saturating_cast<std::uint32_t>(device_height) : 0U;
+        const std::uint32_t width =
+            representable ? gui_forms::detail::saturating_cast<std::uint32_t>(device_width) : 0U;
+        const std::uint32_t height =
+            representable ? gui_forms::detail::saturating_cast<std::uint32_t>(device_height) : 0U;
         blend_painted_.clear();
         for (const Rect rectangle : painted) blend_painted_.push_back(detail::device_outward(rectangle, scale_));
         BlendStudyPlanes& planes = *blend_planes_;

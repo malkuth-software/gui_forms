@@ -1061,8 +1061,8 @@ void HelpBook::lay_out_table(std::size_t first, std::size_t end, const LayoutFon
 
 void HelpBook::lay_out_cards(std::size_t first, std::size_t end, const LayoutFonts& fonts, double left,
                              double width, double& top, LayoutMode mode, LaidOut& laid) const {
-    const std::size_t columns =
-        std::max<std::size_t>(1U, gui_forms::detail::saturating_cast<std::size_t>((width + card_gap) / (card_minimum_width + card_gap)));
+    const double fitting = (width + card_gap) / (card_minimum_width + card_gap);
+    const std::size_t columns = std::max<std::size_t>(1U, gui_forms::detail::saturating_cast<std::size_t>(fitting));
     const double card_width =
         std::floor((width - card_gap * static_cast<double>(columns - 1U)) / static_cast<double>(columns));
     FontSpec line_font = fonts.body;

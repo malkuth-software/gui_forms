@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cmath>
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include <cstdint>
 
 // The texture generators' noise (part_generator.hpp; owner, 2026-11-30:
@@ -52,7 +51,7 @@ struct CellSpan final {
     const double index = std::floor(start / cell);
     const double boundary = (index + 1.0) * cell;
     CellSpan span{};
-    span.first = gui_forms::detail::saturating_cast<std::uint32_t>(index);
+    span.first = static_cast<std::uint32_t>(index);
     span.first_share = std::fmin(1.0, boundary - start);
     return span;
 }

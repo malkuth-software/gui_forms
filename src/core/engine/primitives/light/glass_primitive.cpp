@@ -7,7 +7,6 @@
 #include "../material/material_primitive.hpp"
 
 #include "gui_forms/types/part_raster/part_raster.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
@@ -184,7 +183,7 @@ stxlib::Optional<ControlVisualRole> GlassPrimitive::theme_material(const Primiti
                                                                 ControlVisualRole) const noexcept {
     const double position = parameters.values[glass_recipe].number;
     if (!(position >= 1.0)) return stxlib::Optional<ControlVisualRole>::none();
-    const ControlVisualRole role = static_cast<ControlVisualRole>(gui_forms::detail::saturating_cast<std::uint8_t>(position - 1.0));
+    const ControlVisualRole role = static_cast<ControlVisualRole>(static_cast<std::uint8_t>(position - 1.0));
     return stxlib::Optional<ControlVisualRole>::of(role);
 }
 

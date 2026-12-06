@@ -299,8 +299,10 @@ bool EnginePrimitive::admits(const PrimitiveParameterBlock& parameters, const Pr
     // product with a 32-bit cost fit 64 bits.
     const PrimitiveCost& cost = descriptor().cost;
     const double scale = target.scale.value;
-    const std::uint64_t width = gui_forms::detail::saturating_cast<std::uint64_t>(std::ceil(target.logical_size.width * scale));
-    const std::uint64_t height = gui_forms::detail::saturating_cast<std::uint64_t>(std::ceil(target.logical_size.height * scale));
+    const std::uint64_t width =
+        gui_forms::detail::saturating_cast<std::uint64_t>(std::ceil(target.logical_size.width * scale));
+    const std::uint64_t height =
+        gui_forms::detail::saturating_cast<std::uint64_t>(std::ceil(target.logical_size.height * scale));
     const std::uint64_t operations = width * height * cost.per_device_pixel + cost.fixed;
     if (operations > maximum_bake_operations) return false;
     const bool accepted = accepts(parameters, target);

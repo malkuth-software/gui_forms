@@ -1,6 +1,5 @@
 #include "demo_parts.hpp"
 #include "gui_forms/controls/callout.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/command_bar.hpp"
 #include "gui_forms/controls/drawing_surface.hpp"
 #include "gui_forms/controls/expandable_sections.hpp"
@@ -85,7 +84,7 @@ struct RadialState final {
     // The items' count as an int, the array's own size.
     constexpr std::int32_t radial_count = 6;
     static_assert(radial_items.size() == static_cast<std::size_t>(radial_count));
-    const std::int32_t sector = gui_forms::detail::saturating_cast<std::int32_t>(angle / sector_angle) % radial_count;
+    const std::int32_t sector = static_cast<std::int32_t>(angle / sector_angle) % radial_count;
     return sector;
 }
 

@@ -113,7 +113,7 @@ void plan_cascade(DockTransaction& transaction, const std::vector<PlannedFrame>&
 void plan_tiles(DockTransaction& transaction, const std::vector<PlannedFrame>& front_first, Rect region,
                 bool stacked) {
     const std::size_t count = front_first.size();
-    std::size_t lines = count <= 3U ? count : gui_forms::detail::saturating_cast<std::size_t>(std::ceil(std::sqrt(static_cast<double>(count))));
+    std::size_t lines = count <= 3U ? count : static_cast<std::size_t>(std::ceil(std::sqrt(static_cast<double>(count))));
     std::size_t per_line = (count + lines - 1U) / lines;
     while (lines > 1U && per_line * (lines - 1U) >= count) --lines;
     per_line = (count + lines - 1U) / lines;

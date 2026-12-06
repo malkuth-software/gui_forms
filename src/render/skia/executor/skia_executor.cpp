@@ -30,7 +30,6 @@
 #include "../../text/shaping/text_shape_engine.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/types/linear_light/linear_light_stops.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -844,10 +843,10 @@ struct ImageRowCopy final {
     if (command.rect.width != command.second.x || command.rect.height != command.second.y) return std::nullopt;
     const ImageSnapshot& image = command.image;
     ImageRowCopy copy{};
-    copy.source_x = gui_forms::detail::saturating_cast<std::int64_t>(command.first.x);
-    copy.source_y = gui_forms::detail::saturating_cast<std::int64_t>(command.first.y);
-    copy.width = gui_forms::detail::saturating_cast<std::int64_t>(command.second.x);
-    copy.height = gui_forms::detail::saturating_cast<std::int64_t>(command.second.y);
+    copy.source_x = static_cast<std::int64_t>(command.first.x);
+    copy.source_y = static_cast<std::int64_t>(command.first.y);
+    copy.width = static_cast<std::int64_t>(command.second.x);
+    copy.height = static_cast<std::int64_t>(command.second.y);
     if (copy.source_x < 0 || copy.source_y < 0 || copy.width <= 0 || copy.height <= 0 ||
         copy.source_x + copy.width > static_cast<std::int64_t>(image.width) ||
         copy.source_y + copy.height > static_cast<std::int64_t>(image.height)) {
@@ -868,13 +867,13 @@ struct ImageRowCopy final {
             return std::nullopt;
         }
         copy.clipped = true;
-        copy.clip_left = gui_forms::detail::saturating_cast<std::int64_t>(clip.x);
-        copy.clip_top = gui_forms::detail::saturating_cast<std::int64_t>(clip.y);
-        copy.clip_right = gui_forms::detail::saturating_cast<std::int64_t>(clip.x + clip.width);
-        copy.clip_bottom = gui_forms::detail::saturating_cast<std::int64_t>(clip.y + clip.height);
+        copy.clip_left = static_cast<std::int64_t>(clip.x);
+        copy.clip_top = static_cast<std::int64_t>(clip.y);
+        copy.clip_right = static_cast<std::int64_t>(clip.x + clip.width);
+        copy.clip_bottom = static_cast<std::int64_t>(clip.y + clip.height);
     }
-    copy.left = gui_forms::detail::saturating_cast<std::int64_t>(command.rect.x) + gui_forms::detail::saturating_cast<std::int64_t>(transform.dx());
-    copy.top = gui_forms::detail::saturating_cast<std::int64_t>(command.rect.y) + gui_forms::detail::saturating_cast<std::int64_t>(transform.dy());
+    copy.left = static_cast<std::int64_t>(command.rect.x) + static_cast<std::int64_t>(transform.dx());
+    copy.top = static_cast<std::int64_t>(command.rect.y) + static_cast<std::int64_t>(transform.dy());
     // Opaque: every alpha byte (the fourth of each BGRA pixel) is 255.
     std::uint8_t every = 255U;
     for (std::int64_t row = 0; row < copy.height; ++row) {
@@ -1313,16 +1312,16 @@ text::GlyphRunWindow clip_window(const gui_forms::Rect& clip, const std::int64_t
     const bool usable = std::isfinite(left) && std::isfinite(top) && std::isfinite(right) && std::isfinite(bottom) &&
         std::abs(left) < limit && std::abs(top) < limit && std::abs(right) < limit && std::abs(bottom) < limit;
     if (!usable) {
-        window.left = -gui_forms::detail::saturating_cast<std::int64_t>(limit);
-        window.top = -gui_forms::detail::saturating_cast<std::int64_t>(limit);
-        window.right = gui_forms::detail::saturating_cast<std::int64_t>(limit);
-        window.bottom = gui_forms::detail::saturating_cast<std::int64_t>(limit);
+        window.left = -static_cast<std::int64_t>(limit);
+        window.top = -static_cast<std::int64_t>(limit);
+        window.right = static_cast<std::int64_t>(limit);
+        window.bottom = static_cast<std::int64_t>(limit);
         return window;
     }
-    window.left = gui_forms::detail::saturating_cast<std::int64_t>(left) - pixel_x;
-    window.top = gui_forms::detail::saturating_cast<std::int64_t>(top) - pixel_y;
-    window.right = gui_forms::detail::saturating_cast<std::int64_t>(right) - pixel_x;
-    window.bottom = gui_forms::detail::saturating_cast<std::int64_t>(bottom) - pixel_y;
+    window.left = static_cast<std::int64_t>(left) - pixel_x;
+    window.top = static_cast<std::int64_t>(top) - pixel_y;
+    window.right = static_cast<std::int64_t>(right) - pixel_x;
+    window.bottom = static_cast<std::int64_t>(bottom) - pixel_y;
     return window;
 }
 
@@ -1396,8 +1395,8 @@ void SkiaExecutor::Impl::draw_text(const DrawingCommand& command,
             } else {
                 const text::GlyphRunTransform linear{matrix.m11(), matrix.m21(), matrix.m12(), matrix.m22()};
                 const text::GlyphRunWindow window =
-                    clip_window(clip_rect, gui_forms::detail::saturating_cast<std::int64_t>(std::floor(device_x)),
-                                gui_forms::detail::saturating_cast<std::int64_t>(std::floor(device_y)));
+                    clip_window(clip_rect, static_cast<std::int64_t>(std::floor(device_x)),
+                                static_cast<std::int64_t>(std::floor(device_y)));
                 coverage = (*family.rasterizer).rasterize_transformed(shaped, font.spec, linear, device_x, device_y,
                                                                      font.synthesis, origin, window);
             }

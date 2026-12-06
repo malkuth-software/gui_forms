@@ -2,7 +2,6 @@
 #include "stxlib/math.hpp"
 
 #include "gui_forms/theme/types/theme_types.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -134,7 +133,7 @@ bool in_gamut(const LinearRgb& colour) noexcept {
 std::uint8_t channel_byte(double linear) noexcept {
     const double encoded = encoded_channel(std::clamp(linear, 0.0, 1.0));
     const double rounded = std::round(std::clamp(encoded, 0.0, 1.0) * 255.0);
-    const std::uint8_t result = gui_forms::detail::saturating_cast<std::uint8_t>(rounded);
+    const std::uint8_t result = static_cast<std::uint8_t>(rounded);
     return result;
 }
 
@@ -186,7 +185,7 @@ std::uint8_t scaled_alpha(std::uint8_t alpha, double scale, double gain, double 
     const double fraction = static_cast<double>(alpha) / 255.0 * scale + gain;
     const double clamped = std::clamp(fraction, 0.0, maximum);
     const double rounded = std::round(clamped * 255.0);
-    const std::uint8_t result = gui_forms::detail::saturating_cast<std::uint8_t>(rounded);
+    const std::uint8_t result = static_cast<std::uint8_t>(rounded);
     return result;
 }
 

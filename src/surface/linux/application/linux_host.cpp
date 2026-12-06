@@ -473,12 +473,14 @@ const unsigned char* compose_presented_band(NativeWindow& window, const std::spa
   for (const Rect& rectangle : requested) {
     if (!rectangle.finite() || rectangle.empty()) continue;
     DevicePixelRect box{};
-    box.left = std::clamp<std::int32_t>(gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rectangle.x)), 0, frame_width);
-    box.top = std::clamp<std::int32_t>(gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rectangle.y)), 0, frame_height);
-    box.right = std::clamp<std::int32_t>(gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(rectangle.right())), box.left,
-                                         frame_width);
-    box.bottom = std::clamp<std::int32_t>(gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(rectangle.bottom())), box.top,
-                                          frame_height);
+    const std::int32_t left = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rectangle.x));
+    const std::int32_t top = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rectangle.y));
+    const std::int32_t right = gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(rectangle.right()));
+    const std::int32_t bottom = gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(rectangle.bottom()));
+    box.left = std::clamp<std::int32_t>(left, 0, frame_width);
+    box.top = std::clamp<std::int32_t>(top, 0, frame_height);
+    box.right = std::clamp<std::int32_t>(right, box.left, frame_width);
+    box.bottom = std::clamp<std::int32_t>(bottom, box.top, frame_height);
     if (box.right <= box.left || box.bottom <= box.top) continue;
     window.band_boxes.push_back(box);
     for (const DevicePixelRect& strip : strips) {
@@ -693,10 +695,11 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
     if (!rectangle.finite()) continue;
     const Rect clipped = Rect::intersection(rectangle, extent);
     if (clipped.empty()) continue;
-    const presentation::PresentRect device{gui_forms::detail::saturating_cast<std::int32_t>(std::floor(clipped.x)),
-                                           gui_forms::detail::saturating_cast<std::int32_t>(std::floor(clipped.y)),
-                                           gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(clipped.right())),
-                                           gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(clipped.bottom()))};
+    // Clipped to the frame's extent above, so each edge fits.
+    const presentation::PresentRect device{static_cast<std::int32_t>(std::floor(clipped.x)),
+                                           static_cast<std::int32_t>(std::floor(clipped.y)),
+                                           static_cast<std::int32_t>(std::ceil(clipped.right())),
+                                           static_cast<std::int32_t>(std::ceil(clipped.bottom()))};
     window.present_rects.push_back(device);
   }
   presentation::PresentationShim& presenter = window_presenter(window);

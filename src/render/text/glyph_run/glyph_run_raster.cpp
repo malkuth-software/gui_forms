@@ -3,7 +3,6 @@
 #include "../../../core/resources/fonts/program_typefaces.hpp"
 #include "../../../core/types/painter/text_turn.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <stxlib/result.hpp>
 #include <stxlib/types.hpp>
@@ -243,8 +242,8 @@ RunPlacement turned_placement(const stxlib::glyphs::TextMatrix& turn, const doub
     if (!std::isfinite(size_26_6) || size_26_6 > maximum_size_26_6) throw std::invalid_argument("Invalid glyph run placement");
     const double pixel_x = std::floor(device_x);
     const double pixel_y = std::floor(device_y);
-    origin.pixel_x = gui_forms::detail::saturating_cast<std::int64_t>(pixel_x);
-    origin.pixel_y = gui_forms::detail::saturating_cast<std::int64_t>(pixel_y);
+    origin.pixel_x = static_cast<std::int64_t>(pixel_x);
+    origin.pixel_y = static_cast<std::int64_t>(pixel_y);
     origin.phase_x = 0;
     stxlib::glyphs::Point part{};
     part.x = static_cast<std::int32_t>(std::llround((device_x - pixel_x) * 64.0));
@@ -476,8 +475,8 @@ GlyphRunCoverage GlyphRunRasterizer::rasterize_transformed(const ShapedText& sha
     set_matrix(placement.style, outline_matrix);
     const double pixel_x = std::floor(device_x);
     const double pixel_y = std::floor(device_y);
-    origin.pixel_x = gui_forms::detail::saturating_cast<std::int64_t>(pixel_x);
-    origin.pixel_y = gui_forms::detail::saturating_cast<std::int64_t>(pixel_y);
+    origin.pixel_x = static_cast<std::int64_t>(pixel_x);
+    origin.pixel_y = static_cast<std::int64_t>(pixel_y);
     origin.phase_x = 0;
     placement.offset_x = std::llround((device_x - pixel_x) * 64.0);
     placement.offset_y = std::llround((device_y - pixel_y) * 64.0);

@@ -1,6 +1,5 @@
 #include "pages.hpp"
 #include "gui_forms/binding/binding_context/binding_context.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/binding/binding_schema/binding_schema.hpp"
 #include "gui_forms/binding/binding_source/binding_source.hpp"
 #include "gui_forms/binding/binding_table/binding_table.hpp"
@@ -183,9 +182,9 @@ private:
     void picker_moved(const Color value) {
         const ColorPickerHsv hsv = (*picker_).hsv();
         (*readout_hex_).text = ColorValueEditor::format_value(value);
-        (*readout_hue_).text = std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(hsv.hue + 0.5)) + " degrees";
-        (*readout_saturation_).text = std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(hsv.saturation * 100.0 + 0.5)) + "%";
-        (*readout_brightness_).text = std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(hsv.brightness * 100.0 + 0.5)) + "%";
+        (*readout_hue_).text = std::to_string(static_cast<std::int32_t>(hsv.hue + 0.5)) + " degrees";
+        (*readout_saturation_).text = std::to_string(static_cast<std::int32_t>(hsv.saturation * 100.0 + 0.5)) + "%";
+        (*readout_brightness_).text = std::to_string(static_cast<std::int32_t>(hsv.brightness * 100.0 + 0.5)) + "%";
     }
 
     // A finished pick is a user commit of the tint: the owner's one

@@ -2,7 +2,6 @@
 // limiter and rest poses, the colour over time and the stroke's path.
 
 #include "gui_forms/control/active_border/active_border.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 
 #include <algorithm>
@@ -30,7 +29,7 @@ bool motion_known(ActiveBorderMotion motion) noexcept {
 std::uint8_t mixed_channel(std::uint8_t from, std::uint8_t to, double amount) noexcept {
     const double value = static_cast<double>(from) + (static_cast<double>(to) - static_cast<double>(from)) * amount;
     const double rounded = std::round(std::clamp(value, 0.0, 255.0));
-    return gui_forms::detail::saturating_cast<std::uint8_t>(rounded);
+    return static_cast<std::uint8_t>(rounded);
 }
 
 } // namespace

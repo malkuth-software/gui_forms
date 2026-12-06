@@ -1,7 +1,6 @@
 // Values that cross the AppKit boundary (macos_values.hpp).
 
 #include "macos_values.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 namespace gui_forms::host::macos {
 
@@ -14,7 +13,7 @@ std::uint64_t host_event_nanoseconds(NSEvent* event) {
     if (event == nil || !std::isfinite(event.timestamp) || event.timestamp < 0.0) {
         return host_now_nanoseconds();
     }
-    return gui_forms::detail::saturating_cast<std::uint64_t>(event.timestamp * 1'000'000'000.0);
+    return static_cast<std::uint64_t>(event.timestamp * 1'000'000'000.0);
 }
 
 NSString* native_string(std::string_view text) {

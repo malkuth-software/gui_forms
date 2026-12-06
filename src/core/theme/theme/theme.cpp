@@ -1,5 +1,4 @@
 #include "gui_forms/theme.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
@@ -1018,7 +1017,7 @@ void paint_conic_layer(Painter& painter, Rect bounds, const MaterialFillLayer& f
 std::uint8_t mixed_channel(std::uint8_t ground, std::uint8_t figure, double weight) noexcept {
     const double mixed = static_cast<double>(ground) + (static_cast<double>(figure) - static_cast<double>(ground)) * weight;
     const double rounded = std::floor(std::clamp(mixed, 0.0, 255.0) + 0.5);
-    return gui_forms::detail::saturating_cast<std::uint8_t>(rounded);
+    return static_cast<std::uint8_t>(rounded);
 }
 
 Color mixed_colour(Color ground, Color figure, double weight) noexcept {
@@ -1110,7 +1109,7 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
         // anchored at the box, as the engine tiles it.
         Color ground = fill.procedural.ground;
         const double alpha = static_cast<double>(ground.alpha) * std::clamp(fill.opacity, 0.0, 1.0);
-        ground.alpha = gui_forms::detail::saturating_cast<std::uint8_t>(std::floor(alpha + 0.5));
+        ground.alpha = static_cast<std::uint8_t>(std::floor(alpha + 0.5));
         if (fill.procedural.pattern == ProceduralPattern::hatch) {
             HatchPattern hatch{};
             hatch.style = fill.procedural.hatch_style;
@@ -1118,7 +1117,7 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
             hatch.back = ground;
             hatch.fore = mixed_colour(fill.procedural.ground, fill.procedural.figure,
                                       std::clamp(fill.procedural.strength, 0.0, 1.0));
-            hatch.fore.alpha = gui_forms::detail::saturating_cast<std::uint8_t>(
+            hatch.fore.alpha = static_cast<std::uint8_t>(
                 std::floor(static_cast<double>(hatch.fore.alpha) * std::clamp(fill.opacity, 0.0, 1.0) + 0.5));
             hatch.anchor = Point{bounds.x, bounds.y};
             if (clipped) {
@@ -1144,7 +1143,7 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
         // cannot be had.
         Color paint = fill.finish.paint;
         const double alpha = static_cast<double>(paint.alpha) * std::clamp(fill.opacity, 0.0, 1.0);
-        paint.alpha = gui_forms::detail::saturating_cast<std::uint8_t>(std::floor(alpha + 0.5));
+        paint.alpha = static_cast<std::uint8_t>(std::floor(alpha + 0.5));
         if (clipped) {
             painter.fill_rounded_rect(bounds, corner_radius, paint);
         } else {

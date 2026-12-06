@@ -1261,10 +1261,12 @@ DeviceArea device_area(const Rect rect, const double scale, const int width, con
     const double right = std::ceil((rect.x + rect.width) * scale);
     const double bottom = std::ceil((rect.y + rect.height) * scale);
     DeviceArea area{};
-    area.left = gui_forms::detail::saturating_cast<int>(std::clamp(left, 0.0, static_cast<double>(width)));
-    area.top = gui_forms::detail::saturating_cast<int>(std::clamp(top, 0.0, static_cast<double>(height)));
-    area.right = gui_forms::detail::saturating_cast<int>(std::clamp(right, static_cast<double>(area.left), static_cast<double>(width)));
-    area.bottom = gui_forms::detail::saturating_cast<int>(std::clamp(bottom, static_cast<double>(area.top), static_cast<double>(height)));
+    const double wide = static_cast<double>(width);
+    const double high = static_cast<double>(height);
+    area.left = gui_forms::detail::saturating_cast<int>(std::clamp(left, 0.0, wide));
+    area.top = gui_forms::detail::saturating_cast<int>(std::clamp(top, 0.0, high));
+    area.right = gui_forms::detail::saturating_cast<int>(std::clamp(right, static_cast<double>(area.left), wide));
+    area.bottom = gui_forms::detail::saturating_cast<int>(std::clamp(bottom, static_cast<double>(area.top), high));
     return area;
 }
 
@@ -1352,7 +1354,8 @@ public:
 #endif
             return false;
         }
-        const gui_forms::DeviceExtent device{gui_forms::detail::saturating_cast<std::uint32_t>(columns), gui_forms::detail::saturating_cast<std::uint32_t>(rows)};
+        const gui_forms::DeviceExtent device{gui_forms::detail::saturating_cast<std::uint32_t>(columns),
+                                             gui_forms::detail::saturating_cast<std::uint32_t>(rows)};
         const bool sized = resize(gui_forms::detail::RasterExtent(device, *positive));
         return sized;
     }

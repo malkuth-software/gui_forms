@@ -2,7 +2,6 @@
 
 #include "../kernel/pixel_kernel.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -59,7 +58,7 @@ Color colour_at(const PrimitiveParameterBlock& parameters, std::size_t index) no
 PartShape shape_from(const PrimitiveParameterBlock& parameters, std::size_t shape_index, std::size_t radius_index,
                      double scale) noexcept {
     PartShape shape{};
-    shape.kind = static_cast<PartShapeKind>(gui_forms::detail::saturating_cast<std::uint8_t>(number_at(parameters, shape_index)));
+    shape.kind = static_cast<PartShapeKind>(static_cast<std::uint8_t>(number_at(parameters, shape_index)));
     shape.corner_radius = number_at(parameters, radius_index) * scale;
     return shape;
 }

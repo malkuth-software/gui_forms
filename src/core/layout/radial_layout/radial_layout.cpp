@@ -110,7 +110,7 @@ RadialPick pick_radial_item(const RadialLayout& layout, Point pointer, double de
     const double sector = std::floor(relative / sweep);
     const std::uint32_t last = layout.count - 1U;
     pick.picked = true;
-    pick.index = std::min(gui_forms::detail::saturating_cast<std::uint32_t>(sector), last);
+    pick.index = std::min(static_cast<std::uint32_t>(sector), last);
     pick.direction_degrees = direction;
     return pick;
 }

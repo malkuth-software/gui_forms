@@ -1,5 +1,4 @@
 #include "gui_forms/surface_material/colour_matrix/colour_matrix.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "stxlib/math.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
@@ -205,7 +204,7 @@ bool bounded_number(double value) noexcept {
 std::uint8_t table_level(double value) noexcept {
     const double clamped = std::clamp(value, 0.0, 1.0);
     const double scaled = std::floor(clamped * 255.0 + 0.5);
-    const std::uint8_t level = gui_forms::detail::saturating_cast<std::uint8_t>(scaled);
+    const std::uint8_t level = static_cast<std::uint8_t>(scaled);
     return level;
 }
 
@@ -216,7 +215,7 @@ double transferred(const MaterialTransferFunction& function, double c) noexcept 
     case MaterialTransferKind::table: {
         const std::size_t steps = function.values.size() - 1U;
         const double scaled = c * static_cast<double>(steps);
-        const std::size_t low = std::min(gui_forms::detail::saturating_cast<std::size_t>(std::floor(scaled)), steps - 1U);
+        const std::size_t low = std::min(static_cast<std::size_t>(std::floor(scaled)), steps - 1U);
         const double within = scaled - static_cast<double>(low);
         const double value = function.values[low] + within * (function.values[low + 1U] - function.values[low]);
         return value;
@@ -224,7 +223,7 @@ double transferred(const MaterialTransferFunction& function, double c) noexcept 
     case MaterialTransferKind::discrete: {
         const std::size_t count = function.values.size();
         const double scaled = c * static_cast<double>(count);
-        const std::size_t step = std::min(gui_forms::detail::saturating_cast<std::size_t>(std::floor(scaled)), count - 1U);
+        const std::size_t step = std::min(static_cast<std::size_t>(std::floor(scaled)), count - 1U);
         return function.values[step];
     }
     case MaterialTransferKind::linear: {

@@ -1,14 +1,19 @@
 #pragma once
 
-// GUI.Forms' one conversion from a floating value to an integer (the
-// robustness battery's class C1). A cast of a double past its target's
-// range is undefined behaviour, and every such cast in the library fed it
-// a value the program did not bound: an extent over a row height, a
-// logical size times a scale, a coordinate turned into a device pixel. A
-// layout extent can hold up to practical_unbounded_extent, a scale
-// multiplies it, a division by a small row height grows it again, so no
-// bound at the door makes the cast itself safe. Every floating-to-integral
-// conversion goes through saturating_cast instead of static_cast.
+// GUI.Forms' conversion of an extent or count derived from unbounded
+// geometry to an integer (the robustness battery's class C1). A cast of a
+// double past its target's range is undefined behaviour, and a value that
+// can come from a control's size, its bounds, a viewport or row math
+// reaches such casts unbounded: an extent over a row height, a logical size
+// times a scale, a coordinate turned into a device pixel. Those conversions
+// go through saturating_cast.
+//
+// Values bounded by construction keep static_cast: kernels and rasterizers
+// working inside a raster whose extent was already converted here (render,
+// the engine's primitives and LCD film, glyph and mask rasterization), codecs,
+// colour and alpha arithmetic, time, and fixed-format parsing, whose ranges
+// are checked where they are read. The lab's vectorized loops stay free of
+// it, so they stay bit-exact.
 
 #include <limits>
 #include <type_traits>

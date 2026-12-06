@@ -1,6 +1,5 @@
 #include "prepared_skia_frame.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColorSpace.h"
@@ -128,8 +127,8 @@ PreparedTextStatus PreparedSkiaFrame::begin(const Size size, const double scale,
     if (!std::isfinite(width_value) || !std::isfinite(height_value) || width_value > 16384.0 || height_value > 16384.0) {
         return PreparedTextStatus::budget_exceeded;
     }
-    const int width = gui_forms::detail::saturating_cast<int>(width_value);
-    const int height = gui_forms::detail::saturating_cast<int>(height_value);
+    const int width = static_cast<int>(width_value);
+    const int height = static_cast<int>(height_value);
     return begin_pixels(width, height, size, scale, damage);
 }
 bool PreparedSkiaFrame::matches(const detail::RasterExtent& extent) const noexcept {

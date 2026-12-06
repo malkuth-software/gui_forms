@@ -185,7 +185,8 @@ CursorStatus HostServices::warp_cursor(Window& window, CursorMetrics metrics, Po
     }
     const CursorStatus authority = cursor_authority_impl(window, false);
     if (!authority.accepted()) { return authority; }
-    const CursorStatus result = warp_cursor_impl(gui_forms::detail::saturating_cast<std::int32_t>(x), gui_forms::detail::saturating_cast<std::int32_t>(y));
+    const CursorStatus result = warp_cursor_impl(gui_forms::detail::saturating_cast<std::int32_t>(x),
+                                                 gui_forms::detail::saturating_cast<std::int32_t>(y));
     return result;
 }
 void Window::initialize_cursor_identity() noexcept {

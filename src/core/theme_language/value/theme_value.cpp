@@ -12,7 +12,6 @@
 #include "theme_value.hpp"
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "../../resources/bundled_images/bundled_images.hpp"
 #include "gui_forms/theme/perception/perception.hpp"
@@ -349,7 +348,7 @@ constexpr std::array<std::string_view, 35> refused_functions{{
 [[nodiscard]] std::uint8_t channel_byte(double value) noexcept {
     const double bounded = clamped(value, 0.0, 255.0);
     const double rounded = std::floor(bounded + 0.5);
-    return gui_forms::detail::saturating_cast<std::uint8_t>(rounded);
+    return static_cast<std::uint8_t>(rounded);
 }
 
 // CSS Color 4's hsl-to-rgb for one channel: `offset` is 0 for red, 8 for

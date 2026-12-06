@@ -199,7 +199,7 @@ bool LiveSurfacesPage::ensure_timer() {
     }
     timer_ = std::make_unique<Timer>(
         *window, std::chrono::milliseconds(
-                     gui_forms::detail::saturating_cast<std::int32_t>(std::round(interval_.get()))));
+                     static_cast<std::int32_t>(std::round(interval_.get()))));
     on((*timer_).tick(), *this, &LiveSurfacesPage::on_tick);
     return true;
 }
@@ -242,7 +242,7 @@ void LiveSurfacesPage::on_reconfigure() {
 void LiveSurfacesPage::on_interval_changed(const double milliseconds) {
     if (!timer_) return;
     (*timer_).set_interval(
-        std::chrono::milliseconds(gui_forms::detail::saturating_cast<std::int32_t>(std::round(milliseconds))));
+        std::chrono::milliseconds(static_cast<std::int32_t>(std::round(milliseconds))));
 }
 
 void LiveSurfacesPage::on_tick() {

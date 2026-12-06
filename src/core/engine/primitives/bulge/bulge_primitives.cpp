@@ -3,7 +3,6 @@
 #include "../kernel/pixel_kernel.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/engine/part_shape/part_shape.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
 
 #include <algorithm>
@@ -87,7 +86,7 @@ BulgeFields bulge_fields(Size size, bool dent) noexcept {
 std::uint8_t quantize_unit(double value) noexcept {
     const double clamped = std::clamp(value, 0.0, 1.0);
     const double scaled = std::floor(clamped * 255.0 + 0.5);
-    const std::uint8_t byte = gui_forms::detail::saturating_cast<std::uint8_t>(scaled);
+    const std::uint8_t byte = static_cast<std::uint8_t>(scaled);
     return byte;
 }
 
@@ -331,7 +330,7 @@ constexpr std::array<double, 16> bayer{0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0
 std::size_t quantize_tone(double value, double threshold) noexcept {
     const double scaled = std::clamp(value, 0.0, 0.999) * 3.0;
     const double floor_step = std::floor(scaled);
-    std::size_t step = gui_forms::detail::saturating_cast<std::size_t>(floor_step);
+    std::size_t step = static_cast<std::size_t>(floor_step);
     if (scaled - floor_step > threshold) step = step + 1U;
     return step;
 }
@@ -375,8 +374,8 @@ DitherLattice dither_lattice(const PrimitiveTarget& target) noexcept {
     const double dots_per_two_logical = scale / side;
     const double columns = std::floor(target.logical_size.width / 2.0 * dots_per_two_logical);
     const double rows = std::floor(target.logical_size.height / 2.0 * dots_per_two_logical);
-    const DitherLattice lattice{gui_forms::detail::saturating_cast<std::uint32_t>(side), logical_step, gui_forms::detail::saturating_cast<std::size_t>(columns),
-                                gui_forms::detail::saturating_cast<std::size_t>(rows)};
+    const DitherLattice lattice{static_cast<std::uint32_t>(side), logical_step, static_cast<std::size_t>(columns),
+                                static_cast<std::size_t>(rows)};
     return lattice;
 }
 
@@ -555,7 +554,7 @@ GoldPlate gold_plate(const PrimitiveParameterBlock& parameters, const PrimitiveT
     plate.height = extent.height;
     const std::uint32_t half = std::min(extent.width, extent.height) / 2U;
     // keyline_width is 1 or 2.
-    plate.line = std::min(gui_forms::detail::saturating_cast<std::uint32_t>(keyline_width(target.scale.value)), half);
+    plate.line = std::min(static_cast<std::uint32_t>(keyline_width(target.scale.value)), half);
     const double line = static_cast<double>(plate.line);
     const double radius = gold_plate_corner_radius * target.scale.value;
     plate.outer.kind = PartShapeKind::rounded_rectangle;
@@ -567,7 +566,7 @@ GoldPlate gold_plate(const PrimitiveParameterBlock& parameters, const PrimitiveT
     plate.outer_box = Rect{0.0, 0.0, width, height};
     plate.inner_box = Rect{line, line, std::max(0.0, width - line * 2.0), std::max(0.0, height - line * 2.0)};
     // The radius is at most 64 · 8 device pixels, so its ceiling fits.
-    const std::uint32_t reach = gui_forms::detail::saturating_cast<std::uint32_t>(std::ceil(std::max(0.0, radius)));
+    const std::uint32_t reach = static_cast<std::uint32_t>(std::ceil(std::max(0.0, radius)));
     plate.corner = std::min(reach, half);
     plate.border = parameters.values[dithered_plate_border].colour;
     plate.face_top = pressed ? gold_plate_pressed_top : parameters.values[dithered_plate_top].colour;

@@ -1,5 +1,4 @@
 #include "gui_forms/engine/part_table/engine_part_table.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../primitives/material/image_variant.hpp"
 #include "../primitives/material/material_primitive.hpp"
@@ -329,7 +328,7 @@ std::size_t raster_cache_budget_for(const Size client_size, const double scale) 
     const double ceiling = static_cast<double>(maximum_raster_cache_budget_bytes);
     const double floor = static_cast<double>(raster_cache_budget_bytes);
     const double bounded = std::clamp(wanted, floor, ceiling);
-    const std::size_t budget = gui_forms::detail::saturating_cast<std::size_t>(bounded);
+    const std::size_t budget = static_cast<std::size_t>(bounded);
     return budget;
 }
 

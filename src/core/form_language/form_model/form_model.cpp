@@ -8,7 +8,6 @@
 #include "../../theme_language/tokenizer/theme_tokenizer.hpp"
 
 #include "gui_forms/control.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include <algorithm>
 #include <array>
@@ -724,7 +723,7 @@ void ModelBuilder::check_spans(const FormModel& scratch) {
                       "two cell numbers, row column");
             continue;
         }
-        const GridCell cell{gui_forms::detail::saturating_cast<std::uint32_t>(point.x), gui_forms::detail::saturating_cast<std::uint32_t>(point.y)};
+        const GridCell cell{static_cast<std::uint32_t>(point.x), static_cast<std::uint32_t>(point.y)};
         for (const FormSpan& span : spans) {
             if (!(span.owner == parent) || !grid_span_extent_valid(span.span)) continue;
             if (grid_span_interior(span.span, cell)) {
@@ -1085,7 +1084,7 @@ std::optional<std::uint32_t> ModelBuilder::span_number(const ValueTokens& value,
     if (!number.integer || number.value < static_cast<double>(minimum) || number.value > maximum) {
         return std::nullopt;
     }
-    const std::uint32_t whole = gui_forms::detail::saturating_cast<std::uint32_t>(number.value);
+    const std::uint32_t whole = static_cast<std::uint32_t>(number.value);
     return whole;
 }
 
@@ -1380,7 +1379,7 @@ std::optional<BindingValue> ModelBuilder::integer_value(const ValueTokens& value
     // double; this range keeps it within both integer types.
     const bool in_range = number.value >= -9.0e15 && number.value <= 9.0e15;
     if (!number.integer || !in_range) return std::nullopt;
-    const std::int64_t integer = gui_forms::detail::saturating_cast<std::int64_t>(number.value);
+    const std::int64_t integer = static_cast<std::int64_t>(number.value);
     if (kind == BindingValueKind::signed_integer) return BindingValue{integer};
     if (integer < 0) return std::nullopt;
     return BindingValue{static_cast<std::uint64_t>(integer)};
@@ -1419,7 +1418,7 @@ std::optional<BindingValue> ModelBuilder::font_value(const ValueTokens& value, V
     if (weight_token.kind != TokenKind::number) return std::nullopt;
     const ThemeNumber& weight = numbers_[weight_token.number];
     if (!weight.integer || weight.value < 1.0 || weight.value > 1000.0) return std::nullopt;
-    font.weight = gui_forms::detail::saturating_cast<std::uint16_t>(weight.value);
+    font.weight = static_cast<std::uint16_t>(weight.value);
     std::size_t next = 3U;
     if (next < value.count) {
         const std::uint32_t word = value.indices[next];

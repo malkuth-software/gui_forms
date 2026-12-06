@@ -1067,7 +1067,7 @@ bool NativeWindow::report_presented(const stxlib::Optional<PaintReceipt>& receip
         retained.copy_nanoseconds = copied.copy_nanoseconds;
         live_elapsed = copied.device_pixels == 0U
                            ? 0U
-                           : gui_forms::detail::saturating_cast<std::uint64_t>(static_cast<double>(elapsed) *
+                           : static_cast<std::uint64_t>(static_cast<double>(elapsed) *
                                                         static_cast<double>(live_pixels) /
                                                         static_cast<double>(copied.device_pixels));
         acknowledged = (*entry.model).notify_presented(*receipt.value(), elapsed - live_elapsed, retained);
@@ -1447,7 +1447,7 @@ void Runtime::gather_damage() {
     }
     // The drawn cursor: a new sprite when its kind or the scale changed.
     if (!host.draws_cursor()) {
-        const std::uint32_t factor = gui_forms::detail::saturating_cast<std::uint32_t>(std::max(1.0, std::round(scale)));
+        const std::uint32_t factor = static_cast<std::uint32_t>(std::max(1.0, std::round(scale)));
         if (cursor_sprite_.width == 0U || cursor_sprite_kind_ != cursor_kind_ || cursor_sprite_factor_ != factor) {
             surface_cursor_sprite(cursor_kind_, factor, cursor_sprite_);
             cursor_sprite_kind_ = cursor_kind_;

@@ -1,5 +1,4 @@
 #include "macos_compositor.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 // The backdrop container: a plain view that only holds the effect view and
 // the raster view (make_macos_content_view).
@@ -41,7 +40,7 @@ NSVisualEffectMaterial material_for(WindowBackdrop backdrop) noexcept {
 // clamped (extended sRGB can exceed the unit range).
 std::uint8_t channel_byte(CGFloat channel) noexcept {
     const double clamped = channel < 0.0 ? 0.0 : (channel > 1.0 ? 1.0 : static_cast<double>(channel));
-    const std::uint8_t byte = gui_forms::detail::saturating_cast<std::uint8_t>(clamped * 255.0 + 0.5);
+    const std::uint8_t byte = static_cast<std::uint8_t>(clamped * 255.0 + 0.5);
     return byte;
 }
 

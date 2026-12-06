@@ -622,7 +622,7 @@ struct EyedropperState final {
     const double falling = value - chroma * fraction;
     const double rising = value - chroma * (1.0 - fraction);
     std::array<double, 3> rgb{value, rising, low};
-    const std::int32_t part = gui_forms::detail::saturating_cast<std::int32_t>(sector) % 6;
+    const std::int32_t part = static_cast<std::int32_t>(sector) % 6;
     if (part == 1) rgb = {falling, value, low};
     if (part == 2) rgb = {low, value, rising};
     if (part == 3) rgb = {low, falling, value};
@@ -1980,8 +1980,8 @@ private:
         const double across = (at.x - bounds.x) / bounds.width;
         const double down = (at.y - bounds.y) / bounds.height;
         const std::size_t column =
-            std::min(field_columns - 1U, gui_forms::detail::saturating_cast<std::size_t>(across * static_cast<double>(field_columns)));
-        const std::size_t row = std::min(field_rows - 1U, gui_forms::detail::saturating_cast<std::size_t>(down * static_cast<double>(field_rows)));
+            std::min(field_columns - 1U, static_cast<std::size_t>(across * static_cast<double>(field_columns)));
+        const std::size_t row = std::min(field_rows - 1U, static_cast<std::size_t>(down * static_cast<double>(field_rows)));
         return stxlib::Optional<Color>::of(field_colour(column, row));
     }
 

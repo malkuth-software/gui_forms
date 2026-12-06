@@ -14,7 +14,6 @@
 #include "../ic/abi_windows_ic_checks.hpp"
 
 #include "gui_forms/application.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/components/business_card/business_card.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/presentation/band/window_band.hpp"
@@ -213,7 +212,7 @@ void disarm_all(RunCallbacks& callbacks) noexcept {
 void append_length(std::string& message, double length) {
     const double whole = std::floor(length);
     if (whole == length && std::abs(length) < 1.0e9) {
-        message += std::to_string(gui_forms::detail::saturating_cast<long long>(whole));
+        message += std::to_string(static_cast<long long>(whole));
     } else {
         message += std::to_string(length);
     }

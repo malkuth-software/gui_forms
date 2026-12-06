@@ -657,16 +657,16 @@ using gui_forms::host::macos::MacPresentedFrame;
         for (NSInteger index = 0; index < boxCount; ++index) {
             const NSRect rect = drawnCount == 0 ? dirtyRect : plan.drawn_rects[index];
             gui_forms::DevicePixelRect box{};
-            box.left = std::clamp<std::int32_t>(
-                gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rect.origin.x * frameScale)), 0, frameWidth);
-            box.top = std::clamp<std::int32_t>(
-                gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rect.origin.y * frameScale)), 0, frameHeight);
-            box.right = std::clamp<std::int32_t>(
-                gui_forms::detail::saturating_cast<std::int32_t>(std::ceil((rect.origin.x + rect.size.width) * frameScale)),
-                box.left, frameWidth);
-            box.bottom = std::clamp<std::int32_t>(
-                gui_forms::detail::saturating_cast<std::int32_t>(std::ceil((rect.origin.y + rect.size.height) * frameScale)),
-                box.top, frameHeight);
+            const double left = std::floor(rect.origin.x * frameScale);
+            const double top = std::floor(rect.origin.y * frameScale);
+            const double right = std::ceil((rect.origin.x + rect.size.width) * frameScale);
+            const double bottom = std::ceil((rect.origin.y + rect.size.height) * frameScale);
+            box.left = std::clamp<std::int32_t>(gui_forms::detail::saturating_cast<std::int32_t>(left), 0, frameWidth);
+            box.top = std::clamp<std::int32_t>(gui_forms::detail::saturating_cast<std::int32_t>(top), 0, frameHeight);
+            const std::int32_t rightPixel = gui_forms::detail::saturating_cast<std::int32_t>(right);
+            const std::int32_t bottomPixel = gui_forms::detail::saturating_cast<std::int32_t>(bottom);
+            box.right = std::clamp<std::int32_t>(rightPixel, box.left, frameWidth);
+            box.bottom = std::clamp<std::int32_t>(bottomPixel, box.top, frameHeight);
             if (box.right > box.left && box.bottom > box.top) _presentBoxes.push_back(box);
         }
         // The band alone needs the scratch frame only where a box reaches a
@@ -894,7 +894,7 @@ using gui_forms::host::macos::MacPresentedFrame;
     const std::uint64_t elapsedNanoseconds = presentation.elapsed_nanoseconds;
     const double copiedArea = std::max(drawnArea, liveArea);
     const std::uint64_t liveElapsed = copiedArea <= 0.0 ? 0U :
-        gui_forms::detail::saturating_cast<std::uint64_t>(static_cast<double>(elapsedNanoseconds) * liveArea / copiedArea);
+        static_cast<std::uint64_t>(static_cast<double>(elapsedNanoseconds) * liveArea / copiedArea);
     if (presented) {
         if (receipt.present()) {
             const bool accepted = (*_model).notify_presented(*receipt.value(), elapsedNanoseconds - liveElapsed,

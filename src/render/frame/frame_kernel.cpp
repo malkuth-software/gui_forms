@@ -11,7 +11,6 @@
 #include "../skia/raster/skia_paint_path.hpp"
 #include "../text/glyph_run/glyph_run_raster.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "stx_skia/blit_kernels.hpp"
 #include "stx_skia/draw_kernels.hpp"
@@ -221,8 +220,8 @@ namespace {
 [[nodiscard]] std::optional<SkIRect> coverage_area(const FrameKernelInput& input, const FrameTarget& target,
                                                    const double band_top, const double band_bottom) noexcept {
     FramePixelRect area = frame_kernel_area(input, target);
-    area.top = std::max(area.top, gui_forms::detail::saturating_cast<std::int64_t>(std::floor(band_top)));
-    area.bottom = std::min(area.bottom, gui_forms::detail::saturating_cast<std::int64_t>(std::ceil(band_bottom)));
+    area.top = std::max(area.top, static_cast<std::int64_t>(std::floor(band_top)));
+    area.bottom = std::min(area.bottom, static_cast<std::int64_t>(std::ceil(band_bottom)));
     if (area.empty()) return std::nullopt;
     const SkIRect rect = SkIRect::MakeLTRB(static_cast<std::int32_t>(area.left), static_cast<std::int32_t>(area.top),
                                            static_cast<std::int32_t>(area.right),
@@ -301,7 +300,7 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     const float down = std::fabs(static_cast<float>(width) * static_cast<float>(input.map_d));
     const float coverage = (across + down) * 0.5F;
     if (coverage == 1.0F) return colour;
-    const std::uint32_t scale = gui_forms::detail::saturating_cast<std::uint32_t>(coverage * 256.0F);
+    const std::uint32_t scale = static_cast<std::uint32_t>(coverage * 256.0F);
     colour.alpha = static_cast<std::uint8_t>((static_cast<std::uint32_t>(colour.alpha) * scale) >> 8U);
     return colour;
 }
@@ -942,8 +941,8 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
                              .makeOutset(1.0F, 1.0F);
     if (!intersect_line(line, reach)) return true;
     // SkScalarToFDot6: the float times 64, truncated.
-    anti_hairline(sink, gui_forms::detail::saturating_cast<std::int32_t>(line[0].fX * 64.0F), gui_forms::detail::saturating_cast<std::int32_t>(line[0].fY * 64.0F),
-                  gui_forms::detail::saturating_cast<std::int32_t>(line[1].fX * 64.0F), gui_forms::detail::saturating_cast<std::int32_t>(line[1].fY * 64.0F));
+    anti_hairline(sink, static_cast<std::int32_t>(line[0].fX * 64.0F), static_cast<std::int32_t>(line[0].fY * 64.0F),
+                  static_cast<std::int32_t>(line[1].fX * 64.0F), static_cast<std::int32_t>(line[1].fY * 64.0F));
     return true;
 }
 
@@ -1269,8 +1268,8 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     const double bottom = std::floor(
         std::min({snapped_clip_edge(input.clip.bottom()), band_bottom, static_cast<double>(target.height)}));
     if (!(right > left) || !(bottom > top)) return std::nullopt;
-    const stx_skia::blit::PixelRect pixels{gui_forms::detail::saturating_cast<std::int64_t>(left), gui_forms::detail::saturating_cast<std::int64_t>(top),
-                                           gui_forms::detail::saturating_cast<std::int64_t>(right), gui_forms::detail::saturating_cast<std::int64_t>(bottom)};
+    const stx_skia::blit::PixelRect pixels{static_cast<std::int64_t>(left), static_cast<std::int64_t>(top),
+                                           static_cast<std::int64_t>(right), static_cast<std::int64_t>(bottom)};
     return pixels;
 }
 
@@ -1394,7 +1393,7 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
 // A 24.8 fixed-point edge of a device coordinate (SkScalarToFixed, then
 // rounded to 1/256).
 [[nodiscard]] std::int32_t antialiased_dot8(const float value) noexcept {
-    const std::int32_t fixed = gui_forms::detail::saturating_cast<std::int32_t>(value * 65536.0F);
+    const std::int32_t fixed = static_cast<std::int32_t>(value * 65536.0F);
     return (fixed + 0x80) >> 8;
 }
 
@@ -1501,10 +1500,10 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
     const std::optional<blit::PixelRect> clip = clip_pixels(input, frame_target, band_top, band_bottom);
     if (!clip) return true;
     const SkRect snapped = snapped_device_rect(input, input.rect);
-    const blit::PixelRect area{std::max(gui_forms::detail::saturating_cast<std::int64_t>(snapped.left()), (*clip).left),
-                               std::max(gui_forms::detail::saturating_cast<std::int64_t>(snapped.top()), (*clip).top),
-                               std::min(gui_forms::detail::saturating_cast<std::int64_t>(snapped.right()), (*clip).right),
-                               std::min(gui_forms::detail::saturating_cast<std::int64_t>(snapped.bottom()), (*clip).bottom)};
+    const blit::PixelRect area{std::max(static_cast<std::int64_t>(snapped.left()), (*clip).left),
+                               std::max(static_cast<std::int64_t>(snapped.top()), (*clip).top),
+                               std::min(static_cast<std::int64_t>(snapped.right()), (*clip).right),
+                               std::min(static_cast<std::int64_t>(snapped.bottom()), (*clip).bottom)};
     if (area.right <= area.left || area.bottom <= area.top) return true;
     const SkIRect sk_area = sk_pixels(area);
     const std::size_t pixels = area_pixels(sk_area);
@@ -1801,8 +1800,8 @@ void antialiased_scanline(const AntialiasedPlane& plane, const std::int32_t left
     input.source_width = coverage.width;
     input.source_height = coverage.height;
     input.source_row_bytes = coverage.width;
-    input.left = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(device_x)) + coverage.left;
-    input.top = gui_forms::detail::saturating_cast<std::int64_t>(std::floor(device_y)) + coverage.top;
+    input.left = static_cast<std::int64_t>(std::floor(device_x)) + coverage.left;
+    input.top = static_cast<std::int64_t>(std::floor(device_y)) + coverage.top;
     return FrameTextState::current;
 }
 
@@ -1984,8 +1983,8 @@ void pattern_payload(const detail::PixelsPayload& pixels, FrameKernelInput& inpu
     if (!usable) return;
     input.image = pixels.image;
     input.own_size = tile;
-    input.shown_width = gui_forms::detail::saturating_cast<std::uint32_t>(source.width);
-    input.shown_height = gui_forms::detail::saturating_cast<std::uint32_t>(source.height);
+    input.shown_width = static_cast<std::uint32_t>(source.width);
+    input.shown_height = static_cast<std::uint32_t>(source.height);
     input.image_plan.wrap = pattern_wrap(pixels.wrap);
 }
 
@@ -2238,13 +2237,13 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
     const SkPath device = clip_outline_path(input).makeTransform(matrix);
     const SkRect bounds = device.getBounds();
     if (!bounds.isFinite()) return Generated::refused;
-    const std::int64_t left = std::max<std::int64_t>(gui_forms::detail::saturating_cast<std::int64_t>(std::floor(bounds.left())), 0);
+    const std::int64_t left = std::max<std::int64_t>(static_cast<std::int64_t>(std::floor(bounds.left())), 0);
     const std::int64_t top = std::max<std::int64_t>(
-        {gui_forms::detail::saturating_cast<std::int64_t>(std::floor(bounds.top())), gui_forms::detail::saturating_cast<std::int64_t>(std::floor(band_top)), 0});
+        {static_cast<std::int64_t>(std::floor(bounds.top())), static_cast<std::int64_t>(std::floor(band_top)), 0});
     const std::int64_t right =
-        std::min<std::int64_t>(gui_forms::detail::saturating_cast<std::int64_t>(std::ceil(bounds.right())), target.width);
+        std::min<std::int64_t>(static_cast<std::int64_t>(std::ceil(bounds.right())), target.width);
     const std::int64_t bottom = std::min<std::int64_t>(
-        {gui_forms::detail::saturating_cast<std::int64_t>(std::ceil(bounds.bottom())), gui_forms::detail::saturating_cast<std::int64_t>(std::ceil(band_bottom)),
+        {static_cast<std::int64_t>(std::ceil(bounds.bottom())), static_cast<std::int64_t>(std::ceil(band_bottom)),
          static_cast<std::int64_t>(target.height)});
     const std::int64_t area[4] = {left, top, right, bottom};
     const detail::PaintMap& kept = scratch.clip_map;
@@ -2481,10 +2480,10 @@ FramePixelRect frame_kernel_area(const FrameKernelInput& input, const FrameTarge
     const double bottom =
         std::min({std::ceil(box.bottom()) + 1.0, std::ceil(clip.bottom()), static_cast<double>(target.height)});
     if (!(right > left) || !(bottom > top)) return area;
-    area.left = gui_forms::detail::saturating_cast<std::int64_t>(left);
-    area.top = gui_forms::detail::saturating_cast<std::int64_t>(top);
-    area.right = gui_forms::detail::saturating_cast<std::int64_t>(right);
-    area.bottom = gui_forms::detail::saturating_cast<std::int64_t>(bottom);
+    area.left = static_cast<std::int64_t>(left);
+    area.top = static_cast<std::int64_t>(top);
+    area.right = static_cast<std::int64_t>(right);
+    area.bottom = static_cast<std::int64_t>(bottom);
     return area;
 }
 

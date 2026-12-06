@@ -728,7 +728,7 @@ DragEngine::Evaluation DragEngine::evaluate_nearest(const DragOperator& record, 
         const double offset = (along(adjusted_pointer, range.axis) - range.origin) / range.pitch;
         const double last = static_cast<double>(range.count - 1U);
         const double clamped = std::clamp(std::round(offset), 0.0, last);
-        const std::size_t slot = gui_forms::detail::saturating_cast<std::size_t>(clamped);
+        const std::size_t slot = static_cast<std::size_t>(clamped);
         const std::size_t first_slot = slot > 0U ? slot - 1U : 0U;
         const std::size_t end_slot = std::min<std::size_t>(slot + 2U, range.count);
         low = range.first + first_slot;

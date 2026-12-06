@@ -1,5 +1,4 @@
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
@@ -90,7 +89,7 @@ namespace {
 std::uint32_t device_side(double logical, double scale) noexcept {
     const double device = std::ceil(logical * scale);
     if (!(device > 0.0) || device > static_cast<double>(maximum_part_raster_side)) return 0U;
-    const std::uint32_t side = gui_forms::detail::saturating_cast<std::uint32_t>(device);
+    const std::uint32_t side = static_cast<std::uint32_t>(device);
     return side;
 }
 
@@ -549,7 +548,7 @@ std::size_t nearest_keyframe(const PrimitiveParameterDeclaration& declared, doub
     if (!(span > 0.0)) return 0U;
     const double steps = static_cast<double>(animated_keyframe_levels - 1U);
     const double position = std::clamp((value - declared.minimum) / span * steps, 0.0, steps);
-    const std::size_t level = gui_forms::detail::saturating_cast<std::size_t>(std::round(position));
+    const std::size_t level = static_cast<std::size_t>(std::round(position));
     return level;
 }
 
@@ -1236,8 +1235,8 @@ bool ThemeEngine::paint_material_blocks(Painter& painter, const Control& control
     const double row_span = std::ceil((area.bottom() - top) / side);
     const double most = static_cast<double>(maximum_material_blocks_per_paint);
     if (!(column_span > 0.0 && row_span > 0.0 && column_span * row_span <= most)) return false;
-    const std::size_t columns = gui_forms::detail::saturating_cast<std::size_t>(column_span);
-    const std::size_t rows = gui_forms::detail::saturating_cast<std::size_t>(row_span);
+    const std::size_t columns = static_cast<std::size_t>(column_span);
+    const std::size_t rows = static_cast<std::size_t>(row_span);
     painter.save();
     painter.clip_rect(area);
     // The blocks as items where the picture takes them (sub-plan 9), the
@@ -1310,10 +1309,10 @@ bool ThemeEngine::paint_finish_tiles(Painter& painter, const Control& control, c
     const double row_span = std::ceil((area.bottom() - anchor_y) / side) - first_row;
     const double most = static_cast<double>(maximum_finish_tiles_per_paint);
     if (!(column_span > 0.0 && row_span > 0.0 && column_span * row_span <= most)) return false;
-    const std::int64_t columns = gui_forms::detail::saturating_cast<std::int64_t>(column_span);
-    const std::int64_t rows = gui_forms::detail::saturating_cast<std::int64_t>(row_span);
-    const std::int64_t column_start = gui_forms::detail::saturating_cast<std::int64_t>(first_column);
-    const std::int64_t row_start = gui_forms::detail::saturating_cast<std::int64_t>(first_row);
+    const std::int64_t columns = static_cast<std::int64_t>(column_span);
+    const std::int64_t rows = static_cast<std::int64_t>(row_span);
+    const std::int64_t column_start = static_cast<std::int64_t>(first_column);
+    const std::int64_t row_start = static_cast<std::int64_t>(first_row);
     FinishTileKey key{};
     key.finish = *tiles.finish;
     key.display_scale = display_scale;
@@ -2313,7 +2312,7 @@ double ThemeEngine::ambient_seconds(SurfaceRoot& window, EnginePartRecord* recor
     const double frames_in_period = std::ceil(std::chrono::duration<double>(ambient.period).count() *
                                               ambient.frames_per_second);
     const double frames = std::clamp(frames_in_period, 1.0, static_cast<double>(maximum_ambient_loop_frames));
-    const FrameInterval::rep frame_ticks = ambient.period.count() / gui_forms::detail::saturating_cast<FrameInterval::rep>(frames);
+    const FrameInterval::rep frame_ticks = ambient.period.count() / static_cast<FrameInterval::rep>(frames);
     FrameInterval stepped = within;
     if (frame_ticks > 0) stepped = FrameInterval(within.count() / frame_ticks * frame_ticks);
     const double seconds = std::chrono::duration<double>(stepped).count();

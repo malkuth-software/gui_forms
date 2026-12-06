@@ -1,5 +1,4 @@
 #include "theme_motion_lowering.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../source_text/theme_source_text.hpp"
 
@@ -389,7 +388,7 @@ bool MotionReader::read_steps(std::size_t function, TimingFunction& timing) {
     }
     timing.kind = MotionKind::timed;
     timing.easing = MotionEasing::steps;
-    timing.steps = gui_forms::detail::saturating_cast<std::uint32_t>(count);
+    timing.steps = static_cast<std::uint32_t>(count);
     timing.step_position = MotionStepPosition::end;
     if (arguments.size() == 1U) return true;
     const std::size_t position = arguments[1].first;
@@ -1182,7 +1181,7 @@ bool add_loops(const KeyframesDefinition& definition, const AnimationSettings& s
     const double longest = std::chrono::duration<double>(maximum_loop_period).count();
     if (!(settings.duration > 0.0 && settings.duration <= longest)) {
         fail_at(problem, DiagnosticCode::value_out_of_range, token,
-                "a loop's duration, above 0s and at most " + std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(longest)) + "s");
+                "a loop's duration, above 0s and at most " + std::to_string(static_cast<std::int32_t>(longest)) + "s");
         return false;
     }
     if (!(settings.pose < settings.duration)) {

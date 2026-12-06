@@ -1,5 +1,4 @@
 #include "../support/drawing_support.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include <cstddef>
 
 namespace gui_drawing {
@@ -612,7 +611,7 @@ std::size_t bezier_chord_count(double degree, double second_difference, double t
     const double wanted = std::ceil(std::sqrt(factor * second_difference / tolerance));
     if (!(wanted >= 1.0)) return 1U;
     if (!(wanted <= static_cast<double>(limit))) return 0U;
-    return gui_forms::detail::saturating_cast<std::size_t>(wanted);
+    return static_cast<std::size_t>(wanted);
 }
 
 // Chords for `sweep` radians of an ellipse whose larger radius is
@@ -629,7 +628,7 @@ std::size_t arc_chord_count(double radius, double sweep, double tolerance, std::
     const double wanted = std::ceil(magnitude / step);
     if (!(wanted >= 1.0)) return 1U;
     if (!(wanted <= static_cast<double>(limit))) return 0U;
-    return gui_forms::detail::saturating_cast<std::size_t>(wanted);
+    return static_cast<std::size_t>(wanted);
 }
 
 // The chords of `element` (a quadratic or a cubic) after its start point,

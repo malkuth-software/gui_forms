@@ -1,5 +1,4 @@
 #include "lcd_stack.hpp"
-#include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "../kernel/pixel_kernel.hpp"
 
@@ -72,7 +71,7 @@ void stretch_mask(std::span<const float> mask, DeviceExtent from, DeviceExtent t
 // first distance past the reach, which reads 0.
 void fill_bezel(const engine_lcd::LcdGlassSettings& glass, double scale, std::vector<float>& bezel) {
     const double reach = std::max(1e-6, glass.bezel * scale);
-    const std::size_t last = gui_forms::detail::saturating_cast<std::size_t>(std::ceil(reach));
+    const std::size_t last = static_cast<std::size_t>(std::ceil(reach));
     bezel.assign(last + 1U, 0.0F);
     for (std::size_t distance = 0U; distance <= last; ++distance) {
         const double edge = std::clamp(1.0 - static_cast<double>(distance) / reach, 0.0, 1.0);
