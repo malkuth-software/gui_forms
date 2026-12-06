@@ -44,6 +44,7 @@ The top bar has NumPy's five sections. Each is a directory with an index page.
 | `release/` | Release notes; the current page (`unreleased.md`) includes `packaging/RELEASE_NOTES.md`, and earlier series and stages keep their own text | hand |
 | `controls/generated/` | Alphabetical and by-function control indexes and the member manifest's summary from `tools/control_registry.py render`; the control schema page from `tools/control_schema.py render` | generated; do not edit |
 | `_static/` | `gui_forms.css` (adapted from NumPy's `numpy.css`), the logo mark and the card icons | hand |
+| `_static/code_map/`, `dev/code-map-statistics.md` | The code map's widget and its statistics page, from `tools/one_display/one_display.py --docs docs` | generated; do not edit |
 | `library/` | API reference inputs: docstrings, `manual.json`, archived captures; see `library/README.md` | hand; excluded |
 | `reference/` | Inputs of `tools/api_reference.py` (clang inventory, reviewed contracts) | generated or reviewed JSON; excluded |
 | `wiki/` | The GitHub wiki's pages, kept here and published to the wiki by hand | hand; excluded |
@@ -118,6 +119,8 @@ python3 tools/control_registry.py render         # writes controls/generated/
 python3 tools/control_schema.py render           # writes controls/generated/schema.md
 python3 tools/winforms_divergences.py render     # writes controls/generated/winforms-divergences.md
 python3 tools/generate_library_docs.py           # writes api/, and the examples test into a gui_forms_tests checkout
+python3 -B tools/one_display/one_display.py --docs docs --locked gui_forms=. stx=../stx stxlib=../stxlib
+                                                 # writes _static/code_map/ and dev/code-map-statistics.md
 ```
 
 The chevron bar at the top of the Roadmap page, `_static/roadmap.svg`, is drawn

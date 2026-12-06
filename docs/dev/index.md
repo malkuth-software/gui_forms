@@ -12,6 +12,8 @@ contributing
 style
 tools
 architecture
+code-map
+code-map-statistics
 parts-walkers
 part-differences
 decisions

@@ -563,6 +563,17 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   ([code statistics](../user/code-statistics.md)).
   `python3 -B tools/code_statistics.py ../stx ../stxlib`
 
+`tools/one_display/one_display.py`
+: Draws the code map: a treemap of every code file of GUI.Forms, stx and
+  STXlib sized by line count, with the include graph traced on hover, as one
+  script that makes no network request (`widget.js` beside it holds the
+  drawing code). `--docs docs` writes the script into the site and the
+  [code map statistics](code-map-statistics.md) page, comparing the counts
+  with `before_restructure.json`; `--output DIRECTORY` writes a standalone
+  page and an embeddable script; `--locked` reads stx and STXlib at the
+  commits the lock files pin ([code map](code-map.md)).
+  `python3 -B tools/one_display/one_display.py --docs docs --locked gui_forms=. stx=../stx stxlib=../stxlib`
+
 `tools/integrity_counts.py`
 : Counts audit findings found, fixed and declined, by source and severity,
   for the high-integrity report (owner, 2026-11-16). It reads only records:
