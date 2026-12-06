@@ -5767,6 +5767,45 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
     std::vector<HostWindowId> listed_ids(windows.size());
     std::size_t created_count{};
     int failure{};
+    // The primary window first (Windows start-up): created, attached and
+    // shown with its first frame on screen (UpdateWindow copies the frame
+    // painted before the show) before any other initial window is created,
+    // so the program's main window does not wait for the rest. It owns no
+    // window and is admitted first, as the windowing requires. The others
+    // follow synchronously, before the message loop, so every message the
+    // primary's initialization posted still finds them all, as before.
+    std::size_t primary_index = windows.size();
+    for (std::size_t index = 0; index < windows.size(); ++index) {
+        if (windows[index].owner_id.empty() && !windows[index].tool_window) primary_index = index;
+    }
+    HostWindowId primary_id{};
+    {
+        const WindowsApplicationRun::OpenOutcome outcome = (*run).open(std::move(windows[primary_index]), false);
+        if (!outcome.admission.status.accepted()) {
+            failure = outcome.failure_code == 0 ? 2 : outcome.failure_code;
+        } else {
+            primary_id = outcome.admission.window;
+            created[primary_index] = true;
+            listed_ids[primary_index] = primary_id;
+            ++created_count;
+        }
+    }
+    for (std::size_t index = 0; index < (*run).slot_count() && failure == 0; ++index) {
+        WindowsRunSlot& slot = (*run).slot_at(index);
+        if (slot.id != primary_id) continue;
+        if (!(*slot.state).will_show()) {
+            failure = 5;
+            break;
+        }
+        // The primary is always initially visible (checked above) and never
+        // floating.
+        (*run).window_created(slot.id, true);
+        (*slot.state).show_with(SW_SHOWNORMAL);
+        UpdateWindow((*slot.state).native_window());
+        if (windows[primary_index].options.close_after_launch_for_testing) {
+            PostMessageW((*slot.state).native_window(), WM_CLOSE, 0, 0);
+        }
+    }
     while (created_count < windows.size() && failure == 0) {
         bool made_progress{};
         for (std::size_t index = 0; index < windows.size() && failure == 0; ++index) {
@@ -5789,7 +5828,8 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
         (*run).mark_started();
         for (std::size_t index = 0; index < (*run).slot_count() && failure == 0; ++index) {
             WindowsRunSlot& slot = (*run).slot_at(index);
-            if (slot.initial && !(*slot.state).will_show()) failure = 5;
+            // The primary was readied and shown before the others existed.
+            if (slot.initial && slot.id != primary_id && !(*slot.state).will_show()) failure = 5;
         }
     }
     if (failure != 0) {
@@ -5803,8 +5843,9 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
         if (SUCCEEDED(com_status)) CoUninitialize();
         return failure;
     }
-    // Initial windows are shown in the order they were listed.
+    // The other initial windows are shown in the order they were listed.
     for (std::size_t listed = 0; listed < windows.size(); ++listed) {
+        if (listed == primary_index) continue;
         for (std::size_t index = 0; index < (*run).slot_count(); ++index) {
             WindowsRunSlot& slot = (*run).slot_at(index);
             if (slot.id != listed_ids[listed]) continue;
