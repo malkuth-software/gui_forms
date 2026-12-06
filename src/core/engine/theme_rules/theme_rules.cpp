@@ -510,6 +510,7 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
         add_ambient(result.diagnostics_, index, rule, compiled);
         add_materials(result.diagnostics_, index, rule, compiled);
         add_recipe_fields(result.diagnostics_, index, rule, compiled);
+        add_style_values(result.diagnostics_, index, rule, compiled);
         add_backdrop(result.diagnostics_, index, rule, compiled);
         add_band(result.diagnostics_, index, rule, compiled);
         add_content_effect(result.diagnostics_, index, rule, compiled);
@@ -521,7 +522,7 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
                               compiled.effect.present() || compiled.effect_primary.present() ||
                               compiled.effect_secondary.present() ||
                               !compiled.materials.empty() || !compiled.recipe_fields.empty() ||
-                              !compiled.scoped_definitions.empty() || compiled.backdrop.present() ||
+                              !compiled.style_values.empty() || !compiled.scoped_definitions.empty() || compiled.backdrop.present() ||
                               compiled.band.present() || !compiled.content_effect.empty();
         // A rule of definitions no condition reads declares nothing the
         // cascade uses, and is dropped without a diagnostic.
@@ -531,6 +532,7 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
             continue;
         }
         if (!compiled.recipe_fields.empty()) result.recipe_fields_set_ = true;
+        if (!compiled.style_values.empty()) result.style_values_set_ = true;
         result.rules_.push_back(std::move(compiled));
     }
 }
@@ -1081,6 +1083,58 @@ void CompiledThemeRules::add_band(std::vector<RuleDiagnostic>& diagnostics, std:
     compiled.band = rule.band;
 }
 
+namespace {
+
+// Whether `name` is a registered style property's form: `--`, then a
+// kebab-case name ([a-z][a-z0-9]*(-[a-z0-9]+)*).
+bool style_name_valid(const std::string_view name) noexcept {
+    if (name.size() < 3U || name[0] != '-' || name[1] != '-') return false;
+    const char first = name[2];
+    if (first < 'a' || first > 'z') return false;
+    bool after_hyphen = false;
+    for (std::size_t index = 3U; index < name.size(); ++index) {
+        const char letter = name[index];
+        if (letter == '-') {
+            if (after_hyphen) return false;
+            after_hyphen = true;
+            continue;
+        }
+        const bool kept = (letter >= 'a' && letter <= 'z') || (letter >= '0' && letter <= '9');
+        if (!kept) return false;
+        after_hyphen = false;
+    }
+    const bool complete = !after_hyphen;
+    return complete;
+}
+
+// Whether a style declaration's own fields are admitted: its kind in
+// range and its numbers finite. Its range is the registering type's, which
+// the theme compiler checked; the rules know no anatomy.
+bool style_declaration_admitted(const StyleDeclaration& declaration) noexcept {
+    if (!style_name_valid(declaration.name)) return false;
+    if (static_cast<std::size_t>(declaration.kind) > static_cast<std::size_t>(StylePropertyKind::boolean)) return false;
+    const bool finite = std::isfinite(declaration.number) && std::isfinite(declaration.em);
+    return finite;
+}
+
+} // namespace
+
+void CompiledThemeRules::add_style_values(std::vector<RuleDiagnostic>& diagnostics, const std::size_t index,
+                                          const ThemeRule& rule, CompiledRule& compiled) {
+    for (const StyleDeclaration& declaration : rule.style_values) {
+        bool repeated = false;
+        for (const StyleDeclaration& earlier : compiled.style_values) {
+            if (earlier.name == declaration.name) repeated = true;
+        }
+        const bool full = compiled.style_values.size() >= maximum_rule_style_declarations;
+        if (repeated || full || !style_declaration_admitted(declaration)) {
+            diagnostics.push_back(diagnostic(RuleDiagnosticKind::style_value_invalid, index, rule, declaration.name));
+            continue;
+        }
+        compiled.style_values.push_back(declaration);
+    }
+}
+
 void CompiledThemeRules::add_recipe_fields(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
                                            const ThemeRule& rule, CompiledRule& compiled) {
     // The recipe's fields are the control's: a selector naming a part or a
@@ -1294,6 +1348,7 @@ CompiledThemeRules::CompiledThemeRules(const CompiledThemeRules& other)
       built_in_rules_(other.built_in_rules_),
       serial_(next_rules_serial()),
       recipe_fields_set_(other.recipe_fields_set_),
+      style_values_set_(other.style_values_set_),
       inline_style_(other.inline_style_),
       user_theme_(other.user_theme_),
       look_(other.look_),
@@ -1320,6 +1375,7 @@ CompiledThemeRules& CompiledThemeRules::operator=(const CompiledThemeRules& othe
     built_in_rules_ = other.built_in_rules_;
     serial_ = next_rules_serial();
     recipe_fields_set_ = other.recipe_fields_set_;
+    style_values_set_ = other.style_values_set_;
     inline_style_ = other.inline_style_;
     user_theme_ = other.user_theme_;
     look_ = other.look_;
@@ -1982,6 +2038,35 @@ CompiledThemeRules::RecipeResolution CompiledThemeRules::resolve_recipe_fields(c
             if (on_named_part) result.named_part_fields[position] = &declaration;
         }
         result.authored = true;
+    }
+    return result;
+}
+
+CompiledThemeRules::StyleResolution CompiledThemeRules::resolve_style_value(const PartFacts& facts,
+                                                                           const std::string_view name) const noexcept {
+    StyleResolution result{};
+    const bool inline_values = facts.inline_rules != nullptr && (*facts.inline_rules).style_values_set_;
+    const bool user_values = facts.user_rules != nullptr && (*facts.user_rules).style_values_set_;
+    const bool look_values = facts.look_rules != nullptr && (*facts.look_rules).style_values_set_;
+    if (!style_values_set_ && !inline_values && !user_values && !look_values) return result;
+    // As for the recipe fields: the last matching declaration of the name
+    // wins, and a rule declares each name at most once. Not a drawing walk:
+    // forced high contrast keeps the control's own values.
+    Matches found{};
+    match(facts, found);
+    ScopedWinners winners{};
+    resolve_scoped(facts, found, winners);
+    RuleWalk walk(*this, facts, found, false, &winners);
+    for (const CompiledRule* next = walk.next(); next != nullptr; next = walk.next()) {
+        const CompiledRule& rule = *next;
+        if (rule.style_values.empty()) continue;
+        for (const StyleDeclaration& declaration : rule.style_values) {
+            if (declaration.name != name) continue;
+            result.declaration = &declaration;
+            result.level = rule.level;
+            result.source = &rule.provenance;
+            result.selector = &rule.selector;
+        }
     }
     return result;
 }

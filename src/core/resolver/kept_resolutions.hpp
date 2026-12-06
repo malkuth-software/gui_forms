@@ -59,6 +59,7 @@
 // on different threads share it.
 
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 #include "../control/control/style_epoch.hpp"
 #include "style_place.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
@@ -150,10 +151,38 @@ struct KeptPlan final {
     bool reads_activity{};
 };
 
+// A registered style property's resolved value (product::part_value) for
+// one part, name and state set. Its cascade reads only the control's own
+// facts and where it stands (no ancestor's live states: a style property
+// is not inherited), so the placement and the call's arguments are its
+// whole key.
+struct KeptStyleValue final {
+    const Theme* resolver{};
+    KeptPlacement placement{};
+    std::string part;
+    std::string name;
+    AnatomyStateSet states{};
+    StyleValue value{};
+    // The value differs with the window's activity (the header).
+    bool reads_activity{};
+};
+
+// An arrangement property's value as product::part_value last answered it
+// for the control's published states, kept apart from the entries above:
+// they are cleared by a style mark, while these are what a style change of
+// the control (Control::refresh_text_font) compares a fresh answer with, to
+// owe a layout when one moved, as a resolved font's change does.
+struct AnsweredArrangement final {
+    std::string part;
+    std::string name;
+    StyleValue value{};
+};
+
 // At most this many entries of each kind; a full table is cleared, not
 // evicted, before the next insertion.
 inline constexpr std::size_t maximum_kept_recipes = 32U;
 inline constexpr std::size_t maximum_kept_plans = 32U;
+inline constexpr std::size_t maximum_kept_style_values = 32U;
 
 struct KeptResolutions final {
 public:
@@ -167,6 +196,10 @@ public:
     StylePlace place{};
     std::vector<KeptRecipe> recipes;
     std::vector<KeptPlan> plans;
+    std::vector<KeptStyleValue> style_values;
+    // At most one per registered arrangement property (a type registers at
+    // most maximum_style_properties); never cleared by a mark.
+    std::vector<AnsweredArrangement> arrangement_answers;
     // A full table was cleared under these facts while an entry read the
     // window's activity (publish_activity_reading): what was painted from
     // it may still show.
@@ -209,6 +242,10 @@ void note_fresh_resolution(const Control& control, std::string_view kind, std::s
 // the facts now and kept, with its clarity and, once asked, its primary
 // text font.
 void write_settled_resolutions(const Control& control);
+
+// Under published checking: fails fast, naming `control` and the entry,
+// when a kept style value differs from the one resolved fresh.
+void check_kept_style_value(const Control& control, const KeptStyleValue& entry, const StyleValue& fresh);
 
 // Under published checking: fails fast, naming `control` and the entry,
 // when a kept recipe or plan differs from the one resolved fresh in the

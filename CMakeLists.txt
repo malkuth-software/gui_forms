@@ -751,6 +751,7 @@ add_library(gui_forms_core STATIC
     src/core/resolver/theme_resolution.cpp
     src/core/resolver/part_plan.cpp
     src/core/resolver/resolved_product.cpp
+    src/core/resolver/style_values.cpp
     src/core/resolver/item_content_text.cpp
     src/core/theme/theme_rules/colour_roles.cpp
     src/core/engine/theme_rules/built_in_rules.cpp

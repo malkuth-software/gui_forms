@@ -254,6 +254,7 @@ std::string_view rule_diagnostic_name(RuleDiagnosticKind kind) noexcept {
     case RuleDiagnosticKind::media_invalid: return "media_invalid";
     case RuleDiagnosticKind::scoped_property_invalid: return "scoped_property_invalid";
     case RuleDiagnosticKind::user_opacity_raised: return "user_opacity_raised";
+    case RuleDiagnosticKind::style_value_invalid: return "style_value_invalid";
     }
     return {};
 }

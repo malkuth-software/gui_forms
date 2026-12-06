@@ -1216,11 +1216,13 @@ bool add_loops(const KeyframesDefinition& definition, const AnimationSettings& s
     return true;
 }
 
-// Whether `rule` declares nothing: no value, no scoped custom property
-// definition (P12), no backdrop, no band and no content effect.
+// Whether `rule` declares nothing: no value, no registered style
+// property, no scoped custom property definition (P12), no backdrop, no
+// band and no content effect.
 bool rule_empty(const ThemeRule& rule) noexcept {
     const bool empty = rule.declarations.empty() && rule.transitions.empty() && rule.ambient.absent() &&
-                       rule.materials.empty() && rule.recipe_fields.empty() && rule.scoped_definitions.empty() &&
+                       rule.materials.empty() && rule.recipe_fields.empty() && rule.style_values.empty() &&
+                       rule.scoped_definitions.empty() &&
                        rule.backdrop.absent() && rule.band.absent() && rule.content_effect.empty();
     return empty;
 }

@@ -60,6 +60,7 @@ KeptResolutions& kept_resolutions_of(const Control& control) {
     if (!same || !resolution_keeping()) {
         kept.recipes.clear();
         kept.plans.clear();
+        kept.style_values.clear();
         kept.cleared_reads_activity = false;
         // Nothing kept: nothing found of the window's activity.
         tracker::writable_activity_reading(ControlTreeAccess::record(control)).free_at_content_marks = 0U;
@@ -202,16 +203,20 @@ bool same_resolution(const CompiledThemeRules::Resolution& left, const CompiledT
     return true;
 }
 
+// `other_label` names what `other` is: the entry's control type, or a style
+// value's property name.
 [[noreturn]] void kept_differs(const Control& control, const std::string_view kind, const std::string_view part,
-                               const std::string_view control_type) {
+                               const std::string_view other_label, const std::string_view other) {
     std::string message = "published checking: control '";
     message += control.stable_id().value();
     message += "' used a kept ";
     message += kind;
     message += " (part '";
     message += part;
-    message += "', control type '";
-    message += control_type;
+    message += "', ";
+    message += other_label;
+    message += " '";
+    message += other;
     message += "') that differs from a fresh resolution: a write changed what its parts are made of "
                "without marking Dirty::style";
     fail_fast("resolver.kept_resolutions", message);
@@ -250,23 +255,31 @@ AnatomyStateSet with_activity_flipped(AnatomyStateSet states) noexcept {
 }
 
 void publish_activity_reading(const Control& control, const KeptResolutions& kept) noexcept {
-    bool reads = (kept.recipes.empty() && kept.plans.empty()) || kept.cleared_reads_activity;
+    bool reads = (kept.recipes.empty() && kept.plans.empty() && kept.style_values.empty()) ||
+                 kept.cleared_reads_activity;
     for (const KeptRecipe& entry : kept.recipes) {
         if (entry.reads_activity || entry.reads_ancestor_states) reads = true;
     }
     for (const KeptPlan& entry : kept.plans) {
         if (entry.reads_activity || entry.reads_ancestor_states) reads = true;
     }
+    for (const KeptStyleValue& entry : kept.style_values) {
+        if (entry.reads_activity) reads = true;
+    }
     tracker::writable_activity_reading(ControlTreeAccess::record(control)).free_at_content_marks =
         reads ? 0U : kept.marks;
 }
 
 void check_kept_recipe(const Control& control, const KeptRecipe& entry, const ResolvedControlRecipe& fresh) {
-    if (!same_recipe(entry.recipe, fresh)) kept_differs(control, "recipe", entry.part, entry.control_type);
+    if (!same_recipe(entry.recipe, fresh)) kept_differs(control, "recipe", entry.part, "control type", entry.control_type);
+}
+
+void check_kept_style_value(const Control& control, const KeptStyleValue& entry, const StyleValue& fresh) {
+    if (!(entry.value == fresh)) kept_differs(control, "style value", entry.part, "property", entry.name);
 }
 
 void check_kept_plan(const Control& control, const KeptPlan& entry, const ThemeEngine::PartPlan& fresh) {
-    if (!same_plan(entry.plan, fresh)) kept_differs(control, "plan", entry.part, entry.control_type);
+    if (!same_plan(entry.plan, fresh)) kept_differs(control, "plan", entry.part, "control type", entry.control_type);
 }
 
 KeptPlacement kept_placement_of(const Control& control, const CompiledThemeRules& rules) {
