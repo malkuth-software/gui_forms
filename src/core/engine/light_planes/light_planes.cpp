@@ -2,6 +2,7 @@
 
 #include "stxlib/math.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../allocation/library_memory/stxlib_shared.hpp"
 #include "../../threading/once_gate.hpp"
 #include "../primitives/finish/finish_kernel.hpp"
 #include "../../../platform/library_files.hpp"
@@ -815,8 +816,8 @@ bool read_file(const std::filesystem::path& path, std::vector<char>& text) {
 // and `defect` are written before the gate finishes (release) and read
 // after a finished gate (acquire), with no lock.
 struct LightPlaneCache::CachedBake final {
-    explicit CachedBake(std::string bake_name) : name(std::move(bake_name)) {}
-    const std::string name;
+    // Set once, under the cache's lock, before the entry is listed.
+    std::string name{};
     stxlib::AtomicWord gate{gui_forms::detail::gate_open};
     std::shared_ptr<const LightPlanes> planes{};
     LightPlanesDefect defect{LightPlanesDefect::none};
@@ -824,20 +825,21 @@ struct LightPlaneCache::CachedBake final {
 
 LightPlaneCache::~LightPlaneCache() = default;
 
-std::shared_ptr<LightPlaneCache::CachedBake> LightPlaneCache::entry(std::string_view name, const bool make) const {
+stxlib::Shared<LightPlaneCache::CachedBake> LightPlaneCache::entry(std::string_view name, const bool make) const {
     const stxlib::ScopedLock lock(mutex_);
-    for (const std::shared_ptr<CachedBake>& bake : bakes_) {
+    for (const stxlib::Shared<CachedBake>& bake : bakes_) {
         if ((*bake).name == name) return bake;
     }
-    if (!make) return nullptr;
-    std::shared_ptr<CachedBake> made = gui_forms::detail::make_library_shared<CachedBake>(std::string(name));
+    if (!make) return stxlib::Shared<CachedBake>{};
+    stxlib::Shared<CachedBake> made = gui_forms::detail::make_stxlib_shared<CachedBake>();
+    (*made).name = std::string(name);
     bakes_.push_back(made);
     return made;
 }
 
 std::shared_ptr<const LightPlanes> LightPlaneCache::lend(std::string_view name) const {
     if (!light_plane_name_valid(name)) return nullptr;
-    const std::shared_ptr<CachedBake> bake = entry(name, true);
+    const stxlib::Shared<CachedBake> bake = entry(name, true);
     // The first thread to ask reads; one asking meanwhile waits on this
     // name's gate for that read and takes what it found.
     if (!gui_forms::detail::enter_gate((*bake).gate)) return (*bake).planes;
@@ -865,8 +867,8 @@ std::shared_ptr<const LightPlanes> LightPlaneCache::lend(std::string_view name) 
 }
 
 LightPlanesDefect LightPlaneCache::defect(std::string_view name) const {
-    const std::shared_ptr<CachedBake> bake = entry(name, false);
-    if (bake == nullptr) return LightPlanesDefect::none;
+    const stxlib::Shared<CachedBake> bake = entry(name, false);
+    if (bake.empty()) return LightPlanesDefect::none;
     // Not read yet, or being read: no defect found so far.
     if (!gui_forms::detail::gate_finished((*bake).gate)) return LightPlanesDefect::none;
     const LightPlanesDefect found = (*bake).defect;

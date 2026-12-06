@@ -3,6 +3,7 @@
 #include "../form_xml/form_xml.hpp"
 #include "../../theme_language/source_text/theme_source_text.hpp"
 
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "../../failure/proven_calls.hpp"
 
@@ -188,7 +189,7 @@ std::shared_ptr<FormExportRegistry::Record> FormExportRegistry::find(const Contr
 bool FormExportRegistry::add(const Control::Ptr& root, std::string file, std::string document,
                              const FormSources& sources) {
     if (root == nullptr) return false;
-    std::shared_ptr<Record> made = std::make_shared<Record>();
+    std::shared_ptr<Record> made = gui_forms::detail::make_library_shared<Record>();
     (*made).root = root;
     (*made).file = std::move(file);
     (*made).current_document = document;

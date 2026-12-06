@@ -56,7 +56,7 @@ struct PublishedTake final {
 template <typename Value>
 class PublishedValue final {
 public:
-    explicit PublishedValue(std::shared_ptr<const Value> initial) : value_(std::move(initial)) {}
+    explicit PublishedValue(std::shared_ptr<const Value> initial) noexcept : value_(std::move(initial)) {}
     PublishedValue(const PublishedValue&) = delete;
     PublishedValue& operator=(const PublishedValue&) = delete;
     PublishedValue(PublishedValue&&) = delete;

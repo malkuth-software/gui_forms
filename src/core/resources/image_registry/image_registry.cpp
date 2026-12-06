@@ -1,5 +1,6 @@
 #include "gui_forms/resources.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../allocation/library_memory/stxlib_shared.hpp"
 
 #include "image_registry_access.hpp"
 #include "image_slot_page.hpp"
@@ -535,8 +536,8 @@ detail::ImageSlot& ImageRegistry::writable_slot(const std::size_t index) {
     if (page_published_[page_index] != 0U) {
         // An index holds this page: change a copy. Every image's bytes in
         // the copy are the published page's too.
-        std::shared_ptr<detail::ImageSlotPage> copy =
-            gui_forms::detail::make_library_shared<detail::ImageSlotPage>(*pages_[page_index]);
+        stxlib::Shared<detail::ImageSlotPage> copy =
+            gui_forms::detail::make_stxlib_shared<detail::ImageSlotPage>(*pages_[page_index]);
         for (detail::ImageSlot& copied : (*copy).slots) copied.bytes_shared = copied.encoded != nullptr;
         pages_[page_index] = std::move(copy);
         page_published_[page_index] = 0U;
@@ -657,7 +658,7 @@ ImageLoadResult ImageRegistry::store_new(ImageResourceEncoding encoding,
         // longer than the other.
         pages_.reserve(pages_.size() + 1U);
         page_published_.reserve(page_published_.size() + 1U);
-        pages_.push_back(gui_forms::detail::make_library_shared<detail::ImageSlotPage>());
+        pages_.push_back(gui_forms::detail::make_stxlib_shared<detail::ImageSlotPage>());
         page_published_.push_back(0U);
     }
     detail::ImageSlot& slot = writable_slot(slot_index);
@@ -1057,7 +1058,7 @@ std::shared_ptr<const ImageIndex> ImageRegistry::publish() const {
     // next change copies it.
     ImageIndex::Pages pages{};
     pages.reserve(pages_.size());
-    for (const std::shared_ptr<detail::ImageSlotPage>& page : pages_) pages.push_back(page);
+    for (const stxlib::Shared<detail::ImageSlotPage>& page : pages_) pages.push_back(page);
     std::shared_ptr<const ImageIndex> index = gui_forms::detail::make_library_shared<ImageIndex>(
         ImageIndex(std::move(pages), slot_count_, snapshot(), limits_, identity_));
     for (std::uint8_t& held : page_published_) held = 1U;

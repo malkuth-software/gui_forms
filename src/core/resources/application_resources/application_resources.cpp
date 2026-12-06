@@ -2,6 +2,7 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/resources/application_resources/theme_change_report.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../allocation/library_memory/stxlib_shared.hpp"
 #include "gui_forms/application/user_themes/user_themes.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
@@ -43,8 +44,8 @@ namespace {
 // cleared by the resources' destructor, so the reply finds them alive or
 // not under the same lock.
 struct detail::ThemeReportCell final {
-    explicit ThemeReportCell(ApplicationResources* owner)
-        : resources(owner), published(gui_forms::detail::make_library_shared<ThemeChangeReport>()) {}
+    ThemeReportCell(ApplicationResources* owner, std::shared_ptr<const ThemeChangeReport> first) noexcept
+        : resources(owner), published(std::move(first)) {}
 
     // Leaf: held to update the report in progress and publish a copy.
     mutable stxlib::Mutex mutex{};
@@ -62,7 +63,8 @@ ApplicationResources::ApplicationResources(ImageRegistryLimits limits)
       published_images_(images_.publish()),
       theme_(default_theme()),
       program_theme_(theme_),
-      theme_reports_(gui_forms::detail::make_library_shared<detail::ThemeReportCell>(this)),
+      theme_reports_(gui_forms::detail::make_stxlib_shared<detail::ThemeReportCell>(
+          this, std::shared_ptr<const ThemeChangeReport>(gui_forms::detail::make_library_shared<ThemeChangeReport>()))),
       light_planes_(gui_forms::detail::make_library_shared<engine_light::LightPlaneCache>(std::filesystem::path{})) {
     images_published_here_ = published_images_.take().value;
     // The stock icon set is loaded here, at a point every program reaches
@@ -202,19 +204,15 @@ struct detail::ResourceChange final {
     std::shared_ptr<const Theme> theme{};
     // For a theme: the change's number and its report.
     std::uint64_t theme_change{};
-    std::shared_ptr<ThemeReportCell> theme_reports{};
+    stxlib::Shared<ThemeReportCell> theme_reports{};
     bool automatic{};
     ImageId image{};
 };
 
-namespace {
-
-using ResourceChangeKind = detail::ResourceChange::Kind;
-
 // The reply that raises theme_change_reported, run on the setter's thread
 // once a change's last answer is in.
-struct ThemeReportReply final {
-    std::shared_ptr<detail::ThemeReportCell> cell{};
+struct detail::ThemeReportReply final {
+    stxlib::Shared<detail::ThemeReportCell> cell{};
     std::uint64_t change{};
 
     void operator()() const {
@@ -229,11 +227,15 @@ struct ThemeReportReply final {
     }
 };
 
+namespace {
+
+using ResourceChangeKind = detail::ResourceChange::Kind;
+
 // Records one window's answer to theme change `change`: published at once,
 // and, when it is the last, the reply posted to the setter's thread. An
 // answer to a superseded change is dropped. Returns nothing; a full queue on
 // the setter's thread loses the event, not the report.
-void record_theme_answer(const std::shared_ptr<detail::ThemeReportCell>& cell, std::uint64_t change,
+void record_theme_answer(const stxlib::Shared<detail::ThemeReportCell>& cell, std::uint64_t change,
                          ThemeRefusal* refusal, bool unreached) {
     WindowDispatcher reply{};
     bool complete = false;
@@ -250,7 +252,7 @@ void record_theme_answer(const std::shared_ptr<detail::ThemeReportCell>& cell, s
     }
     if (!complete || reply.state() == WindowDispatcherState::unbound) return;
     try {
-        static_cast<void>(reply.begin_invoke(ThemeReportReply{cell, change}));
+        static_cast<void>(reply.begin_invoke(detail::ThemeReportReply{cell, change}));
     } catch (const std::length_error&) {
         // The setter's queue is full: theme_change_report holds the answer.
         return;
@@ -261,7 +263,7 @@ void record_theme_answer(const std::shared_ptr<detail::ThemeReportCell>& cell, s
 // work when it runs, else by the last copy's release (the work cancelled
 // with its window, or refused at the post), as unreached.
 struct ThemeAnswerToken final {
-    ThemeAnswerToken(std::shared_ptr<detail::ThemeReportCell> reports, std::uint64_t number) noexcept
+    ThemeAnswerToken(stxlib::Shared<detail::ThemeReportCell> reports, std::uint64_t number) noexcept
         : cell(std::move(reports)), change(number) {}
     ThemeAnswerToken(const ThemeAnswerToken&) = delete;
     ThemeAnswerToken& operator=(const ThemeAnswerToken&) = delete;
@@ -279,7 +281,7 @@ struct ThemeAnswerToken final {
         answered.store(true, std::memory_order_release);
     }
 
-    std::shared_ptr<detail::ThemeReportCell> cell;
+    stxlib::Shared<detail::ThemeReportCell> cell;
     std::uint64_t change{};
     std::atomic<bool> answered{false};
 };

@@ -6,6 +6,7 @@
 #include "gui_forms/types/paint_types/paint_types.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
 
+#include <stxlib/shared.hpp>
 #include <stxlib/thread_safety.hpp>
 #include <stxlib/threads.hpp>
 
@@ -569,12 +570,12 @@ private:
     // planes, src/core/threading/once_gate.hpp).
     struct CachedBake;
     // The entry for `name`, made when there is none. Throws std::bad_alloc.
-    [[nodiscard]] std::shared_ptr<CachedBake> entry(std::string_view name, bool make) const STXLIB_EXCLUDES(mutex_);
+    [[nodiscard]] stxlib::Shared<CachedBake> entry(std::string_view name, bool make) const STXLIB_EXCLUDES(mutex_);
 
     const FilePath directory_;
     // Leaf: held only to find or add an entry.
     mutable stxlib::Mutex mutex_{};
-    mutable std::vector<std::shared_ptr<CachedBake>> bakes_ STXLIB_GUARDED_BY(mutex_){};
+    mutable std::vector<stxlib::Shared<CachedBake>> bakes_ STXLIB_GUARDED_BY(mutex_){};
     mutable std::atomic<std::size_t> reads_{0U};
 };
 

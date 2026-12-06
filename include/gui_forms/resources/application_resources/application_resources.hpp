@@ -10,6 +10,7 @@
 #include "gui_forms/types/platform_types/platform_types.hpp"
 
 #include <stxlib/optional.hpp>
+#include <stxlib/shared.hpp>
 #include <stxlib/thread_safety.hpp>
 #include <cstddef>
 #include <cstdint>
@@ -49,6 +50,9 @@ struct ResourceChange;
 // The report of the theme change in progress, shared with the work posted
 // to windows on other threads (application_resources.cpp).
 struct ThemeReportCell;
+// The reply that raises theme_change_reported on the setter's thread
+// (application_resources.cpp).
+struct ThemeReportReply;
 } // namespace detail
 
 // How a program admits user themes (T3 user themes, notes:planning/stages/
@@ -330,6 +334,8 @@ private:
     // The frame sequence fills deferred atlases after its pass
     // (apply_deferred_image_fills).
     friend class detail::SurfaceFrameAccess;
+    // Raises theme_change_reported once a change's last answer is in.
+    friend struct detail::ThemeReportReply;
     // Writes its backing image in place (registry) and refuses fills during
     // a paint (painting).
     friend class ImageAtlas;
@@ -447,7 +453,7 @@ private:
     // last (theme_change_report): shared with the work posted to windows on
     // other threads, which answer into it.
     std::uint64_t theme_changes_{};
-    std::shared_ptr<detail::ThemeReportCell> theme_reports_;
+    stxlib::Shared<detail::ThemeReportCell> theme_reports_;
     Event<const ThemeChangeReport&> theme_change_reported_{};
     // The stock icon set's refusal (static text), empty when it loaded.
     std::string_view stock_icons_refusal_{};

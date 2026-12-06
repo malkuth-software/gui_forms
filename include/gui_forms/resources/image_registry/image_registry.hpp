@@ -5,6 +5,7 @@
 #include "gui_forms/resources/types/image_resource_types.hpp"
 
 #include <stxlib/optional.hpp>
+#include <stxlib/shared.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -60,7 +61,7 @@ public:
 
 private:
     friend class ImageRegistry;
-    using Pages = std::vector<std::shared_ptr<const detail::ImageSlotPage>>;
+    using Pages = std::vector<stxlib::Shared<const detail::ImageSlotPage>>;
     ImageIndex(Pages pages, std::size_t slot_count, ImageRegistrySnapshot snapshot, ImageRegistryLimits limits,
                std::uint64_t registry_identity) noexcept;
 
@@ -212,7 +213,7 @@ private:
     ImageRegistryLimits limits_;
     // The pages of slots, each image_slots_per_page slots, and how many of
     // those slots exist (the slots past it in the last page are unused).
-    std::vector<std::shared_ptr<detail::ImageSlotPage>> pages_;
+    std::vector<stxlib::Shared<detail::ImageSlotPage>> pages_;
     std::size_t slot_count_{};
     // Whether an index holds the page at the same position: written only
     // here; a held page is copied before its next change.
