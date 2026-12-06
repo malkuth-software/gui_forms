@@ -4712,7 +4712,7 @@
       {"kind": "property", "winforms": null, "gui_forms": "snapshot", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/content_surface_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "acquire_for_presentation", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/live-surfaces_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "acquire_latest", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/abi/custom/gf_abi_custom_paint.cpp"},
-      {"kind": "method", "winforms": null, "gui_forms": "connect_presentation_wake", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/live_surface_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "connect_presentation_wake", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/live_surface_pacer_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "connect_presented_wake", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/live_surface_pacer_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "create", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/abi/custom/gf_abi_custom_paint.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "notify_presented", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/live_surface_control_point_tests.cpp"},
