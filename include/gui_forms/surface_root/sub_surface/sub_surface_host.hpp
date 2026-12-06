@@ -15,6 +15,8 @@
 
 namespace gui_forms {
 
+class LiveSurfacePairingListener;
+
 // Counters of a host's side of its sub-surface's requests (design note
 // section 15). UI thread.
 struct GUI_FORMS_API SubSurfaceRequestStatistics final {
@@ -275,6 +277,9 @@ private:
     // its presentation, requires the content epoch and sets the pairing
     // listener (sub_surface_host_pairing.cpp, in the window area).
     void pair_with_window(Window& window);
+    // Notices as the window's pairing listener (Notices is complete only in
+    // sub_surface_host.cpp).
+    [[nodiscard]] std::weak_ptr<LiveSurfacePairingListener> pairing_listener() const noexcept;
     // The sub-surface's key return target for one thread. The host owns it
     // and revokes it when that thread stops; a key posted before then finds
     // it revoked or released and is dropped. Parent thread only.

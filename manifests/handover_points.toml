@@ -121,3 +121,7 @@ functions = ["detail::FrameSequence::capture_control", "detail::FrameSequence::c
 [[point]]
 file = "src/core/window/frame/window_frame.cpp"
 functions = ["Window::set_framebuffer_painter"]
+
+[[point]]
+file = "src/core/surface_root/band/surface_root_band.cpp"
+functions = ["SurfaceRoot::compose_band", "SurfaceRoot::set_band_presented", "SurfaceRoot::take_band_presentation"]

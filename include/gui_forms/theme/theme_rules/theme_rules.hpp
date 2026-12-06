@@ -1528,6 +1528,10 @@ GUI_FORMS_API void add_recipe_em(RecipeDeclaration& declaration, double em) noex
 // a finite value within its field's range.
 [[nodiscard]] GUI_FORMS_API bool recipe_declaration_admitted(const RecipeDeclaration& declaration) noexcept;
 
+// Whether `declaration`, alone over the default material, is a material
+// (the compiler's admission of a material field; theme_rules_values.cpp).
+[[nodiscard]] GUI_FORMS_API bool material_declaration_admitted(const MaterialDeclaration& declaration);
+
 // One rule. `label` names it in diagnostics (T3: its source position).
 // `requires_engine`, when set, is the engine version the rule needs, in
 // place of its sheet's. Its transitions and its ambient effect cascade as

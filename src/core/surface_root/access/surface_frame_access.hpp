@@ -18,6 +18,7 @@
 // the root's member and lives as long as the root.
 
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "../engines/engine_unwind.hpp"
 
 #include <array>
@@ -104,6 +105,10 @@ public:
     }
     [[nodiscard]] static std::shared_ptr<ApplicationResources>& resources(SurfaceRoot& root) noexcept {
         return root.resources_;
+    }
+    // Fills the image atlases deferred during the pass (never throws).
+    static void apply_deferred_image_fills(SurfaceRoot& root) noexcept {
+        if (root.resources_) (*root.resources_).apply_deferred_image_fills();
     }
     [[nodiscard]] static Control::Ptr& root(SurfaceRoot& root) noexcept { return root.root_; }
     [[nodiscard]] static double& scale(SurfaceRoot& root) noexcept { return root.scale_; }

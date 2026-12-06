@@ -203,6 +203,11 @@ private:
     SubSurfaceHost* host_{};
 };
 
+std::weak_ptr<LiveSurfacePairingListener> SubSurfaceHost::pairing_listener() const noexcept {
+    const std::shared_ptr<LiveSurfacePairingListener> listener = notices_;
+    return listener;
+}
+
 // Posted by the host to the window's dispatcher when it stopped its
 // thread: raises `stopped` after the stop, unless the host went first.
 class SubSurfaceHost::PostedStop final {

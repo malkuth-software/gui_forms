@@ -28,6 +28,9 @@ class ThemeLibrary;
 class Window;
 class SurfaceRoot;
 class SubSurface;
+namespace detail {
+class SurfaceFrameAccess;
+}
 struct DeferredThemeRequest;
 struct ThemeCompileOptions;
 struct ThemePackage;
@@ -286,6 +289,9 @@ private:
     friend class Window;
     friend class SubSurface;
     friend class SurfaceRoot;
+    // The frame sequence fills deferred atlases after its pass
+    // (apply_deferred_image_fills).
+    friend class detail::SurfaceFrameAccess;
     // Writes its backing image in place (registry) and refuses fills during
     // a paint (painting).
     friend class ImageAtlas;

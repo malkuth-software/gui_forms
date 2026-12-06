@@ -27,7 +27,6 @@
 #include <utility>
 
 namespace gui_forms {
-namespace gui_forms {
 namespace {
 
 constexpr std::size_t maximum_style_class_length = 64U;
@@ -41,17 +40,6 @@ bool class_character(char character) noexcept {
     const bool digit = character >= '0' && character <= '9';
     const bool joiner = character == '-' || character == '_';
     return lowercase_letter(character) || digit || joiner;
-}
-
-bool authored(CascadeLevel level) noexcept {
-    // The base levels hold the GUI.Forms base sheet under a program's
-    // packages (selector step 1); they are a program theme's too.
-    const bool base = level == CascadeLevel::base_sheet || level == CascadeLevel::important_base_sheet;
-    const bool authored_level = base || level == CascadeLevel::theme_sheet || level == CascadeLevel::class_rule ||
-                                level == CascadeLevel::stable_id_rule || level == CascadeLevel::inline_style ||
-                                level == CascadeLevel::important_theme_sheet ||
-                                level == CascadeLevel::important_inline_style;
-    return authored_level;
 }
 
 } // namespace
@@ -930,6 +918,8 @@ bool image_size_admitted(const MaterialImageSize& size) noexcept {
     return finite_parts && positive;
 }
 
+} // namespace
+
 // Whether `declaration`, alone over the default material, is a material:
 // an edge field over a drawn default edge, a relative corner as a fraction
 // of a unit side, an authored gradient resolved for sample_box.
@@ -1049,6 +1039,9 @@ bool material_declaration_admitted(const MaterialDeclaration& declaration) {
     const bool admitted = width_ok && valid_surface_material(checked);
     return admitted;
 }
+
+namespace {
+
 
 } // namespace
 

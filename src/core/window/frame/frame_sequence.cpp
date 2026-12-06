@@ -274,7 +274,7 @@ stxlib::Optional<ControlSnapshot> detail::FrameSequence::snapshot_control(const 
     const std::uint32_t width = (*framebuffer).width();
     const std::uint32_t height = (*framebuffer).height();
     const std::uint64_t row = static_cast<std::uint64_t>(width) * 4U;
-    const ImageLoadResult loaded = (*Access::resources(surface_)).registry().load_bgra32_premultiplied(width, height, row, bgra);
+    const ImageLoadResult loaded = (*Access::resources(surface_)).load_bgra32_premultiplied(width, height, row, bgra);
     if (!loaded) return stxlib::Optional<ControlSnapshot>::none();
     ControlSnapshot snapshot{};
     snapshot.image = loaded.image;
@@ -1079,7 +1079,7 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
 
     // Fills an image atlas deferred during the pass: written now that the
     // pass is over, their damage requests the next frame (never throws).
-    if (Access::resources(surface_)) (*Access::resources(surface_)).apply_deferred_image_fills();
+    Access::apply_deferred_image_fills(surface_);
     Access::schedule_deferred_input_drain(surface_);
     const PaintReceipt receipt{lease_revision, lease_epoch};
     const stxlib::Optional<PaintReceipt> result = stxlib::Optional<PaintReceipt>::of(receipt);
