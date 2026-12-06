@@ -732,8 +732,9 @@ public:
     // tiles held, their order and their bytes are the same however the
     // frame was painted. While the pool paints, each task reads only its
     // tile's key and writes only its tile's raster and scratch; the window's
-    // thread waits for every task (AtomicThreadPool::run returns after the
-    // last), and nothing else in the table is read or written meanwhile.
+    // thread waits for every task (AtomicThreadPool::run_on_workers returns
+    // after the last), and nothing else in the table is read or written
+    // meanwhile.
     // A pool that cannot start or run paints the frame on the window's
     // thread instead.
     [[nodiscard]] std::shared_ptr<const PartRaster> finish_tile(const FinishTileKey& key, PartRecordHandle waiter,

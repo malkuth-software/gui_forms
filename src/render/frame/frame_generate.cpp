@@ -411,7 +411,8 @@ std::uint64_t FrameGenerator::draw_batch(const FrameBatch& batch, const FrameTar
     return replayed;
 }
 
-void FrameGenerator::push_tasks(const std::size_t input_index, const std::uint32_t level, const std::size_t index) {
+void FrameGenerator::push_tasks(const std::size_t input_index, const std::uint32_t level, const std::size_t index,
+                                const FrameTarget& target) {
     const FrameKernelInput& input = inputs_[input_index];
     FrameTask task{};
     task.input = input_index;
@@ -419,10 +420,16 @@ void FrameGenerator::push_tasks(const std::size_t input_index, const std::uint32
     task.order = (static_cast<std::uint32_t>(input.kind) << 24U);
     task.index = static_cast<std::uint32_t>(index);
     task.kind = input.kind;
-    const Rect box = input.box;
-    task.pixels = static_cast<std::uint64_t>(std::max(box.area(), 0.0));
-    task.band_top = std::floor(box.y);
-    task.band_bottom = std::ceil(box.bottom());
+    // The pixels it can change on this target (its box within its clip,
+    // the damage, and the target), not its whole box: a level's size, which
+    // decides whether it goes to the workers, is what it draws.
+    const FramePixelRect area = frame_kernel_area(input, target);
+    if (area.empty()) return;
+    const Rect box{static_cast<double>(area.left), static_cast<double>(area.top),
+                   static_cast<double>(area.right - area.left), static_cast<double>(area.bottom - area.top)};
+    task.pixels = static_cast<std::uint64_t>(box.area());
+    task.band_top = box.y;
+    task.band_bottom = box.bottom();
     // A large store or copy: bands of rows, one task each.
     const bool bandable = input.kind == FrameRouteKind::fill_store ||
                           (input.kind == FrameRouteKind::pixels_in_place && input.replaces);
@@ -451,7 +458,7 @@ void FrameGenerator::draw_segment(const FrameBatch& batch, const std::size_t beg
         const FrameBatchItem& item = batch.items[index];
         const std::size_t input_index = input_of_[index];
         if (!target.clipped) {
-            push_tasks(input_index, item.level, index);
+            push_tasks(input_index, item.level, index, target);
             continue;
         }
         // Under a canvas clip of several rectangles: the item once per
@@ -464,7 +471,7 @@ void FrameGenerator::draw_segment(const FrameBatch& batch, const std::size_t beg
             piece.clip = Rect::intersection(whole.clip, rect);
             if (frame_kernel_area(piece, target).empty()) continue;
             inputs_.push_back(piece);
-            push_tasks(inputs_.size() - 1U, item.level, index);
+            push_tasks(inputs_.size() - 1U, item.level, index, target);
         }
     }
     if (batch.generated != nullptr) (*batch.generated).kernel_items += end - begin;

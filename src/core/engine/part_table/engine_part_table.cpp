@@ -1081,7 +1081,9 @@ bool EnginePartTable::generate_finish_tiles(const std::uint64_t paint_sequence) 
             batch.tasks[index].context = &batch.bakes[index];
         }
         try {
-            (*batch.pool).run(std::span<const AtomicTask>(batch.tasks.data(), count));
+            // On the workers: run would keep a batch of so few tiles on the
+            // calling thread, one after another.
+            (*batch.pool).run_on_workers(std::span<const AtomicTask>(batch.tasks.data(), count));
             pooled = true;
         } catch (const std::exception&) {
             // run started nothing or returned after every task: the bakes
