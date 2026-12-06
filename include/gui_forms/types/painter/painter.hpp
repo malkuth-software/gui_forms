@@ -188,6 +188,11 @@ inline constexpr std::size_t maximum_hatch_squares = 65536U;
 // positive) about `center`, as Painter::fill_focal_radial_gradient
 // requires; false for radii that are not positive or a non-finite result.
 [[nodiscard]] GUI_FORMS_API bool focus_inside_ellipse(Point center, Size radii, Point focus) noexcept;
+// Whether the focal ellipse of focus_radius * `radii` about `focus` lies
+// strictly inside the ellipse of `radii` about `center`: in the ellipse's
+// unit circle, |focus| + focus_radius < 1 with focus_radius at least 0.
+[[nodiscard]] GUI_FORMS_API bool focal_circle_inside_ellipse(Point center, Size radii, Point focus,
+                                                             double focus_radius) noexcept;
 
 // How draw_text_utf8_fitted shortens text that does not fit: cut it at
 // the last code point that fits, or cut it so U+2026 fits after it.
@@ -330,8 +335,13 @@ enum class PreparedGradientKind : std::uint8_t { linear, radial, focal };
 // A gradient fill with a prepared ramp (Painter::fill_prepared_gradient):
 // over `rect`, linear from `start` to `end`; radial about `start` with
 // `radii`; focal as fill_focal_radial_gradient, about `start` with `radii`
-// from `focus`; `spread` beyond. `stops` are the same colours as plain
-// stops (at most maximum_gradient_stops), for painters that draw from stops.
+// from `focus`, or with `focus_radius` above 0 from the focal ellipse of
+// focus_radius * `radii` about `focus` (SVG 2's fr: offset t on the ellipse
+// of (focus_radius + t * (1 - focus_radius)) * `radii` centred at
+// focus + t * (start - focus), the two-point conical gradient), which must
+// lie strictly inside the end ellipse (focal_circle_inside_ellipse);
+// `spread` beyond. `stops` are the same colours as plain stops (at most
+// maximum_gradient_stops), for painters that draw from stops.
 struct GUI_FORMS_API PreparedGradientFill final {
     PreparedGradientKind kind{PreparedGradientKind::linear};
     Rect rect{};
@@ -339,6 +349,7 @@ struct GUI_FORMS_API PreparedGradientFill final {
     Point end{};
     Size radii{};
     Point focus{};
+    double focus_radius{0.0};
     GradientSpreadMode spread{GradientSpreadMode::pad};
     std::span<const GradientStop> stops{};
     PreparedGradientRamp ramp{};

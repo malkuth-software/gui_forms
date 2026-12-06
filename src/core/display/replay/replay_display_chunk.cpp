@@ -79,7 +79,11 @@ void replay_marks(const DisplayCommand& command, Painter& painter) {
 // Replays a gradient recorded with a prepared ramp (Painter::
 // fill_prepared_gradient) as one; false for any other command.
 bool replay_prepared_gradient(const DisplayCommand& command, Painter& painter) {
-    if (command.ramp_owner == nullptr) return false;
+    // A focal circle replays through the prepared call even without a ramp:
+    // the plain focal call has no radius.
+    const bool focal_circle =
+        command.operation == DisplayOperation::fill_focal_radial_gradient && command.tertiary_scalar != 0.0;
+    if (command.ramp_owner == nullptr && !focal_circle) return false;
     PreparedGradientFill fill{};
     fill.rect = command.rect;
     fill.start = command.first;
@@ -96,6 +100,7 @@ bool replay_prepared_gradient(const DisplayCommand& command, Painter& painter) {
         fill.kind = PreparedGradientKind::focal;
         fill.radii = Size{command.second.x, command.second.y};
         fill.focus = Point{command.scalar, command.secondary_scalar};
+        fill.focus_radius = command.tertiary_scalar;
     } else {
         return false;
     }

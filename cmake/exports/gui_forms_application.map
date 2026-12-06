@@ -6771,6 +6771,8 @@
     _ZN9gui_forms27first_frame_show_cause_nameE*;
     _ZN9gui_forms27first_frame_show_state_nameB*;
     _ZN9gui_forms27first_frame_show_state_nameE*;
+    _ZN9gui_forms27focal_circle_inside_ellipseB*;
+    _ZN9gui_forms27focal_circle_inside_ellipseE*;
     _ZN9gui_forms27form_start_position_definedB*;
     _ZN9gui_forms27form_start_position_definedE*;
     _ZN9gui_forms27initialization_has_finishedB*;

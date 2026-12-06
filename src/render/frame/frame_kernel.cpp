@@ -1324,6 +1324,7 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
         if (!radial) {
             field.focus_u = (input.gradient_end.x - start.x) / radii.width;
             field.focus_v = (input.gradient_end.y - start.y) / radii.height;
+            field.focus_radius = input.focal_radius;
         }
         break;
     }

@@ -238,9 +238,41 @@ void Painter::fill_prepared_gradient(const PreparedGradientFill& fill) {
     case PreparedGradientKind::radial:
         fill_radial_gradient_spread(fill.rect, fill.start, fill.radii, fill.stops, fill.spread);
         return;
-    case PreparedGradientKind::focal:
-        fill_focal_radial_gradient(fill.rect, fill.start, fill.radii, fill.focus, fill.stops, fill.spread);
+    case PreparedGradientKind::focal: {
+        if (fill.focus_radius == 0.0) {
+            fill_focal_radial_gradient(fill.rect, fill.start, fill.radii, fill.focus, fill.stops, fill.spread);
+            return;
+        }
+        // A focal circle (SVG 2's fr): as fill_focal_radial_gradient's
+        // rings, the ring at offset t of (r0 + t (1 - r0)) * radii centred
+        // t of the way from the focus to the centre, padded; inside the
+        // focal ellipse, the first stop.
+        const bool known_spread = fill.spread == GradientSpreadMode::pad ||
+                                  fill.spread == GradientSpreadMode::repeat ||
+                                  fill.spread == GradientSpreadMode::reflect;
+        if (!known_spread || fill.rect.empty() || !std::isfinite(fill.start.x) || !std::isfinite(fill.start.y) ||
+            !valid_gradient_stops(fill.stops) ||
+            !focal_circle_inside_ellipse(fill.start, fill.radii, fill.focus, fill.focus_radius)) {
+            return;
+        }
+        const double start_radius = fill.focus_radius;
+        save();
+        clip_rect(fill.rect);
+        fill_rect(fill.rect, fill.stops.back().color);
+        constexpr std::uint32_t rings = 40U;
+        for (std::uint32_t ring = rings + 1U; ring > 0U; --ring) {
+            const double amount = static_cast<double>(ring - 1U) / rings;
+            const double scale = start_radius + amount * (1.0 - start_radius);
+            const double width = fill.radii.width * 2.0 * scale;
+            const double height = fill.radii.height * 2.0 * scale;
+            const Point centre{fill.focus.x + (fill.start.x - fill.focus.x) * amount,
+                               fill.focus.y + (fill.start.y - fill.focus.y) * amount};
+            fill_rounded_rect({centre.x - width * 0.5, centre.y - height * 0.5, width, height},
+                              std::min(width, height) * 0.5, detail::sample_gradient(fill.stops, amount));
+        }
+        restore();
         return;
+    }
     default:
         // Fallback: a kind outside the enumeration draws nothing.
         return;

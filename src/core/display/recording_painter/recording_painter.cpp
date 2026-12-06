@@ -591,7 +591,16 @@ void RecordingPainter::stroke_shared_path(const SharedPaintPath& path, const Str
 
 void RecordingPainter::fill_prepared_gradient(const PreparedGradientFill& fill) {
     const std::size_t before = commands_.size();
-    Painter::fill_prepared_gradient(fill);
+    if (fill.kind == PreparedGradientKind::focal) {
+        // Recorded as the focal call, with the focal radius beside it: the
+        // base implementation would draw a focal circle as rings.
+        if (!std::isfinite(fill.focus_radius) || fill.focus_radius < 0.0) return;
+        fill_focal_radial_gradient(fill.rect, fill.start, fill.radii, fill.focus, fill.stops, fill.spread);
+        if (commands_.size() != before + 1U) return;
+        commands_.back().tertiary_scalar = fill.focus_radius;
+    } else {
+        Painter::fill_prepared_gradient(fill);
+    }
     // The stops' call recorded one command: the ramp goes with it.
     if (commands_.size() != before + 1U || !valid_prepared_gradient_ramp(fill.ramp)) return;
     DisplayCommand& recorded = commands_.back();

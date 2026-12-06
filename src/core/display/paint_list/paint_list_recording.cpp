@@ -1002,6 +1002,7 @@ private:
             gradient.radius = command.second.x;
             gradient.radii = Size{command.second.x, command.second.y};
             gradient.end = Point{command.scalar, command.secondary_scalar};
+            gradient.focal_radius = command.tertiary_scalar;
             break;
         default:
             gradient.gradient = PaintGradientKind::conic;

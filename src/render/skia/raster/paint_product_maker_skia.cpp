@@ -511,9 +511,10 @@ public:
             break;
         }
         case detail::PaintGradientKind::focal:
-            // The generator's focal gradient starts at a point.
-            if (gradient.focal_radius != 0.0) return false;
-            geometry = kernels::FocalGradient{end, start, circle_radius};
+            // The focal circle in the circle's units: a fraction of the
+            // across radius.
+            geometry = kernels::FocalGradient{end, start, circle_radius,
+                                              static_cast<float>(gradient.focal_radius * gradient.radii.width)};
             break;
         default: return false;
         }

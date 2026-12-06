@@ -202,6 +202,9 @@ struct GradientPayload final {
     // zero: the circle of `radius` (PaintListWriter::emit_gradient sets
     // them so before the item is stored); else both positive.
     Size radii{};
+    // focal: the focal ellipse's radii as a fraction of `radii`
+    // (PreparedGradientFill::focus_radius, SVG 2's fr); 0 from the focus
+    // point.
     double focal_radius{};
     GradientSpreadMode spread{GradientSpreadMode::pad};
     std::vector<GradientStop> stops;

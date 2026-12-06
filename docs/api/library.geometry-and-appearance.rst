@@ -455,7 +455,7 @@ Types
    * - :cpp:class:`PointerOverlay <gui_forms::PointerOverlay>`
      - How a primitive behind the overlay seam is composited (E9-A, owner 2026-10-22: the seam serves the sheen only).
    * - :cpp:class:`PreparedGradientFill <gui_forms::PreparedGradientFill>`
-     - A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``; ``spread`` beyond.
+     - A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``, or with ``focus_radius`` above 0 from the focal ellipse of focus_radius * ``radii`` about ``focus`` (SVG 2's fr: offset t on the ellipse of (focus_radius + t * (1 - focus_radius)) * ``radii`` centred at focus + t * (start - focus), the two-point conical gradient), which must lie strictly inside the end ellipse (focal_circle_inside_ellipse); ``spread`` beyond.
    * - :cpp:class:`PreparedGradientRamp <gui_forms::PreparedGradientRamp>`
      -  
    * - :cpp:class:`PresentationState <gui_forms::PresentationState>`
@@ -7056,7 +7056,7 @@ Types
 
    ``#include <gui_forms/types/painter/painter.hpp>`` (:src:`source <include/gui_forms/types/painter/painter.hpp>`)
 
-   A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``; ``spread`` beyond. ``stops`` are the same colours as plain stops (at most maximum_gradient_stops), for painters that draw from stops.
+   A gradient fill with a prepared ramp (Painter::fill_prepared_gradient): over ``rect``, linear from ``start`` to ``end``; radial about ``start`` with ``radii``; focal as fill_focal_radial_gradient, about ``start`` with ``radii`` from ``focus``, or with ``focus_radius`` above 0 from the focal ellipse of focus_radius * ``radii`` about ``focus`` (SVG 2's fr: offset t on the ellipse of (focus_radius + t * (1 - focus_radius)) * ``radii`` centred at focus + t * (start - focus), the two-point conical gradient), which must lie strictly inside the end ellipse (focal_circle_inside_ellipse); ``spread`` beyond. ``stops`` are the same colours as plain stops (at most maximum_gradient_stops), for painters that draw from stops.
 
    .. cpp:member:: PreparedGradientKind kind
 
@@ -7071,6 +7071,10 @@ Types
    .. cpp:member:: Size radii
 
    .. cpp:member:: Point focus
+
+   .. cpp:member:: double focus_radius
+
+      Default: ``{0.0}``.
 
    .. cpp:member:: GradientSpreadMode spread
 
@@ -14270,6 +14274,10 @@ Functions, constants and aliases
 .. cpp:function:: bool focus_inside_ellipse(Point center, Size radii, Point focus) noexcept
 
    Whether ``focus`` lies strictly inside the ellipse of ``radii`` (both positive) about ``center``, as Painter::fill_focal_radial_gradient requires; false for radii that are not positive or a non-finite result.
+
+.. cpp:function:: bool focal_circle_inside_ellipse(Point center, Size radii, Point focus, double focus_radius) noexcept
+
+   Whether the focal ellipse of focus_radius * ``radii`` about ``focus`` lies strictly inside the ellipse of ``radii`` about ``center``: in the ellipse's unit circle, \|focus\| + focus_radius < 1 with focus_radius at least 0.
 
 .. cpp:function:: Rect rotated_text_bounds(Point anchor, const RotatedTextBox& box) noexcept
 

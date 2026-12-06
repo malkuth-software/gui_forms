@@ -5220,19 +5220,48 @@ void SkiaRaster::fill_hatch(Rect rect, const HatchPattern& pattern) {
 
 void SkiaRaster::fill_focal_radial_gradient(Rect rect, Point center, Size radii, Point focus,
                                             std::span<const GradientStop> stops, GradientSpreadMode spread) {
+    PreparedGradientFill fill{};
+    fill.kind = PreparedGradientKind::focal;
+    fill.rect = rect;
+    fill.start = center;
+    fill.radii = radii;
+    fill.focus = focus;
+    fill.stops = stops;
+    fill.spread = spread;
+    fill_focal_circle(fill);
+}
+
+void SkiaRaster::fill_prepared_gradient(const PreparedGradientFill& fill) {
+    if (fill.kind != PreparedGradientKind::focal) {
+        Painter::fill_prepared_gradient(fill);
+        return;
+    }
+    fill_focal_circle(fill);
+}
+
+// A focal gradient from the focal circle of `fill.focus_radius` (0: the
+// focus point) to the unit circle, in the ellipse's own coordinates.
+void SkiaRaster::fill_focal_circle(const PreparedGradientFill& fill) {
+    const Rect rect = fill.rect;
+    const Point center = fill.start;
+    const Size radii = fill.radii;
+    const Point focus = fill.focus;
+    const std::span<const GradientStop> stops = fill.stops;
+    const GradientSpreadMode spread = fill.spread;
     SkCanvas* canvas = (*impl_).canvas();
     const bool known_spread = spread == GradientSpreadMode::pad || spread == GradientSpreadMode::repeat ||
                               spread == GradientSpreadMode::reflect;
     if (canvas == nullptr || rect.empty() || !rect.finite() || !finite_mark_point(center) || !known_spread ||
-        !valid_gradient_stops(stops) || !focus_inside_ellipse(center, radii, focus)) {
+        !valid_gradient_stops(stops) || !focal_circle_inside_ellipse(center, radii, focus, fill.focus_radius)) {
         return;
     }
     // The focus in the ellipse's own coordinates, inside the unit circle.
     const SkPoint start = SkPoint::Make(static_cast<SkScalar>((focus.x - center.x) / radii.width),
                                         static_cast<SkScalar>((focus.y - center.y) / radii.height));
     const SkGradientData data = to_sk_gradient(stops);
-    SkGradientShaderResult made = SkShaders::TwoPointConicalGradient(start, 0.0F, SkPoint::Make(0.0F, 0.0F), 1.0F,
-                                                                     make_sk_gradient(data, spread));
+    SkGradientShaderResult made =
+        SkShaders::TwoPointConicalGradient(start, static_cast<SkScalar>(fill.focus_radius), SkPoint::Make(0.0F, 0.0F),
+                                           1.0F, make_sk_gradient(data, spread));
     if (made.rejection != SkGradientRejection::kNone) return;
     SkPaint paint;
     paint.setAntiAlias(true);

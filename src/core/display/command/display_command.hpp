@@ -87,7 +87,9 @@ enum class DisplayOperation : std::uint8_t {
     // A hatch: `rect`, with the pattern in `marks`.
     fill_hatch = 43,
     // A focal radial gradient: as fill_radial_gradient_spread, with the
-    // focus in `scalar` (x) and `secondary_scalar` (y).
+    // focus in `scalar` (x) and `secondary_scalar` (y), and the focal
+    // radius (PreparedGradientFill::focus_radius; 0 from the focus point)
+    // in `tertiary_scalar`.
     fill_focal_radial_gradient = 44,
     // A transform group (Painter::begin_transform): `rect` its bounds in
     // content coordinates; the map's xx and yx in `first`, xy and yy in

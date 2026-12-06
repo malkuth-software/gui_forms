@@ -140,10 +140,26 @@ void fill_gradient(Painter& painter, const GradientPayload& gradient) {
     case PaintGradientKind::conic:
         painter.fill_conic_gradient(rect, gradient.start, gradient.radius, stops);
         break;
-    case PaintGradientKind::focal:
-        painter.fill_focal_radial_gradient(rect, gradient.start, gradient.radii, gradient.end, stops,
-                                           gradient.spread);
+    case PaintGradientKind::focal: {
+        if (gradient.focal_radius == 0.0) {
+            painter.fill_focal_radial_gradient(rect, gradient.start, gradient.radii, gradient.end, stops,
+                                               gradient.spread);
+            break;
+        }
+        // A focal circle has only the prepared call.
+        PreparedGradientFill fill{};
+        fill.kind = PreparedGradientKind::focal;
+        fill.rect = rect;
+        fill.start = gradient.start;
+        fill.radii = gradient.radii;
+        fill.focus = gradient.end;
+        fill.focus_radius = gradient.focal_radius;
+        fill.spread = gradient.spread;
+        fill.stops = stops;
+        fill.ramp = PreparedGradientRamp{gradient.prepared_owner, gradient.prepared_offsets, gradient.prepared_samples};
+        painter.fill_prepared_gradient(fill);
         break;
+    }
     }
 }
 

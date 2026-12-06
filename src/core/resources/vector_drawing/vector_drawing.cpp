@@ -461,21 +461,28 @@ void PainterPlayer::paint_gradient(const stx_svg::Draw& item, const detail::Vect
     } else {
         // In the gradient's own space the ellipse is a circle. A focus on or
         // outside it moves just inside (SVG 1.1 section 13.2.3), as the
-        // raster does; a focal radius (SVG 2 fr) has no painter form and is
-        // drawn as zero.
+        // raster does. The focal radius (SVG 2 fr) goes as a fraction of r;
+        // the painter's form needs the focal circle inside the end circle,
+        // so a larger one is held just inside (the raster draws the open
+        // cone exactly).
         const Point centre{gradient.cx, gradient.cy};
         const double radius = gradient.r;
+        if (!(radius > 0.0)) return;
         Point focus{gradient.fx, gradient.fy};
-        const double distance = stxlib::math::hypot(focus.x - centre.x, focus.y - centre.y);
+        double distance = stxlib::math::hypot(focus.x - centre.x, focus.y - centre.y);
         if (distance > radius * 0.99 && distance > 0.0) {
             focus = Point{centre.x + (focus.x - centre.x) * (radius * 0.99 / distance),
                           centre.y + (focus.y - centre.y) * (radius * 0.99 / distance)};
+            distance = radius * 0.99;
         }
-        fill.kind = distance > 0.0 ? PreparedGradientKind::focal : PreparedGradientKind::radial;
+        const double room = 0.99 - distance / radius;
+        const double focus_radius = std::clamp(static_cast<double>(gradient.fr) / radius, 0.0, std::max(0.0, room));
+        const bool focal = distance > 0.0 || focus_radius > 0.0;
+        fill.kind = focal ? PreparedGradientKind::focal : PreparedGradientKind::radial;
         fill.start = centre;
         fill.radii = Size{radius, radius};
         fill.focus = focus;
-        if (!(radius > 0.0)) return;
+        fill.focus_radius = focal ? focus_radius : 0.0;
     }
     const bool transformed = !identity_map(to_space);
     if (transformed) painter_.begin_transform(PaintTransformGroup{fill.rect, transform_of(to_space)});

@@ -210,6 +210,9 @@ public:
     // origin, the radii scaled to 1) under a clip to the rectangle.
     void fill_focal_radial_gradient(Rect rect, Point center, Size radii, Point focus,
                                     std::span<const GradientStop> stops, GradientSpreadMode spread) override;
+    // A focal fill with a focal circle (SVG 2's fr) as the two-point
+    // conical shader from that circle; every other fill as the base's.
+    void fill_prepared_gradient(const PreparedGradientFill& fill) override;
     // As fill_rounded_rect and stroke_rounded_rect, with each corner's
     // radius; a corner of radius 0 stays square on both sides of a stroke.
     void fill_rounded_rect_corners(Rect rect, PaintCornerRadii radii, Color color) override;
@@ -389,6 +392,9 @@ public:
     [[nodiscard]] std::uint64_t retained_memo_misses() const noexcept;
 
 private:
+    // fill_focal_radial_gradient and the prepared focal fill, with its
+    // focal circle.
+    void fill_focal_circle(const PreparedGradientFill& fill);
     [[nodiscard]] bool apply_image_patch(const ImageResourceView& resource);
     bool replace_surface(std::int32_t width, std::int32_t height, Size logical_size, double scale);
 #if defined(GUI_FORMS_PREPARED_TEXT)
