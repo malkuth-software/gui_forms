@@ -159,7 +159,10 @@ void SurfaceRoot::damage_engine_readers(std::uint64_t inputs, bool hot_only) {
 void SurfaceRoot::damage_backplane_readers(const Rect* damage) {
     backplane_generation_ = backplane_generation_ + 1U;
     EngineDamage damaged{};
-    for (std::size_t slot = 0; slot < engine_parts_.slot_count(); ++slot) {
+    // The readers alone (EnginePartTable::backplane_reader_slots), not
+    // every slot: a page's first layout damages once per resized control.
+    // Damage never makes or releases records.
+    for (const std::uint32_t slot : engine_parts_.backplane_reader_slots()) {
         const EnginePartRecord* const record = engine_parts_.record_in_slot(slot);
         if (record == nullptr || !(*record).reads_backplane) continue;
         if (damage != nullptr) {
