@@ -30,9 +30,9 @@
       }
     },
     {
-      "name": "gui_forms.bundledfontset.claim_core_groups",
+      "name": "gui_forms.bundledfontset.lead_core_decode",
       "mode": "legal",
-      "call": "claim_core_groups",
+      "call": "lead_core_decode",
       "kind": "member",
       "thread": "any",
       "state": null,
@@ -48,37 +48,27 @@
       "returns": {}
     },
     {
-      "name": "gui_forms.bundledfontset.core_group_count",
+      "name": "gui_forms.bundledfontset.help_core_decode",
       "mode": "legal",
-      "call": "core_group_count",
-      "kind": "member",
+      "call": "help_core_decode",
+      "kind": "static",
       "thread": "any",
       "state": null,
       "moves": null,
-      "inputs": [
-        {
-          "name": "self",
-          "type": "gui_forms::BundledFontSet"
-        }
-      ],
+      "inputs": [],
       "requires": [],
       "fails": [],
       "returns": {}
     },
     {
-      "name": "gui_forms.bundledfontset.decode_core_group",
+      "name": "gui_forms.bundledfontset.core_decode_helpers",
       "mode": "legal",
-      "call": "decode_core_group",
-      "kind": "member",
+      "call": "core_decode_helpers",
+      "kind": "static",
       "thread": "any",
       "state": null,
       "moves": null,
-      "inputs": [
-        {
-          "name": "self",
-          "type": "gui_forms::BundledFontSet"
-        }
-      ],
+      "inputs": [],
       "requires": [],
       "fails": [],
       "returns": {}

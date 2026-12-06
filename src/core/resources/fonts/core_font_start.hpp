@@ -1,14 +1,17 @@
 #pragma once
 
 // The core fonts' start (owner, 2026-12-06: "by default the core fonts are to load up
-// ASAP"). Application::create publishes the decode of the application's core faces (one task
-// per eager group of the font pack, or one reading a development directory's required faces)
-// to the shared pool and returns at once (AtomicThreadPool::begin_shared), so the decode
+// ASAP"). Application::create publishes the decode of the application's core faces (the font
+// pack's eager groups, or a development directory's required faces) to the shared pool as one
+// batch, a leader and its helpers sharing each parallel step of the decode across the workers
+// (BundledFontSet::lead_core_decode), and returns at once (AtomicThreadPool::begin_shared), so
+// the decode
 // overlaps the program's start (its theme compile, its windows' construction) instead of
 // running on the UI thread during the first layout. No thread blocks to coordinate it: the
 // faces' and groups' once gates do the waiting. The start is at a fixed point, create, never
 // on first use; a face text asks for before its group is decoded waits only on that group's
-// gate, or decodes the group itself when no task has reached it.
+// gate, or decodes the group itself when the leader has not reached it (the leader then
+// leaves that group to it, never waiting).
 //
 // The application library installs where the faces come from (the host's source, the same
 // set its run then holds); without it (a program that links no host, tests) nothing starts
@@ -54,23 +57,17 @@ public:
     // Waits for the published decode and gives the pool back; the set stays held.
     void finish() noexcept;
 
-    // One published task: an eager group's ordinal, or the directory set's required faces.
-    struct DecodeTask final {
-        CoreFontStart* start{};
-        std::uint32_t ordinal{};
-        bool directory{};
-    };
-
 private:
     explicit CoreFontStart(std::shared_ptr<BundledFontSet> fonts);
     void publish();
-    static void run_task(void* context) noexcept;
-    static void decode(DecodeTask& task);
+    static void lead(void* context) noexcept;
+    static void lead_decode(CoreFontStart& start);
+    static void help(void* context) noexcept;
 
     std::shared_ptr<BundledFontSet> fonts_;
     CancellationFlag cancellation_{};
+    CoreDecodeCrew crew_{};
     // Borrowed by the batch's tasks: filled before it begins.
-    std::vector<DecodeTask> tasks_{};
     std::vector<AtomicTask> entries_{};
     SharedBatch batch_{};
 };

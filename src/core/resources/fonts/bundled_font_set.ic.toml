@@ -23,19 +23,19 @@ kind = "member"
 returns = { type = "FontFaceLoad", owns = "caller" }
 
 [[call]]
-name = "claim_core_groups"
-declarations = ["[[nodiscard]] bool claim_core_groups() noexcept;"]
+name = "lead_core_decode"
+declarations = ["void lead_core_decode(CoreDecodeCrew& crew, const CancellationFlag& cancellation);"]
 kind = "member"
 
 [[call]]
-name = "core_group_count"
-declarations = ["[[nodiscard]] std::uint32_t core_group_count() const noexcept;"]
-kind = "member"
+name = "help_core_decode"
+declarations = ["static void help_core_decode(CoreDecodeCrew& crew) noexcept;"]
+kind = "static"
 
 [[call]]
-name = "decode_core_group"
-declarations = ["void decode_core_group(std::uint32_t ordinal);"]
-kind = "member"
+name = "core_decode_helpers"
+declarations = ["[[nodiscard]] static std::uint32_t core_decode_helpers() noexcept;"]
+kind = "static"
 
 [[call]]
 name = "decode_core_faces"

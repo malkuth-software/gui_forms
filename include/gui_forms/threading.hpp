@@ -65,16 +65,18 @@ public:
     // timing): it claims the pool as soon as the holding batch gives it
     // back. It runs on the caller only where there are no workers (one
     // processor, threads refused, shut down; a shutdown also ends the
-    // wait) or the caller is itself a task of a shared batch, which could
-    // be the batch holding the pool. True when the workers ran it.
+    // wait), the caller is itself a task of a shared batch, which could
+    // be the batch holding the pool, or a begin_shared batch holds it,
+    // whose end only its owner thread decides (no thread waits on that
+    // owner). True when the workers ran it.
     static bool run_shared_in_turn(std::span<const AtomicTask> tasks) noexcept;
     // Publishes `tasks` to the shared pool's workers and returns at once,
     // without waiting for them: a batch the caller ends later
     // (SharedBatch::finish, or its destruction), on this thread. Claims
     // the pool as run_shared does, never waiting for another caller's
     // batch; while the batch is open the pool is held, so another caller's
-    // run_shared runs on that caller and run_shared_in_turn waits its
-    // turn. This thread's next shared call (run_shared, run_shared_in_turn
+    // run_shared and run_shared_in_turn run on that caller (no thread waits
+    // for this one to finish it). This thread's next shared call (run_shared, run_shared_in_turn
     // or begin_shared) finishes this thread's open batch first, so the
     // owner never waits on its own batch. Runs nothing, and returns a batch
     // not begun, where the pool is held, shut down or cannot be made, on a

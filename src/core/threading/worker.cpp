@@ -169,6 +169,10 @@ enum SharedPhase : std::uint32_t {
 struct SharedPool final {
     std::atomic<std::uint32_t> phase{shared_unmade};
     stxlib::AtomicPool pool{};
+    // True while a begin_shared batch holds the pool: a caller in turn on
+    // another thread then runs its batch itself rather than wait for the
+    // batch's owner to finish it (no thread waits on that owner).
+    std::atomic<bool> held_open{false};
 };
 
 // Never destroyed (exit releases nothing): a process that wants its workers
@@ -361,6 +365,7 @@ void finish_open_batch(SharedBatch::State& batch) noexcept {
     stxlib::check_or_fail_fast(waited);
     batch.open = false;
     if (owner_open_batch == &batch) owner_open_batch = nullptr;
+    shared.held_open.store(false, std::memory_order_release);
     release_shared(shared);
 }
 
@@ -401,10 +406,12 @@ bool AtomicThreadPool::run_shared_in_turn(const std::span<const AtomicTask> task
             const bool pooled = run_claimed(shared, tasks);
             return pooled;
         }
-        // No pool for the rest of the process, or the caller is a task of
-        // a shared batch (whose own batch may hold the pool): here, now.
-        if (seen == shared_closed || in_shared_task) break;
-        // stxc-wait: join the holding caller's batch ends it, finite as every batch is (release_shared and shut_down notify); a caller inside a shared batch never waits (in_shared_task); an open begin_shared batch is never this thread's own (end_owner_batch)
+        // No pool for the rest of the process, the caller is a task of a
+        // shared batch (whose own batch may hold the pool), or an open
+        // begin_shared batch holds it, which only its owner thread can end:
+        // here, now.
+        if (seen == shared_closed || in_shared_task || shared.held_open.load(std::memory_order_acquire)) break;
+        // stxc-wait: join the holding caller's batch ends it, finite as every batch is (release_shared and shut_down notify); a caller inside a shared batch never waits (in_shared_task); nor behind an open begin_shared batch (held_open), whose end only its owner decides
         shared.phase.wait(seen, std::memory_order_acquire);
     }
     run_inline(tasks);
@@ -433,9 +440,11 @@ SharedBatch AtomicThreadPool::begin_shared(const std::span<const AtomicTask> tas
     }
     const stxlib::View<stxlib::PoolTask> published((*batch).slots.data(),
                                                    static_cast<stxlib::usize>((*batch).slots.size()));
+    shared.held_open.store(true, std::memory_order_release);
     const stxlib::OperationStatus begun = shared.pool.begin(published);
     if (begun.failed()) {
         // A refused begin ran nothing.
+        shared.held_open.store(false, std::memory_order_release);
         release_shared(shared);
         return none;
     }
