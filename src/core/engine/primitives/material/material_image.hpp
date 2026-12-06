@@ -32,12 +32,12 @@ struct MaterialImagePixels final {
 
 // Whether `fill`'s image is in `registry` with the pixel size the fill
 // declares. No decoding.
-[[nodiscard]] bool material_image_available(const ImageRegistry& registry, const MaterialFillLayer& fill) noexcept;
+[[nodiscard]] bool material_image_available(const ImageIndex& registry, const MaterialFillLayer& fill) noexcept;
 
 // Reads image `image` into `pixels` (reset-size), decoding a PNG with the
 // shared core decoder. False, with `pixels` empty, when the image is not in
 // the registry at `width` × `height` pixels or does not decode.
-[[nodiscard]] bool read_material_image(const ImageRegistry& registry, ImageId image, std::uint32_t width,
+[[nodiscard]] bool read_material_image(const ImageIndex& registry, ImageId image, std::uint32_t width,
                                        std::uint32_t height, MaterialImagePixels& pixels);
 
 // Where an image lies along one axis, in the destination's device pixels.

@@ -1480,7 +1480,7 @@ public:
     }
 #endif
 
-    bool synchronize_images(const ImageRegistry& registry) {
+    bool synchronize_images(const ImageIndex& registry) {
         const bool synchronized = canvas_.synchronize_images(registry);
         return synchronized;
     }

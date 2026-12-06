@@ -831,6 +831,34 @@ bool SurfaceRoot::remove_image(ImageId image) {
     return removed;
 }
 
+const ImageIndex& SurfaceRoot::image_resources() const noexcept {
+    try {
+        // Room for the index it may replace, first: a replaced index must
+        // stay held until the next frame begins.
+        if (images_.value() != nullptr && retired_images_.size() == retired_images_.capacity()) {
+            retired_images_.reserve(std::max<std::size_t>(4U, retired_images_.size() * 2U));
+        }
+        std::shared_ptr<const ImageIndex> before = images_.value();
+        (*resources_).refresh_images(images_);
+        if (before != nullptr && before != images_.value()) retired_images_.push_back(std::move(before));
+    } catch (const std::bad_alloc&) {
+        // No storage for a new index or for the list: the window keeps the
+        // index it holds, a change behind, and takes the new one at its next
+        // ask. Holding none, it has nothing to paint from.
+        if (images_.value() == nullptr) {
+            detail::fail_fast("surface_root.image_resources", "GUI.Forms window: no storage for an image index");
+        }
+    }
+    const ImageIndex& index = *images_.value();
+    return index;
+}
+
+void SurfaceRoot::renew_images_for_frame() noexcept {
+    static_cast<void>(image_resources());
+    // Nothing of the last frame reads a replaced index any more.
+    retired_images_.clear();
+}
+
 AcceleratorToken SurfaceRoot::register_accelerator(
     Component& owner, KeyGesture gesture, std::function<bool()> callback,
     AcceleratorOptions options) {

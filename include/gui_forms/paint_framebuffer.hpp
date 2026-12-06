@@ -8,7 +8,7 @@
 #include <span>
 
 namespace gui_forms {
-class ImageRegistry;
+class ImageIndex;
 
 // Offscreen instance of the host's renderer, made on the window thread
 // (SurfaceRoot::create_framebuffer). One thread uses it at a time: the
@@ -24,7 +24,7 @@ class ImageRegistry;
 class GUI_FORMS_API PaintFramebuffer {
 public:
     virtual ~PaintFramebuffer() = default;
-    virtual bool begin(const ImageRegistry& images, Rect damage) = 0;
+    virtual bool begin(const ImageIndex& images, Rect damage) = 0;
     virtual void end() = 0;
     virtual Painter& painter() noexcept = 0;
     virtual BorrowedMutableSpan<std::byte> pixels() noexcept = 0;

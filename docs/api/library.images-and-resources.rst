@@ -38,6 +38,8 @@ Related types
      - A slot's handle: its index and the generation the slot had when the handle was given.
    * - :cpp:class:`ImageAtlasStatistics <gui_forms::ImageAtlasStatistics>`
      -  
+   * - :cpp:class:`ImageIndex <gui_forms::ImageIndex>`
+     - The images of a registry as they stood when it published (D4 of the window-threads study, ~/Developer/work/window-threads/STUDY.md): an immutable value that any thread may read for as long as it holds it.
    * - :cpp:class:`ImageLoadResult <gui_forms::ImageLoadResult>`
      - ImageLoadResult couples a stable nonzero image identity to a closed registry error.
    * - :cpp:class:`ImageMetadata <gui_forms::ImageMetadata>`
@@ -95,7 +97,7 @@ Related types
 
    ``#include <gui_forms/resources/application_resources/application_resources.hpp>`` (:src:`source <include/gui_forms/resources/application_resources/application_resources.hpp>`)
 
-   The image registry and the theme of an application (stage DK decision 8), shared by every Window constructed with it. In those windows an ImageId names the same image, an ImageList belongs to all of them and a theme set on one is the theme of all, so a control subtree moved from one window to another keeps its images and its look. A Window constructed without one makes its own, so a single-window program behaves as before. Ownership: shared by the windows (and by anyone else holding it); the registry and its images live until the last holder releases it. Each Window registers itself while it lives and the list only observes them. Every member runs on the thread that constructed the object, which must be the windows' ATC thread.
+   The image registry and the theme of an application (stage DK decision 8), shared by every Window constructed with it. In those windows an ImageId names the same image, an ImageList belongs to all of them and a theme set on one is the theme of all, so a control subtree moved from one window to another keeps its images and its look. A Window constructed without one makes its own, so a single-window program behaves as before. Ownership: shared by the windows (and by anyone else holding it); the registry and its images live until the last holder releases it. Each Window registers itself while it lives and the list only observes them. The object is the ATC thread's: the thread that constructed it, which must be the windows' ATC thread, and every member runs there unless it says otherwise. What a window reads while it paints on its own window thread is published as immutable values: the image index (refresh_images, SurfaceRoot::image_resources) and the light-plane cache (lend_light_planes). A change made here reaches each window by deliver: directly for a window on this thread, by post for one on another.
 
 
    .. rubric:: Construction
@@ -185,10 +187,6 @@ Related types
 
    .. cpp:function:: std::uint64_t locale_generation() const noexcept
 
-   .. cpp:function:: std::size_t window_count() const noexcept
-
-      The windows currently sharing these resources.
-
 
    .. rubric:: Events
 
@@ -237,7 +235,11 @@ Related types
 
    .. cpp:function:: std::shared_ptr<const engine_light::LightPlanes> lend_light_planes(std::string_view name)
 
-      The bake named ``name``: from the directory, else shipped; null when it is found nowhere, is defective or is not a name (LightPlaneCache::lend). Throws std::bad_alloc when a read's storage cannot be had. On the ATC thread (std::logic_error elsewhere).
+      The bake named ``name``: from the directory, else shipped; null when it is found nowhere, is defective or is not a name (LightPlaneCache::lend). Throws std::bad_alloc when a read's storage cannot be had. Any thread: a window paints with it on its own window thread, from the cache last published (a new directory publishes a new cache; a lend already under way finishes from the old one).
+
+   .. cpp:function:: std::size_t window_count() const noexcept STXLIB_EXCLUDES(windows_mutex_)
+
+      The windows currently sharing these resources.
 
    .. cpp:function:: ImageLoadResult load_png(std::span<const std::byte> encoded)
 
@@ -397,6 +399,45 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: ImageIndex final
+
+   ``#include <gui_forms/resources/image_registry/image_registry.hpp>`` (:src:`source <include/gui_forms/resources/image_registry/image_registry.hpp>`)
+
+   The images of a registry as they stood when it published (D4 of the window-threads study, ~/Developer/work/window-threads/STUDY.md): an immutable value that any thread may read for as long as it holds it. A window takes one per frame and paints from it, so a load, replacement, patch or removal on the registry's thread never touches what a frame on another thread reads. Each image's bytes are shared, never copied, between the registry and the indexes that show them; a later change to an image writes new bytes (copy on write) and leaves these as they are. Views it returns live as long as the index does. Thread: any; it changes never.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: ImageIndex(ImageIndex&&) noexcept
+
+      Moved only into its shared owner as it is published; a moved-from index holds no page.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::vector<ImageId> image_ids() const
+
+      The ids of the images held at publication, in slot order.
+
+   .. cpp:function:: ImageRegistrySnapshot snapshot() const noexcept
+
+      The registry's counts and revision at publication.
+
+   .. cpp:function:: const ImageRegistryLimits& limits() const noexcept
+
+   .. cpp:function:: std::uint64_t registry_identity() const noexcept
+
+      The registry that published this index: one number per registry for the process's life, never reused, so a consumer that keeps decodes per registry (SkiaRaster) tells registries apart without their addresses.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: stxlib::Optional<ImageResourceView> find(ImageId image) const noexcept
+
+      As ImageRegistry::find, at publication: the image's view, or none for an id that named no image then. Bundled images are found from every index (their storage is the process's).
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: ImageLoadResult final
 
    ``#include <gui_forms/resources/types/image_resource_types.hpp>`` (:src:`source <include/gui_forms/resources/types/image_resource_types.hpp>`)
@@ -489,6 +530,18 @@ Related types
    .. cpp:function:: const ImageRegistryLimits& limits() const noexcept
 
       Returns the immutable quota policy.
+
+   .. cpp:function:: std::shared_ptr<const ImageIndex> publish() const
+
+      The registry as it stands now, published: the index made at the last change's first publication, or a new one when the registry changed since (its pages are shared, not copied: a publication costs one pointer per page). The registry keeps the index it returns until the next publication after a change. Throws std::bad_alloc when the index cannot be had, changing nothing.
+
+   .. cpp:function:: const ImageIndex& index() const&
+
+      The index publish returns, held by the registry: valid until the registry changes and publishes again (the contract of find's views). For code on the registry's thread that draws from it directly (a splashscreen, a test). Throws as publish does.
+
+   .. cpp:function:: std::uint64_t identity() const noexcept
+
+      The registry's identity (ImageIndex::registry_identity).
 
 
    .. rubric:: Methods

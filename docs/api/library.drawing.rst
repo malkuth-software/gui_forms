@@ -2875,7 +2875,7 @@ Types
 
    .. rubric:: Extension points
 
-   .. cpp:function:: virtual bool begin(const ImageRegistry& images, Rect damage) = 0
+   .. cpp:function:: virtual bool begin(const ImageIndex& images, Rect damage) = 0
 
    .. cpp:function:: virtual void end() = 0
 

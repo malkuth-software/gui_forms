@@ -709,7 +709,7 @@ const std::shared_ptr<KeyBindings>& no_key_bindings() noexcept {
 
 } // namespace
 
-const KeyMap& SurfaceRoot::key_map() const noexcept {
+KeyMap SurfaceRoot::key_map() const noexcept {
     if (overrides_ && (*overrides_).key_bindings) return (*(*overrides_).key_bindings).map();
     if (inherited_key_bindings_) return (*inherited_key_bindings_).map();
     return pc_key_bindings().map();

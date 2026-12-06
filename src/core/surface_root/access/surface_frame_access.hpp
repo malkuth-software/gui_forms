@@ -271,6 +271,8 @@ public:
     [[nodiscard]] static bool routines_running(SurfaceRoot& root) noexcept { return root.routines_running(); }
     static void schedule_deferred_input_drain(SurfaceRoot& root) noexcept { root.schedule_deferred_input_drain(); }
     static void settle_dirty(SurfaceRoot& root) { root.settle_dirty(); }
+    // The images this frame paints from: the registry as published now.
+    static void renew_images_for_frame(SurfaceRoot& root) noexcept { root.renew_images_for_frame(); }
     static void settle_for_presenting(SurfaceRoot& root) { root.settle_for_presenting(); }
     [[nodiscard]] static bool shown_for_describe(SurfaceRoot& root, const Control& control) noexcept {
         return root.shown_for_describe(control);

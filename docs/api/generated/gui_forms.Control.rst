@@ -301,7 +301,7 @@ gui_forms::Control
       **fore_color_warned** : ``bool``, read-only
 
       **effective_key_map** : ``KeyMap``, read-only
-         The attached window's key map (Window::key_map), or the PC convention's while detached. A control asks it whether a key event is a named keyboard command instead of naming the keys itself.
+         The attached window's key map (Window::key_map), or the PC convention's while detached. A control asks it whether a key event is a named keyboard command instead of naming the keys itself. A copy, so a rebinding on another thread cannot change it mid-dispatch.
 
       **effective_locale** : ``HostLocale``, read-only
          The locale the control formats dates and numbers with (exhibit gap E11): its window's application locale (ApplicationResources::locale), or the portable default while detached. The reference stays valid while the control is attached and the locale unchanged; a control keeping something derived from it keys it by effective_locale_generation() (0 while detached).
@@ -1183,9 +1183,9 @@ gui_forms::Control
 
    .. cpp:function:: bool fore_color_warned() const noexcept
 
-   .. cpp:function:: const KeyMap& effective_key_map() const noexcept
+   .. cpp:function:: KeyMap effective_key_map() const noexcept
 
-      The attached window's key map (Window::key_map), or the PC convention's while detached. A control asks it whether a key event is a named keyboard command instead of naming the keys itself.
+      The attached window's key map (Window::key_map), or the PC convention's while detached. A control asks it whether a key event is a named keyboard command instead of naming the keys itself. A copy, so a rebinding on another thread cannot change it mid-dispatch.
 
    .. cpp:function:: const HostLocale& effective_locale() const noexcept
 

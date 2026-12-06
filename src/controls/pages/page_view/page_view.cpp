@@ -423,7 +423,7 @@ void PageView::on_paint(Painter& painter, Rect) {
 // control: it closes nothing.
 void PageView::on_key_bubble(KeyEvent& event) {
     if (event.handled || event.action != KeyAction::down || !strip_ || pages_.count() == 0U) return;
-    const KeyMap& keys = effective_key_map();
+    const KeyMap keys = effective_key_map();
     if (keys.matches(KeyCommand::close_document, event)) {
         const stxlib::Optional<PageId> selected = pages_.selected_page();
         if (selected.present()) static_cast<void>((*strip_).request_close((*selected.value()), PageCloseCause::keyboard));

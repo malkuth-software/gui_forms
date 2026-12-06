@@ -1407,7 +1407,8 @@ public:
     // own. It reads the table it was given (set_key_bindings), else its
     // application's, else the PC convention; only a window-local rebinding
     // makes a table of its own, copied from the one it read.
-    [[nodiscard]] const KeyMap& key_map() const noexcept;
+    // A copy, taken from the table's snapshot now.
+    [[nodiscard]] KeyMap key_map() const noexcept;
     // The table the window reads: the one it holds, else its application's;
     // null while it reads the PC convention.
     [[nodiscard]] const std::shared_ptr<KeyBindings>& key_bindings() const noexcept;
@@ -1602,9 +1603,16 @@ public:
         std::uint64_t source_row_bytes, std::span<const std::byte> pixels,
         Control& consumer, Rect local_damage);
     [[nodiscard]] bool remove_image(ImageId image);
-    [[nodiscard]] const ImageRegistry& image_resources() const noexcept {
-        return (*resources_).images();
-    }
+    // The images this window paints from: its resources' registry as
+    // published (ImageIndex, D4 of the window-threads study). On the
+    // resources' thread it shows every change made so far; on another
+    // window thread, the index the resources' thread last published. Taken
+    // again at each frame's start and whenever the registry changed. The
+    // index and the views it returns stay valid until the frame after the
+    // next change begins (an index replaced mid-frame is kept until then),
+    // which is never sooner than the next change, as with the registry's
+    // own views.
+    [[nodiscard]] const ImageIndex& image_resources() const noexcept;
     [[nodiscard]] ImageRegistrySnapshot image_resource_snapshot() const noexcept {
         return (*resources_).images().snapshot();
     }
@@ -4530,6 +4538,15 @@ private:
     // Shared with every window constructed with the same resources; this
     // window is registered with them from construction to destruction.
     std::shared_ptr<ApplicationResources> resources_;
+    // The registry index this window paints from (image_resources), and
+    // the indexes it replaced since its frame began, kept until the next
+    // frame begins so that a reference taken earlier in the frame stays
+    // valid. Bounded by the registry changes made within one frame.
+    mutable detail::PublishedReader<ImageIndex> images_{};
+    mutable std::vector<std::shared_ptr<const ImageIndex>> retired_images_{};
+    // Retires the replaced indexes at a frame's start (prepare_frame), after
+    // taking the current one.
+    void renew_images_for_frame() noexcept;
     std::uint64_t display_generation_{};
     // The backplane's damage generation (E9-B); starts at 1.
     std::uint64_t backplane_generation_{1U};

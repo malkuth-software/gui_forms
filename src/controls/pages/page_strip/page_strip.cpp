@@ -2102,7 +2102,7 @@ void PageStrip::on_key_down(KeyEventArgs& arguments) {
     const std::size_t count = (*pages_).count();
     // The named commands' keys are the window's (owner decision DK-30): the
     // host's defaults, as the application rebound them.
-    const KeyMap& keys = effective_key_map();
+    const KeyMap keys = effective_key_map();
     const bool plain = arguments.modifiers == Modifier::none;
     // Along the row: Left and Right on a top or bottom strip, Up and Down on
     // a side strip.

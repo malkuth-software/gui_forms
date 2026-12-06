@@ -1,5 +1,6 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/application/user_themes/user_themes.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
@@ -11,6 +12,7 @@
 #include "../../engine/theme_compiler/control_inline_style.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/access/surface_resource_access.hpp"
+#include "../image_registry/image_registry_access.hpp"
 #include "gui_forms/resources/image_atlas/image_atlas.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
@@ -29,20 +31,16 @@
 
 namespace gui_forms {
 namespace {
-// Whether `window` is in `windows`.
-bool listed(const std::vector<SurfaceRoot*>& windows, const SurfaceRoot* window) noexcept {
-    for (std::size_t index = 0U; index < windows.size(); ++index) {
-        if (windows[index] == window) return true;
-    }
-    return false;
-}
 } // namespace
 
 ApplicationResources::ApplicationResources(ImageRegistryLimits limits)
     : atc_thread_(stxlib::current_thread()),
       images_(limits),
+      published_images_(images_.publish()),
       theme_(default_theme()),
-      program_theme_(theme_) {
+      program_theme_(theme_),
+      light_planes_(gui_forms::detail::make_library_shared<engine_light::LightPlaneCache>(std::filesystem::path{})) {
+    images_published_here_ = published_images_.take().value;
     // The stock icon set is loaded here, at a point every program reaches
     // before it shows anything, never on a lookup. A pack that does not load
     // is a broken build, and this constructor is no exception edge
@@ -50,6 +48,19 @@ ApplicationResources::ApplicationResources(ImageRegistryLimits limits)
     // lookups answer with no vectors, which their callers handle.
     const StockIconLoad load = load_stock_icons();
     if (!load.loaded) stock_icons_refusal_ = load.refusal;
+}
+
+void ApplicationResources::refresh_images(detail::PublishedReader<ImageIndex>& reader) {
+    // On this thread: published again only when the registry changed since
+    // (its revision moves with every change), so an unchanged registry costs
+    // a comparison.
+    if (check_access()) detail::ImageRegistryAccess::apply_released(images_);
+    if (check_access() && (*images_published_here_).snapshot().revision != images_.snapshot().revision) {
+        std::shared_ptr<const ImageIndex> current = images_.publish();
+        images_published_here_ = current;
+        published_images_.publish(std::move(current));
+    }
+    static_cast<void>(reader.refresh(published_images_));
 }
 
 ApplicationResources::~ApplicationResources() = default;
@@ -63,8 +74,31 @@ void ApplicationResources::require_access(const char* operation) const {
 }
 
 bool ApplicationResources::painting() const noexcept {
+    const ThreadId caller = stxlib::current_thread();
+    const stxlib::ScopedLock lock(windows_mutex_);
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        if (detail::SurfaceResourceAccess::painting(*windows_[index])) return true;
+        if (windows_[index].thread != caller) continue;
+        if (detail::SurfaceResourceAccess::painting(*windows_[index].root)) return true;
+    }
+    return false;
+}
+
+std::size_t ApplicationResources::window_count() const noexcept {
+    const stxlib::ScopedLock lock(windows_mutex_);
+    const std::size_t count = windows_.size();
+    return count;
+}
+
+bool ApplicationResources::has_windows() const noexcept {
+    const stxlib::ScopedLock lock(windows_mutex_);
+    const bool any = !windows_.empty();
+    return any;
+}
+
+bool ApplicationResources::still_listed(const SurfaceRoot* root) const noexcept {
+    const stxlib::ScopedLock lock(windows_mutex_);
+    for (std::size_t index = 0U; index < windows_.size(); ++index) {
+        if (windows_[index].root == root) return true;
     }
     return false;
 }
@@ -92,14 +126,120 @@ void ApplicationResources::apply_deferred_image_fills() noexcept {
 
 void ApplicationResources::attach(SurfaceRoot& window) {
     require_access("window attach");
-    windows_.push_back(&window);
+    // On the root's own thread (its constructor): the handle and the thread
+    // are taken before the lock, so the lock covers the push alone.
+    ListedWindow listed{&window, stxlib::current_thread(), window.dispatcher()};
+    const stxlib::ScopedLock lock(windows_mutex_);
+    windows_.push_back(std::move(listed));
 }
 
 void ApplicationResources::detach(SurfaceRoot& window) noexcept {
-    for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        if (windows_[index] != &window) continue;
-        windows_.erase(windows_.begin() + static_cast<std::ptrdiff_t>(index));
+    // The handle erased is released after the lock: its last copy may be
+    // here, and the dispatcher state it shares is freed with it.
+    WindowDispatcher released{};
+    {
+        const stxlib::ScopedLock lock(windows_mutex_);
+        for (std::size_t index = 0U; index < windows_.size(); ++index) {
+            if (windows_[index].root != &window) continue;
+            released = std::move(windows_[index].dispatcher);
+            windows_.erase(windows_.begin() + static_cast<std::ptrdiff_t>(index));
+            break;
+        }
+    }
+}
+
+// What deliver carries to each root: immutable values only, so the copy
+// posted to a root on another thread shares nothing that changes.
+struct detail::ResourceChange final {
+    enum class Kind : std::uint8_t {
+        theme,
+        colour_scheme,
+        image_replaced,
+        image_removed,
+        relayout,
+    };
+    Kind kind{Kind::relayout};
+    std::shared_ptr<const Theme> theme{};
+    bool automatic{};
+    ImageId image{};
+};
+
+namespace {
+
+using ResourceChangeKind = detail::ResourceChange::Kind;
+
+// A theme reaching a root on another thread: its inline styles are compiled
+// against the theme there, on the root's own thread, and a root whose
+// styles refuse it keeps the theme it shows and says so on stderr. The
+// refusal cannot reach the setter, which returned on the ATC thread.
+void apply_posted_theme(SurfaceRoot& root, const std::shared_ptr<const Theme>& theme) {
+    std::vector<detail::InlineRestyle> restyles{};
+    std::vector<ThemeCompileDiagnostic> diagnostics{};
+    if (!detail::SurfaceResourceAccess::collect_inline_restyles(root, *theme, restyles, diagnostics)) {
+        const std::string refusal = detail::inline_restyle_refusal("application theme", diagnostics);
+        static_cast<void>(std::fputs(refusal.c_str(), stderr));
+        static_cast<void>(std::fputc('\n', stderr));
         return;
+    }
+    detail::SurfaceResourceAccess::commit_inline_restyles(restyles);
+    detail::SurfaceResourceAccess::apply_theme(root, theme);
+}
+
+// Applies `change` to `root` on the root's thread.
+void apply_resource_change(SurfaceRoot& root, const detail::ResourceChange& change) {
+    switch (change.kind) {
+    case ResourceChangeKind::theme:
+        detail::SurfaceResourceAccess::apply_theme(root, change.theme);
+        return;
+    case ResourceChangeKind::colour_scheme:
+        detail::SurfaceResourceAccess::follow_host_colour_scheme(root, change.automatic);
+        return;
+    case ResourceChangeKind::image_replaced:
+        detail::SurfaceResourceAccess::repaint_for_image_replacement(root, change.image);
+        return;
+    case ResourceChangeKind::image_removed:
+        detail::SurfaceResourceAccess::repaint_for_image_removal(root, change.image);
+        return;
+    case ResourceChangeKind::relayout:
+        detail::SurfaceResourceAccess::relayout_for_resource_content(root);
+        return;
+    }
+}
+
+// The work posted to a root on another thread. It runs at that root's
+// dispatcher turn, so the root is alive: a root's destructor shuts its
+// dispatcher down on that same thread, cancelling this before it can run.
+struct PostedResourceChange final {
+    SurfaceRoot* root{};
+    detail::ResourceChange change{};
+
+    void operator()() const {
+        if (change.kind == ResourceChangeKind::theme) {
+            apply_posted_theme(*root, change.theme);
+            return;
+        }
+        apply_resource_change(*root, change);
+    }
+};
+
+} // namespace
+
+void ApplicationResources::deliver(const detail::ResourceChange& change) {
+    std::vector<ListedWindow> listed{};
+    {
+        const stxlib::ScopedLock lock(windows_mutex_);
+        listed = windows_;
+    }
+    const ThreadId caller = stxlib::current_thread();
+    for (std::size_t index = 0U; index < listed.size(); ++index) {
+        const ListedWindow& window = listed[index];
+        if (window.thread == caller) {
+            if (still_listed(window.root)) apply_resource_change(*window.root, change);
+            continue;
+        }
+        // A root gone meanwhile refuses: the operation comes back cancelled
+        // and the change is released.
+        static_cast<void>(window.dispatcher.begin_invoke(PostedResourceChange{window.root, change}));
     }
 }
 
@@ -117,20 +257,29 @@ void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
     if (theme_ == theme) return;
     std::vector<detail::InlineRestyle> restyles{};
     std::vector<ThemeCompileDiagnostic> diagnostics{};
-    for (SurfaceRoot* const window : windows_) {
-        if (!detail::SurfaceResourceAccess::collect_inline_restyles(*window, *theme, restyles, diagnostics)) {
+    // The roots on this thread are asked first and refuse for all: a theme
+    // one of them cannot compile its inline styles against changes nothing.
+    // A root on another thread is asked on its own thread when the theme
+    // reaches it (deliver).
+    std::vector<ListedWindow> listed{};
+    {
+        const stxlib::ScopedLock lock(windows_mutex_);
+        listed = windows_;
+    }
+    const ThreadId caller = stxlib::current_thread();
+    for (const ListedWindow& window : listed) {
+        if (window.thread != caller) continue;
+        if (!detail::SurfaceResourceAccess::collect_inline_restyles(*window.root, *theme, restyles, diagnostics)) {
             throw std::invalid_argument(detail::inline_restyle_refusal("application theme", diagnostics));
         }
     }
     detail::SurfaceResourceAccess::commit_inline_restyles(restyles);
     theme_ = std::move(theme);
     program_theme_ = theme_;
-    // A window's theme_changed handler may create or destroy windows; walk a
-    // copy of the list and skip windows that left it meanwhile.
-    const std::vector<SurfaceRoot*> windows = windows_;
-    for (std::size_t index = 0U; index < windows.size(); ++index) {
-        if (listed(windows_, windows[index])) detail::SurfaceResourceAccess::apply_theme(*windows[index], theme_);
-    }
+    detail::ResourceChange change{};
+    change.kind = detail::ResourceChange::Kind::theme;
+    change.theme = theme_;
+    deliver(change);
     // A theme that follows the host's accent takes it at once when the host
     // has already reported one (the rebuilt theme's own set_theme does not
     // follow again).
@@ -141,11 +290,10 @@ void ApplicationResources::set_automatic_colour_scheme(bool automatic) {
     require_access("automatic colour scheme");
     if (automatic_colour_scheme_ == automatic) return;
     automatic_colour_scheme_ = automatic;
-    // A handler of a window's change may create or destroy windows.
-    const std::vector<SurfaceRoot*> windows = windows_;
-    for (std::size_t index = 0U; index < windows.size(); ++index) {
-        if (listed(windows_, windows[index])) detail::SurfaceResourceAccess::follow_host_colour_scheme(*windows[index], automatic);
-    }
+    detail::ResourceChange change{};
+    change.kind = detail::ResourceChange::Kind::colour_scheme;
+    change.automatic = automatic;
+    deliver(change);
 }
 
 // Each window reports the hints at each compositor report; only a change
@@ -210,7 +358,7 @@ void ApplicationResources::note_theme_variant_missing(const Theme& theme, Colour
 
 void ApplicationResources::set_user_theme_policy(UserThemePolicy policy) {
     require_access("user theme policy");
-    if (!windows_.empty()) throw std::logic_error("the user theme policy is chosen before the first window");
+    if (has_windows()) throw std::logic_error("the user theme policy is chosen before the first window");
     // A theme selected under another policy was compiled for that one.
     if (policy != user_theme_policy_) {
         user_theme_.reset();
@@ -221,7 +369,7 @@ void ApplicationResources::set_user_theme_policy(UserThemePolicy policy) {
 
 void ApplicationResources::set_user_theme(std::shared_ptr<const Theme> theme) {
     require_access("user theme selection");
-    if (!windows_.empty()) throw std::logic_error("a user theme is chosen before the first window");
+    if (has_windows()) throw std::logic_error("a user theme is chosen before the first window");
     if (user_theme_policy_ == UserThemePolicy::refused) throw std::logic_error("this program refuses user themes");
     const bool replaces = user_theme_policy_ == UserThemePolicy::replaces_program_sheet;
     if (theme != nullptr) {
@@ -237,13 +385,13 @@ void ApplicationResources::set_user_theme(std::shared_ptr<const Theme> theme) {
 
 void ApplicationResources::hold_theme_request(std::unique_ptr<DeferredThemeRequest> request) {
     require_access("theme request");
-    if (!windows_.empty()) throw std::logic_error("a theme request is held before the first window");
+    if (has_windows()) throw std::logic_error("a theme request is held before the first window");
     held_theme_request_ = std::move(request);
 }
 
 void ApplicationResources::settle_theme_request() {
     require_access("theme request");
-    if (held_theme_request_ == nullptr || !windows_.empty()) return;
+    if (held_theme_request_ == nullptr || has_windows()) return;
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build (cmake/HighIntegrity.cmake) applies no theme
     // request, so the first window never reaches the user-theme loader
@@ -375,24 +523,26 @@ ImageLoadResult ApplicationResources::replace_png(ImageId image, std::span<const
     require_access("PNG resource replacement");
     ImageLoadResult result = images_.replace_png(image, encoded);
     if (result) {
-        for (std::size_t index = 0U; index < windows_.size(); ++index) {
-            detail::SurfaceResourceAccess::repaint_for_image_replacement(*windows_[index], image);
-        }
+        detail::ResourceChange change{};
+        change.kind = detail::ResourceChange::Kind::image_replaced;
+        change.image = image;
+        deliver(change);
     }
     return result;
 }
 
 void ApplicationResources::set_light_plane_directory(std::filesystem::path directory) {
     require_access("light-plane directory");
-    // An empty directory still reads the shipped bakes.
-    light_planes_ = std::make_unique<engine_light::LightPlaneCache>(std::move(directory));
+    // An empty directory still reads the shipped bakes. A window thread
+    // lending from the old cache meanwhile finishes from it.
+    light_planes_.publish(gui_forms::detail::make_library_shared<engine_light::LightPlaneCache>(std::move(directory)));
     // Any window may show a part composited from the old directory's bakes,
     // and a bake's presence changes the part's aspect: every sharing window
     // lays out and repaints (cp31 follow-up; a repaint alone left the
     // published part geometry stale until the next layout).
-    for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        detail::SurfaceResourceAccess::relayout_for_resource_content(*windows_[index]);
-    }
+    detail::ResourceChange change{};
+    change.kind = detail::ResourceChange::Kind::relayout;
+    deliver(change);
 }
 
 namespace {
@@ -426,25 +576,25 @@ void ApplicationResources::adopt_locale(HostLocale locale) {
     if (locale == locale_) return;
     locale_ = std::move(locale);
     locale_generation_ = next_locale_generation();
-    for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        detail::SurfaceResourceAccess::relayout_for_resource_content(*windows_[index]);
-    }
+    detail::ResourceChange change{};
+    change.kind = detail::ResourceChange::Kind::relayout;
+    deliver(change);
 }
 
 std::shared_ptr<const engine_light::LightPlanes> ApplicationResources::lend_light_planes(std::string_view name) {
-    require_access("light-plane read");
-    // The shipped bakes are read on first use, with no directory set.
-    if (!light_planes_) light_planes_ = std::make_unique<engine_light::LightPlaneCache>(std::filesystem::path{});
-    std::shared_ptr<const engine_light::LightPlanes> lent = (*light_planes_).lend(name);
+    // Any thread: the cache is taken whole, then lends with its own locks.
+    const std::shared_ptr<const engine_light::LightPlaneCache> cache = light_planes_.take().value;
+    std::shared_ptr<const engine_light::LightPlanes> lent = (*cache).lend(name);
     return lent;
 }
 
 bool ApplicationResources::remove_image(ImageId image) {
     require_access("PNG resource removal");
     if (!images_.remove(image)) return false;
-    for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        detail::SurfaceResourceAccess::repaint_for_image_removal(*windows_[index], image);
-    }
+    detail::ResourceChange change{};
+    change.kind = detail::ResourceChange::Kind::image_removed;
+    change.image = image;
+    deliver(change);
     return true;
 }
 

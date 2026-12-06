@@ -12,14 +12,18 @@
 namespace gui_forms::detail {
 
 // An image owned by the themes holding it: the last one released removes
-// it from its registry, unless the registry is gone.
+// it from its registry, unless the registry is gone. Released on another
+// thread than the registry's (a theme a window thread or a sub-surface
+// dropped last), the removal is queued for the registry's thread
+// (ImageRegistryLiveness::release), which applies it before it next
+// publishes.
 class ThemeImageLease final {
 public:
     ThemeImageLease(std::weak_ptr<ImageRegistryLiveness> registry, ImageId image, Size pixel_size) noexcept
         : registry_(std::move(registry)), image_(image), pixel_size_(pixel_size) {}
     ~ThemeImageLease() {
         const std::shared_ptr<ImageRegistryLiveness> live = registry_.lock();
-        if (live != nullptr && (*live).registry != nullptr) static_cast<void>((*(*live).registry).remove(image_));
+        if (live != nullptr) (*live).release(image_);
     }
     ThemeImageLease(const ThemeImageLease&) = delete;
     ThemeImageLease& operator=(const ThemeImageLease&) = delete;

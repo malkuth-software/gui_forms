@@ -25,7 +25,7 @@ namespace gui_forms::engine_primitives {
 namespace {
 
 // The image's view when it is in the registry at `width` × `height` pixels.
-stxlib::Optional<ImageResourceView> matching_view(const ImageRegistry& registry, ImageId image, std::uint32_t width,
+stxlib::Optional<ImageResourceView> matching_view(const ImageIndex& registry, ImageId image, std::uint32_t width,
                                                std::uint32_t height) noexcept {
     const stxlib::Optional<ImageResourceView> view = registry.find(image);
     if (view.absent()) return stxlib::Optional<ImageResourceView>::none();
@@ -116,14 +116,14 @@ ImageAxisPlacement placement_along(const MaterialFillLayer& fill, double box_sta
 
 } // namespace
 
-bool material_image_available(const ImageRegistry& registry, const MaterialFillLayer& fill) noexcept {
+bool material_image_available(const ImageIndex& registry, const MaterialFillLayer& fill) noexcept {
     const std::uint32_t width = pixel_count(fill.image_pixel_size.width);
     const std::uint32_t height = pixel_count(fill.image_pixel_size.height);
     const bool available = matching_view(registry, fill.image, width, height).present();
     return available;
 }
 
-bool read_material_image(const ImageRegistry& registry, const ImageId image, const std::uint32_t width,
+bool read_material_image(const ImageIndex& registry, const ImageId image, const std::uint32_t width,
                          const std::uint32_t height, MaterialImagePixels& pixels) {
     pixels.bytes.clear();
     pixels.width = 0U;

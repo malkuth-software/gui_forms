@@ -697,7 +697,7 @@ public:
     // failure propagates as std::bad_alloc, the queue then holding what it
     // held less the keyframe taken.
     void queue_idle_keyframe(const PartRasterRequest& request);
-    bool bake_idle_keyframe(const ImageRegistry* images, std::uint64_t paint_sequence);
+    bool bake_idle_keyframe(const ImageIndex* images, std::uint64_t paint_sequence);
     [[nodiscard]] bool idle_keyframes_waiting() const noexcept;
 
     // Procedural patterns (E10). A bake that asks for a pattern not held
@@ -833,7 +833,7 @@ public:
     // the window's box, with the material's image variants lent as for a
     // part. Nothing is drawn when the material is invalid.
     void bake_backplane_material(const SurfaceMaterial& material, Size window_size, const BackplaneRegion& region,
-                                 const ImageRegistry* images, const PartRasterView& image,
+                                 const ImageIndex* images, const PartRasterView& image,
                                  std::uint64_t paint_sequence);
     // Whether any live record reads any input of `inputs`, from the
     // table's reader counts, without a scan.

@@ -779,7 +779,7 @@ Types
 
    ``#include <gui_forms/events/key_commands/key_commands.hpp>`` (:src:`source <include/gui_forms/events/key_commands/key_commands.hpp>`)
 
-   The keys of an application's named keyboard commands (owner decision DK-44, review R3): one object shared by every window of the application, floating windows included (Window::set_key_bindings), so a rebinding made in one window holds in all of them. The host's defaults seed it once, when the first host session attaches (later sessions leave it as it is); the application's rebindings stay over them. Until a host seeds it, the defaults are the PC convention's. Execution: the window thread of the windows sharing it; not synchronized.
+   The keys of an application's named keyboard commands (owner decision DK-44, review R3): one object shared by every window of the application, floating windows included (Window::set_key_bindings), so a rebinding made in one window holds in all of them. The host's defaults seed it once, when the first host session attaches (later sessions leave it as it is); the application's rebindings stay over them. Until a host seeds it, the defaults are the PC convention's. Its state is one immutable snapshot (the defaults, the effective map, which commands are rebound, whether seeded), replaced whole by each rebinding, restore or seed (the window-threads study's KeyBindings row). A reader copies the map out of the snapshot it took, so a window on another thread reading its keys at dispatch never sees a rebinding half made. Execution: any thread. Writers are ordered by a lock of their own around read, change and publish; readers take no lock but the snapshot's leaf.
 
 
    .. rubric:: Construction
@@ -789,11 +789,11 @@ Types
 
    .. rubric:: Properties
 
-   .. cpp:function:: const KeyMap& map() const noexcept
+   .. cpp:function:: KeyMap map() const noexcept
 
-      The defaults with the rebindings over them.
+      The defaults with the rebindings over them, as of now. A copy: a rebinding made later on another thread does not change it.
 
-   .. cpp:function:: const KeyMap& defaults() const noexcept
+   .. cpp:function:: KeyMap defaults() const noexcept
 
       The host's defaults (the PC convention until seeded).
 
@@ -801,20 +801,20 @@ Types
 
    .. cpp:function:: std::shared_ptr<KeyBindings> copy_bindings() const
 
-      A new set equal to this one, shared by nobody yet: a window's copy-on-write table (APP_WINDOW_RULES_DESIGN K.1). One allocation.
+      A new set equal to this one, shared by nobody yet: a window's copy-on-write table (APP_WINDOW_RULES_DESIGN K.1). It starts from the same immutable snapshot, so the copy costs one allocation.
 
 
    .. rubric:: Methods
 
-   .. cpp:function:: void rebind(KeyCommand command, KeyBinding binding)
+   .. cpp:function:: void rebind(KeyCommand command, KeyBinding binding) STXLIB_EXCLUDES(write_)
 
       Throws std::invalid_argument as KeyMap::set_binding does, binding nothing.
 
-   .. cpp:function:: void restore(KeyCommand command)
+   .. cpp:function:: void restore(KeyCommand command) STXLIB_EXCLUDES(write_)
 
       Returns a command to the default. Throws std::invalid_argument for a command outside the enumeration.
 
-   .. cpp:function:: bool seed(const KeyMap& defaults)
+   .. cpp:function:: bool seed(const KeyMap& defaults) STXLIB_EXCLUDES(write_)
 
       The host's defaults, taken the first time only; false, changing nothing, once seeded.
 

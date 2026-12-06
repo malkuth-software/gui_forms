@@ -6,7 +6,11 @@
 #include "gui_forms/types/paint_types/paint_types.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
 
+#include <stxlib/thread_safety.hpp>
+#include <stxlib/threads.hpp>
+
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -14,6 +18,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // Lamps and lit keys as baked light planes (skeudoindustrial surfaces,
@@ -531,30 +536,51 @@ private:
 // nowhere, or a defective file, is remembered and not read again. Names
 // are lower-case letters, digits and '_' (the baker's stems, such as
 // dialog_ok_up), so a name never leaves the directory. An empty directory
-// reads the shipped bakes alone. One thread: the window thread that asks.
+// reads the shipped bakes alone.
+//
+// Threads: any. Windows on different window threads share one cache (an
+// application's resources hold it). Each name is read once: the first
+// thread to ask for it reads it, holding that name's own lock through the
+// read, and a thread asking for the same name meanwhile waits for that
+// read and takes its result (a bounded file read; a name already read
+// costs two short locks). The list of names is guarded by a leaf lock
+// held only to find or add an entry. A bake once read never changes, so
+// what lend returns is read with no lock.
 class GUI_FORMS_API LightPlaneCache final {
 public:
     explicit LightPlaneCache(FilePath directory);
+    LightPlaneCache(const LightPlaneCache&) = delete;
+    LightPlaneCache& operator=(const LightPlaneCache&) = delete;
+    ~LightPlaneCache();
 
     // The bake named `name`, or null when it is missing, defective, or the
     // name is not one. Throws std::bad_alloc when a read's storage cannot
-    // be had (nothing is remembered then).
-    [[nodiscard]] std::shared_ptr<const LightPlanes> lend(std::string_view name);
+    // be had (nothing is remembered then: the next ask reads again).
+    [[nodiscard]] std::shared_ptr<const LightPlanes> lend(std::string_view name) const;
     // Bakes read so far, from a file or the shipped stores (each at most
-    // once).
-    [[nodiscard]] std::size_t reads() const noexcept { return reads_; }
+    // once, a read that ran out of storage counted too).
+    [[nodiscard]] std::size_t reads() const noexcept { return reads_.load(std::memory_order_relaxed); }
     // The defect of the last read of `name`; none for a name not read.
-    [[nodiscard]] LightPlanesDefect defect(std::string_view name) const noexcept;
+    [[nodiscard]] LightPlanesDefect defect(std::string_view name) const;
 
 private:
     struct CachedBake final {
-        std::string name{};
-        std::shared_ptr<const LightPlanes> planes{};
-        LightPlanesDefect defect{LightPlanesDefect::none};
+        explicit CachedBake(std::string bake_name) : name(std::move(bake_name)) {}
+        const std::string name;
+        // Held through this name's read, and to read what it found.
+        stxlib::Mutex read{};
+        bool done STXLIB_GUARDED_BY(read){};
+        std::shared_ptr<const LightPlanes> planes STXLIB_GUARDED_BY(read){};
+        LightPlanesDefect defect STXLIB_GUARDED_BY(read){LightPlanesDefect::none};
     };
-    FilePath directory_;
-    std::vector<CachedBake> bakes_{};
-    std::size_t reads_{};
+    // The entry for `name`, made when there is none. Throws std::bad_alloc.
+    [[nodiscard]] std::shared_ptr<CachedBake> entry(std::string_view name, bool make) const STXLIB_EXCLUDES(mutex_);
+
+    const FilePath directory_;
+    // Leaf: held only to find or add an entry.
+    mutable stxlib::Mutex mutex_{};
+    mutable std::vector<std::shared_ptr<CachedBake>> bakes_ STXLIB_GUARDED_BY(mutex_){};
+    mutable std::atomic<std::size_t> reads_{0U};
 };
 
 } // namespace gui_forms::engine_light
