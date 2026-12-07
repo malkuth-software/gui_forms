@@ -57,13 +57,13 @@ namespace gui_forms {
 // power. Without the bake, and in forced high contrast, the theme's lens
 // is drawn.
 //
-// A lit jewel may sparkle (lamp_sparkle, owner 2026-11-22): now and then a
+// A lit jewel may sparkle: now and then a
 // small glint swells and fades in one of its crown's facets
 // (engine_light::lamp_sparkle_glints), seeded by its stable id, slow, well
 // under three flashes a second, and never under reduced motion. Its frames
 // run only while a sparkling lamp is lit in a window.
 //
-// A lamp may instead be a pinpoint (lamp_style, owner 2026-11-21): a tiny
+// A lamp may instead be a pinpoint: a tiny
 // accent light for status, 6 units across with no bezel and the legend
 // close beside it: a bright core in the lamp's color with its glow, from
 // the jewel lamp's light (its bake named, else the shipped jewel;
@@ -103,7 +103,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `bezel` is the
+    // The parts it publishes, as dot members (see Control::Parts). `bezel` is the
     // ring the lens sits in (absent for a pinpoint), `lens` the glass that
     // lights (a pinpoint's dot), and `label` the legend, absent while the
     // text is empty.
@@ -190,7 +190,7 @@ private:
     stxlib::Optional<FrameTime> sparkle_since_{};
     engine_light::LampGlints glints_{};
     // The baked lens's last composite is the presenter's, in its slot of the
-    // lamp's record (stage C, 2.7), released when the lamp leaves its window.
+    // lamp's record, released when the lamp leaves its window.
     // property_codemod begin IndicatorLamp (tools/property_families/indicator_lamp.json; generated, do not edit)
 public:
     // IndicatorLamp's property table: Control's entries, then its own.

@@ -6,7 +6,7 @@
 
 namespace gui_forms {
 
-// Housekeeping expectations (owner, 2026-11-11). Housekeeping (the
+// Housekeeping expectations. Housekeeping (the
 // scheduler wake, paint ticks, live-surface drains, damage collection) never
 // throws and is never treated as a fault; its cheap counters are checked
 // against what it should have produced and how long it should have taken.
@@ -50,7 +50,7 @@ struct GUI_FORMS_API MetricsSnapshot {
     std::uint64_t measure_nodes_visited{};
     std::uint64_t arrange_nodes_visited{};
     std::uint64_t paint_nodes_visited{};
-    // Control::measure_for_layout (stage L): answers from a control's measure
+    // Control::measure_for_layout: answers from a control's measure
     // cache, misses that called measure_intrinsic, and the most misses one
     // control answered within one layout pass (a solver asking more than
     // once per pass shows here). Measure calls that bypass the entry are
@@ -116,21 +116,21 @@ struct GUI_FORMS_API MetricsSnapshot {
     std::uint64_t scheduled_frame_requests{};
     // Frame polls that fired a frame deadline or a motion clock tick. UI
     // timer callbacks are counted apart, in ui_timer_ticks, so an idle check
-    // sees each cause of a wake (owner, 2026-11-01).
+    // sees each cause of a wake.
     std::uint64_t scheduler_wakes{};
     // UI timer callbacks fired (Window::schedule_ui_timer and the helpers
     // built on it, such as AnimationTimer): one per due timer per poll; ticks
     // skipped by a late poll are counted in frame_requests_coalesced.
     std::uint64_t ui_timer_ticks{};
     std::uint64_t frame_deadlines_fired{};
-    // Frames of the window's motion clock (T2 plan, phase E3): at most one
+    // Frames of the window's motion clock: at most one
     // per frame poll, however many motion values move.
     std::uint64_t motion_clock_ticks{};
     std::uint64_t frame_requests_coalesced{};
     // The window's own one-shot wakes (the hover wake, the band's flash or
     // cycle, the tooltip and toast timing) refused because the window
     // already held maximum_scheduled_frame_requests. Each fails soft and is
-    // retried at the requester's next event (A-gf-core-17-F3).
+    // retried at the requester's next event.
     std::uint64_t internal_wakes_refused{};
     // Missed housekeeping expectations (HousekeepingExpectation), one
     // counter each, and the telemetry lines printed for them.
@@ -146,7 +146,7 @@ struct GUI_FORMS_API MetricsSnapshot {
     std::uint64_t frames_presented{};
     std::uint64_t present_duration_nanoseconds{};
     std::uint64_t worst_present_duration_nanoseconds{};
-    // What hosts copied to the screen (stage DP), in device pixels: four bytes
+    // What hosts copied to the screen, in device pixels: four bytes
     // each in today's 32-bit rasters. Retained presents are reported through
     // Window::notify_presented and live-surface frames through
     // Window::notify_live_presented, so a frame's copy cost is a number that
@@ -161,7 +161,7 @@ struct GUI_FORMS_API MetricsSnapshot {
     std::uint64_t live_pixels_presented{};
     std::uint64_t live_rectangles_presented{};
     std::uint64_t live_present_duration_nanoseconds{};
-    // Content pairing (Window::require_live_surface_content, stage S2): a
+    // Content pairing: a
     // wait is one present tick at which a surface kept its previous frame
     // because its newest frame was older than the content it must show; an
     // unpaired presentation is a frame presented anyway after that wait.
@@ -184,7 +184,7 @@ struct GUI_FORMS_API MetricsSnapshot {
     // Item-part records evicted, least recently painted first, to keep
     // within the window's cap (maximum_item_part_records).
     std::uint64_t engine_part_records_evicted{};
-    // The motion clock's values (T2 plan, phase E3): those moving now, moves
+    // The motion clock's values: those moving now, moves
     // started (a retarget is a start), those that reached their settled
     // condition on a frame, and those that jumped to their end at once
     // (reduced motion, an occluded or minimized window, a zero duration, or
@@ -194,7 +194,7 @@ struct GUI_FORMS_API MetricsSnapshot {
     std::uint64_t motion_values_started{};
     std::uint64_t motion_values_settled{};
     std::uint64_t motion_values_finished{};
-    // The theme engine's inputs (T2 plan, phase E6): changes the engine saw
+    // The theme engine's inputs: changes the engine saw
     // to an input a part may read (a pointer move inside the window, a
     // value published or withdrawn), the parts those changes damaged
     // because they read the input, and the logical area of that damage. A
@@ -207,7 +207,7 @@ struct GUI_FORMS_API MetricsSnapshot {
     // window on an everyday surface (counted when the refusal begins).
     std::uint64_t engine_ambient_frames{};
     std::uint64_t engine_ambient_refusals{};
-    // Effect programs (design note section 7): ambient frames that advanced
+    // Effect programs: ambient frames that advanced
     // a control's effects, and effects registered unverified in this
     // process (effect_load_diagnostics, read when the snapshot is taken).
     std::uint64_t effect_ambient_frames{};

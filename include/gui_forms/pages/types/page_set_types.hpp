@@ -82,7 +82,7 @@ struct GUI_FORMS_API PageRecord final {
     // set was constructed with pinning enabled.
     bool pinned{false};
     // The page's content has unsaved changes (a document). Display only: the
-    // presenter shows it (the custom state `modified`, owner decision DK-35)
+    // presenter shows it
     // and the set attaches no meaning to it.
     bool modified{false};
 };
@@ -180,7 +180,7 @@ struct GUI_FORMS_API PageSetLimits final {
 
 struct GUI_FORMS_API PageSetOptions final {
     PageSelectionFallback fallback{PageSelectionFallback::neighbour};
-    // Pinning is opt-in per set (decision 31).
+    // Pinning is opt-in per set.
     bool pinning_enabled{false};
     // The most pages the set holds, from 1 to `PageSetLimits::maximum_capacity`;
     // an insert or put beyond it is refused with `capacity_reached`.

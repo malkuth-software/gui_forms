@@ -6,7 +6,7 @@
 // The library's own extensions register through these same calls.
 //
 //     ModelToolSpec spec{};
-//     spec.name = "convert.form";
+//     spec.name = "convert_form";
 //     spec.description = "Converts a Windows Forms designer file.";
 //     spec.input_schema = "{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"}}}";
 //     register_model_tool(spec, &convert_form, &converter);
@@ -115,7 +115,7 @@ enum class ModelToolError : std::uint8_t {
 // register_model_tool.
 struct GUI_FORMS_API ModelToolSpec final {
     // 1 to 64 bytes of ASCII letters, digits, '_' and '-', starting with a
-    // letter (no '.': clients rename dotted names, round 2); unique among
+    // letter (no '.': clients rename dotted names); unique among
     // the program's tools and the built-in ones, and not starting
     // `command_` (the commands' own tools).
     const char* name{};

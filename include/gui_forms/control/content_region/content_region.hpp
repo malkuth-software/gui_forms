@@ -25,7 +25,7 @@ struct GUI_FORMS_API ContentItemKey final {
     }
 };
 
-// A control's content region (property-capabilities study, decision 10):
+// A control's content region:
 // the control owns its chrome (frame, headers, scroll bars), the region its
 // items' lazy pending set. note_item records an item whose paint changed
 // and, on the first entry since the last gather, asks the owner's window to

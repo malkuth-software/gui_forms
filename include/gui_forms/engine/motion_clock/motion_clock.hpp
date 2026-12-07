@@ -60,7 +60,7 @@ inline constexpr FrameInterval motion_frame_interval = std::chrono::milliseconds
 // A record is named by its handle; a stale handle (its record released) is
 // rejected, so a value whose owner has gone is never advanced.
 //
-// Ambient effects (T2 plan, phase E7; design language §9.4) share the same
+// Ambient effects share the same
 // request. The engine enlists a part with an ambient effect while it draws
 // it; on each frame at least the effect's frame interval after its last,
 // the part's extent repaints. An effect whose part was not repainted since

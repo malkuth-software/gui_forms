@@ -84,7 +84,7 @@ struct NavigationPaneImageListCapability {
     }
 };
 
-// Whether the pane registers itself as an F6 region of its window while attached (owner decision RB-17); on by default.
+// Whether the pane registers itself as an F6 region of its window while attached; on by default.
 template <typename Declaring>
 struct NavigationPaneFocusRegionCapability {
     PropertyCell<bool, NavigationPaneFocusRegionCapability<Declaring>> focus_region{true};

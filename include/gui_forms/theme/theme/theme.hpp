@@ -148,7 +148,7 @@ public:
                                             AnatomyStateSet states) const noexcept;
     // Whether the rules matching `control` at rest (its type, classes and
     // stable ID, no part or role, the window's media and the control's user
-    // theme and inline style) declare it clear (owner decision 2026-11-04):
+    // theme and inline style) declare it clear:
     // `background: transparent`, a background color of alpha 0 and no
     // visible background layer, so that the surface's backdrop shows through
     // it. A color or layer left to the floor is not clear.
@@ -160,7 +160,7 @@ public:
     // operation by operation. A role color in tint() is the color the
     // matching rules give it under the window's scheme. Nullopt where no rule
     // declares one or the winner is `none`. `popup` rules are not read here:
-    // they wait for native popup windows (stage T5).
+    // they wait for native popup windows.
     [[nodiscard]] stxlib::Optional<BackdropChain> window_backdrop_chain(const Window& window) const noexcept;
     // The band the rules selecting `window` declare (`window { band-width:
     // ...; band-color: ...; band-lit-color: ...; band-effect: ... }`; owner,
@@ -191,7 +191,7 @@ public:
         const std::size_t position = static_cast<std::size_t>(index.value) % definition_.accent_ramp.size();
         return definition_.accent_ramp[position];
     }
-    // The overlay shadow's layers (owner decision RB-37) for ordinary or
+    // The overlay shadow's layers for ordinary or
     // high-contrast presentation; empty when the theme casts none.
     [[nodiscard]] const std::vector<MaterialShadow>& overlay_shadow(bool high_contrast) const noexcept {
         if (high_contrast) return definition_.high_contrast_overlay_shadow;

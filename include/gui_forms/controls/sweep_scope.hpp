@@ -43,7 +43,7 @@ public:
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
 
-    // Stage T1 anatomy, as dot members (see Control::Parts). The plot is the
+    // The parts it publishes, as dot members (see Control::Parts). The plot is the
     // well the trace is drawn in; the graticule its ruled lines; the
     // indicator the level's trace; the activity the band the sweep line
     // crosses (the plot: its phase is the effect's state).

@@ -31,7 +31,7 @@ public:
     [[nodiscard]] Size measure(Size available) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). The arcs and
+    // The parts it publishes, as dot members (see Control::Parts). The arcs and
     // the needle publish the square their circle is inscribed in;
     // `alarm_arc` is absent without alarm limits, `value_arc` at the
     // minimum, and `caption` while show_value is clear.

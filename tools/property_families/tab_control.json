@@ -145,7 +145,7 @@
       ],
       "effects": null,
       "field": null,
-      "comment": "Content-only owner drawing of the tabs (owner decision W-Q6; Windows Forms' DrawMode with DrawItem), the strip's: in ItemDrawMode::owner_draw draw_item_content is raised for each painted tab's icon and label, with the tab's index and its page's stable ID; the tab's plate and focus cue stay painted by role. See PageStrip::draw_item_content.",
+      "comment": "Content-only owner drawing of the tabs, the strip's: in ItemDrawMode::owner_draw draw_item_content is raised for each painted tab's icon and label, with the tab's index and its page's stable ID; the tab's plate and focus cue stay painted by role. See PageStrip::draw_item_content.",
       "getter": "draw_mode",
       "setter": "set_draw_mode"
     },

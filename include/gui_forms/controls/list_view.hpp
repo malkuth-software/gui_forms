@@ -185,7 +185,8 @@ struct GUI_FORMS_API ListViewLabelEdit final {
 // count. Columns are resized by dragging a header's divider, items'
 // labels are edited in place (label_edit), and an application may draw
 // items' content itself (draw_mode), and items are shown in groups (groups,
-// show_groups). Tooltips and hot-tracking activation are not supported yet.
+// show_groups). Hot tracking is the activation property (one_click or
+// two_click, with the hand cursor). Items carry no tooltips.
 // How a splice moves an index (ListView::splice_virtual_items): before
 // `first` it stays, inside [first, removed_end) it is dropped, after it
 // shifts by inserted - removed.
@@ -398,7 +399,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override;
 
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry well;
@@ -425,6 +426,7 @@ public:
         PartGeometry text;
         PartGeometry cell_focus;
     };
+    // The states of one realized item, as dot members.
     struct GUI_FORMS_API ItemStates final {
         bool selected{};
         bool hot{};
@@ -433,6 +435,8 @@ public:
         bool disabled{};
         bool focus_visible{};
     };
+    // One realized item, a value record, not a control: its index, its semantic
+    // node's stable ID, its parts and its states.
     struct GUI_FORMS_API Item final {
         // The item's position in the model.
         std::size_t index{};
@@ -449,10 +453,13 @@ public:
         PartGeometry sub_item_cell;
         PartGeometry sub_item_text;
     };
+    // The states of one realized subitem, as dot members.
     struct GUI_FORMS_API SubItemStates final {
         bool selected{};
         bool disabled{};
     };
+    // One realized subitem, a value record, not a control: its index, its
+    // column, its semantic node's stable ID, its parts and its states.
     struct GUI_FORMS_API SubItem final {
         std::size_t index{};
         std::size_t column{};
@@ -472,6 +479,7 @@ public:
         PartGeometry column_divider;
         PartGeometry column_grip;
     };
+    // The states of one realized column, as dot members.
     struct GUI_FORMS_API ColumnStates final {
         bool hot{};
         bool pressed{};
@@ -480,6 +488,8 @@ public:
         bool sorted_ascending{};
         bool sorted_descending{};
     };
+    // One realized column, a value record, not a control: its index, its
+    // semantic node's stable ID, its parts and its states.
     struct GUI_FORMS_API Column final {
         std::size_t index{};
         std::string stable_id;
@@ -498,9 +508,12 @@ public:
         PartGeometry group_caption;
         PartGeometry group_divider;
     };
+    // The states of one realized group, as dot members.
     struct GUI_FORMS_API GroupStates final {
         bool disabled{};
     };
+    // One realized group, a value record, not a control: its index, its
+    // semantic node's stable ID, its parts and its states.
     struct GUI_FORMS_API Group final {
         std::size_t index{};
         std::string stable_id;
@@ -837,9 +850,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_font_changed();
 
 private:

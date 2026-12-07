@@ -11,7 +11,7 @@
 
 namespace gui_forms {
 
-// Perceptual depth (owner, 2026-11-28 and 2026-11-29): the color rules a
+// Perceptual depth: the color rules a
 // theme derived from a seed is built by, and the relations it is checked
 // against. The study behind them is kept outside the repository (the theme
 // perception study's RESEARCH.md and DESIGN.md); what the owner ruled:

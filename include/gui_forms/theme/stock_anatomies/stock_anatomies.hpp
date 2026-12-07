@@ -7,7 +7,7 @@
 
 namespace gui_forms {
 
-// The anatomies of the stock controls (stage T4, phase 3): every control
+// The anatomies of the stock controls: every control
 // type of the control schema (`manifests/control-schema.json`), in schema
 // order, generated into the core by `tools/stock_anatomies.py` so that a
 // sheet the core compiles may name stock control types, parts and states

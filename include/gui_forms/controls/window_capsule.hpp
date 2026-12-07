@@ -1,5 +1,5 @@
 #pragma once
-// The window capsule (owner, 2026-11-15): a window's controls as one
+// The window capsule: a window's controls as one
 // capsule in three sections, worked by gestures.
 //
 // - WindowCapsuleGesture is its gesture model, plain values in and out, so
@@ -261,9 +261,9 @@ struct GUI_FORMS_API WindowCapsuleLook final {
                                                                   HostWindowId window) noexcept;
 
 // The colors the capsule's fills and glyphs are drawn in, as authored
-// colors over its theme parts. The defaults (2026-11-15, standing until a
-// theme supplies capsule colors): a dark face, light glyphs, a green
-// invitation (#2EA043) and a red X (#D1242F).
+// colors over its theme parts. The defaults, which no theme overrides: a
+// dark face, light glyphs, a green invitation (#2EA043) and a red X
+// (#D1242F).
 struct GUI_FORMS_API WindowCapsuleColors final {
     Color face{0x3F, 0x3F, 0x46, 0xFF};
     Color glyph{0xF0, 0xF0, 0xF0, 0xFF};

@@ -63,7 +63,7 @@ public:
     [[nodiscard]] LiveSurfaceWakeConnection connect_presentation_wake(
         std::function<void()> wake);
 
-    // Presentation feedback (stage S2, design note sections 7 and 8). For
+    // Presentation feedback. For
     // the window presenter only: after a present tick that showed this
     // surface, reports the generation of the frame shown and the display
     // timing the tick was phased to. Wakes every pacer waiting on the

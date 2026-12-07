@@ -16,16 +16,16 @@
 //   has there. Written by the segment's owner, the surface root, at attach
 //   and detach; read by everyone.
 // - root (root_records): the surface root's records about the control,
-//   among them its dirty marks and its layout transaction (stage C, 2.1).
+//   among them its dirty marks and its layout transaction.
 //   Written and read by the surface root (and its window), through
 //   ControlTreeAccess; a detached control's own marks write them through
 //   the same accessors.
 // - layout (writable_layout_generations, layout_generations): the
-//   control's measure generation and layout revision (stage C, 2.1).
+//   control's measure generation and layout revision.
 //   Written by the control; read by the control and the surface root.
 // - own (writable_own_facts, own_facts): what the control answers of itself, sampled from its
 //   public virtuals: its type constants, and its published states with the
-//   facts the part painter reads from it (stage B). Written by the control;
+//   facts the part painter reads from it. Written by the control;
 //   read by the surface root, its window and the resolver.
 // - granted (granted_by_tree): what the control's container and the tree grant
 //   it: the effective values a parent passes down. Written by the tree code
@@ -100,7 +100,7 @@ struct GUI_FORMS_API Link final {
 // E-1). Writer: the surface root, at attach, at arrange and when a scaling
 // ancestor's frame changes; readers: the describe engine and collect.
 struct GUI_FORMS_API Placed final {
-    // The control's frame scale (decision 3): the product of its ancestors'
+    // The control's frame scale: the product of its ancestors'
     // content-frame scales, and the root frame's above the window's root;
     // its description is recorded at the surface's scale times it. Written
     // at attach and by a subtree walk when a scaling ancestor's frame
@@ -165,7 +165,7 @@ struct GUI_FORMS_API RootRecords final {
     // SurfaceRoot::change_paint_plane.
     PaintPlane placed_plane{PaintPlane::control};
     // Whether the control is its window's hovered control, the one the
-    // pointer was last over (stage T4, hot states). Only the root sets it,
+    // pointer was last over. Only the root sets it,
     // before the control sees the enter or leave; Control::
     // base_anatomy_states reports it as hot.
     bool pointer_over{};
@@ -206,7 +206,7 @@ struct GUI_FORMS_API ActivityReading final {
     std::uint64_t free_at_content_marks{};
 };
 
-// The control's layout generations (stage C, 2.1). Written by the control
+// The control's layout generations. Written by the control
 // (its marks, and the root's marks through them); read by the control and
 // the surface root.
 struct GUI_FORMS_API LayoutGenerations final {
@@ -287,19 +287,19 @@ struct GUI_FORMS_API TypeConstants final {
     // specification instead of running the routine. Off unless declared.
     bool follows_framework_states{};
     // Whether a following type also follows a change of its effective
-    // enablement by a remembered variant (stage C, 2.6): as
+    // enablement by a remembered variant: as
     // follows_framework_states unless the type declined it (Control::
     // decline_enablement_following: Button, whose enablement restarts a
     // glow).
     bool follows_enablement{};
     // Whether the type's visual outsets depend on the window (its client
-    // size and the control's place in it; stage C, 2.2: BusinessCard's hand
+    // size and the control's place in it.2: BusinessCard's hand
     // presentation), declared by Control::outsets_follow_window. The root
     // marks such a control's paint when the client size changes and samples
     // its outsets again after each layout flush. Off unless declared.
     bool outsets_follow_window{};
     // Whether the type's paint routine draws its parts from its part
-    // declaration, each keyed (stage C, 2.10), declared by Control::
+    // declaration, each keyed, declared by Control::
     // paint_declared_parts: under published checking every part entry its
     // specification stores is compared with the declaration, and an unkeyed
     // one is a finding. Off unless declared.
@@ -351,7 +351,7 @@ struct GUI_FORMS_API Own final {
     // Control::arrange last ran; none before it first runs.
     std::uint64_t dock_arrange_mark{std::numeric_limits<std::uint64_t>::max()};
 
-    // The published states (structure refactor stage B, 2.5): what
+    // The published states: what
     // anatomy_states() answered when last sampled (Control::
     // sample_published_states), at the settle of each paint mark and at the
     // framework's hover and focus changes that mark no paint. Read in the
@@ -369,7 +369,7 @@ struct GUI_FORMS_API Own final {
     AnatomyStateSet specimen_states{};
     bool application_colours_suspended{};
 
-    // The geometry reports (structure refactor stage C, 2.2): what
+    // The geometry reports: what
     // Control::effective_visual_outsets() and child_viewport_rectangle()
     // answered when last sampled (Control::sample_geometry_reports): at the
     // settle of every touch of the control and at every subtree mark over

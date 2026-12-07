@@ -27,7 +27,7 @@ struct GUI_FORMS_API DataGridViewRowHeight final {
 // for every row source, with no linear walk in scrolling, hit testing or
 // painting).
 //
-// The one data engine (owner, 2026-11-13): the heights live in the row
+// The one data engine: the heights live in the row
 // index VirtualRowsView uses, GUI.Forms' RowHeightIndex over STXlib's
 // stx_btree order-statistic tree
 // (src/controls/collections/row_height_index.hpp).

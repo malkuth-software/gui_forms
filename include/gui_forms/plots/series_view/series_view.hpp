@@ -60,7 +60,7 @@ template <SeriesElement Element>
     if (view.stride_bytes < sizeof(Element)) return SeriesViewCheck::stride_too_small;
     if (view.stride_bytes % alignof(Element) != 0U) return SeriesViewCheck::stride_misaligned;
     // The offset alone must leave room for one element before anything
-    // subtracts it (A-gf-core-09-F4): maximum - offset - sizeof(Element)
+    // subtracts it: maximum - offset - sizeof(Element)
     // wrapped for an offset within sizeof(Element) of SIZE_MAX.
     const std::size_t maximum = static_cast<std::size_t>(-1);
     if (view.offset_bytes > maximum - sizeof(Element)) return SeriesViewCheck::size_overflow;

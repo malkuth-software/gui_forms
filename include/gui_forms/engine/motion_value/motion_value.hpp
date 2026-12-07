@@ -18,7 +18,7 @@ class Control;
 class MotionClock;
 class MotionValue;
 
-// Control-owned motion values (T2 plan, phase E3; GIVEN D1-1). A control
+// Control-owned motion values. A control
 // keeps presentational motion it computes itself (a docking stamp's size, a
 // flyout's slide) in a MotionValue, sets its target, and reads its current
 // value during layout and paint. The window's MotionClock advances every

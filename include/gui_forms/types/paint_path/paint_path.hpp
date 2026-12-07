@@ -13,7 +13,7 @@
 
 namespace gui_forms {
 
-// Curved paths for the Painter vocabulary (exhibit gap E7): contours of
+// Curved paths for the Painter vocabulary: contours of
 // lines, quadratic and cubic Bezier curves and elliptical arcs, closed or
 // open, filled by a PolygonFillRule (Painter::fill_path) or stroked with a
 // StrokeStyle (Painter::stroke_path). A path is two parallel arrays the
@@ -109,7 +109,7 @@ inline constexpr double paint_path_flattening_tolerance = 0.25;
                                                              std::span<Point> points,
                                                              std::span<FlattenedContour> contours) noexcept;
 
-// Path length and trimming (owner, 2026-11-16: trim paths in the core).
+// Path length and trimming.
 // Both measure a path on chords, in + - * /, sqrt and STXlib's hypot only, so
 // the same path and tolerance give the same bits on every host. The chord
 // counts are fixed by the geometry: a Bezier curve takes Wang's count for

@@ -60,7 +60,7 @@ public:
                             std::string_view action_value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members.
+    // The parts it publishes, as dot members.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry face;
@@ -131,7 +131,7 @@ private:
     // the revocation subscription and the focus scope), the calendar's and
     // layer's subscriptions, and the picker Popup's closing subscription
     // while the calendar is lifted. Opening while open_drop_down begins the
-    // scope (A-gf-controls-08-F3); dropped_down reads open.
+    // scope; dropped_down reads open.
     struct DropDownOpening final {
         std::shared_ptr<Panel> layer{};
         Control::Ptr calendar{};
@@ -152,9 +152,9 @@ private:
     // property_codemod begin DateTimePicker (tools/property_families/date_time_picker.json; generated, do not edit)
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_value_changed();
     void on_format_changed();
     void on_font_changed();

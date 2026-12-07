@@ -18,7 +18,7 @@
 
 namespace gui_forms {
 
-// The ribbon's font control (stage RB, phase 6; RIBBON_STUDY.md §1.1): a
+// The ribbon's font control: a
 // font family list and a size list side by side, two real ComboBox
 // children, showing and choosing one FontChoice. With a FontCommand the
 // control shows the command's value and a choice commits to it (the
@@ -26,8 +26,8 @@ namespace gui_forms {
 // own value. A field shows empty while its half of the value is unknown or
 // not in its list. Hosted in a Ribbon as RibbonCommandKind::font_control.
 //
-// Not yet: typing a family or size that is not listed, and drawing each
-// family in its own face in the list.
+// Limits: a family or size that is not listed cannot be typed, and the list
+// does not draw each family in its own face.
 class GUI_FORMS_API RibbonFontControl final : public Control, public RibbonFontControlCapabilities<RibbonFontControl> {
 public:
     static constexpr bool initialize_tree_after_construction = true;
@@ -73,7 +73,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry family_field;

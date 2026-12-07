@@ -62,7 +62,7 @@ struct Plot3DViewShowAxesCapability {
     }
 };
 
-// Whether the wheel zooms about the pointer (owner decision 2026-11-13: on).
+// Whether the wheel zooms about the pointer.
 template <typename Declaring>
 struct Plot3DViewWheelZoomCapability {
     PropertyCell<bool, Plot3DViewWheelZoomCapability<Declaring>> wheel_zoom{true};
@@ -75,7 +75,7 @@ struct Plot3DViewWheelZoomCapability {
     }
 };
 
-// Whether a steep axis's title is turned along it (screen-facing otherwise; owner decision 2026-11-13).
+// Whether a steep axis's title is turned along it.
 template <typename Declaring>
 struct Plot3DViewLabelsAlongAxisCapability {
     PropertyCell<bool, Plot3DViewLabelsAlongAxisCapability<Declaring>> labels_along_axis{};

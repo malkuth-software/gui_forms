@@ -10,9 +10,9 @@
 
 namespace gui_forms {
 
-// The typed layout style of one element (stage L, PLAN sections 2.2 to 2.5):
+// The typed layout style of one element:
 // what the admitted CSS layout declarations of a form document or a fixture
-// mean, read by the layout style reader (phase L2) and consumed by the flex,
+// mean, read by the layout style reader and consumed by the flex,
 // grid and block containers (L3 to L5). Every field starts at its CSS initial
 // value, so a default LayoutStyle is an element with no layout declarations.
 // Names and keywords are CSS's; lengths are logical units. The reader applies

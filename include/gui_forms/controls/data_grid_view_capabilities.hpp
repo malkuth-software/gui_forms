@@ -526,7 +526,7 @@ struct DataGridViewEditModeCapability {
     }
 };
 
-// Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
+// Whether the cells are painted on a threaded sub-surface: the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.
 template <typename Declaring>
 struct DataGridViewCellsOnSubSurfaceCapability {
     PropertyCell<bool, DataGridViewCellsOnSubSurfaceCapability<Declaring>> cells_on_sub_surface{false};

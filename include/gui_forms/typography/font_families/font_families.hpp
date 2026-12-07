@@ -13,9 +13,9 @@
 
 namespace gui_forms {
 
-// The font family registry (owner decisions of 2026-11-13). Interface text
+// The font family registry. Interface text
 // draws only the families bundled with the library, since a foreign font can
-// break the text engine; an application's own families (owner, 2026-11-15)
+// break the text engine; an application's own families
 // are a separate registry with numbers above maximum_bundled_font_family,
 // admitted only inside composites and sub-surfaces
 // (gui_forms/typography/app_fonts/app_fonts.hpp). Every

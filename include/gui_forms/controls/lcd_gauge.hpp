@@ -76,7 +76,7 @@ public:
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `face` is the
+    // The parts it publishes, as dot members (see Control::Parts). `face` is the
     // film, `scale` the arc's box, `needle` the hub's box and `glass` the
     // glass over the whole.
     struct GUI_FORMS_API Parts final {

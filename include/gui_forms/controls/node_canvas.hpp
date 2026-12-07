@@ -57,7 +57,7 @@
 // visible nodes, and the focused one wherever it is, are its items, named
 // by caption and kind, with their ports as children ("input Color,
 // connected to Noise"). Links cannot be published as relations: the
-// semantic tree has no flows-to or flows-from fields yet (gap 13), so each
+// semantic tree has no flows-to or flows-from fields, so each
 // input port names its source in its text instead. Announcements (drag
 // progress, keyboard link targets, edits) go to an always-present live
 // region child, "<id>.announcements".
@@ -147,8 +147,8 @@ struct GUI_FORMS_API NodeCanvasHit final {
 // The gesture in progress, one at a time.
 enum class NodeCanvasGesture : std::uint8_t { none, move, link, marquee, knife, pan };
 
-// The compatibility question for one prospective link (node graph gap N6:
-// the graph has no conversion table yet, so the application answers). The
+// The compatibility question for one prospective link (the graph has no
+// conversion table, so the application answers). The
 // canvas fills the ports and their socket types and `accepted` with its
 // default, equal socket types; the check_link target may change
 // `accepted`. Asked for every magnet candidate and before every connect.

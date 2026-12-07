@@ -47,7 +47,7 @@ struct GUI_FORMS_API PresentationSettings final {
     // their static poses. Transitions are not affected; reduced motion,
     // the host's preference, ends them.
     bool ambient_motion{true};
-    // Reduced transparency (stage T5, owner decision T5-Q7): the host's
+    // Reduced transparency: the host's
     // setting where the host reports it (capability
     // presentation_preferences), or the application's. With it, or with
     // high_contrast, a window's backdrop is opaque (WindowBackdropReason).
@@ -141,7 +141,7 @@ struct GUI_FORMS_API PresentationOverrides final {
 [[nodiscard]] GUI_FORMS_API PresentationSettings overridden_presentation(PresentationSettings settings,
                                                            const PresentationOverrides& overrides) noexcept;
 
-// The screen area one presentation copied (stage DP): device pixels, the
+// The screen area one presentation copied: device pixels, the
 // rectangles they were copied in, and the time spent only copying them
 // (pixel conversion and the native copy, not painting).
 struct GUI_FORMS_API PresentedArea final {

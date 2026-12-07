@@ -203,7 +203,7 @@ public:
     // its value and the selection; multiline when multiline() is.
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
 
-    // Stage T1 anatomy, as dot members: the panel's scrollable parts, then
+    // The parts it publishes, as dot members: the panel's scrollable parts, then
     // `content` (the consumer's frame), `caret` (the bar while it shows) and
     // `selection` (the union of the highlight's boxes); the focus rectangle is
     // the scrollable base's `focus` part.

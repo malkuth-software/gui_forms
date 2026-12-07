@@ -59,7 +59,7 @@
         "    throw std::invalid_argument(\"Ribbon document minimum height must be finite and not negative\");",
         "}"
       ],
-      "comment": "The document area's declared minimum height in logical units (owner decision 34). The height the ribbon's parent offers it holds the ribbon and the document area under it; the plane hides when that area would be shorter than the minimum, and shows again once it is at least the minimum plus hide_hysteresis. Zero (the default) declares none: the plane hides only when no document area would be left. A negative or non-finite height throws std::invalid_argument.",
+      "comment": "The document area's declared minimum height in logical units. The height the ribbon's parent offers it holds the ribbon and the document area under it; the plane hides when that area would be shorter than the minimum, and shows again once it is at least the minimum plus hide_hysteresis. Zero (the default) declares none: the plane hides only when no document area would be left. A negative or non-finite height throws std::invalid_argument.",
       "sample": "120.0",
       "getter": "document_minimum_height",
       "setter": "set_document_minimum_height",
@@ -148,7 +148,7 @@
         "written moves the close subscription to the new view"
       ],
       "effects": "Dirty::semantics",
-      "comment": "Backstage (phase 6; owner decisions 3, 26): a BackstageView the File tab opens over everything below the tab row, instead of the application menu, or null. Escape, the File tab, another tab or a definitive command closes it and returns to the document. A view that already has a parent throws std::invalid_argument.",
+      "comment": "Backstage: a BackstageView the File tab opens over everything below the tab row, instead of the application menu, or null. Escape, the File tab, another tab or a definitive command closes it and returns to the document. A view that already has a parent throws std::invalid_argument.",
       "getter": "backstage",
       "setter": "set_backstage",
       "field": "backstage_"
@@ -169,7 +169,7 @@
         "written registers or unregisters the ribbon as a focus region of its attached window"
       ],
       "effects": null,
-      "comment": "Whether the ribbon adds itself to its window's F6 regions when it is attached (owner decision 17). On by default.",
+      "comment": "Whether the ribbon adds itself to its window's F6 regions when it is attached. On by default.",
       "sample": "false",
       "getter": "focus_region",
       "setter": "set_focus_region",

@@ -24,7 +24,7 @@ public:
     void on_activate() override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry well;
@@ -67,7 +67,7 @@ private:
     // The checked view's storage.
     bool checked_{};
     // The lamp look's last composite is the presenter's, in its slot of the
-    // button's record (stage C, 2.7), released when it leaves its window.
+    // button's record, released when it leaves its window.
     // property_codemod begin RadioButton (tools/property_families/radio_button.json; generated, do not edit)
 public:
     // RadioButton's property table: ButtonBase's entries, then its own.
@@ -77,8 +77,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event; an override calls the base. Only the
-    // properties with a Windows Forms On<Property>Changed have one.
+    // raises the property's change event, if it has one; an override calls
+    // the base. Only the properties with a Windows Forms On<Property>Changed
+    // have one.
     virtual void on_checked_changed();
 
 private:

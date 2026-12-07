@@ -60,7 +60,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members.
+    // The parts it publishes, as dot members.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry swatch;
@@ -95,7 +95,7 @@ private:
     // The swatch's rectangle in local coordinates.
     [[nodiscard]] Rect swatch_bounds() const noexcept;
     // Writes `incoming` as a commit would: the value, the text and the
-    // normal status, then value_changed when the colour moved.
+    // normal status, then value_changed when the color moved.
     void accept_colour(Color incoming);
     void on_picker_changed(Color colour);
     void on_layer_dismissed(OverlayDismissReason reason);

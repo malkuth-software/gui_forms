@@ -1,6 +1,6 @@
 #pragma once
 
-// The drawing vocabulary of effect programs (design note §4): every call an
+// The drawing vocabulary of effect programs: every call an
 // effect may make to draw, in part-local logical units (the part's top-left
 // corner is the origin), clipped to the part and its declared outsets. The
 // engine maps to device pixels. Each call declares its cost for the

@@ -111,7 +111,7 @@ public:
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
 
-    // Stage T1 anatomy, as dot members (see Control::Parts). `well` is the
+    // The parts it publishes, as dot members (see Control::Parts). `well` is the
     // field's ground, `label` its text, `actuator` the drop-down button and
     // `glyph` its arrow; the box is `open` while the list is.
     struct GUI_FORMS_API Parts final {

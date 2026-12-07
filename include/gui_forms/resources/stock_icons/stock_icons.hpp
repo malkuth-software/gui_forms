@@ -20,7 +20,7 @@ class Control;
 class Painter;
 class PartRaster;
 
-// The stock icon set (exhibit gap E10; owner decisions, 2026-11-13):
+// The stock icon set:
 // Heroicons v2.2.0, read at build time by stx_svg into a drawing pack
 // embedded in the library (tools/stock_icon_generator/) with its index as
 // constant tables, read into StockIconVectors when the set is loaded

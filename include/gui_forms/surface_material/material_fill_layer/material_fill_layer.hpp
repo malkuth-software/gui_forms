@@ -31,7 +31,7 @@ namespace gui_forms {
 // through the kernel; a minimal painter's layers draw every layer
 // source-over.
 //
-// The rest of CSS's separable modes (capability review, owner 2026-11-16)
+// The rest of CSS's separable modes
 // follow screen, each joining as multiply does with its own function of
 // the straight colors (PaintGroupComposite gives the formula), in the
 // kernel's precision.
@@ -57,7 +57,7 @@ enum class MaterialFillKind : std::uint8_t {
     solid, linear_gradient, radial_gradient, image, conic_gradient,
     // A built-in pattern generated per display scale (E10): `procedural`.
     procedural,
-    // A surface finish (skeudoindustrial surfaces, phase 1): painted per
+    // A surface finish: painted per
     // device pixel from its position and parameters, with no bitmap, by
     // the material primitive's bake: `finish`.
     finish,

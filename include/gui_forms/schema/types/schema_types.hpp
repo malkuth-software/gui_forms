@@ -9,7 +9,7 @@
 
 namespace gui_forms {
 
-// Names (stage T1, owner decisions 7 and 8). Every name GUI.Forms registers
+// Names. Every name GUI.Forms registers
 // (control ids, parts, states, item systems, interactions, properties,
 // compound fields, enumeration types and values) is a sequence of lowercase
 // words with one stored spelling, snake_case (`auto_size_mode`). C++ string
@@ -42,7 +42,7 @@ namespace gui_forms {
 [[nodiscard]] GUI_FORMS_API std::string display_label(std::string_view text);
 
 // Interactions: the events a control or component type raises, as the one
-// schema names them (stage T1). C++ registers a handler through the type's
+// schema names them. C++ registers a handler through the type's
 // dot API (`(*button).clicked().subscribe(...)`); the schema names the same
 // interaction by the accessor's name (`clicked`, `value_changed`).
 

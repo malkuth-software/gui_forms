@@ -38,7 +38,7 @@ enum class RibbonPaletteEntryKind : std::uint8_t { automatic, palette, recent };
 // without one it keeps its own value. Hosted in a Ribbon as
 // RibbonCommandKind::color_picker.
 //
-// Not yet: theme color shades, a "More colors" dialog and live preview.
+// Limits: no theme color shades, no "More colors" dialog and no live preview.
 class GUI_FORMS_API RibbonColorPicker final : public Control, public RibbonColorPickerCapabilities<RibbonColorPicker> {
 public:
     // Development bounds, not measured capacity.
@@ -86,7 +86,7 @@ public:
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
 
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry face;

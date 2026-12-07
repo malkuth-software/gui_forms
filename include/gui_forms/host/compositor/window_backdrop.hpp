@@ -117,7 +117,7 @@ struct GUI_FORMS_API CompositorState final {
 // value and the presence within their enumerations.
 [[nodiscard]] GUI_FORMS_API bool compositor_state_valid(const CompositorState& state) noexcept;
 
-// A window's backdrop request (owner decisions T5-Q3 and T5-Q5): the
+// A window's backdrop request: the
 // preferred backdrop, then up to two fallbacks, tried in order; `opaque`
 // always follows them. Built with the factories; a request is valid when
 // it has one to three entries, none repeated, and `opaque` only as the last.

@@ -56,7 +56,7 @@ struct GUI_FORMS_API LivePacingResult final {
 [[nodiscard]] GUI_FORMS_API LiveDisplayTiming live_display_timing(const DisplayTiming& timing,
                                                                   FrameTime now) noexcept;
 
-// One producer's presentation clock (design note section 8, decision 7):
+// One producer's presentation clock:
 // paces a producer to the display through its presenter's reports
 // (LiveSurface::notify_presented) and never to a free-running sleep, and
 // keeps it going when the presenter stalls. Owned by the producer's thread;

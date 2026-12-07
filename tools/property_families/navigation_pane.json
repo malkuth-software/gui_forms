@@ -118,7 +118,7 @@
         "written registers or unregisters the pane as a focus region of its attached window"
       ],
       "effects": null,
-      "comment": "Whether the pane registers itself as an F6 region of its window while attached (owner decision RB-17); on by default.",
+      "comment": "Whether the pane registers itself as an F6 region of its window while attached; on by default.",
       "sample": "false",
       "getter": "focus_region",
       "setter": "set_focus_region",

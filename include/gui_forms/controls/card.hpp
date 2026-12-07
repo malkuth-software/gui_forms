@@ -50,7 +50,7 @@ public:
     bool on_semantic_action(SemanticAction action,
                             std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 states, as dot members; Card's parts are Panel's.
+    // The states it publishes, as dot members; Card's parts are Panel's.
     struct GUI_FORMS_API States final {
         bool normal{};
         bool hot{};

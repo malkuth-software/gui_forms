@@ -118,7 +118,7 @@ enum class WindowBandState : std::uint8_t {
 inline constexpr double band_glint_fraction = 0.22;
 inline constexpr double band_still_tint = 0.35;
 
-// The flash limiter (study section 5, WCAG 2.3.1): at most this many
+// The flash limiter: at most this many
 // luminance transitions a second, whatever the theme or the application
 // asks: a flashing band changes color once every half second.
 inline constexpr std::uint32_t maximum_band_flash_transitions = 2U;
@@ -205,7 +205,7 @@ struct GUI_FORMS_API WindowBandAppearance final {
 
 // `width` logical units snapped to whole device pixels at `scale`: the
 // nearest whole number of device pixels, at least one, back in logical
-// units (study section 2.2), so content inside the band keeps landing on
+// units, so content inside the band keeps landing on
 // the device grid. 0 for a width that is not positive and finite or a scale
 // that is not.
 [[nodiscard]] GUI_FORMS_API double snapped_band_width(double width, double scale) noexcept;

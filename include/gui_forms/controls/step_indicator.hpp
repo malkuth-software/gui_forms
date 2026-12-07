@@ -58,7 +58,7 @@ public:
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts): the chips and
+    // The parts it publishes, as dot members (see Control::Parts): the chips and
     // connectors of every step, each part spanning all of its instances.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;

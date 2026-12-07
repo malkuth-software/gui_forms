@@ -5,7 +5,7 @@
 namespace gui_forms {
 
 // How ScaledPanel and ScaledGroupBox map their design space onto their
-// arranged size (stage VA, decision 10). Both are an explicit, recorded
+// arranged size. Both are an explicit, recorded
 // stretch of their design content, never an overflow.
 enum class ScaledAspect : std::uint8_t {
     // Each axis at its own ratio: the design fills the whole extent, its

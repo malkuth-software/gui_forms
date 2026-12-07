@@ -76,8 +76,9 @@ public:
     // Multiline opt-in: document extent drives the inherited scrollbars and
     // scroll_position. Wrapped documents expose only vertical overflow.
     void arrange(Rect final_bounds) override;
-    // Provisional development bounds until cluster-position metrics replace
-    // prefix measurement. Validation/refusal never truncates source text.
+    // Development bounds on a multiline document, set by the cost of
+    // measuring text by prefixes. Validation and refusal never truncate the
+    // source text.
     static constexpr std::size_t maximum_multiline_bytes = 1024U * 1024U;
     static constexpr std::size_t maximum_multiline_line_bytes = 4096U;
     enum class MultilineValidation : std::uint8_t {
@@ -122,7 +123,7 @@ public:
 
     // Whether the source can offer candidates: accepted for none and
     // custom_source; for a host source, the window's host services' answer
-    // (unsupported from every host today, and without a host).
+    // (unsupported from every shipped host, and without a host).
     [[nodiscard]] HostServiceStatus auto_complete_source_status();
     // The control the suggestion list opens under: this box unless set (an
     // editable ComboBox sets itself). It must contain this box; it is
@@ -204,7 +205,7 @@ public:
                             std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members.
+    // The parts it publishes, as dot members.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry face;
@@ -407,7 +408,7 @@ private:
     // What the single-line positions above were measured for; a paint whose
     // painter measures with the same source (measurement_identity), with the
     // same text revision, presentation (a mask changes it), font, device
-    // scale and text scale, reuses them (A-gf-controls-09-F4).
+    // scale and text scale, reuses them.
     // Valid only while layout_positions_ is not empty: every path that
     // clears the positions invalidates them.
     std::uint64_t layout_measurement_{};
@@ -508,9 +509,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_text_changed();
     void on_read_only_changed();
     void on_multiline_changed();

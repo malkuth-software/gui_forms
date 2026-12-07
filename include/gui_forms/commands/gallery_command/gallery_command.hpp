@@ -24,7 +24,7 @@ struct GUI_FORMS_API GalleryPreview final {
     std::string source_id{};
 };
 
-// The value command of a gallery (owner decision RB-13, E2-2).
+// The value command of a gallery.
 //
 // Value commands are separate types that share identity and state with a
 // Command: every value command holds one shared Command, so its stable ID,
@@ -37,7 +37,7 @@ struct GUI_FORMS_API GalleryPreview final {
 // one typed value, offer set_value (the program's change: value_changed, no
 // invocation) and commit (the user's choice: value_changed, then the
 // Command executes), and refuse a commit while the Command is disabled. Only
-// the gallery command adds live preview (owner decision RB-13, E1-1).
+// the gallery command adds live preview.
 //
 // Preview protocol, on the UI thread: at most one preview is outstanding. A
 // preview of another item replaces the outstanding one without a separate

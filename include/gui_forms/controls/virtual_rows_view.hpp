@@ -87,9 +87,8 @@ struct GUI_FORMS_API VirtualRowMeasure final {
 // `paint_part(*painter, *view, part)`, so the row follows the theme.
 // `foreground` is the text color the theme gives the row in its states
 // (item_content_text for the selection family: a selected row's text over
-// the selection plate), so drawn text follows the theme and high contrast
-// (the flame graph demonstrator's F5, node graph N14). `stable_id` is the
-// row's identity, borrowed for the call. A part the handler draws on the
+// the selection plate), so drawn text follows the theme and high contrast.
+// `stable_id` is the row's identity, borrowed for the call. A part the handler draws on the
 // view carries a key naming the row, as the view's own row parts do:
 // `PartKey{part, stable_id, row index}` (published checking fails fast on
 // an unkeyed part drawn on a view that paints its declared parts).
@@ -136,7 +135,7 @@ struct GUI_FORMS_API VirtualRowsCallbacks final {
     Delegate<VirtualRowDescription&> describe{};
 };
 
-// Columns (the flame graph demonstrator's F4). A view with columns shows a
+// Columns. A view with columns shows a
 // header strip of them above the rows; the rows stay the application's to
 // measure and draw, and each column says where its cells are
 // (VirtualRowsView::column_cell). The view never sorts: the rows are the
@@ -573,6 +572,7 @@ public:
         PartGeometry focus;
         PartGeometry column_headers;
     };
+    // The states it publishes, as dot members (see Control::States).
     struct GUI_FORMS_API States final {
         bool normal{};
         bool enabled{};
@@ -586,6 +586,7 @@ public:
         PartGeometry row_face;
         PartGeometry row_focus;
     };
+    // The states of one realized row, as dot members.
     struct GUI_FORMS_API RowStates final {
         bool selected{};
         bool hot{};
@@ -601,6 +602,7 @@ public:
         PartGeometry sort_glyph;
         PartGeometry column_divider;
     };
+    // The states of one realized column header, as dot members.
     struct GUI_FORMS_API ColumnHeaderStates final {
         bool hot{};
         bool pressed{};

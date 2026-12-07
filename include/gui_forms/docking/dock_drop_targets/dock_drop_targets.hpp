@@ -70,7 +70,7 @@ struct GUI_FORMS_API DockDropPane final {
 enum class DockDropTargetKind : std::uint8_t { pane, edge };
 
 // Whether a site offers the window's outer edges as global targets: the main
-// site does (D3-1); a floating site (phase D4) offers its panes only.
+// site does (D3-1); a floating site offers its panes only.
 enum class DockDropEdges : std::uint8_t { global, none };
 
 // One accepted target: what a drop there does (`edit`, one DockLayout edit

@@ -45,13 +45,13 @@ enum class HostWindowKind : std::uint8_t {
     // ApplicationWindow::tool_window: the host's utility style, with each
     // host's existing behavior (see docs/user/hosts-and-capabilities.md).
     tool,
-    // A floating tool panel (stage DK decision 1): the floating policy below,
+    // A floating tool panel: the floating policy below,
     // including hiding while the application is inactive.
     floating_tool,
     // A document torn out into its own window: the floating policy, but it
     // stays visible while the application is inactive.
     floating_document,
-    // A native popup (owner, 2026-11-04): an undecorated window owned by
+    // A native popup: an undecorated window owned by
     // the window that opened it, with per-pixel alpha, placed by the
     // program, without a taskbar button, above its owner. Only a host
     // that opens popup windows admits it
@@ -87,7 +87,7 @@ struct GUI_FORMS_API HostWindowKindTraits final {
 
 [[nodiscard]] GUI_FORMS_API HostWindowKindTraits host_window_kind_traits(HostWindowKind kind) noexcept;
 
-// Whether a window entry asks for a floating window (stage DK decision 1).
+// Whether a window entry asks for a floating window.
 // A floating window is owned by the primary window and is not a tool
 // window in the host's sense (ApplicationWindow::tool_window stays false).
 enum class HostWindowFloating : std::uint8_t {
@@ -99,7 +99,7 @@ enum class HostWindowFloating : std::uint8_t {
 };
 
 // How a native popup takes part in activation and keyboard focus, declared
-// per popup; there is no global rule (owner, 2026-11-04).
+// per popup; there is no global rule.
 enum class HostPopupFocus : std::uint8_t {
     // Never activated: the owner stays the active window and keeps keyboard
     // focus, and the core routes keys to the popup.
@@ -155,7 +155,7 @@ struct GUI_FORMS_API HostPopupPlacement final {
 // top edge. The size never changes.
 [[nodiscard]] GUI_FORMS_API Rect clamp_to_work_area(Rect outer, Rect work_area) noexcept;
 
-// The visible-area guarantee for windows (stage VA, decision 7): `outer`
+// The visible-area guarantee for windows: `outer`
 // made no wider and no taller than `work_area`, then moved the least
 // distance that puts it inside (clamp_to_work_area). A rectangle that
 // already fits only moves.
@@ -234,7 +234,7 @@ struct GUI_FORMS_API HostWindowingSnapshot final {
     std::uint64_t policy_shows{};
     std::uint64_t follow_moves{};
     std::uint64_t clamped_follow_moves{};
-    // The visible-area guarantee (stage VA, decision 7): reported frames of
+    // The visible-area guarantee: reported frames of
     // primary, standard and tool windows larger than the work area of their
     // monitor (and not covering its whole frame, as a full-screen window
     // does) for which a smaller frame was requested, and those the window
@@ -249,7 +249,7 @@ struct GUI_FORMS_API HostWindowingSnapshot final {
     [[nodiscard]] std::string to_json() const;
 };
 
-// Application-scope windowing for one run (stage DK decisions 6 and 7):
+// Application-scope windowing for one run:
 // the table of the run's live windows, runtime destruction, window frames
 // in desktop logical units, the pointer's desktop position, the window
 // under a desktop point and ordering within the application.
@@ -386,7 +386,7 @@ public:
     // tool_tip and splashscreen): click-through, never key, never activated.
     // False unless the adapter can; admit() refuses a Splash as unsupported
     // without it, and the core then falls back to an overlay. A host reports
-    // false only when it truly cannot (owner, 2026-11-08: SPLASH_STUDY D5).
+    // false only when it truly cannot.
     [[nodiscard]] virtual bool supports_splash_windows() const noexcept;
     // Whether the run's popup and Splash windows have per-pixel alpha now,
     // so the core may draw a shadow or fade around their content. True

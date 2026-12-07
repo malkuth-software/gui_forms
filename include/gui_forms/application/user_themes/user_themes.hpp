@@ -165,7 +165,7 @@ enum class ThemeRequestKind : std::uint8_t {
     named,
     // A sheet by its path.
     sheet,
-    // A theme package by its directory (runtime themes, owner 2026-11-29):
+    // A theme package by its directory:
     // a folder holding theme.json and the files it names, compiled as the
     // program's theme, as the built-in themes that are packages are built.
     package,

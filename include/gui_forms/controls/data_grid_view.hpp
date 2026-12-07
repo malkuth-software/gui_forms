@@ -486,7 +486,7 @@ public:
 };
 
 // A grid of rows and typed columns (Windows Forms' DataGridView): text,
-// check box, combo box, button and image columns over unbound rows the grid owns,
+// check box, combo box, button, link and image columns over unbound rows the grid owns,
 // virtual rows whose values an application provider supplies on demand, or a
 // BindingSource's records. Every row has a stable ID (DataGridViewRowId), and
 // the grid keeps its selection, current cell and edit by ID; row numbers in
@@ -700,7 +700,7 @@ public:
     // Whether a cells text provider is set (held or moved to the region).
     [[nodiscard]] bool cells_text_provided() const noexcept { return cells_text_provided_; }
 
-    // -- the virtual row order (owner decision W-5) ----------------------
+    // -- the virtual row order ----------------------
     // Virtual rows whose order a window source keeps: the grid starts in the
     // mode the order policy gives (window, unless it is pinned to edit or the
     // automatic policy finds few rows) and asks the source for IDs. Throws
@@ -755,7 +755,7 @@ public:
     // position to its row and sets the field. A null source returns to
     // unbound rows.
 
-    // -- adding and deleting rows (owner decision B1-2) ------------------
+    // -- adding and deleting rows ------------------
     // With allow_user_to_add_rows (a capability, on by default) unbound and
     // bound grids show a new row after the last row (Windows Forms' new
     // row); virtual grids do not. A bound grid shows it while its source
@@ -1080,7 +1080,7 @@ public:
     [[nodiscard]] Event<const DataGridViewRowOrderModeChange&>& row_order_mode_changed() noexcept {
         return row_order_mode_changed_;
     }
-    // Raised when a value does not reach its cell (owner decision B1-1).
+    // Raised when a value does not reach its cell.
     [[nodiscard]] Event<DataGridViewDataErrorEvent&>& data_error() noexcept { return data_error_; }
     // Raised after an edit's value is validated and stored, before
     // cell_end_edit.
@@ -1148,7 +1148,7 @@ public:
     // -- Control ---------------------------------------------------------
     void arrange(Rect final_bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
-    // The cell region (property-capabilities study, decision 10): a value
+    // The cell region: a value
     // stored into one cell damages that cell alone, at its geometry after
     // the next layout; a scroll redraws the whole grid and folds it.
     void gather_content_regions() override;
@@ -1174,7 +1174,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override;
 
-    // Stage T1 anatomy, as dot members.
+    // The parts it publishes, as dot members.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry well;
@@ -1191,6 +1191,7 @@ public:
         // boundary, present only during the drag.
         PartGeometry column_drop_indicator;
     };
+    // The states it publishes, as dot members (see Control::States).
     struct GUI_FORMS_API States final {
         bool normal{};
         bool enabled{};
@@ -1207,7 +1208,7 @@ public:
         PartGeometry row_header;
         PartGeometry row_header_label;
         // The current row's arrow, the pencil while it is dirty, or the new
-        // row's star (owner decision B1-3).
+        // row's star.
         PartGeometry row_glyph;
         // The error glyph of a row with error text, at the header's end.
         PartGeometry row_error;
@@ -1216,6 +1217,7 @@ public:
         // may resize rows.
         PartGeometry row_grip;
     };
+    // The states of one realized row, as dot members.
     struct GUI_FORMS_API RowStates final {
         bool selected{};
         bool current{};
@@ -1225,6 +1227,8 @@ public:
         // A row whose height the user is dragging.
         bool captured{};
     };
+    // One realized row, a value record, not a control: its position, its
+    // semantic node's stable ID, its parts and its states.
     struct GUI_FORMS_API Row final {
         DataGridViewRowPosition position{};
         std::string stable_id;
@@ -1256,6 +1260,7 @@ public:
         // The error glyph of a cell with error text, at the cell's end.
         PartGeometry cell_error;
     };
+    // The states of one realized cell, as dot members.
     struct GUI_FORMS_API CellStates final {
         bool selected{};
         bool current{};
@@ -1272,6 +1277,8 @@ public:
         // (as LinkLabel's).
         bool visited{};
     };
+    // One realized cell, a value record, not a control: its cell address, its
+    // semantic node's stable ID, its parts and its states.
     struct GUI_FORMS_API Cell final {
         DataGridViewCellAddress address{};
         std::string stable_id;
@@ -1288,6 +1295,7 @@ public:
         PartGeometry column_divider;
         PartGeometry column_grip;
     };
+    // The states of one realized column, as dot members.
     struct GUI_FORMS_API ColumnStates final {
         bool hot{};
         bool pressed{};
@@ -1296,6 +1304,8 @@ public:
         bool sorted_ascending{};
         bool sorted_descending{};
     };
+    // One realized column, a value record, not a control: its index, its
+    // semantic node's stable ID, its parts and its states.
     struct GUI_FORMS_API Column final {
         std::size_t index{};
         std::string stable_id;
@@ -1352,7 +1362,7 @@ private:
     };
     // A press's row and column by identity (the row's ID, the column's
     // name), taken before the press runs the program's handlers, which may
-    // remove or move rows and columns (A-gf-controls-02-F6). `row` and
+    // remove or move rows and columns. `row` and
     // `column` say which the zone names.
     struct PressIdentity final {
         std::string row_id{};
@@ -1758,7 +1768,7 @@ private:
         bool provided{};
         std::size_t row{};
     };
-    // Resolves one cell for the shared cell painter (stage S7), its parts
+    // Resolves one cell for the shared cell painter, its parts
     // moved by `offset`, appending its text and wrapped lines to `into`'s
     // buffers (none for a provided cell). False when a cell_formatting
     // handler changed the grid's structure (nothing is appended then).
@@ -1872,7 +1882,7 @@ private:
     void click_content(DataGridViewCellAddress cell);
     bool activate_current();
 
-    // The new row (owner decision B1-2).
+    // The new row.
     [[nodiscard]] std::size_t data_row_count() const noexcept;
     [[nodiscard]] bool new_row_shown() const noexcept;
     [[nodiscard]] bool is_new_row(DataGridViewRowPosition row) const noexcept;
@@ -1933,7 +1943,7 @@ private:
     ContentRegion cells_region_{*this, cells_region_capacity};
     std::uint64_t next_row_number_{1U};
     std::shared_ptr<DataGridViewCellValueProvider> provider_{};
-    // Virtual rows: the application's order of row IDs (owner decision W-5),
+    // Virtual rows: the application's order of row IDs,
     // the window source window mode asks, the policy and its thresholds, the
     // changes reported since the last layout pass and in the pass before,
     // and the reason the order last went to window mode.
@@ -2041,7 +2051,7 @@ private:
     DataGridViewRow new_row_{};
     stxlib::Optional<gui_forms::String> added_row_{};
     bool adding_row_{};
-    // Both on by default, as in Windows Forms (owner, 2026-11-01).
+    // Both on by default, as in Windows Forms.
     bool allow_add_rows_{true};
     // Rows' own heights by row ID, and the index of every row's height by
     // position built from them. The index is a cache: const queries rebuild
@@ -2242,9 +2252,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_auto_size_columns_mode_changed();
     void on_auto_size_rows_mode_changed();
     void on_allow_user_to_delete_rows_changed();

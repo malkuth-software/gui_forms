@@ -98,7 +98,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     bool on_semantic_action(SemanticAction action, std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `scrim` covers
+    // The parts it publishes, as dot members (see Control::Parts). `scrim` covers
     // the client while content is shown; `shadow` lies under the content.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;

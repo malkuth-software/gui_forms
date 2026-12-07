@@ -190,7 +190,7 @@ public:
     }
     std::span<const std::string> counters() const&& = delete;
     // Replaces the overflow outlines (the window fills them from its
-    // overflow records after each paint; stage VA): the first
+    // overflow records after each paint): the first
     // maximum_overflow_outlines of `outlines`. The storage is reused, so a
     // steady set allocates nothing after the first.
     void set_overflow_outlines(stxlib::View<OverflowOutline> outlines);

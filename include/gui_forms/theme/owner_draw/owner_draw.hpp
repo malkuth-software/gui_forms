@@ -25,7 +25,7 @@ class Painter;
 // map here; OwnerDrawVariable's per-item measuring is not part of the seam.
 enum class ItemDrawMode : std::uint8_t { normal, owner_draw };
 
-// One item's content to paint (owner decision W-Q6), raised while the
+// One item's content to paint, raised while the
 // control paints, after the item's plate and selection and before its focus
 // cue. `painter` is the control's, borrowed for the call, in the control's
 // local coordinates and clipped to `content`; the handler draws with it and

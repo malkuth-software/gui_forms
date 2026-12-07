@@ -41,7 +41,7 @@ struct RibbonApplicationModesCapability {
     }
 };
 
-// The document area's declared minimum height in logical units (owner decision 34). The height the ribbon's parent offers it holds the ribbon and the document area under it; the plane hides when that area would be shorter than the minimum, and shows again once it is at least the minimum plus hide_hysteresis. Zero (the default) declares none: the plane hides only when no document area would be left. A negative or non-finite height throws std::invalid_argument.
+// The document area's declared minimum height in logical units. The height the ribbon's parent offers it holds the ribbon and the document area under it; the plane hides when that area would be shorter than the minimum, and shows again once it is at least the minimum plus hide_hysteresis. Zero (the default) declares none: the plane hides only when no document area would be left. A negative or non-finite height throws std::invalid_argument.
 template <typename Declaring>
 struct RibbonDocumentMinimumHeightCapability {
     PropertyCell<double, RibbonDocumentMinimumHeightCapability<Declaring>> document_minimum_height{0.0};
@@ -93,7 +93,7 @@ struct RibbonRecentCaptionCapability {
     }
 };
 
-// Backstage (phase 6; owner decisions 3, 26): a BackstageView the File tab opens over everything below the tab row, instead of the application menu, or null. Escape, the File tab, another tab or a definitive command closes it and returns to the document. A view that already has a parent throws std::invalid_argument.
+// Backstage: a BackstageView the File tab opens over everything below the tab row, instead of the application menu, or null. Escape, the File tab, another tab or a definitive command closes it and returns to the document. A view that already has a parent throws std::invalid_argument.
 template <typename Declaring>
 struct RibbonBackstageCapability {
     PropertyCell<std::shared_ptr<BackstageView>, RibbonBackstageCapability<Declaring>> backstage{};
@@ -106,7 +106,7 @@ struct RibbonBackstageCapability {
     }
 };
 
-// Whether the ribbon adds itself to its window's F6 regions when it is attached (owner decision 17). On by default.
+// Whether the ribbon adds itself to its window's F6 regions when it is attached. On by default.
 template <typename Declaring>
 struct RibbonFocusRegionCapability {
     PropertyCell<bool, RibbonFocusRegionCapability<Declaring>> focus_region{true};

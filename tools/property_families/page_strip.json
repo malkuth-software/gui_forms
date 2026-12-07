@@ -174,7 +174,7 @@
       "capability": "PageStripMnemonicsEnabled",
       "value": "bool",
       "initial": "true",
-      "comment": "Whether `&` in a title marks a mnemonic that selects the page (on for strips; the document preset turns it off, DK-38). When off, a title is shown as written.",
+      "comment": "Whether `&` in a title marks a mnemonic that selects the page. When off, a title is shown as written.",
       "getter": "mnemonics_enabled",
       "setter": "set_mnemonics_enabled",
       "field": "mnemonics_enabled_"
@@ -194,7 +194,7 @@
       "name": "reorder_enabled",
       "capability": "PageStripReorderEnabled",
       "value": "bool",
-      "comment": "Whether an unclaimed drag reorders tabs live (owner decision DK-39): off by default, the strip preset; PageView's document preset turns it on. Turning it off cancels a drag under way.",
+      "comment": "Whether an unclaimed drag reorders tabs live: off by default, the strip preset; PageView's document preset turns it on. Turning it off cancels a drag under way.",
       "getter": "reorder_enabled",
       "setter": "set_reorder_enabled",
       "field": "reorder_enabled_"
@@ -255,7 +255,7 @@
       "capability": "PageStripDrawMode",
       "value": "ItemDrawMode",
       "initial": "ItemDrawMode::normal",
-      "comment": "Content-only owner drawing (owner decision W-Q6; TabControl's OwnerDrawFixed with DrawItem): in owner_draw the strip raises draw_item_content for each painted tab's content; the plate, close button, pin, modified mark and focus cue stay painted by role. An unknown mode throws std::invalid_argument.",
+      "comment": "Content-only owner drawing: in owner_draw the strip raises draw_item_content for each painted tab's content; the plate, close button, pin, modified mark and focus cue stay painted by role. An unknown mode throws std::invalid_argument.",
       "prepare": [
         "if (incoming != ItemDrawMode::normal && incoming != ItemDrawMode::owner_draw) {",
         "    throw std::invalid_argument(\"PageStrip draw mode is invalid\");",

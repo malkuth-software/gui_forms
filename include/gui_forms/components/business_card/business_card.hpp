@@ -90,7 +90,7 @@ GUI_FORMS_API void set_program_identity(const ProgramIdentity& identity);
 // reference stays valid until the next set_program_identity. UI thread.
 [[nodiscard]] GUI_FORMS_API const ProgramIdentity& program_identity() noexcept;
 
-// The optional remark source (decision 2a): a program that speaks through
+// The optional remark source: a program that speaks through
 // its card (PlaySuite's remarks, the ones made when such cards are
 // compared) names a function that writes one remark into `remark` (cleared
 // before the call; UTF-8; the card shows at most
@@ -120,7 +120,7 @@ GUI_FORMS_API void set_business_card_remark_source(BusinessCardRemarkSource sour
 // and arrange passes, paints and damage rectangles, input and focus, wakes
 // and timer ticks, presents and the worst present: the figures the
 // Gallery's Diagnostics panel shows). The counters card shows whenever the
-// overlay is on (decision 3a). It is the process switch:
+// overlay is on. It is the process switch:
 // set_diagnostic_overlay(true) sets set_invalidation_overlay_default(true),
 // so every window without a setting of its own shows both; false clears
 // it. It draws nothing into the program's controls and takes no input; a
@@ -252,7 +252,7 @@ public:
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry shadow;

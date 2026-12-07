@@ -28,7 +28,7 @@ struct GUI_FORMS_API FontChoice final {
 // a typed FontChoice. The pattern is GalleryCommand's: set_value is the
 // program's change (value_changed, no invocation), commit the user's choice
 // (value_changed, then the Command executes with the source's ID); a commit
-// is refused while the Command is disabled. No live preview (decision 13).
+// is refused while the Command is disabled. No live preview.
 class GUI_FORMS_API FontCommand final : public Component {
 public:
     // The largest size accepted, in points.

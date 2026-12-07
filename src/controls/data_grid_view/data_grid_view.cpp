@@ -243,11 +243,11 @@ DataGridView::DataGridView(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(PaintPlane::control);
-    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    // Its routine draws the parts its declaration gives.
     paint_declared_parts(typeid(DataGridView));
     // The error glyphs are the grid's interface, not its data: each shows
-    // its error text as a part tooltip (owner decision, 2026-11-02). Cells
-    // and headers carry none.
+    // its error text as a part tooltip. Cells and column headers carry
+    // tooltips while show_cell_tool_tips is on.
     set_publishes_item_tool_tips(true);
     // allow_user_to_add_rows is on by default, so the new row has its ID
     // from the start.

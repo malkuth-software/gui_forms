@@ -43,7 +43,7 @@ class EffectInstance;
 // panel it docks the panel back where it was docked last
 // (DockWorkspace::dock_back). Move starts the keyboard move mode (phase D3,
 // G3-1). A document's menu also offers Close All Documents and Close Other
-// Documents (phase D6, owner 2026-10-31), which ask as
+// Documents, which ask as
 // DockWorkspace::close_all_documents and close_other_documents do.
 enum class DockPositionCommand : std::uint8_t {
     float_panel,
@@ -57,7 +57,7 @@ enum class DockPositionCommand : std::uint8_t {
     close_other_documents,
 };
 
-// The phases of a drag (docking study 5.1, phase D3): `armed` from a press
+// The phases of a drag: `armed` from a press
 // on a caption until the pointer has moved the drag threshold; `dragging`
 // while the stamp follows the pointer, or the keyboard steps through the
 // targets; `settling` while the stamp grows into its new place, or back into
@@ -232,7 +232,7 @@ struct GUI_FORMS_API DockFlyoutChange final {
 // workspace control, created when the panel is first shown selected (lazy
 // creation).
 //
-// A floating site (phase D4; owner decisions DK-1, DK-6 to DK-12, DK-41):
+// A floating site:
 // no document area, side strips, collapsing, maximizing or window-edge
 // targets; it shows nothing once its site leaves the layout. Its tool
 // stacks keep their drawn captions (the one-stack floating window's caption
@@ -240,13 +240,13 @@ struct GUI_FORMS_API DockFlyoutChange final {
 // owned window yet). A double-click on a floating caption docks the stack
 // back where its panel was docked last. While the site holds exactly one
 // tool stack, dragging its caption moves the window itself with the
-// framework's capture drag (WindowFrameDrag, decision 12) where the host
+// framework's capture drag where the host
 // supports it, the targets of the window under the pointer showing as for
 // any drag; elsewhere the caption drags the stack as in the main site. Keys
 // a floating site's window does not take go to the main window's
 // accelerators.
 //
-// Drags across windows (phase D4; decision 41, T8-3): while the workspace
+// Drags across windows: while the workspace
 // has windows attached, a drag follows the desktop pointer: the topmost
 // site under it (ApplicationWindows::window_at) shows the targets, tiles and
 // tint, only over its hovered pane (its window edges too when it is the
@@ -257,7 +257,7 @@ struct GUI_FORMS_API DockFlyoutChange final {
 // float (DockWorkspace::can_float), and snaps it back otherwise (the rejected
 // cue shows only then).
 //
-// Auto-hide (stage DK phase D5; owner decisions DK-27, DK-28, DK-41, DK-42):
+// Auto-hide:
 // each window edge holding auto-hidden panels shows a side strip, a PageStrip
 // (`<site id>.side.<edge>`) with one tab per panel, the auto-hidden stacks in
 // layout order and their panels in stack order; left and right strips turn
@@ -307,7 +307,7 @@ struct GUI_FORMS_API DockFlyoutChange final {
 // Shrinking: when the site is smaller than the tree's minimum, tool stacks
 // collapse in increasing collapse priority (the largest priority of their
 // panels; ties collapse the later stack in tree order first) until the rest
-// fits (owner decision DK-23). A collapsed stack goes behind side tabs on
+// fits. A collapsed stack goes behind side tabs on
 // the window edge nearest the place it would have in the tree, as if
 // auto-hidden, and opens in a flyout like one; the layout model is unchanged
 // (the stack stays docked, its flyout's pin checked: pressing it auto-hides
@@ -317,12 +317,12 @@ struct GUI_FORMS_API DockFlyoutChange final {
 // collapse would not reduce the shortfall is kept. The maximized document
 // area hides the tool stacks in place, without side tabs.
 //
-// Keyboard (owner decision DK-30), while focus is in the site: F6 and
+// Keyboard, while focus is in the site: F6 and
 // Shift+F6 move between the stacks (each a focus region of the window, in
 // tree order) and then the side strips (left, top, right, bottom); Ctrl+Tab
 // and Ctrl+Shift+Tab open the navigator on the documents, Alt+F7 and Alt+Shift+F7 on the tool panels, and releasing the
 // modifier activates the current row; Ctrl+F6 and Ctrl+Shift+F6 activate the
-// next and previous document in most-recently-used order (DK-46); Escape
+// next and previous document in most-recently-used order; Escape
 // in a tool panel (unless its content used it) returns to the active
 // document, Shift+Escape hides
 // the active tool panel; Ctrl+Shift+F12 toggles the maximized document area
@@ -346,7 +346,7 @@ struct GUI_FORMS_API DockFlyoutChange final {
 // an open flyout's stack is a `pane` named by its panel, with the caption's
 // buttons (the pin a check box, checked while the stack is docked).
 //
-// Dragging (phase D3; owner decisions DK-24 to DK-26, DK-30, DK-41): a press
+// Dragging: a press
 // on a caption that moves the drag threshold (4 units, D5-1) drags the whole
 // stack; a tab dragged off its strip drags one panel (D7-1). A tool stack's
 // strip does not reorder, so its tab drag is claimed at once
@@ -388,7 +388,7 @@ public:
     // Borrows `workspace` (see the lifetime rule above). Realizes the main
     // site.
     DockSite(StableId stable_id, DockWorkspace& workspace);
-    // Realizes the floating site `floating_site` (phase D4). A second site
+    // Realizes the floating site `floating_site`. A second site
     // made for the same floating site replaces the first in the workspace,
     // which unbinds the first (it then shows nothing); a second main site
     // replaces the first main site the same way.
@@ -413,7 +413,7 @@ public:
     [[nodiscard]] bool document_area_maximized() const noexcept { return maximized_; }
     void set_document_area_maximized(bool maximized);
 
-    // -- document frames (the frames presentation; DK decisions 60 to 63) --
+    // -- document frames --
     // In the main site of a workspace whose document presentation is frames
     // (DockWorkspace::set_document_presentation), each document of the
     // document area shows in its own frame instead of a tab: a child of the
@@ -505,7 +505,7 @@ public:
     // step on along one order while their modifier is held.
     bool activate_relative_document(std::int32_t direction);
 
-    // -- dragging (phase D3) --
+    // -- dragging --
     [[nodiscard]] DockDragPhase drag_phase() const noexcept { return drag_.phase; }
     // The subject of the drag under way (armed or dragging), or none.
     [[nodiscard]] stxlib::Optional<DockSubject> drag_subject() const;
@@ -526,9 +526,9 @@ public:
     // first frame after the target goes; a still frame draws a steady edge.
     [[nodiscard]] const EffectInstance* drop_pulse_effect() const noexcept;
     [[nodiscard]] bool drop_pulse_running() const noexcept;
-    // Whether this site shows a drag that runs in another site (phase D4).
+    // Whether this site shows a drag that runs in another site.
     [[nodiscard]] bool showing_remote_drag() const noexcept { return drag_.guest; }
-    // While a floating window is moved by its caption (phase D4).
+    // While a floating window is moved by its caption.
     [[nodiscard]] bool moving_window() const noexcept { return window_move_.active; }
     // Whether Ctrl suppresses docking now (D6-1).
     [[nodiscard]] bool drag_suppressed() const noexcept { return drag_.suppressed; }
@@ -548,7 +548,7 @@ public:
     // Raised once when a drag that left the armed phase ends, after the
     // layout transaction of a drop.
     [[nodiscard]] Event<const DockDragOutcome&>& drag_ended() noexcept { return drag_ended_; }
-    // -- auto-hide (phase D5) --
+    // -- auto-hide --
     // The pointer's rest on a side tab before its flyout opens, the leave
     // delay before an unfocused flyout closes, and the slide's duration
     // (owner decisions DK-27 and DK-41; docking study 5.5).
@@ -601,7 +601,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override;
 
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         // The document area's rectangle, its well showing while it is empty.
@@ -1218,7 +1218,7 @@ private:
     // window or workspace: the guest showing it stops, the capture goes
     // when `release_capture`, the drag layer hides, then reset_drag.
     void abandon_drag(bool release_capture) noexcept;
-    // -- across windows (phase D4) --
+    // -- across windows --
     // The desktop point of a point in this site, or none without frames.
     [[nodiscard]] stxlib::Optional<Point> to_desktop(Point local) const;
     // The site under the desktop pointer for a drag of this site (`excluded`

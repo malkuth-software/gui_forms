@@ -34,12 +34,12 @@ public:
     [[nodiscard]] ScrollBarPart part_at(Point local_point) const noexcept;
 
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry decrement_arrow;
         PartGeometry increment_arrow;
-        // The arrow marks, each centred in its button (empty when the
+        // The arrow marks, each centered in its button (empty when the
         // button is too small to hold one).
         PartGeometry decrement_glyph;
         PartGeometry increment_glyph;

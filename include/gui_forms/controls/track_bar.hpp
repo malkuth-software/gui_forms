@@ -17,7 +17,7 @@ class GUI_FORMS_API TrackBar : public RangeControl, public TrackBarCapabilities<
 public:
     explicit TrackBar(StableId stable_id);
 
-    // Public part geometry in local coordinates (stage T1). The value maps
+    // Public part geometry in local coordinates. The value maps
     // linearly across value_span_bounds(): minimum at its left (horizontal)
     // or bottom (vertical) edge. track_bounds() is the painted groove, which
     // shares the value span's extent along the axis.
@@ -30,7 +30,7 @@ public:
     [[nodiscard]] Rect ticks_bounds() const noexcept;
 
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts).
+    // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry track;

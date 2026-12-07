@@ -8,7 +8,7 @@
 
 namespace gui_forms {
 
-// Desktop logical coordinates (stage DK decision 7).
+// Desktop logical coordinates.
 //
 // Window frames, the pointer's desktop position and the work areas the
 // windowing seam publishes are in one desktop space: origin at the top left

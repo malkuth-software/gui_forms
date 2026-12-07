@@ -26,7 +26,7 @@ struct GUI_FORMS_API ChoiceItem final {
 
 // A set of mutually exclusive choices, one button per item, with
 // radio-group semantics and arrow-key selection. `presentation` draws them
-// as a row of buttons or as a segmented control (owner decision D6): one
+// as a row of buttons or as a segmented control: one
 // track, the items as segments over it, and a selection indicator behind
 // the selected segment. The segmented presentation adds the custom state
 // `segmented` and publishes the `track` and `selection` parts; the
@@ -53,7 +53,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members: Panel's parts, then the segmented
+    // The parts it publishes, as dot members: Panel's parts, then the segmented
     // presentation's track (the whole strip) and selection (the indicator
     // behind the selected segment). Both are absent in the buttons
     // presentation, and the selection while nothing is selected.

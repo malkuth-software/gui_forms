@@ -120,7 +120,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(
         std::size_t item) const override;
-    // Stage T1 anatomy, as dot members.
+    // The parts it publishes, as dot members.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry face;
@@ -145,7 +145,7 @@ public:
         ItemParts parts;
         ItemStates states;
     };
-    // The items currently realized, in paint order (owner decision 5).
+    // The items currently realized, in paint order.
     [[nodiscard]] std::vector<Item> realized_items() const;
 
 protected:

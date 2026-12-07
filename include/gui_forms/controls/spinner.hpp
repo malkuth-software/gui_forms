@@ -50,7 +50,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `activity` is
+    // The parts it publishes, as dot members (see Control::Parts). `activity` is
     // the ring's square, present while active.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;

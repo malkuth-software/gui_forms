@@ -72,7 +72,7 @@ protected:
 private:
     // Observed across the host's modal tray menu, the click handlers and a
     // chosen command, any of which may destroy the icon: an expired
-    // observer means `this` is gone (A-gf-controls-07-F2).
+    // observer means `this` is gone.
     struct Presence final {};
 
     [[nodiscard]] Window* bound_window() const noexcept;

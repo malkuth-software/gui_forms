@@ -66,7 +66,7 @@ struct GUI_FORMS_API ToolStripMove final {
 // rest. Put strips in a panel with ToolStripPanel::join and the window's
 // controls in content_panel().
 //
-// Strips are dragged by their grips (owner decision DK-36, K2-1), with the
+// Strips are dragged by their grips, with the
 // docking drag's mechanics (src/controls/drag_gesture): a press on a grip
 // that moves the drag threshold (4 units) drags the strip; its stamp, the
 // strip's picture shrinking to a miniature at the pointer, follows the
@@ -122,7 +122,7 @@ public:
     // Ends an armed drag, or a drag under way as Escape does. False when
     // there is none.
     bool cancel_drag();
-    // Moves a strip joined here by keys (owner decision DK-59): the host key
+    // Moves a strip joined here by keys: the host key
     // map's move_panel command (Ctrl+Alt+Shift+M by default), pressed with
     // the focus in a strip, starts it, as for a docking panel. The stamp
     // stands over the chosen place, starting at the strip's own: the arrows
@@ -144,7 +144,7 @@ public:
     void on_key_preview(KeyEvent& event) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry top_panel;

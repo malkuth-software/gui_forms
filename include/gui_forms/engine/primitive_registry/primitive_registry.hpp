@@ -245,7 +245,7 @@ struct GUI_FORMS_API LentImageVariants final {
     std::array<std::shared_ptr<const PartRaster>, maximum_image_variants> layers{};
 };
 
-// The backplane (E9-B, owner 2026-10-22). A primitive that samples the
+// The backplane. A primitive that samples the
 // window's style backplane (glass) says how far past the part it reads
 // (EnginePrimitive::backplane_margin). The engine lends the backplane
 // plane alone, never the control plane, in `backplane`: the window's one
@@ -260,7 +260,7 @@ struct GUI_FORMS_API LentImageVariants final {
 // current only while the generation is. `backplane` is borrowed, as
 // `material` is, and null when the window lends none: the primitive then
 // draws without it. `reduced_transparency` is the window's presentation
-// setting (stage T5, PLAN.md §4.5), set for a primitive that samples the
+// setting, set for a primitive that samples the
 // backplane only: such a raster is never shared, and a change of the
 // setting damages every part that sampled it, so the setting needs no
 // place in a cache key.
@@ -298,7 +298,7 @@ struct GUI_FORMS_API PrimitiveTarget final {
     std::unique_ptr<PartGeneratorMemo>* memo{};
 };
 
-// Slicing (E7r, owner 2026-10-22). A primitive whose raster repeats along
+// Slicing. A primitive whose raster repeats along
 // an axis away from the part's edges may be baked once, short along that
 // axis (the reference), and any longer part assembled from it by copying:
 // the reference's pixels at the start and the end of the axis (the

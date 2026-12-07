@@ -847,7 +847,7 @@
       "capability": "DataGridViewCellsOnSubSurface",
       "value": "bool",
       "initial": "false",
-      "comment": "Whether the cells are painted on a threaded sub-surface (stage S7): the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.",
+      "comment": "Whether the cells are painted on a threaded sub-surface: the grid resolves each frame's visible cells into a snapshot and its cell region shows them, off the UI thread. Owner drawing keeps the cells on the UI thread.",
       "getter": "cells_on_sub_surface",
       "setter": "set_cells_on_sub_surface",
       "clear": null,
@@ -893,7 +893,7 @@
       "sample": "false",
       "storage": "view",
       "hand": [
-        "a view: write_view keeps the setter whole, since it reads the current position before the store (owner 2026-11-08: a cell)"
+        "a view: write_view keeps the setter whole, since it reads the current position before the store"
       ]
     },
     {

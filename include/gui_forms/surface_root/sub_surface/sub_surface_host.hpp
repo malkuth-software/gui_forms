@@ -58,7 +58,7 @@ struct GUI_FORMS_API SubSurfaceStopped final {
 // sub-surface's controls have no Window, so an AnimationTimer there never
 // ticks; they animate on SurfaceRoot::schedule_ui_timer of their own root.
 //
-// Input (design note section 4): the host is a tab stop. Pointer events that
+// Input: the host is a tab stop. Pointer events that
 // reach it (the window's capture holds a pressed pointer on it), and key and
 // text events while it has keyboard focus, are forwarded in order to the
 // sub-surface's thread, which dispatches them to its own tree; the window's
@@ -69,7 +69,7 @@ struct GUI_FORMS_API SubSurfaceStopped final {
 // sub-surface's own traversal does not wrap. Keyboard focus inside the
 // sub-surface follows the host's focus and the window's activation.
 //
-// Requests (design note section 15): the sub-surface shows nothing beyond
+// Requests: the sub-surface shows nothing beyond
 // its region, so it asks for its tooltips. The host receives each request on
 // the window's thread, drops it as stale when it is out of date, declines it
 // when the window's tooltips are off for its origin, and otherwise offers it
@@ -80,7 +80,7 @@ struct GUI_FORMS_API SubSurfaceStopped final {
 // the pointer's requests when the pointer leaves it, the keyboard's when its
 // keyboard focus leaves, and drops every request when its thread stops.
 //
-// Notices (decision 6 and section 9): `stopped` is raised once for each
+// Notices: `stopped` is raised once for each
 // thread that ends, whether the host stopped it or its content failed, and
 // `pairing_missed` once for each content epoch whose required frame was not
 // published in time, so the window presented an older frame unpaired (the
@@ -90,7 +90,7 @@ struct GUI_FORMS_API SubSurfaceStopped final {
 // its task runs raises nothing; one detached raises `stopped` only while
 // its former window's dispatcher still runs.
 //
-// Accessibility (design note section 5, decision 5): the sub-surface
+// Accessibility: the sub-surface
 // publishes an immutable semantic snapshot whenever its tree's semantic
 // generation moves, and the host publishes that snapshot's nodes as its own
 // virtual children, so every host adapter reads one tree from the window's
@@ -146,7 +146,7 @@ public:
     // reaches a running sub-surface as a configuration (a new content epoch).
     void set_pacing(LivePacingPolicy pacing);
     [[nodiscard]] LivePacingPolicy pacing() const noexcept { return pacing_; }
-    // The parent's redraw-all (design note section 2): sends a configuration
+    // The parent's redraw-all: sends a configuration
     // under a new content epoch carrying `update` (null for none), so that
     // the sub-surface's first frame at that epoch shows it and the window
     // composes no older frame once it pairs (section 6). Call it in the same
@@ -199,7 +199,7 @@ public:
     // Composes the newest frame into the region (Painter::draw_live_surface),
     // at the content's placement, clipped to the region.
     void on_paint(Painter& painter, Rect local_damage) override;
-    // The visible-area guarantee at a root (stage VA, phase VA1). With a
+    // The visible-area guarantee at a root. With a
     // design size (Control::design_size) the sub-surface's root is laid out
     // at that size and placed in the region by the host's viewport_fit
     // (place_viewport_content): contain and cover render it at the window's
@@ -214,7 +214,7 @@ public:
     [[nodiscard]] stxlib::Optional<double> applied_viewport_scale() const noexcept override;
     // True: the host places its content itself (content_placement).
     [[nodiscard]] bool scales_design_space() const noexcept override;
-    // Media (stage VA, section 8): its contain has no floor but its fit's.
+    // Media: its contain has no floor but its fit's.
     [[nodiscard]] bool shows_media_content() const noexcept override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     // A pane of its own, named by the accessible name ("Sub-surface"
@@ -232,7 +232,7 @@ public:
     // or refuses it on its own thread (SubSurfaceStatistics).
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                   std::string_view value) override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `content` is
+    // The parts it publishes, as dot members (see Control::Parts). `content` is
     // the composed sub-surface frame, present once the sub-surface has a
     // LiveSurface; the sub-surface's own controls are parts of its tree,
     // not of the host.
@@ -356,7 +356,7 @@ private:
     // (resize rule 3).
     void configure_region();
     void stop_thread() noexcept;
-    // Where the sub-surface's root goes in the region now (stage VA): its
+    // Where the sub-surface's root goes in the region now: its
     // logical size, its scale relative to the window's, its rectangle in
     // the host's local coordinates, and whether that carries out a contain
     // or cover.
@@ -428,7 +428,7 @@ private:
     // The non-primary pointer buttons forwarded down and not yet up, one bit
     // per PointerButton. While any is down the host holds the window's
     // pointer capture, so a drag that leaves the region still reaches the
-    // sub-surface (design note section 4); the window itself captures only
+    // sub-surface; the window itself captures only
     // for the primary button.
     std::uint8_t pressed_buttons_{};
     // The host, not the window, took the capture pressed_buttons_ holds.

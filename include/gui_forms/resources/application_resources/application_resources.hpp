@@ -79,7 +79,7 @@ class LightPlaneCache;
 struct LightPlanes;
 } // namespace engine_light
 
-// The image registry and the theme of an application (stage DK decision 8),
+// The image registry and the theme of an application,
 // shared by every Window constructed with it. In those windows an ImageId
 // names the same image, an ImageList belongs to all of them and a theme set
 // on one is the theme of all, so a control subtree moved from one window to

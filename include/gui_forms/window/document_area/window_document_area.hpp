@@ -13,7 +13,7 @@ namespace gui_forms {
 
 class Window;
 
-// The multiple document interface of a Window (DK decisions 60 to 63): the
+// The multiple document interface of a Window: the
 // WinForms surface (IsMdiContainer, MdiChildren, ActiveMdiChild,
 // ActivateMdiChild, LayoutMdi, MdiChildActivate) mapped onto a docking
 // document area. An MDI child is a document panel of the area, named by its

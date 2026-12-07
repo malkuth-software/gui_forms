@@ -65,7 +65,7 @@ enum class ToolStripOverflow : std::uint8_t { as_needed, never };
 // visible and checked state from it, and a click executes it. An item
 // without one uses `text`, `enabled`, `visible` and the strip's own checked
 // state. `drop_down` is the menu of a drop-down or split button and must be
-// empty for other kinds. `spring` is honoured only by StatusStrip, on labels:
+// empty for other kinds. `spring` is honored only by StatusStrip, on labels:
 // spring labels share the width the other items leave.
 //
 // A hosted item (combo box, text box, progress bar) takes no command, menu or
@@ -77,7 +77,7 @@ enum class ToolStripOverflow : std::uint8_t { as_needed, never };
 // progress_bar(); it keeps its state while set_items keeps an item of the
 // same ID and kind.
 //
-// `tool_tip_text` is the item's plain tooltip (owner, 2026-10-28): the
+// `tool_tip_text` is the item's plain tooltip: the
 // window's presenter shows it over the item, and keyboard focus on the item
 // shows it below the item; empty shows none. It reaches the item's semantic
 // node (SemanticNode::tool_tip), and a hosted item's control as that
@@ -214,7 +214,7 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(std::size_t item) const override;
 
-    // Stage T1 anatomy, as dot members; its states are Control's.
+    // The parts it publishes, as dot members; its states are Control's.
     struct GUI_FORMS_API Parts final {
         PartGeometry region;
         PartGeometry face;

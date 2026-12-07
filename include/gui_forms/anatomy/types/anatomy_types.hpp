@@ -15,8 +15,8 @@
 
 namespace gui_forms {
 
-// Control anatomy: the named parts and states a control type publishes
-// (design language §8.1 and §8.4; stage T1). Part and state names are a
+// Control anatomy: the named parts and states a control type publishes.
+// Part and state names are a
 // versioned public contract. Within a major version names are only added,
 // never renamed or removed. Names are stored in snake_case and the C++
 // enumerators below match them one to one; theme and form documents write
@@ -334,7 +334,7 @@ inline constexpr CustomStateDeclaration pinned_custom_state{.name = "pinned"};
 inline constexpr std::array<CustomStateDeclaration, 2> admitted_custom_states{
     {modified_custom_state, pinned_custom_state}};
 
-// One kind of repeated item a control paints (owner decision 5): a list
+// One kind of repeated item a control paints: a list
 // row, a tree node, a details-view column header. `name` is the system's
 // registered name in the schema ("item", "column"). Item part names are
 // unique within the control, across its own parts and every item system, so
@@ -377,7 +377,7 @@ struct GUI_FORMS_API PartGeometry final {
     // The accent the part is tinted with, or none (see AccentIndex).
     stxlib::Optional<AccentIndex> accent{};
     // The color the part shows as its content, or none: a color swatch's
-    // sample (PartPaint::content_color; owner decision W-7).
+    // sample.
     stxlib::Optional<Color> content_color{};
     // The colors the application authored for the part, or none
     // (PartPaint::authored_background and authored_foreground; owner
@@ -470,7 +470,7 @@ struct GUI_FORMS_API PartGeometryBuffer final {
 [[nodiscard]] GUI_FORMS_API bool declares_part_state(const PartDeclaration& part,
                                        AnatomyState state) noexcept;
 
-// Typed records (stage T1). C++ reads a control's parts and states as dot
+// Typed records. C++ reads a control's parts and states as dot
 // members of a record (`parts.thumb.bounds`, `states.pressed`); registered
 // names are identities for documents and tools only. A field table pairs
 // each record member with the declaration it publishes, so a type's

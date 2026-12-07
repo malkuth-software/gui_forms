@@ -37,7 +37,7 @@ GUI_FORMS_API void advance_property_write_epoch() noexcept;
 //
 // The write calls `Capability::assign`, which compares (an equal value does
 // nothing: decision 3), stores through `replace`, touches its control and
-// raises the property's change event (decision 2). The cell is the first
+// raises the property's change event. The cell is the first
 // and only non-static member of a standard-layout capability, so the cell
 // and its capability are pointer-interconvertible: that is the one raw
 // address conversion, in `capability()`, checked by `static_assert`. The

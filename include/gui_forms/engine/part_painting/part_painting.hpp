@@ -41,14 +41,14 @@ class Painter;
 // The drawn mark of a glyph or indicator part. Marks are engine vocabulary
 // (design language §8.5): a control names the mark, never strokes it.
 // dialog_launcher, more, overflow and customize were admitted with the
-// ribbon plan (owner decision RB-20, §12.8): the dialog launcher of a ribbon
+// ribbon plan: the dialog launcher of a ribbon
 // group, the "more" button of a gallery, the overflow (double chevron) of a
 // strip, and the customize button of a Quick Access Toolbar. pin and
 // dock_shape were admitted with the docking plan (owner decision DK-35,
 // §12.10): a panel's pin, drawn pinned when the part is `checked` and
 // unpinned otherwise, and a docking target's shape, a small window with the
 // region a drop gives the panel filled (PartPaint::dock_region). underline
-// was admitted for links (owner decision, 2026-10-28): a one-unit rule along
+// was admitted for links: a one-unit rule along
 // the bottom edge of the mark's box, in the recipe's glyph color, which the
 // link families set to their text color.
 enum class PartMark : std::uint8_t {
@@ -72,7 +72,7 @@ enum class PartMark : std::uint8_t {
     pin,
     dock_shape,
     underline,
-    // DataGridView's row header and error glyphs (owner decision B1-3): the
+    // DataGridView's row header and error glyphs: the
     // dirty row's pencil, the new row's star and the error mark. Provisional
     // drawings in glyph ink; their look is T4's.
     pencil,
@@ -146,7 +146,7 @@ struct GUI_FORMS_API PartArc final {
     double sweep{};
 };
 
-// A text part's tone (design language §8.5; owner decision 2026-11-02): an
+// A text part's tone: an
 // ordinary text is drawn in the recipe's text color, a secondary one (an
 // item's secondary line, a shortcut, a column of metadata, a hint) in its
 // muted ink. Disabled text of either tone is the theme's disabled text.
@@ -197,7 +197,7 @@ struct GUI_FORMS_API PartLightPlanes final {
     engine_light::LampDrive drive{};
     engine_light::LightComposite settings{};
     // The composite is kept by the presenter, per control and part name, in
-    // the presenter's slot of the control's record (stage C, 2.7), not here.
+    // the presenter's slot of the control's record, not here.
 };
 
 // PartPaint::text is lent for one paint call (borrow sanitizer study,
@@ -265,7 +265,7 @@ struct GUI_FORMS_API PartPaint final {
     BorrowedText text{};
     FontSpec font{};
     PartTextAlignment alignment{PartTextAlignment::start};
-    // The text's reading direction (§8.5; owner decision DK-35, J4). A
+    // The text's reading direction. A
     // turned label lies along the part's height, its line centered across the
     // width; `alignment` then runs from the end reading starts at (the
     // bottom for bottom_to_top, the top for top_to_bottom).
@@ -279,7 +279,7 @@ struct GUI_FORMS_API PartPaint final {
     // A focus or preselect ring follows the same shape: a connected
     // segment's square corners, for one.
     stxlib::Optional<double> corner_radius{};
-    // A pointed face (design language §8.5; owner decision 2026-11-02): the
+    // A pointed face: the
     // surface's trailing end is a nose this many units long, its tip at the
     // middle of the right edge, as a raised breadcrumb segment's. Only
     // surface roles read it; none is a rectangle. Hit testing uses the same
@@ -333,7 +333,7 @@ struct GUI_FORMS_API PartPaint final {
     // color is not shown.
     stxlib::Optional<Color> content_color{};
     // The colors an application authored for this part (design language
-    // 8.5; owner decision T4-1), or none, such as a DataGridView cell
+    // 8.5), or none, such as a DataGridView cell
     // style's BackColor and ForeColor. They stand where an inline style's
     // colors would stand for this one part: over the theme's ordinary
     // declarations, under its important ones, and never in high contrast,
@@ -457,7 +457,7 @@ struct GUI_FORMS_API PartPaint final {
 // An icon is chrome, the theme's or the command's symbol, and keeps its
 // disabled treatment: 45 % opacity.
 //
-// The shadow role paints the theme's overlay shadow (owner decision RB-37):
+// The shadow role paints the theme's overlay shadow:
 // `bounds` is the rect of the surface that casts it (a tooltip's face, a
 // menu's panel), with the corner radius of `corner_radius` or else of the
 // `family` recipe, and the shadow falls outside it, down and right. Paint it
@@ -474,7 +474,7 @@ struct GUI_FORMS_API PartPaint final {
 GUI_FORMS_API void paint_part(Painter& painter, const Control& control, const PartPaint& part);
 
 namespace detail {
-// paint_part's first step (structure refactor stage B, 2.3): while the
+// paint_part's first step: while the
 // surface root of `control` runs a control's specification and `painter` is
 // that run's recorder (the identity test engine_paint_place makes), the part
 // is stored as an entry of the specification, and true is answered: paint_part
@@ -502,7 +502,7 @@ struct GUI_FORMS_API PartItemIdentity final {
     std::uint64_t revision{};
 };
 
-// An item scope (structure refactor stage C, 2.9): opened by a list's paint
+// An item scope: opened by a list's paint
 // routine around one row, naming the row and its rectangle (in the
 // routine's coordinates). While the routine runs in its surface root's
 // specification, what it specifies inside the scope is that row's item

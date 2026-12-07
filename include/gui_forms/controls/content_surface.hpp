@@ -192,7 +192,7 @@ public:
     // terminating.
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
 
-    // Stage T1 anatomy, as dot members. `content` is the composed frame,
+    // The parts it publishes, as dot members. `content` is the composed frame,
     // present while there is a surface; `veil` covers the region and
     // `caption` holds the status caption while the status is stale,
     // abandoned or failed, which is the `interrupted` state.

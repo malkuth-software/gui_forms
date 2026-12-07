@@ -77,7 +77,7 @@ struct RibbonGalleryVisibleRowsCapability {
     }
 };
 
-// In-ribbon form: the current column count, kept inside the column range (owner decision RB-8: the ribbon's scaling gives up one column at a time within it). A count outside the range throws std::out_of_range.
+// In-ribbon form: the current column count, kept inside the column range. A count outside the range throws std::out_of_range.
 template <typename Declaring>
 struct RibbonGalleryColumnsCapability {
     PropertyView<std::size_t, RibbonGalleryColumnsCapability<Declaring>> columns;

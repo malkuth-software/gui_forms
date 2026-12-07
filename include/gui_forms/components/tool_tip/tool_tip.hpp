@@ -21,7 +21,7 @@ namespace gui_forms {
 class Control;
 class Window;
 
-// The Windows Forms way to set tooltip text and timing (owner, 2026-10-28).
+// The Windows Forms way to set tooltip text and timing.
 // A ToolTip shows nothing itself: tooltips belong to the things they
 // describe, and each window has one presenter (see ToolTipSettings).
 // set_tool_tip writes the target's Control::tool_tip_text; the delays, the

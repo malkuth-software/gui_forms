@@ -11,7 +11,7 @@
 
 namespace gui_forms {
 
-// The cascade (T2 plan, phase E4): which primitive draws a part, and with
+// The cascade: which primitive draws a part, and with
 // which parameters. Theme data is rules; each rule has a selector, a cascade
 // level and declarations. T3 fills the rules by parsing theme documents and
 // FD fills the inline styles; until then they are C++ data (tests).

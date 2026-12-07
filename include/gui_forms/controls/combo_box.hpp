@@ -74,7 +74,7 @@ public:
                             std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members.
+    // The parts it publishes, as dot members.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry face;
@@ -85,6 +85,7 @@ public:
         PartGeometry drop_down;
         PartGeometry disclosure;
     };
+    // The states it publishes, as dot members (see Control::States).
     struct GUI_FORMS_API States final {
         bool normal{};
         bool hot{};
@@ -227,9 +228,9 @@ public:
 
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_selected_index_changed();
     void on_text_changed();
     void on_font_changed();

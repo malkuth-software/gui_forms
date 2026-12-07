@@ -93,7 +93,7 @@ public:
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `backing` is
+    // The parts it publishes, as dot members (see Control::Parts). `backing` is
     // the film, `dots` the grid's active area and `glass` the pane's glass
     // (all three the client area but `dots`).
     struct GUI_FORMS_API Parts final {

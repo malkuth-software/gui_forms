@@ -83,31 +83,35 @@ public:
     [[nodiscard]] std::string realized_item_stable_id(std::size_t item) const override;
     [[nodiscard]] AnatomyStateSet realized_item_anatomy_states(
         std::size_t item) const override;
-    // Stage T1 anatomy, as dot members.
+    // The parts it publishes, as dot members.
     struct GUI_FORMS_API Parts final {
         ScrollableControl::Parts scrollable;
         PartGeometry face;
         PartGeometry edge;
     };
     [[nodiscard]] Parts parts() const;
+    // The parts of one realized item, as dot members.
     struct GUI_FORMS_API ItemParts final {
         PartGeometry segment;
         PartGeometry segment_label;
         PartGeometry segment_cap;
         PartGeometry segment_focus;
     };
+    // The states of one realized item, as dot members.
     struct GUI_FORMS_API ItemStates final {
         bool hot{};
         bool current{};
         bool disabled{};
     };
+    // One realized item, a value record, not a control: its index, its semantic
+    // node's stable ID, its parts and its states.
     struct GUI_FORMS_API Item final {
         std::size_t index{};
         std::string stable_id;
         ItemParts parts;
         ItemStates states;
     };
-    // The items currently realized, in paint order (owner decision 5).
+    // The items currently realized, in paint order.
     [[nodiscard]] std::vector<Item> realized_items() const;
 
 protected:
@@ -206,9 +210,9 @@ private:
     // property_codemod begin BreadcrumbTrail (tools/property_families/breadcrumb_trail.json; generated, do not edit)
 protected:
     // on_<property>_changed runs after a changed write's store and touch and
-    // raises the change event (the class is final: nothing overrides it in
-    // C++). Only the properties with a Windows Forms On<Property>Changed
-    // have one.
+    // raises the property's change event, if it has one; otherwise it does
+    // nothing (the class is final: nothing overrides it in C++). Only the
+    // properties with a Windows Forms On<Property>Changed have one.
     void on_font_changed();
 
 private:

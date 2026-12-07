@@ -134,7 +134,7 @@ GUI_FORMS_API void fold_help_text(std::string_view text, std::string& folded);
 // `words` is cleared first.
 GUI_FORMS_API void split_help_words(std::string_view text, std::vector<std::string_view>& words);
 
-// What a link destination is in a help body (study section 4): a valid
+// What a link destination is in a help body: a valid
 // stable ID, optionally with '#' and an anchor, is a topic link (a popup
 // when `title` is "popup"); anything else is external.
 struct GUI_FORMS_API HelpLinkTarget final {

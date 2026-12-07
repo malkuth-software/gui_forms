@@ -12,7 +12,7 @@
 
 namespace gui_forms {
 
-// The command routing chain (owner decision DK-29). A window offers a
+// The command routing chain. A window offers a
 // routed command to command targets in this order, and the first target
 // holding a handler for the command's identity (Command::stable_id) runs
 // it:
@@ -28,7 +28,7 @@ namespace gui_forms {
 // registered routes every command exactly as before the chain existed.
 // Menus, the ribbon, tool strips, shortcuts, buttons bound to a command
 // (ButtonBase::bind, CommandBinding), gallery commits and the notification
-// area's menus route their commands (owner decision DK-47); a
+// area's menus route their commands; a
 // docking workspace names the active panel and document. A floating window
 // names its main window's targets for the last three stages, so a document
 // command reaches the active document from there.

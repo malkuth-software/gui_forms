@@ -260,7 +260,7 @@ public:
     [[nodiscard]] bool authored() const noexcept { return authored_.has_value(); }
     // Whether the text color was declared at an important level
     // (CascadeLevel::important_user_theme or above), where it stands over
-    // a part's authored foreground (owner decision T4-1).
+    // a part's authored foreground.
     [[nodiscard]] bool important_text() const noexcept { return important_text_; }
     // Whether the glyph color was declared at an important level, where it
     // stands over a part's authored foreground for the marks it inks.
@@ -307,7 +307,7 @@ struct GUI_FORMS_API ControlRoleRecipes final {
     std::array<ControlVisualRecipe, control_surface_state_count> high_contrast;
     std::array<ControlVisualRecipe, control_surface_state_count>
         high_contrast_selected;
-    // The dark variant's records (stage T4 phase 5): derived from the
+    // The dark variant's records: derived from the
     // ordinary and selected ones when the theme asks for a derived dark
     // variant (ThemeDefinition::dark_variant), kept as written when it
     // asks for an authored one, otherwise copies of them.
@@ -344,7 +344,7 @@ struct GUI_FORMS_API ControlRoleRecipes final {
 // high-contrast records are replaced.
 [[nodiscard]] GUI_FORMS_API ControlRoleRecipes derive_high_contrast_recipes(ControlRoleRecipes recipes, ControlVisualRole family);
 
-// The dark pass (stage T4 phase 5; design language 5.8 rule 3): `recipes`
+// The dark pass: `recipes`
 // with its dark and dark_selected records derived from its ordinary and
 // selected ones by the dark color rule, for a family of role `family`.
 // Geometry, cues and structure are kept; every color is mapped by what it
@@ -543,7 +543,7 @@ struct GUI_FORMS_API ThemeStructureTokens final {
 // The accent ramp a theme offers parts that carry an AccentIndex (design
 // language 8.5). Provisional: six translucent tints (amber, green, violet,
 // orange, red, teal) laid over a part's material, until the default theme
-// (stage T4) defines its own ramp and the engine (T2) its tint.
+// defines its own ramp and the engine (T2) its tint.
 [[nodiscard]] inline std::vector<Color> provisional_accent_ramp() {
     std::vector<Color> ramp{
         Color::rgba(241, 196, 15, 72), Color::rgba(88, 170, 80, 72),
@@ -560,7 +560,7 @@ struct GUI_FORMS_API ThemeStructureTokens final {
 // the casting surface. Two layers, in the units of MaterialShadow (blur is
 // a CSS blur radius): a wide soft layer and a close contact layer, each
 // offset right by at most half its drop (3.3). Provisional starting tokens
-// until the default theme (stage T4) owns them.
+// until the default theme owns them.
 [[nodiscard]] inline std::vector<MaterialShadow> provisional_overlay_shadow() {
     std::vector<MaterialShadow> layers{
         MaterialShadow{.offset = {2.0, 4.0}, .blur_radius = 10.0, .spread = 0.0,
@@ -582,7 +582,7 @@ struct GUI_FORMS_API ThemeBackdropBase final {
     }
 };
 
-// The theme's window backdrop (stage T5, owner decision T5-Q8, option 1):
+// The theme's window backdrop:
 // what a window showing the theme asks the compositor for, and the base its
 // backplane is drawn from over each backdrop the window may be granted
 // (notes:planning/stages/T5-compositor/PLAN.md §4.1).
@@ -613,7 +613,7 @@ struct GUI_FORMS_API ThemeWindowBackdrop final {
     }
 };
 
-// Whether a theme has a dark variant (stage T4 phase 5): none (a dark
+// Whether a theme has a dark variant: none (a dark
 // color scheme resolves the ordinary records), derived from the
 // ordinary records by the dark color rule (derive_dark_recipes), or
 // authored: the definition's own dark and dark_selected records stand
@@ -664,10 +664,10 @@ struct GUI_FORMS_API ThemeDefinition final {
     // themes): a user theme's rules are at the user levels only, and its
     // other fields are unused while it is layered under a program's.
     ThemeRuleSet rule_set{ThemeRuleSet::program};
-    // The backdrop request and backplane bases (stage T5). Empty by
+    // The backdrop request and backplane bases. Empty by
     // default: an opaque window, drawn as before.
     ThemeWindowBackdrop window_backdrop{};
-    // The dark variant (stage T4 phase 5). None by default.
+    // The dark variant. None by default.
     ThemeDarkVariant dark_variant{ThemeDarkVariant::none};
     // The color schemes the theme has variants for (T4 theme variants):
     // light alone by default. A window in a scheme its theme lacks shows
@@ -675,7 +675,7 @@ struct GUI_FORMS_API ThemeDefinition final {
     // sheet declaring `color-scheme` (rules.colour_schemes) replaces it
     // when the theme is made.
     ColourSchemeSet colour_schemes{};
-    // Stock icon variants the theme draws its own way (exhibit gap E10): each
+    // Stock icon variants the theme draws its own way: each
     // replaces the built-in drawing of its icon (a name in
     // stock_icon_names, a style and a size) wherever that variant is shown.
     // Theme::create refuses a replacement without vectors or of an unknown
@@ -685,7 +685,7 @@ struct GUI_FORMS_API ThemeDefinition final {
     // automation's wash, MCP round 1; Window::set_content_wash): 0 is gray,
     // 1 is no wash. Clamped to [0, 1] where it is used.
     double model_wash_saturation{0.12};
-    // A theme derived from an accent (lodestone, candy; owner 2026-11-29):
+    // A theme derived from an accent:
     // which derivation, candy's tint strength, and whether it follows the
     // host's accent. ApplicationResources rebuilds such a program theme
     // from the accent the host reports, when it first reports one and at

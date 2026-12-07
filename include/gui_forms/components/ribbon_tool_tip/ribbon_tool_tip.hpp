@@ -25,7 +25,7 @@ class Timer;
 class ToolStrip;
 class Window;
 
-// What an enhanced tooltip shows (owner decision RB-13, E3-2): a title, a
+// What an enhanced tooltip shows: a title, a
 // description, the shortcut, an image, the reason a disabled command is
 // unavailable, and a help topic F1 opens while the tooltip shows.
 //

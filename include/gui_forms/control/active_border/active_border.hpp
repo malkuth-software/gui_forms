@@ -1,6 +1,6 @@
 #pragma once
 
-// The control border (the active border study, phase 2; roadmap row 2.7): an
+// The control border: an
 // appearance any control may carry, set at run time through
 // Control::set_active_border. It is a solid rounded stroke painted after the
 // control's own content, outside its box by default (in visual outsets, so
@@ -45,7 +45,7 @@ inline constexpr double maximum_active_border_radius = 64.0;
 // transitions a second.
 inline constexpr double maximum_active_border_frequency = 1.5;
 // The slowest motion: one cycle a minute. A flash or cycle asked for below
-// it stays steady (A-gf-core-16-F1): a half period of 0.5 / frequency
+// it stays steady: a half period of 0.5 / frequency
 // seconds past what the frame clock's ticks hold converted out of range and
 // woke at once, losing the limit above.
 inline constexpr double minimum_active_border_frequency = 1.0 / 60.0;

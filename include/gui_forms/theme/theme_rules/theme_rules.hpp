@@ -58,7 +58,7 @@ enum class ThemeRuleSet : std::uint8_t { program, user };
 //   surface root control's, and it sets no control type, part, role or
 //   state. A surface rule never matches a control's part, nor a control
 //   rule a surface (PartFacts::surface).
-// The surface a rule may select (owner decision 2026-11-04): none (a
+// The surface a rule may select: none (a
 // control), a window (a top-level window, an owned window or a floating
 // panel in its own window) or a popup (a native, alert-like owned window;
 // owner, 2026-11-04). Menus, drop-downs and tooltips are overlays drawn in
@@ -373,7 +373,7 @@ struct GUI_FORMS_API ColourOrigin final {
 // A surface's backdrop as a theme declares it (`backdrop:`, owner decision
 // 2026-11-04): an ordered chain of operations over what lies beneath the
 // surface, applied in order. Blur asks the compositor for its blurred
-// backing (the system material; owner, 2026-11-04): GUI.Forms never samples
+// backing: GUI.Forms never samples
 // other windows' pixels. Blur's amount is a radius in logical units
 // (0 to maximum_backdrop_blur), saturate's a factor (0 to
 // maximum_backdrop_saturation, 1 unchanged); a tint composites `colour`
@@ -423,7 +423,7 @@ struct GUI_FORMS_API BackdropDeclaration final {
 // window_band.hpp).
 enum class BandEffect : std::uint8_t { none, flash };
 
-// A `window` rule's band (owner, 2026-11-08: the window outer band):
+// A `window` rule's band:
 // `band-width` (logical units, before device-pixel snapping),
 // `band-color` (the rest color), `band-lit-color` and `band-effect`. Each
 // field is set only by its own declaration; the cascade takes each field
@@ -581,7 +581,7 @@ inline constexpr std::string_view blend_property = "blend";
 // includes painter.hpp.
 [[nodiscard]] GUI_FORMS_API PaintGroupComposite part_blend_composite(PartBlend blend) noexcept;
 
-// The effect a part draws (effect programs, design note section 7): a
+// The effect a part draws: a
 // declaration of this property whose value is a registered effect's name
 // (snake_case, as EffectDeclaration::name spells it) selects that effect
 // for the part, and the name `none` (effect_none_name) selects none. Like
@@ -616,7 +616,7 @@ struct GUI_FORMS_API EffectColourDeclaration final {
     }
 };
 
-// The text roles (T3 P8c, owner decision D5 of 2026-10-28): the theme's
+// The text roles: the theme's
 // typography tokens (ThemeTypographyTokens) a part's text takes, `ui`
 // being the controls' own (`control`). A part's em is its role's size
 // times its window's text scale.
@@ -695,7 +695,7 @@ inline constexpr std::size_t maximum_part_transitions = 6;
 // writes nothing back, so it can neither create an observable state nor
 // delay behavior.
 //
-// `target_em` and `enter_from_em` (T3 P8c, owner decision D4) are em
+// `target_em` and `enter_from_em` are em
 // coefficients, as each stop's value_em: the value is the number plus the
 // part's em times its coefficient. Only a translation's and a number
 // parameter's machine takes them.
@@ -935,7 +935,7 @@ inline constexpr std::size_t material_field_count = static_cast<std::size_t>(Mat
 // - mask_positions, mask_sizes, mask_repeats: `image_positions`,
 //   `image_sizes`, `image_repeats`, likewise, read by an image layer;
 // - filter_blur and finish: `number`;
-// - reflection: `reflection`, empty for none (stage T5, C7);
+// - reflection: `reflection`, empty for none;
 // - seat: `number`, the part's height above its panel in logical units
 //   (negative: sunk into it), or, with `relative`, a fraction of the box's
 //   shorter side, and `colour`, its shadow's; 0 for none. Resolved when
@@ -983,7 +983,7 @@ struct GUI_FORMS_API MaterialDeclaration final {
     std::optional<MaterialRimRelief> rim_relief{};
     // Where the declaration's colors came from (EC4).
     ColourOrigin origin{};
-    // Its lengths in em (T3 P8c, owner decision D4): empty, or one
+    // Its lengths in em: empty, or one
     // coefficient for each length material_declaration_lengths lists, in
     // its order; each length is its value plus the part's em times its
     // coefficient (add_material_em).
@@ -1482,7 +1482,7 @@ struct GUI_FORMS_API RecipeDeclaration final {
     // Its lengths in em (P8c), as MaterialDeclaration::em_lengths, for the
     // lengths recipe_declaration_lengths lists.
     std::vector<double> em_lengths{};
-    // CSS's `inherit` on the text color (P8c, owner decision D7): the
+    // CSS's `inherit` on the text color: the
     // parent control's cascade result, resolved at paint.
     bool inherit{};
     // Whether `colour` is CSS's currentcolor: the control's text color.
@@ -1670,7 +1670,7 @@ struct GUI_FORMS_API ThemeRule final {
     stxlib::Optional<BackdropDeclaration> backdrop{};
     // A window rule's band (`band-*`), or none.
     stxlib::Optional<BandDeclaration> band{};
-    // A control rule's content effect (owner 2026-11-16): what a rule with
+    // A control rule's content effect: what a rule with
     // no part, role or surface writes as `filter` and `mask-*`, a filter
     // and mask on the control and its descendants together
     // (Control::set_content_effect). Material declarations of the content
@@ -1912,7 +1912,7 @@ struct GUI_FORMS_API ThemeRuleSheet final {
 inline constexpr std::uint32_t maximum_operations_per_device_pixel = 512U;
 inline constexpr std::uint64_t maximum_animated_operations_per_frame = 4'000'000U;
 
-// Keyframes (E7r, owner 2026-10-22: 8 to 12). While an animated parameter's
+// Keyframes. While an animated parameter's
 // transition runs, the part shows the nearest of this many levels evenly spaced
 // over the parameter's declared range, each baked once and shared; settled,
 // it shows its exact value. When a transition starts, the levels it will

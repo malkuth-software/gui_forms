@@ -53,7 +53,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `track` is the
+    // The parts it publishes, as dot members (see Control::Parts). `track` is the
     // rounded ground, `thumb` the knob at its start (off) or end (on),
     // `label` the text, `state` the state text (absent when empty) and
     // `focus` the cue around the whole control.

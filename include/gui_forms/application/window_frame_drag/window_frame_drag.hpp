@@ -8,7 +8,7 @@
 
 namespace gui_forms {
 
-// How a window is moved by dragging its drawn caption (stage DK decision 12).
+// How a window is moved by dragging its drawn caption.
 enum class WindowFrameDragMode : std::uint8_t {
     // The framework's own capture drag: every pointer move reads the
     // desktop pointer and requests the window's frame, so drop guides in

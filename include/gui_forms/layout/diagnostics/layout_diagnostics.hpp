@@ -9,7 +9,7 @@
 
 namespace gui_forms {
 
-// Nonfatal layout diagnostics (stage L, phase L5; PLAN section 2.5): what a
+// Nonfatal layout diagnostics: what a
 // layout pass did that a source may not expect, kept by the window
 // (Window::layout_diagnostics) in the form T3's diagnostics use, a severity,
 // a code and the nodes.
@@ -19,7 +19,7 @@ enum class LayoutDiagnosticSeverity : std::uint8_t { warning, error };
 enum class LayoutDiagnosticCode : std::uint16_t {
     // An absolutely positioned child's containing block is the padding box
     // of a positioned ancestor other than its parent, or the window's client
-    // area (decision L-Q6: warned, and allowed). Recorded when the child's
+    // area. Recorded when the child's
     // resolution changes, not on every pass.
     containing_block_not_parent = 201,
     // A control was arranged (Control::arrange or arrange_self) while the
@@ -31,7 +31,7 @@ enum class LayoutDiagnosticCode : std::uint16_t {
     // arranged, `ancestor` the control the pass was arranging. Recorded at
     // every refusal.
     arrange_outside_slot = 202,
-    // Content overflowed its viewport (stage VA): an overflow appeared, or
+    // Content overflowed its viewport: an overflow appeared, or
     // its answer, cause or applied scale changed. `child` names the
     // viewport owner, `ancestor` is empty; the window's overflow records
     // (SurfaceRoot::overflow_records) hold the extents and the answer.

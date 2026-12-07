@@ -4,7 +4,7 @@
 
 namespace gui_forms::detail {
 
-// Item pieces' reference switch (structure refactor stage C, 2.9): on, a
+// Item pieces' reference switch: on, a
 // PartItemScope makes its row an item piece of the specification, which a
 // scroll can keep; off, every scope is transparent and rows are specified
 // as stage B specified them. On unless GUI_FORMS_NO_ITEM_PIECES is set when

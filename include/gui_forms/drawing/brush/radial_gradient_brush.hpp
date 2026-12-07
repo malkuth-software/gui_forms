@@ -13,7 +13,7 @@ namespace gui_drawing {
 // at focus + t * (center - focus). Position 0 is the focus, position 1 the
 // circle of `radius` about `center`; with the focus at the center (the
 // default) t is the distance from the center over the radius. The circle
-// may be an ellipse (set_radii, owner 2026-11-16): `radius` across and
+// may be an ellipse: `radius` across and
 // `radius_y` down, every circle above then the ellipse of those radii
 // scaled by t. Past
 // position 1 the wrap mode repeats the blend (tile), reflects it (the three

@@ -40,7 +40,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `chip` is the
+    // The parts it publishes, as dot members (see Control::Parts). `chip` is the
     // drawn pill or dot and `label` the text inside it; both are absent
     // while the badge is hidden, and `label` in dot mode.
     struct GUI_FORMS_API Parts final {
@@ -57,7 +57,7 @@ private:
     // The chip's size for the current mode and text, before placement: a
     // dot's fixed square, or a pill at least as wide as it is tall.
     [[nodiscard]] Size chip_size(const std::string& shown) const;
-    // The chip placed at the start of the client area, centred across it.
+    // The chip placed at the start of the client area, centered across it.
     [[nodiscard]] Rect chip_bounds(const std::string& shown) const;
     [[nodiscard]] FontSpec chip_font() const noexcept;
     // property_codemod begin Badge (tools/property_families/badge.json; generated, do not edit)

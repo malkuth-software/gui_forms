@@ -10,7 +10,7 @@
 
 namespace gui_forms {
 
-// A part's shape (T2 plan, phase E8): what a primitive draws within the
+// A part's shape: what a primitive draws within the
 // part's box and what its hit region derives from. Themes choose among
 // shapes through a primitive's `shape` parameter and never set hit regions
 // (design language §7.4 rule 1).

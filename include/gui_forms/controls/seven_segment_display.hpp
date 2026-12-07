@@ -72,7 +72,7 @@ public:
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `plot` is the
+    // The parts it publishes, as dot members (see Control::Parts). `plot` is the
     // window, `trace` the box around the cells' lit bars and `graticule` the
     // box around the cells (present while ghost_segments is set).
     struct GUI_FORMS_API Parts final {

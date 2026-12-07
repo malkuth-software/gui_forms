@@ -22,7 +22,7 @@ enum class FontFaceStyle : std::uint8_t {
     bold_italic = 3,
 };
 
-// How close a substitution is to the family it replaces (stage F decision 8).
+// How close a substitution is to the family it replaces.
 // A bundled own name, a generic name and an unmapped family have none.
 enum class FontMappingClass : std::uint8_t {
     none,
@@ -43,7 +43,7 @@ enum class FontResolutionSource : std::uint8_t {
     // A CSS generic name: sans-serif, serif or monospace.
     generic,
     // Named nowhere in the table. Host bytes are acceptable only when the
-    // host's face has the requested name (decision 10).
+    // host's face has the requested name.
     unmapped,
     // Unmapped, and the host supplied a face with the requested name.
     host,
@@ -74,7 +74,7 @@ struct GUI_FORMS_API FontSubstitution final {
     std::string_view evidence;
 };
 
-// A criterion of the metric gate (stage F, step F4): the comparison of a
+// A criterion of the metric gate: the comparison of a
 // bundled candidate against a reference face's committed snapshot.
 enum class FontGateCriterion : std::uint8_t {
     // Code points whose advance differs, counted.
@@ -88,7 +88,7 @@ enum class FontGateCriterion : std::uint8_t {
     line_width,
 };
 
-// A named exception (decisions 16 and 17): one style of a substitution may
+// A named exception: one style of a substitution may
 // fail one criterion, within `limit`, in the criterion's own unit. The gate
 // fails an exception whose criterion passes, so stale exceptions surface.
 struct GUI_FORMS_API FontGateException final {
@@ -111,7 +111,7 @@ struct GUI_FORMS_API FontFamilyResolution final {
     std::string_view face_file;
     FontFaceStyle requested_style{FontFaceStyle::regular};
     // Differs from requested_style when the family lacks the requested face
-    // and its nearest face is used instead (decision 7: no synthesis).
+    // and its nearest face is used instead.
     FontFaceStyle face_style{FontFaceStyle::regular};
     std::string_view measured_as;
 };

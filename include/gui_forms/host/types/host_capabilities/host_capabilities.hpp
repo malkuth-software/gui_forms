@@ -62,10 +62,10 @@ struct GUI_FORMS_API HostCapabilities final {
     // The keys this host's convention gives the named keyboard commands
     // (owner decision DK-30, interview G5-1): host data, not core policy.
     // The first HostSession of an application seeds the application's
-    // KeyBindings with it (owner decision DK-44); the application's
+    // KeyBindings with it; the application's
     // rebindings stay over it.
     KeyMap key_map{pc_key_map()};
-    // The platform's locale (exhibit gap E11): what the host read when it
+    // The platform's locale: what the host read when it
     // reports HostCapability::locale, else the portable default. The first
     // HostSession of an application seeds the application's locale with it
     // (ApplicationResources::locale) unless the program set one.

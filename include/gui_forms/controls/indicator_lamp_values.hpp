@@ -9,7 +9,7 @@ enum class IndicatorLampState : std::uint8_t {
     off,    // the lens dark
     on,     // the lens lit in the theme's on color
     error,  // the lens lit in the theme's error color
-    // The lens lit in the error color, failing (owner, 2026-11-22): it
+    // The lens lit in the error color, failing: it
     // flickers and stutters as a lamp breaking down does, deterministically
     // (engine_light::lamp_fault_flicker, at most two dropouts a second), and
     // stays steadily lit under reduced motion. A theme without rules for it
@@ -17,7 +17,7 @@ enum class IndicatorLampState : std::uint8_t {
     fault,
 };
 
-// How an IndicatorLamp draws (owner, 2026-11-21).
+// How an IndicatorLamp draws.
 enum class IndicatorLampStyle : std::uint8_t {
     lens,      // a round lens in a bezel
     pinpoint,  // a tiny accent light for status: a dot, no bezel

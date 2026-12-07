@@ -11,7 +11,7 @@ namespace gui_forms {
 // The edge of its content a strip sits on. The tabs touch that edge. A side
 // strip (left or right) stacks its tabs from the top down and turns their
 // labels (PartPaint::orientation): on the left edge they read from bottom to
-// top (owner decision DK-42, interview PT8-1); on the right edge from top to
+// top; on the right edge from top to
 // bottom. The interview decided only the left edge; top to bottom on the
 // right is Visual Studio's convention and keeps the glyph tops towards the
 // content on both sides.
@@ -36,7 +36,7 @@ enum class PageStripActivation : std::uint8_t { automatic, manual };
 // never shrink and are never hidden under `shrink_then_list`.
 enum class PageStripOverflow : std::uint8_t { scroll, shrink_then_list };
 
-// Which closable tabs show their close button (owner decision DK-38). Space
+// Which closable tabs show their close button. Space
 // for it is reserved on every closable tab whatever the rule, so a tab's
 // width does not change when the button appears. `none` reserves nothing.
 enum class PageCloseButtons : std::uint8_t { none, selected_and_hot, all };

@@ -440,7 +440,7 @@ struct GUI_FORMS_API HostTrayIconRequest final {
     std::string tooltip;
 };
 
-// The identity of one notification-area icon (owner decision V3-1): assigned
+// The identity of one notification-area icon: assigned
 // by HostServices::add_tray_icon from 1 and never reused by that
 // HostServices; zero is no icon. A distinct type, so it cannot be confused
 // with a window, runtime or request identity, or with a host's own native
@@ -648,7 +648,7 @@ struct GUI_FORMS_API HostScaleEvent final {
 };
 
 // The edges of the client area the host or the device hides, in logical
-// units (stage VA; capability safe_insets, host protocol version 16):
+// units:
 // reported after attach and whenever they change. The window's root slot
 // keeps clear of them (SurfaceRoot::set_safe_insets). Refused as
 // invalid_geometry unless valid_safe_insets holds.
@@ -679,7 +679,7 @@ struct GUI_FORMS_API HostCloseRequest final {
     // result reports close_allowed, but an allowed query authorizes nothing
     // and the session stays in its phase. A host asks this way before a
     // quit closes anything, so a quit another window then refuses leaves
-    // every window that agreed live and closable (A-gf-host-02-F1).
+    // every window that agreed live and closable.
     bool query_only{};
 };
 
@@ -689,7 +689,7 @@ struct GUI_FORMS_API HostClosedEvent final {
 
 struct GUI_FORMS_API HostShutdownEvent final {};
 
-// The host's compositor and preference state (stage T5): reported once after
+// The host's compositor and preference state: reported once after
 // attach and again whenever it changes (capability compositor_notifications).
 // Each report's generation is later than the last; a report whose opaque
 // backdrop is not supported is refused as invalid_payload.

@@ -25,7 +25,7 @@
 // units. Each axis is drawn on the box edge matplotlib's rule chooses (on
 // the panes, towards the viewer) with its ticks; tick and axis labels are
 // returned as overlay entries (labels()) for the caller to draw as themed
-// 2D text, screen-facing by default (owner decision, 2026-11-13).
+// 2D text, screen-facing by default.
 //
 // Failures: add_* validate before they change anything and throw
 // std::invalid_argument (std::bad_alloc when memory runs out); render

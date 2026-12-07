@@ -17,7 +17,7 @@ namespace gui_forms {
 // tick_frequency, the value shown as text with its units and a fixed number
 // of decimals, and optional low and high alarm limits. A gauge whose value
 // is below low_alarm or above high_alarm is in alarm: its reading takes the
-// invalid state, which every stock theme draws in its warning colours, and
+// invalid state, which every stock theme draws in its warning colors, and
 // assistive technology hears the alarm with the value.
 //
 // A gauge takes no focus, and a press on it does nothing (its tooltip

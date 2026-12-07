@@ -4372,7 +4372,7 @@ public:
 
     // Releases the reference now; GF_STATUS_OK when there was none. The owner
     // is empty afterwards whatever release answered.
-    // The owner is emptied before the call (A-gf-abi-01-F4): the release
+    // The owner is emptied before the call: the release
     // may end subscriptions whose callbacks' release destroys this owner.
     gf_status reset() noexcept {
         const ObjectsTable* const objects = objects_;
@@ -4428,7 +4428,7 @@ public:
 
     // Disconnects now; GF_STATUS_OK when there was nothing to disconnect. The
     // owner is empty afterwards whatever disconnect answered.
-    // The owner is emptied before the call (A-gf-abi-01-F4): disconnect
+    // The owner is emptied before the call: disconnect
     // runs the callback's release, which may destroy this owner.
     gf_status reset() noexcept {
         const EventsTable* const events = events_;

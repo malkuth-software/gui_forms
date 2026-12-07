@@ -129,7 +129,7 @@ private:
     FramePhase phase_;
 };
 
-// The paint pass's phase. Presenting (stage C, 2.3) exists only inside a
+// The paint pass's phase. Presenting exists only inside a
 // pass or a capture: settle_for_presenting begins it in paint's pass and
 // settle_capture_for_presenting in a capture's lease, and both end with the
 // pass, so presenting outside one cannot be held. Checkpointing (audit C1)

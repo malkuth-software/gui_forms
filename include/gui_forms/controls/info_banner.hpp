@@ -58,7 +58,7 @@ public:
     bool on_semantic_action(SemanticAction action, std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
-    // Stage T1 anatomy, as dot members (see Control::Parts). `face` is the
+    // The parts it publishes, as dot members (see Control::Parts). `face` is the
     // notice surface, `keyline` the severity's rule along the start edge,
     // `icon` the severity mark, `caption` the title, `label` the message,
     // `actuator` the close mark (absent unless closable; hot and pressed

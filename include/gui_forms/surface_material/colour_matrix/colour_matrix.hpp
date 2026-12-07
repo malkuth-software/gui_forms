@@ -59,7 +59,7 @@ struct GUI_FORMS_API MaterialColourMatrix final {
     // Turns hues by `degrees` (any finite angle), with the engine's sine and
     // cosine so that the matrix has the same bits on every host.
     [[nodiscard]] static MaterialColourMatrix hue_rotate(double degrees);
-    // The theme language's color stages (owner 2026-11-16; not CSS):
+    // The theme language's color stages:
     // - fill: every color channel `colour`'s, and alpha the pixel's times
     //   the color's (a covered pixel recoloured, its coverage kept);
     // - duotone (tint): with L = 0.2126 R + 0.7152 G + 0.0722 B, each
@@ -67,7 +67,7 @@ struct GUI_FORMS_API MaterialColourMatrix final {
     //   sRGB-encoded values; alpha kept, the colors' own alpha not read.
     //   The theme language's duotone() no longer lowers to this matrix but
     //   to luminance() and MaterialColourTable::duotone, which mixes in
-    //   linear light as every gradient does (owner, 2026-11-16);
+    //   linear light as every gradient does;
     // - luminance: each color channel L (the first stage of duotone() and
     //   tritone(), whose second is MaterialColourTable::duotone or
     //   ::tritone); alpha kept.

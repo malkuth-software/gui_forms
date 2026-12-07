@@ -382,7 +382,7 @@ private:
     bool built_in_only_{};
 };
 
-// The template export (translation design 7, help system study section 4):
+// The template export:
 // every record of the built-in and program layers with the built-in text as
 // values and, when `language` is the translation's, its translations over
 // them, so a translator continues an existing translation. User overrides
