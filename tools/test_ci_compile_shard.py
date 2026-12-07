@@ -241,19 +241,16 @@ class WindowsDeploymentShardWiringTests(unittest.TestCase):
             self.assertIsNotNone(deployment_value, name)
             self.assertEqual(shard_value.group(1), deployment_value.group(1), name)
         self.assertIn("{\"runner\": \"windows-2022\", \"platform\": \"windows-x64\", \"host\": \"WINDOWS\", "
-                      "\"shell\": \"msys2 {0}\"}", (WORKFLOWS / 'release.yml').read_text(encoding='utf-8'))
+                      "\"shell\": \"bash\"}", (WORKFLOWS / 'release.yml').read_text(encoding='utf-8'))
         self.assertIn('runs-on: windows-2022', self.shards)
-        self.assertIn('shell: msys2 {0}', self.shards)
+        self.assertIn('shell: bash', self.shards)
 
     def test_the_toolchain_and_compiler_cache_settings_are_the_deployment_jobs(self) -> None:
         setting: str
         for setting in ('CCACHE_COMPILERCHECK=content', 'CCACHE_SLOPPINESS=pch_defines,time_macros,locale',
-                        'CCACHE_MAXSIZE=500M', 'cache_dir="$(cygpath -m "$cache_dir")"',
-                        'cache_base="$(cygpath -m "$cache_base")"',
+                        'CCACHE_MAXSIZE=500M', 'cache_base="$(pwd -W)"', 'cache_dir="$cache_base/.ccache"',
                         'run: python gui_forms/tools/compiler_identity.py',
-                        'run: \'"$TOOLCHAIN_PYTHON" gui_forms/tools/windows_toolchain.py restore\'',
-                        "python-version: '3.14'", 'msystem: CLANG64',
-                        'install: ${{ steps.toolchain.outputs.packages }}',
+                        'uses: ./template_harness/.github/actions/windows-tools',
                         'run: python gui_forms/tools/own_runtime.py build --out .ci/own-runtime --jobs 4 --github-env'):
             self.assertIn(setting, self.shards)
             self.assertIn(setting, self.deployment)

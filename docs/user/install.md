@@ -86,9 +86,9 @@ Windows
   export lists) or libc++ 22.1.8 built against them, and the one system C
   library is `ucrtbase.dll`. No MinGW, Visual C++ tools or Windows SDK
   folder is searched. Only LLVM 22.1.8's binaries are needed: clang, lld
-  and the LLVM tools, with CMake, Ninja and Python. CI takes them from the
-  MSYS2 CLANG64 package the template harness pins
-  (`harness/windows_toolchain.json`) and uses nothing else from it.
+  and the LLVM tools, with CMake, Ninja and Python. CI takes LLVM's own
+  Windows release archive, CMake, Ninja and ccache, which the template
+  harness pins by sha256 (`harness/windows_toolchain.json`).
   Build the runtime once with
   `python tools/own_runtime.py build --out <dir>`, which fetches STXlib at
   the commit stx pins and the LLVM source (sha256-pinned), and prints the
@@ -346,8 +346,9 @@ only in CI's layout, with the same LLVM 22.1.8 toolchain:
   as CI does;
 - the toolchain's own headers at CI's paths, since they lie outside the
   workspace and their absolute paths are hashed: Homebrew's `llvm@22` on
-  macOS, `/usr/lib/llvm-22` on Linux, and on Windows the CLANG64 toolchain
-  extracted at `D:\a\_temp\msys64`, where CI's runners restore it.
+  macOS, `/usr/lib/llvm-22` on Linux; on Windows the pinned LLVM lies inside
+  the workspace (`.toolchain/windows-<arch>-<digest>/`), where
+  `restore_local.py toolchain` puts it as CI does.
 
 The cache only accelerates: the source stays authoritative, and a missing
 archive, a wrong digest or another layout just means compiling more, with

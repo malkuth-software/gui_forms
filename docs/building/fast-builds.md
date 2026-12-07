@@ -77,7 +77,7 @@ deployment target and the matched libc++ runtime in `GUI_FORMS_LLVM_RUNTIME`.
 |---|---|---|
 | macOS arm64 | `macos-15` | Homebrew `llvm@22` and the pinned, patched `ld64.lld` (template_harness `harness/toolchain.lock`), plus libc++, libc++abi and libunwind built from SHA-256-pinned 22.1.8 source for macOS 14 (`tools/build_macos_runtimes.py`) |
 | Linux x64, arm64 | `ubuntu-24.04`, `ubuntu-24.04-arm` | apt.llvm.org `llvm-toolchain-noble-22`, packages `clang-22` and `lld-22` |
-| Windows x64 | `windows-2022` | LLVM 22.1.8's clang and lld from the MSYS2 CLANG64 tree in `tools/windows_toolchain.json` (restored from a published archive), building x86_64-pc-windows-msvc on STXlib's own runtime (`tools/own_runtime.py`) |
+| Windows x64, arm64 | `windows-2022`, `windows-11-arm` | LLVM's own `clang+llvm-22.1.8-<arch>-pc-windows-msvc` archive with CMake's, Ninja's and ccache's own releases, sha256-pinned in template_harness `harness/windows_toolchain.json`, building `<arch>-pc-windows-msvc` on STXlib's own runtime (`tools/own_runtime.py`) |
 
 The macOS runtime and the Windows toolchain are artefacts in their own right,
 with manifests that are verified before use; see
@@ -150,12 +150,11 @@ and then configures `ccache` from the workspace root, in the same step on
 every platform:
 
 ```sh
-cache_dir="$PWD/.ccache"
 cache_base="$PWD"
-if command -v cygpath >/dev/null; then      # Windows: mixed-style paths
-  cache_dir="$(cygpath -m "$cache_dir")"
-  cache_base="$(cygpath -m "$cache_base")"
+if [ "$RUNNER_OS" = Windows ]; then         # Windows: D:/a/x, as Windows programs read it
+  cache_base="$(pwd -W)"
 fi
+cache_dir="$cache_base/.ccache"
 echo "CCACHE_DIR=$cache_dir" >> "$GITHUB_ENV"
 echo "CCACHE_BASEDIR=$cache_base" >> "$GITHUB_ENV"
 echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"

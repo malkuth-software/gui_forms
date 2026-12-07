@@ -37,8 +37,8 @@ WINDOWS_ARCH_VARIABLES: tuple[str, ...] = ('GUI_FORMS_WINDOWS_ARCH', 'HARNESS_WI
 
 def windows_arch(environment: dict[str, str] | None = None) -> str:
     """The Windows target of a build on Windows: the first of WINDOWS_ARCH_VARIABLES that is set, else
-    the machine Python reports. Never only platform.machine(): on an arm64 host the MSYS2 tools, Python
-    among them, are x64 programs under emulation and report AMD64."""
+    the machine Python reports. Never only platform.machine(): on an arm64 host an x64 Python runs under
+    emulation and reports AMD64."""
     values: dict[str, str] = dict(os.environ) if environment is None else environment
     name: str
     for name in WINDOWS_ARCH_VARIABLES:
@@ -56,8 +56,6 @@ def host_label(environment: dict[str, str] | None = None) -> str:
     Windows the target's (windows_arch), elsewhere the machine's."""
     systems: dict[str, str] = {'Darwin': 'macos', 'Linux': 'linux', 'Windows': 'windows'}
     system: str = systems.get(platform.system(), platform.system().lower())
-    if system.startswith(('mingw', 'msys', 'cygwin')):
-        system = 'windows'
     if system == 'windows':
         return 'windows-' + windows_arch(environment)
     architecture: str = 'arm64' if platform.machine().lower() in ('arm64', 'aarch64') else 'x64'

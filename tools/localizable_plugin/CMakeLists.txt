@@ -9,7 +9,7 @@ project(GUIFormsLocalizablePlugin LANGUAGES CXX)
 # What the plugin needs from LLVM 22 is its headers and Clang's, and on
 # Windows the import libraries of the two DLLs clang.exe loads. No CMake
 # package is loaded: LLVMConfig.cmake's exports demand every static library
-# of the distribution (388 MB in MSYS2's clang64) and ClangConfig.cmake
+# of the distribution (hundreds of MB) and ClangConfig.cmake
 # names libraries some distributions split off, while the plugin uses about
 # 400 headers (tools/localizable_plugin/header_closure.py lists them). Everything is
 # found under GUI_FORMS_LLVM_ROOT, the LLVM prefix (the toolkit passes the
@@ -22,8 +22,8 @@ find_path(GUI_FORMS_LLVM_INCLUDE_DIR llvm/Config/llvm-config.h
           PATHS "${GUI_FORMS_LLVM_ROOT}/include" NO_DEFAULT_PATH)
 if(NOT GUI_FORMS_LLVM_INCLUDE_DIR)
     message(FATAL_ERROR "The localizable-literal plugin needs LLVM 22's headers: there is no "
-                        "llvm/Config/llvm-config.h in ${GUI_FORMS_LLVM_ROOT}/include (MSYS2 clang64: "
-                        "mingw-w64-clang-x86_64-llvm; Debian and Ubuntu: llvm-22-dev; Homebrew: llvm@22)")
+                        "llvm/Config/llvm-config.h in ${GUI_FORMS_LLVM_ROOT}/include (Debian and Ubuntu: "
+                        "llvm-22-dev; Homebrew: llvm@22)")
 endif()
 file(STRINGS "${GUI_FORMS_LLVM_INCLUDE_DIR}/llvm/Config/llvm-config.h" _gf_version_line
      REGEX "^#define LLVM_VERSION_MAJOR [0-9]+")
@@ -36,8 +36,8 @@ find_path(GUI_FORMS_CLANG_INCLUDE_DIR clang/AST/ASTConsumer.h
           PATHS "${GUI_FORMS_LLVM_ROOT}/include" NO_DEFAULT_PATH)
 if(NOT GUI_FORMS_CLANG_INCLUDE_DIR)
     message(FATAL_ERROR "The localizable-literal plugin needs Clang 22's headers: there is no "
-                        "clang/AST/ASTConsumer.h in ${GUI_FORMS_LLVM_ROOT}/include (MSYS2 clang64: "
-                        "mingw-w64-clang-x86_64-clang; Debian and Ubuntu: libclang-22-dev; Homebrew: llvm@22)")
+                        "clang/AST/ASTConsumer.h in ${GUI_FORMS_LLVM_ROOT}/include (Debian and Ubuntu: "
+                        "libclang-22-dev; Homebrew: llvm@22)")
 endif()
 
 add_library(gui_forms_localizable MODULE localizable_plugin.cpp effect_pass.cpp cast_pass.cpp)
@@ -69,9 +69,9 @@ endif()
 # macOS looks them up when it loads (dynamic_lookup); an ELF module leaves
 # them undefined for the loader. A Windows DLL must resolve them when it is
 # linked: against the import libraries of the shared libraries clang.exe
-# itself loads (libclang-cpp.dll and libLLVM-22.dll in MSYS2's clang64,
-# whose import libraries come with the compiler's own packages), so that the
-# plugin registers into the compiler's own registries.
+# itself loads (libclang-cpp.dll and libLLVM-22.dll, in a distribution that
+# builds clang with shared LLVM libraries), so that the plugin registers into
+# the compiler's own registries.
 if(APPLE)
     target_link_options(gui_forms_localizable PRIVATE -undefined dynamic_lookup)
 elseif(WIN32)
@@ -80,8 +80,8 @@ elseif(WIN32)
     if(NOT GUI_FORMS_CLANG_CPP_LIBRARY OR NOT GUI_FORMS_LLVM_LIBRARY)
         message(FATAL_ERROR "The localizable-literal plugin links against Clang's and LLVM's shared libraries on "
                             "Windows; found clang-cpp '${GUI_FORMS_CLANG_CPP_LIBRARY}' and LLVM-22 "
-                            "'${GUI_FORMS_LLVM_LIBRARY}' in ${GUI_FORMS_LLVM_ROOT}/lib (MSYS2 clang64: "
-                            "mingw-w64-clang-x86_64-clang and mingw-w64-clang-x86_64-llvm-tools)")
+                            "'${GUI_FORMS_LLVM_LIBRARY}' in ${GUI_FORMS_LLVM_ROOT}/lib (a clang built with "
+                            "shared LLVM libraries)")
     endif()
     target_link_libraries(gui_forms_localizable PRIVATE ${GUI_FORMS_CLANG_CPP_LIBRARY} ${GUI_FORMS_LLVM_LIBRARY})
     # The linker stamps a DLL with the time of its link unless told not to.

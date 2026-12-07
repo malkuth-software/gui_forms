@@ -117,10 +117,10 @@ def license_entries(licenses: Path) -> list[tuple[str, bytes, bool]]:
 
 
 def copy_program_notices(platform: str, build_dir: Path, version: str, revision: str, runtime: Path | None,
-                         runtime_dir: Path | None, destination: Path) -> None:
+                         destination: Path) -> None:
     """The third-party notices a program package carries for platform (tools/package_notices.py)."""
     import package_notices
-    package_notices.copy_notices(platform, build_dir, destination, runtime, runtime_dir, log=print)
+    package_notices.copy_notices(platform, build_dir, destination, runtime, log=print)
 
 
 def package(build_dir: Path, platform: str, version: str, revision: str, out: Path, manifest_path: Path,
@@ -189,8 +189,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--runtime", type=Path, default=None,
                         help="the macOS LLVM runtime prefix (its notices; tools/package_notices.py)")
-    parser.add_argument("--runtime-dir", type=Path, default=None,
-                        help="the Windows runtime directory (its notices; tools/package_notices.py)")
     parser.add_argument("--check", type=Path, default=None, help="check this existing archive; write nothing")
     args: argparse.Namespace = parser.parse_args(argv)
     try:
@@ -203,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
         with tempfile.TemporaryDirectory() as work:
             licenses: Path = Path(work) / "licenses"
             copy_program_notices(args.platform, args.build_dir, args.version, args.revision, args.runtime,
-                                 args.runtime_dir, licenses)
+                                 licenses)
             target: Path = package(args.build_dir, args.platform, args.version, args.revision, args.out,
                                    args.manifest, licenses)
         checked: dict[str, Any] = check_archive(target)

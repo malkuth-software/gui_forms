@@ -14,7 +14,7 @@ identity`, from `tools/compiler_identity.py`):
 |---|---|
 | `tree` | `git show -s --format=%T HEAD`: the complete tracked tree, not the commit |
 | `compiler` | SHA-256 of the `clang` binary's hash, the runner `ImageVersion`, the architecture, `clang --version`, `ccache --version` and, on macOS, the SDK version |
-| `environment` | the same, plus `cmake --version`, `ninja --version` and the installed package list (`brew list --versions`, `pacman -Q` or `dpkg-query -W`) |
+| `environment` | the same, plus `cmake --version`, `ninja --version` and the installed package list (`brew list --versions` or `dpkg-query -W`; on Windows the digest of template_harness `harness/windows_toolchain.json`) |
 | `platform` | `macos-arm64`, `linux-x64`, `linux-arm64` or `windows-x64` |
 
 Two commits with the same tree, such as a pull request head and the merge that
@@ -144,9 +144,7 @@ dependency caches from the repository's 10 GB.
 On `main`, each platform publishes as soon as its own job passes
 (`tools/publish_cache.py --platform <platform>`). It creates or reuses the
 pre-release `build-<full-sha>`, checks that the tag names the tested commit,
-and uploads `gui-forms-cache-<platform>.tar.gz`. Windows first uploads
-`gui-forms-toolchain-windows-x64.tar.zst` and its `.json` manifest, after
-checking they are the toolchain the cache records. Beside the cache go,
+and uploads `gui-forms-cache-<platform>.tar.gz`. Beside the cache go,
 when the job made them, `gui-forms-runtime-<platform>.tar.gz` (the C++
 runtime the objects were compiled against: `.ci/own-runtime` on Windows,
 the static runtime under `.build/toolchain/` on Linux) and
@@ -221,27 +219,18 @@ After a fresh build, CI extracts the archive in a new directory and runs the
 form compiler with all three relocated dylibs loaded through its own rpath
 (`tools/prove_macos_runtime_restore.py`).
 
-**Windows.** Download the toolchain archive and manifest from the same
-release and check `archive_sha256`. Extract it with Python 3.14
-(`tarfile.open(path, 'r:zst')`) under the workspace, at
-`.toolchain/<specification digest>/msys64`, where CI's job extracts it too
-(`windows_toolchain.py restore`): system header paths enter the hash, and
-inside `CCACHE_BASEDIR` they hash the same wherever the workspace is.
-(Caches published before this change were built with the toolchain at
-`D:\a\_temp\msys64` and hit only there.) Prepend
-`msys64/clang64/bin` and `msys64/usr/bin` to `PATH`; `clang.exe` must match
-`compiler_sha256`. Create `msys64/tmp` if the archive lacks it (the first,
-layout 1 archive did). CI restores this archive instead of contacting the
-MSYS2 mirrors: first from the release `tools/windows_toolchain_release.json`
-names, read by its tag, then from the recent releases. When neither holds an
-archive for `tools/windows_toolchain.json` and the archive layout, the job
-fails with `ToolchainUnavailable` rather than install the current MSYS2
-packages, because the mirrors carry only the current LLVM. A deliberate
-specification change is packaged by running `native.yml` by hand with
-`package_windows_toolchain`. Packing then refuses a clang whose version is not
-the specification's `llvm`. Once the new toolchain is published from main,
-point `tools/windows_toolchain_release.json` at that release and add its
-revision to `packaging/pinned_cache_revisions.json`.
+**Windows.** Restore the tools template_harness pins
+(`harness/windows_toolchain.json`: LLVM's own Windows archive, CMake, Ninja
+and ccache, each checked by size and sha256) with
+`python template_harness/harness/restore_local.py toolchain --platform windows-x64`
+(or `windows-arm64`). They go under the workspace, at
+`.toolchain/windows-<arch>-<digest>/`, where CI's job puts them too
+(`windows_toolchain.py restore`): clang's resource header paths enter the
+hash, and inside `CCACHE_BASEDIR` they hash the same wherever the workspace
+is. Put `llvm/bin`, `cmake/bin`, `ninja` and `ccache` from there first on
+`PATH` (`restore_local.py env` writes that); `clang.exe` must match the cache
+manifest's `compiler_sha256`. A change of any pin makes a new directory and a
+new compiler identity.
 
 ## CI job times
 

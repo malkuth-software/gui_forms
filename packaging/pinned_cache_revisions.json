@@ -6,7 +6,7 @@
   "pinned": [
     {
       "sha": "5bb7a8ba74ccb358f11d1b9056831e0130bdd8d0",
-      "consumer": "PlaySuite (playsuite-games .github/workflows/applications.yml, tools/package_common.py TOOLKIT_REVISION); also tools/windows_toolchain_release.json (the published Windows LLVM 22.1.8 toolchain)"
+      "consumer": "PlaySuite (playsuite-games .github/workflows/applications.yml, tools/package_common.py TOOLKIT_REVISION); also the published Windows CLANG64 toolchain, which products pinned to a template_harness from before its windows_toolchain.json tool pins still restore"
     },
     {
       "sha": "4e126d6eb3ab837f1a44c0e9c9eb7901d50f80bb",

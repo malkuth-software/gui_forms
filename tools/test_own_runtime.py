@@ -71,7 +71,7 @@ class CrossToolchainTests(unittest.TestCase):
         self.assertIn(prefix / 'opt/lld@22/bin/lld-link', candidates)
 
     def test_lld_link_beside_clang_comes_first(self) -> None:
-        bin_directory: Path = self.root / 'clang64/bin'
+        bin_directory: Path = self.root / 'llvm/bin'
         executable(bin_directory / 'clang')
         executable(bin_directory / 'clang++')
         lld: Path = executable(bin_directory / 'lld-link')
