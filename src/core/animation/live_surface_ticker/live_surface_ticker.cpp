@@ -3,6 +3,7 @@
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/event/subscription_token/subscription_token.hpp"
 #include "gui_forms/live_surface/surface/live_surface.hpp"
 #include "gui_forms/live_surface/types/live_surface_types.hpp"
 #include "gui_forms/window/window.hpp"
@@ -38,6 +39,10 @@ struct LiveSurfaceTicker::State final {
     // cancellations then; empty while the owner had no window.
     std::weak_ptr<detail::WindowLifetime> window;
     std::uint64_t window_cancellations{};
+    // The owner's visible_changed: shown again, a ticker that rested for
+    // it resumes without waiting for a paint (a retained window may show
+    // the owner's recorded paint without calling on_paint).
+    SubscriptionToken shown;
 };
 
 namespace {
@@ -56,10 +61,14 @@ LiveSurfaceTicker::LiveSurfaceTicker(Control& owner, FrameInterval interval) {
     State& state = *state_;
     state.owner = owner.shared_from_this();
     state.interval = interval;
+    state.shown = owner.visible_changed().subscribe(Event<bool>::Callback(Shown{state_}));
 }
 
 LiveSurfaceTicker::~LiveSurfaceTicker() {
-    if (state_) (*state_).request.disconnect();
+    if (state_) {
+        (*state_).request.disconnect();
+        (*state_).shown.disconnect();
+    }
 }
 
 Event<const LiveTick&>& LiveSurfaceTicker::tick() noexcept { return (*state_).tick_event; }
@@ -88,8 +97,16 @@ void LiveSurfaceTicker::set_interval(FrameInterval interval) {
 }
 
 void LiveSurfaceTicker::start() {
-    if (enabled()) return;
     State& state = *state_;
+    // Started but resting for a hidden owner: an explicit start (the
+    // producer's content changed, its owner was shown) resumes it now if
+    // the owner is visible, instead of waiting for a paint that a retained
+    // window may never make.
+    if (state.started && state.waiting_for_paint) {
+        resume(state_);
+        return;
+    }
+    if (enabled()) return;
     state.started = true;
     state.has_last_tick = false;
     schedule(state_, FrameTime{});
@@ -110,14 +127,27 @@ void LiveSurfaceTicker::stop() noexcept {
     state.holds = 0U;
 }
 
-void LiveSurfaceTicker::note_painted() {
-    State& state = *state_;
+void LiveSurfaceTicker::note_painted() { resume(state_); }
+
+void LiveSurfaceTicker::resume(const std::shared_ptr<State>& shared) {
+    State& state = *shared;
     if (!state.started || !state.waiting_for_paint) return;
     if (cancelled_by_window(state)) {
-        stop();
+        state.request.disconnect();
+        state.started = false;
+        state.waiting_for_paint = false;
+        state.holds = 0U;
         return;
     }
-    schedule(state_, state.not_before);
+    // Still hidden, schedule waits again; shown, it ticks at the next
+    // grid point.
+    schedule(shared, state.not_before);
+}
+
+void LiveSurfaceTicker::Shown::operator()(bool visible) const {
+    if (!visible) return;
+    const std::shared_ptr<State> live = state.lock();
+    if (live) resume(live);
 }
 
 bool LiveSurfaceTicker::enabled() const noexcept {
