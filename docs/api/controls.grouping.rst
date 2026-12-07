@@ -74,7 +74,7 @@ Related types
    * - :cpp:class:`BorderStyleCapability <gui_forms::BorderStyleCapability>`
      - The panel's border: none, a line, sunken or raised (BorderStyle).
    * - :cpp:class:`Card::States <gui_forms::Card::States>`
-     - Stage T1 states, as dot members; Card's parts are Panel's.
+     - The states it publishes, as dot members; Card's parts are Panel's.
    * - :cpp:class:`CardCapabilities <gui_forms::CardCapabilities>`
      - Every Card capability, in the order the declaring class takes them.
    * - :cpp:class:`CardCardLayoutCapability <gui_forms::CardCardLayoutCapability>`
@@ -88,7 +88,7 @@ Related types
    * - :cpp:class:`CardSelectionBehaviorPropertyCapability <gui_forms::CardSelectionBehaviorPropertyCapability>`
      - Whether activation only notifies (manual, the default) or also selects or toggles the card before activated is raised.
    * - :cpp:class:`CompositeChildType <gui_forms::CompositeChildType>`
-     - One control type a composite's children may name besides the base ``user_control``: its registered ``name``, ``create``, the function that makes one with a stable ID, and ``bind_command``, the function that binds a :cpp:class:`Command <gui_forms::Command>` to one, set only for a type with ``bind(Command&)``.
+     -  
    * - :cpp:class:`CompositeEvent <gui_forms::CompositeEvent>`
      - An event a composite raised (a declared <event>): its name as written, borrowed from the definition, and its payload (null for none).
    * - :cpp:class:`CompositeLoadResult <gui_forms::CompositeLoadResult>`
@@ -106,7 +106,7 @@ Related types
    * - :cpp:class:`ExpandableSectionsSingleOpenCapability <gui_forms::ExpandableSectionsSingleOpenCapability>`
      - Whether at most one section is open (an accordion).
    * - :cpp:class:`GroupBox::Parts <gui_forms::GroupBox::Parts>`
-     - Stage T1 anatomy, as dot members: a face, the frame and the caption.
+     - The parts it publishes, as dot members: a face, the frame and the caption.
    * - :cpp:class:`GroupBoxCapabilities <gui_forms::GroupBoxCapabilities>`
      - Every GroupBox capability, in the order the declaring class takes them.
    * - :cpp:class:`GroupBoxUseMnemonicCapability <gui_forms::GroupBoxUseMnemonicCapability>`
@@ -116,15 +116,15 @@ Related types
    * - :cpp:class:`MaterialPanelMaterialCapability <gui_forms::MaterialPanelMaterialCapability>`
      - The surface recipe painted behind the content; a change repaints and raises material_changed.
    * - :cpp:class:`NavigationPane::Item <gui_forms::NavigationPane::Item>`
-     - One page entry of a :cpp:class:`NavigationPane <gui_forms::NavigationPane>`, as ``realized_items()`` returns it: its ``kind`` (a large button or an icon in the overflow row), its position in the page set, its :cpp:class:`PageId <gui_forms::PageId>` and ``stable_id``, the parts of its own item system (``button`` for a large button, ``icon`` for an icon; the other record is absent) and its states.
+     -  
    * - :cpp:class:`NavigationPane::ItemStates <gui_forms::NavigationPane::ItemStates>`
-     - The states of one :cpp:class:`NavigationPane <gui_forms::NavigationPane>` page entry: ``hot``, ``pressed``, ``selected`` and ``focus_visible``.
+     - The states of one realized item, as dot members.
    * - :cpp:class:`NavigationPane::PageButtonParts <gui_forms::NavigationPane::PageButtonParts>`
      - Item system nav_page: a large button.
    * - :cpp:class:`NavigationPane::PageIconParts <gui_forms::NavigationPane::PageIconParts>`
      - Item system nav_overflow: an icon.
    * - :cpp:class:`NavigationPane::Parts <gui_forms::NavigationPane::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`NavigationPaneButtonCountCapability <gui_forms::NavigationPaneButtonCountCapability>`
      - The number of large buttons the user chose; 4 by default.
    * - :cpp:class:`NavigationPaneCapabilities <gui_forms::NavigationPaneCapabilities>`
@@ -134,7 +134,7 @@ Related types
    * - :cpp:class:`NavigationPaneExpandedWidthCapability <gui_forms::NavigationPaneExpandedWidthCapability>`
      - The width the pane asks for while expanded, and the overlay's width; 220 by default.
    * - :cpp:class:`NavigationPaneFocusRegionCapability <gui_forms::NavigationPaneFocusRegionCapability>`
-     - Whether the pane registers itself as an F6 region of its window while attached (owner decision RB-17); on by default.
+     - Whether the pane registers itself as an F6 region of its window while attached; on by default.
    * - :cpp:class:`NavigationPaneImageListCapability <gui_forms::NavigationPaneImageListCapability>`
      - Images for the pages' image_keys, or null.
    * - :cpp:class:`NavigationPaneOptionsRequest <gui_forms::NavigationPaneOptionsRequest>`
@@ -146,7 +146,7 @@ Related types
    * - :cpp:class:`PageCloseRequest <gui_forms::PageCloseRequest>`
      - A request to close a closable page.
    * - :cpp:class:`PageContentRequest <gui_forms::PageContentRequest>`
-     - A selected page has no content yet (owner decision DK-16).
+     - A selected page has no content yet.
    * - :cpp:class:`PageContextMenuRequest <gui_forms::PageContextMenuRequest>`
      - A request for a tab's context menu (PageView study I11).
    * - :cpp:class:`PageControlContent <gui_forms::PageControlContent>`
@@ -162,13 +162,13 @@ Related types
    * - :cpp:class:`PagePinRequest <gui_forms::PagePinRequest>`
      - A request to pin or unpin a page: a click on a pinned tab's pin glyph asks to unpin it.
    * - :cpp:class:`PageStrip::Item <gui_forms::PageStrip::Item>`
-     - One tab of a :cpp:class:`PageStrip <gui_forms::PageStrip>`, as ``realized_items()`` returns it: its page's position in the set, its :cpp:class:`PageId <gui_forms::PageId>` and ``stable_id``, the geometry of its parts (:cpp:class:`ItemParts <gui_forms::BackstageView::ItemParts>`) and its states (:cpp:class:`ItemStates <gui_forms::BackstageView::ItemStates>`).
+     -  
    * - :cpp:class:`PageStrip::ItemParts <gui_forms::PageStrip::ItemParts>`
      - Item part names start with tab: an item part may not repeat one of the strip's own part names.
    * - :cpp:class:`PageStrip::ItemStates <gui_forms::PageStrip::ItemStates>`
-     - The states of one :cpp:class:`PageStrip <gui_forms::PageStrip>` tab: ``hot``, ``pressed``, ``selected``, ``disabled``, ``focus_visible``, ``captured`` while the tab is dragged in a live reorder, and the custom states ``pinned`` (the page is in the pinned group) and ``modified`` (its content has unsaved changes).
+     - The states of one realized item, as dot members.
    * - :cpp:class:`PageStrip::Parts <gui_forms::PageStrip::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`PageStripActivationPropertyCapability <gui_forms::PageStripActivationPropertyCapability>`
      - Whether moving the keyboard between tabs selects (automatic, the default) or only moves the focus (manual).
    * - :cpp:class:`PageStripCapabilities <gui_forms::PageStripCapabilities>`
@@ -176,7 +176,7 @@ Related types
    * - :cpp:class:`PageStripCloseButtonsCapability <gui_forms::PageStripCloseButtonsCapability>`
      - Which closable tabs show their close button; see PageCloseButtons.
    * - :cpp:class:`PageStripDrawModeCapability <gui_forms::PageStripDrawModeCapability>`
-     - Content-only owner drawing (owner decision W-Q6; TabControl's OwnerDrawFixed with DrawItem): in owner_draw the strip raises draw_item_content for each painted tab's content; the plate, close button, pin, modified mark and focus cue stay painted by role.
+     - Content-only owner drawing: in owner_draw the strip raises draw_item_content for each painted tab's content; the plate, close button, pin, modified mark and focus cue stay painted by role.
    * - :cpp:class:`PageStripImageListCapability <gui_forms::PageStripImageListCapability>`
      - The images a page's ``image_key`` names, or null.
    * - :cpp:class:`PageStripItemSizingCapability <gui_forms::PageStripItemSizingCapability>`
@@ -184,15 +184,15 @@ Related types
    * - :cpp:class:`PageStripItemWidthsCapability <gui_forms::PageStripItemWidthsCapability>`
      - The tab widths the sizing uses.
    * - :cpp:class:`PageStripMnemonicsEnabledCapability <gui_forms::PageStripMnemonicsEnabledCapability>`
-     - Whether ``&`` in a title marks a mnemonic that selects the page (on for strips; the document preset turns it off, DK-38).
+     - Whether ``&`` in a title marks a mnemonic that selects the page.
    * - :cpp:class:`PageStripOverflowPropertyCapability <gui_forms::PageStripOverflowPropertyCapability>`
      - What the strip does when its tabs do not fit (default scroll); see PageStripOverflow.
    * - :cpp:class:`PageStripPlacementPropertyCapability <gui_forms::PageStripPlacementPropertyCapability>`
      - The edge of its content the strip sits on (default top); see PageStripPlacement.
    * - :cpp:class:`PageStripReorderEnabledCapability <gui_forms::PageStripReorderEnabledCapability>`
-     - Whether an unclaimed drag reorders tabs live (owner decision DK-39): off by default, the strip preset; PageView's document preset turns it on.
+     - Whether an unclaimed drag reorders tabs live: off by default, the strip preset; PageView's document preset turns it on.
    * - :cpp:class:`PageView::Parts <gui_forms::PageView::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`PageViewCapabilities <gui_forms::PageViewCapabilities>`
      - Every PageView capability, in the order the declaring class takes them.
    * - :cpp:class:`PageViewClosePolicyPropertyCapability <gui_forms::PageViewClosePolicyPropertyCapability>`
@@ -200,27 +200,27 @@ Related types
    * - :cpp:class:`PageViewCtrlTabPropertyCapability <gui_forms::PageViewCtrlTabPropertyCapability>`
      - What Ctrl+Tab and Ctrl+Shift+Tab do while focus is inside the view (see PageViewCtrlTab).
    * - :cpp:class:`PageViewFocusRegionCapability <gui_forms::PageViewFocusRegionCapability>`
-     - Whether the view registers itself as an F6 region of its window (owner decision RB-17), off by default.
+     - Whether the view registers itself as an F6 region of its window, off by default.
    * - :cpp:class:`PageViewOptions <gui_forms::PageViewOptions>`
-     - How a :cpp:class:`PageView <gui_forms::PageView>` starts: its ``preset`` (``strip``: content-sized tabs, mnemonics, no close buttons; ``document``: close buttons, live reorder, selection after a close by most recent activation), whether pinned tabs are enabled (off by default), and the page set's ``capacity``.
+     -  
    * - :cpp:class:`Panel::Parts <gui_forms::Panel::Parts>`
-     - Stage T1 anatomy, as dot members: the scrollable parts, a face and an edge.
+     - The parts it publishes, as dot members: the scrollable parts, a face and an edge.
    * - :cpp:class:`PanelCapabilities <gui_forms::PanelCapabilities>`
      - Every Panel capability, in the order the declaring class takes them.
    * - :cpp:class:`ScaledGroupBoxAspectCapability <gui_forms::ScaledGroupBoxAspectCapability>`
-     - How the design space maps onto the arranged size (stage VA, decision 10): stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment.
+     - How the design space maps onto the arranged size: stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment.
    * - :cpp:class:`ScaledGroupBoxCapabilities <gui_forms::ScaledGroupBoxCapabilities>`
      - Every ScaledGroupBox capability, in the order the declaring class takes them.
    * - :cpp:class:`SectionItem <gui_forms::SectionItem>`
-     - One section of an :cpp:class:`ExpandableSections <gui_forms::ExpandableSections>`, as ``set_items`` takes it: an ``id`` unique in the list, the header ``label``, the ``content`` control shown when the section is open (it must have no other parent), and an optional borrowed ``Value<bool>`` model of its open state; without one the control keeps the state itself.
+     -  
    * - :cpp:class:`TabControl::Item <gui_forms::TabControl::Item>`
-     - One tab of a :cpp:class:`TabControl <gui_forms::TabControl>`, as ``realized_items()`` returns it in paint order: the tab page's ``index``, its ``stable_id``, the geometry of its parts (:cpp:class:`ItemParts <gui_forms::BackstageView::ItemParts>`) and its states (:cpp:class:`ItemStates <gui_forms::BackstageView::ItemStates>`).
+     -  
    * - :cpp:class:`TabControl::ItemParts <gui_forms::TabControl::ItemParts>`
      - A tab's parts, in the control's coordinates: the strip's tab, label, focus, seam and icon parts of the same names (the strip paints them).
    * - :cpp:class:`TabControl::ItemStates <gui_forms::TabControl::ItemStates>`
-     - The state of one :cpp:class:`TabControl <gui_forms::TabControl>` tab: ``selected``, true for the selected tab page's tab.
+     - The states of one realized item, as dot members.
    * - :cpp:class:`TabControl::Parts <gui_forms::TabControl::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`TabControlAlignmentCapability <gui_forms::TabControlAlignmentCapability>`
      - The edge the tabs sit on (Windows Forms' Alignment; default top).
    * - :cpp:class:`TabControlAppearanceCapability <gui_forms::TabControlAppearanceCapability>`
@@ -230,7 +230,7 @@ Related types
    * - :cpp:class:`TabControlCapabilities <gui_forms::TabControlCapabilities>`
      - Every TabControl capability, in the order the declaring class takes them.
    * - :cpp:class:`TabControlDrawModeCapability <gui_forms::TabControlDrawModeCapability>`
-     - Content-only owner drawing of the tabs (owner decision W-Q6; Windows Forms' DrawMode with DrawItem), the strip's: in ItemDrawMode::owner_draw draw_item_content is raised for each painted tab's icon and label, with the tab's index and its page's stable ID; the tab's plate and focus cue stay painted by role.
+     - Content-only owner drawing of the tabs, the strip's: in ItemDrawMode::owner_draw draw_item_content is raised for each painted tab's icon and label, with the tab's index and its page's stable ID; the tab's plate and focus cue stay painted by role.
    * - :cpp:class:`TabControlEvent <gui_forms::TabControlEvent>`
      - A page left or chosen (Windows Forms' TabControlEventArgs).
    * - :cpp:class:`TabControlImageListCapability <gui_forms::TabControlImageListCapability>`
@@ -256,7 +256,7 @@ Related types
    * - :cpp:class:`VisualRoleCapability <gui_forms::VisualRoleCapability>`
      - The recipe family the panel paints with: window, panel, card, editor (the recessed field ground of the Panel-derived editors such as NumericUpDown and TreeView), or notice (a staged InstrumentRack module).
    * - :cpp:class:`Wizard::Parts <gui_forms::Wizard::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`WizardBackTextCapability <gui_forms::WizardBackTextCapability>`
      - The Back button's text.
    * - :cpp:class:`WizardCancelTextCapability <gui_forms::WizardCancelTextCapability>`
@@ -295,11 +295,11 @@ Related types
 
    .. cpp:function:: static void assign(BorderStyleCapability& capability, BorderStyle incoming)
 
-      Writes ``border_style``; ``(*control).border_style = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<BorderStyle, BorderStyleCapability<Declaring>> border_style
 
-      Default: ``{BorderStyle::none}``.
+      The panel's border: none, a line, sunken or raised (BorderStyle). Default: ``{BorderStyle::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -307,25 +307,43 @@ Related types
 
    ``#include <gui_forms/controls/card.hpp>`` (:src:`source <include/gui_forms/controls/card.hpp>`)
 
-   Stage T1 states, as dot members; Card's parts are Panel's.
+   The states it publishes, as dot members; Card's parts are Panel's.
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool hot
+
+      Whether the control is in the ``hot`` state.
 
    .. cpp:member:: bool pressed
 
+      Whether the control is in the ``pressed`` state.
+
    .. cpp:member:: bool captured
+
+      Whether the control is in the ``captured`` state.
 
    .. cpp:member:: bool selected
 
+      Whether the control is in the ``selected`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -367,11 +385,7 @@ Related types
 
    .. cpp:function:: static void assign(CardCardLayoutCapability& capability, CardLayout incoming)
 
-      Writes ``card_layout``; ``(*control).card_layout = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Until written the card follows its theme's layout (effective_card_layout); a write overrides it, and reset_card_layout_to_theme returns to the theme's. Values that are not finite or are unbounded throw ``std::invalid_argument``.
-
    .. cpp:function:: static CardLayout read(const CardCardLayoutCapability& capability)
-
-      Returns the current ``card_layout``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).card_layout.read()`` calls it.
 
    .. cpp:member:: PropertyView<CardLayout, CardCardLayoutCapability<Declaring>> card_layout
 
@@ -388,9 +402,11 @@ Related types
 
    .. cpp:function:: static void assign(CardInteractiveCapability& capability, bool incoming)
 
-      Writes ``interactive``; ``(*control).interactive = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, CardInteractiveCapability<Declaring>> interactive
+
+      Whether the card takes focus, the pointer and activation. Turning it off clears the hot, pressed and focused visuals.
 
 .. cpp:namespace:: gui_forms
 
@@ -429,9 +445,11 @@ Related types
 
    .. cpp:function:: static void assign(CardSelectedCapability& capability, bool incoming)
 
-      Writes ``selected``; ``(*control).selected = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, CardSelectedCapability<Declaring>> selected
+
+      Whether the card is selected; a change raises selected_changed. selection_behavior decides whether activation writes it.
 
 .. cpp:namespace:: gui_forms
 
@@ -446,19 +464,17 @@ Related types
 
    .. cpp:function:: static void assign(CardSelectionBehaviorPropertyCapability& capability, CardSelectionBehavior incoming)
 
-      Writes ``selection_behavior``; ``(*control).selection_behavior = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An undeclared value throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<CardSelectionBehavior, CardSelectionBehaviorPropertyCapability<Declaring>> selection_behavior
 
-      Default: ``{CardSelectionBehavior::manual}``.
+      Whether activation only notifies (manual, the default) or also selects or toggles the card before activated is raised. An undeclared value throws std::invalid_argument. Default: ``{CardSelectionBehavior::manual}``.
 
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: CompositeChildType final
 
    ``#include <gui_forms/composites/composite_control/composite_control.hpp>`` (:src:`source <include/gui_forms/composites/composite_control/composite_control.hpp>`)
-
-   One control type a composite's children may name besides the base ``user_control``: its registered ``name``, ``create``, the function that makes one with a stable ID, and ``bind_command``, the function that binds a :cpp:class:`Command <gui_forms::Command>` to one, set only for a type with ``bind(Command&)``. ``composite_child_type<ControlType>(name)`` makes the entry. A definition loaded at run time lists the types its document uses; a generated composite header lists them for the build.
 
    .. cpp:member:: std::string_view name
 
@@ -553,11 +569,11 @@ Related types
 
    .. cpp:function:: static void assign(ContainerControlAutoValidateCapability& capability, AutoValidate incoming)
 
-      Writes ``auto_validate``; ``(*control).auto_validate = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. A value outside the AutoValidate choices throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<AutoValidate, ContainerControlAutoValidateCapability<Declaring>> auto_validate
 
-      Default: ``{AutoValidate::inherit}``.
+      How focus changes validate the controls they leave (Windows Forms' AutoValidate); inherit takes the nearest container's policy (effective_auto_validate resolves it). A change raises auto_validate_changed. A value outside the AutoValidate choices throws std::invalid_argument. Default: ``{AutoValidate::inherit}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -602,9 +618,11 @@ Related types
 
    .. cpp:function:: static void assign(ExpandableSectionsSingleOpenCapability& capability, bool incoming)
 
-      Writes ``single_open``; ``(*control).single_open = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, ExpandableSectionsSingleOpenCapability<Declaring>> single_open
+
+      Whether at most one section is open (an accordion). Turning it on keeps the first open section and closes the others.
 
 .. cpp:namespace:: gui_forms
 
@@ -612,15 +630,23 @@ Related types
 
    ``#include <gui_forms/controls/group_box.hpp>`` (:src:`source <include/gui_forms/controls/group_box.hpp>`)
 
-   Stage T1 anatomy, as dot members: a face, the frame and the caption.
+   The parts it publishes, as dot members: a face, the frame and the caption.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
+
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -663,11 +689,11 @@ Related types
 
    .. cpp:function:: static void assign(GroupBoxUseMnemonicCapability& capability, bool incoming)
 
-      Writes ``use_mnemonic``; ``(*control).use_mnemonic = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, GroupBoxUseMnemonicCapability<Declaring>> use_mnemonic
 
-      Default: ``{true}``.
+      Whether an ampersand in the caption marks the access key (UseMnemonic); the access key moves the focus to the group's first focusable child. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -697,17 +723,17 @@ Related types
 
    .. cpp:function:: static void assign(MaterialPanelMaterialCapability& capability, SurfaceMaterial incoming)
 
-      Writes ``material``; ``(*control).material = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid or unbounded recipe, or an image the attached window does not hold, throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<SurfaceMaterial, MaterialPanelMaterialCapability<Declaring>> material
+
+      The surface recipe painted behind the content; a change repaints and raises material_changed. An invalid or unbounded recipe, or an image the attached window does not hold, throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: NavigationPane::Item final
 
    ``#include <gui_forms/controls/navigation_pane.hpp>`` (:src:`source <include/gui_forms/controls/navigation_pane.hpp>`)
-
-   One page entry of a :cpp:class:`NavigationPane <gui_forms::NavigationPane>`, as ``realized_items()`` returns it: its ``kind`` (a large button or an icon in the overflow row), its position in the page set, its :cpp:class:`PageId <gui_forms::PageId>` and ``stable_id``, the parts of its own item system (``button`` for a large button, ``icon`` for an icon; the other record is absent) and its states.
 
    .. cpp:member:: NavigationPaneItemKind kind
 
@@ -733,15 +759,23 @@ Related types
 
    ``#include <gui_forms/controls/navigation_pane.hpp>`` (:src:`source <include/gui_forms/controls/navigation_pane.hpp>`)
 
-   The states of one :cpp:class:`NavigationPane <gui_forms::NavigationPane>` page entry: ``hot``, ``pressed``, ``selected`` and ``focus_visible``.
+   The states of one realized item, as dot members.
 
    .. cpp:member:: bool hot
 
+      Whether one realized item is in the ``hot`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether one realized item is in the ``pressed`` state.
 
    .. cpp:member:: bool selected
 
+      Whether one realized item is in the ``selected`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether one realized item is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -753,9 +787,15 @@ Related types
 
    .. cpp:member:: PartGeometry nav_page_face
 
+      The ``nav_page_face`` part of one realized page button: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry nav_page_icon
 
+      The ``nav_page_icon`` part of one realized page button: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry nav_page_label
+
+      The ``nav_page_label`` part of one realized page button: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -767,9 +807,15 @@ Related types
 
    .. cpp:member:: PartGeometry nav_overflow_face
 
+      The ``nav_overflow_face`` part of one realized page icon: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry nav_overflow_icon
 
+      The ``nav_overflow_icon`` part of one realized page icon: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry nav_overflow_label
+
+      The ``nav_overflow_label`` part of one realized page icon: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -777,49 +823,91 @@ Related types
 
    ``#include <gui_forms/controls/navigation_pane.hpp>`` (:src:`source <include/gui_forms/controls/navigation_pane.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's. The overlay parts are in the pane's coordinates although the overlay lies outside it, and are present only while it is open.
+   The parts it publishes, as dot members; its states are Control's. The overlay parts are in the pane's coordinates although the overlay lies outside it, and are present only while it is open.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry header
+
+      The ``header`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry header_icon
 
+      The ``header_icon`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry header_label
+
+      The ``header_label`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry collapse_button
 
+      The ``collapse_button`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry collapse_glyph
+
+      The ``collapse_glyph`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content
 
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry grip_bar
+
+      The ``grip_bar`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry grip
 
+      The ``grip`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry button_area
+
+      The ``button_area`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry overflow_area
 
+      The ``overflow_area`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry configure_button
+
+      The ``configure_button`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry configure_glyph
 
+      The ``configure_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry collapsed_bar
+
+      The ``collapsed_bar`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry collapsed_label
 
+      The ``collapsed_label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry overlay_shadow
+
+      The ``overlay_shadow`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry overlay_face
 
+      The ``overlay_face`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry overlay_header
+
+      The ``overlay_header`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry overlay_label
 
+      The ``overlay_label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry overlay_content
 
+      The ``overlay_content`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -834,11 +922,7 @@ Related types
 
    .. cpp:function:: static void assign(NavigationPaneButtonCountCapability& capability, std::size_t incoming)
 
-      Writes ``button_count``; ``(*control).button_count = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A count above PageSetLimits::maximum_capacity throws ``std::out_of_range``.
-
    .. cpp:function:: static std::size_t read(const NavigationPaneButtonCountCapability& capability)
-
-      Returns the current ``button_count``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).button_count.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::size_t, NavigationPaneButtonCountCapability<Declaring>> button_count
 
@@ -871,7 +955,7 @@ Related types
 
    .. cpp:member:: bool focus_region
 
-      Whether the pane registers itself as an F6 region of its window while attached (owner decision RB-17); on by default.
+      Whether the pane registers itself as an F6 region of its window while attached; on by default.
 
 .. cpp:namespace:: gui_forms
 
@@ -886,11 +970,7 @@ Related types
 
    .. cpp:function:: static void assign(NavigationPaneCollapsedCapability& capability, bool incoming)
 
-      Writes ``collapsed``; ``(*control).collapsed = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
-
    .. cpp:function:: static bool read(const NavigationPaneCollapsedCapability& capability)
-
-      Returns the current ``collapsed``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).collapsed.read()`` calls it.
 
    .. cpp:member:: PropertyView<bool, NavigationPaneCollapsedCapability<Declaring>> collapsed
 
@@ -907,11 +987,11 @@ Related types
 
    .. cpp:function:: static void assign(NavigationPaneExpandedWidthCapability& capability, double incoming)
 
-      Writes ``expanded_width``; ``(*control).expanded_width = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. A width outside 80 to 1024 throws ``std::out_of_range``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, NavigationPaneExpandedWidthCapability<Declaring>> expanded_width
 
-      Default: ``{220.0}``.
+      The width the pane asks for while expanded, and the overlay's width; 220 by default. A width outside 80 to 1024 throws std::out_of_range. Default: ``{220.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -919,18 +999,18 @@ Related types
 
    ``#include <gui_forms/controls/navigation_pane_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/navigation_pane_capabilities.hpp>`)
 
-   Whether the pane registers itself as an F6 region of its window while attached (owner decision RB-17); on by default.
+   Whether the pane registers itself as an F6 region of its window while attached; on by default.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(NavigationPaneFocusRegionCapability& capability, bool incoming)
 
-      Writes ``focus_region``; ``(*control).focus_region = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, NavigationPaneFocusRegionCapability<Declaring>> focus_region
 
-      Default: ``{true}``.
+      Whether the pane registers itself as an F6 region of its window while attached; on by default. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -945,9 +1025,11 @@ Related types
 
    .. cpp:function:: static void assign(NavigationPaneImageListCapability& capability, std::shared_ptr<ImageList> incoming)
 
-      Writes ``image_list``; ``(*control).image_list = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. A disposed list or one bound to another window throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::shared_ptr<ImageList>, NavigationPaneImageListCapability<Declaring>> image_list
+
+      Images for the pages' image_keys, or null. A disposed list or one bound to another window throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -955,7 +1037,7 @@ Related types
 
    ``#include <gui_forms/controls/navigation_pane.hpp>`` (:src:`source <include/gui_forms/controls/navigation_pane.hpp>`)
 
-   "Navigation pane options..." was chosen from the configure menu. The pane has no options dialog of its own (owner decision DK-39, question P30); the program shows its own.
+   "Navigation pane options..." was chosen from the configure menu. The pane has no options dialog of its own; the program shows its own.
 
    .. cpp:member:: std::string pane_id
 
@@ -991,7 +1073,7 @@ Related types
 
    ``#include <gui_forms/controls/page_strip.hpp>`` (:src:`source <include/gui_forms/controls/page_strip.hpp>`)
 
-   A request to close a closable page. The strip never removes a page itself: whoever owns the set decides (owner decision DK-38). A handler that acts on the request, or refuses it (a document that asks to save and is cancelled), sets ``handled``. A PageView whose close policy is ``remove_when_unhandled`` removes the page after the handlers when none set it; a docking owner only requests.
+   A request to close a closable page. The strip never removes a page itself: whoever owns the set decides. A handler that acts on the request, or refuses it (a document that asks to save and is cancelled), sets ``handled``. A PageView whose close policy is ``remove_when_unhandled`` removes the page after the handlers when none set it; a docking owner only requests.
 
    .. cpp:member:: PageId page
 
@@ -1007,7 +1089,7 @@ Related types
 
    ``#include <gui_forms/controls/page_view.hpp>`` (:src:`source <include/gui_forms/controls/page_view.hpp>`)
 
-   A selected page has no content yet (owner decision DK-16). A handler supplies it with ``set_page_content`` (or the set's ``set_content``); a page left without content shows an empty content area and is not asked again.
+   A selected page has no content yet. A handler supplies it with ``set_page_content`` (or the set's ``set_content``); a page left without content shows an empty content area and is not asked again.
 
    .. cpp:member:: PageId page
 
@@ -1048,8 +1130,6 @@ Related types
    .. rubric:: Properties
 
    .. cpp:function:: const Control::Ptr& control() const noexcept
-
-      The application's control this page shows while selected. Never null.
 
 .. cpp:namespace:: gui_forms
 
@@ -1135,8 +1215,6 @@ Related types
 
    ``#include <gui_forms/controls/page_strip.hpp>`` (:src:`source <include/gui_forms/controls/page_strip.hpp>`)
 
-   One tab of a :cpp:class:`PageStrip <gui_forms::PageStrip>`, as ``realized_items()`` returns it: its page's position in the set, its :cpp:class:`PageId <gui_forms::PageId>` and ``stable_id``, the geometry of its parts (:cpp:class:`ItemParts <gui_forms::BackstageView::ItemParts>`) and its states (:cpp:class:`ItemStates <gui_forms::BackstageView::ItemStates>`). Only tabs laid out are returned, not those scrolled out of view or hidden.
-
    .. cpp:member:: PagePosition position
 
       The page's position in the set.
@@ -1145,9 +1223,15 @@ Related types
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -1159,9 +1243,15 @@ Related types
 
    .. cpp:member:: PartGeometry tab
 
+      The ``tab`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry tab_icon
 
+      The ``tab_icon`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry tab_label
+
+      The ``tab_label`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry tab_modified
 
@@ -1169,7 +1259,11 @@ Related types
 
    .. cpp:member:: PartGeometry tab_close
 
+      The ``tab_close`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry tab_close_glyph
+
+      The ``tab_close_glyph`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry tab_pin
 
@@ -1177,11 +1271,15 @@ Related types
 
    .. cpp:member:: PartGeometry tab_pin_glyph
 
+      The ``tab_pin_glyph`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry tab_seam
 
       The selected tab's join with the content, on the content's side.
 
    .. cpp:member:: PartGeometry tab_focus
+
+      The ``tab_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1189,17 +1287,27 @@ Related types
 
    ``#include <gui_forms/controls/page_strip.hpp>`` (:src:`source <include/gui_forms/controls/page_strip.hpp>`)
 
-   The states of one :cpp:class:`PageStrip <gui_forms::PageStrip>` tab: ``hot``, ``pressed``, ``selected``, ``disabled``, ``focus_visible``, ``captured`` while the tab is dragged in a live reorder, and the custom states ``pinned`` (the page is in the pinned group) and ``modified`` (its content has unsaved changes).
+   The states of one realized item, as dot members.
 
    .. cpp:member:: bool hot
 
+      Whether one realized item is in the ``hot`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether one realized item is in the ``pressed`` state.
 
    .. cpp:member:: bool selected
 
+      Whether one realized item is in the ``selected`` state.
+
    .. cpp:member:: bool disabled
 
+      Whether one realized item is in the ``disabled`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether one realized item is in the ``focus_visible`` state.
 
    .. cpp:member:: bool captured
 
@@ -1207,9 +1315,11 @@ Related types
 
    .. cpp:member:: bool pinned
 
-      The admitted custom states (DK-35, DK-40): the page is in the pinned group; its content has unsaved changes.
+      The admitted custom states: the page is in the pinned group; its content has unsaved changes.
 
    .. cpp:member:: bool modified
+
+      Whether one realized item is in the ``modified`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1217,9 +1327,11 @@ Related types
 
    ``#include <gui_forms/controls/page_strip.hpp>`` (:src:`source <include/gui_forms/controls/page_strip.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
+
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry rail
 
@@ -1227,13 +1339,23 @@ Related types
 
    .. cpp:member:: PartGeometry scroll_back
 
+      The ``scroll_back`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry scroll_back_glyph
+
+      The ``scroll_back_glyph`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_forward
 
+      The ``scroll_forward`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry scroll_forward_glyph
 
+      The ``scroll_forward_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry list_button
+
+      The ``list_button`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry list_count
 
@@ -1241,11 +1363,15 @@ Related types
 
    .. cpp:member:: PartGeometry list_glyph
 
+      The ``list_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry insertion_mark
 
       The gap bar a claimant shows while dropping a page into the strip.
 
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1260,11 +1386,11 @@ Related types
 
    .. cpp:function:: static void assign(PageStripActivationPropertyCapability& capability, PageStripActivation incoming)
 
-      Writes ``activation``; ``(*control).activation = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid value throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PageStripActivation, PageStripActivationPropertyCapability<Declaring>> activation
 
-      Default: ``{PageStripActivation::automatic}``.
+      Whether moving the keyboard between tabs selects (automatic, the default) or only moves the focus (manual). An invalid value throws std::invalid_argument. Default: ``{PageStripActivation::automatic}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1308,11 +1434,11 @@ Related types
 
    .. cpp:member:: bool mnemonics_enabled
 
-      Whether ``&`` in a title marks a mnemonic that selects the page (on for strips; the document preset turns it off, DK-38). When off, a title is shown as written.
+      Whether ``&`` in a title marks a mnemonic that selects the page. When off, a title is shown as written.
 
    .. cpp:member:: bool reorder_enabled
 
-      Whether an unclaimed drag reorders tabs live (owner decision DK-39): off by default, the strip preset; PageView's document preset turns it on. Turning it off cancels a drag under way.
+      Whether an unclaimed drag reorders tabs live: off by default, the strip preset; PageView's document preset turns it on. Turning it off cancels a drag under way.
 
    .. cpp:member:: FontSpec font
 
@@ -1324,7 +1450,7 @@ Related types
 
    .. cpp:member:: ItemDrawMode draw_mode
 
-      Content-only owner drawing (owner decision W-Q6; TabControl's OwnerDrawFixed with DrawItem): in owner_draw the strip raises draw_item_content for each painted tab's content; the plate, close button, pin, modified mark and focus cue stay painted by role. An unknown mode throws std::invalid_argument.
+      Content-only owner drawing: in owner_draw the strip raises draw_item_content for each painted tab's content; the plate, close button, pin, modified mark and focus cue stay painted by role. An unknown mode throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -1339,11 +1465,11 @@ Related types
 
    .. cpp:function:: static void assign(PageStripCloseButtonsCapability& capability, PageCloseButtons incoming)
 
-      Writes ``close_buttons``; ``(*control).close_buttons = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid value throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PageCloseButtons, PageStripCloseButtonsCapability<Declaring>> close_buttons
 
-      Default: ``{PageCloseButtons::none}``.
+      Which closable tabs show their close button; see PageCloseButtons. An invalid value throws std::invalid_argument. Default: ``{PageCloseButtons::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1351,18 +1477,18 @@ Related types
 
    ``#include <gui_forms/controls/page_strip_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/page_strip_capabilities.hpp>`)
 
-   Content-only owner drawing (owner decision W-Q6; TabControl's OwnerDrawFixed with DrawItem): in owner_draw the strip raises draw_item_content for each painted tab's content; the plate, close button, pin, modified mark and focus cue stay painted by role. An unknown mode throws std::invalid_argument.
+   Content-only owner drawing: in owner_draw the strip raises draw_item_content for each painted tab's content; the plate, close button, pin, modified mark and focus cue stay painted by role. An unknown mode throws std::invalid_argument.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(PageStripDrawModeCapability& capability, ItemDrawMode incoming)
 
-      Writes ``draw_mode``; ``(*control).draw_mode = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An unknown mode throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ItemDrawMode, PageStripDrawModeCapability<Declaring>> draw_mode
 
-      Default: ``{ItemDrawMode::normal}``.
+      Content-only owner drawing: in owner_draw the strip raises draw_item_content for each painted tab's content; the plate, close button, pin, modified mark and focus cue stay painted by role. An unknown mode throws std::invalid_argument. Default: ``{ItemDrawMode::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1377,9 +1503,11 @@ Related types
 
    .. cpp:function:: static void assign(PageStripImageListCapability& capability, std::shared_ptr<ImageList> incoming)
 
-      Writes ``image_list``; ``(*control).image_list = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. A disposed list or one belonging to another window throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::shared_ptr<ImageList>, PageStripImageListCapability<Declaring>> image_list
+
+      The images a page's ``image_key`` names, or null. A disposed list or one belonging to another window throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -1394,11 +1522,11 @@ Related types
 
    .. cpp:function:: static void assign(PageStripItemSizingCapability& capability, PageItemSizing incoming)
 
-      Writes ``item_sizing``; ``(*control).item_sizing = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid sizing throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PageItemSizing, PageStripItemSizingCapability<Declaring>> item_sizing
 
-      Default: ``{PageItemSizing::content}``.
+      How wide each tab is (default content); see PageItemSizing. An invalid sizing throws std::invalid_argument. Default: ``{PageItemSizing::content}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1413,9 +1541,11 @@ Related types
 
    .. cpp:function:: static void assign(PageStripItemWidthsCapability& capability, PageItemWidths incoming)
 
-      Writes ``item_widths``; ``(*control).item_widths = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Widths outside the bounds stated on PageItemWidths throw ``std::invalid_argument``, leaving the old widths.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PageItemWidths, PageStripItemWidthsCapability<Declaring>> item_widths
+
+      The tab widths the sizing uses. Widths outside the bounds stated on PageItemWidths throw std::invalid_argument, leaving the old widths.
 
 .. cpp:namespace:: gui_forms
 
@@ -1423,18 +1553,18 @@ Related types
 
    ``#include <gui_forms/controls/page_strip_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/page_strip_capabilities.hpp>`)
 
-   Whether ``&`` in a title marks a mnemonic that selects the page (on for strips; the document preset turns it off, DK-38). When off, a title is shown as written.
+   Whether ``&`` in a title marks a mnemonic that selects the page. When off, a title is shown as written.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(PageStripMnemonicsEnabledCapability& capability, bool incoming)
 
-      Writes ``mnemonics_enabled``; ``(*control).mnemonics_enabled = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, PageStripMnemonicsEnabledCapability<Declaring>> mnemonics_enabled
 
-      Default: ``{true}``.
+      Whether ``&`` in a title marks a mnemonic that selects the page. When off, a title is shown as written. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1449,11 +1579,11 @@ Related types
 
    .. cpp:function:: static void assign(PageStripOverflowPropertyCapability& capability, PageStripOverflow incoming)
 
-      Writes ``overflow``; ``(*control).overflow = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid value throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PageStripOverflow, PageStripOverflowPropertyCapability<Declaring>> overflow
 
-      Default: ``{PageStripOverflow::scroll}``.
+      What the strip does when its tabs do not fit (default scroll); see PageStripOverflow. An invalid value throws std::invalid_argument. Default: ``{PageStripOverflow::scroll}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1468,11 +1598,11 @@ Related types
 
    .. cpp:function:: static void assign(PageStripPlacementPropertyCapability& capability, PageStripPlacement incoming)
 
-      Writes ``placement``; ``(*control).placement = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid placement throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PageStripPlacement, PageStripPlacementPropertyCapability<Declaring>> placement
 
-      Default: ``{PageStripPlacement::top}``.
+      The edge of its content the strip sits on (default top); see PageStripPlacement. An invalid placement throws std::invalid_argument. Default: ``{PageStripPlacement::top}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1480,16 +1610,18 @@ Related types
 
    ``#include <gui_forms/controls/page_strip_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/page_strip_capabilities.hpp>`)
 
-   Whether an unclaimed drag reorders tabs live (owner decision DK-39): off by default, the strip preset; PageView's document preset turns it on. Turning it off cancels a drag under way.
+   Whether an unclaimed drag reorders tabs live: off by default, the strip preset; PageView's document preset turns it on. Turning it off cancels a drag under way.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(PageStripReorderEnabledCapability& capability, bool incoming)
 
-      Writes ``reorder_enabled``; ``(*control).reorder_enabled = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, PageStripReorderEnabledCapability<Declaring>> reorder_enabled
+
+      Whether an unclaimed drag reorders tabs live: off by default, the strip preset; PageView's document preset turns it on. Turning it off cancels a drag under way.
 
 .. cpp:namespace:: gui_forms
 
@@ -1497,9 +1629,11 @@ Related types
 
    ``#include <gui_forms/controls/page_view.hpp>`` (:src:`source <include/gui_forms/controls/page_view.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
+
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry strip
 
@@ -1510,6 +1644,8 @@ Related types
       The selected page's content area.
 
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1532,7 +1668,7 @@ Related types
 
    .. cpp:member:: bool focus_region
 
-      Whether the view registers itself as an F6 region of its window (owner decision RB-17), off by default. A view nested in another region is not registered.
+      Whether the view registers itself as an F6 region of its window, off by default. A view nested in another region is not registered.
 
 .. cpp:namespace:: gui_forms
 
@@ -1547,11 +1683,11 @@ Related types
 
    .. cpp:function:: static void assign(PageViewClosePolicyPropertyCapability& capability, PageViewClosePolicy incoming)
 
-      Writes ``close_policy``; ``(*control).close_policy = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An unknown policy throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PageViewClosePolicy, PageViewClosePolicyPropertyCapability<Declaring>> close_policy
 
-      Default: ``{PageViewClosePolicy::remove_when_unhandled}``.
+      What the view does with a close request no handler took (see PageViewClosePolicy). An unknown policy throws std::invalid_argument. Default: ``{PageViewClosePolicy::remove_when_unhandled}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1566,11 +1702,11 @@ Related types
 
    .. cpp:function:: static void assign(PageViewCtrlTabPropertyCapability& capability, PageViewCtrlTab incoming)
 
-      Writes ``ctrl_tab``; ``(*control).ctrl_tab = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An unknown policy throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PageViewCtrlTab, PageViewCtrlTabPropertyCapability<Declaring>> ctrl_tab
 
-      Default: ``{PageViewCtrlTab::select_next}``.
+      What Ctrl+Tab and Ctrl+Shift+Tab do while focus is inside the view (see PageViewCtrlTab). An unknown policy throws std::invalid_argument. Default: ``{PageViewCtrlTab::select_next}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1578,18 +1714,18 @@ Related types
 
    ``#include <gui_forms/controls/page_view_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/page_view_capabilities.hpp>`)
 
-   Whether the view registers itself as an F6 region of its window (owner decision RB-17), off by default. A view nested in another region is not registered.
+   Whether the view registers itself as an F6 region of its window, off by default. A view nested in another region is not registered.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(PageViewFocusRegionCapability& capability, bool incoming)
 
-      Writes ``focus_region``; ``(*control).focus_region = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, PageViewFocusRegionCapability<Declaring>> focus_region
 
-      Default: ``{false}``.
+      Whether the view registers itself as an F6 region of its window, off by default. A view nested in another region is not registered. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1597,15 +1733,13 @@ Related types
 
    ``#include <gui_forms/controls/page_view.hpp>`` (:src:`source <include/gui_forms/controls/page_view.hpp>`)
 
-   How a :cpp:class:`PageView <gui_forms::PageView>` starts: its ``preset`` (``strip``: content-sized tabs, mnemonics, no close buttons; ``document``: close buttons, live reorder, selection after a close by most recent activation), whether pinned tabs are enabled (off by default), and the page set's ``capacity``. ``page_set_options`` gives the matching :cpp:class:`PageSetOptions <gui_forms::PageSetOptions>`.
-
    .. cpp:member:: PageViewPreset preset
 
       Default: ``{PageViewPreset::strip}``.
 
    .. cpp:member:: bool pinning_enabled
 
-      Pinned tabs (owner decision DK-31) are opt-in. Default: ``{false}``.
+      Pinned tabs are opt-in. Default: ``{false}``.
 
    .. cpp:member:: std::size_t capacity
 
@@ -1617,13 +1751,19 @@ Related types
 
    ``#include <gui_forms/controls/panel.hpp>`` (:src:`source <include/gui_forms/controls/panel.hpp>`)
 
-   Stage T1 anatomy, as dot members: the scrollable parts, a face and an edge.
+   The parts it publishes, as dot members: the scrollable parts, a face and an edge.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
 
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry edge
+
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1650,18 +1790,18 @@ Related types
 
    ``#include <gui_forms/controls/scaled_group_box_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/scaled_group_box_capabilities.hpp>`)
 
-   How the design space maps onto the arranged size (stage VA, decision 10): stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect.
+   How the design space maps onto the arranged size: stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(ScaledGroupBoxAspectCapability& capability, ScaledAspect incoming)
 
-      Writes ``aspect``; ``(*control).aspect = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Throws ``std::invalid_argument`` for a value outside ScaledAspect.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ScaledAspect, ScaledGroupBoxAspectCapability<Declaring>> aspect
 
-      Default: ``{ScaledAspect::stretch}``.
+      How the design space maps onto the arranged size: stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect. Default: ``{ScaledAspect::stretch}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1676,15 +1816,13 @@ Related types
 
    .. cpp:member:: ScaledAspect aspect
 
-      How the design space maps onto the arranged size (stage VA, decision 10): stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect.
+      How the design space maps onto the arranged size: stretch, each axis at its own ratio (the default), or uniform, one scale (the smaller axis ratio) keeping the design's proportions, aligned by viewport_fit's alignment. Either is an explicit, recorded stretch. Throws std::invalid_argument for a value outside ScaledAspect.
 
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: SectionItem final
 
    ``#include <gui_forms/controls/expandable_sections.hpp>`` (:src:`source <include/gui_forms/controls/expandable_sections.hpp>`)
-
-   One section of an :cpp:class:`ExpandableSections <gui_forms::ExpandableSections>`, as ``set_items`` takes it: an ``id`` unique in the list, the header ``label``, the ``content`` control shown when the section is open (it must have no other parent), and an optional borrowed ``Value<bool>`` model of its open state; without one the control keeps the state itself. Ids, contents and models must be distinct (``std::invalid_argument``).
 
    .. cpp:member:: std::int32_t id
 
@@ -1702,15 +1840,19 @@ Related types
 
    ``#include <gui_forms/controls/tab_control.hpp>`` (:src:`source <include/gui_forms/controls/tab_control.hpp>`)
 
-   One tab of a :cpp:class:`TabControl <gui_forms::TabControl>`, as ``realized_items()`` returns it in paint order: the tab page's ``index``, its ``stable_id``, the geometry of its parts (:cpp:class:`ItemParts <gui_forms::BackstageView::ItemParts>`) and its states (:cpp:class:`ItemStates <gui_forms::BackstageView::ItemStates>`).
-
    .. cpp:member:: std::size_t index
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -1722,13 +1864,23 @@ Related types
 
    .. cpp:member:: PartGeometry tab
 
+      The ``tab`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry tab_label
+
+      The ``tab_label`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry tab_focus
 
+      The ``tab_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry tab_seam
 
+      The ``tab_seam`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry tab_icon
+
+      The ``tab_icon`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1736,9 +1888,11 @@ Related types
 
    ``#include <gui_forms/controls/tab_control.hpp>`` (:src:`source <include/gui_forms/controls/tab_control.hpp>`)
 
-   The state of one :cpp:class:`TabControl <gui_forms::TabControl>` tab: ``selected``, true for the selected tab page's tab.
+   The states of one realized item, as dot members.
 
    .. cpp:member:: bool selected
+
+      Whether one realized item is in the ``selected`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1746,13 +1900,19 @@ Related types
 
    ``#include <gui_forms/controls/tab_control.hpp>`` (:src:`source <include/gui_forms/controls/tab_control.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
 
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry display
+
+      The ``display`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1767,11 +1927,11 @@ Related types
 
    .. cpp:function:: static void assign(TabControlAlignmentCapability& capability, TabAlignment incoming)
 
-      Writes ``alignment``; ``(*control).alignment = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An unknown alignment throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<TabAlignment, TabControlAlignmentCapability<Declaring>> alignment
 
-      Default: ``{TabAlignment::top}``.
+      The edge the tabs sit on (Windows Forms' Alignment; default top). An unknown alignment throws std::invalid_argument. Default: ``{TabAlignment::top}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1786,11 +1946,11 @@ Related types
 
    .. cpp:function:: static void assign(TabControlAppearanceCapability& capability, TabAppearance incoming)
 
-      Writes ``appearance``; ``(*control).appearance = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An unknown appearance throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<TabAppearance, TabControlAppearanceCapability<Declaring>> appearance
 
-      Default: ``{TabAppearance::normal}``.
+      How the tabs are drawn (see TabAppearance; default normal). An unknown appearance throws std::invalid_argument. Default: ``{TabAppearance::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1843,7 +2003,7 @@ Related types
 
    .. cpp:member:: ItemDrawMode draw_mode
 
-      Content-only owner drawing of the tabs (owner decision W-Q6; Windows Forms' DrawMode with DrawItem), the strip's: in ItemDrawMode::owner_draw draw_item_content is raised for each painted tab's icon and label, with the tab's index and its page's stable ID; the tab's plate and focus cue stay painted by role. See PageStrip::draw_item_content.
+      Content-only owner drawing of the tabs, the strip's: in ItemDrawMode::owner_draw draw_item_content is raised for each painted tab's icon and label, with the tab's index and its page's stable ID; the tab's plate and focus cue stay painted by role. See PageStrip::draw_item_content.
 
    .. cpp:member:: stxlib::Optional<std::size_t> selected_index
 
@@ -1859,18 +2019,14 @@ Related types
 
    ``#include <gui_forms/controls/tab_control_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/tab_control_capabilities.hpp>`)
 
-   Content-only owner drawing of the tabs (owner decision W-Q6; Windows Forms' DrawMode with DrawItem), the strip's: in ItemDrawMode::owner_draw draw_item_content is raised for each painted tab's icon and label, with the tab's index and its page's stable ID; the tab's plate and focus cue stay painted by role. See PageStrip::draw_item_content.
+   Content-only owner drawing of the tabs, the strip's: in ItemDrawMode::owner_draw draw_item_content is raised for each painted tab's icon and label, with the tab's index and its page's stable ID; the tab's plate and focus cue stay painted by role. See PageStrip::draw_item_content.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(TabControlDrawModeCapability& capability, ItemDrawMode incoming)
 
-      Writes ``draw_mode``; ``(*control).draw_mode = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
-
    .. cpp:function:: static ItemDrawMode read(const TabControlDrawModeCapability& capability)
-
-      Returns the current ``draw_mode``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).draw_mode.read()`` calls it.
 
    .. cpp:member:: PropertyView<ItemDrawMode, TabControlDrawModeCapability<Declaring>> draw_mode
 
@@ -1903,9 +2059,11 @@ Related types
 
    .. cpp:function:: static void assign(TabControlImageListCapability& capability, std::shared_ptr<ImageList> incoming)
 
-      Writes ``image_list``; ``(*control).image_list = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. A disposed list or one belonging to another window throws ``std::invalid_argument`` and keeps the old list.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::shared_ptr<ImageList>, TabControlImageListCapability<Declaring>> image_list
+
+      The images the pages' image_key and image_index name (Windows Forms' ImageList), or null; a tab shows its image before its text. A disposed list or one belonging to another window throws std::invalid_argument and keeps the old list.
 
 .. cpp:namespace:: gui_forms
 
@@ -1920,11 +2078,11 @@ Related types
 
    .. cpp:function:: static void assign(TabControlItemSizeCapability& capability, Size incoming)
 
-      Writes ``item_size``; ``(*control).item_size = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. A tab's size: its height across the row, and its width along it in TabSizeMode::fixed (default 120 by 30). A size that is not finite, under 24 by 18 or over 1024 by 1024 throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<Size, TabControlItemSizeCapability<Declaring>> item_size
 
-      Default: ``{Size{120.0, 30.0}}``.
+      A tab's size: its height across the row, and its width along it in TabSizeMode::fixed (default 120 by 30). A size that is not finite, under 24 by 18 or over 1024 by 1024 throws std::invalid_argument. Default: ``{Size{120.0, 30.0}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1939,11 +2097,7 @@ Related types
 
    .. cpp:function:: static void assign(TabControlSelectedIndexCapability& capability, stxlib::Optional<std::size_t> incoming)
 
-      Writes ``selected_index``; ``(*control).selected_index = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A write past the end throws ``std::out_of_range``, none throws ``std::invalid_argument``.
-
    .. cpp:function:: static stxlib::Optional<std::size_t> read(const TabControlSelectedIndexCapability& capability)
-
-      Returns the current ``selected_index``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).selected_index.read()`` calls it.
 
    .. cpp:member:: PropertyView<stxlib::Optional<std::size_t>, TabControlSelectedIndexCapability<Declaring>> selected_index
 
@@ -1960,11 +2114,7 @@ Related types
 
    .. cpp:function:: static void assign(TabControlSelectedTabCapability& capability, std::shared_ptr<TabPage> incoming)
 
-      Writes ``selected_tab``; ``(*control).selected_tab = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A write selects a page of this control as selected_index does. A page that is not this control's, or null, throws ``std::invalid_argument``.
-
    .. cpp:function:: static std::shared_ptr<TabPage> read(const TabControlSelectedTabCapability& capability)
-
-      Returns the current ``selected_tab``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).selected_tab.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::shared_ptr<TabPage>, TabControlSelectedTabCapability<Declaring>> selected_tab
 
@@ -1981,11 +2131,11 @@ Related types
 
    .. cpp:function:: static void assign(TabControlSizeModeCapability& capability, TabSizeMode incoming)
 
-      Writes ``size_mode``; ``(*control).size_mode = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An unknown mode throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<TabSizeMode, TabControlSizeModeCapability<Declaring>> size_mode
 
-      Default: ``{TabSizeMode::normal}``.
+      How wide each tab is (see TabSizeMode; default normal). An unknown mode throws std::invalid_argument. Default: ``{TabSizeMode::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2023,11 +2173,7 @@ Related types
 
    .. cpp:function:: static void assign(TabPageImageIndexCapability& capability, int incoming)
 
-      Writes ``image_index``; ``(*control).image_index = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. An index below -1 throws ``std::out_of_range``.
-
    .. cpp:function:: static int read(const TabPageImageIndexCapability& capability)
-
-      Returns the current ``image_index``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).image_index.read()`` calls it.
 
    .. cpp:member:: PropertyView<int, TabPageImageIndexCapability<Declaring>> image_index
 
@@ -2044,11 +2190,7 @@ Related types
 
    .. cpp:function:: static void assign(TabPageImageKeyCapability& capability, std::string incoming)
 
-      Writes ``image_key``; ``(*control).image_key = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A write clears image_index, as in Windows Forms; an empty key shows no image, and so does a key the list does not have. A key that is not valid UTF-8 or is longer than 256 bytes throws ``std::invalid_argument``.
-
    .. cpp:function:: static std::string read(const TabPageImageKeyCapability& capability)
-
-      Returns the current ``image_key``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).image_key.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::string, TabPageImageKeyCapability<Declaring>> image_key
 
@@ -2077,11 +2219,7 @@ Related types
 
    .. cpp:function:: static void prepare_edit(TextItemsCapability& capability, const CollectionEdit& edit, std::span<std::string> incoming)
 
-      Called by the ``items`` cell before an edit is stored: passes the edit and the incoming elements to the declaring control's :cpp:func:`prepare_edit <gui_forms::TextItemsCapability::prepare_edit>`, which checks them, may coerce them and readies its own per-element state. A throw refuses the edit; nothing has changed.
-
    .. cpp:function:: static void written(TextItemsCapability& capability, const CollectionEdit& edit)
-
-      Called by the ``items`` cell after an edit is stored: passes the edit to the declaring control's :cpp:func:`written <gui_forms::TextItemsCapability::written>` hook. Always follows a :cpp:func:`prepare_edit <gui_forms::TextItemsCapability::prepare_edit>` that returned.
 
 
    .. rubric:: Extension points
@@ -2119,11 +2257,11 @@ Related types
 
    .. cpp:function:: static void assign(VisualRoleCapability& capability, ControlVisualRole incoming)
 
-      Writes ``visual_role``; ``(*control).visual_role = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ControlVisualRole, VisualRoleCapability<Declaring>> visual_role
 
-      Default: ``{ControlVisualRole::panel}``.
+      The recipe family the panel paints with: window, panel, card, editor (the recessed field ground of the Panel-derived editors such as NumericUpDown and TreeView), or notice (a staged InstrumentRack module). Default: ``{ControlVisualRole::panel}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2131,15 +2269,23 @@ Related types
 
    ``#include <gui_forms/controls/wizard.hpp>`` (:src:`source <include/gui_forms/controls/wizard.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
+
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry divider
+
+      The ``divider`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2154,11 +2300,11 @@ Related types
 
    .. cpp:function:: static void assign(WizardBackTextCapability& capability, std::string incoming)
 
-      Writes ``back_text``; ``(*control).back_text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, WizardBackTextCapability<Declaring>> back_text
 
-      Default: ``{"< Back"}``.
+      The Back button's text. Must be valid UTF-8 (std::invalid_argument). Default: ``{"< Back"}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2173,11 +2319,11 @@ Related types
 
    .. cpp:function:: static void assign(WizardCancelTextCapability& capability, std::string incoming)
 
-      Writes ``cancel_text``; ``(*control).cancel_text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, WizardCancelTextCapability<Declaring>> cancel_text
 
-      Default: ``{"Cancel"}``.
+      The Cancel button's text. Must be valid UTF-8 (std::invalid_argument). Default: ``{"Cancel"}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2227,11 +2373,11 @@ Related types
 
    .. cpp:function:: static void assign(WizardCurrentPageCapability& capability, std::uint32_t incoming)
 
-      Writes ``current_page``; ``(*control).current_page = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Past the last page throws ``std::invalid_argument`` (zero is always accepted).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::uint32_t, WizardCurrentPageCapability<Declaring>> current_page
 
-      Default: ``{0U}``.
+      The page shown, counted from zero among the WizardPage children. A write moves there at once and raises page_changed, without page_changing; past the last page throws std::invalid_argument (zero is always accepted). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2246,11 +2392,11 @@ Related types
 
    .. cpp:function:: static void assign(WizardFinishTextCapability& capability, std::string incoming)
 
-      Writes ``finish_text``; ``(*control).finish_text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, WizardFinishTextCapability<Declaring>> finish_text
 
-      Default: ``{"Finish"}``.
+      The Next button's text on the last page. Must be valid UTF-8 (std::invalid_argument). Default: ``{"Finish"}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2265,11 +2411,11 @@ Related types
 
    .. cpp:function:: static void assign(WizardNextTextCapability& capability, std::string incoming)
 
-      Writes ``next_text``; ``(*control).next_text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, WizardNextTextCapability<Declaring>> next_text
 
-      Default: ``{"Next >"}``.
+      The Next button's text before the last page. Must be valid UTF-8 (std::invalid_argument). Default: ``{"Next >"}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2284,11 +2430,11 @@ Related types
 
    .. cpp:function:: static void assign(WizardPageCanAdvanceCapability& capability, bool incoming)
 
-      Writes ``can_advance``; ``(*control).can_advance = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, WizardPageCanAdvanceCapability<Declaring>> can_advance
 
-      Default: ``{true}``.
+      Whether Next (or Finish) is available on this page: the page's validation gate. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2346,9 +2492,11 @@ Related types
 
    .. cpp:function:: static void assign(WizardPageDescriptionCapability& capability, std::string incoming)
 
-      Writes ``description``; ``(*control).description = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, WizardPageDescriptionCapability<Declaring>> description
+
+      The line under the title in the wizard's header; empty for none. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -2363,9 +2511,11 @@ Related types
 
    .. cpp:function:: static void assign(WizardPageTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, WizardPageTitleCapability<Declaring>> title
+
+      The page's title, shown in the wizard's header and as its step's name. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -2380,11 +2530,11 @@ Related types
 
    .. cpp:function:: static void assign(WizardShowStepIndicatorCapability& capability, bool incoming)
 
-      Writes ``show_step_indicator``; ``(*control).show_step_indicator = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, WizardShowStepIndicatorCapability<Declaring>> show_step_indicator
 
-      Default: ``{true}``.
+      Whether the step indicator shows above the page, naming every page by its title. Default: ``{true}``.
 
 Enumerations
 ------------
@@ -2638,7 +2788,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t maximum_composite_rule_depth
 
-   The deepest nesting of rule firings (Q12), counting a command a rule or another command runs (A-gf-controls-02-F2). Value: ``8U``.
+   The deepest nesting of rule firings (Q12), counting a command a rule or another command runs. Value: ``8U``.
 
 .. cpp:var:: constexpr std::size_t maximum_composite_condition_depth
 
@@ -2662,7 +2812,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double page_drag_threshold
 
-   How far a press on a tab must move, along either axis and in logical units, before it becomes a drag (owner decision DK-26). Value: ``4.0``.
+   How far a press on a tab must move, along either axis and in logical units, before it becomes a drag. Value: ``4.0``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2670,4 +2820,4 @@ Functions, constants and aliases
 
 .. cpp:function:: PageSetOptions page_set_options(const PageViewOptions& options) noexcept
 
-   The set options a view's options give: pinning and capacity as stated, and the preset's selection after a close (strip: neighbour; document: most recent, owner decision DK-37).
+   The set options a view's options give: pinning and capacity as stated, and the preset's selection after a close (strip: neighbor; document: most recent, owner decision DK-37).

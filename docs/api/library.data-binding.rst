@@ -142,7 +142,7 @@ Related types
    * - :cpp:class:`PropertyTextDefault <gui_forms::PropertyTextDefault>`
      - A :cpp:class:`PropertyDefault <gui_forms::PropertyDefault>` that is text: ``text``, a string literal with static storage.
    * - :cpp:class:`PropertyType <gui_forms::PropertyType>`
-     - A property's runtime type (study section 15; numpy's dtype): the binding kind, whether empty is a value, and an enumeration's finite choice set.
+     - A property's runtime type: the binding kind, whether empty is a value, and an enumeration's finite choice set.
    * - :cpp:class:`PropertyView <gui_forms::PropertyView>`
      - A property whose value has another owner (study section 14, G2: an editing engine's text, a selection derived from item state): the capability's only member, with PropertyCell's spelling and no storage.
    * - :cpp:class:`RequestedIndex <gui_forms::RequestedIndex>`
@@ -1152,7 +1152,7 @@ Related types
 
    ``#include <gui_forms/binding/property_cell/property_cell.hpp>`` (:src:`source <include/gui_forms/binding/property_cell/property_cell.hpp>`)
 
-   A property's only storage, as the single member of its capability (property-capabilities study, sections 2 and 15; owner decisions: a read is ``.read()``, a write is a touch, no implicit conversion). For example, ``TextCapability<Declaring>`` has the one member ``PropertyCell<std::string, TextCapability<Declaring>> text`` and a static ``assign(TextCapability& capability, std::string value)``, and :cpp:class:`ButtonBase <gui_forms::ButtonBase>` derives from :cpp:class:`Control <gui_forms::Control>` and ``TextCapability<ButtonBase>``. Then ``(*button).text = "OK"`` is the write and ``(*button).text.read()`` the read. (The generated API pages join comment lines, so the example stays in code spans: a bare ``*`` there opens reStructuredText emphasis.) The write calls ``Capability::assign``, which compares (an equal value does nothing: decision 3), stores through ``replace``, touches its control and raises the property's change event (decision 2). The cell is the first and only non-static member of a standard-layout capability, so the cell and its capability are pointer-interconvertible: that is the one raw address conversion, in ``capability()``, checked by ``static_assert``. The capability reaches its control with a static_cast to its declaring class. Beside the read: ``type()`` (the runtime PropertyType), ``as_type(types::x)`` (a total conversion; a pair that can fail is a compile error) and ``as_type(PropertyType)`` (any conversion, as an explicit optional result). These three need a PropertyValueTraits entry for Value. Value: the property's stored type, copyable or movable and comparable with ==. Capability: the class whose only member this cell is. The cell has no conversion operator and no ==, so a forgotten ``.read()`` does not compile, and it cannot be copied: a property is part of its control.
+   A property's only storage, as the single member of its capability (property-capabilities study, sections 2 and 15; owner decisions: a read is ``.read()``, a write is a touch, no implicit conversion). For example, ``TextCapability<Declaring>`` has the one member ``PropertyCell<std::string, TextCapability<Declaring>> text`` and a static ``assign(TextCapability& capability, std::string value)``, and :cpp:class:`ButtonBase <gui_forms::ButtonBase>` derives from :cpp:class:`Control <gui_forms::Control>` and ``TextCapability<ButtonBase>``. Then ``(*button).text = "OK"`` is the write and ``(*button).text.read()`` the read. (The generated API pages join comment lines, so the example stays in code spans: a bare ``*`` there opens reStructuredText emphasis.) The write calls ``Capability::assign``, which compares (an equal value does nothing: decision 3), stores through ``replace``, touches its control and raises the property's change event. The cell is the first and only non-static member of a standard-layout capability, so the cell and its capability are pointer-interconvertible: that is the one raw address conversion, in ``capability()``, checked by ``static_assert``. The capability reaches its control with a static_cast to its declaring class. Beside the read: ``type()`` (the runtime PropertyType), ``as_type(types::x)`` (a total conversion; a pair that can fail is a compile error) and ``as_type(PropertyType)`` (any conversion, as an explicit optional result). These three need a PropertyValueTraits entry for Value. Value: the property's stored type, copyable or movable and comparable with ==. Capability: the class whose only member this cell is. The cell has no conversion operator and no ==, so a forgotten ``.read()`` does not compile, and it cannot be copied: a property is part of its control.
 
 
    .. rubric:: Construction
@@ -1298,7 +1298,7 @@ Related types
 
    .. cpp:member:: bool content_value
 
-      Whether the value is the control's content although its kind is a presentation kind (colour, font): a typography specimen's font is what it shows. A form document may set such a property; it refuses other colour and font properties (form_presentation_property) and leaves them to the project theme (owner ruling of 2026-11-04).
+      Whether the value is the control's content although its kind is a presentation kind (color, font): a typography specimen's font is what it shows. A form document may set such a property; it refuses other color and font properties (form_presentation_property) and leaves them to the project theme (owner ruling of 2026-11-04).
 
    .. cpp:member:: PropertyBindingDirection binding_direction
 
@@ -1829,7 +1829,7 @@ Related types
 
    ``#include <gui_forms/binding/property_type/property_type.hpp>`` (:src:`source <include/gui_forms/binding/property_type/property_type.hpp>`)
 
-   A property's runtime type (study section 15; numpy's dtype): the binding kind, whether empty is a value, and an enumeration's finite choice set. ``(*c).visible.type()`` returns it; ``as_type(type)`` converts to it.
+   A property's runtime type: the binding kind, whether empty is a value, and an enumeration's finite choice set. ``(*c).visible.type()`` returns it; ``as_type(type)`` converts to it.
 
    .. cpp:member:: BindingValueKind kind
 
@@ -2245,7 +2245,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::int32_t compare_binding_keys(const BindingValue& left, const BindingValue& right) noexcept
 
-   The order of two values as sort keys: negative, zero or positive. Null comes first; numbers (signed, unsigned and floating) compare by value across their kinds; text compares by code point ignoring case (the owner's ruling, 2026-11-10); false before true; values of different families order by kind; other kinds (geometry, colours, fonts, images, objects, collections) are equal to every value of their kind.
+   The order of two values as sort keys: negative, zero or positive. Null comes first; numbers (signed, unsigned and floating) compare by value across their kinds; text compares by code point ignoring case (the owner's ruling, 2026-11-10); false before true; values of different families order by kind; other kinds (geometry, colors, fonts, images, objects, collections) are equal to every value of their kind.
 
 .. cpp:function:: bool binding_predicate_holds(const BindingPredicate& predicate, const BindingValue& value) noexcept
 
@@ -2445,7 +2445,7 @@ Functions, constants and aliases
 
 .. cpp:function:: template <typename Entry, std::size_t BaseCount, std::size_t OverrideCount> constexpr std::array<Entry, BaseCount> override_property_entries(const std::array<Entry, BaseCount>& base, const std::array<Entry, OverrideCount>& overrides)
 
-   A derived type's refinement of base entries (study section 14, G3): the base's table with each entry of ``overrides`` replacing the base entry of the same name, in the base entry's slot. An override that names no base entry calls detail::fail_property_override, which is not constexpr: in a constant evaluation the table does not compile, and in a table built at run time (a function-local static) the process fails fast, so building a table never throws (STXC A5). Entry: PropertyEntry or ChildPropertyEntry.
+   A derived type's refinement of base entries: the base's table with each entry of ``overrides`` replacing the base entry of the same name, in the base entry's slot. An override that names no base entry calls detail::fail_property_override, which is not constexpr: in a constant evaluation the table does not compile, and in a table built at run time (a function-local static) the process fails fast, so building a table never throws (STXC A5). Entry: PropertyEntry or ChildPropertyEntry.
 
 .. cpp:function:: PropertyDescriptor property_table_descriptor(PropertyDescriptor descriptor, PropertyOperations operations)
 
@@ -2453,7 +2453,7 @@ Functions, constants and aliases
 
 .. cpp:function:: const PropertyEntry* find_property_entry(const Component& owner, std::string_view registered)
 
-   Table access for any property owner (study section 14, G7): the entry of ``owner``'s table with the registered name ``registered``, or null. The operations below apply one entry's rules (a null operation's default included) and check the values against its descriptor; they do not check the owner's thread or liveness, which their callers do (Control's member API) and the entries' writes do through their prepare hooks.
+   Table access for any property owner: the entry of ``owner``'s table with the registered name ``registered``, or null. The operations below apply one entry's rules (a null operation's default included) and check the values against its descriptor; they do not check the owner's thread or liveness, which their callers do (Control's member API) and the entries' writes do through their prepare hooks.
 
 .. cpp:function:: std::optional<BindingValue> read_property_entry(const Component& owner, const PropertyEntry& entry)
 

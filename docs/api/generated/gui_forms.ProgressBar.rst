@@ -63,7 +63,7 @@ gui_forms::ProgressBar
          ``std::invalid_argument``.
 
       **effect** : ``std::string``
-         The registered effect program drawn over the bar, by name (effect programs, design note section 7); empty takes the visual style's own, or the theme's.
+         The registered effect program drawn over the bar, by name; empty takes the visual style's own, or the theme's.
 
       **effect_seed** : ``stxlib::Optional<std::uint64_t>``
          The seed of the bar's effects; none derives it from the stable ID and the effect's name, so runs and checksums reproduce. A change restarts the effects.
@@ -91,7 +91,7 @@ gui_forms::ProgressBar
          What the bar's last effect selection came to: the name asked for, who asked (the application, the visual style or the theme) and the load checks' verdict.
 
       **effect_colours** : ``EffectColours``, read-only
-         The colours the bar's effects draw with (EffectFrame::colours): the primary and secondary colour roles the theme declares for the effect's part (effect_primary_property, effect_secondary_property), in the window's colour scheme and remapped by the forced high-contrast pass; the animation appearance's stripe and luminance colours where the theme declares none, or where the application set its own appearance. Under theme roles the appearance's colours keep their alpha and take the roles' red, green and blue: the stripes and the laser's phase bands the primary, the luminance band, the laser's edge and spark the secondary.
+         The colors the bar's effects draw with (EffectFrame::colors): the primary and secondary color roles the theme declares for the effect's part (effect_primary_property, effect_secondary_property), in the window's color scheme and remapped by the forced high-contrast pass; the animation appearance's stripe and luminance colors where the theme declares none, or where the application set its own appearance. Under theme roles the appearance's colors keep their alpha and take the roles' red, green and blue: the stripes and the laser's phase bands the primary, the luminance band, the laser's edge and spark the secondary.
 
       **effect_instance** : ``EffectInstance``, read-only
          The selected effect's instance (empty for none): its counters and state checksum, for diagnostics and tests.
@@ -232,7 +232,7 @@ gui_forms::ProgressBar
 
    .. cpp:member:: std::string effect
 
-      The registered effect program drawn over the bar, by name (effect programs, design note section 7); empty takes the visual style's own, or the theme's.
+      The registered effect program drawn over the bar, by name; empty takes the visual style's own, or the theme's.
 
    .. cpp:member:: stxlib::Optional<std::uint64_t> effect_seed
 
@@ -267,7 +267,7 @@ gui_forms::ProgressBar
 
    .. cpp:function:: EffectColours effect_colours() const noexcept
 
-      The colours the bar's effects draw with (EffectFrame::colours): the primary and secondary colour roles the theme declares for the effect's part (effect_primary_property, effect_secondary_property), in the window's colour scheme and remapped by the forced high-contrast pass; the animation appearance's stripe and luminance colours where the theme declares none, or where the application set its own appearance. Under theme roles the appearance's colours keep their alpha and take the roles' red, green and blue: the stripes and the laser's phase bands the primary, the luminance band, the laser's edge and spark the secondary.
+      The colors the bar's effects draw with (EffectFrame::colors): the primary and secondary color roles the theme declares for the effect's part (effect_primary_property, effect_secondary_property), in the window's color scheme and remapped by the forced high-contrast pass; the animation appearance's stripe and luminance colors where the theme declares none, or where the application set its own appearance. Under theme roles the appearance's colors keep their alpha and take the roles' red, green and blue: the stripes and the laser's phase bands the primary, the luminance band, the laser's edge and spark the secondary.
 
    .. cpp:function:: const EffectInstance& effect_instance() const noexcept
 
@@ -338,7 +338,7 @@ gui_forms::ProgressBar
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 

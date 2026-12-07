@@ -959,11 +959,11 @@ gui_forms::Ribbon
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
-      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+      Overrides ``Control::realized_item_count``: Repeated items. A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
@@ -1111,11 +1111,11 @@ gui_forms::Ribbon
 
    .. cpp:member:: constexpr double hide_hysteresis
 
-      How far, in logical units, the document area must clear its minimum before a hidden command plane shows again (owner decision 36). Default: ``8.0``.
+      How far, in logical units, the document area must clear its minimum before a hidden command plane shows again. Default: ``8.0``.
 
    .. cpp:member:: constexpr double scroll_hysteresis
 
-      How far, in logical units, the plane must clear the narrowest ladder entry before scrolling ends (owner decision 45). Default: ``8.0``.
+      How far, in logical units, the plane must clear the narrowest ladder entry before scrolling ends. Default: ``8.0``.
 
    .. cpp:member:: constexpr double maximum_tab_width
 
@@ -1123,7 +1123,7 @@ gui_forms::Ribbon
 
    .. cpp:member:: constexpr std::size_t maximum_recent_items
 
-      The application menu's recent pane (phase 6): its items and caption ("Recent documents"). While there are recent items the application menu takes only command and separator items. Throws std::invalid_argument for an empty or repeated ID, invalid or multi-line UTF-8, more than maximum_recent_items, or recent items beside an application menu with other kinds (and set_application_menu likewise for such items beside recent ones). Default: ``50U``.
+      The application menu's recent pane: its items and caption ("Recent documents"). While there are recent items the application menu takes only command and separator items. Throws std::invalid_argument for an empty or repeated ID, invalid or multi-line UTF-8, more than maximum_recent_items, or recent items beside an application menu with other kinds (and set_application_menu likewise for such items beside recent ones). Default: ``50U``.
 
 .. rubric:: Windows Forms correspondence
 

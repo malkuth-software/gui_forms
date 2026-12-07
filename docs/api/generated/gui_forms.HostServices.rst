@@ -150,7 +150,7 @@ gui_forms::HostServices
       * - :cpp:func:`apply_system_border_colour <gui_forms::HostServices::apply_system_border_colour>`
         - Colors the platform's own window border, or restores the system's color for none.
       * - :cpp:func:`apply_window_chrome <gui_forms::HostServices::apply_window_chrome>`
-        - Applies the named chrome properties of ``chrome`` to the window (Window's chrome properties): applied lists those the platform honoured; the others leave the native window as it was.
+        - Applies the named chrome properties of ``chrome`` to the window (Window's chrome properties): applied lists those the platform honored; the others leave the native window as it was.
       * - :cpp:func:`shutdown <gui_forms::HostServices::shutdown>`
         - Ends the services, once, on the UI thread: revokes the cursor lease, gives back a relative pointer, removes every tray icon, forgets live notification identities (the notifications stay in the platform's list), abandons a running drag without a report and calls ``shutdown_impl``.
       * - :cpp:func:`supports <gui_forms::HostServices::supports>`
@@ -429,7 +429,7 @@ gui_forms::HostServices
 
    .. cpp:function:: HostWindowChromeResult apply_window_chrome(const WindowChrome& chrome, WindowChromeFields fields)
 
-      Applies the named chrome properties of ``chrome`` to the window (Window's chrome properties): applied lists those the platform honoured; the others leave the native window as it was. Any value passes through as given (Window validates); refused as invalid_argument for a field outside WindowChromeFields, wrong_thread off the UI thread, after_shutdown once shut down. No capability bit: what each host can do is supported_window_chrome.
+      Applies the named chrome properties of ``chrome`` to the window (Window's chrome properties): applied lists those the platform honored; the others leave the native window as it was. Any value passes through as given (Window validates); refused as invalid_argument for a field outside WindowChromeFields, wrong_thread off the UI thread, after_shutdown once shut down. No capability bit: what each host can do is supported_window_chrome.
 
    .. cpp:function:: void shutdown() noexcept
 

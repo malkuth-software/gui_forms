@@ -86,7 +86,7 @@ gui_forms::PropertyList
          the whole list. The rows are an item system with their own parts.
 
       **realized_items** : ``std::vector<Item>``, read-only
-         The items currently realized, in paint order (owner decision 5).
+         The items currently realized, in paint order.
 
    :Events:
 
@@ -334,7 +334,7 @@ gui_forms::PropertyList
 
    .. cpp:function:: std::vector<Item> realized_items() const
 
-      The items currently realized, in paint order (owner decision 5).
+      The items currently realized, in paint order.
 
 
    .. rubric:: Events
@@ -454,7 +454,7 @@ gui_forms::PropertyList
 
    .. cpp:function:: bool content_scrolls() const noexcept override
 
-      True: its rows lie in a scrolled space of its own (scroll_offset), so an overflow scrolls them rather than scaling them (stage VA).
+      True: its rows lie in a scrolled space of its own (scroll_offset), so an overflow scrolls them rather than scaling them.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
@@ -483,11 +483,11 @@ gui_forms::PropertyList
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: std::size_t realized_item_count() const override
 
-      Overrides ``Control::realized_item_count``: Repeated items (stage T1, owner decision 5). A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
+      Overrides ``Control::realized_item_count``: Repeated items. A list, tree or grid publishes its realized (visible) items, each with the parts and states of its item system in anatomy() and the stable ID of its semantic virtual child. ``item`` counts realized items in paint order across every item system, not model positions. This is the generic path; item-bearing types also offer typed records through realized_items().
 
    .. cpp:function:: std::string realized_item_stable_id(std::size_t item) const override
 
@@ -567,7 +567,7 @@ gui_forms::PropertyList
 
       *Protected.*
 
-      on\_<property>_changed runs after a changed write's store and touch and raises the change event (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
+      on\_<property>_changed runs after a changed write's store and touch and raises the property's change event, if it has one; otherwise it does nothing (the class is final: nothing overrides it in C++). Only the properties with a Windows Forms On<Property>Changed have one.
 
 .. rubric:: Windows Forms correspondence
 

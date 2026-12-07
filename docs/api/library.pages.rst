@@ -130,7 +130,7 @@ Related types
 
    .. cpp:member:: bool modified
 
-      The page's content has unsaved changes (a document). Display only: the presenter shows it (the custom state ``modified``, owner decision DK-35) and the set attaches no meaning to it. Default: ``{false}``.
+      The page's content has unsaved changes (a document). Display only: the presenter shows it and the set attaches no meaning to it. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -248,7 +248,7 @@ Related types
 
    .. cpp:member:: bool pinning_enabled
 
-      Pinning is opt-in per set (decision 31). Default: ``{false}``.
+      Pinning is opt-in per set. Default: ``{false}``.
 
    .. cpp:member:: std::size_t capacity
 

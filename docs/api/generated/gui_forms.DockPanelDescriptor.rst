@@ -71,7 +71,7 @@ gui_forms::DockPanelDescriptor
 
    .. cpp:member:: bool dock_as_document
 
-      A tool panel that may also stand in a document stack (DK decision 20). Default: ``{false}``.
+      A tool panel that may also stand in a document stack. Default: ``{false}``.
 
    .. cpp:member:: DockGroupId group
 
@@ -79,7 +79,7 @@ gui_forms::DockPanelDescriptor
 
    .. cpp:member:: std::int32_t collapse_priority
 
-      When the window is too small, tool panels collapse to auto-hide in increasing collapse_priority (DK decision 23); the layout model only records it. Default: ``{0}``.
+      When the window is too small, tool panels collapse to auto-hide in increasing collapse_priority; the layout model only records it. Default: ``{0}``.
 
    .. cpp:member:: Size minimum_size
 

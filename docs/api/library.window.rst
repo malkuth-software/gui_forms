@@ -46,13 +46,13 @@ Related types
    * - :cpp:class:`AllocationMeasurement <gui_forms::AllocationMeasurement>`
      - What the measurement saw so far (zeros outside the measurement build).
    * - :cpp:class:`AllocationStatistics <gui_forms::AllocationStatistics>`
-     - Allocation counts of the GUI.Forms counted paths (image resources, image atlas, effects, display chunks, damage lists, text layout), one :cpp:class:`AllocationCounts <gui_forms::AllocationCounts>` per :cpp:enum:`AllocationSubsystem <gui_forms::AllocationSubsystem>`.
+     -  
    * - :cpp:class:`BackdropChain <gui_forms::BackdropChain>`
      - The chain: ``length`` live operations, applied in order, in a fixed array.
    * - :cpp:class:`BackdropChainResolution <gui_forms::BackdropChainResolution>`
      - How a window carries its chain under its grant (SurfaceRoot::backdrop_chain_resolution).
    * - :cpp:class:`BackdropOperation <gui_forms::BackdropOperation>`
-     - One step of a window's :cpp:class:`BackdropChain <gui_forms::BackdropChain>`: a Gaussian ``blur`` (``amount`` is the radius, 0 to 32 logical units), a ``saturate`` (``amount`` is the factor, 0 to 4; 1 leaves colors unchanged), or a ``tint`` (``colour``, straight alpha, composited source-over).
+     -  
    * - :cpp:class:`BlendFrameCounters <gui_forms::BlendFrameCounters>`
      - One painted frame's counts, or a sum of frames' (add_blend_frame).
    * - :cpp:class:`BlendHeatMapView <gui_forms::BlendHeatMapView>`
@@ -64,7 +64,7 @@ Related types
    * - :cpp:class:`CaretSettings <gui_forms::CaretSettings>`
      - How a text caret blinks (audit N75): blink_milliseconds is one phase, the time the caret stays shown or hidden before it toggles; 0 means the caret never blinks and stays shown (the user turned blinking off).
    * - :cpp:class:`ColourSchemeSet <gui_forms::ColourSchemeSet>`
-     - The colour schemes a theme has variants for (T4 theme variants): a theme sheet declares them with ``:root { color-scheme: light dark }``, a definition built in code sets them.
+     - The color schemes a theme has variants for (T4 theme variants): a theme sheet declares them with ``:root { color-scheme: light dark }``, a definition built in code sets them.
    * - :cpp:class:`ControlAvailabilityChange <gui_forms::ControlAvailabilityChange>`
      - ControlAvailabilityChange carries authoritative runtime/stable identity and effective visibility/enabled state after retained lifecycle change.
    * - :cpp:class:`ControlCaptureOptions <gui_forms::ControlCaptureOptions>`
@@ -72,7 +72,7 @@ Related types
    * - :cpp:class:`ControlLookup <gui_forms::ControlLookup>`
      - What SurfaceRoot::control found: the one control with the ID, or why there is none (then ``control`` is null).
    * - :cpp:class:`ControlSnapshot <gui_forms::ControlSnapshot>`
-     - A control subtree drawn into an image of the window's registry by ``Window::snapshot_control``: the ``image`` (premultiplied BGRA; transparent where the subtree paints nothing), its ``logical_size``, the ``scale`` it was drawn at (above 0, at most 8), and its size in pixels, the logical size times the scale rounded up.
+     -  
    * - :cpp:class:`DeferredInputSnapshot <gui_forms::DeferredInputSnapshot>`
      - DeferredInputSnapshot preserves the route, transformed event, and target identity required to resume deferred input safely.
    * - :cpp:class:`DevicePixelRect <gui_forms::DevicePixelRect>`
@@ -118,7 +118,7 @@ Related types
    * - :cpp:class:`InvalidationOutline <gui_forms::InvalidationOutline>`
      - One presented area: its bounds in window logical units, its cause, the control that caused it where known (its stable id; empty otherwise), and when it was presented.
    * - :cpp:class:`InvalidationOutlineStyle <gui_forms::InvalidationOutlineStyle>`
-     - A cause's outline: its colour, its stroke width in logical units, its dash and gap lengths in logical units (no dash: solid), and whether it is drawn as two parallel lines.
+     - A cause's outline: its color, its stroke width in logical units, its dash and gap lengths in logical units (no dash: solid), and whether it is drawn as two parallel lines.
    * - :cpp:class:`InvalidationOverlay <gui_forms::InvalidationOverlay>`
      - A window's live outlines.
    * - :cpp:class:`InvalidationOverlayTarget <gui_forms::InvalidationOverlayTarget>`
@@ -130,7 +130,7 @@ Related types
    * - :cpp:class:`LibraryAllocator <gui_forms::LibraryAllocator>`
      - Not final: libstdc++'s containers derive from their allocator.
    * - :cpp:class:`LibraryAllocator::rebind <gui_forms::LibraryAllocator::rebind>`
-     - The allocator-traits rebind of :cpp:class:`LibraryAllocator <gui_forms::LibraryAllocator>`: ``other`` is ``LibraryAllocator<Other>``, so a container that allocates nodes of another type keeps the GUI.Forms library allocator.
+     -  
    * - :cpp:class:`LiveSurfacePairingListener <gui_forms::LiveSurfacePairingListener>`
      - Told that a live surface's frame was presented unpaired: older than the content tag its control required (Window::require_live_surface_content), once per required tag.
    * - :cpp:class:`LiveSurfacePresentation <gui_forms::LiveSurfacePresentation>`
@@ -138,7 +138,7 @@ Related types
    * - :cpp:class:`MdiChildActivation <gui_forms::MdiChildActivation>`
      - What Window::mdi_child_activate reports: the active child before and after (none when there was none, or none is left).
    * - :cpp:class:`NativePopupOptions <gui_forms::NativePopupOptions>`
-     - How ``Window::open_native_popup`` opens a popup in its own undecorated native window: its ``focus`` (passive, the owner keeps the keyboard and keys are routed to the popup; or ``takes_focus``, activated when shown and the owner's focus restored on close), an optional ``backdrop`` chain (a blur becomes the system material granted to the popup window; GUI.Forms paints only the tint), and the ``fallback`` when the run cannot open a native popup (an overlay in the owner, or nothing).
+     -  
    * - :cpp:class:`NativePopupToken <gui_forms::NativePopupToken>`
      - Keeps one popup open (Window::open_native_popup).
    * - :cpp:class:`OffscreenAttachment <gui_forms::OffscreenAttachment>`
@@ -150,7 +150,7 @@ Related types
    * - :cpp:class:`OffscreenRasterCreateResult <gui_forms::OffscreenRasterCreateResult>`
      - OffscreenRaster::create's outcome: the raster, or why there is none.
    * - :cpp:class:`OffscreenRasterOptions <gui_forms::OffscreenRasterOptions>`
-     - Options of ``OffscreenRaster::create``: ``font_directory``, a directory of the bundled faces to read in place of the embedded font pack.
+     -  
    * - :cpp:class:`OverflowOutline <gui_forms::OverflowOutline>`
      - One overflowing owner's outline: its child viewport (or, for the root, the root slot) in window logical units.
    * - :cpp:class:`OverlayOptions <gui_forms::OverlayOptions>`
@@ -172,13 +172,13 @@ Related types
    * - :cpp:class:`PresentationDeclaration <gui_forms::PresentationDeclaration>`
      - What a host declares when it attaches a window.
    * - :cpp:class:`PresentationExtensions <gui_forms::PresentationExtensions>`
-     - The optional presentation features a host declares when it attaches a window: ``partial_present`` (it copies a bounded rectangle set to the screen, not their union; required by paint contract version 2), ``zero_copy_import`` (finished pixels reach the screen without a CPU copy), ``presentation_fence`` (it tells submission apart from compositor acknowledgement), and ``native_surface_lease`` (an opaque platform surface lease exists).
+     -  
    * - :cpp:class:`PresentationOverrides <gui_forms::PresentationOverrides>`
      - The presentation fields one window overrides (APP_WINDOW_RULES_DESIGN A.2): each set field wins over the window's own settings, which come from its application or its host; an unset field follows them.
    * - :cpp:class:`PresentationSettings <gui_forms::PresentationSettings>`
      - PresentationSettings keeps logical text scaling, contrast, motion, and sound preferences independent from device scale and native host mechanics.
    * - :cpp:class:`PresentedArea <gui_forms::PresentedArea>`
-     - The screen area one presentation copied (stage DP): device pixels, the rectangles they were copied in, and the time spent only copying them (pixel conversion and the native copy, not painting).
+     - The screen area one presentation copied: device pixels, the rectangles they were copied in, and the time spent only copying them (pixel conversion and the native copy, not painting).
    * - :cpp:class:`PressTrace <gui_forms::PressTrace>`
      - The last primary press: where it landed and how the route treated it.
    * - :cpp:class:`RefreshCounterTiming <gui_forms::RefreshCounterTiming>`
@@ -196,13 +196,13 @@ Related types
    * - :cpp:class:`ShownPopupWindow <gui_forms::ShownPopupWindow>`
      - One window a Window shows over itself (Window::shown_popup_window): its model, borrowed for the current UI turn, and where it is in the owner's client coordinates.
    * - :cpp:class:`SpecimenStateResult <gui_forms::SpecimenStateResult>`
-     - What ``show_specimen_state`` and ``show_specimen_custom_state`` return: the ``route`` the state took (rest, value, presentation, environment, not declared, refused) and a ``detail``, which names the property written for a value route (``"checked"``) or gives the refusal's text for a refused write; empty otherwise.
+     -  
    * - :cpp:class:`SurfaceRequestAnswer <gui_forms::SurfaceRequestAnswer>`
      - Where a request's answers go: posted through the requesting root's dispatcher and called on its thread, in the order they were given.
    * - :cpp:class:`SurfaceRequestOutcome <gui_forms::SurfaceRequestOutcome>`
      - An answer to one request; ``id`` is the one the request API returned.
    * - :cpp:class:`SystemColourHints <gui_forms::SystemColourHints>`
-     - The host's system colours, as hints a theme may read with ``env(system-accent, <fallback>)`` and ``env(system-highlight, <fallback>)`` (T4 theme variants, owner 2026-11-04): the accent colour and the text selection colour.
+     - The host's system colors, as hints a theme may read with ``env(system-accent, <fallback>)`` and ``env(system-highlight, <fallback>)`` (T4 theme variants, owner 2026-11-04): the accent color and the text selection color.
    * - :cpp:class:`ThemeFallback <gui_forms::ThemeFallback>`
      - Presentation preferences are logical UI policy and remain independent from the native/device pixel scale.
    * - :cpp:class:`ToastDismissal <gui_forms::ToastDismissal>`
@@ -212,19 +212,19 @@ Related types
    * - :cpp:class:`ToolTipRequest <gui_forms::ToolTipRequest>`
      - One tooltip, its content as data.
    * - :cpp:class:`ToolTipSettings <gui_forms::ToolTipSettings>`
-     - How a window's one tooltip presenter behaves (owner, 2026-10-28).
+     - How a window's one tooltip presenter behaves.
    * - :cpp:class:`ValidationSnapshot <gui_forms::ValidationSnapshot>`
      - ValidationSnapshot reports attempts, outcomes, focus blocks, reentrancy rejection, bulk visits, and active transaction state.
    * - :cpp:class:`WindowBandAppearance <gui_forms::WindowBandAppearance>`
-     - How a window's outer band looks now (``Window::set_band_appearance``): its ``state`` (rest, lit, flashing, cycling, sweeping); the application's rest and lit colors, each replacing the theme's while set; the theme color role it lights in when no lit color is given; the ``frequency`` of a flash or cycle in cycles a second, lowered to 1 (the flash limit of 2 luminance transitions a second); and an optional texture under the color.
+     -  
    * - :cpp:class:`WindowBandEdges <gui_forms::WindowBandEdges>`
      - One width per edge, in logical units, before each is snapped to whole device pixels (WindowBandOptions::edges).
    * - :cpp:class:`WindowBandOptions <gui_forms::WindowBandOptions>`
      - A window's band declaration (Window::declare_band).
    * - :cpp:class:`WindowBandSnapshot <gui_forms::WindowBandSnapshot>`
-     - A window's band as it stands (Window::band_snapshot): whether it is declared and reserved, the reserved widths (snapped, logical units), the colours the strips draw now, and the corners it follows.
+     - A window's band as it stands (Window::band_snapshot): whether it is declared and reserved, the reserved widths (snapped, logical units), the colors the strips draw now, and the corners it follows.
    * - :cpp:class:`WindowBandTexture <gui_forms::WindowBandTexture>`
-     - A texture under the band's colour (owner answer 6: textures are the window band's alone).
+     - A texture under the band's color (owner answer 6: textures are the window band's alone).
    * - :cpp:class:`WindowCapabilities <gui_forms::WindowCapabilities>`
      - Every Window chrome capability, in the order Window takes them.
    * - :cpp:class:`WindowCapture <gui_forms::WindowCapture>`
@@ -238,7 +238,7 @@ Related types
    * - :cpp:class:`WindowControlBoxCapability <gui_forms::WindowControlBoxCapability>`
      - Whether the title bar has its window menu and buttons (Form.ControlBox); without it the minimize and maximize boxes go too.
    * - :cpp:class:`WindowCornerReport <gui_forms::WindowCornerReport>`
-     - The host's report of a window's corners (``HostServices::apply_window_corners``), which the outer band follows: the ``shape`` (unknown, square, rounded), the ``radius`` in logical units for rounded corners, whether the platform ``complied`` with the window's preference, whether the top corners stay square under a title bar the host draws (``top_square``), and where the report came from (``source``: the platform, macOS layout regions, AppKit's private radius getter, or nothing).
+     -  
    * - :cpp:class:`WindowCornerShapes <gui_forms::WindowCornerShapes>`
      - The corner shapes a host may report (HostCapabilities:: window_corner_shapes): Windows 11 rounds or squares, macOS reports square corners where they are (full screen, a borderless window) and nothing otherwise, X11 reports none.
    * - :cpp:class:`WindowDispatcher <gui_forms::WindowDispatcher>`
@@ -401,8 +401,6 @@ Related types
 
    ``#include <gui_forms/allocation/statistics/allocation_statistics.hpp>`` (:src:`source <include/gui_forms/allocation/statistics/allocation_statistics.hpp>`)
 
-   Allocation counts of the GUI.Forms counted paths (image resources, image atlas, effects, display chunks, damage lists, text layout), one :cpp:class:`AllocationCounts <gui_forms::AllocationCounts>` per :cpp:enum:`AllocationSubsystem <gui_forms::AllocationSubsystem>`. Returned by ``allocation_statistics()`` (process-wide since start), ``thread_allocation_statistics()`` (the calling thread) and ``AllocationScope::counted()``. The program's own allocations and GUI.Forms' other allocations are not counted, so no figure here is a process total.
-
 
    .. rubric:: Properties
 
@@ -486,22 +484,14 @@ Related types
 
    ``#include <gui_forms/presentation/backdrop/backdrop_chain.hpp>`` (:src:`source <include/gui_forms/presentation/backdrop/backdrop_chain.hpp>`)
 
-   One step of a window's :cpp:class:`BackdropChain <gui_forms::BackdropChain>`: a Gaussian :cpp:func:`blur <gui_forms::BackdropOperation::blur>` (``amount`` is the radius, 0 to 32 logical units), a :cpp:func:`saturate <gui_forms::BackdropOperation::saturate>` (``amount`` is the factor, 0 to 4; 1 leaves colors unchanged), or a :cpp:func:`tint <gui_forms::BackdropOperation::tint>` (``colour``, straight alpha, composited source-over). Built with the factories; ``backdrop_chain_valid`` checks the ranges. The theme engine lowers a theme's ``backdrop:`` property into a chain.
-
 
    .. rubric:: Methods
 
    .. cpp:function:: static BackdropOperation blur(double radius) noexcept
 
-      A blur of ``radius`` logical units. A host carries the chain's blur as the system material granted to the native window (Mica, Acrylic, vibrancy, a compositor's blur).
-
    .. cpp:function:: static BackdropOperation saturate(double factor) noexcept
 
-      A saturation by ``factor``: 1 unchanged, 0 gray. No host material takes a saturation, so a host drops it and reports that in :cpp:class:`BackdropChainResolution <gui_forms::BackdropChainResolution>`.
-
    .. cpp:function:: static BackdropOperation tint(Color colour) noexcept
-
-      A tint of ``colour`` (straight alpha), composited source-over. Under reduced transparency or without a compositor the chain collapses to its tints as one opaque color.
 
    .. cpp:member:: BackdropOperationKind kind
 
@@ -588,15 +578,9 @@ Related types
 
    .. cpp:function:: bool active() const noexcept
 
-      Whether the current frame is being counted: true after an accepted :cpp:func:`begin_frame <gui_forms::BlendStudyPlanes::begin_frame>`, false after a refused one (zero size, over 16384 by 16384 device pixels, or no storage) until the next :cpp:func:`begin_frame <gui_forms::BlendStudyPlanes::begin_frame>`.
-
    .. cpp:function:: std::uint32_t width() const noexcept
 
-      The planes' width in device pixels, as the last :cpp:func:`begin_frame <gui_forms::BlendStudyPlanes::begin_frame>` set it.
-
    .. cpp:function:: std::uint32_t height() const noexcept
-
-      The planes' height in device pixels, as the last :cpp:func:`begin_frame <gui_forms::BlendStudyPlanes::begin_frame>` set it.
 
 
    .. rubric:: Methods
@@ -619,19 +603,11 @@ Related types
 
    .. cpp:function:: void note_draw() noexcept
 
-      Counts one drawing command charged to the frame (``BlendFrameCounters::draws_counted``).
-
    .. cpp:function:: void note_opaque_fill_blended() noexcept
-
-      Counts one fill whose color has alpha 255 but was issued with a blend mode (``BlendFrameCounters::opaque_fills_blended``).
 
    .. cpp:function:: void note_opaque_image_blended() noexcept
 
-      Counts one image whose decoded pixels are all opaque but was drawn as a premultiplied, blended image (``BlendFrameCounters::opaque_images_blended``).
-
    .. cpp:function:: void note_unmeasured_text() noexcept
-
-      Counts one text run charged no area because its extent was unknown, as for prepared text (``BlendFrameCounters::text_runs_unmeasured``).
 
    .. cpp:function:: BlendFrameCounters end_frame(std::span<const DevicePixelRect> painted) noexcept
 
@@ -685,14 +661,12 @@ Related types
 
    ``#include <gui_forms/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/presentation/colour_scheme.hpp>`)
 
-   The colour schemes a theme has variants for (T4 theme variants): a theme sheet declares them with ``:root { color-scheme: light dark }``, a definition built in code sets them. Light alone by default. A set with neither is invalid (Theme::create refuses it).
+   The color schemes a theme has variants for (T4 theme variants): a theme sheet declares them with ``:root { color-scheme: light dark }``, a definition built in code sets them. Light alone by default. A set with neither is invalid (Theme::create refuses it).
 
 
    .. rubric:: Methods
 
    .. cpp:function:: constexpr bool contains(ColourScheme scheme) const noexcept
-
-      Whether the theme has a variant for ``scheme``: ``dark`` for the dark scheme, ``light`` for the light one.
 
    .. cpp:member:: bool light
 
@@ -763,8 +737,6 @@ Related types
 .. cpp:struct:: ControlSnapshot final
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
-
-   A control subtree drawn into an image of the window's registry by ``Window::snapshot_control``: the ``image`` (premultiplied BGRA; transparent where the subtree paints nothing), its ``logical_size``, the ``scale`` it was drawn at (above 0, at most 8), and its size in pixels, the logical size times the scale rounded up. The image lives until ``release_control_snapshot`` or the window's end. Windows Forms' ``Control.DrawToBitmap`` is the counterpart.
 
    .. cpp:member:: ImageId image
 
@@ -1342,8 +1314,6 @@ Related types
 
    .. cpp:function:: virtual FrameTime now() const noexcept = 0
 
-      The current time, in the same domain as the times the window is polled with (``SurfaceRoot::poll_frame_schedule``). The window's input state reads it for a held key's press time and the start of a hover. Steady-clock time unless a source is installed, as tests do.
-
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: InteractionSnapshot final
@@ -1412,7 +1382,7 @@ Related types
 
    ``#include <gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp>`` (:src:`source <include/gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp>`)
 
-   A cause's outline: its colour, its stroke width in logical units, its dash and gap lengths in logical units (no dash: solid), and whether it is drawn as two parallel lines.
+   A cause's outline: its color, its stroke width in logical units, its dash and gap lengths in logical units (no dash: solid), and whether it is drawn as two parallel lines.
 
    .. cpp:member:: Color colour
 
@@ -1441,19 +1411,15 @@ Related types
 
    .. cpp:function:: std::span<const std::string> counters() const& noexcept
 
-      The counters card's lines as last set by ``set_counters``: at most ``maximum_overlay_counter_lines``, each cut to ``maximum_overlay_counter_characters`` bytes. Empty means no card.
-
    .. cpp:function:: void set_counters(std::span<const std::string_view> lines)
 
       Replaces the counters card's lines (the window fills them from its metrics after each paint): the first maximum_overlay_counter_lines, each cut to maximum_overlay_counter_characters bytes. The lines' storage is reused, so a steady card allocates nothing. No lines, no card.
 
    .. cpp:function:: stxlib::View<OverflowOutline> overflow_outlines() const& noexcept
 
-      The overflow outlines as last set by ``set_overflow_outlines``: at most 256. Valid until the next set.
-
    .. cpp:function:: void set_overflow_outlines(stxlib::View<OverflowOutline> outlines)
 
-      Replaces the overflow outlines (the window fills them from its overflow records after each paint; stage VA): the first maximum_overflow_outlines of :cpp:func:`outlines <gui_forms::InvalidationOverlay::outlines>`. The storage is reused, so a steady set allocates nothing after the first.
+      Replaces the overflow outlines (the window fills them from its overflow records after each paint): the first maximum_overflow_outlines of :cpp:func:`outlines <gui_forms::InvalidationOverlay::outlines>`. The storage is reused, so a steady set allocates nothing after the first.
 
    .. cpp:function:: std::span<const InvalidationOutline> outlines() const& noexcept
 
@@ -1548,8 +1514,6 @@ Related types
 
    .. cpp:function:: void deallocate(Value* values, std::size_t) noexcept
 
-      Returns storage from :cpp:func:`allocate <gui_forms::LibraryAllocator::allocate>` to the GUI.Forms library allocator (``detail::library_release``); the count is ignored. A null pointer is a no-op. Never throws.
-
    .. cpp:type:: value_type = Value
 
    .. cpp:type:: size_type = std::size_t
@@ -1566,8 +1530,6 @@ Related types
 
    ``#include <gui_forms/allocation/library_memory/library_memory.hpp>`` (:src:`source <include/gui_forms/allocation/library_memory/library_memory.hpp>`)
 
-   The allocator-traits rebind of :cpp:class:`LibraryAllocator <gui_forms::LibraryAllocator>`: ``other`` is ``LibraryAllocator<Other>``, so a container that allocates nodes of another type keeps the GUI.Forms library allocator.
-
    .. cpp:type:: other = LibraryAllocator<Other>
 
 .. cpp:namespace:: gui_forms
@@ -1582,8 +1544,6 @@ Related types
    .. rubric:: Extension points
 
    .. cpp:function:: virtual void live_surface_pairing_missed(std::uint64_t content_tag) = 0
-
-      Called when a live surface's frame was presented older than the content tag its control required (``Window::require_live_surface_content``), once per required tag. Runs on the window's thread through its dispatcher, never inside the present path that found it.
 
    .. cpp:function:: virtual void live_surface_framebuffer_available()
 
@@ -1631,11 +1591,9 @@ Related types
 
    ``#include <gui_forms/window/native_popup/native_popup.hpp>`` (:src:`source <include/gui_forms/window/native_popup/native_popup.hpp>`)
 
-   How ``Window::open_native_popup`` opens a popup in its own undecorated native window: its ``focus`` (passive, the owner keeps the keyboard and keys are routed to the popup; or ``takes_focus``, activated when shown and the owner's focus restored on close), an optional ``backdrop`` chain (a blur becomes the system material granted to the popup window; GUI.Forms paints only the tint), and the ``fallback`` when the run cannot open a native popup (an overlay in the owner, or nothing).
-
    .. cpp:member:: HostPopupFocus focus
 
-      Declared per popup; there is no global rule (owner, 2026-11-04). Default: ``{HostPopupFocus::passive}``.
+      Declared per popup; there is no global rule. Default: ``{HostPopupFocus::passive}``.
 
    .. cpp:member:: stxlib::Optional<BackdropChain> backdrop
 
@@ -1668,8 +1626,6 @@ Related types
       Whether the popup is still open.
 
    .. cpp:function:: NativePopupSurface surface() const noexcept
-
-      Where the popup's content went: ``native`` (its own window), ``overlay`` (composited into the owner, the fallback), or ``none`` (nothing opened, or an empty token).
 
    .. cpp:function:: NativePopupRefusal refusal() const noexcept
 
@@ -1712,8 +1668,6 @@ Related types
 
    .. cpp:function:: Window& window() const noexcept
 
-      The window this attachment measures and captures.
-
 
    .. rubric:: Methods
 
@@ -1739,7 +1693,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<ColourScheme> colour_scheme
 
-      The colour scheme drawn; none keeps the window's.
+      The color scheme drawn; none keeps the window's.
 
    .. cpp:member:: stxlib::Optional<bool> high_contrast
 
@@ -1816,11 +1770,7 @@ Related types
 
    .. cpp:function:: static OffscreenRasterCreateResult created(std::unique_ptr<OffscreenRaster> raster)
 
-      The result of a successful ``OffscreenRaster::create``, holding ``raster``.
-
    .. cpp:function:: static OffscreenRasterCreateResult refused(OffscreenRasterError error, std::string detail)
-
-      The result of a refused ``OffscreenRaster::create``: :cpp:func:`error <gui_forms::OffscreenRasterCreateResult::error>` says why (fonts not found, fonts refused, raster refused) and :cpp:func:`detail <gui_forms::OffscreenRasterCreateResult::detail>` what was refused and where it looked.
 
    .. cpp:function:: std::unique_ptr<OffscreenRaster> take_raster() noexcept
 
@@ -1831,8 +1781,6 @@ Related types
 .. cpp:struct:: OffscreenRasterOptions final
 
    ``#include <gui_forms/capture/offscreen_raster/offscreen_raster.hpp>`` (:src:`source <include/gui_forms/capture/offscreen_raster/offscreen_raster.hpp>`)
-
-   Options of ``OffscreenRaster::create``: ``font_directory``, a directory of the bundled faces to read in place of the embedded font pack. Empty takes the source host windows take: the embedded pack, or a development build's directory.
 
    .. cpp:member:: FilePath font_directory
 
@@ -1979,7 +1927,7 @@ Related types
 
    ``#include <gui_forms/presentation/input_settings.hpp>`` (:src:`source <include/gui_forms/presentation/input_settings.hpp>`)
 
-   The pointer settings controls and the window read (the WinForms SystemInformation values), from the host where its platform offers them. GUI.Forms recognizes no gestures: controls compare a press's movement against the drag rectangle in their MouseMove and start a drag themselves. - drag_width, drag_height: the rectangle, centred on the press, the pointer must leave before a drag starts (SystemInformation.DragSize; Windows SM_CXDRAG/SM_CYDRAG, X11 XSettings Net/DndDragThreshold; macOS offers none, so its host leaves the default). - hover_milliseconds, hover_width, hover_height: how long the pointer must rest within the hover rectangle before a control raises MouseHover (SystemInformation.MouseHoverTime and MouseHoverSize). - native_hover: the host reports hover itself (HostHoverEvent, Windows WM_MOUSEHOVER); the window's own hover timer then stays off. - menu_show_milliseconds: how long the pointer rests on a menu row before its submenu opens, or before an open submenu of another row closes. GUI.Forms' own, the same on every host (default_menu_show_milliseconds, origin default_value); no host reports it, and a host's input settings report leaves the value the program set (Application or Window set_presentation_settings) as it is.
+   The pointer settings controls and the window read (the WinForms SystemInformation values), from the host where its platform offers them. GUI.Forms recognizes no gestures: controls compare a press's movement against the drag rectangle in their MouseMove and start a drag themselves. - drag_width, drag_height: the rectangle, centered on the press, the pointer must leave before a drag starts (SystemInformation.DragSize; Windows SM_CXDRAG/SM_CYDRAG, X11 XSettings Net/DndDragThreshold; macOS offers none, so its host leaves the default). - hover_milliseconds, hover_width, hover_height: how long the pointer must rest within the hover rectangle before a control raises MouseHover (SystemInformation.MouseHoverTime and MouseHoverSize). - native_hover: the host reports hover itself (HostHoverEvent, Windows WM_MOUSEHOVER); the window's own hover timer then stays off. - menu_show_milliseconds: how long the pointer rests on a menu row before its submenu opens, or before an open submenu of another row closes. GUI.Forms' own, the same on every host (default_menu_show_milliseconds, origin default_value); no host reports it, and a host's input settings report leaves the value the program set (Application or Window set_presentation_settings) as it is.
 
    .. cpp:member:: double drag_width
 
@@ -2037,8 +1985,6 @@ Related types
 
    .. cpp:function:: bool lifted() const noexcept
 
-      Whether content is lifted into the owner window's picker popup: true from an accepted :cpp:func:`lift <gui_forms::PopupLift::lift>` until :cpp:func:`release <gui_forms::PopupLift::release>`.
-
    .. cpp:function:: Window* host() const noexcept
 
       The window the content shows in while lifted (the Popup's model), or null.
@@ -2056,8 +2002,6 @@ Related types
 
    .. cpp:function:: void release() noexcept
 
-      Ends the lift: stops forwarding the owner's keys and text, hides the popup window, and takes the content out, detached again. Does nothing when nothing is lifted. The destructor and the next :cpp:func:`lift <gui_forms::PopupLift::lift>` call it.
-
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: PresentationAvailability final
@@ -2070,8 +2014,6 @@ Related types
    .. rubric:: Properties
 
    .. cpp:function:: std::string to_json() const
-
-      The record as one JSON object: ``contract_version``, ``extensions`` with its four flags, and ``lease`` with the content, rendered and presented revisions, the surface epoch, and the presentation receipts accepted and rejected.
 
    .. cpp:member:: std::uint32_t contract_version
 
@@ -2096,8 +2038,6 @@ Related types
 .. cpp:struct:: PresentationExtensions final
 
    ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
-
-   The optional presentation features a host declares when it attaches a window: ``partial_present`` (it copies a bounded rectangle set to the screen, not their union; required by paint contract version 2), ``zero_copy_import`` (finished pixels reach the screen without a CPU copy), ``presentation_fence`` (it tells submission apart from compositor acknowledgement), and ``native_surface_lease`` (an opaque platform surface lease exists). Each is reported only when true.
 
    .. cpp:member:: bool partial_present
 
@@ -2170,7 +2110,7 @@ Related types
 
    .. cpp:member:: bool reduced_transparency
 
-      Reduced transparency (stage T5, owner decision T5-Q7): the host's setting where the host reports it (capability presentation_preferences), or the application's. With it, or with high_contrast, a window's backdrop is opaque (WindowBackdropReason).
+      Reduced transparency: the host's setting where the host reports it (capability presentation_preferences), or the application's. With it, or with high_contrast, a window's backdrop is opaque (WindowBackdropReason).
 
    .. cpp:member:: std::uint32_t double_click_milliseconds
 
@@ -2190,7 +2130,7 @@ Related types
 
    .. cpp:member:: ColourScheme colour_scheme
 
-      The preferred colour scheme (EC3). A change re-resolves every part: a theme's rules may hold for one scheme only. Default: ``{ColourScheme::light}``.
+      The preferred color scheme (EC3). A change re-resolves every part: a theme's rules may hold for one scheme only. Default: ``{ColourScheme::light}``.
 
    .. cpp:member:: double minimum_content_scale
 
@@ -2202,7 +2142,7 @@ Related types
 
    ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
-   The screen area one presentation copied (stage DP): device pixels, the rectangles they were copied in, and the time spent only copying them (pixel conversion and the native copy, not painting).
+   The screen area one presentation copied: device pixels, the rectangles they were copied in, and the time spent only copying them (pixel conversion and the native copy, not painting).
 
    .. cpp:member:: std::uint64_t device_pixels
 
@@ -2388,8 +2328,6 @@ Related types
 
    ``#include <gui_forms/capture/specimen_states/specimen_states.hpp>`` (:src:`source <include/gui_forms/capture/specimen_states/specimen_states.hpp>`)
 
-   What ``show_specimen_state`` and ``show_specimen_custom_state`` return: the ``route`` the state took (rest, value, presentation, environment, not declared, refused) and a ``detail``, which names the property written for a value route (``"checked"``) or gives the refusal's text for a refused write; empty otherwise.
-
    .. cpp:member:: SpecimenStateRoute route
 
       Default: ``{SpecimenStateRoute::rest}``.
@@ -2410,8 +2348,6 @@ Related types
    .. rubric:: Extension points
 
    .. cpp:function:: virtual void request_answered(const SurfaceRequestOutcome& outcome) = 0
-
-      Receives one answer to a request (:cpp:class:`SurfaceRequestOutcome <gui_forms::SurfaceRequestOutcome>`: shown, declined, closed, revoked or stale, and for a closed alert the button chosen). Called on the requesting root's thread through its dispatcher, in the order the answers were given; a target released first receives nothing.
 
 .. cpp:namespace:: gui_forms
 
@@ -2437,7 +2373,7 @@ Related types
 
    ``#include <gui_forms/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/presentation/colour_scheme.hpp>`)
 
-   The host's system colours, as hints a theme may read with ``env(system-accent, <fallback>)`` and ``env(system-highlight, <fallback>)`` (T4 theme variants, owner 2026-11-04): the accent colour and the text selection colour. Each is empty where the host reports none, and a theme then reads its fallback. They are hints: a theme may use, override or ignore them, and GUI.Forms' own theme reads neither.
+   The host's system colors, as hints a theme may read with ``env(system-accent, <fallback>)`` and ``env(system-highlight, <fallback>)`` (T4 theme variants, owner 2026-11-04): the accent color and the text selection color. Each is empty where the host reports none, and a theme then reads its fallback. They are hints: a theme may use, override or ignore them, and GUI.Forms' own theme reads neither.
 
    .. cpp:member:: stxlib::Optional<Color> accent
 
@@ -2449,7 +2385,7 @@ Related types
 
    ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
-   Presentation preferences are logical UI policy and remain independent from the native/device pixel scale. A window showing GUI.Forms' own theme because its theme has no variant for the window's colour scheme (Window::theme_fallback, T4 theme variants): the application's theme, the scheme it lacks, and the theme shown instead (``gui-forms`` in that scheme). Colours the application set on its controls are suspended while it holds (Control:: application_colours_suspended).
+   Presentation preferences are logical UI policy and remain independent from the native/device pixel scale. A window showing GUI.Forms' own theme because its theme has no variant for the window's color scheme (Window::theme_fallback, T4 theme variants): the application's theme, the scheme it lacks, and the theme shown instead (``gui-forms`` in that scheme). Colors the application set on its controls are suspended while it holds (Control:: application_colours_suspended).
 
    .. cpp:member:: std::string theme_id
 
@@ -2521,7 +2457,7 @@ Related types
 
    ``#include <gui_forms/surface_root/tool_tips/tool_tips.hpp>`` (:src:`source <include/gui_forms/surface_root/tool_tips/tool_tips.hpp>`)
 
-   How a window's one tooltip presenter behaves (owner, 2026-10-28). Every window has one presenter; it shows the plain tooltip text of controls (Control::tool_tip_text) and of authored parts (the semantic tool_tip of a strip item or a tab header). The ToolTip component sets these through the window it was made for. - initial_delay: how long the pointer rests over a thing, or keyboard focus stays on it, before its tooltip shows. - reshow_delay: the rest that shows the next tooltip while the pointer moves on from one that showed, within initial_delay of its closing. - auto_pop_delay: how long a tooltip stays; zero keeps it until the pointer leaves its thing, a press, or focus moves. - maximum_width: the widest a tooltip's text may wrap to, in logical units, from 80 to 2048. Below it every tooltip's width follows its text (owner, 2026-11-22): text whose widest paragraph fits 24 ems of the tooltip's font stays on one line per paragraph, and longer text wraps to the measured width, no narrower than 16 ems, whose face comes nearest a golden-ratio box (width about 1.618 times height), within the work area. The default leaves the width to that rule. - show_on_hover and show_on_focus: whether a resting pointer, and keyboard focus, show tooltips. - show_when_disabled: whether a disabled control's or item's tooltip shows.
+   How a window's one tooltip presenter behaves. Every window has one presenter; it shows the plain tooltip text of controls (Control::tool_tip_text) and of authored parts (the semantic tool_tip of a strip item or a tab header). The ToolTip component sets these through the window it was made for. - initial_delay: how long the pointer rests over a thing, or keyboard focus stays on it, before its tooltip shows. - reshow_delay: the rest that shows the next tooltip while the pointer moves on from one that showed, within initial_delay of its closing. - auto_pop_delay: how long a tooltip stays; zero keeps it until the pointer leaves its thing, a press, or focus moves. - maximum_width: the widest a tooltip's text may wrap to, in logical units, from 80 to 2048. Below it every tooltip's width follows its text (owner, 2026-11-22): text whose widest paragraph fits 24 ems of the tooltip's font stays on one line per paragraph, and longer text wraps to the measured width, no narrower than 16 ems, whose face comes nearest a golden-ratio box (width about 1.618 times height), within the work area. The default leaves the width to that rule. - show_on_hover and show_on_focus: whether a resting pointer, and keyboard focus, show tooltips. - show_when_disabled: whether a disabled control's or item's tooltip shows.
 
    .. cpp:member:: std::chrono::milliseconds initial_delay
 
@@ -2579,21 +2515,19 @@ Related types
 
    ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
-   How a window's outer band looks now (``Window::set_band_appearance``): its ``state`` (rest, lit, flashing, cycling, sweeping); the application's rest and lit colors, each replacing the theme's while set; the theme color role it lights in when no lit color is given; the ``frequency`` of a flash or cycle in cycles a second, lowered to 1 (the flash limit of 2 luminance transitions a second); and an optional texture under the color. Under high contrast the band takes the high-contrast palette and ignores the colors and texture. A change repaints the band's strips only and never lays the window out.
-
    .. cpp:member:: WindowBandState state
 
       Default: ``{WindowBandState::rest}``.
 
    .. cpp:member:: stxlib::Optional<Color> rest_colour
 
-      The application's colours, each replacing the theme's while set. Ignored under high contrast, where the band takes the high-contrast palette.
+      The application's colors, each replacing the theme's while set. Ignored under high contrast, where the band takes the high-contrast palette.
 
    .. cpp:member:: stxlib::Optional<Color> lit_colour
 
    .. cpp:member:: WindowBandColourRole lit_role
 
-      The theme colour the band lights in while lit_colour is empty. Default: ``{WindowBandColourRole::theme}``.
+      The theme color the band lights in while lit_colour is empty. Default: ``{WindowBandColourRole::theme}``.
 
    .. cpp:member:: double frequency
 
@@ -2643,7 +2577,7 @@ Related types
 
    ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
-   A window's band as it stands (Window::band_snapshot): whether it is declared and reserved, the reserved widths (snapped, logical units), the colours the strips draw now, and the corners it follows.
+   A window's band as it stands (Window::band_snapshot): whether it is declared and reserved, the reserved widths (snapped, logical units), the colors the strips draw now, and the corners it follows.
 
    .. cpp:member:: bool declared
 
@@ -2663,7 +2597,7 @@ Related types
 
    .. cpp:member:: Color drawn
 
-      The colour the strips draw now (the flash phase included). Default: ``{Color::rgba(0, 0, 0, 0)}``.
+      The color the strips draw now (the flash phase included). Default: ``{Color::rgba(0, 0, 0, 0)}``.
 
    .. cpp:member:: bool flashing
 
@@ -2705,7 +2639,7 @@ Related types
 
    ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
-   A texture under the band's colour (owner answer 6: textures are the window band's alone). Each strip is its own surface (the top and bottom strips run the full width, the side strips lie between them), so a bake stays the size of a strip, never the window's; it is drawn beneath the band's colour: a resting band with the default transparent rest colour shows the texture alone, and a lit colour composites over it. ``procedural`` reads ``procedural`` (tile from minimum_procedural_tile to maximum_procedural_tile, strength in [0, 1]); ``finish`` reads ``finish``, any kind but the glint (whose cost the bake budget refuses over a window). ``opacity`` in [0, 1]. Under high contrast no texture is drawn.
+   A texture under the band's color (owner answer 6: textures are the window band's alone). Each strip is its own surface (the top and bottom strips run the full width, the side strips lie between them), so a bake stays the size of a strip, never the window's; it is drawn beneath the band's color: a resting band with the default transparent rest color shows the texture alone, and a lit color composites over it. ``procedural`` reads ``procedural`` (tile from minimum_procedural_tile to maximum_procedural_tile, strength in [0, 1]); ``finish`` reads ``finish``, any kind but the glint (whose cost the bake budget refuses over a window). ``opacity`` in [0, 1]. Under high contrast no texture is drawn.
 
    .. cpp:member:: WindowBandTextureSource source
 
@@ -2877,18 +2811,12 @@ Related types
 
    .. cpp:function:: bool empty() const noexcept
 
-      Whether the set names no chrome property.
-
 
    .. rubric:: Methods
 
    .. cpp:function:: bool contains(WindowChromeField field) const noexcept
 
-      Whether the set names ``field``.
-
    .. cpp:function:: void add(WindowChromeField field) noexcept
-
-      Adds ``field`` to the set; adding a field already in it changes nothing.
 
    .. cpp:member:: constexpr std::uint32_t all_bits
 
@@ -2909,19 +2837,17 @@ Related types
 
    .. cpp:function:: static void assign(WindowControlBoxCapability& capability, bool incoming)
 
-      Writes ``control_box``; ``window.control_box = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, WindowControlBoxCapability<Declaring>> control_box
 
-      Default: ``{true}``.
+      Whether the title bar has its window menu and buttons (Form.ControlBox); without it the minimize and maximize boxes go too. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: WindowCornerReport final
 
    ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
-
-   The host's report of a window's corners (``HostServices::apply_window_corners``), which the outer band follows: the ``shape`` (unknown, square, rounded), the ``radius`` in logical units for rounded corners, whether the platform ``complied`` with the window's preference, whether the top corners stay square under a title bar the host draws (``top_square``), and where the report came from (``source``: the platform, macOS layout regions, AppKit's private radius getter, or nothing).
 
    .. cpp:member:: WindowCornerShape shape
 
@@ -3022,8 +2948,6 @@ Related types
 
    .. cpp:function:: virtual void show_document_frames(bool frames) = 0
 
-      Shows the area's documents as overlapping frames inside the area (the multiple document interface look; ``true``) or as tabs in document stacks (``false``). Implemented by the area; the documents and their order are the same either way.
-
    .. cpp:function:: virtual std::size_t document_count() const = 0
 
       The documents of the area (the MDI children), in tree and tab order.
@@ -3067,11 +2991,11 @@ Related types
 
    .. cpp:function:: static void assign(WindowFormBorderStyleCapability& capability, FormBorderStyle incoming)
 
-      Writes ``form_border_style``; ``window.form_border_style = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. An undefined value is ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<FormBorderStyle, WindowFormBorderStyleCapability<Declaring>> form_border_style
 
-      Default: ``{FormBorderStyle::sizable}``.
+      The window's frame (Form.FormBorderStyle): none removes the title bar and border; the fixed styles keep the user from resizing; the tool window styles use the platform's smaller utility frame. An undefined value is std::invalid_argument. Default: ``{FormBorderStyle::sizable}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3086,9 +3010,11 @@ Related types
 
    .. cpp:function:: static void assign(WindowIconCapability& capability, ImageId incoming)
 
-      Writes ``icon``; ``window.icon = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. An image the registry does not hold is ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ImageId, WindowIconCapability<Declaring>> icon
+
+      The window's icon (Form.Icon): an image of the window's registry, or none for the platform's default. A PNG is decoded when the icon is sent to the host; an image the registry does not hold is std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -3103,11 +3029,11 @@ Related types
 
    .. cpp:function:: static void assign(WindowMaximizeBoxCapability& capability, bool incoming)
 
-      Writes ``maximize_box``; ``window.maximize_box = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, WindowMaximizeBoxCapability<Declaring>> maximize_box
 
-      Default: ``{true}``.
+      Whether the title bar offers maximizing (Form.MaximizeBox). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3122,11 +3048,11 @@ Related types
 
    .. cpp:function:: static void assign(WindowMinimizeBoxCapability& capability, bool incoming)
 
-      Writes ``minimize_box``; ``window.minimize_box = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, WindowMinimizeBoxCapability<Declaring>> minimize_box
 
-      Default: ``{true}``.
+      Whether the title bar offers minimizing (Form.MinimizeBox). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3141,9 +3067,11 @@ Related types
 
    .. cpp:function:: static void assign(WindowMinimumSizeCapability& capability, Size incoming)
 
-      Writes ``minimum_size``; ``window.minimum_size = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. Each extent finite, 0 to 32768 (else ``std::invalid_argument``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<Size, WindowMinimumSizeCapability<Declaring>> minimum_size
+
+      The client area's least size in logical units (Form.MinimumSize); zero each way keeps the window's own minimum. Each extent finite, 0 to 32768 (else std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -3158,11 +3086,11 @@ Related types
 
    .. cpp:function:: static void assign(WindowOpacityCapability& capability, double incoming)
 
-      Writes ``opacity``; ``window.opacity = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. The whole window's opacity (Form.Opacity), from 0 (invisible) to 1 (opaque). Outside that range or not finite is ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, WindowOpacityCapability<Declaring>> opacity
 
-      Default: ``{1.0}``.
+      The whole window's opacity (Form.Opacity), from 0 (invisible) to 1 (opaque); outside that range or not finite is std::invalid_argument. Default: ``{1.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3197,7 +3125,7 @@ Related types
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
-   The root of one retained control tree and the thread that owns it (the threaded sub-surfaces design, stage S1): the segment, the dirty structure, update scopes and flushes, layout, paint, focus, input routing, the motion clock, the dispatcher queue its thread drains, and the counters its work reports into. A Window is a SurfaceRoot with a native host (the host cluster: cursor, presentation declaration, live-surface composition, host key-map seeding, resize and scale); a sub-surface (stage S2) is one whose output is a LiveSurface. The root is bound to the thread that constructs it and never changes thread. A weak handle on a Window, for a holder that keeps it across callbacks (borrow sanitizer study, section 2.5: retention is not a borrow). Built on the root's lifetime record (detail::WindowLifetime), which the Window clears in its destructor and releases with itself, so a holder never reads a freed window. Made by SurfaceRoot::window_ref(); UI thread only.
+   The root of one retained control tree and the thread that owns it (the threaded sub-surfaces design, stage S1): the segment, the dirty structure, update scopes and flushes, layout, paint, focus, input routing, the motion clock, the dispatcher queue its thread drains, and the counters its work reports into. A Window is a SurfaceRoot with a native host (the host cluster: cursor, presentation declaration, live-surface composition, host key-map seeding, resize and scale); a sub-surface is one whose output is a LiveSurface. The root is bound to the thread that constructs it and never changes thread. A weak handle on a Window, for a holder that keeps it across callbacks (borrow sanitizer study, section 2.5: retention is not a borrow). Built on the root's lifetime record (detail::WindowLifetime), which the Window clears in its destructor and releases with itself, so a holder never reads a freed window. Made by SurfaceRoot::window_ref(); UI thread only.
 
 
    .. rubric:: Construction
@@ -3226,7 +3154,7 @@ Related types
 
    ``#include <gui_forms/presentation/band/window_band.hpp>`` (:src:`source <include/gui_forms/presentation/band/window_band.hpp>`)
 
-   What a window's shaping can rely on (Window::shaping_report; the owner's approval of 2026-11-13: the host capability reported). Every field is what the attached host says, never assumed: - ``corners_reported``: the host shapes and reports the window's corners (HostCapability::window_corners); without it the band draws square. - ``square_corners`` and ``rounded_corners``: the shapes the host may report (HostCapabilities::window_corner_shapes), whatever is asked. - ``state_reported``: the host reports full screen and the changes that may reshape corners (HostCapability::window_state_reports); without it a band declared to hide in full screen never hides. - ``native_border``: the host can draw the band's colour itself outside the client area. No host can yet; the Windows 11 contract is written for its host (docs/user/window-band.md).
+   What a window's shaping can rely on (Window::shaping_report; the owner's approval of 2026-11-13: the host capability reported). Every field is what the attached host says, never assumed: - ``corners_reported``: the host shapes and reports the window's corners (HostCapability::window_corners); without it the band draws square. - ``square_corners`` and ``rounded_corners``: the shapes the host may report (HostCapabilities::window_corner_shapes), whatever is asked. - ``state_reported``: the host reports full screen and the changes that may reshape corners (HostCapability::window_state_reports); without it a band declared to hide in full screen never hides. - ``native_border``: the host can draw the band's color itself outside the client area. No host can yet; the Windows 11 contract is written for its host (docs/user/window-band.md).
 
    .. cpp:member:: bool host_attached
 
@@ -3261,11 +3189,11 @@ Related types
 
    .. cpp:function:: static void assign(WindowShowInTaskbarCapability& capability, bool incoming)
 
-      Writes ``show_in_taskbar``; ``window.show_in_taskbar = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, WindowShowInTaskbarCapability<Declaring>> show_in_taskbar
 
-      Default: ``{true}``.
+      Whether the window has a taskbar button (Form.ShowInTaskbar). Hosts without a taskbar report it unsupported (HostServices::supported_window_chrome). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3280,11 +3208,11 @@ Related types
 
    .. cpp:function:: static void assign(WindowStartPositionCapability& capability, FormStartPosition incoming)
 
-      Writes ``start_position``; ``window.start_position = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. An undefined value is ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<FormStartPosition, WindowStartPositionCapability<Declaring>> start_position
 
-      Default: ``{FormStartPosition::windows_default_location}``.
+      Where the window is placed when it is first shown (Form.StartPosition); ignored once it has been shown. An undefined value is std::invalid_argument. Default: ``{FormStartPosition::windows_default_location}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3299,9 +3227,11 @@ Related types
 
    .. cpp:function:: static void assign(WindowTextCapability& capability, std::string incoming)
 
-      Writes ``text``; ``window.text = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. UTF-8, at most 65536 bytes, no NUL (else ``std::invalid_argument``).
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, WindowTextCapability<Declaring>> text
+
+      The window's title (Form.Text): UTF-8, at most 65536 bytes, no NUL (else std::invalid_argument). Until it is first written the title is the one the window opened with (ApplicationWindowOptions::title).
 
 .. cpp:namespace:: gui_forms
 
@@ -3316,11 +3246,11 @@ Related types
 
    .. cpp:function:: static void assign(WindowTopMostCapability& capability, bool incoming)
 
-      Writes ``top_most``; ``window.top_most = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, WindowTopMostCapability<Declaring>> top_most
 
-      Default: ``{false}``.
+      Whether the window stays above the other applications' windows (Form.TopMost). Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3335,11 +3265,11 @@ Related types
 
    .. cpp:function:: static void assign(WindowWindowStateCapability& capability, FormWindowState incoming)
 
-      Writes ``window_state``; ``window.window_state = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. An undefined value is ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<FormWindowState, WindowWindowStateCapability<Declaring>> window_state
 
-      Default: ``{FormWindowState::normal}``.
+      The state the program asks for (Form.WindowState): normal, minimized or maximized. It is the request, not a report: the user may change the native state afterwards. An undefined value is std::invalid_argument. Default: ``{FormWindowState::normal}``.
 
 Enumerations
 ------------
@@ -4223,7 +4153,7 @@ Functions, constants and aliases
 
 .. cpp:function:: Color backdrop_chain_solid(const BackdropChain& chain) noexcept
 
-   The chain's fallback: its tints composited in order over clear, as one solid colour in straight alpha; transparent black when it has none.
+   The chain's fallback: its tints composited in order over clear, as one solid color in straight alpha; transparent black when it has none.
 
 .. cpp:function:: double backdrop_chain_blur(const BackdropChain& chain) noexcept
 
@@ -4259,7 +4189,7 @@ Functions, constants and aliases
 
 .. cpp:function:: double snapped_band_width(double width, double scale) noexcept
 
-   ``width`` logical units snapped to whole device pixels at ``scale``: the nearest whole number of device pixels, at least one, back in logical units (study section 2.2), so content inside the band keeps landing on the device grid. 0 for a width that is not positive and finite or a scale that is not.
+   ``width`` logical units snapped to whole device pixels at ``scale``: the nearest whole number of device pixels, at least one, back in logical units, so content inside the band keeps landing on the device grid. 0 for a width that is not positive and finite or a scale that is not.
 
 .. cpp:function:: const char* window_corner_preference_name(WindowCornerPreference preference) noexcept
 
@@ -4273,7 +4203,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double band_glint_fraction
 
-   A sweeping band's glint, as a share of the outline's length, and how far a still sweeping band's tint moves from the rest colour to the lit one. Value: ``0.22``.
+   A sweeping band's glint, as a share of the outline's length, and how far a still sweeping band's tint moves from the rest color to the lit one. Value: ``0.22``.
 
 .. cpp:var:: constexpr double band_still_tint
 
@@ -4281,7 +4211,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::uint32_t maximum_band_flash_transitions
 
-   The flash limiter (study section 5, WCAG 2.3.1): at most this many luminance transitions a second, whatever the theme or the application asks: a flashing band changes colour once every half second. Value: ``2U``.
+   The flash limiter: at most this many luminance transitions a second, whatever the theme or the application asks: a flashing band changes color once every half second. Value: ``2U``.
 
 .. cpp:var:: constexpr double maximum_band_frequency
 
@@ -4449,7 +4379,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool tool_tip_text_shows(std::string_view text) noexcept
 
-   Whether tooltip text shows (owner, 2026-11-09): text that is empty or holds only white space (ASCII spaces, tabs and line breaks, no-break space U+00A0 and ideographic space U+3000) never shows, whoever asks: the pointer, keyboard focus, show_tool_tip or a request.
+   Whether tooltip text shows: text that is empty or holds only white space (ASCII spaces, tabs and line breaks, no-break space U+00A0 and ideographic space U+3000) never shows, whoever asks: the pointer, keyboard focus, show_tool_tip or a request.
 
 .. cpp:namespace:: gui_forms
 

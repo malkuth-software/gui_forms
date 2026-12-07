@@ -792,7 +792,7 @@ gui_forms::TextBox
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
@@ -928,7 +928,7 @@ gui_forms::TextBox
 
    .. cpp:member:: constexpr std::size_t maximum_multiline_bytes
 
-      Provisional development bounds until cluster-position metrics replace prefix measurement. Validation/refusal never truncates source text. Default: ``1024U * 1024U``.
+      Development bounds on a multiline document, set by the cost of measuring text by prefixes. Validation and refusal never truncate the source text. Default: ``1024U * 1024U``.
 
    .. cpp:member:: constexpr std::size_t maximum_multiline_line_bytes
 

@@ -45,7 +45,7 @@ Related types
    * - :cpp:class:`DockDefaultPlacement <gui_forms::DockDefaultPlacement>`
      - Where show() puts a panel that the layout has no memory of.
    * - :cpp:class:`DockDockedMemory <gui_forms::DockDockedMemory>`
-     - Remembered placements (DK decision 22).
+     - Remembered placements.
    * - :cpp:class:`DockDropHit <gui_forms::DockDropHit>`
      - What the pointer is over: a window edge, or a pane's zone, or nothing in particular inside the site (``over_site`` without a pane), or outside it.
    * - :cpp:class:`DockDropMetrics <gui_forms::DockDropMetrics>`
@@ -103,7 +103,7 @@ Related types
    * - :cpp:class:`DockSiteRestrictions <gui_forms::DockSiteRestrictions>`
      - What one site accepts (the third restriction layer).
    * - :cpp:class:`DockSplitSizes <gui_forms::DockSplitSizes>`
-     - DK's own small split solver (DK decisions 5 and 18), which stage L may adopt or replace.
+     - DK's own small split solver, which stage L may adopt or replace.
    * - :cpp:class:`DockSubject <gui_forms::DockSubject>`
      - What a dock edit moves: one panel (a tab drag) or a whole stack (a caption drag).
    * - :cpp:class:`DockTransaction <gui_forms::DockTransaction>`
@@ -117,7 +117,7 @@ Related types
    * - :cpp:class:`DockUnknownOwner <gui_forms::DockUnknownOwner>`
      - The known element of a saved layout that unknown fields from a newer format were found on and are written back to: its ``kind`` (the layout, the main site, its window, a floating site, an auto-hidden entry, a node, a panel in a stack, a panel record or one of its memories), the ``id`` of the site, stack or node where the kind has one, and the ``panel`` where it is a panel's.
    * - :cpp:class:`DockVisiblePanel <gui_forms::DockVisiblePanel>`
-     - A panel in a stack, as the realizing controls need it: lazy creation builds only panels that are selected in a docked or floating stack, and the rest on first show (DK decision 34).
+     - A panel in a stack, as the realizing controls need it: lazy creation builds only panels that are selected in a docked or floating stack, and the rest on first show.
    * - :cpp:class:`DockWindowFrame <gui_forms::DockWindowFrame>`
      - The main window's frame, recorded by the program before it saves so that a restore can place the window again; the layout never moves a window.
 
@@ -202,7 +202,7 @@ Related types
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
 
-   A tool stack pinned out to an edge of the main site (auto-hide). The stack keeps its node ID while it is out, so unpinning returns the same stack. Pinning out and unpinning are inverse edits: unpinning beside the same neighbour recreates the split the stack stood in with its old identity and ratio, and neither edit writes the panels' remembered places, so a pin followed by an unpin leaves the layout exactly as it was.
+   A tool stack pinned out to an edge of the main site (auto-hide). The stack keeps its node ID while it is out, so unpinning returns the same stack. Pinning out and unpinning are inverse edits: unpinning beside the same neighbor recreates the split the stack stood in with its old identity and ratio, and neither edit writes the panels' remembered places, so a pin followed by an unpin leaves the layout exactly as it was.
 
    .. cpp:member:: DockNodeId stack
 
@@ -304,7 +304,7 @@ Related types
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
 
-   Remembered placements (DK decision 22). Each is written when a panel leaves that kind of place, and read by show() to put it back.
+   Remembered placements. Each is written when a panel leaves that kind of place, and read by show() to put it back.
 
    .. cpp:member:: DockNodeId stack
 
@@ -358,7 +358,7 @@ Related types
 
    .. cpp:member:: constexpr double side_band
 
-      A pane's zone is its nearest edge while the pointer lies within this fraction of the pane from it, else the centre. Default: ``0.28``.
+      A pane's zone is its nearest edge while the pointer lies within this fraction of the pane from it, else the center. Default: ``0.28``.
 
    .. cpp:member:: constexpr double tile
 
@@ -575,7 +575,7 @@ Related types
 
    .. cpp:member:: bool frames_only
 
-      True when every edit was set_floating_frame: a floating window moved or resized and no site's tree changed (phase D4), so realizing controls need not rebuild. Default: ``{false}``.
+      True when every edit was set_floating_frame: a floating window moved or resized and no site's tree changed, so realizing controls need not rebuild. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -607,7 +607,7 @@ Related types
 
    .. cpp:member:: std::vector<DockUnknownFields> unknown_fields
 
-      Fields of a newer format this framework does not know, kept from a restore and written back (DK decision 48), one entry per element that had any, in file order. An edit that removes an element drops its entry (DockTransactionResult::diagnostics).
+      Fields of a newer format this framework does not know, kept from a restore and written back, one entry per element that had any, in file order. An edit that removes an element drops its entry (DockTransactionResult::diagnostics).
 
    .. cpp:member:: DockDocumentPresentation document_presentation
 
@@ -731,7 +731,7 @@ Related types
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
 
-   Identities. A panel ID is the application's stable string for a panel (for example "tools.properties" or "doc:file:///a.txt"); it is what a saved layout records and what a factory is asked to build. A dock group ID names a set of panels that may share a stack (DK decision 21); the empty string is the default group. Node and site IDs are numbers the layout assigns; they are saved with the layout and stay stable across edits and restores. Zero means "none". A panel ID's text is the membrane's String (UTF-8; a copy cannot throw), so stxlib::Optional<DockPanelId> copies as plain data. Text that is not well-formed UTF-8 is refused where it converts to String (std::invalid_argument).
+   Identities. A panel ID is the application's stable string for a panel (for example "tools.properties" or "doc:file:///a.txt"); it is what a saved layout records and what a factory is asked to build. A dock group ID names a set of panels that may share a stack; the empty string is the default group. Node and site IDs are numbers the layout assigns; they are saved with the layout and stay stable across edits and restores. Zero means "none". A panel ID's text is the membrane's String (UTF-8; a copy cannot throw), so stxlib::Optional<DockPanelId> copies as plain data. Text that is not well-formed UTF-8 is refused where it converts to String (std::invalid_argument).
 
 
    .. rubric:: Construction
@@ -906,7 +906,7 @@ Related types
 
    ``#include <gui_forms/docking/dock_split_solver/dock_split_solver.hpp>`` (:src:`source <include/gui_forms/docking/dock_split_solver/dock_split_solver.hpp>`)
 
-   DK's own small split solver (DK decisions 5 and 18), which stage L may adopt or replace. It divides one span between the two children of a split.
+   DK's own small split solver, which stage L may adopt or replace. It divides one span between the two children of a split.
 
    .. cpp:member:: double first
 
@@ -914,7 +914,7 @@ Related types
 
    .. cpp:member:: bool minimums_met
 
-      False when the span is smaller than the two minimums together; the children are then sized in proportion to their minimums and the caller decides what to collapse (DK decision 23). Default: ``{true}``.
+      False when the span is smaller than the two minimums together; the children are then sized in proportion to their minimums and the caller decides what to collapse. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1031,7 +1031,7 @@ Related types
 
    ``#include <gui_forms/docking/types/dock_types.hpp>`` (:src:`source <include/gui_forms/docking/types/dock_types.hpp>`)
 
-   A panel in a stack, as the realizing controls need it: lazy creation builds only panels that are selected in a docked or floating stack, and the rest on first show (DK decision 34).
+   A panel in a stack, as the realizing controls need it: lazy creation builds only panels that are selected in a docked or floating stack, and the rest on first show.
 
    .. cpp:member:: DockPanelId panel
 
@@ -1451,7 +1451,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::array<Rect, dock_drop_zone_count> dock_edge_tiles(Rect site, double scale) noexcept
 
-   The edge tiles of the site, in DockDropZone order with the centre's slot left empty.
+   The edge tiles of the site, in DockDropZone order with the center's slot left empty.
 
 .. cpp:function:: Rect dock_drop_highlight(Rect bounds, DockDropZone zone, bool edge) noexcept
 
@@ -1467,11 +1467,11 @@ Functions, constants and aliases
 
 .. cpp:function:: DockEdit dock_drop_edit(const DockSubject& subject, DockDropTargetKind kind, DockNodeId pane, DockDropZone zone)
 
-   The edit a target makes for ``subject``: dock_into a stack or the empty document area for the centre, dock_beside a pane for a side, dock_at_edge for an edge.
+   The edit a target makes for ``subject``: dock_into a stack or the empty document area for the center, dock_beside a pane for a side, dock_at_edge for an edge.
 
 .. cpp:function:: void plan_dock_drop_targets(const DockLayout& layout, const DockSubject& subject, DockNodeId own_stack, Rect site, std::span<const DockDropPane> panes, std::vector<DockDropTarget>& out, DockDropEdges edges = DockDropEdges::global)
 
-   Fills ``out`` (cleared first) with every target of a drag of ``subject`` over ``panes`` and the site's edges that ``layout`` accepts as a user edit (DockLayout::check, so the three restriction layers and the user lock decide): each pane's zones in DockDropZone order, panes in the order given (the keyboard's Tab order), then, unless ``edges`` is none, the edges top, left, right, bottom. The centre of ``own_stack`` (where a dragged panel came from) is left out: dropping a panel back into its own stack changes nothing. A side a document stack refuses is tried beside its document area (DockDropPane).
+   Fills ``out`` (cleared first) with every target of a drag of ``subject`` over ``panes`` and the site's edges that ``layout`` accepts as a user edit (DockLayout::check, so the three restriction layers and the user lock decide): each pane's zones in DockDropZone order, panes in the order given (the keyboard's Tab order), then, unless ``edges`` is none, the edges top, left, right, bottom. The center of ``own_stack`` (where a dragged panel came from) is left out: dropping a panel back into its own stack changes nothing. A side a document stack refuses is tried beside its document area (DockDropPane).
 
 .. cpp:function:: stxlib::Optional<std::size_t> find_dock_drop_target(std::span<const DockDropTarget> targets, std::span<const DockDropPane> panes, const DockDropHit& hit) noexcept
 
@@ -1535,7 +1535,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::size_t dock_maximum_floating_sites
 
-   The most floating sites a layout holds (DK decision 6). Value: ``32``.
+   The most floating sites a layout holds. Value: ``32``.
 
 .. cpp:var:: constexpr std::size_t dock_maximum_depth
 

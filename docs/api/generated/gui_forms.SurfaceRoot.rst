@@ -61,7 +61,7 @@ gui_forms::SurfaceRoot
          The logical client size. ``resize`` changes it.
 
       **root_slot** : ``Rect``, read-only
-         The root slot (stage B, B.2a): the client rectangle less, on each edge, the larger of the window's outer band (Window::declare_band) and its safe inset (safe_insets, stage VA), and, inside that, the chrome insets, in client coordinates. The layout pass measures the root at its size and arranges it there, and a resize marks what it reaches through it; damage and clipping stay in the whole client area. The inset band is the window's own (chrome hit-testing, frame drag): no control is there. Empty on an axis the band and insets cover.
+         The root slot: the client rectangle less, on each edge, the larger of the window's outer band (Window::declare_band) and its safe inset, and, inside that, the chrome insets, in client coordinates. The layout pass measures the root at its size and arranges it there, and a resize marks what it reaches through it; damage and clipping stay in the whole client area. The inset band is the window's own (chrome hit-testing, frame drag): no control is there. Empty on an axis the band and insets cover.
 
       **content_rect** : ``Rect``, read-only
          The content rectangle: the client rectangle less the reserved outer band (the whole client area when none is reserved), in client coordinates. Live surfaces are clipped to it; points outside it hit nothing.
@@ -74,13 +74,13 @@ gui_forms::SurfaceRoot
          negative or not finite, and lays the root out again.
 
       **safe_insets** : ``SafeInsets``
-         The visible-area guarantee (stage VA). The edges of the client area the host or the device hides (SafeInsets), zero until the host reports any. The root slot keeps clear of them; drawing and hit testing still cover the whole client area.
+         The visible-area guarantee. The edges of the client area the host or the device hides (SafeInsets), zero until the host reports any. The root slot keeps clear of them; drawing and hit testing still cover the whole client area.
 
       **visible_client_rectangle** : ``Rect``, read-only
          The client rectangle less, on each edge, the larger of the outer band and the safe inset: the part of the client area content may count on being seen, in client coordinates. Empty on an axis they cover.
 
       **root_frame** : ``ScaleFrame``, read-only
-         The frame the window places its root through (stage VA): the identity, or, while the root is larger than its slot and its viewport_fit answers contain or cover, that answer carried out (the root's arranged bounds into the slot). Control::window_frame and every walk compose it above the root.
+         The frame the window places its root through: the identity, or, while the root is larger than its slot and its viewport_fit answers contain or cover, that answer carried out (the root's arranged bounds into the slot). Control::window_frame and every walk compose it above the root.
 
       **scale** : ``double``, default ``1.0``, read-only
          Device pixels per logical unit. The host sets it from the display; a
@@ -218,7 +218,7 @@ gui_forms::SurfaceRoot
          How the chain is carried under the grant in force: what the material gives, what is dropped and how the tint is drawn; none without a chain.
 
       **backplane_material** : ``SurfaceMaterial``, read-only
-         The window's backplane as the theme shown would draw it now, for the window's activation, colour scheme and contrast (exhibit gap E4): backplane_material() is the material (backplane_base: the window recipe's, the theme's base for a non-opaque grant, or a backdrop chain's tint; no fill when a declared content surface draws everything over a clear grant); backplane_colour() is its one colour (a solid fill's colour, a gradient's first stop, a procedural fill's ground, a finish's paint, else the layer's colour; transparent with no fill), what a consumer compositing a snapshot taken without the backplane lays under it. A copy; UI thread.
+         The window's backplane as the theme shown would draw it now, for the window's activation, color scheme and contrast: backplane_material() is the material (backplane_base: the window recipe's, the theme's base for a non-opaque grant, or a backdrop chain's tint; no fill when a declared content surface draws everything over a clear grant); backplane_colour() is its one color (a solid fill's color, a gradient's first stop, a procedural fill's ground, a finish's paint, else the layer's color; transparent with no fill), what a consumer compositing a snapshot taken without the backplane lays under it. A copy; UI thread.
 
       **backplane_colour** : ``Color``, read-only
          The single color of the window's backplane as the theme shown draws it
@@ -378,7 +378,7 @@ gui_forms::SurfaceRoot
          the last end's reason.
 
       **tool_tips_shown_setting** : ``stxlib::Optional<bool>``, read-only
-         Tooltips (owner, 2026-10-28). The window has one presenter, which shows the plain tooltip text of its controls and of their authored parts (see ToolTipSettings) in a retained, input-transparent overlay. The window's switch, when set, decides whether its tooltips show; unset, the default, the switch of the application the window joined decides (Application::tool_tips_shown), and with none they show. Turning tooltips off closes one that shows. UI thread.
+         Tooltips. The window has one presenter, which shows the plain tooltip text of its controls and of their authored parts (see ToolTipSettings) in a retained, input-transparent overlay. The window's switch, when set, decides whether its tooltips show; unset, the default, the switch of the application the window joined decides (Application::tool_tips_shown), and with none they show. Turning tooltips off closes one that shows. UI thread.
 
       **tool_tips_shown** : ``bool``, default follows the application's ``tool_tips_shown()``
          Whether the window's tooltip presenter shows tooltips when the pointer
@@ -456,7 +456,7 @@ gui_forms::SurfaceRoot
          controls, or null before its first use.
 
       **layout_diagnostics** : ``std::span<const LayoutDiagnostic>``, read-only
-         Nonfatal layout diagnostics (stage L, phase L5; PLAN section 2.5), in the order the layout passes recorded them: at most maximum_layout_diagnostics, the later ones counted in dropped_layout_diagnostics(). Clearing empties both. The span is valid until the next layout pass or clear.
+         Nonfatal layout diagnostics, in the order the layout passes recorded them: at most maximum_layout_diagnostics, the later ones counted in dropped_layout_diagnostics(). Clearing empties both. The span is valid until the next layout pass or clear.
 
       **dropped_layout_diagnostics** : ``std::uint64_t``, read-only
          How many layout diagnostics were dropped because
@@ -473,7 +473,7 @@ gui_forms::SurfaceRoot
          the record was full.
 
       **overflow_records** : ``stxlib::View<OverflowRecord>``, read-only
-         The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow\_\* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
+         The overflows this window knows of now, one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow\_\* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
 
       **dropped_overflow_records** : ``std::uint64_t``, read-only
          How many overflow records were dropped because ``maximum_overflow_records``
@@ -483,7 +483,7 @@ gui_forms::SurfaceRoot
          The records whose answer is not carried out. The guarantee's evidence: a window whose every overflow is answered reports zero.
 
       **segment** : ``detail::tracker::Segment``, read-only
-         The segment (property-capabilities study, decision 6), for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
+         The segment, for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
 
       **frame_holes** : ``std::uint64_t``, read-only
          How many times the draw walk found a control the engines should have described and did not (a hole; repaired at the next frame).
@@ -660,7 +660,7 @@ gui_forms::SurfaceRoot
       * - :cpp:func:`declare_content_surface <gui_forms::SurfaceRoot::declare_content_surface>`
         - Declares, before a host attaches, that this window's content draws every surface the window shows, so that over a non-opaque grant its backplane is clear: a Popup or Splash window (APP_WINDOW_RULES_DESIGN Part S) whose content is a menu panel, a drop-down list or a tooltip bubble with the overlay shadow around it.
       * - :cpp:func:`request_backdrop <gui_forms::SurfaceRoot::request_backdrop>`
-        - Asks for a backdrop (owner decisions T5-Q3 and T5-Q5) and returns the grant now in force: the request's first entry this window may be given under the host's state and its presentation settings, else ``opaque``, with the reason the preferred entry was or was not given.
+        - Asks for a backdrop and returns the grant now in force: the request's first entry this window may be given under the host's state and its presentation settings, else ``opaque``, with the reason the preferred entry was or was not given.
       * - :cpp:func:`share_key_bindings <gui_forms::SurfaceRoot::share_key_bindings>`
         - The table the window reads, made now (one allocation) when it reads the PC convention, so that another window can share it.
       * - :cpp:func:`rebind_key_command <gui_forms::SurfaceRoot::rebind_key_command>`
@@ -732,7 +732,7 @@ gui_forms::SurfaceRoot
       * - :cpp:func:`mouse_event_arguments <gui_forms::SurfaceRoot::mouse_event_arguments>`
         - The MouseEventArgs a routed pointer event carries on ``target``, built as this window builds its mouse raisers' (mouse_event_arguments): location relative to target's absolute bounds, and for a press or release the click count the host reported for the last press.
       * - :cpp:func:`append_interactions <gui_forms::SurfaceRoot::append_interactions>`
-        - The interactions a window raises, by the name of their event accessor, appended in declaration order: the window events the C ABI subscribes by name (stage C, tools/abi_event_catalog.py).
+        - The interactions a window raises, by the name of their event accessor, appended in declaration order: the window events the C ABI subscribes by name.
       * - :cpp:func:`request_help <gui_forms::SurfaceRoot::request_help>`
         - Raises the window's help request, as a message box's Help button or F1 does: :cpp:func:`help_requested <gui_forms::SurfaceRoot::help_requested>`, then the window's providers in creation order.
       * - :cpp:func:`validate_control <gui_forms::SurfaceRoot::validate_control>`
@@ -916,7 +916,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: Rect root_slot() const noexcept
 
-      The root slot (stage B, B.2a): the client rectangle less, on each edge, the larger of the window's outer band (Window::declare_band) and its safe inset (safe_insets, stage VA), and, inside that, the chrome insets, in client coordinates. The layout pass measures the root at its size and arranges it there, and a resize marks what it reaches through it; damage and clipping stay in the whole client area. The inset band is the window's own (chrome hit-testing, frame drag): no control is there. Empty on an axis the band and insets cover.
+      The root slot: the client rectangle less, on each edge, the larger of the window's outer band (Window::declare_band) and its safe inset, and, inside that, the chrome insets, in client coordinates. The layout pass measures the root at its size and arranges it there, and a resize marks what it reaches through it; damage and clipping stay in the whole client area. The inset band is the window's own (chrome hit-testing, frame drag): no control is there. Empty on an axis the band and insets cover.
 
    .. cpp:function:: Rect content_rect() const noexcept
 
@@ -936,7 +936,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: SafeInsets safe_insets() const noexcept
 
-      The visible-area guarantee (stage VA). The edges of the client area the host or the device hides (SafeInsets), zero until the host reports any. The root slot keeps clear of them; drawing and hit testing still cover the whole client area.
+      The visible-area guarantee. The edges of the client area the host or the device hides (SafeInsets), zero until the host reports any. The root slot keeps clear of them; drawing and hit testing still cover the whole client area.
 
    .. cpp:function:: void set_safe_insets(SafeInsets insets)
 
@@ -948,7 +948,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: ScaleFrame root_frame() const noexcept
 
-      The frame the window places its root through (stage VA): the identity, or, while the root is larger than its slot and its viewport_fit answers contain or cover, that answer carried out (the root's arranged bounds into the slot). Control::window_frame and every walk compose it above the root.
+      The frame the window places its root through: the identity, or, while the root is larger than its slot and its viewport_fit answers contain or cover, that answer carried out (the root's arranged bounds into the slot). Control::window_frame and every walk compose it above the root.
 
    .. cpp:function:: double scale() const noexcept
 
@@ -1016,7 +1016,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: void set_band_presented(bool presented)
 
-      The outer band composed at present time (owner ruling, 2026-12-04): a host that opts in draws the band over a copy of its raster as it presents, the way it draws the invalidation overlay, and the window's paint leaves the band out of the raster. A change of the band alone (a flash's phase, a cycle's or a march's or a sweep's frame, a new colour) then paints nothing: its strips are kept for take_band_presentation and a paint wake asks the host to present them again. In force only while a framebuffer painter is installed (set_framebuffer_painter), which renders the strips. A change of whether it is in force damages the strips once, so the raster gains or loses the band. Window::capture_window draws the band either way. UI thread.
+      The outer band composed at present time (owner ruling, 2026-12-04): a host that opts in draws the band over a copy of its raster as it presents, the way it draws the invalidation overlay, and the window's paint leaves the band out of the raster. A change of the band alone (a flash's phase, a cycle's or a march's or a sweep's frame, a new color) then paints nothing: its strips are kept for take_band_presentation and a paint wake asks the host to present them again. In force only while a framebuffer painter is installed (set_framebuffer_painter), which renders the strips. A change of whether it is in force damages the strips once, so the raster gains or loses the band. Window::capture_window draws the band either way. UI thread.
 
    .. cpp:function:: stxlib::Optional<BlendStudyMode> blend_study_setting() const noexcept
 
@@ -1147,7 +1147,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: SurfaceMaterial backplane_material() const
 
-      The window's backplane as the theme shown would draw it now, for the window's activation, colour scheme and contrast (exhibit gap E4): backplane_material() is the material (backplane_base: the window recipe's, the theme's base for a non-opaque grant, or a backdrop chain's tint; no fill when a declared content surface draws everything over a clear grant); backplane_colour() is its one colour (a solid fill's colour, a gradient's first stop, a procedural fill's ground, a finish's paint, else the layer's colour; transparent with no fill), what a consumer compositing a snapshot taken without the backplane lays under it. A copy; UI thread.
+      The window's backplane as the theme shown would draw it now, for the window's activation, color scheme and contrast: backplane_material() is the material (backplane_base: the window recipe's, the theme's base for a non-opaque grant, or a backdrop chain's tint; no fill when a declared content surface draws everything over a clear grant); backplane_colour() is its one color (a solid fill's color, a gradient's first stop, a procedural fill's ground, a finish's paint, else the layer's color; transparent with no fill), what a consumer compositing a snapshot taken without the backplane lays under it. A copy; UI thread.
 
    .. cpp:function:: Color backplane_colour() const
 
@@ -1378,7 +1378,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: stxlib::Optional<bool> tool_tips_shown_setting() const noexcept
 
-      Tooltips (owner, 2026-10-28). The window has one presenter, which shows the plain tooltip text of its controls and of their authored parts (see ToolTipSettings) in a retained, input-transparent overlay. The window's switch, when set, decides whether its tooltips show; unset, the default, the switch of the application the window joined decides (Application::tool_tips_shown), and with none they show. Turning tooltips off closes one that shows. UI thread.
+      Tooltips. The window has one presenter, which shows the plain tooltip text of its controls and of their authored parts (see ToolTipSettings) in a retained, input-transparent overlay. The window's switch, when set, decides whether its tooltips show; unset, the default, the switch of the application the window joined decides (Application::tool_tips_shown), and with none they show. Turning tooltips off closes one that shows. UI thread.
 
    .. cpp:function:: bool tool_tips_shown() const noexcept
 
@@ -1479,7 +1479,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: std::span<const LayoutDiagnostic> layout_diagnostics() const& noexcept
 
-      Nonfatal layout diagnostics (stage L, phase L5; PLAN section 2.5), in the order the layout passes recorded them: at most maximum_layout_diagnostics, the later ones counted in dropped_layout_diagnostics(). Clearing empties both. The span is valid until the next layout pass or clear.
+      Nonfatal layout diagnostics, in the order the layout passes recorded them: at most maximum_layout_diagnostics, the later ones counted in dropped_layout_diagnostics(). Clearing empties both. The span is valid until the next layout pass or clear.
 
    .. cpp:function:: std::uint64_t dropped_layout_diagnostics() const noexcept
 
@@ -1504,7 +1504,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: stxlib::View<OverflowRecord> overflow_records() const& noexcept
 
-      The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow\_\* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
+      The overflows this window knows of now, one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow\_\* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
 
    .. cpp:function:: std::uint64_t dropped_overflow_records() const noexcept
 
@@ -1517,7 +1517,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: const detail::tracker::Segment& segment() const& noexcept
 
-      The segment (property-capabilities study, decision 6), for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
+      The segment, for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
 
    .. cpp:function:: std::uint64_t frame_holes() const noexcept
 
@@ -1801,7 +1801,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: bool declare_non_opaque()
 
-      Compositor cooperation (stage T5, notes:planning/stages/T5-compositor/ PLAN.md §2). Declares, before a host attaches, that this window may be presented non-opaque (owner decision T5-Q4); ApplicationWindowOptions::non_opaque does it for an application window. False, changing nothing, once a host session has been bound to the window: a host fixes what a native window can show when it creates it. UI thread.
+      Compositor cooperation (stage T5, notes:planning/stages/T5-compositor/ PLAN.md §2). Declares, before a host attaches, that this window may be presented non-opaque; ApplicationWindowOptions::non_opaque does it for an application window. False, changing nothing, once a host session has been bound to the window: a host fixes what a native window can show when it creates it. UI thread.
 
    .. cpp:function:: bool declare_content_surface()
 
@@ -1809,7 +1809,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: WindowBackdropGrant request_backdrop(const WindowBackdropRequest& request)
 
-      Asks for a backdrop (owner decisions T5-Q3 and T5-Q5) and returns the grant now in force: the request's first entry this window may be given under the host's state and its presentation settings, else ``opaque``, with the reason the preferred entry was or was not given. The request stands: the grant is resolved again whenever the state, the settings or the declaration change. Until the application makes one, the window makes its theme's (ThemeWindowBackdrop::request) and follows each new theme's. std::invalid_argument, changing nothing, for a request window_backdrop_request_valid refuses. UI thread.
+      Asks for a backdrop and returns the grant now in force: the request's first entry this window may be given under the host's state and its presentation settings, else ``opaque``, with the reason the preferred entry was or was not given. The request stands: the grant is resolved again whenever the state, the settings or the declaration change. Until the application makes one, the window makes its theme's (ThemeWindowBackdrop::request) and follows each new theme's. std::invalid_argument, changing nothing, for a request window_backdrop_request_valid refuses. UI thread.
 
    .. cpp:function:: std::shared_ptr<KeyBindings> share_key_bindings()
 
@@ -2012,7 +2012,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: static void append_interactions(std::vector<InteractionDeclaration>& interactions)
 
-      The interactions a window raises, by the name of their event accessor, appended in declaration order: the window events the C ABI subscribes by name (stage C, tools/abi_event_catalog.py). Window is not a Component, so this mirrors Component::append_interactions without being virtual. Every window raises the same ones, so it is static and may run on any thread.
+      The interactions a window raises, by the name of their event accessor, appended in declaration order: the window events the C ABI subscribes by name. Window is not a Component, so this mirrors Component::append_interactions without being virtual. Every window raises the same ones, so it is static and may run on any thread.
 
    .. cpp:function:: bool request_help(bool keyboard_initiated = false)
 
@@ -2456,7 +2456,7 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
-      Resolves the band against its declaration and appearance, the theme's ``window`` rule, the presentation (high contrast, motion), the scale and full screen. A changed reserved width lays the window out again (the whole client area is damaged and the root marked, as for set_chrome_insets); otherwise a changed drawn colour or corner damages the four strips only. Arms the flash wake while a flash runs and disconnects it otherwise. Root thread; does nothing on a root with no Window.
+      Resolves the band against its declaration and appearance, the theme's ``window`` rule, the presentation (high contrast, motion), the scale and full screen. A changed reserved width lays the window out again (the whole client area is damaged and the root marked, as for set_chrome_insets); otherwise a changed drawn color or corner damages the four strips only. Arms the flash wake while a flash runs and disconnects it otherwise. Root thread; does nothing on a root with no Window.
 
    .. cpp:function:: void damage_band_strips(Insets widths)
 

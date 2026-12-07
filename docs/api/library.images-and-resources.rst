@@ -64,7 +64,7 @@ Related types
    * - :cpp:class:`StockIcon <gui_forms::StockIcon>`
      - One stock icon: its name (lowercase words joined by hyphens, as stock_icon_names lists them), its style and its size variant.
    * - :cpp:class:`StockIconBakeCounts <gui_forms::StockIconBakeCounts>`
-     - The stock icon bake counters (instrumentation): coverage rasterizations, coloured rasters made from them, the entries the process cache holds of each, and the scales Window has baked the status icons for.
+     - The stock icon bake counters (instrumentation): coverage rasterizations, colored rasters made from them, the entries the process cache holds of each, and the scales Window has baked the status icons for.
    * - :cpp:class:`StockIconImage <gui_forms::StockIconImage>`
      - What a stock icon id names: the icon's name (static storage), its style, and its fixed size if it has one (else the nearest is chosen when drawn).
    * - :cpp:class:`StockIconLayer <gui_forms::StockIconLayer>`
@@ -72,11 +72,11 @@ Related types
    * - :cpp:class:`StockIconLoad <gui_forms::StockIconLoad>`
      - Loading the set: every variant's vectors read from the embedded pack at once, and kept for the process's life.
    * - :cpp:class:`StockIconReplacement <gui_forms::StockIconReplacement>`
-     - A theme's drawing for one stock icon variant (ThemeDefinition::stock_icons): shown wherever ``icon`` would be, in the same colour.
+     - A theme's drawing for one stock icon variant (ThemeDefinition::stock_icons): shown wherever ``icon`` would be, in the same color.
    * - :cpp:class:`StockIconVectors <gui_forms::StockIconVectors>`
      - An icon's drawing on its grid: layers of curved paths (PaintPath's verbs and points, in grid units with y down), each filled or stroked.
    * - :cpp:class:`VectorColours <gui_forms::VectorColours>`
-     - The colours a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
+     - The colors a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
    * - :cpp:class:`VectorDrawing <gui_forms::VectorDrawing>`
      - An SVG file read once (``read``) into a flat, immutable drawing and played three ways: ``rasterize`` or ``bake`` to premultiplied BGRA pixels at a size; ``role_coverage``, one coverage mask per color role the file leaves open (``currentColor`` and CSS variables), so a theme recolors an icon without baking it again; and ``paint``, through a :cpp:class:`Painter <gui_forms::Painter>`.
    * - :cpp:class:`VectorPack <gui_forms::VectorPack>`
@@ -88,7 +88,7 @@ Related types
    * - :cpp:class:`VectorRoleCoverage <gui_forms::VectorRoleCoverage>`
      - One role's coverage (role_coverage): 0 to 255 per pixel, row by row.
    * - :cpp:class:`VectorSlotColour <gui_forms::VectorSlotColour>`
-     - One role's colour.
+     - One role's color.
 
 .. cpp:namespace:: gui_forms
 
@@ -602,7 +602,7 @@ Related types
 
    ``#include <gui_forms/resources/stock_icons/stock_icons.hpp>`` (:src:`source <include/gui_forms/resources/stock_icons/stock_icons.hpp>`)
 
-   The stock icon bake counters (instrumentation): coverage rasterizations, coloured rasters made from them, the entries the process cache holds of each, and the scales Window has baked the status icons for.
+   The stock icon bake counters (instrumentation): coverage rasterizations, colored rasters made from them, the entries the process cache holds of each, and the scales Window has baked the status icons for.
 
    .. cpp:member:: std::uint64_t coverage_bakes
 
@@ -680,7 +680,7 @@ Related types
 
    ``#include <gui_forms/resources/stock_icons/stock_icon_vectors.hpp>`` (:src:`source <include/gui_forms/resources/stock_icons/stock_icon_vectors.hpp>`)
 
-   A theme's drawing for one stock icon variant (ThemeDefinition::stock_icons): shown wherever ``icon`` would be, in the same colour.
+   A theme's drawing for one stock icon variant (ThemeDefinition::stock_icons): shown wherever ``icon`` would be, in the same color.
 
    .. cpp:member:: StockIcon icon
 
@@ -726,7 +726,7 @@ Related types
 
    ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
 
-   The colours a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
+   The colors a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
 
    .. cpp:member:: Color current_color
 
@@ -872,7 +872,7 @@ Related types
 
    ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
 
-   One role's colour.
+   One role's color.
 
    .. cpp:member:: std::string name
 
@@ -1138,7 +1138,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::optional<HostImage> stock_alert_icon_image(const Window& window, HostMessageIcon icon)
 
-   The stock icon a message dialog shows for ``icon`` (exhibit gap E10: the MessageBox and window alerts use the set): information-circle, exclamation-triangle, x-circle or question-mark-circle, solid, 32 logical units square, baked at ``window``'s scale in its root control's theme: the panel recipe's glyph colour, in its invalid state for an error and its pending state for a warning or a question, so dark schemes and high contrast follow. The pixels are HostImage's premultiplied BGRA, top row first. Empty for HostMessageIcon::none, a value outside the enumeration, a window without a root, or a scale out of a part raster's range. HostMessageDialogRequest::icon_image carries it to the host.
+   The stock icon a message dialog shows for ``icon`` (exhibit gap E10: the MessageBox and window alerts use the set): information-circle, exclamation-triangle, x-circle or question-mark-circle, solid, 32 logical units square, baked at ``window``'s scale in its root control's theme: the panel recipe's glyph color, in its invalid state for an error and its pending state for a warning or a question, so dark schemes and high contrast follow. The pixels are HostImage's premultiplied BGRA, top row first. Empty for HostMessageIcon::none, a value outside the enumeration, a window without a root, or a scale out of a part raster's range. HostMessageDialogRequest::icon_image carries it to the host.
 
 .. cpp:namespace:: gui_forms
 
@@ -1178,7 +1178,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool rasterize_stock_icon(const StockIconVectors& vectors, std::uint32_t side, std::span<std::uint8_t> coverage)
 
-   ``vectors`` rasterized as coverage into ``coverage``, which the caller owns: side by side bytes, row by row, 0 uncovered to 255 covered, the grid mapped onto the square. Fills are sampled on sixteen sub-rows per pixel with exact horizontal coverage under their fill rule; a stroke is its outline (the layer's joins within its miter limit, its caps) filled the same way under the nonzero rule. Overlapping layers combine as one colour painted over itself. Returns false, writing nothing, when ``side`` is 0 or above 4096 or ``coverage`` is smaller than side \* side.
+   ``vectors`` rasterized as coverage into ``coverage``, which the caller owns: side by side bytes, row by row, 0 uncovered to 255 covered, the grid mapped onto the square. Fills are sampled on sixteen sub-rows per pixel with exact horizontal coverage under their fill rule; a stroke is its outline (the layer's joins within its miter limit, its caps) filled the same way under the nonzero rule. Overlapping layers combine as one color painted over itself. Returns false, writing nothing, when ``side`` is 0 or above 4096 or ``coverage`` is smaller than side \* side.
 
 .. cpp:function:: std::shared_ptr<const PartRaster> bake_stock_icon(const StockIconVectors& vectors, std::uint32_t side, DeviceScale scale, Color colour)
 
@@ -1186,7 +1186,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void paint_stock_icon(Painter& painter, const Control& control, ImageId image, Rect destination, Color colour, double opacity = 1.0)
 
-   Draws the stock icon ``image`` names centred in ``destination`` (a square as wide as its shorter side), in ``colour`` at ``opacity``, for ``control``: the variant stock_icon_for_image chooses, or its theme's replacement (Theme::stock_icon_replacement). Attached, the icon is the baked raster for the window's scale from the process's cache (made on first use); detached, its vectors are drawn with fill_path and stroke_path. Draws nothing for an id that is not a stock icon's.
+   Draws the stock icon ``image`` names centered in ``destination`` (a square as wide as its shorter side), in ``colour`` at ``opacity``, for ``control``: the variant stock_icon_for_image chooses, or its theme's replacement (Theme::stock_icon_replacement). Attached, the icon is the baked raster for the window's scale from the process's cache (made on first use); detached, its vectors are drawn with fill_path and stroke_path. Draws nothing for an id that is not a stock icon's.
 
 .. cpp:function:: StockIconBakeCounts stock_icon_bake_counts() noexcept
 

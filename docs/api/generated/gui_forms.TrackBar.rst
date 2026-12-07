@@ -57,7 +57,7 @@ gui_forms::TrackBar
          The thumb's side in pixels; 0 (the default) takes the visual style's (14 classic, 12 filled, 8 compact). Finite and between 0 and 64, else std::invalid_argument.
 
       **value_span_bounds** : ``Rect``, read-only
-         Public part geometry in local coordinates (stage T1). The value maps linearly across value_span_bounds(): minimum at its left (horizontal) or bottom (vertical) edge. track_bounds() is the painted groove, which shares the value span's extent along the axis.
+         Public part geometry in local coordinates. The value maps linearly across value_span_bounds(): minimum at its left (horizontal) or bottom (vertical) edge. track_bounds() is the painted groove, which shares the value span's extent along the axis.
 
       **track_bounds** : ``Rect``, read-only
          The painted groove in local coordinates. It shares the value span's
@@ -236,7 +236,7 @@ gui_forms::TrackBar
 
    .. cpp:function:: Rect value_span_bounds() const noexcept
 
-      Public part geometry in local coordinates (stage T1). The value maps linearly across value_span_bounds(): minimum at its left (horizontal) or bottom (vertical) edge. track_bounds() is the painted groove, which shares the value span's extent along the axis.
+      Public part geometry in local coordinates. The value maps linearly across value_span_bounds(): minimum at its left (horizontal) or bottom (vertical) edge. track_bounds() is the painted groove, which shares the value span's extent along the axis.
 
    .. cpp:function:: Rect track_bounds() const noexcept
 
@@ -289,7 +289,7 @@ gui_forms::TrackBar
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 

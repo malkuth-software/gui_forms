@@ -95,7 +95,7 @@ Related types
    * - :cpp:class:`Plot3DCamera <gui_forms::plots::Plot3DCamera>`
      - The camera of a :cpp:class:`Plot3DScene <gui_forms::plots::Plot3DScene>`, after matplotlib's: ``elevation``, ``azimuth`` and ``roll`` in degrees (30, -60 and 0 by default), the ``zoom`` (0.1 to 20), the ``target`` it turns about in box units, perspective or orthographic ``projection``, and perspective's ``focal_length`` (0.2 to 20; 1, the default, is a 90-degree field of view).
    * - :cpp:class:`Plot3DColors <gui_forms::plots::Plot3DColors>`
-     - The colours the caller resolves from its theme: the panes (translucent, drawn over the caller's own background), the grid, the axis lines and ticks, and the series colours an item without its own colour takes in turn.
+     - The colors the caller resolves from its theme: the panes (translucent, drawn over the caller's own background), the grid, the axis lines and ticks, and the series colors an item without its own color takes in turn.
    * - :cpp:class:`Plot3DFrame <gui_forms::plots::Plot3DFrame>`
      - One render's request: the picture's logical size, its device scale (0.5 to 8), the supersampling per side (1 to 4) and how wide the caller's tick labels are (logical units; null estimates them).
    * - :cpp:class:`Plot3DHit <gui_forms::plots::Plot3DHit>`
@@ -103,7 +103,7 @@ Related types
    * - :cpp:class:`Plot3DItemId <gui_forms::plots::Plot3DItemId>`
      - An item's identity, stable for the scene's lifetime (never reused).
    * - :cpp:class:`Plot3DLabel <gui_forms::plots::Plot3DLabel>`
-     - A label to draw over the picture, centred on ``anchor`` (logical units from the picture's top left).
+     - A label to draw over the picture, centered on ``anchor`` (logical units from the picture's top left).
    * - :cpp:class:`Plot3DLineSpec <gui_forms::plots::Plot3DLineSpec>`
      - A polyline through points (matplotlib's plot).
    * - :cpp:class:`Plot3DOptions <gui_forms::plots::Plot3DOptions>`
@@ -143,7 +143,7 @@ Related types
    * - :cpp:class:`SeriesDirtyRange <gui_forms::plots::SeriesDirtyRange>`
      - The sequence numbers an edit touched, half open: [first, end).
    * - :cpp:class:`SeriesIdentity <gui_forms::plots::SeriesIdentity>`
-     - A series' identity inside one plot: its position in the plot's series list when the plot was last laid out, plus the generation that list had, so a pick result kept across a change of series is recognised as stale.
+     - A series' identity inside one plot: its position in the plot's series list when the plot was last laid out, plus the generation that list had, so a pick result kept across a change of series is recognized as stale.
    * - :cpp:class:`SeriesLease <gui_forms::plots::SeriesLease>`
      - The owner's side.
    * - :cpp:class:`SeriesLeaseState <gui_forms::plots::SeriesLeaseState>`
@@ -432,7 +432,7 @@ Related types
 
    .. cpp:member:: Color gap_color
 
-      The colour of NaN values. Default: ``{Color::rgba(0, 0, 0, 0)}``.
+      The color of NaN values. Default: ``{Color::rgba(0, 0, 0, 0)}``.
 
 .. cpp:namespace:: gui_forms::plots
 
@@ -814,7 +814,7 @@ Related types
 
    .. cpp:function:: template <typename Source> DecimationStatistics thin(const Source& source, const PlotTransform& transform, std::span<Point> out) noexcept
 
-      Writes to ``out`` one centre per occupied device pixel of ``transform``'s plot, in the order the pixels were first hit, at the pixel's centre in logical units; points outside the plot or with a NaN coordinate are skipped. The grid must have been reserved at least at the plot's device size (else nothing is written and truncated is set).
+      Writes to ``out`` one center per occupied device pixel of ``transform``'s plot, in the order the pixels were first hit, at the pixel's center in logical units; points outside the plot or with a NaN coordinate are skipped. The grid must have been reserved at least at the plot's device size (else nothing is written and truncated is set).
 
 .. cpp:namespace:: gui_forms::plots
 
@@ -925,7 +925,7 @@ Related types
 
    ``#include <gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`` (:src:`source <include/gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`)
 
-   The colours the caller resolves from its theme: the panes (translucent, drawn over the caller's own background), the grid, the axis lines and ticks, and the series colours an item without its own colour takes in turn.
+   The colors the caller resolves from its theme: the panes (translucent, drawn over the caller's own background), the grid, the axis lines and ticks, and the series colors an item without its own color takes in turn.
 
    .. cpp:member:: constexpr std::size_t series_count
 
@@ -1005,7 +1005,7 @@ Related types
 
    ``#include <gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`` (:src:`source <include/gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`)
 
-   A label to draw over the picture, centred on ``anchor`` (logical units from the picture's top left). A tick label carries its text; a title's text is options().axis_titles[axis]. ``occluded`` marks a label whose place on the box is hidden behind data: the caller dims it rather than removing it. ``angle``: how far the label's baseline is turned about ``anchor``, in degrees anticlockwise as seen (Painter::draw_rotated_text_utf8), in (-90, 90]; 0 for a screen-facing label.
+   A label to draw over the picture, centered on ``anchor`` (logical units from the picture's top left). A tick label carries its text; a title's text is options().axis_titles[axis]. ``occluded`` marks a label whose place on the box is hidden behind data: the caller dims it rather than removing it. ``angle``: how far the label's baseline is turned about ``anchor``, in degrees anticlockwise as seen (Painter::draw_rotated_text_utf8), in (-90, 90]; 0 for a screen-facing label.
 
    .. cpp:member:: Plot3DLabelRole role
 
@@ -1139,7 +1139,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> color
 
-      One colour instead of the colour map over z, when set.
+      One color instead of the color map over z, when set.
 
    .. cpp:member:: Plot3DLighting lighting
 
@@ -1537,7 +1537,7 @@ Related types
 
    ``#include <gui_forms/plots/plot_types/plot_types.hpp>`` (:src:`source <include/gui_forms/plots/plot_types/plot_types.hpp>`)
 
-   A series' identity inside one plot: its position in the plot's series list when the plot was last laid out, plus the generation that list had, so a pick result kept across a change of series is recognised as stale.
+   A series' identity inside one plot: its position in the plot's series list when the plot was last laid out, plus the generation that list had, so a pick result kept across a change of series is recognized as stale.
 
    .. cpp:member:: std::uint32_t position
 
@@ -1644,7 +1644,7 @@ Related types
 
    .. cpp:function:: template <typename Source> MarkStatistics paint_bars(Painter& painter, const Source& source, const PlotTransform& transform, double width, double baseline, bool horizontal, Color fill)
 
-      Bars from ``baseline`` to each element's y, ``width`` data units wide centred on its x (horizontal bars swap the roles of x and y).
+      Bars from ``baseline`` to each element's y, ``width`` data units wide centered on its x (horizontal bars swap the roles of x and y).
 
    .. cpp:function:: template <typename Source, typename Errors> MarkStatistics paint_error_bars(Painter& painter, const Source& source, const Errors& low, const Errors& high, const PlotTransform& transform, double cap, const StrokeStyle& stroke)
 
@@ -1668,7 +1668,7 @@ Related types
 
    .. cpp:function:: MarkStatistics paint_heatmap(Painter& painter, std::span<const double> values, std::size_t rows, std::size_t columns, PlotRange area_x, PlotRange area_y, const Colormap& map, const Scale& scale, const PlotTransform& transform)
 
-      A heatmap: ``values`` row-major (``rows`` × ``columns``, row 0 at the top of ``area``, a data rectangle) coloured through ``map`` over ``scale``'s domain.
+      A heatmap: ``values`` row-major (``rows`` × ``columns``, row 0 at the top of ``area``, a data rectangle) colored through ``map`` over ``scale``'s domain.
 
    .. cpp:function:: MarkStatistics paint_histogram(Painter& painter, std::span<const std::uint64_t> counts, const BinSpec& bins, const PlotTransform& transform, Color fill)
 
@@ -2125,7 +2125,7 @@ Related types
 
    .. cpp:member:: double step
 
-      The major step in the scale's transformed space (decades for log10, seconds for time), and every how many majors one is labelled.
+      The major step in the scale's transformed space (decades for log10, seconds for time), and every how many majors one is labeled.
 
    .. cpp:member:: std::size_t label_every
 
@@ -2715,11 +2715,11 @@ Functions, constants and aliases
 
 .. cpp:function:: Color sample_colormap(const Colormap& map, double position) noexcept
 
-   The colour at ``position`` in [0, 1] (clamped) of a continuous map, or of stop floor(position) (wrapping) of a qualitative one; NaN gives the gap colour. An invalid map gives the gap colour.
+   The color at ``position`` in [0, 1] (clamped) of a continuous map, or of stop floor(position) (wrapping) of a qualitative one; NaN gives the gap color. An invalid map gives the gap color.
 
 .. cpp:function:: bool sample_colormap_span(const Colormap& map, const Scale& scale, std::span<const double> values, std::span<Color> out) noexcept
 
-   Colours for ``values`` through ``scale`` (its domain to positions 0..1: the scale's device range is ignored and taken as [0, 1]) into ``out`` (values.size() entries; nothing written and false when it is shorter or the map or scale is invalid). Values outside the domain clamp.
+   Colors for ``values`` through ``scale`` (its domain to positions 0..1: the scale's device range is ignored and taken as [0, 1]) into ``out`` (values.size() entries; nothing written and false when it is shorter or the map or scale is invalid). Values outside the domain clamp.
 
 .. cpp:function:: const Colormap& built_in_colormap(BuiltInColormap which) noexcept
 
@@ -2731,7 +2731,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::uint64_t category_key(std::string_view name) noexcept
 
-   Categorical colours (the flame graph demonstrator's F7): one identity, such as a function's name, takes the same colour wherever it appears and on every host. category_key is FNV-1a (64-bit) over ``name``'s bytes, so equal names give equal keys; an application with its own identities passes those instead. category_position mixes ``key`` (SplitMix64's finaliser, so neighbouring keys spread) and returns a slot in [0, count); 0 when count is 0. categorical_color gives a qualitative map's stop at category_position(key, stop_count), or samples a continuous map at the mixed key's top 53 bits over 2^53, in [0, 1). An invalid map gives its gap colour. For the theme's accents, plot_category_color in controls/plot_view_palette.hpp takes the same positions.
+   Categorical colors (the flame graph demonstrator's F7): one identity, such as a function's name, takes the same color wherever it appears and on every host. category_key is FNV-1a (64-bit) over ``name``'s bytes, so equal names give equal keys; an application with its own identities passes those instead. category_position mixes ``key`` (SplitMix64's finalizer, so neighboring keys spread) and returns a slot in [0, count); 0 when count is 0. categorical_color gives a qualitative map's stop at category_position(key, stop_count), or samples a continuous map at the mixed key's top 53 bits over 2^53, in [0, 1). An invalid map gives its gap color. For the theme's accents, plot_category_color in controls/plot_view_palette.hpp takes the same positions.
 
 .. cpp:function:: std::size_t category_position(std::uint64_t key, std::size_t count) noexcept
 
@@ -2925,7 +2925,7 @@ Functions, constants and aliases
 
 .. cpp:function:: TickOutcome generate_ticks(const ScaleMapping& mapping, const TickRequest& request, const TickLabelMetrics* metrics, TickSet& out)
 
-   Fills ``out`` for ``mapping`` (its domain is the visible range, its device ends the axis's) with ``metrics`` measuring labels (null: no thinning by measurement, every major labelled).
+   Fills ``out`` for ``mapping`` (its domain is the visible range, its device ends the axis's) with ``metrics`` measuring labels (null: no thinning by measurement, every major labeled).
 
 .. cpp:function:: double nice_step(double raw) noexcept
 

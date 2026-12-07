@@ -123,7 +123,7 @@ gui_forms::WindowCapsule
    targets at once. A press whose capture is taken away cancels the gesture.
 
    To assistive technology the capsule is a group named "Window controls" (or
-   its accessible name) whose sections are buttons: "Maximise or minimise",
+   its accessible name) whose sections are buttons: "Maximize or minimize",
    "Help" and "Move", and "Close" while the X shows. Its parts are ``face``,
    ``left_half``, ``help``, ``right_half``, ``glyph`` (the halves' marks and
    the X), ``label`` (the question mark) and ``focus``.
@@ -260,7 +260,7 @@ gui_forms::WindowCapsule
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 

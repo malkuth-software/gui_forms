@@ -36,9 +36,9 @@ Related types
    * - :cpp:class:`MetricsSnapshot <gui_forms::MetricsSnapshot>`
      - MetricsSnapshot is the renderer-neutral population, traversal, damage, input, lifetime, scheduler, presentation, and renderer telemetry record.
    * - :cpp:class:`MetricsView::Parts <gui_forms::MetricsView::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`MetricsView::States <gui_forms::MetricsView::States>`
-     - The anatomy states of a :cpp:class:`MetricsView <gui_forms::MetricsView>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
+     - The states it publishes, as dot members (see Control::States).
    * - :cpp:class:`MetricsViewAccentWidthCapability <gui_forms::MetricsViewAccentWidthCapability>`
      - The width of the accent bar at the leading edge, 1 to 32 (default 5).
    * - :cpp:class:`MetricsViewCapabilities <gui_forms::MetricsViewCapabilities>`
@@ -46,19 +46,19 @@ Related types
    * - :cpp:class:`MetricsViewTitleCapability <gui_forms::MetricsViewTitleCapability>`
      - The heading painted above the metrics; it is also the accessible name.
    * - :cpp:class:`StockSpecimen <gui_forms::StockSpecimen>`
-     - One row of the stock specimen catalog (``stock_specimens()``): a representative instance of one stock control type for a theme palette, a contact sheet or a test.
+     -  
    * - :cpp:class:`StockSpecimenInstance <gui_forms::StockSpecimenInstance>`
      - What a window holds for one specimen.
    * - :cpp:class:`VisualControlInspection <gui_forms::VisualControlInspection>`
-     - One control in a :cpp:class:`VisualInspectionSnapshot <gui_forms::VisualInspectionSnapshot>`: its runtime and stable IDs, its parent's, its depth and whether it is in the overlay tree; its layout (:cpp:class:`VisualControlLayoutSnapshot <gui_forms::VisualControlLayoutSnapshot>`) and state (:cpp:class:`VisualControlStateSnapshot <gui_forms::VisualControlStateSnapshot>`); its own and its subtree's dirty flags; its paint plane; its theme ID and whether its look is overridden; an authored material; and its last committed display chunk with the operations recorded in it (:cpp:class:`VisualPaintOperationSnapshot <gui_forms::VisualPaintOperationSnapshot>`), whether the chunk is current, and whether the operations list was cut.
+     -  
    * - :cpp:class:`VisualControlLayoutSnapshot <gui_forms::VisualControlLayoutSnapshot>`
-     - A control's layout as visual inspection reads it: its requested, arranged and absolute bounds, client and display rectangles, child viewport, visual bounds and effective clip; its visual outsets, margin and padding; its minimum and maximum size, dock, anchor and auto-size; whether an ancestor clips it, wholly or in part; its layout transaction state; and the visible-area facts (the scale it is seen at, the frame its window applies to children, and the overflows it owns).
+     -  
    * - :cpp:class:`VisualControlStateSnapshot <gui_forms::VisualControlStateSnapshot>`
-     - A control's state as visual inspection reads it: visible and effectively visible, collapsed by layout, enabled and effectively enabled, focusable, focused, whether its focus cue shows, hovered, pressed, holding the pointer capture, transparent to hit testing, whether its window is active, whether it is initializing, and its visual status.
+     -  
    * - :cpp:class:`VisualInspectionOptions <gui_forms::VisualInspectionOptions>`
-     - Bounds of ``SurfaceRoot::visual_inspection_snapshot``: the most controls (16,384 by default, at most 1,000,000) and display operations per control (512 by default, at most 16,384) to copy; whether to include display operations at all; whether to copy text (off by default: text is redacted, its byte length kept); and whether to include resolved text layouts.
+     -  
    * - :cpp:class:`VisualInspectionSnapshot <gui_forms::VisualInspectionSnapshot>`
-     - A window's committed visual state, renderer-neutral, from ``SurfaceRoot::visual_inspection_snapshot``: content revision and display generation; client size, device and text scale; high contrast, reduced motion and sound settings; theme ID; whether the window is active or occluded; the paint lease; pending damage per paint plane; and the controls (:cpp:class:`VisualControlInspection <gui_forms::VisualControlInspection>`), with their total count and whether the list was cut.
+     -  
    * - :cpp:class:`VisualPaintOperationSnapshot <gui_forms::VisualPaintOperationSnapshot>`
      - One immutable, backend-neutral record from the last committed display chunk.
 
@@ -151,7 +151,7 @@ Related types
 
    .. cpp:member:: std::uint64_t measure_cache_hits
 
-      Control::measure_for_layout (stage L): answers from a control's measure cache, misses that called measure_intrinsic, and the most misses one control answered within one layout pass (a solver asking more than once per pass shows here). Measure calls that bypass the entry are counted only by controls_measured.
+      Control::measure_for_layout: answers from a control's measure cache, misses that called measure_intrinsic, and the most misses one control answered within one layout pass (a solver asking more than once per pass shows here). Measure calls that bypass the entry are counted only by controls_measured.
 
    .. cpp:member:: std::uint64_t measure_cache_misses
 
@@ -259,7 +259,7 @@ Related types
 
    .. cpp:member:: std::uint64_t scheduler_wakes
 
-      Frame polls that fired a frame deadline or a motion clock tick. UI timer callbacks are counted apart, in ui_timer_ticks, so an idle check sees each cause of a wake (owner, 2026-11-01).
+      Frame polls that fired a frame deadline or a motion clock tick. UI timer callbacks are counted apart, in ui_timer_ticks, so an idle check sees each cause of a wake.
 
    .. cpp:member:: std::uint64_t ui_timer_ticks
 
@@ -269,13 +269,13 @@ Related types
 
    .. cpp:member:: std::uint64_t motion_clock_ticks
 
-      Frames of the window's motion clock (T2 plan, phase E3): at most one per frame poll, however many motion values move.
+      Frames of the window's motion clock: at most one per frame poll, however many motion values move.
 
    .. cpp:member:: std::uint64_t frame_requests_coalesced
 
    .. cpp:member:: std::uint64_t internal_wakes_refused
 
-      The window's own one-shot wakes (the hover wake, the band's flash or cycle, the tooltip and toast timing) refused because the window already held maximum_scheduled_frame_requests. Each fails soft and is retried at the requester's next event (A-gf-core-17-F3).
+      The window's own one-shot wakes (the hover wake, the band's flash or cycle, the tooltip and toast timing) refused because the window already held maximum_scheduled_frame_requests. Each fails soft and is retried at the requester's next event.
 
    .. cpp:member:: std::uint64_t wake_expectation_misses
 
@@ -305,7 +305,7 @@ Related types
 
    .. cpp:member:: std::uint64_t retained_pixels_presented
 
-      What hosts copied to the screen (stage DP), in device pixels: four bytes each in today's 32-bit rasters. Retained presents are reported through Window::notify_presented and live-surface frames through Window::notify_live_presented, so a frame's copy cost is a number that compares across hosts. A host that does not report areas leaves the pixel and rectangle counters at zero. A live frame is one surface's new frame; the core splits its clip around overlays, and those fragments are its rectangles. Durations are split between retained and live by the pixels each copied.
+      What hosts copied to the screen, in device pixels: four bytes each in today's 32-bit rasters. Retained presents are reported through Window::notify_presented and live-surface frames through Window::notify_live_presented, so a frame's copy cost is a number that compares across hosts. A host that does not report areas leaves the pixel and rectangle counters at zero. A live frame is one surface's new frame; the core splits its clip around overlays, and those fragments are its rectangles. Durations are split between retained and live by the pixels each copied.
 
    .. cpp:member:: std::uint64_t retained_rectangles_presented
 
@@ -319,7 +319,7 @@ Related types
 
    .. cpp:member:: std::uint64_t live_pairing_waits
 
-      Content pairing (Window::require_live_surface_content, stage S2): a wait is one present tick at which a surface kept its previous frame because its newest frame was older than the content it must show; an unpaired presentation is a frame presented anyway after that wait.
+      Content pairing: a wait is one present tick at which a surface kept its previous frame because its newest frame was older than the content it must show; an unpaired presentation is a frame presented anyway after that wait.
 
    .. cpp:member:: std::uint64_t live_unpaired_presentations
 
@@ -341,7 +341,7 @@ Related types
 
    .. cpp:member:: std::uint64_t motion_values_moving
 
-      The motion clock's values (T2 plan, phase E3): those moving now, moves started (a retarget is a start), those that reached their settled condition on a frame, and those that jumped to their end at once (reduced motion, an occluded or minimized window, a zero duration, or an end by finish_all). The moving count is population and survives reset_activity; zero means the window schedules no motion frames.
+      The motion clock's values: those moving now, moves started (a retarget is a start), those that reached their settled condition on a frame, and those that jumped to their end at once (reduced motion, an occluded or minimized window, a zero duration, or an end by finish_all). The moving count is population and survives reset_activity; zero means the window schedules no motion frames.
 
    .. cpp:member:: std::uint64_t motion_values_started
 
@@ -351,7 +351,7 @@ Related types
 
    .. cpp:member:: std::uint64_t engine_input_changes
 
-      The theme engine's inputs (T2 plan, phase E6): changes the engine saw to an input a part may read (a pointer move inside the window, a value published or withdrawn), the parts those changes damaged because they read the input, and the logical area of that damage. A change no part reads damages nothing.
+      The theme engine's inputs: changes the engine saw to an input a part may read (a pointer move inside the window, a value published or withdrawn), the parts those changes damaged because they read the input, and the logical area of that damage. A change no part reads damages nothing.
 
    .. cpp:member:: std::uint64_t engine_input_damaged_parts
 
@@ -365,7 +365,7 @@ Related types
 
    .. cpp:member:: std::uint64_t effect_ambient_frames
 
-      Effect programs (design note section 7): ambient frames that advanced a control's effects, and effects registered unverified in this process (effect_load_diagnostics, read when the snapshot is taken).
+      Effect programs: ambient frames that advanced a control's effects, and effects registered unverified in this process (effect_load_diagnostics, read when the snapshot is taken).
 
    .. cpp:member:: std::uint64_t effects_unverified
 
@@ -439,15 +439,23 @@ Related types
 
    ``#include <gui_forms/controls/metrics_view.hpp>`` (:src:`source <include/gui_forms/controls/metrics_view.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry accent_strip
 
+      The ``accent_strip`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -455,17 +463,27 @@ Related types
 
    ``#include <gui_forms/controls/metrics_view.hpp>`` (:src:`source <include/gui_forms/controls/metrics_view.hpp>`)
 
-   The anatomy states of a :cpp:class:`MetricsView <gui_forms::MetricsView>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``). A record read through a base type agrees with the dynamic type.
+   The states it publishes, as dot members (see Control::States).
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -480,11 +498,11 @@ Related types
 
    .. cpp:function:: static void assign(MetricsViewAccentWidthCapability& capability, double incoming)
 
-      Writes ``accent_width``; ``(*control).accent_width = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The width of the accent bar at the leading edge, 1 to 32 (default 5). A value outside that range throws ``std::invalid_argument`` and changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, MetricsViewAccentWidthCapability<Declaring>> accent_width
 
-      Default: ``{5.0}``.
+      The width of the accent bar at the leading edge, 1 to 32 (default 5). A value outside that range throws std::invalid_argument and changes nothing. Default: ``{5.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -518,17 +536,17 @@ Related types
 
    .. cpp:function:: static void assign(MetricsViewTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, MetricsViewTitleCapability<Declaring>> title
+
+      The heading painted above the metrics; it is also the accessible name.
 
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: StockSpecimen final
 
    ``#include <gui_forms/controls/stock_specimens.hpp>`` (:src:`source <include/gui_forms/controls/stock_specimens.hpp>`)
-
-   One row of the stock specimen catalog (``stock_specimens()``): a representative instance of one stock control type for a theme palette, a contact sheet or a test. It names the ``control_id`` and registry ``family``, the logical ``size`` the subject is laid out at, the ``sample_text`` set on a type with a writable ``text``, the ``make`` function that builds the instance, an optional ``present`` function that finishes it once it is in a window, and a ``blank_reason`` for a control whose real look at rest is near-uniform.
 
    .. cpp:member:: std::string_view control_id
 
@@ -575,8 +593,6 @@ Related types
 .. cpp:struct:: VisualControlInspection final
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
-
-   One control in a :cpp:class:`VisualInspectionSnapshot <gui_forms::VisualInspectionSnapshot>`: its runtime and stable IDs, its parent's, its depth and whether it is in the overlay tree; its layout (:cpp:class:`VisualControlLayoutSnapshot <gui_forms::VisualControlLayoutSnapshot>`) and state (:cpp:class:`VisualControlStateSnapshot <gui_forms::VisualControlStateSnapshot>`); its own and its subtree's dirty flags; its paint plane; its theme ID and whether its look is overridden; an authored material; and its last committed display chunk with the operations recorded in it (:cpp:class:`VisualPaintOperationSnapshot <gui_forms::VisualPaintOperationSnapshot>`), whether the chunk is current, and whether the operations list was cut.
 
    .. cpp:member:: RuntimeId runtime_id
 
@@ -627,8 +643,6 @@ Related types
 .. cpp:struct:: VisualControlLayoutSnapshot final
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
-
-   A control's layout as visual inspection reads it: its requested, arranged and absolute bounds, client and display rectangles, child viewport, visual bounds and effective clip; its visual outsets, margin and padding; its minimum and maximum size, dock, anchor and auto-size; whether an ancestor clips it, wholly or in part; its layout transaction state; and the visible-area facts (the scale it is seen at, the frame its window applies to children, and the overflows it owns).
 
    .. cpp:member:: Rect requested_bounds
 
@@ -688,8 +702,6 @@ Related types
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
 
-   A control's state as visual inspection reads it: visible and effectively visible, collapsed by layout, enabled and effectively enabled, focusable, focused, whether its focus cue shows, hovered, pressed, holding the pointer capture, transparent to hit testing, whether its window is active, whether it is initializing, and its visual status.
-
    .. cpp:member:: bool visible
 
    .. cpp:member:: bool layout_collapsed
@@ -728,8 +740,6 @@ Related types
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
 
-   Bounds of ``SurfaceRoot::visual_inspection_snapshot``: the most controls (16,384 by default, at most 1,000,000) and display operations per control (512 by default, at most 16,384) to copy; whether to include display operations at all; whether to copy text (off by default: text is redacted, its byte length kept); and whether to include resolved text layouts.
-
    .. cpp:member:: constexpr std::size_t maximum_allowed_controls
 
       Default: ``1'000'000U``.
@@ -764,21 +774,15 @@ Related types
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
 
-   A window's committed visual state, renderer-neutral, from ``SurfaceRoot::visual_inspection_snapshot``: content revision and display generation; client size, device and text scale; high contrast, reduced motion and sound settings; theme ID; whether the window is active or occluded; the paint lease; pending damage per paint plane; and the controls (:cpp:class:`VisualControlInspection <gui_forms::VisualControlInspection>`), with their total count and whether the list was cut. Layout is brought to its read barrier; painting is never forced.
-
 
    .. rubric:: Properties
 
    .. cpp:function:: std::string to_json() const
 
-      The snapshot as one JSON object, with the window fields, the paint lease, the pending damage by plane and every control. Numbers use the classic locale; geometry and scale numbers round-trip and are null when not finite.
-
 
    .. rubric:: Methods
 
    .. cpp:function:: const VisualControlInspection* find(std::string_view stable_id) const noexcept
-
-      The control whose stable ID is ``stable_id``, or null when none in the snapshot has it. The first match, in snapshot order.
 
    .. cpp:member:: std::uint64_t content_revision
 
@@ -1048,7 +1052,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double stock_specimen_uniform_share
 
-   A capture whose most frequent colour covers at least this share of the subject's pixels (stock_specimen_dominant_share) is near-uniform: an empty specimen. Value: ``0.97``.
+   A capture whose most frequent color covers at least this share of the subject's pixels (stock_specimen_dominant_share) is near-uniform: an empty specimen. Value: ``0.97``.
 
 .. cpp:namespace:: gui_forms
 

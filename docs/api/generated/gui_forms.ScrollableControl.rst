@@ -484,7 +484,7 @@ gui_forms::ScrollableControl
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
-      Overrides ``Control::anatomy``: Anatomy (stage T1). A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+      Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
@@ -661,13 +661,13 @@ gui_forms::ScrollableControl
 
       *Protected.*
 
-      Overrides ``Control::child_viewport_rectangle``: Published as visual_outsets is (stage C, 2.2), under the same contract: the answer may change only together with a mark on the control or inside its arrange.
+      Overrides ``Control::child_viewport_rectangle``: Published as visual_outsets is, under the same contract: the answer may change only together with a mark on the control or inside its arrange.
 
    .. cpp:function:: bool content_scrolls() const noexcept override
 
       *Protected.*
 
-      With auto scroll its scroll range reaches every child, so it answers an overflow of its viewport by scrolling (stage VA).
+      With auto scroll its scroll range reaches every child, so it answers an overflow of its viewport by scrolling.
 
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 

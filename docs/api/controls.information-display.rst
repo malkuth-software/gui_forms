@@ -111,7 +111,7 @@ Related types
    :widths: 35 65
 
    * - :cpp:class:`Badge::Parts <gui_forms::Badge::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`BadgeCapabilities <gui_forms::BadgeCapabilities>`
      - Every Badge capability, in the order the declaring class takes them.
    * - :cpp:class:`BadgeCountCapability <gui_forms::BadgeCountCapability>`
@@ -123,7 +123,7 @@ Related types
    * - :cpp:class:`BadgeShowZeroCapability <gui_forms::BadgeShowZeroCapability>`
      - Whether a zero count still shows its chip; off by default.
    * - :cpp:class:`EmptyState::Parts <gui_forms::EmptyState::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`EmptyStateCapabilities <gui_forms::EmptyStateCapabilities>`
      - Every EmptyState capability, in the order the declaring class takes them.
    * - :cpp:class:`EmptyStateDescriptionCapability <gui_forms::EmptyStateDescriptionCapability>`
@@ -147,31 +147,31 @@ Related types
    * - :cpp:class:`GaugeBaseUnitsCapability <gui_forms::GaugeBaseUnitsCapability>`
      - The unit shown after the value, such as "kPa"; empty for none.
    * - :cpp:class:`HelpBook::LinkParts <gui_forms::HelpBook::LinkParts>`
-     - The part of one link item of a :cpp:class:`HelpBook <gui_forms::HelpBook>` page (its second item system): ``link_text``, the link's text extent, drawn ``hot`` under the pointer and ``pressed`` while pressed.
+     - The parts of one realized link, as dot members.
    * - :cpp:class:`HelpBook::Parts <gui_forms::HelpBook::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`HelpBook::TopicParts <gui_forms::HelpBook::TopicParts>`
      - One topic item: a collapsible section's bar and expander, or one link's text.
    * - :cpp:class:`HelpBookCompileOptions <gui_forms::HelpBookCompileOptions>`
-     - Options of ``compile_helpbook_section``: ``image_names``, the PNG resources an image may name (``name.png``), in any order; and ``markdown``, the markdown parser's limits for each help body.
+     -  
    * - :cpp:class:`HelpBookCompileResult <gui_forms::HelpBookCompileResult>`
-     - The result of ``compile_helpbook_section``: ``section``, the compiled helpbook section, and ``rejections``, every field the pass rejected (a body that does not parse, a link to a record that does not exist, an image that is not a resource).
+     -  
    * - :cpp:class:`HelpBookImage <gui_forms::HelpBookImage>`
      - A PNG resource a help body may show (``![alt](name.png)``): its name in the body, the registered image and its size in logical units.
    * - :cpp:class:`HelpBookLabels <gui_forms::HelpBookLabels>`
      - The words the book shows for its callouts: a one-word label each.
    * - :cpp:class:`HelpBookReadLimits <gui_forms::HelpBookReadLimits>`
-     - Bounds ``read_helpbook_section`` checks before it allocates: ``maximum_bytes`` (64 MiB) for the whole section; ``maximum_records`` (100,000) for the records and the contents' nodes; ``maximum_entries`` (4,194,304) for the contents' lines, keywords, search terms, postings and links.
+     -  
    * - :cpp:class:`HelpBookReadResult <gui_forms::HelpBookReadResult>`
-     - The result of ``read_helpbook_section``: ``error``, :cpp:enumerator:`HelpBookReadError::none <gui_forms::HelpBookReadError::none>` on success, and ``section``, the section read (empty on failure).
+     -  
    * - :cpp:class:`HelpBookRecord <gui_forms::HelpBookRecord>`
      - One record of the section: its resolved fields, the help body's plain text folded for phrase search, and where the fields came from.
    * - :cpp:class:`HelpBookSection <gui_forms::HelpBookSection>`
-     - The help portion of one compiled language, built by ``compile_helpbook_section`` and stored with ``write_helpbook_section``: the format version; the ``language``; ``catalog_revision``, the :cpp:class:`HelpCatalog <gui_forms::HelpCatalog>` revision it was compiled from; ``records`` sorted by stable ID; the generated ``contents``; the keyword index, sorted by folded keyword, subkeyword and record; the search ``terms`` with their ``postings``; and the ``links`` of every body.
+     -  
    * - :cpp:class:`HelpBookViewerLabels <gui_forms::HelpBookViewerLabels>`
      - The words HelpBookViewer shows: the help system's own text, translated with the program's.
    * - :cpp:class:`HelpBookViewerSnapshot <gui_forms::HelpBookViewerSnapshot>`
-     - Counters of a :cpp:class:`HelpBookViewer <gui_forms::HelpBookViewer>`, as ``snapshot()`` returns them: ``history_size`` and ``history_position``, the back and forward history and the page shown in it; ``navigations``, the pages shown; ``searches``, the searches run; and ``last_search`` and ``last_hit_count``, the last search's status and number of hits.
+     -  
    * - :cpp:class:`HelpCatalog <gui_forms::HelpCatalog>`
      - The help text store of one program: the three layers, the rescue switch and the language in force.
    * - :cpp:class:`HelpContentsLine <gui_forms::HelpContentsLine>`
@@ -179,9 +179,9 @@ Related types
    * - :cpp:class:`HelpContentsNode <gui_forms::HelpContentsNode>`
      - One page of the generated contents, in preorder.
    * - :cpp:class:`HelpContentsTree <gui_forms::HelpContentsTree>`
-     - The generated help contents, filled by ``build_help_contents``: ``nodes``, one :cpp:class:`HelpContentsNode <gui_forms::HelpContentsNode>` per page in preorder (each names its parent by index, ``help_no_parent`` at the top level), and ``lines``, the controls with a help line but no body, each listed on its nearest page.
+     -  
    * - :cpp:class:`HelpEntryRejection <gui_forms::HelpEntryRejection>`
-     - One field of one help record that was rejected while a language file was read or the helpbook pass ran: ``stable_id``, the record; ``field``; ``reason``, a :cpp:enum:`HelpEntryRefusal <gui_forms::HelpEntryRefusal>`; and ``detail`` for logs (the link target, the image name, the offending segment), empty when the reason says it all.
+     -  
    * - :cpp:class:`HelpFieldLimits <gui_forms::HelpFieldLimits>`
      - The bounds a layer enforces on its fields; each, when exceeded, rejects the one field (HelpEntryRefusal::too_long), not the file.
    * - :cpp:class:`HelpKeyword <gui_forms::HelpKeyword>`
@@ -195,29 +195,29 @@ Related types
    * - :cpp:class:`HelpLinkHover <gui_forms::HelpLinkHover>`
      - The pointer moved onto a link, or off every link.
    * - :cpp:class:`HelpLinkTarget <gui_forms::HelpLinkTarget>`
-     - What a link destination is in a help body (study section 4): a valid stable ID, optionally with '#' and an anchor, is a topic link (a popup when ``title`` is "popup"); anything else is external.
+     - What a link destination is in a help body: a valid stable ID, optionally with '#' and an anchor, is a topic link (a popup when ``title`` is "popup"); anything else is external.
    * - :cpp:class:`HelpLocaleReadResult <gui_forms::HelpLocaleReadResult>`
-     - The result of ``read_help_locale``: ``error``, :cpp:enumerator:`HelpLocaleError::none <gui_forms::HelpLocaleError::none>` when the file was read; ``xml_error`` and ``position`` when the XML reader refused it; ``language``, the ``xml:lang`` tag as written; ``records``, the help fields the file gives; and ``rejections``, the fields rejected one by one.
+     -  
    * - :cpp:class:`HelpPageBlock <gui_forms::HelpPageBlock>`
      - One block.
    * - :cpp:class:`HelpPageCell <gui_forms::HelpPageCell>`
      - A table cell or a card's line: HelpPageModel::runs from first_run, run_count of them.
    * - :cpp:class:`HelpPageImage <gui_forms::HelpPageImage>`
-     - An image of a :cpp:class:`HelpPageModel <gui_forms::HelpPageModel>`, named by an image block's ``image`` index: ``source``, the image's destination as written (a PNG resource of the program), and ``alternative``, its alternative text.
+     -  
    * - :cpp:class:`HelpPageLink <gui_forms::HelpPageLink>`
-     - A link of a :cpp:class:`HelpPageModel <gui_forms::HelpPageModel>`, named by a run's ``link`` index: ``kind`` (topic, popup, external or image); ``target``, the stable ID or destination; ``fragment``, the heading anchor after ``#``; and ``target_title``, a topic or popup link's target title when the page was built from a section, which printing shows in brackets after the link.
+     -  
    * - :cpp:class:`HelpPageModel <gui_forms::HelpPageModel>`
-     - One help page as the :cpp:class:`HelpBook <gui_forms::HelpBook>` paper pane shows and prints it, built by ``build_help_page``: the record's ``stable_id`` and ``title``; ``fallback``, set when a field came from the built-in language while a translation is in force; and the body as flat tables that index one another: ``blocks``, their styled ``runs``, table and card ``cells``, ``links``, ``images`` and collapsible ``sections``.
+     -  
    * - :cpp:class:`HelpPageRun <gui_forms::HelpPageRun>`
      - A piece of a block's text in one style.
    * - :cpp:class:`HelpPageSection <gui_forms::HelpPageSection>`
      - A collapsible section: its heading block, the first block after it, and whether it starts open.
    * - :cpp:class:`HelpPlace <gui_forms::HelpPlace>`
-     - Where a stand-alone :cpp:class:`HelpTopic <gui_forms::HelpTopic>` goes in the generated contents: ``after`` a record (its next sibling, after the record's own subtree), ``under`` a record (its last child), or at the ``top``.
+     -  
    * - :cpp:class:`HelpPrintOptions <gui_forms::HelpPrintOptions>`
      - Printing help pages (help system study, section 8).
    * - :cpp:class:`HelpPrintPlan <gui_forms::HelpPrintPlan>`
-     - A :cpp:class:`HelpBook <gui_forms::HelpBook>` page laid out for print, filled by ``plan_help_print``: ``content_width``, the sheet width less both margins; ``content_height``, the laid-out page's height; and ``sheets``, the bands of the layout each sheet shows, broken between lines (a line taller than a sheet is cut at the sheet's foot).
+     -  
    * - :cpp:class:`HelpPrintRequest <gui_forms::HelpPrintRequest>`
      - Printing was asked for: the page shown (``page``), or the contents book under it when ``book`` is set.
    * - :cpp:class:`HelpPrintSheet <gui_forms::HelpPrintSheet>`
@@ -231,11 +231,11 @@ Related types
    * - :cpp:class:`HelpResolvedField <gui_forms::HelpResolvedField>`
      - One resolved field: the text and the layer it came from.
    * - :cpp:class:`HelpResolvedRecord <gui_forms::HelpResolvedRecord>`
-     - One record's help fields as ``HelpCatalog::resolve`` resolves them, each from the highest layer in force that gives it: ``title``, ``help_line``, ``help`` and ``keywords``, each a :cpp:class:`HelpResolvedField <gui_forms::HelpResolvedField>` with its text, the layer it came from and the fallback mark; and ``found``, whether any layer holds the record.
+     -  
    * - :cpp:class:`HelpSearchHit <gui_forms::HelpSearchHit>`
      - One record that holds every required term.
    * - :cpp:class:`HelpSearchOptions <gui_forms::HelpSearchOptions>`
-     - How ``search_help`` searches: ``titles_only`` searches titles alone and checks phrases against the title; ``budget`` (200,000) is the most postings and phrase words one search visits before it stops with the hits so far (status ``partial``), bounding the work per keystroke on the UI thread; ``maximum_hits`` (500) is the most hits kept, best first.
+     -  
    * - :cpp:class:`HelpSearchPosting <gui_forms::HelpSearchPosting>`
      - One posting of a search term: a record that holds it, how many times, and whether its title does.
    * - :cpp:class:`HelpSearchQuery <gui_forms::HelpSearchQuery>`
@@ -253,11 +253,11 @@ Related types
    * - :cpp:class:`HelpTopicRecord <gui_forms::HelpTopicRecord>`
      - A stand-alone topic as constant data: a HelpTopic's fields, held as views of text that lives for the whole run (string literals).
    * - :cpp:class:`IndicatorLamp::Parts <gui_forms::IndicatorLamp::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`IndicatorLampCapabilities <gui_forms::IndicatorLampCapabilities>`
      - Every IndicatorLamp capability, in the order the declaring class takes them.
    * - :cpp:class:`IndicatorLampLampColorCapability <gui_forms::IndicatorLampLampColorCapability>`
-     - The colour the lens lights in while on, as sRGB, or empty for the theme's.
+     - The color the lens lights in while on, as sRGB, or empty for the theme's.
    * - :cpp:class:`IndicatorLampLampSparkleCapability <gui_forms::IndicatorLampLampSparkleCapability>`
      - Whether the lit jewel sparkles as a string of Christmas lights does (engine_light::lamp_sparkle_glints): now and then a small glint swells and fades in one of the crown's facets, slow and seeded by the stable id so every run repeats, well under three flashes a second, and none under reduced motion.
    * - :cpp:class:`IndicatorLampLampStyleCapability <gui_forms::IndicatorLampLampStyleCapability>`
@@ -265,11 +265,11 @@ Related types
    * - :cpp:class:`IndicatorLampLightPlanesCapability <gui_forms::IndicatorLampLightPlanesCapability>`
      - The baked light planes the lens is composited from, by name: a bake in the windows' light-plane directory (ApplicationResources::set_light_plane_directory), 1 to 64 lower-case letters, digits and '_', or empty for the theme's lens (std::invalid_argument otherwise).
    * - :cpp:class:`IndicatorLampStateChoiceCapability <gui_forms::IndicatorLampStateChoiceCapability>`
-     - Whether the lamp is off, on, showing an error, or failing (fault: lit in the error colour, flickering and stuttering as a failing lamp does, steady under reduced motion).
+     - Whether the lamp is off, on, showing an error, or failing (fault: lit in the error color, flickering and stuttering as a failing lamp does, steady under reduced motion).
    * - :cpp:class:`IndicatorLampTextCapability <gui_forms::IndicatorLampTextCapability>`
      - The legend beside the lens, which also names the lamp to assistive technology; empty for a lens alone.
    * - :cpp:class:`InfoBanner::Parts <gui_forms::InfoBanner::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`InfoBannerCapabilities <gui_forms::InfoBannerCapabilities>`
      - Every InfoBanner capability, in the order the declaring class takes them.
    * - :cpp:class:`InfoBannerClosableCapability <gui_forms::InfoBannerClosableCapability>`
@@ -281,7 +281,7 @@ Related types
    * - :cpp:class:`InfoBannerTitleCapability <gui_forms::InfoBannerTitleCapability>`
      - The banner's title, drawn in a heavier weight before the message; it names the banner to assistive technology.
    * - :cpp:class:`Label::Parts <gui_forms::Label::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts); its states are Control's.
+     - The parts it publishes, as dot members (see Control::Parts); its states are Control's.
    * - :cpp:class:`LabelAlignmentCapability <gui_forms::LabelAlignmentCapability>`
      - Horizontal placement of the text: start, center or end.
    * - :cpp:class:`LabelCapabilities <gui_forms::LabelCapabilities>`
@@ -303,29 +303,29 @@ Related types
    * - :cpp:class:`LabelVerticalAlignmentCapability <gui_forms::LabelVerticalAlignmentCapability>`
      - Vertical placement of the text: start, center or end.
    * - :cpp:class:`LcdGauge::Parts <gui_forms::LcdGauge::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`LcdGaugeBacklightCapability <gui_forms::LcdGaugeBacklightCapability>`
      - How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second).
    * - :cpp:class:`LcdGaugeCapabilities <gui_forms::LcdGaugeCapabilities>`
      - Every LcdGauge capability, in the order the declaring class takes them.
    * - :cpp:class:`LcdGaugeLampColorCapability <gui_forms::LcdGaugeLampColorCapability>`
-     - The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
+     - The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
    * - :cpp:class:`LcdLampTiming <gui_forms::LcdLampTiming>`
      - The lamp's motion, in seconds, as the theme sets it (the lcd_film primitive's blink_period, flash_rate, timed_hold and timed_fade).
    * - :cpp:class:`LcdPane::Parts <gui_forms::LcdPane::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`LcdPaneBacklightCapability <gui_forms::LcdPaneBacklightCapability>`
      - How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second).
    * - :cpp:class:`LcdPaneCapabilities <gui_forms::LcdPaneCapabilities>`
      - Every LcdPane capability, in the order the declaring class takes them.
    * - :cpp:class:`LcdPaneLampColorCapability <gui_forms::LcdPaneLampColorCapability>`
-     - The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
+     - The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green).
    * - :cpp:class:`LcdPaneTextCapability <gui_forms::LcdPaneTextCapability>`
      - The text the dots show, in Portsmouth Mono, line by line at '\n'; what does not fit the grid is cut off.
    * - :cpp:class:`LinearGauge::Parts <gui_forms::LinearGauge::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`PictureBox::Parts <gui_forms::PictureBox::Parts>`
-     - Stage T1 anatomy, as dot members: Panel's parts and the image.
+     - The parts it publishes, as dot members: Panel's parts and the image.
    * - :cpp:class:`PictureBoxCapabilities <gui_forms::PictureBoxCapabilities>`
      - Every PictureBox capability, in the order the declaring class takes them.
    * - :cpp:class:`PictureBoxImageCapability <gui_forms::PictureBoxImageCapability>`
@@ -335,13 +335,13 @@ Related types
    * - :cpp:class:`PictureBoxSizeModePropertyCapability <gui_forms::PictureBoxSizeModePropertyCapability>`
      - How the image is placed and scaled (SizeMode): normal, stretch_image, auto_size, center_image or zoom.
    * - :cpp:class:`PieChart::Parts <gui_forms::PieChart::Parts>`
-     - Stage T1 anatomy, as dot members.
+     - The parts it publishes, as dot members.
    * - :cpp:class:`PieChart::Slice <gui_forms::PieChart::Slice>`
-     - One slice of a :cpp:class:`PieChart <gui_forms::PieChart>`, as ``realized_slices()`` returns every slice in the order given: ``index``; ``stable_id``, the slice's own; and its ``parts`` and ``states``.
+     -  
    * - :cpp:class:`PieChart::SliceParts <gui_forms::PieChart::SliceParts>`
      - The "slice" item system: one slice, its identity the slice's.
    * - :cpp:class:`PieChart::SliceStates <gui_forms::PieChart::SliceStates>`
-     - The states of one :cpp:class:`PieChart <gui_forms::PieChart>` slice, one ``bool`` each: ``hot``, ``selected``, ``focus_visible`` and ``disabled``.
+     - The states of one realized slice, as dot members.
    * - :cpp:class:`PieChartCapabilities <gui_forms::PieChartCapabilities>`
      - Every PieChart capability, in the order the declaring class takes them.
    * - :cpp:class:`PieChartDoughnutRadiusCapability <gui_forms::PieChartDoughnutRadiusCapability>`
@@ -349,7 +349,7 @@ Related types
    * - :cpp:class:`PieChartLabelStyleCapability <gui_forms::PieChartLabelStyleCapability>`
      - Where each slice's share is written (Windows Forms' PieLabelStyle).
    * - :cpp:class:`PieChartLegendVisibleCapability <gui_forms::PieChartLegendVisibleCapability>`
-     - Whether the legend beside the pie lists the slices with their colours.
+     - Whether the legend beside the pie lists the slices with their colors.
    * - :cpp:class:`PieChartStartAngleCapability <gui_forms::PieChartStartAngleCapability>`
      - Where the first slice starts, in degrees clockwise from the top (Windows Forms' PieStartAngle), from 0 to below 360; outside throws std::invalid_argument.
    * - :cpp:class:`PieSlice <gui_forms::PieSlice>`
@@ -359,13 +359,13 @@ Related types
    * - :cpp:class:`PieSliceSelection <gui_forms::PieSliceSelection>`
      - A change of the selected slice, after it happened: each ID, or none.
    * - :cpp:class:`Plot3DView::Parts <gui_forms::Plot3DView::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`Plot3DView::States <gui_forms::Plot3DView::States>`
-     - :cpp:class:`Plot3DView <gui_forms::Plot3DView>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: :cpp:class:`Control <gui_forms::Control>`'s five (``normal``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``).
+     - The states it publishes, as dot members (see Control::States).
    * - :cpp:class:`Plot3DViewCapabilities <gui_forms::Plot3DViewCapabilities>`
      - Every Plot3DView capability, in the order the declaring class takes them.
    * - :cpp:class:`Plot3DViewLabelsAlongAxisCapability <gui_forms::Plot3DViewLabelsAlongAxisCapability>`
-     - Whether a steep axis's title is turned along it (screen-facing otherwise; owner decision 2026-11-13).
+     - Whether a steep axis's title is turned along it.
    * - :cpp:class:`Plot3DViewShowAxesCapability <gui_forms::Plot3DViewShowAxesCapability>`
      - Whether the axis lines, ticks, tick labels and axis titles are drawn.
    * - :cpp:class:`Plot3DViewShowGridCapability <gui_forms::Plot3DViewShowGridCapability>`
@@ -373,7 +373,7 @@ Related types
    * - :cpp:class:`Plot3DViewShowPanesCapability <gui_forms::Plot3DViewShowPanesCapability>`
      - Whether the three back panes of the box are filled.
    * - :cpp:class:`Plot3DViewWheelZoomCapability <gui_forms::Plot3DViewWheelZoomCapability>`
-     - Whether the wheel zooms about the pointer (owner decision 2026-11-13: on).
+     - Whether the wheel zooms about the pointer.
    * - :cpp:class:`PlotAnnotationItemCapabilities <gui_forms::PlotAnnotationItemCapabilities>`
      - Every PlotAnnotationItem capability, in the order the declaring class takes them.
    * - :cpp:class:`PlotAnnotationItemTextCapability <gui_forms::PlotAnnotationItemTextCapability>`
@@ -401,17 +401,17 @@ Related types
    * - :cpp:class:`PlotCustomExtent <gui_forms::PlotCustomExtent>`
      - The data rectangle a custom series covers, in its axes' units; either range invalid (PlotRange::valid) when it covers nothing.
    * - :cpp:class:`PlotCustomSeries <gui_forms::PlotCustomSeries>`
-     - A plot kind PlotView does not have, drawn inside PlotView's frame (the plot demonstrator's gap P1): installed on a PlotSeriesItem with set_custom, it gets the plot's margins, axes, ticks, grid, view model (pan, zoom, fit), legend entry, hiding and theme colour, and draws only its marks.
+     - A plot kind PlotView does not have, drawn inside PlotView's frame (the plot demonstrator's gap P1): installed on a PlotSeriesItem with set_custom, it gets the plot's margins, axes, ticks, grid, view model (pan, zoom, fit), legend entry, hiding and theme color, and draws only its marks.
    * - :cpp:class:`PlotHandle <gui_forms::PlotHandle>`
      - One handle, in the data coordinates of the plot's first axes: ``x`` and ``y`` for a point, ``x`` for a vertical line and ``y`` for a horizontal one (the other is kept and ignored).
    * - :cpp:class:`PlotHandleMove <gui_forms::PlotHandleMove>`
      - A handle's position during or after a drag (PlotView::handle_moved and handle_committed): ``end`` is DragEnd::none while dragging, the commit's end (dropped or free) in handle_committed, and the end that restored the handle (escaped, capture_lost and the rest) in the last handle_moved, whose position is then the position before the drag.
    * - :cpp:class:`PlotHeatmapSeries <gui_forms::PlotHeatmapSeries>`
-     - A heatmap (P2): ``values`` row-major, rows × columns, row 0 at the top of the data rectangle [area_x] × [area_y], coloured through a built-in colormap over ``domain`` (the finite values' extent unless set).
+     - A heatmap (P2): ``values`` row-major, rows × columns, row 0 at the top of the data rectangle [area_x] × [area_y], colored through a built-in colormap over ``domain`` (the finite values' extent unless set).
    * - :cpp:class:`PlotHistogramSeries <gui_forms::PlotHistogramSeries>`
-     - A histogram (P2): ``samples`` counted into ``bins`` fixed bins over their finite extent (or a set range), drawn as bars in the series colour.
+     - A histogram (P2): ``samples`` counted into ``bins`` fixed bins over their finite extent (or a set range), drawn as bars in the series color.
    * - :cpp:class:`PlotPalette <gui_forms::PlotPalette>`
-     - The colours PlotView draws with, resolved from a control's effective theme as PlotView resolves its own (the plot demonstrator's gap P5), so a custom plot kind follows set_theme_override like the stock plots.
+     - The colors PlotView draws with, resolved from a control's effective theme as PlotView resolves its own (the plot demonstrator's gap P5), so a custom plot kind follows set_theme_override like the stock plots.
    * - :cpp:class:`PlotPointPick <gui_forms::PlotPointPick>`
      - A point the pointer or the keyboard cursor picked (PlotView::point_picked).
    * - :cpp:class:`PlotQuery <gui_forms::PlotQuery>`
@@ -431,9 +431,9 @@ Related types
    * - :cpp:class:`PlotSeriesItemYAxisCapability <gui_forms::PlotSeriesItemYAxisCapability>`
      - The vertical axis the series is drawn against, by position among the plot's vertical axes (past the last: the first).
    * - :cpp:class:`PlotView::Parts <gui_forms::PlotView::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`PlotView::States <gui_forms::PlotView::States>`
-     - :cpp:class:`PlotView <gui_forms::PlotView>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: :cpp:class:`Control <gui_forms::Control>`'s five (``normal``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``).
+     - The states it publishes, as dot members (see Control::States).
    * - :cpp:class:`PlotViewCapabilities <gui_forms::PlotViewCapabilities>`
      - Every PlotView capability, in the order the declaring class takes them.
    * - :cpp:class:`PlotViewCrosshairCapability <gui_forms::PlotViewCrosshairCapability>`
@@ -449,9 +449,9 @@ Related types
    * - :cpp:class:`PlotViewTitleCapability <gui_forms::PlotViewTitleCapability>`
      - The words drawn above the plot, and its accessible name by default.
    * - :cpp:class:`ProgressBar::Parts <gui_forms::ProgressBar::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ProgressBar::States <gui_forms::ProgressBar::States>`
-     - :cpp:class:`ProgressBar <gui_forms::ProgressBar>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: ``normal``, ``indeterminate``, ``enabled``, ``disabled`` and ``reduced_motion``.
+     - The states it publishes, as dot members (see Control::States).
    * - :cpp:class:`ProgressBarAnimationAppearance <gui_forms::ProgressBarAnimationAppearance>`
      - ProgressBarAnimationAppearance is the validated value object for stripe width, gap, angle, and opacity used by painter-neutral progress animation.
    * - :cpp:class:`ProgressBarAnimationEnabledCapability <gui_forms::ProgressBarAnimationEnabledCapability>`
@@ -459,11 +459,11 @@ Related types
    * - :cpp:class:`ProgressBarAnimationPeriodCapability <gui_forms::ProgressBarAnimationPeriodCapability>`
      - The period of the indeterminate motion, at least 100 milliseconds (else std::invalid_argument).
    * - :cpp:class:`ProgressBarAppearanceCapability <gui_forms::ProgressBarAppearanceCapability>`
-     - The animation's colours and extents; each extent finite and within its range, else std::invalid_argument.
+     - The animation's colors and extents; each extent finite and within its range, else std::invalid_argument.
    * - :cpp:class:`ProgressBarCapabilities <gui_forms::ProgressBarCapabilities>`
      - Every ProgressBar capability, in the order the declaring class takes them.
    * - :cpp:class:`ProgressBarEffectCapability <gui_forms::ProgressBarEffectCapability>`
-     - The registered effect program drawn over the bar, by name (effect programs, design note section 7); empty takes the visual style's own, or the theme's.
+     - The registered effect program drawn over the bar, by name; empty takes the visual style's own, or the theme's.
    * - :cpp:class:`ProgressBarEffectInputCapability <gui_forms::ProgressBarEffectInputCapability>`
      - The input the bar grants its effect: none, the pointer, or the pointer and keys.
    * - :cpp:class:`ProgressBarEffectSeedCapability <gui_forms::ProgressBarEffectSeedCapability>`
@@ -483,7 +483,7 @@ Related types
    * - :cpp:class:`ProgressPulse <gui_forms::ProgressPulse>`
      - A soft luminance band sweeping along the fill (ProgressBarVisualStyle:: pulse).
    * - :cpp:class:`ProgressRing::Parts <gui_forms::ProgressRing::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ProgressRingCapabilities <gui_forms::ProgressRingCapabilities>`
      - Every ProgressRing capability, in the order the declaring class takes them.
    * - :cpp:class:`ProgressRingIndeterminateCapability <gui_forms::ProgressRingIndeterminateCapability>`
@@ -497,11 +497,11 @@ Related types
    * - :cpp:class:`ProgressStripes <gui_forms::ProgressStripes>`
      - Marching diagonal stripes over the fill (ProgressBarVisualStyle:: marching_stripes and the moving-stripes overlay): filled bands clipped to the fill's inner shape, leaning back from the leading edge and travelling toward it, anchored to the track's start edge so a growing fill does not shift them.
    * - :cpp:class:`ProgressStripeView <gui_forms::ProgressStripeView>`
-     - The marching stripes' geometry and colours (the barber pole, owner rulings of 2026-11-11), resolved by the bar from the fill part's stripe properties (ControlStripePattern) before the frame runs.
+     - The marching stripes' geometry and colors (the barber pole, owner rulings of 2026-11-11), resolved by the bar from the fill part's stripe properties (ControlStripePattern) before the frame runs.
    * - :cpp:class:`ProgressWovenStripes <gui_forms::ProgressWovenStripes>`
      - Randomly woven stripes (owner amendment, 2026-11-02): setup chooses which stripes exist, where and in what order at random; run weaves each in as the fraction passes its threshold, and shimmers them.
    * - :cpp:class:`RadialGauge::Parts <gui_forms::RadialGauge::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`RisingBody <gui_forms::RisingBody>`
      - One bubble rising in the fill, or one puff of steam rising above the bar.
    * - :cpp:class:`ScopeSweep <gui_forms::ScopeSweep>`
@@ -509,7 +509,7 @@ Related types
    * - :cpp:class:`SevenSegmentCell <gui_forms::SevenSegmentCell>`
      - One cell of a seven-segment reading: the lit segments, as bits from a (the top bar, bit 0) clockwise through f (the upper left, bit 5) to g (the middle bar, bit 6); whether its decimal point is lit; and whether it is a colon cell, which is half a digit wide and shows two dots instead.
    * - :cpp:class:`SevenSegmentDisplay::Parts <gui_forms::SevenSegmentDisplay::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`SevenSegmentDisplayCapabilities <gui_forms::SevenSegmentDisplayCapabilities>`
      - Every SevenSegmentDisplay capability, in the order the declaring class takes them.
    * - :cpp:class:`SevenSegmentDisplayDigitCountCapability <gui_forms::SevenSegmentDisplayDigitCountCapability>`
@@ -519,9 +519,9 @@ Related types
    * - :cpp:class:`SevenSegmentDisplayTextCapability <gui_forms::SevenSegmentDisplayTextCapability>`
      - The reading the cells show, right-aligned: digits, the hexadecimal letters, the letters a seven-segment cell can form, '-', '_', '=', the degree sign and spaces; '.' and ',' light the previous cell's point and ':' is a colon cell.
    * - :cpp:class:`Sparkline::Parts <gui_forms::Sparkline::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`Sparkline::States <gui_forms::Sparkline::States>`
-     - :cpp:class:`Sparkline <gui_forms::Sparkline>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: ``normal``, ``enabled`` and ``disabled``.
+     - The states it publishes, as dot members (see Control::States).
    * - :cpp:class:`SparklineCapabilities <gui_forms::SparklineCapabilities>`
      - Every Sparkline capability, in the order the declaring class takes them.
    * - :cpp:class:`SparklineCapacityCapability <gui_forms::SparklineCapacityCapability>`
@@ -533,21 +533,21 @@ Related types
    * - :cpp:class:`SparklineWorkspace <gui_forms::SparklineWorkspace>`
      - The storage paint_sparkline reuses from paint to paint: one per drawn sparkline (a grid cell keeps one per column, reused across rows).
    * - :cpp:class:`Spinner::Parts <gui_forms::Spinner::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`SpinnerActiveCapability <gui_forms::SpinnerActiveCapability>`
      - Whether the spinner shows and turns; an inactive spinner draws nothing and reports no busy state.
    * - :cpp:class:`SpinnerCapabilities <gui_forms::SpinnerCapabilities>`
      - Every Spinner capability, in the order the declaring class takes them.
    * - :cpp:class:`StepIndicator::Parts <gui_forms::StepIndicator::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts): the chips and connectors of every step, each part spanning all of its instances.
+     - The parts it publishes, as dot members (see Control::Parts): the chips and connectors of every step, each part spanning all of its instances.
    * - :cpp:class:`StepIndicatorCapabilities <gui_forms::StepIndicatorCapabilities>`
      - Every StepIndicator capability, in the order the declaring class takes them.
    * - :cpp:class:`StepIndicatorCurrentStepCapability <gui_forms::StepIndicatorCurrentStepCapability>`
      - The step under way, counted from zero; the steps before it are complete.
    * - :cpp:class:`SweepScope::Parts <gui_forms::SweepScope::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`SweepScope::States <gui_forms::SweepScope::States>`
-     - :cpp:class:`SweepScope <gui_forms::SweepScope>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: ``normal``, ``enabled``, ``disabled`` and ``reduced_motion``.
+     - The states it publishes, as dot members (see Control::States).
    * - :cpp:class:`SweepScopeCapabilities <gui_forms::SweepScopeCapabilities>`
      - Every SweepScope capability, in the order the declaring class takes them.
    * - :cpp:class:`SweepScopeCaptionCapability <gui_forms::SweepScopeCaptionCapability>`
@@ -555,7 +555,7 @@ Related types
    * - :cpp:class:`SweepScopePeriodCapability <gui_forms::SweepScopePeriodCapability>`
      - How long the sweep takes to cross the trace once, from 0.1 to 60 seconds (std::out_of_range outside them); the table value is in seconds.
    * - :cpp:class:`TextBlock::Parts <gui_forms::TextBlock::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts); its states are Control's.
+     - The parts it publishes, as dot members (see Control::Parts); its states are Control's.
    * - :cpp:class:`TextBlockCapabilities <gui_forms::TextBlockCapabilities>`
      - Every TextBlock capability, in the order the declaring class takes them.
    * - :cpp:class:`TextBlockFontCapability <gui_forms::TextBlockFontCapability>`
@@ -565,11 +565,11 @@ Related types
    * - :cpp:class:`TextBlockTextAlignCapability <gui_forms::TextBlockTextAlignCapability>`
      - CSS text-align; start and end follow the effective layout direction (std::invalid_argument outside the enumeration).
    * - :cpp:class:`Toast::Parts <gui_forms::Toast::Parts>`
-     - Stage T1 anatomy, as dot members (see Control::Parts).
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ToastContent <gui_forms::ToastContent>`
      - What a Toast says, fixed when it is made: its message, the text of its action button (empty for none), its severity and whether it shows a close mark.
    * - :cpp:class:`WovenStripe <gui_forms::WovenStripe>`
-     - One woven stripe: warp (along the bar) or weft (across it), where it lies, how wide, which colour and the fraction at which it weaves in.
+     - One woven stripe: warp (along the bar) or weft (across it), where it lies, how wide, which color and the fraction at which it weaves in.
 
 .. cpp:namespace:: gui_forms
 
@@ -577,13 +577,19 @@ Related types
 
    ``#include <gui_forms/controls/badge.hpp>`` (:src:`source <include/gui_forms/controls/badge.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``chip`` is the drawn pill or dot and ``label`` the text inside it; both are absent while the badge is hidden, and ``label`` in dot mode.
+   The parts it publishes, as dot members (see Control::Parts). ``chip`` is the drawn pill or dot and ``label`` the text inside it; both are absent while the badge is hidden, and ``label`` in dot mode.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry chip
 
+      The ``chip`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -625,11 +631,11 @@ Related types
 
    .. cpp:function:: static void assign(BadgeCountCapability& capability, std::uint32_t incoming)
 
-      Writes ``count``; ``(*control).count = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::uint32_t, BadgeCountCapability<Declaring>> count
 
-      Default: ``{0U}``.
+      The number the badge shows in count mode; zero hides the chip unless show_zero is set. Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -644,11 +650,11 @@ Related types
 
    .. cpp:function:: static void assign(BadgeMaximumCapability& capability, std::uint32_t incoming)
 
-      Writes ``maximum``; ``(*control).maximum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::uint32_t, BadgeMaximumCapability<Declaring>> maximum
 
-      Default: ``{99U}``.
+      The largest count shown as it is (99 by default); a larger count shows the maximum followed by "+". Zero throws std::invalid_argument. Default: ``{99U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -663,11 +669,11 @@ Related types
 
    .. cpp:function:: static void assign(BadgeModeCapability& capability, BadgeMode incoming)
 
-      Writes ``mode``; ``(*control).mode = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<BadgeMode, BadgeModeCapability<Declaring>> mode
 
-      Default: ``{BadgeMode::count}``.
+      Whether the badge shows a count chip or a dot without text. Default: ``{BadgeMode::count}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -682,9 +688,11 @@ Related types
 
    .. cpp:function:: static void assign(BadgeShowZeroCapability& capability, bool incoming)
 
-      Writes ``show_zero``; ``(*control).show_zero = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, BadgeShowZeroCapability<Declaring>> show_zero
+
+      Whether a zero count still shows its chip; off by default.
 
 .. cpp:namespace:: gui_forms
 
@@ -692,17 +700,27 @@ Related types
 
    ``#include <gui_forms/controls/empty_state.hpp>`` (:src:`source <include/gui_forms/controls/empty_state.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``icon`` is the picture, ``caption`` the title, ``label`` the description and ``content`` the action's slot; each is absent while it has nothing to show.
+   The parts it publishes, as dot members (see Control::Parts). ``icon`` is the picture, ``caption`` the title, ``label`` the description and ``content`` the action's slot; each is absent while it has nothing to show.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry icon
+
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption
 
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
 
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry content
+
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -740,9 +758,11 @@ Related types
 
    .. cpp:function:: static void assign(EmptyStateDescriptionCapability& capability, std::string incoming)
 
-      Writes ``description``; ``(*control).description = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, EmptyStateDescriptionCapability<Declaring>> description
+
+      The line below the title that says why, or what to do next; it describes the control to assistive technology. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -757,9 +777,11 @@ Related types
 
    .. cpp:function:: static void assign(EmptyStateImageCapability& capability, ImageId incoming)
 
-      Writes ``image``; ``(*control).image = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ImageId, EmptyStateImageCapability<Declaring>> image
+
+      The picture above the title, an ImageId into the window's ImageRegistry, drawn in a 48-unit square; none by default.
 
 .. cpp:namespace:: gui_forms
 
@@ -774,9 +796,11 @@ Related types
 
    .. cpp:function:: static void assign(EmptyStateTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, EmptyStateTitleCapability<Declaring>> title
+
+      The heading that says what is empty, such as "No messages"; it names the control to assistive technology. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -826,11 +850,11 @@ Related types
 
    .. cpp:function:: static void assign(GaugeBaseDecimalPlacesCapability& capability, std::uint32_t incoming)
 
-      Writes ``decimal_places``; ``(*control).decimal_places = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::uint32_t, GaugeBaseDecimalPlacesCapability<Declaring>> decimal_places
 
-      Default: ``{0U}``.
+      Digits after the decimal point in the shown value, at most 6 (std::invalid_argument). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -845,9 +869,11 @@ Related types
 
    .. cpp:function:: static void assign(GaugeBaseHighAlarmCapability& capability, stxlib::Optional<double> incoming)
 
-      Writes ``high_alarm``; ``(*control).high_alarm = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, GaugeBaseHighAlarmCapability<Declaring>> high_alarm
+
+      The value above which the gauge is in alarm, or none. A present value that is not finite throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -862,9 +888,11 @@ Related types
 
    .. cpp:function:: static void assign(GaugeBaseLowAlarmCapability& capability, stxlib::Optional<double> incoming)
 
-      Writes ``low_alarm``; ``(*control).low_alarm = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, GaugeBaseLowAlarmCapability<Declaring>> low_alarm
+
+      The value below which the gauge is in alarm, or none. A present value that is not finite throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -879,11 +907,11 @@ Related types
 
    .. cpp:function:: static void assign(GaugeBaseShowValueCapability& capability, bool incoming)
 
-      Writes ``show_value``; ``(*control).show_value = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, GaugeBaseShowValueCapability<Declaring>> show_value
 
-      Default: ``{true}``.
+      Whether the value is shown as text beside the scale. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -898,11 +926,11 @@ Related types
 
    .. cpp:function:: static void assign(GaugeBaseTickFrequencyCapability& capability, double incoming)
 
-      Writes ``tick_frequency``; ``(*control).tick_frequency = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, GaugeBaseTickFrequencyCapability<Declaring>> tick_frequency
 
-      Default: ``{10.0}``.
+      Distance in value units between scale marks; zero draws none. Negative or not finite throws std::invalid_argument. Default: ``{10.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -917,9 +945,11 @@ Related types
 
    .. cpp:function:: static void assign(GaugeBaseUnitsCapability& capability, std::string incoming)
 
-      Writes ``units``; ``(*control).units = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, GaugeBaseUnitsCapability<Declaring>> units
+
+      The unit shown after the value, such as "kPa"; empty for none. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -927,9 +957,11 @@ Related types
 
    ``#include <gui_forms/controls/help_book.hpp>`` (:src:`source <include/gui_forms/controls/help_book.hpp>`)
 
-   The part of one link item of a :cpp:class:`HelpBook <gui_forms::HelpBook>` page (its second item system): ``link_text``, the link's text extent, drawn ``hot`` under the pointer and ``pressed`` while pressed.
+   The parts of one realized link, as dot members.
 
    .. cpp:member:: PartGeometry link_text
+
+      The ``link_text`` part of one realized link: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -937,19 +969,31 @@ Related types
 
    ``#include <gui_forms/controls/help_book.hpp>`` (:src:`source <include/gui_forms/controls/help_book.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry paper
+
+      The ``paper`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry title
 
+      The ``title`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry rule
+
+      The ``rule`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry close
 
+      The ``close`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry body
+
+      The ``body`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry code_span
 
@@ -957,31 +1001,59 @@ Related types
 
    .. cpp:member:: PartGeometry code_block
 
+      The ``code_block`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry signature
+
+      The ``signature`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry signature_bar
 
+      The ``signature_bar`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry table_header
+
+      The ``table_header`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry table_cell
 
+      The ``table_cell`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry card
+
+      The ``card`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry find_match
 
+      The ``find_match`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry keyword
+
+      The ``keyword`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry type
 
+      The ``type`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry function
+
+      The ``function`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry string
 
+      The ``string`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry number
+
+      The ``number`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry comment
 
+      The ``comment`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry directive
+
+      The ``directive`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -993,15 +1065,17 @@ Related types
 
    .. cpp:member:: PartGeometry topic_bar
 
+      The ``topic_bar`` part of one realized topic: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry expander
+
+      The ``expander`` part of one realized topic: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: HelpBookCompileOptions final
 
    ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
-
-   Options of ``compile_helpbook_section``: ``image_names``, the PNG resources an image may name (``name.png``), in any order; and ``markdown``, the markdown parser's limits for each help body.
 
    .. cpp:member:: std::span<const std::string> image_names
 
@@ -1014,8 +1088,6 @@ Related types
 .. cpp:struct:: HelpBookCompileResult final
 
    ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
-
-   The result of ``compile_helpbook_section``: ``section``, the compiled helpbook section, and ``rejections``, every field the pass rejected (a body that does not parse, a link to a record that does not exist, an image that is not a resource). A rejected body is left out of the section; the record's other fields stay.
 
 
    .. rubric:: Properties
@@ -1074,8 +1146,6 @@ Related types
 
    ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
 
-   Bounds ``read_helpbook_section`` checks before it allocates: ``maximum_bytes`` (64 MiB) for the whole section; ``maximum_records`` (100,000) for the records and the contents' nodes; ``maximum_entries`` (4,194,304) for the contents' lines, keywords, search terms, postings and links. A count past a bound fails the read with :cpp:enumerator:`HelpBookReadError::limit_exceeded <gui_forms::HelpBookReadError::limit_exceeded>`.
-
    .. cpp:member:: std::size_t maximum_bytes
 
       Default: ``{64U * 1024U * 1024U}``.
@@ -1093,8 +1163,6 @@ Related types
 .. cpp:struct:: HelpBookReadResult final
 
    ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
-
-   The result of ``read_helpbook_section``: ``error``, :cpp:enumerator:`HelpBookReadError::none <gui_forms::HelpBookReadError::none>` on success, and ``section``, the section read (empty on failure). It converts to true when ``error`` is ``none``.
 
    .. cpp:member:: HelpBookReadError error
 
@@ -1139,8 +1207,6 @@ Related types
 .. cpp:struct:: HelpBookSection final
 
    ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
-
-   The help portion of one compiled language, built by ``compile_helpbook_section`` and stored with ``write_helpbook_section``: the format version; the ``language``; ``catalog_revision``, the :cpp:class:`HelpCatalog <gui_forms::HelpCatalog>` revision it was compiled from; ``records`` sorted by stable ID; the generated ``contents``; the keyword index, sorted by folded keyword, subkeyword and record; the search ``terms`` with their ``postings``; and the ``links`` of every body. It travels inside the program's text, and is rebuilt in memory for a user's locale file.
 
 
    .. rubric:: Methods
@@ -1263,8 +1329,6 @@ Related types
 
    ``#include <gui_forms/controls/help_book_viewer.hpp>`` (:src:`source <include/gui_forms/controls/help_book_viewer.hpp>`)
 
-   Counters of a :cpp:class:`HelpBookViewer <gui_forms::HelpBookViewer>`, as ``snapshot()`` returns them: ``history_size`` and ``history_position``, the back and forward history and the page shown in it; ``navigations``, the pages shown; ``searches``, the searches run; and ``last_search`` and ``last_hit_count``, the last search's status and number of hits.
-
    .. cpp:member:: std::size_t history_size
 
    .. cpp:member:: std::size_t history_position
@@ -1292,15 +1356,11 @@ Related types
 
    .. cpp:function:: bool built_in_only() const noexcept
 
-      Whether only the built-in layer resolves, whatever the translation and user layers hold: the way back from a broken translation. False by default; ``set_built_in_only`` changes it and bumps the revision.
-
    .. cpp:function:: void set_built_in_only(bool built_in_only) noexcept
 
       The untranslatable way back (translation design): while set, only the built-in layer resolves, whatever the translation and user files say.
 
    .. cpp:function:: const std::string& language() const& noexcept
-
-      The language tag of the translation layer, as given to :cpp:func:`set_translation <gui_forms::HelpCatalog::set_translation>` or taken by :cpp:func:`adopt_locale <gui_forms::HelpCatalog::adopt_locale>`; empty without a translation.
 
    .. cpp:function:: std::uint64_t revision() const noexcept
 
@@ -1310,8 +1370,6 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: const HelpRecordLayer& layer(HelpLayer which) const& noexcept
-
-      The record layer ``which``: the built-in layer, the translation or the user's overrides, as set, whether or not :cpp:func:`built_in_only <gui_forms::HelpCatalog::built_in_only>` hides it.
 
    .. cpp:function:: HelpRecordLayer& built_in() & noexcept
 
@@ -1381,8 +1439,6 @@ Related types
 
    ``#include <gui_forms/help/help_contents/help_contents.hpp>`` (:src:`source <include/gui_forms/help/help_contents/help_contents.hpp>`)
 
-   The generated help contents, filled by ``build_help_contents``: ``nodes``, one :cpp:class:`HelpContentsNode <gui_forms::HelpContentsNode>` per page in preorder (each names its parent by index, ``help_no_parent`` at the top level), and ``lines``, the controls with a help line but no body, each listed on its nearest page. Titles come from the catalog in force, so they differ by language; the shape does not.
-
 
    .. rubric:: Methods
 
@@ -1391,8 +1447,6 @@ Related types
       The node holding ``stable_id``, or help_no_parent.
 
    .. cpp:function:: void clear() noexcept
-
-      Removes every node and line; the storage is kept.
 
    .. cpp:member:: std::vector<HelpContentsNode> nodes
 
@@ -1403,8 +1457,6 @@ Related types
 .. cpp:struct:: HelpEntryRejection final
 
    ``#include <gui_forms/help/help_records/help_records.hpp>`` (:src:`source <include/gui_forms/help/help_records/help_records.hpp>`)
-
-   One field of one help record that was rejected while a language file was read or the helpbook pass ran: ``stable_id``, the record; ``field``; ``reason``, a :cpp:enum:`HelpEntryRefusal <gui_forms::HelpEntryRefusal>`; and ``detail`` for logs (the link target, the image name, the offending segment), empty when the reason says it all. The record's other fields and the file's other records are kept.
 
    .. cpp:member:: std::string stable_id
 
@@ -1546,7 +1598,7 @@ Related types
 
    ``#include <gui_forms/help/helpbook_section/helpbook_section.hpp>`` (:src:`source <include/gui_forms/help/helpbook_section/helpbook_section.hpp>`)
 
-   What a link destination is in a help body (study section 4): a valid stable ID, optionally with '#' and an anchor, is a topic link (a popup when ``title`` is "popup"); anything else is external.
+   What a link destination is in a help body: a valid stable ID, optionally with '#' and an anchor, is a topic link (a popup when ``title`` is "popup"); anything else is external.
 
    .. cpp:member:: HelpLinkKind kind
 
@@ -1561,8 +1613,6 @@ Related types
 .. cpp:struct:: HelpLocaleReadResult final
 
    ``#include <gui_forms/help/help_records/help_records.hpp>`` (:src:`source <include/gui_forms/help/help_records/help_records.hpp>`)
-
-   The result of ``read_help_locale``: ``error``, :cpp:enumerator:`HelpLocaleError::none <gui_forms::HelpLocaleError::none>` when the file was read; ``xml_error`` and ``position`` when the XML reader refused it; ``language``, the ``xml:lang`` tag as written; ``records``, the help fields the file gives; and ``rejections``, the fields rejected one by one. ``records`` and ``rejections`` are empty for a refused file. It converts to true when ``error`` is ``none``.
 
    .. cpp:member:: HelpLocaleError error
 
@@ -1662,8 +1712,6 @@ Related types
 
    ``#include <gui_forms/help/help_page/help_page.hpp>`` (:src:`source <include/gui_forms/help/help_page/help_page.hpp>`)
 
-   An image of a :cpp:class:`HelpPageModel <gui_forms::HelpPageModel>`, named by an image block's ``image`` index: ``source``, the image's destination as written (a PNG resource of the program), and ``alternative``, its alternative text.
-
    .. cpp:member:: std::string source
 
    .. cpp:member:: std::string alternative
@@ -1673,8 +1721,6 @@ Related types
 .. cpp:struct:: HelpPageLink final
 
    ``#include <gui_forms/help/help_page/help_page.hpp>`` (:src:`source <include/gui_forms/help/help_page/help_page.hpp>`)
-
-   A link of a :cpp:class:`HelpPageModel <gui_forms::HelpPageModel>`, named by a run's ``link`` index: ``kind`` (topic, popup, external or image); ``target``, the stable ID or destination; ``fragment``, the heading anchor after ``#``; and ``target_title``, a topic or popup link's target title when the page was built from a section, which printing shows in brackets after the link.
 
    .. cpp:member:: HelpLinkKind kind
 
@@ -1693,8 +1739,6 @@ Related types
 .. cpp:struct:: HelpPageModel final
 
    ``#include <gui_forms/help/help_page/help_page.hpp>`` (:src:`source <include/gui_forms/help/help_page/help_page.hpp>`)
-
-   One help page as the :cpp:class:`HelpBook <gui_forms::HelpBook>` paper pane shows and prints it, built by ``build_help_page``: the record's ``stable_id`` and ``title``; ``fallback``, set when a field came from the built-in language while a translation is in force; and the body as flat tables that index one another: ``blocks``, their styled ``runs``, table and card ``cells``, ``links``, ``images`` and collapsible ``sections``.
 
 
    .. rubric:: Methods
@@ -1771,18 +1815,12 @@ Related types
 
    ``#include <gui_forms/help/help_contents/help_contents.hpp>`` (:src:`source <include/gui_forms/help/help_contents/help_contents.hpp>`)
 
-   Where a stand-alone :cpp:class:`HelpTopic <gui_forms::HelpTopic>` goes in the generated contents: :cpp:func:`after <gui_forms::HelpPlace::after>` a record (its next sibling, after the record's own subtree), :cpp:func:`under <gui_forms::HelpPlace::under>` a record (its last child), or at the :cpp:func:`top <gui_forms::HelpPlace::top>`. The factories take a stable ID literal checked when the program is compiled; :cpp:func:`parse <gui_forms::HelpPlace::parse>` reads the C ABI's ``after:<id>``, ``under:<id>`` or :cpp:func:`top <gui_forms::HelpPlace::top>` at run time. A place whose record has no page falls back to the end of the top level.
-
 
    .. rubric:: Properties
 
    .. cpp:function:: HelpPlaceKind kind() const noexcept
 
-      Where the topic goes relative to its anchor: :cpp:enumerator:`HelpPlaceKind::after <gui_forms::HelpPlaceKind::after>`, :cpp:func:`under <gui_forms::HelpPlace::under>` or :cpp:func:`top <gui_forms::HelpPlace::top>`.
-
    .. cpp:function:: std::string_view anchor() const& noexcept
-
-      The stable ID of the record the topic goes after or under; empty for :cpp:func:`top <gui_forms::HelpPlace::top>`.
 
 
    .. rubric:: Methods
@@ -1838,8 +1876,6 @@ Related types
 .. cpp:struct:: HelpPrintPlan final
 
    ``#include <gui_forms/controls/help_print.hpp>`` (:src:`source <include/gui_forms/controls/help_print.hpp>`)
-
-   A :cpp:class:`HelpBook <gui_forms::HelpBook>` page laid out for print, filled by ``plan_help_print``: ``content_width``, the sheet width less both margins; ``content_height``, the laid-out page's height; and ``sheets``, the bands of the layout each sheet shows, broken between lines (a line taller than a sheet is cut at the sheet's foot). There is always at least one sheet. ``paint_help_print_sheet`` paints one.
 
    .. cpp:member:: double content_width
 
@@ -1904,15 +1940,9 @@ Related types
 
    .. cpp:function:: std::span<const HelpRecordEntry> entries() const& noexcept
 
-      Every record, sorted by stable ID, each ID once. The span borrows the layer and ends at its next change.
-
    .. cpp:function:: std::size_t size() const noexcept
 
-      The number of records.
-
    .. cpp:function:: bool empty() const noexcept
-
-      Whether the layer holds no record.
 
 
    .. rubric:: Methods
@@ -1987,8 +2017,6 @@ Related types
 
    ``#include <gui_forms/help/help_records/help_records.hpp>`` (:src:`source <include/gui_forms/help/help_records/help_records.hpp>`)
 
-   One record's help fields as ``HelpCatalog::resolve`` resolves them, each from the highest layer in force that gives it: ``title``, ``help_line``, ``help`` and ``keywords``, each a :cpp:class:`HelpResolvedField <gui_forms::HelpResolvedField>` with its text, the layer it came from and the fallback mark; and ``found``, whether any layer holds the record.
-
    .. cpp:member:: std::string stable_id
 
    .. cpp:member:: HelpResolvedField title
@@ -2022,8 +2050,6 @@ Related types
 .. cpp:struct:: HelpSearchOptions final
 
    ``#include <gui_forms/help/help_search/help_search.hpp>`` (:src:`source <include/gui_forms/help/help_search/help_search.hpp>`)
-
-   How ``search_help`` searches: ``titles_only`` searches titles alone and checks phrases against the title; ``budget`` (200,000) is the most postings and phrase words one search visits before it stops with the hits so far (status ``partial``), bounding the work per keystroke on the UI thread; ``maximum_hits`` (500) is the most hits kept, best first.
 
    .. cpp:member:: bool titles_only
 
@@ -2182,15 +2208,23 @@ Related types
 
    ``#include <gui_forms/controls/indicator_lamp.hpp>`` (:src:`source <include/gui_forms/controls/indicator_lamp.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``bezel`` is the ring the lens sits in (absent for a pinpoint), ``lens`` the glass that lights (a pinpoint's dot), and ``label`` the legend, absent while the text is empty.
+   The parts it publishes, as dot members (see Control::Parts). ``bezel`` is the ring the lens sits in (absent for a pinpoint), ``lens`` the glass that lights (a pinpoint's dot), and ``label`` the legend, absent while the text is empty.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry bezel
+
+      The ``bezel`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry lens
 
+      The ``lens`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2205,7 +2239,7 @@ Related types
 
    .. cpp:member:: IndicatorLampState state
 
-      Whether the lamp is off, on, showing an error, or failing (fault: lit in the error colour, flickering and stuttering as a failing lamp does, steady under reduced motion). The lens warms up on a change to a lit state and cools down on a change to off, at once under reduced motion.
+      Whether the lamp is off, on, showing an error, or failing (fault: lit in the error color, flickering and stuttering as a failing lamp does, steady under reduced motion). The lens warms up on a change to a lit state and cools down on a change to off, at once under reduced motion.
 
    .. cpp:member:: std::string text
 
@@ -2217,7 +2251,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The colour the lens lights in while on, as sRGB, or empty for the theme's. With a bake it is the bake's lamp light at unit power (one bake serves every colour), lamp amber when empty; without one it fills the lit lens over the theme's look, as an authored colour, so not in forced high contrast. An error always lights in the error colour (with a bake, lamp red).
+      The color the lens lights in while on, as sRGB, or empty for the theme's. With a bake it is the bake's lamp light at unit power (one bake serves every color), lamp amber when empty; without one it fills the lit lens over the theme's look, as an authored color, so not in forced high contrast. An error always lights in the error color (with a bake, lamp red).
 
    .. cpp:member:: IndicatorLampStyle lamp_style
 
@@ -2233,16 +2267,18 @@ Related types
 
    ``#include <gui_forms/controls/indicator_lamp_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/indicator_lamp_capabilities.hpp>`)
 
-   The colour the lens lights in while on, as sRGB, or empty for the theme's. With a bake it is the bake's lamp light at unit power (one bake serves every colour), lamp amber when empty; without one it fills the lit lens over the theme's look, as an authored colour, so not in forced high contrast. An error always lights in the error colour (with a bake, lamp red).
+   The color the lens lights in while on, as sRGB, or empty for the theme's. With a bake it is the bake's lamp light at unit power (one bake serves every color), lamp amber when empty; without one it fills the lit lens over the theme's look, as an authored color, so not in forced high contrast. An error always lights in the error color (with a bake, lamp red).
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(IndicatorLampLampColorCapability& capability, stxlib::Optional<Color> incoming)
 
-      Writes ``lamp_color``; ``(*control).lamp_color = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, IndicatorLampLampColorCapability<Declaring>> lamp_color
+
+      The color the lens lights in while on, as sRGB, or empty for the theme's. With a bake it is the bake's lamp light at unit power (one bake serves every color), lamp amber when empty; without one it fills the lit lens over the theme's look, as an authored color, so not in forced high contrast. An error always lights in the error color (with a bake, lamp red).
 
 .. cpp:namespace:: gui_forms
 
@@ -2257,9 +2293,11 @@ Related types
 
    .. cpp:function:: static void assign(IndicatorLampLampSparkleCapability& capability, bool incoming)
 
-      Writes ``lamp_sparkle``; ``(*control).lamp_sparkle = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, IndicatorLampLampSparkleCapability<Declaring>> lamp_sparkle
+
+      Whether the lit jewel sparkles as a string of Christmas lights does (engine_light::lamp_sparkle_glints): now and then a small glint swells and fades in one of the crown's facets, slow and seeded by the stable id so every run repeats, well under three flashes a second, and none under reduced motion. Only a lens composited from a jewel's bake, or a pinpoint, sparkles, while it is on or showing an error; a failing lamp flickers instead.
 
 .. cpp:namespace:: gui_forms
 
@@ -2274,11 +2312,11 @@ Related types
 
    .. cpp:function:: static void assign(IndicatorLampLampStyleCapability& capability, IndicatorLampStyle incoming)
 
-      Writes ``lamp_style``; ``(*control).lamp_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<IndicatorLampStyle, IndicatorLampLampStyleCapability<Declaring>> lamp_style
 
-      Default: ``{IndicatorLampStyle::lens}``.
+      How the lamp draws: a lens in a bezel, or a pinpoint, a tiny accent light for status (a dot 6 units across, no bezel, the legend close beside it), which never shows a bake (std::invalid_argument outside them). Never clickable either way. Default: ``{IndicatorLampStyle::lens}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2293,9 +2331,11 @@ Related types
 
    .. cpp:function:: static void assign(IndicatorLampLightPlanesCapability& capability, std::string incoming)
 
-      Writes ``light_planes``; ``(*control).light_planes = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, IndicatorLampLightPlanesCapability<Declaring>> light_planes
+
+      The baked light planes the lens is composited from, by name: a bake in the windows' light-plane directory (ApplicationResources::set_light_plane_directory), 1 to 64 lower-case letters, digits and '_', or empty for the theme's lens (std::invalid_argument otherwise). With the bake present the lens takes its aspect and whole look, its body included, and the bezel gives way; without it, and in forced high contrast, the theme's lens is drawn.
 
 .. cpp:namespace:: gui_forms
 
@@ -2303,18 +2343,18 @@ Related types
 
    ``#include <gui_forms/controls/indicator_lamp_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/indicator_lamp_capabilities.hpp>`)
 
-   Whether the lamp is off, on, showing an error, or failing (fault: lit in the error colour, flickering and stuttering as a failing lamp does, steady under reduced motion). The lens warms up on a change to a lit state and cools down on a change to off, at once under reduced motion.
+   Whether the lamp is off, on, showing an error, or failing (fault: lit in the error color, flickering and stuttering as a failing lamp does, steady under reduced motion). The lens warms up on a change to a lit state and cools down on a change to off, at once under reduced motion.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(IndicatorLampStateChoiceCapability& capability, IndicatorLampState incoming)
 
-      Writes ``state``; ``(*control).state = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<IndicatorLampState, IndicatorLampStateChoiceCapability<Declaring>> state
 
-      Default: ``{IndicatorLampState::off}``.
+      Whether the lamp is off, on, showing an error, or failing (fault: lit in the error color, flickering and stuttering as a failing lamp does, steady under reduced motion). The lens warms up on a change to a lit state and cools down on a change to off, at once under reduced motion. Default: ``{IndicatorLampState::off}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2329,9 +2369,11 @@ Related types
 
    .. cpp:function:: static void assign(IndicatorLampTextCapability& capability, std::string incoming)
 
-      Writes ``text``; ``(*control).text = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, IndicatorLampTextCapability<Declaring>> text
+
+      The legend beside the lens, which also names the lamp to assistive technology; empty for a lens alone. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -2339,23 +2381,39 @@ Related types
 
    ``#include <gui_forms/controls/info_banner.hpp>`` (:src:`source <include/gui_forms/controls/info_banner.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``face`` is the notice surface, ``keyline`` the severity's rule along the start edge, ``icon`` the severity mark, ``caption`` the title, ``label`` the message, ``actuator`` the close mark (absent unless closable; hot and pressed as the pointer is) and ``content`` the action's slot (absent without an action). An empty title or message publishes no caption or label. The icon and the actuator take the glyph role, the role that draws a mark.
+   The parts it publishes, as dot members (see Control::Parts). ``face`` is the notice surface, ``keyline`` the severity's rule along the start edge, ``icon`` the severity mark, ``caption`` the title, ``label`` the message, ``actuator`` the close mark (absent unless closable; hot and pressed as the pointer is) and ``content`` the action's slot (absent without an action). An empty title or message publishes no caption or label. The icon and the actuator take the glyph role, the role that draws a mark.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry keyline
 
+      The ``keyline`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry icon
+
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption
 
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry actuator
 
+      The ``actuator`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry content
+
+      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2370,7 +2428,7 @@ Related types
 
    .. cpp:member:: NoticeSeverity severity
 
-      How much the message matters: information, warning, success or error. It chooses the icon, the keyline's colour and the banner's one custom state.
+      How much the message matters: information, warning, success or error. It chooses the icon, the keyline's color and the banner's one custom state.
 
    .. cpp:member:: std::string title
 
@@ -2397,11 +2455,11 @@ Related types
 
    .. cpp:function:: static void assign(InfoBannerClosableCapability& capability, bool incoming)
 
-      Writes ``closable``; ``(*control).closable = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, InfoBannerClosableCapability<Declaring>> closable
 
-      Default: ``{true}``.
+      Whether the banner shows a close actuator, takes focus and closes on Escape; on by default. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2416,9 +2474,11 @@ Related types
 
    .. cpp:function:: static void assign(InfoBannerMessageCapability& capability, std::string incoming)
 
-      Writes ``message``; ``(*control).message = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, InfoBannerMessageCapability<Declaring>> message
+
+      The banner's message, on the line below the title; it describes the banner to assistive technology. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -2426,18 +2486,18 @@ Related types
 
    ``#include <gui_forms/controls/info_banner_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/info_banner_capabilities.hpp>`)
 
-   How much the message matters: information, warning, success or error. It chooses the icon, the keyline's colour and the banner's one custom state.
+   How much the message matters: information, warning, success or error. It chooses the icon, the keyline's color and the banner's one custom state.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(InfoBannerSeverityCapability& capability, NoticeSeverity incoming)
 
-      Writes ``severity``; ``(*control).severity = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<NoticeSeverity, InfoBannerSeverityCapability<Declaring>> severity
 
-      Default: ``{NoticeSeverity::information}``.
+      How much the message matters: information, warning, success or error. It chooses the icon, the keyline's color and the banner's one custom state. Default: ``{NoticeSeverity::information}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2452,9 +2512,11 @@ Related types
 
    .. cpp:function:: static void assign(InfoBannerTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, InfoBannerTitleCapability<Declaring>> title
+
+      The banner's title, drawn in a heavier weight before the message; it names the banner to assistive technology. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -2462,11 +2524,15 @@ Related types
 
    ``#include <gui_forms/controls/label.hpp>`` (:src:`source <include/gui_forms/controls/label.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts); its states are Control's.
+   The parts it publishes, as dot members (see Control::Parts); its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2481,11 +2547,11 @@ Related types
 
    .. cpp:function:: static void assign(LabelAlignmentCapability& capability, HorizontalAlignment incoming)
 
-      Writes ``alignment``; ``(*control).alignment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<HorizontalAlignment, LabelAlignmentCapability<Declaring>> alignment
 
-      Default: ``{HorizontalAlignment::start}``.
+      Horizontal placement of the text: start, center or end. Default: ``{HorizontalAlignment::start}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2551,9 +2617,11 @@ Related types
 
    .. cpp:function:: static void assign(LabelFontCapability& capability, stxlib::Optional<FontSpec> incoming)
 
-      Writes ``font``; ``(*control).font = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<FontSpec>, LabelFontCapability<Declaring>> font
+
+      The label's own font; empty takes the theme typography of text_style_role (resolved_font). Must be a valid font specification (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -2568,11 +2636,11 @@ Related types
 
    .. cpp:function:: static void assign(LabelLineSpacingCapability& capability, double incoming)
 
-      Writes ``line_spacing``; ``(*control).line_spacing = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, LabelLineSpacingCapability<Declaring>> line_spacing
 
-      Default: ``{1.25}``.
+      The line height as a multiple of the font's; from 0.75 to 3.0 (std::invalid_argument). Default: ``{1.25}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2587,11 +2655,11 @@ Related types
 
    .. cpp:function:: static void assign(LabelMaximumLinesCapability& capability, std::uint32_t incoming)
 
-      Writes ``maximum_lines``; ``(*control).maximum_lines = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::uint32_t, LabelMaximumLinesCapability<Declaring>> maximum_lines
 
-      Default: ``{0U}``.
+      The most lines measured and painted; zero keeps every line. Semantics keep the complete text. At most 4096 (std::out_of_range). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2606,11 +2674,11 @@ Related types
 
    .. cpp:function:: static void assign(LabelTextCaseTransformCapability& capability, TextCaseTransform incoming)
 
-      Writes ``text_case_transform``; ``(*control).text_case_transform = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<TextCaseTransform, LabelTextCaseTransformCapability<Declaring>> text_case_transform
 
-      Default: ``{TextCaseTransform::none}``.
+      How the shown text is cased: none, uppercase_ascii or lowercase_ascii; the text itself is unchanged. Default: ``{TextCaseTransform::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2625,11 +2693,11 @@ Related types
 
    .. cpp:function:: static void assign(LabelTextStyleRoleCapability& capability, TextStyleRole incoming)
 
-      Writes ``text_style_role``; ``(*control).text_style_role = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<TextStyleRole, LabelTextStyleRoleCapability<Declaring>> text_style_role
 
-      Default: ``{TextStyleRole::body}``.
+      The theme typography role the label takes while it has no font of its own: body, control, caption, heading, title or monospace. Default: ``{TextStyleRole::body}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2644,11 +2712,11 @@ Related types
 
    .. cpp:function:: static void assign(LabelTextWrappingCapability& capability, TextWrapping incoming)
 
-      Writes ``text_wrapping``; ``(*control).text_wrapping = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<TextWrapping, LabelTextWrappingCapability<Declaring>> text_wrapping
 
-      Default: ``{TextWrapping::no_wrap}``.
+      Whether the text wraps at word boundaries: no_wrap or word. Default: ``{TextWrapping::no_wrap}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2663,11 +2731,11 @@ Related types
 
    .. cpp:function:: static void assign(LabelUseMnemonicCapability& capability, bool incoming)
 
-      Writes ``use_mnemonic``; ``(*control).use_mnemonic = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, LabelUseMnemonicCapability<Declaring>> use_mnemonic
 
-      Default: ``{true}``.
+      Whether an ampersand in the text marks the access key (UseMnemonic). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2682,11 +2750,11 @@ Related types
 
    .. cpp:function:: static void assign(LabelVerticalAlignmentCapability& capability, VerticalAlignment incoming)
 
-      Writes ``vertical_alignment``; ``(*control).vertical_alignment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<VerticalAlignment, LabelVerticalAlignmentCapability<Declaring>> vertical_alignment
 
-      Default: ``{VerticalAlignment::center}``.
+      Vertical placement of the text: start, center or end. Default: ``{VerticalAlignment::center}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2694,17 +2762,27 @@ Related types
 
    ``#include <gui_forms/controls/lcd_gauge.hpp>`` (:src:`source <include/gui_forms/controls/lcd_gauge.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``face`` is the film, ``scale`` the arc's box, ``needle`` the hub's box and ``glass`` the glass over the whole.
+   The parts it publishes, as dot members (see Control::Parts). ``face`` is the film, ``scale`` the arc's box, ``needle`` the hub's box and ``glass`` the glass over the whole.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scale
 
+      The ``scale`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry needle
 
+      The ``needle`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry glass
+
+      The ``glass`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2719,11 +2797,11 @@ Related types
 
    .. cpp:function:: static void assign(LcdGaugeBacklightCapability& capability, LcdBacklight incoming)
 
-      Writes ``backlight``; ``(*control).backlight = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<LcdBacklight, LcdGaugeBacklightCapability<Declaring>> backlight
 
-      Default: ``{LcdBacklight::off}``.
+      How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second). Under reduced motion a blink or a flash is steadily lit and timed goes dark without a fade. The lamp is never brighter than the theme's ceiling. Default: ``{LcdBacklight::off}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2742,7 +2820,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2750,16 +2828,18 @@ Related types
 
    ``#include <gui_forms/controls/lcd_gauge_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_gauge_capabilities.hpp>`)
 
-   The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+   The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(LcdGaugeLampColorCapability& capability, stxlib::Optional<Color> incoming)
 
-      Writes ``lamp_color``; ``(*control).lamp_color = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, LcdGaugeLampColorCapability<Declaring>> lamp_color
+
+      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2791,15 +2871,23 @@ Related types
 
    ``#include <gui_forms/controls/lcd_pane.hpp>`` (:src:`source <include/gui_forms/controls/lcd_pane.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``backing`` is the film, ``dots`` the grid's active area and ``glass`` the pane's glass (all three the client area but ``dots``).
+   The parts it publishes, as dot members (see Control::Parts). ``backing`` is the film, ``dots`` the grid's active area and ``glass`` the pane's glass (all three the client area but ``dots``).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry backing
+
+      The ``backing`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry dots
 
+      The ``dots`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry glass
+
+      The ``glass`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2814,11 +2902,11 @@ Related types
 
    .. cpp:function:: static void assign(LcdPaneBacklightCapability& capability, LcdBacklight incoming)
 
-      Writes ``backlight``; ``(*control).backlight = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<LcdBacklight, LcdPaneBacklightCapability<Declaring>> backlight
 
-      Default: ``{LcdBacklight::off}``.
+      How the lamp behaves: off (the room's light alone), on, timed (lit on activity, held for the theme's timed_hold, then fading over timed_fade), slow_blink (breathing between dark and lit) or flash (lit and dark in turn, under three flashes a second). Under reduced motion a blink or a flash is steadily lit and timed goes dark without a fade. The lamp is never brighter than the theme's ceiling. Default: ``{LcdBacklight::off}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2841,7 +2929,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> lamp_color
 
-      The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2849,16 +2937,18 @@ Related types
 
    ``#include <gui_forms/controls/lcd_pane_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/lcd_pane_capabilities.hpp>`)
 
-   The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
+   The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(LcdPaneLampColorCapability& capability, stxlib::Optional<Color> incoming)
 
-      Writes ``lamp_color``; ``(*control).lamp_color = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, LcdPaneLampColorCapability<Declaring>> lamp_color
+
+      The color the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2873,9 +2963,11 @@ Related types
 
    .. cpp:function:: static void assign(LcdPaneTextCapability& capability, std::string incoming)
 
-      Writes ``text``; ``(*control).text = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, LcdPaneTextCapability<Declaring>> text
+
+      The text the dots show, in Portsmouth Mono, line by line at '\n'; what does not fit the grid is cut off. It is the pane's value to assistive technology, and its name while the accessible name is empty. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -2883,19 +2975,31 @@ Related types
 
    ``#include <gui_forms/controls/linear_gauge.hpp>`` (:src:`source <include/gui_forms/controls/linear_gauge.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``alarm_zone`` spans the alarm segments and is absent without alarm limits inside the range; ``caption`` is absent while show_value is clear.
+   The parts it publishes, as dot members (see Control::Parts). ``alarm_zone`` spans the alarm segments and is absent without alarm limits inside the range; ``caption`` is absent while show_value is clear.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry plot
+
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry alarm_zone
 
+      The ``alarm_zone`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry trace
+
+      The ``trace`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry graticule
 
+      The ``graticule`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
+
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2903,15 +3007,23 @@ Related types
 
    ``#include <gui_forms/controls/picture_box.hpp>`` (:src:`source <include/gui_forms/controls/picture_box.hpp>`)
 
-   Stage T1 anatomy, as dot members: Panel's parts and the image.
+   The parts it publishes, as dot members: Panel's parts and the image.
 
    .. cpp:member:: ScrollableControl::Parts scrollable
 
+      The parts the control publishes as a :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>` (see ScrollableControl::Parts).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
+      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry image
+
+      The ``image`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2949,9 +3061,11 @@ Related types
 
    .. cpp:function:: static void assign(PictureBoxImageCapability& capability, ImageId incoming)
 
-      Writes ``image``; ``(*control).image = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ImageId, PictureBoxImageCapability<Declaring>> image
+
+      The generational image resource shown (Image); an ImageId into the window's ImageRegistry. A change raises image_changed. clear_image() resets it.
 
 .. cpp:namespace:: gui_forms
 
@@ -2966,11 +3080,11 @@ Related types
 
    .. cpp:function:: static void assign(PictureBoxImageOpacityCapability& capability, double incoming)
 
-      Writes ``image_opacity``; ``(*control).image_opacity = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, PictureBoxImageOpacityCapability<Declaring>> image_opacity
 
-      Default: ``{1.0}``.
+      The image's opacity from zero through one; anything else, or a value that is not finite, throws std::invalid_argument. Default: ``{1.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2985,11 +3099,11 @@ Related types
 
    .. cpp:function:: static void assign(PictureBoxSizeModePropertyCapability& capability, PictureBoxSizeMode incoming)
 
-      Writes ``size_mode``; ``(*control).size_mode = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PictureBoxSizeMode, PictureBoxSizeModePropertyCapability<Declaring>> size_mode
 
-      Default: ``{PictureBoxSizeMode::normal}``.
+      How the image is placed and scaled (SizeMode): normal, stretch_image, auto_size, center_image or zoom. Default: ``{PictureBoxSizeMode::normal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2997,15 +3111,23 @@ Related types
 
    ``#include <gui_forms/controls/pie_chart.hpp>`` (:src:`source <include/gui_forms/controls/pie_chart.hpp>`)
 
-   Stage T1 anatomy, as dot members.
+   The parts it publishes, as dot members.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry plot
+
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry legend
 
+      The ``legend`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3013,15 +3135,19 @@ Related types
 
    ``#include <gui_forms/controls/pie_chart.hpp>`` (:src:`source <include/gui_forms/controls/pie_chart.hpp>`)
 
-   One slice of a :cpp:class:`PieChart <gui_forms::PieChart>`, as ``realized_slices()`` returns every slice in the order given: ``index``; ``stable_id``, the slice's own; and its ``parts`` and ``states``.
-
    .. cpp:member:: std::size_t index
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the slice's semantic node.
+
    .. cpp:member:: SliceParts parts
 
+      The slice's parts, as dot members.
+
    .. cpp:member:: SliceStates states
+
+      The slice's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -3029,15 +3155,23 @@ Related types
 
    ``#include <gui_forms/controls/pie_chart.hpp>`` (:src:`source <include/gui_forms/controls/pie_chart.hpp>`)
 
-   The "slice" item system: one slice, its identity the slice's. ``slice`` bounds the slice's wedge (its centre angle's box, not the wedge itself: slice_at hit tests the wedge); ``slice_label`` its share's text; the legend entry is ``legend_swatch`` (a well framing the colour) and ``legend_label``.
+   The "slice" item system: one slice, its identity the slice's. ``slice`` bounds the slice's wedge (its center angle's box, not the wedge itself: slice_at hit tests the wedge); ``slice_label`` its share's text; the legend entry is ``legend_swatch`` (a well framing the color) and ``legend_label``.
 
    .. cpp:member:: PartGeometry slice
 
+      The ``slice`` part of one realized slice: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry slice_label
+
+      The ``slice_label`` part of one realized slice: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry legend_swatch
 
+      The ``legend_swatch`` part of one realized slice: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry legend_label
+
+      The ``legend_label`` part of one realized slice: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3045,15 +3179,23 @@ Related types
 
    ``#include <gui_forms/controls/pie_chart.hpp>`` (:src:`source <include/gui_forms/controls/pie_chart.hpp>`)
 
-   The states of one :cpp:class:`PieChart <gui_forms::PieChart>` slice, one ``bool`` each: ``hot``, ``selected``, ``focus_visible`` and ``disabled``.
+   The states of one realized slice, as dot members.
 
    .. cpp:member:: bool hot
 
+      Whether one realized slice is in the ``hot`` state.
+
    .. cpp:member:: bool selected
+
+      Whether one realized slice is in the ``selected`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether one realized slice is in the ``focus_visible`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether one realized slice is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -3085,7 +3227,7 @@ Related types
 
    .. cpp:member:: bool legend_visible
 
-      Whether the legend beside the pie lists the slices with their colours.
+      Whether the legend beside the pie lists the slices with their colors.
 
    .. cpp:member:: FontSpec font
 
@@ -3104,11 +3246,11 @@ Related types
 
    .. cpp:function:: static void assign(PieChartDoughnutRadiusCapability& capability, double incoming)
 
-      Writes ``doughnut_radius``; ``(*control).doughnut_radius = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, PieChartDoughnutRadiusCapability<Declaring>> doughnut_radius
 
-      Default: ``{0.0}``.
+      The hole's radius as a percentage of the pie's (Windows Forms' DoughnutRadius), from 0 (a pie) to maximum_doughnut_radius; outside throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3123,11 +3265,11 @@ Related types
 
    .. cpp:function:: static void assign(PieChartLabelStyleCapability& capability, PieChartLabelStyle incoming)
 
-      Writes ``label_style``; ``(*control).label_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PieChartLabelStyle, PieChartLabelStyleCapability<Declaring>> label_style
 
-      Default: ``{PieChartLabelStyle::inside}``.
+      Where each slice's share is written (Windows Forms' PieLabelStyle). Default: ``{PieChartLabelStyle::inside}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3135,18 +3277,18 @@ Related types
 
    ``#include <gui_forms/controls/pie_chart_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/pie_chart_capabilities.hpp>`)
 
-   Whether the legend beside the pie lists the slices with their colours.
+   Whether the legend beside the pie lists the slices with their colors.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(PieChartLegendVisibleCapability& capability, bool incoming)
 
-      Writes ``legend_visible``; ``(*control).legend_visible = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, PieChartLegendVisibleCapability<Declaring>> legend_visible
 
-      Default: ``{true}``.
+      Whether the legend beside the pie lists the slices with their colors. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3161,11 +3303,11 @@ Related types
 
    .. cpp:function:: static void assign(PieChartStartAngleCapability& capability, double incoming)
 
-      Writes ``start_angle``; ``(*control).start_angle = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, PieChartStartAngleCapability<Declaring>> start_angle
 
-      Default: ``{0.0}``.
+      Where the first slice starts, in degrees clockwise from the top (Windows Forms' PieStartAngle), from 0 to below 360; outside throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3173,7 +3315,7 @@ Related types
 
    ``#include <gui_forms/controls/pie_chart.hpp>`` (:src:`source <include/gui_forms/controls/pie_chart.hpp>`)
 
-   One slice. ``stable_id`` is unique within the chart and names the slice in the published anatomy and semantics. ``value`` is finite and not negative; a zero slice is kept, listed in the legend and drawn as nothing. ``color``, when present, is drawn as given (it is data); otherwise the theme's series colour for the slice's position.
+   One slice. ``stable_id`` is unique within the chart and names the slice in the published anatomy and semantics. ``value`` is finite and not negative; a zero slice is kept, listed in the legend and drawn as nothing. ``color``, when present, is drawn as given (it is data); otherwise the theme's series color for the slice's position.
 
    .. cpp:member:: std::string stable_id
 
@@ -3211,23 +3353,39 @@ Related types
 
    ``#include <gui_forms/controls/plot3d_view.hpp>`` (:src:`source <include/gui_forms/controls/plot3d_view.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry plot
+
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry picture
 
+      The ``picture`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry x_axis
+
+      The ``x_axis`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry y_axis
 
+      The ``y_axis`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry z_axis
+
+      The ``z_axis`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry readout
 
+      The ``readout`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3235,17 +3393,27 @@ Related types
 
    ``#include <gui_forms/controls/plot3d_view.hpp>`` (:src:`source <include/gui_forms/controls/plot3d_view.hpp>`)
 
-   :cpp:class:`Plot3DView <gui_forms::Plot3DView>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: :cpp:class:`Control <gui_forms::Control>`'s five (``normal``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``).
+   The states it publishes, as dot members (see Control::States).
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -3272,11 +3440,11 @@ Related types
 
    .. cpp:member:: bool wheel_zoom
 
-      Whether the wheel zooms about the pointer (owner decision 2026-11-13: on).
+      Whether the wheel zooms about the pointer.
 
    .. cpp:member:: bool labels_along_axis
 
-      Whether a steep axis's title is turned along it (screen-facing otherwise; owner decision 2026-11-13).
+      Whether a steep axis's title is turned along it.
 
 .. cpp:namespace:: gui_forms
 
@@ -3284,16 +3452,18 @@ Related types
 
    ``#include <gui_forms/controls/plot3d_view_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/plot3d_view_capabilities.hpp>`)
 
-   Whether a steep axis's title is turned along it (screen-facing otherwise; owner decision 2026-11-13).
+   Whether a steep axis's title is turned along it.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(Plot3DViewLabelsAlongAxisCapability& capability, bool incoming)
 
-      Writes ``labels_along_axis``; ``(*control).labels_along_axis = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, Plot3DViewLabelsAlongAxisCapability<Declaring>> labels_along_axis
+
+      Whether a steep axis's title is turned along it.
 
 .. cpp:namespace:: gui_forms
 
@@ -3308,11 +3478,11 @@ Related types
 
    .. cpp:function:: static void assign(Plot3DViewShowAxesCapability& capability, bool incoming)
 
-      Writes ``show_axes``; ``(*control).show_axes = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, Plot3DViewShowAxesCapability<Declaring>> show_axes
 
-      Default: ``{true}``.
+      Whether the axis lines, ticks, tick labels and axis titles are drawn. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3327,11 +3497,11 @@ Related types
 
    .. cpp:function:: static void assign(Plot3DViewShowGridCapability& capability, bool incoming)
 
-      Writes ``show_grid``; ``(*control).show_grid = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, Plot3DViewShowGridCapability<Declaring>> show_grid
 
-      Default: ``{true}``.
+      Whether the grid is drawn on the back panes at the ticks. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3346,11 +3516,11 @@ Related types
 
    .. cpp:function:: static void assign(Plot3DViewShowPanesCapability& capability, bool incoming)
 
-      Writes ``show_panes``; ``(*control).show_panes = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, Plot3DViewShowPanesCapability<Declaring>> show_panes
 
-      Default: ``{true}``.
+      Whether the three back panes of the box are filled. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3358,18 +3528,18 @@ Related types
 
    ``#include <gui_forms/controls/plot3d_view_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/plot3d_view_capabilities.hpp>`)
 
-   Whether the wheel zooms about the pointer (owner decision 2026-11-13: on).
+   Whether the wheel zooms about the pointer.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(Plot3DViewWheelZoomCapability& capability, bool incoming)
 
-      Writes ``wheel_zoom``; ``(*control).wheel_zoom = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, Plot3DViewWheelZoomCapability<Declaring>> wheel_zoom
 
-      Default: ``{true}``.
+      Whether the wheel zooms about the pointer. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3407,9 +3577,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotAnnotationItemTextCapability& capability, std::string incoming)
 
-      Writes ``text``; ``(*control).text = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, PlotAnnotationItemTextCapability<Declaring>> text
+
+      The annotation's words.
 
 .. cpp:namespace:: gui_forms
 
@@ -3424,11 +3596,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotAnnotationItemXCapability& capability, double incoming)
 
-      Writes ``x``; ``(*control).x = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, PlotAnnotationItemXCapability<Declaring>> x
 
-      Default: ``{0.0}``.
+      The anchor's x in the first horizontal axis's units. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3443,11 +3615,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotAnnotationItemYCapability& capability, double incoming)
 
-      Writes ``y``; ``(*control).y = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, PlotAnnotationItemYCapability<Declaring>> y
 
-      Default: ``{0.0}``.
+      The anchor's y in the first vertical axis's units. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3462,11 +3634,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotAxisItemAutoFitCapability& capability, bool incoming)
 
-      Writes ``auto_fit``; ``(*control).auto_fit = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, PlotAxisItemAutoFitCapability<Declaring>> auto_fit
 
-      Default: ``{true}``.
+      Whether the axis fits the data when the series change, until a gesture moves the view. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3520,11 +3692,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotAxisItemDirectionCapability& capability, PlotAxisDirection incoming)
 
-      Writes ``direction``; ``(*control).direction = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PlotAxisDirection, PlotAxisItemDirectionCapability<Declaring>> direction
 
-      Default: ``{PlotAxisDirection::horizontal}``.
+      Which way the axis runs: horizontal (an x axis) or vertical (a y axis). Default: ``{PlotAxisDirection::horizontal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3539,11 +3711,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotAxisItemFollowSpanCapability& capability, double incoming)
 
-      Writes ``follow_span``; ``(*control).follow_span = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, PlotAxisItemFollowSpanCapability<Declaring>> follow_span
 
-      Default: ``{0.0}``.
+      A horizontal axis's following window: above zero the axis shows the newest x and this span before it (a live plot's tail); zero turns following off. Negative or not finite throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3558,9 +3730,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotAxisItemLabelCapability& capability, std::string incoming)
 
-      Writes ``label``; ``(*control).label = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, PlotAxisItemLabelCapability<Declaring>> label
+
+      The axis title drawn beside its tick labels.
 
 .. cpp:namespace:: gui_forms
 
@@ -3575,11 +3749,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotAxisItemMaximumCapability& capability, double incoming)
 
-      Writes ``maximum``; ``(*control).maximum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, PlotAxisItemMaximumCapability<Declaring>> maximum
 
-      Default: ``{1.0}``.
+      The largest value shown until a gesture or a fit moves the view; finite (std::invalid_argument otherwise). Default: ``{1.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3594,11 +3768,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotAxisItemMinimumCapability& capability, double incoming)
 
-      Writes ``minimum``; ``(*control).minimum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, PlotAxisItemMinimumCapability<Declaring>> minimum
 
-      Default: ``{0.0}``.
+      The smallest value shown until a gesture or a fit moves the view; finite (std::invalid_argument otherwise). Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3613,11 +3787,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotAxisItemScaleCapability& capability, PlotAxisScale incoming)
 
-      Writes ``scale``; ``(*control).scale = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PlotAxisScale, PlotAxisItemScaleCapability<Declaring>> scale
 
-      Default: ``{PlotAxisScale::linear}``.
+      How the axis maps values: linear, log10, symlog, time (UTC seconds) or category. Default: ``{PlotAxisScale::linear}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3641,7 +3815,7 @@ Related types
 
    ``#include <gui_forms/controls/plot_series_item_custom.hpp>`` (:src:`source <include/gui_forms/controls/plot_series_item_custom.hpp>`)
 
-   A plot kind PlotView does not have, drawn inside PlotView's frame (the plot demonstrator's gap P1): installed on a PlotSeriesItem with set_custom, it gets the plot's margins, axes, ticks, grid, view model (pan, zoom, fit), legend entry, hiding and theme colour, and draws only its marks. While installed, the item's points and ``kind`` are not drawn. The plot calls it on its UI thread, during its layout, paint and input: extent when it fits, mark_capacity before it paints, paint when the series is visible, pick on a click or crosshair move. A live plot (``live``) draws no custom series: its frame runs on another thread. After its content changes, the owner calls PlotSeriesItem::custom_changed so that the plot fits and repaints.
+   A plot kind PlotView does not have, drawn inside PlotView's frame (the plot demonstrator's gap P1): installed on a PlotSeriesItem with set_custom, it gets the plot's margins, axes, ticks, grid, view model (pan, zoom, fit), legend entry, hiding and theme color, and draws only its marks. While installed, the item's points and ``kind`` are not drawn. The plot calls it on its UI thread, during its layout, paint and input: extent when it fits, mark_capacity before it paints, paint when the series is visible, pick on a click or crosshair move. A live plot (``live``) draws no custom series: its frame runs on another thread. After its content changes, the owner calls PlotSeriesItem::custom_changed so that the plot fits and repaints.
 
 
    .. rubric:: Extension points
@@ -3652,11 +3826,11 @@ Related types
 
    .. cpp:function:: virtual std::size_t mark_capacity() const noexcept
 
-      The most points, rectangles or colours one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
+      The most points, rectangles or colors one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
 
    .. cpp:function:: virtual plots::MarkStatistics paint(Painter& painter, const plots::PlotTransform& transform, plots::SeriesMarkPainter& marks, Color color) = 0
 
-      Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme colour (plot_series_color); ``marks`` is the plot's reused mark painter.
+      Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme color (plot_series_color); ``marks`` is the plot's reused mark painter.
 
    .. cpp:function:: virtual plots::PickResult pick(Point device, const plots::PlotTransform& transform) const
 
@@ -3708,32 +3882,24 @@ Related types
 
    ``#include <gui_forms/controls/plot_series_item_custom.hpp>`` (:src:`source <include/gui_forms/controls/plot_series_item_custom.hpp>`)
 
-   A heatmap (P2): ``values`` row-major, rows × columns, row 0 at the top of the data rectangle [area_x] × [area_y], coloured through a built-in colormap over :cpp:func:`domain <gui_forms::PlotHeatmapSeries::domain>` (the finite values' extent unless set). Its extent is the area; a pick names the cell under the pointer (element row \* columns + column, y its value).
+   A heatmap (P2): ``values`` row-major, rows × columns, row 0 at the top of the data rectangle [area_x] × [area_y], colored through a built-in colormap over :cpp:func:`domain <gui_forms::PlotHeatmapSeries::domain>` (the finite values' extent unless set). Its extent is the area; a pick names the cell under the pointer (element row \* columns + column, y its value).
 
 
    .. rubric:: Properties
 
    .. cpp:function:: plots::BuiltInColormap colormap() const noexcept
 
-      The built-in colormap the cells are colored through; ``gui_forms_default`` until ``set_colormap``.
-
    .. cpp:function:: void set_colormap(plots::BuiltInColormap colormap) noexcept
 
    .. cpp:function:: plots::PlotRange domain() const noexcept
 
-      The value range the colormap spans: the range given to ``set_domain``, else the extent of the grid's finite values.
-
    .. cpp:function:: void set_domain(stxlib::Optional<plots::PlotRange> domain)
 
-      A fixed colour domain (valid), or none to follow the values.
+      A fixed color domain (valid), or none to follow the values.
 
    .. cpp:function:: std::size_t rows() const noexcept
 
-      The grid's row count, as given to :cpp:func:`set_grid <gui_forms::PlotHeatmapSeries::set_grid>`; row 0 is at the top of the data rectangle.
-
    .. cpp:function:: std::size_t columns() const noexcept
-
-      The grid's column count, as given to :cpp:func:`set_grid <gui_forms::PlotHeatmapSeries::set_grid>`.
 
 
    .. rubric:: Methods
@@ -3751,11 +3917,11 @@ Related types
 
    .. cpp:function:: std::size_t mark_capacity() const noexcept override
 
-      Overrides ``PlotCustomSeries::mark_capacity``: The most points, rectangles or colours one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
+      Overrides ``PlotCustomSeries::mark_capacity``: The most points, rectangles or colors one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
 
    .. cpp:function:: plots::MarkStatistics paint(Painter& painter, const plots::PlotTransform& transform, plots::SeriesMarkPainter& marks, Color color) override
 
-      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme colour (plot_series_color); ``marks`` is the plot's reused mark painter.
+      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme color (plot_series_color); ``marks`` is the plot's reused mark painter.
 
    .. cpp:function:: plots::PickResult pick(Point device, const plots::PlotTransform& transform) const override
 
@@ -3767,22 +3933,16 @@ Related types
 
    ``#include <gui_forms/controls/plot_series_item_custom.hpp>`` (:src:`source <include/gui_forms/controls/plot_series_item_custom.hpp>`)
 
-   A histogram (P2): ``samples`` counted into :cpp:func:`bins <gui_forms::PlotHistogramSeries::bins>` fixed bins over their finite extent (or a set range), drawn as bars in the series colour. Its extent is the bins' range by [0, the largest count]; a pick names the bin under the pointer (element its index, y its count).
+   A histogram (P2): ``samples`` counted into :cpp:func:`bins <gui_forms::PlotHistogramSeries::bins>` fixed bins over their finite extent (or a set range), drawn as bars in the series color. Its extent is the bins' range by [0, the largest count]; a pick names the bin under the pointer (element its index, y its count).
 
 
    .. rubric:: Properties
 
    .. cpp:function:: std::span<const std::uint64_t> counts() const& noexcept
 
-      The count of each bin, from the samples given to :cpp:func:`set_samples <gui_forms::PlotHistogramSeries::set_samples>`, recounted by :cpp:func:`set_range <gui_forms::PlotHistogramSeries::set_range>`.
-
    .. cpp:function:: const plots::BinSpec& bins() const noexcept
 
-      The bins counted into: :cpp:func:`bins <gui_forms::PlotHistogramSeries::bins>` equal bins over the range given to :cpp:func:`set_range <gui_forms::PlotHistogramSeries::set_range>`, else the samples' finite extent; right-open except the last.
-
    .. cpp:function:: const plots::BinTally& tally() const noexcept
-
-      What the last count did: samples ``binned``, ``gaps`` (NaN), ``below`` and ``above`` the range, and ``refused`` when the range or bins could not be counted.
 
 
    .. rubric:: Methods
@@ -3804,11 +3964,11 @@ Related types
 
    .. cpp:function:: std::size_t mark_capacity() const noexcept override
 
-      Overrides ``PlotCustomSeries::mark_capacity``: The most points, rectangles or colours one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
+      Overrides ``PlotCustomSeries::mark_capacity``: The most points, rectangles or colors one paint writes through ``marks`` (the plot reserves them before painting, so the paint does not allocate). The default is none beyond the plot's own.
 
    .. cpp:function:: plots::MarkStatistics paint(Painter& painter, const plots::PlotTransform& transform, plots::SeriesMarkPainter& marks, Color color) override
 
-      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme colour (plot_series_color); ``marks`` is the plot's reused mark painter.
+      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme color (plot_series_color); ``marks`` is the plot's reused mark painter.
 
    .. cpp:function:: plots::PickResult pick(Point device, const plots::PlotTransform& transform) const override
 
@@ -3824,11 +3984,11 @@ Related types
 
    ``#include <gui_forms/controls/plot_view_palette.hpp>`` (:src:`source <include/gui_forms/controls/plot_view_palette.hpp>`)
 
-   The colours PlotView draws with, resolved from a control's effective theme as PlotView resolves its own (the plot demonstrator's gap P5), so a custom plot kind follows set_theme_override like the stock plots. The rules come from the editor recipe's border (its top edge, else its text), the selection from its focus ring.
+   The colors PlotView draws with, resolved from a control's effective theme as PlotView resolves its own (the plot demonstrator's gap P5), so a custom plot kind follows set_theme_override like the stock plots. The rules come from the editor recipe's border (its top edge, else its text), the selection from its focus ring.
 
    .. cpp:member:: Color grid_major
 
-      The grid's major and minor lines (the rule colour at reduced alpha).
+      The grid's major and minor lines (the rule color at reduced alpha).
 
    .. cpp:member:: Color grid_minor
 
@@ -3930,9 +4090,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotSeriesItemHiddenCapability& capability, bool incoming)
 
-      Writes ``hidden``; ``(*control).hidden = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, PlotSeriesItemHiddenCapability<Declaring>> hidden
+
+      Whether the series is left out of the plot (its legend entry stays, dimmed); clicking the entry toggles it.
 
 .. cpp:namespace:: gui_forms
 
@@ -3947,11 +4109,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotSeriesItemKindCapability& capability, PlotSeriesKind incoming)
 
-      Writes ``kind``; ``(*control).kind = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<PlotSeriesKind, PlotSeriesItemKindCapability<Declaring>> kind
 
-      Default: ``{PlotSeriesKind::line}``.
+      What the series draws: line, stairs, scatter, shaded, bars or stems. Default: ``{PlotSeriesKind::line}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3966,9 +4128,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotSeriesItemLabelCapability& capability, std::string incoming)
 
-      Writes ``label``; ``(*control).label = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, PlotSeriesItemLabelCapability<Declaring>> label
+
+      The series' name in the legend and to assistive technology.
 
 .. cpp:namespace:: gui_forms
 
@@ -3983,9 +4147,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotSeriesItemSourceCapability& capability, std::string incoming)
 
-      Writes ``source``; ``(*control).source = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, PlotSeriesItemSourceCapability<Declaring>> source
+
+      A signal program declaration, ``signal(sine, frequency 2Hz, amplitude 1)`` (plots::parse_signal_source); empty for data written in C++. A declaration that does not parse throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -4000,11 +4166,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotSeriesItemXAxisCapability& capability, RequestedIndex incoming)
 
-      Writes ``x_axis``; ``(*control).x_axis = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<RequestedIndex, PlotSeriesItemXAxisCapability<Declaring>> x_axis
 
-      Default: ``{0U}``.
+      The horizontal axis the series is drawn against, by position among the plot's horizontal axes (past the last: the first). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4019,11 +4185,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotSeriesItemYAxisCapability& capability, RequestedIndex incoming)
 
-      Writes ``y_axis``; ``(*control).y_axis = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<RequestedIndex, PlotSeriesItemYAxisCapability<Declaring>> y_axis
 
-      Default: ``{0U}``.
+      The vertical axis the series is drawn against, by position among the plot's vertical axes (past the last: the first). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4031,23 +4197,39 @@ Related types
 
    ``#include <gui_forms/controls/plot_view.hpp>`` (:src:`source <include/gui_forms/controls/plot_view.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry title
+
+      The ``title`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry plot
 
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry x_axis
+
+      The ``x_axis`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry y_axis
 
+      The ``y_axis`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry legend
+
+      The ``legend`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry crosshair
 
+      The ``crosshair`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4055,17 +4237,27 @@ Related types
 
    ``#include <gui_forms/controls/plot_view.hpp>`` (:src:`source <include/gui_forms/controls/plot_view.hpp>`)
 
-   :cpp:class:`PlotView <gui_forms::PlotView>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: :cpp:class:`Control <gui_forms::Control>`'s five (``normal``, ``enabled``, ``disabled``, ``focused``, ``focus_visible``).
+   The states it publishes, as dot members (see Control::States).
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool focused
 
+      Whether the control is in the ``focused`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether the control is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -4111,9 +4303,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotViewCrosshairCapability& capability, bool incoming)
 
-      Writes ``crosshair``; ``(*control).crosshair = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, PlotViewCrosshairCapability<Declaring>> crosshair
+
+      Whether a crosshair follows the pointer over the plot, with its coordinates.
 
 .. cpp:namespace:: gui_forms
 
@@ -4128,9 +4322,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotViewLiveCapability& capability, bool incoming)
 
-      Writes ``live``; ``(*control).live = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, PlotViewLiveCapability<Declaring>> live
+
+      Whether the plot draws on its own sub-surface, paced by its frame pacer and fed by its series' ring channels (owner ruling 4a). Off draws on the window's thread.
 
 .. cpp:namespace:: gui_forms
 
@@ -4165,11 +4361,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotViewShowGridCapability& capability, bool incoming)
 
-      Writes ``show_grid``; ``(*control).show_grid = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, PlotViewShowGridCapability<Declaring>> show_grid
 
-      Default: ``{true}``.
+      Whether the major and minor grid lines are drawn. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4184,11 +4380,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotViewShowLegendCapability& capability, bool incoming)
 
-      Writes ``show_legend``; ``(*control).show_legend = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, PlotViewShowLegendCapability<Declaring>> show_legend
 
-      Default: ``{true}``.
+      Whether the legend is drawn (when a series has a label). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4203,9 +4399,11 @@ Related types
 
    .. cpp:function:: static void assign(PlotViewTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, PlotViewTitleCapability<Declaring>> title
+
+      The words drawn above the plot, and its accessible name by default.
 
 .. cpp:namespace:: gui_forms
 
@@ -4213,15 +4411,23 @@ Related types
 
    ``#include <gui_forms/controls/progress_bar.hpp>`` (:src:`source <include/gui_forms/controls/progress_bar.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry track
+
+      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry fill
 
+      The ``fill`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry activity
+
+      The ``activity`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4229,17 +4435,27 @@ Related types
 
    ``#include <gui_forms/controls/progress_bar.hpp>`` (:src:`source <include/gui_forms/controls/progress_bar.hpp>`)
 
-   :cpp:class:`ProgressBar <gui_forms::ProgressBar>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: ``normal``, ``indeterminate``, ``enabled``, ``disabled`` and ``reduced_motion``. A member is true while ``anatomy_states()`` holds that state.
+   The states it publishes, as dot members (see Control::States).
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool indeterminate
+
+      Whether the control is in the ``indeterminate`` state.
 
    .. cpp:member:: bool enabled
 
+      Whether the control is in the ``enabled`` state.
+
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool reduced_motion
+
+      Whether the control is in the ``reduced_motion`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -4294,11 +4510,11 @@ Related types
 
    .. cpp:function:: static void assign(ProgressBarAnimationEnabledCapability& capability, bool incoming)
 
-      Writes ``animation_enabled``; ``(*control).animation_enabled = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, ProgressBarAnimationEnabledCapability<Declaring>> animation_enabled
 
-      Default: ``{true}``.
+      Whether the bar animates; turning it off resets the phase. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4313,11 +4529,11 @@ Related types
 
    .. cpp:function:: static void assign(ProgressBarAnimationPeriodCapability& capability, FrameInterval incoming)
 
-      Writes ``animation_period``; ``(*control).animation_period = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<FrameInterval, ProgressBarAnimationPeriodCapability<Declaring>> animation_period
 
-      Default: ``{std::chrono::milliseconds(1400)}``.
+      The period of the indeterminate motion, at least 100 milliseconds (else std::invalid_argument). Default: ``{std::chrono::milliseconds(1400)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4325,18 +4541,18 @@ Related types
 
    ``#include <gui_forms/controls/progress_bar_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/progress_bar_capabilities.hpp>`)
 
-   The animation's colours and extents; each extent finite and within its range, else std::invalid_argument.
+   The animation's colors and extents; each extent finite and within its range, else std::invalid_argument.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(ProgressBarAppearanceCapability& capability, ProgressBarAnimationAppearance incoming)
 
-      Writes ``animation_appearance``; ``(*control).animation_appearance = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ProgressBarAnimationAppearance, ProgressBarAppearanceCapability<Declaring>> animation_appearance
 
-      Default: ``{ProgressBarAnimationAppearance{}}``.
+      The animation's colors and extents; each extent finite and within its range, else std::invalid_argument. Default: ``{ProgressBarAnimationAppearance{}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4363,7 +4579,7 @@ Related types
 
    .. cpp:member:: ProgressBarAnimationAppearance animation_appearance
 
-      The animation's colours and extents; each extent finite and within its range, else std::invalid_argument.
+      The animation's colors and extents; each extent finite and within its range, else std::invalid_argument.
 
    .. cpp:member:: bool animation_enabled
 
@@ -4375,7 +4591,7 @@ Related types
 
    .. cpp:member:: std::string effect
 
-      The registered effect program drawn over the bar, by name (effect programs, design note section 7); empty takes the visual style's own, or the theme's.
+      The registered effect program drawn over the bar, by name; empty takes the visual style's own, or the theme's.
 
    .. cpp:member:: stxlib::Optional<std::uint64_t> effect_seed
 
@@ -4395,18 +4611,18 @@ Related types
 
    ``#include <gui_forms/controls/progress_bar_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/progress_bar_capabilities.hpp>`)
 
-   The registered effect program drawn over the bar, by name (effect programs, design note section 7); empty takes the visual style's own, or the theme's.
+   The registered effect program drawn over the bar, by name; empty takes the visual style's own, or the theme's.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(ProgressBarEffectCapability& capability, std::string incoming)
 
-      Writes ``effect``; ``(*control).effect = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, ProgressBarEffectCapability<Declaring>> effect
 
-      Default: ``{std::string{}}``.
+      The registered effect program drawn over the bar, by name; empty takes the visual style's own, or the theme's. Default: ``{std::string{}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4421,11 +4637,11 @@ Related types
 
    .. cpp:function:: static void assign(ProgressBarEffectInputCapability& capability, EffectInputKind incoming)
 
-      Writes ``effect_input``; ``(*control).effect_input = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<EffectInputKind, ProgressBarEffectInputCapability<Declaring>> effect_input
 
-      Default: ``{EffectInputKind::none}``.
+      The input the bar grants its effect: none, the pointer, or the pointer and keys. The bar never takes focus, so a key grant delivers nothing. Default: ``{EffectInputKind::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4440,9 +4656,11 @@ Related types
 
    .. cpp:function:: static void assign(ProgressBarEffectSeedCapability& capability, stxlib::Optional<std::uint64_t> incoming)
 
-      Writes ``effect_seed``; ``(*control).effect_seed = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<std::uint64_t>, ProgressBarEffectSeedCapability<Declaring>> effect_seed
+
+      The seed of the bar's effects; none derives it from the stable ID and the effect's name, so runs and checksums reproduce. A change restarts the effects.
 
 .. cpp:namespace:: gui_forms
 
@@ -4457,11 +4675,7 @@ Related types
 
    .. cpp:function:: static void assign(ProgressBarMotionPolicyCapability& capability, MotionPolicy incoming)
 
-      Writes ``motion_policy``; ``(*control).motion_policy = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
-
    .. cpp:function:: static MotionPolicy read(const ProgressBarMotionPolicyCapability& capability)
-
-      Returns the current ``motion_policy`` from the declaring control's ``read_view`` hook; ``(*control).motion_policy.read()`` calls it.
 
    .. cpp:member:: PropertyView<MotionPolicy, ProgressBarMotionPolicyCapability<Declaring>> motion_policy
 
@@ -4478,11 +4692,11 @@ Related types
 
    .. cpp:function:: static void assign(ProgressBarOverlayStyleChoiceCapability& capability, ProgressBarOverlayStyle incoming)
 
-      Writes ``overlay_style``; ``(*control).overlay_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ProgressBarOverlayStyle, ProgressBarOverlayStyleChoiceCapability<Declaring>> overlay_style
 
-      Default: ``{ProgressBarOverlayStyle::none}``.
+      The overlay drawn over the bar: none or moving stripes. A change restarts the animation phase and reselects the effects. Default: ``{ProgressBarOverlayStyle::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4497,11 +4711,11 @@ Related types
 
    .. cpp:function:: static void assign(ProgressBarStripeWidthCapability& capability, double incoming)
 
-      Writes ``stripe_width``; ``(*control).stripe_width = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, ProgressBarStripeWidthCapability<Declaring>> stripe_width
 
-      Default: ``{7.0}``.
+      The stripes' width, 2 to 32 pixels (else std::invalid_argument). Default: ``{7.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4516,11 +4730,11 @@ Related types
 
    .. cpp:function:: static void assign(ProgressBarVisualStyleChoiceCapability& capability, ProgressBarVisualStyle incoming)
 
-      Writes ``visual_style``; ``(*control).visual_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ProgressBarVisualStyle, ProgressBarVisualStyleChoiceCapability<Declaring>> visual_style
 
-      Default: ``{ProgressBarVisualStyle::continuous}``.
+      How the bar draws: blocks, continuous, marquee, pulse, marching stripes or laser etch. A change restarts the animation phase and reselects the effects. Default: ``{ProgressBarVisualStyle::continuous}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4534,8 +4748,6 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: void run(const EffectView<ProgressBar>& parent, const EffectFrame& frame, EffectCanvas& canvas)
-
-      Draws one frame: releases a bubble where a pointer press lands in the fill, gives birth to bubbles at the bottom of the fill (more as the bar fills, at most one a tick and 24 at once), raises them, and turns each that reaches the top into a puff of steam that rises into the 14-unit top outset and fades (at most 16). Still frames advance nothing.
 
    .. cpp:type:: parent_type = ProgressBar
 
@@ -4568,8 +4780,6 @@ Related types
 
    .. cpp:function:: void run(const EffectView<ProgressBar>& parent, const EffectFrame& frame, EffectCanvas& canvas)
 
-      Draws one frame of the laser etch over the fill: phase bands moving across it, a glowing edge behind the front, and the burning front with its lobes and sparks, advancing once every ``period_seconds``. Still frames show ``still_phase`` with fewer flames and sparks.
-
    .. cpp:type:: parent_type = ProgressBar
 
    .. cpp:member:: constexpr EffectDeclaration declaration
@@ -4589,8 +4799,6 @@ Related types
 
    .. cpp:function:: void run(const EffectView<ProgressBar>& parent, const EffectFrame& frame, EffectCanvas& canvas)
 
-      Draws one frame of the pulse: a soft luminance band, at least 8 units wide, sweeping along the fill toward its leading edge once every ``period_seconds``, clipped to the fill. Still frames show it at ``still_phase``.
-
    .. cpp:type:: parent_type = ProgressBar
 
    .. cpp:member:: constexpr EffectDeclaration declaration
@@ -4603,19 +4811,31 @@ Related types
 
    ``#include <gui_forms/controls/progress_ring.hpp>`` (:src:`source <include/gui_forms/controls/progress_ring.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). Drawn as dots, ``track`` is the ring's square; ``fill`` the same square while determinate with a positive fraction, ``activity`` while indeterminate. Drawn as an arc, ``arc_track`` is the ring's square and ``value_arc`` the same square while determinate with a positive fraction or indeterminate; the dot parts are then absent.
+   The parts it publishes, as dot members (see Control::Parts). Drawn as dots, ``track`` is the ring's square; ``fill`` the same square while determinate with a positive fraction, ``activity`` while indeterminate. Drawn as an arc, ``arc_track`` is the ring's square and ``value_arc`` the same square while determinate with a positive fraction or indeterminate; the dot parts are then absent.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry track
+
+      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry fill
 
+      The ``fill`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry activity
+
+      The ``activity`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry arc_track
 
+      The ``arc_track`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry value_arc
+
+      The ``value_arc`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4657,11 +4877,11 @@ Related types
 
    .. cpp:function:: static void assign(ProgressRingIndeterminateCapability& capability, bool incoming)
 
-      Writes ``indeterminate``; ``(*control).indeterminate = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, ProgressRingIndeterminateCapability<Declaring>> indeterminate
 
-      Default: ``{false}``.
+      Whether the ring shows activity without an amount: a turning arc instead of the value. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4676,11 +4896,11 @@ Related types
 
    .. cpp:function:: static void assign(ProgressRingMaximumCapability& capability, double incoming)
 
-      Writes ``maximum``; ``(*control).maximum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, ProgressRingMaximumCapability<Declaring>> maximum
 
-      Default: ``{100.0}``.
+      The value of a full ring (100 by default). Not finite or not above zero throws std::invalid_argument. Default: ``{100.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4695,11 +4915,11 @@ Related types
 
    .. cpp:function:: static void assign(ProgressRingStyleCapability& capability, ProgressRingStyle incoming)
 
-      Writes ``ring_style``; ``(*control).ring_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ProgressRingStyle, ProgressRingStyleCapability<Declaring>> ring_style
 
-      Default: ``{ProgressRingStyle::theme}``.
+      How the ring is drawn: as the theme says (the default; every built-in theme draws dots), as forty dots, or as one continuous arc. Default: ``{ProgressRingStyle::theme}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4714,11 +4934,11 @@ Related types
 
    .. cpp:function:: static void assign(ProgressRingValueCapability& capability, double incoming)
 
-      Writes ``value``; ``(*control).value = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, ProgressRingValueCapability<Declaring>> value
 
-      Default: ``{0.0}``.
+      The progress, from 0 to maximum; a value outside that range is drawn clamped to it. Not finite throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4732,8 +4952,6 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: void run(const EffectView<ProgressBar>& parent, const EffectFrame& frame, EffectCanvas& canvas)
-
-      Draws one frame of the marching stripes: advances the phase by the due ticks (one pitch every ``stripes.period_seconds``), then fills slanted bands clipped to the fill's inner shape, anchored to the track's start edge. Still frames hold the bands, or draw none when ``stripes.hidden``.
 
    .. cpp:type:: parent_type = ProgressBar
 
@@ -4751,7 +4969,7 @@ Related types
 
    ``#include <gui_forms/controls/progress_bar_effects.hpp>`` (:src:`source <include/gui_forms/controls/progress_bar_effects.hpp>`)
 
-   The marching stripes' geometry and colours (the barber pole, owner rulings of 2026-11-11), resolved by the bar from the fill part's stripe properties (ControlStripePattern) before the frame runs. Lengths are logical units in bar space: along the fill direction and across it.
+   The marching stripes' geometry and colors (the barber pole, owner rulings of 2026-11-11), resolved by the bar from the fill part's stripe properties (ControlStripePattern) before the frame runs. Lengths are logical units in bar space: along the fill direction and across it.
 
    .. cpp:member:: double pitch
 
@@ -4759,7 +4977,7 @@ Related types
 
    .. cpp:member:: double band
 
-      The pale band's width, a minority of the pitch: the fill colour between the bands dominates. Default: ``{6.4}``.
+      The pale band's width, a minority of the pitch: the fill color between the bands dominates. Default: ``{6.4}``.
 
    .. cpp:member:: double slant
 
@@ -4781,7 +4999,7 @@ Related types
 
    .. cpp:member:: Color colour
 
-      The pale band's colour, and the opaque ground painted under the bands where the theme sets ``stripe-ground`` (alpha 0: the fill as painted shows between the bands).
+      The pale band's color, and the opaque ground painted under the bands where the theme sets ``stripe-ground`` (alpha 0: the fill as painted shows between the bands).
 
    .. cpp:member:: Color ground
 
@@ -4810,11 +5028,7 @@ Related types
 
    .. cpp:function:: void setup(const EffectView<ProgressBar>& parent, const EffectSetup& setup)
 
-      Chooses the stripes at random from the setup seed: about one every 1.5 stripe widths along the bar (4 to 48), each with a random place, width, direction (warp or weft) and shade, and the progress fraction at which each weaves in, in a shuffled order over the bar's first 95 percent. It runs again when the bar's size changes.
-
    .. cpp:function:: void run(const EffectView<ProgressBar>& parent, const EffectFrame& frame, EffectCanvas& canvas)
-
-      Draws one frame: each stripe fades in over the 5 percent of progress before its threshold and shimmers with a period of twice ``period_seconds``, drawn in one pass clipped to the fill. Still frames hold the shimmer.
 
    .. cpp:type:: parent_type = ProgressBar
 
@@ -4832,23 +5046,39 @@ Related types
 
    ``#include <gui_forms/controls/radial_gauge.hpp>`` (:src:`source <include/gui_forms/controls/radial_gauge.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). The arcs and the needle publish the square their circle is inscribed in; ``alarm_arc`` is absent without alarm limits, ``value_arc`` at the minimum, and ``caption`` while show_value is clear.
+   The parts it publishes, as dot members (see Control::Parts). The arcs and the needle publish the square their circle is inscribed in; ``alarm_arc`` is absent without alarm limits, ``value_arc`` at the minimum, and ``caption`` while show_value is clear.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry plot
+
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry track
 
+      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry alarm_arc
+
+      The ``alarm_arc`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry value_arc
 
+      The ``value_arc`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry graticule
+
+      The ``graticule`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry needle
 
+      The ``needle`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
+
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4880,8 +5110,6 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: void run(const EffectView<SweepScope>& parent, const EffectFrame& frame, EffectCanvas& canvas)
-
-      Draws one frame on the scope's plot: the trace, a rise from the lower left to a peak above the value's place and a fall to the middle of the right edge (2 units wide), and a 1-unit sweep line crossing the plot once every ``period_seconds``. Still frames show the sweep at ``still_phase``, the plot's middle.
 
    .. cpp:type:: parent_type = SweepScope
 
@@ -4917,15 +5145,23 @@ Related types
 
    ``#include <gui_forms/controls/seven_segment_display.hpp>`` (:src:`source <include/gui_forms/controls/seven_segment_display.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``plot`` is the window, ``trace`` the box around the cells' lit bars and ``graticule`` the box around the cells (present while ghost_segments is set).
+   The parts it publishes, as dot members (see Control::Parts). ``plot`` is the window, ``trace`` the box around the cells' lit bars and ``graticule`` the box around the cells (present while ghost_segments is set).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry plot
+
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry trace
 
+      The ``trace`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry graticule
+
+      The ``graticule`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -4963,11 +5199,11 @@ Related types
 
    .. cpp:function:: static void assign(SevenSegmentDisplayDigitCountCapability& capability, std::uint32_t incoming)
 
-      Writes ``digit_count``; ``(*control).digit_count = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::uint32_t, SevenSegmentDisplayDigitCountCapability<Declaring>> digit_count
 
-      Default: ``{0U}``.
+      The digit cells shown, at most 64 (std::invalid_argument); zero shows as many as the text needs. A longer reading keeps its last digits (overflowed()). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4982,11 +5218,11 @@ Related types
 
    .. cpp:function:: static void assign(SevenSegmentDisplayGhostSegmentsCapability& capability, bool incoming)
 
-      Writes ``ghost_segments``; ``(*control).ghost_segments = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, SevenSegmentDisplayGhostSegmentsCapability<Declaring>> ghost_segments
 
-      Default: ``{true}``.
+      Whether the unlit segments are drawn faintly, as on a real display. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5001,9 +5237,11 @@ Related types
 
    .. cpp:function:: static void assign(SevenSegmentDisplayTextCapability& capability, std::string incoming)
 
-      Writes ``text``; ``(*control).text = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, SevenSegmentDisplayTextCapability<Declaring>> text
+
+      The reading the cells show, right-aligned: digits, the hexadecimal letters, the letters a seven-segment cell can form, '-', '_', '=', the degree sign and spaces; '.' and ',' light the previous cell's point and ':' is a colon cell. Other characters show as blank cells. Must be valid UTF-8 (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -5011,15 +5249,23 @@ Related types
 
    ``#include <gui_forms/controls/sparkline.hpp>`` (:src:`source <include/gui_forms/controls/sparkline.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts).
+   The parts it publishes, as dot members (see Control::Parts).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry plot
+
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry series
 
+      The ``series`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry marker
+
+      The ``marker`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5027,13 +5273,19 @@ Related types
 
    ``#include <gui_forms/controls/sparkline.hpp>`` (:src:`source <include/gui_forms/controls/sparkline.hpp>`)
 
-   :cpp:class:`Sparkline <gui_forms::Sparkline>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: ``normal``, ``enabled`` and ``disabled``.
+   The states it publishes, as dot members (see Control::States).
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
 
+      Whether the control is in the ``enabled`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether the control is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -5067,11 +5319,11 @@ Related types
 
    .. cpp:function:: static void assign(SparklineCapacityCapability& capability, std::uint32_t incoming)
 
-      Writes ``capacity``; ``(*control).capacity = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::uint32_t, SparklineCapacityCapability<Declaring>> capacity
 
-      Default: ``{120U}``.
+      How many of the newest values the line keeps, 2 to 100000 (std::invalid_argument outside them); a smaller capacity drops the oldest. Default: ``{120U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5086,9 +5338,11 @@ Related types
 
    .. cpp:function:: static void assign(SparklineFillCapability& capability, bool incoming)
 
-      Writes ``fill``; ``(*control).fill = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, SparklineFillCapability<Declaring>> fill
+
+      Whether the band under the line is shaded.
 
 .. cpp:namespace:: gui_forms
 
@@ -5100,7 +5354,7 @@ Related types
 
    .. cpp:member:: Color line
 
-      The line's colour; the band and the newest dot take it too.
+      The line's color; the band and the newest dot take it too.
 
    .. cpp:member:: double line_width
 
@@ -5136,11 +5390,15 @@ Related types
 
    ``#include <gui_forms/controls/spinner.hpp>`` (:src:`source <include/gui_forms/controls/spinner.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``activity`` is the ring's square, present while active.
+   The parts it publishes, as dot members (see Control::Parts). ``activity`` is the ring's square, present while active.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry activity
+
+      The ``activity`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5155,11 +5413,11 @@ Related types
 
    .. cpp:function:: static void assign(SpinnerActiveCapability& capability, bool incoming)
 
-      Writes ``active``; ``(*control).active = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, SpinnerActiveCapability<Declaring>> active
 
-      Default: ``{true}``.
+      Whether the spinner shows and turns; an inactive spinner draws nothing and reports no busy state. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5182,17 +5440,27 @@ Related types
 
    ``#include <gui_forms/controls/step_indicator.hpp>`` (:src:`source <include/gui_forms/controls/step_indicator.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts): the chips and connectors of every step, each part spanning all of its instances.
+   The parts it publishes, as dot members (see Control::Parts): the chips and connectors of every step, each part spanning all of its instances.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry chip
+
+      The ``chip`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry glyph
 
+      The ``glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry divider
 
+      The ``divider`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
+
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5222,11 +5490,11 @@ Related types
 
    .. cpp:function:: static void assign(StepIndicatorCurrentStepCapability& capability, std::uint32_t incoming)
 
-      Writes ``current_step``; ``(*control).current_step = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::uint32_t, StepIndicatorCurrentStepCapability<Declaring>> current_step
 
-      Default: ``{0U}``.
+      The step under way, counted from zero; the steps before it are complete. Past the last step throws std::invalid_argument (zero is always accepted). Default: ``{0U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5234,19 +5502,31 @@ Related types
 
    ``#include <gui_forms/controls/sweep_scope.hpp>`` (:src:`source <include/gui_forms/controls/sweep_scope.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). The plot is the well the trace is drawn in; the graticule its ruled lines; the indicator the level's trace; the activity the band the sweep line crosses (the plot: its phase is the effect's state).
+   The parts it publishes, as dot members (see Control::Parts). The plot is the well the trace is drawn in; the graticule its ruled lines; the indicator the level's trace; the activity the band the sweep line crosses (the plot: its phase is the effect's state).
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry caption
+
+      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry plot
 
+      The ``plot`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry graticule
+
+      The ``graticule`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry indicator
 
+      The ``indicator`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry activity
+
+      The ``activity`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5254,15 +5534,23 @@ Related types
 
    ``#include <gui_forms/controls/sweep_scope.hpp>`` (:src:`source <include/gui_forms/controls/sweep_scope.hpp>`)
 
-   :cpp:class:`SweepScope <gui_forms::SweepScope>`'s anatomy states, one ``bool`` each, as ``states()`` returns them: ``normal``, ``enabled``, ``disabled`` and ``reduced_motion``.
+   The states it publishes, as dot members (see Control::States).
 
    .. cpp:member:: bool normal
 
+      Whether the control is in the ``normal`` state.
+
    .. cpp:member:: bool enabled
+
+      Whether the control is in the ``enabled`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether the control is in the ``disabled`` state.
+
    .. cpp:member:: bool reduced_motion
+
+      Whether the control is in the ``reduced_motion`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -5296,11 +5584,11 @@ Related types
 
    .. cpp:function:: static void assign(SweepScopeCaptionCapability& capability, std::string incoming)
 
-      Writes ``caption``; ``(*control).caption = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, SweepScopeCaptionCapability<Declaring>> caption
 
-      Default: ``{std::string("LEVEL")}``.
+      The words drawn before the level's percentage. Default: ``{std::string("LEVEL")}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5315,11 +5603,11 @@ Related types
 
    .. cpp:function:: static void assign(SweepScopePeriodCapability& capability, FrameInterval incoming)
 
-      Writes ``sweep_period``; ``(*control).sweep_period = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<FrameInterval, SweepScopePeriodCapability<Declaring>> sweep_period
 
-      Default: ``{std::chrono::microseconds(1'234'568)}``.
+      How long the sweep takes to cross the trace once, from 0.1 to 60 seconds (std::out_of_range outside them); the table value is in seconds. Default: ``{std::chrono::microseconds(1'234'568)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5327,11 +5615,15 @@ Related types
 
    ``#include <gui_forms/controls/text_block.hpp>`` (:src:`source <include/gui_forms/controls/text_block.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts); its states are Control's. ``text`` is the box the lines fill: the content box's width and the lines' height, absent with no text.
+   The parts it publishes, as dot members (see Control::Parts); its states are Control's. ``text`` is the box the lines fill: the content box's width and the lines' height, absent with no text.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry text
+
+      The ``text`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5373,9 +5665,11 @@ Related types
 
    .. cpp:function:: static void assign(TextBlockFontCapability& capability, stxlib::Optional<FontSpec> incoming)
 
-      Writes ``font``; ``(*control).font = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<FontSpec>, TextBlockFontCapability<Declaring>> font
+
+      The block's own font; empty takes the theme's field typography (resolved_font). Must be a valid font specification (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -5390,9 +5684,11 @@ Related types
 
    .. cpp:function:: static void assign(TextBlockLineHeightCapability& capability, stxlib::Optional<double> incoming)
 
-      Writes ``line_height``; ``(*control).line_height = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, TextBlockLineHeightCapability<Declaring>> line_height
+
+      CSS line-height as a length in logical pixels at text scale 1; empty is normal. A present value must be finite and positive (std::invalid_argument).
 
 .. cpp:namespace:: gui_forms
 
@@ -5407,11 +5703,11 @@ Related types
 
    .. cpp:function:: static void assign(TextBlockTextAlignCapability& capability, TextAlignment incoming)
 
-      Writes ``text_align``; ``(*control).text_align = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<TextAlignment, TextBlockTextAlignCapability<Declaring>> text_align
 
-      Default: ``{TextAlignment::start}``.
+      CSS text-align; start and end follow the effective layout direction (std::invalid_argument outside the enumeration). Default: ``{TextAlignment::start}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5419,19 +5715,31 @@ Related types
 
    ``#include <gui_forms/controls/toast.hpp>`` (:src:`source <include/gui_forms/controls/toast.hpp>`)
 
-   Stage T1 anatomy, as dot members (see Control::Parts). ``face`` is the notice surface, ``icon`` the severity mark, ``label`` the message, ``actuator`` the action button's slot (absent without one) and ``close`` the close mark (absent unless closable; hot and pressed as the pointer is). The icon and the close mark take the glyph role.
+   The parts it publishes, as dot members (see Control::Parts). ``face`` is the notice surface, ``icon`` the severity mark, ``label`` the message, ``actuator`` the action button's slot (absent without one) and ``close`` the close mark (absent unless closable; hot and pressed as the pointer is). The icon and the close mark take the glyph role.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry label
+
+      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry actuator
 
+      The ``actuator`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry close
+
+      The ``close`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -5459,7 +5767,7 @@ Related types
 
    ``#include <gui_forms/controls/progress_bar_effects.hpp>`` (:src:`source <include/gui_forms/controls/progress_bar_effects.hpp>`)
 
-   One woven stripe: warp (along the bar) or weft (across it), where it lies, how wide, which colour and the fraction at which it weaves in.
+   One woven stripe: warp (along the bar) or weft (across it), where it lies, how wide, which color and the fraction at which it weaves in.
 
    .. cpp:member:: double offset
 
@@ -6035,7 +6343,7 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr Color notice_severity_colour(NoticeSeverity severity) noexcept
 
-   A severity's colour, which InfoBanner's keyline and icon, Toast's icon and InstrumentRack's module keyline draw as an authored foreground over the notice's role, under the severity's custom state (``:state(warning)``). Mid-tone, so that each reads on a light face and a dark one; high contrast replaces it with the role's own colour. Provisional until T4's floor gives the status colours roles.
+   A severity's color, which InfoBanner's keyline and icon, Toast's icon and InstrumentRack's module keyline draw as an authored foreground over the notice's role, under the severity's custom state (``:state(warning)``). Mid-tone, so that each reads on a light face and a dark one; high contrast replaces it with the role's own color. Provisional until T4's floor gives the status colors roles.
 
 .. cpp:namespace:: gui_forms
 
@@ -6055,11 +6363,11 @@ Functions, constants and aliases
 
 .. cpp:function:: Color plot_series_color(const Control& owner, std::size_t position) noexcept
 
-   The opaque colour PlotView gives the series at ``position`` among its series items (the series cycle through the theme's accents). Reads only.
+   The opaque color PlotView gives the series at ``position`` among its series items (the series cycle through the theme's accents). Reads only.
 
 .. cpp:function:: Color plot_category_color(const Control& owner, std::uint64_t key) noexcept
 
-   The theme accent for the category ``key`` (plots::category_key of a name, or the application's own identity; the flame graph demonstrator's F7): plot_series_color at plots::category_position(key, 256), so a key keeps its colour in a theme and follows a theme change. Reads only.
+   The theme accent for the category ``key`` (plots::category_key of a name, or the application's own identity; the flame graph demonstrator's F7): plot_series_color at plots::category_position(key, 256), so a key keeps its color in a theme and follows a theme change. Reads only.
 
 .. cpp:namespace:: gui_forms
 

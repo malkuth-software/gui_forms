@@ -152,7 +152,7 @@ gui_forms::Window
          The chrome properties (window_capabilities.hpp) the program has written; only these are sent to a host, so an unwritten text keeps the title the window opened with.
 
       **supported_chrome** : ``WindowChromeFields``, read-only
-         The chrome properties the attached host honours (HostServices:: supported_window_chrome); none without a host.
+         The chrome properties the attached host honors (HostServices:: supported_window_chrome); none without a host.
 
       **applied_chrome** : ``WindowChromeFields``, read-only
          The chrome properties the host applied at the last request; a written property the host could not apply (its platform has no such thing, or it refused) is missing here.
@@ -239,7 +239,7 @@ gui_forms::Window
       * - :cpp:func:`notify_live_presented <gui_forms::Window::notify_live_presented>`
         - Records one live-surface frame the host copied to the screen.
       * - :cpp:func:`declare_presentation <gui_forms::Window::declare_presentation>`
-        - Called by a host when it attaches this window (stage DP).
+        - Called by a host when it attaches this window.
       * - :cpp:func:`queue_live_surface_presentation <gui_forms::Window::queue_live_surface_presentation>`
         - Registers a :cpp:class:`LiveSurface <gui_forms::LiveSurface>` to be presented over an attached control: the host places the surface's frames in the control's area, clipped and under crossing overlays, without a paint of the window.
       * - :cpp:func:`withdraw_live_surface_presentation <gui_forms::Window::withdraw_live_surface_presentation>`
@@ -249,11 +249,11 @@ gui_forms::Window
       * - :cpp:func:`report_live_surface_shown <gui_forms::Window::report_live_surface_shown>`
         - A host showed ``generation`` of ``surface`` in this present tick: reports it to the surface (LiveSurface::notify_presented) with this window's display timing (live_display_timing of display_timing() at now), so the surface's producer paces to the window's frame source.
       * - :cpp:func:`require_live_surface_content <gui_forms::Window::require_live_surface_content>`
-        - Content pairing (stage S2, design note section 6): the surface registered for ``control`` must next show a frame published with a content tag of at least ``content_tag``.
+        - Content pairing: the surface registered for ``control`` must next show a frame published with a content tag of at least ``content_tag``.
       * - :cpp:func:`take_live_surface_presentations <gui_forms::Window::take_live_surface_presentations>`
         - Returns surfaces with a new generation or a changed placement (destination, clip or crossing overlays).
       * - :cpp:func:`open_native_popup <gui_forms::Window::open_native_popup>`
-        - Opens ``content``, a live detached root, in a native popup window owned by this window (owner, 2026-11-04; native_popup.hpp), at ``bounds`` in this window's client area (logical units; each extent 1 to 32768), kept inside the work area of its monitor.
+        - Opens ``content``, a live detached root, in a native popup window owned by this window, at ``bounds`` in this window's client area (logical units; each extent 1 to 32768), kept inside the work area of its monitor.
       * - :cpp:func:`prepare_popup_window <gui_forms::Window::prepare_popup_window>`
         - Opens ``slot``'s Popup window now, hidden, when it is not open yet (it stays warm for the slot's shows).
       * - :cpp:func:`show_popup_window <gui_forms::Window::show_popup_window>`
@@ -305,7 +305,7 @@ gui_forms::Window
       * - :cpp:func:`set_live_surface_idle_waiting <gui_forms::Window::set_live_surface_idle_waiting>`
         - Host only: tells the window whether the host waits idle for live-surface frames.
       * - :cpp:func:`set_system_border_colour <gui_forms::Window::set_system_border_colour>`
-        - The platform's own window border in ``colour``, or the system's colour for none (HostServices::apply_system_border_colour: Windows 11 colours its border, other hosts have none to colour).
+        - The platform's own window border in ``colour``, or the system's color for none (HostServices::apply_system_border_colour: Windows 11 colors its border, other hosts have none to color).
       * - :cpp:func:`set_framebuffer_painter <gui_forms::Window::set_framebuffer_painter>`
         - Painting, damage and the captures: the frame sequence the presenting surfaces share (src/core/window/frame/frame_sequence.hpp), which the window's entry points forward to.
 
@@ -458,7 +458,7 @@ gui_forms::Window
 
    .. cpp:function:: Window(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationResources> resources)
 
-      Shares an application's image registry and theme with every other Window constructed with the same resources (stage DK decision 8): an ImageId, an ImageList and the theme hold in all of them, so a control subtree moved between them keeps its images. Null resources are std::invalid_argument; resources made on another thread are std::logic_error. The window takes the resources' current theme.
+      Shares an application's image registry and theme with every other Window constructed with the same resources: an ImageId, an ImageList and the theme hold in all of them, so a control subtree moved between them keeps its images. Null resources are std::invalid_argument; resources made on another thread are std::logic_error. The window takes the resources' current theme.
 
 
    .. rubric:: Properties
@@ -594,7 +594,7 @@ gui_forms::Window
 
    .. cpp:function:: WindowChromeFields supported_chrome() const noexcept
 
-      The chrome properties the attached host honours (HostServices:: supported_window_chrome); none without a host.
+      The chrome properties the attached host honors (HostServices:: supported_window_chrome); none without a host.
 
    .. cpp:function:: WindowChromeFields applied_chrome() const noexcept
 
@@ -728,7 +728,7 @@ gui_forms::Window
 
    .. cpp:function:: void declare_presentation(PresentationDeclaration declaration)
 
-      Called by a host when it attaches this window (stage DP). Throws std::invalid_argument when the declared contract version is older than paint_contract_version, or claims version 2 or later without partial present: such a host fails attachment rather than presenting in a degraded mode.
+      Called by a host when it attaches this window. Throws std::invalid_argument when the declared contract version is older than paint_contract_version, or claims version 2 or later without partial present: such a host fails attachment rather than presenting in a degraded mode.
 
    .. cpp:function:: bool queue_live_surface_presentation(const Control::Ptr& control, std::shared_ptr<LiveSurface> surface)
 
@@ -753,7 +753,7 @@ gui_forms::Window
 
    .. cpp:function:: bool require_live_surface_content(const Control::Ptr& control, std::uint64_t content_tag)
 
-      Content pairing (stage S2, design note section 6): the surface registered for ``control`` must next show a frame published with a content tag of at least ``content_tag``. Until one is published, the next present tick keeps the previous frame on screen (a pairing wait); the tick after presents the newest frame unpaired. Tags only grow: a lower one is ignored. False when ``control`` has no registration.
+      Content pairing: the surface registered for ``control`` must next show a frame published with a content tag of at least ``content_tag``. Until one is published, the next present tick keeps the previous frame on screen (a pairing wait); the tick after presents the newest frame unpaired. Tags only grow: a lower one is ignored. False when ``control`` has no registration.
 
    .. cpp:function:: std::vector<LiveSurfacePresentation> take_live_surface_presentations(bool include_unchanged = false, bool* publication_changed = nullptr)
 
@@ -761,7 +761,7 @@ gui_forms::Window
 
    .. cpp:function:: NativePopupToken open_native_popup(const Control::Ptr& owner, const Control::Ptr& content, Rect bounds, const NativePopupOptions& options)
 
-      Opens ``content``, a live detached root, in a native popup window owned by this window (owner, 2026-11-04; native_popup.hpp), at ``bounds`` in this window's client area (logical units; each extent 1 to 32768), kept inside the work area of its monitor. Only a true root window has this capability: a sub-surface is not a Window (owner, 2026-11-05). ``owner`` is a live, visible control of this window; the popup closes when it is gone. When the run cannot open a popup window (no run, a host without popup windows, a host refusal; the token's refusal() names which) the content opens as an overlay at ``bounds`` instead, or nothing opens (NativePopupOptions::fallback). std::logic_error for an unavailable owner or content, std::invalid_argument for bounds out of range or an invalid backdrop chain, changing nothing. UI thread.
+      Opens ``content``, a live detached root, in a native popup window owned by this window, at ``bounds`` in this window's client area (logical units; each extent 1 to 32768), kept inside the work area of its monitor. Only a true root window has this capability: a sub-surface is not a Window. ``owner`` is a live, visible control of this window; the popup closes when it is gone. When the run cannot open a popup window (no run, a host without popup windows, a host refusal; the token's refusal() names which) the content opens as an overlay at ``bounds`` instead, or nothing opens (NativePopupOptions::fallback). std::logic_error for an unavailable owner or content, std::invalid_argument for bounds out of range or an invalid backdrop chain, changing nothing. UI thread.
 
    .. cpp:function:: bool prepare_popup_window(std::size_t slot)
 
@@ -810,7 +810,7 @@ gui_forms::Window
 
    .. cpp:function:: std::uint64_t show_toast(const Control::Ptr& owner, const Control::Ptr& content, std::chrono::milliseconds duration = default_toast_duration)
 
-      Toasts (W-4; coordinator ruling: one presenter per window, on the tooltip presenter's pattern, so that both move to lightweight Splash windows in Part S). Only a true root window shows toasts, as only it opens native popups. show_toast places ``content``, a live control subtree with no parent and in no window (the stock content is Toast), in an overlay owned by ``owner`` (passive, as a tooltip: a disabled owner may show one), centred above the bottom of the client area at the size it measures, for ``duration`` (zero: until dismissed or hidden). A toast that shows is replaced (dismissed ``replaced``). The content takes no focus from the window. When the toast closes, the content leaves the overlay, detached again, so the caller may show it again. Returns the toast's ID: 1 for the first, growing by one. std::invalid_argument for an owner that is not a live, visible control of this window, null or disposed content, content with a parent or in a window, or a negative duration, changing nothing. UI thread.
+      Toasts (W-4; coordinator ruling: one presenter per window, on the tooltip presenter's pattern, so that both move to lightweight Splash windows in Part S). Only a true root window shows toasts, as only it opens native popups. show_toast places ``content``, a live control subtree with no parent and in no window (the stock content is Toast), in an overlay owned by ``owner`` (passive, as a tooltip: a disabled owner may show one), centered above the bottom of the client area at the size it measures, for ``duration`` (zero: until dismissed or hidden). A toast that shows is replaced (dismissed ``replaced``). The content takes no focus from the window. When the toast closes, the content leaves the overlay, detached again, so the caller may show it again. Returns the toast's ID: 1 for the first, growing by one. std::invalid_argument for an owner that is not a live, visible control of this window, null or disposed content, content with a parent or in a window, or a negative duration, changing nothing. UI thread.
 
    .. cpp:function:: bool dismiss_toast(const Control& content, ToastDismissReason reason)
 
@@ -858,7 +858,7 @@ gui_forms::Window
 
    .. cpp:function:: std::optional<WindowCapture> capture_control(const Control::Ptr& control, const ControlCaptureOptions& options = {})
 
-      One control and its descendants as the window presents them (owner request 2026-11-11, the theme palette): after any pending layout, the backplane (unless ``options`` leaves it out) and every paint plane of the subtree over the control's bounds grown by ``options.margin`` and clipped to the window, replayed into an offscreen framebuffer of the window's CPU raster, as capture_window does; the capture owns its pixels (no image is registered, unlike snapshot_control). The in-surface overlays a control of the subtree owns are drawn over it unless ``options`` leaves them out (exhibit gap E3); siblings, ancestors' own paint and other overlays are not drawn. ``logical_size`` is the area's size. None, changing nothing, while no framebuffer painter is installed (a headless window without an OffscreenAttachment, a host whose fonts are not ready), during a paint, for a control of another window or not shown, for an empty area, for a scale outside (0, 8] or a refused margin, or when the framebuffer refuses. Cost: one replay of the subtree into the area's device pixels and one copy of them; rebuilt chunks and other scales as snapshot_control says. The window is painting while it records and replays, as capture_window says. On the UI thread (std::logic_error elsewhere).
+      One control and its descendants as the window presents them (owner request 2026-11-11, the theme palette): after any pending layout, the backplane (unless ``options`` leaves it out) and every paint plane of the subtree over the control's bounds grown by ``options.margin`` and clipped to the window, replayed into an offscreen framebuffer of the window's CPU raster, as capture_window does; the capture owns its pixels (no image is registered, unlike snapshot_control). The in-surface overlays a control of the subtree owns are drawn over it unless ``options`` leaves them out; siblings, ancestors' own paint and other overlays are not drawn. ``logical_size`` is the area's size. None, changing nothing, while no framebuffer painter is installed (a headless window without an OffscreenAttachment, a host whose fonts are not ready), during a paint, for a control of another window or not shown, for an empty area, for a scale outside (0, 8] or a refused margin, or when the framebuffer refuses. Cost: one replay of the subtree into the area's device pixels and one copy of them; rebuilt chunks and other scales as snapshot_control says. The window is painting while it records and replays, as capture_window says. On the UI thread (std::logic_error elsewhere).
 
    .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, Rect requested_damage = {})
 
@@ -908,7 +908,7 @@ gui_forms::Window
 
    .. cpp:function:: void set_system_border_colour(stxlib::Optional<Color> colour)
 
-      The platform's own window border in ``colour``, or the system's colour for none (HostServices::apply_system_border_colour: Windows 11 colours its border, other hosts have none to colour). Applied now when a host is attached, and again when one attaches. UI thread.
+      The platform's own window border in ``colour``, or the system's color for none (HostServices::apply_system_border_colour: Windows 11 colors its border, other hosts have none to color). Applied now when a host is attached, and again when one attaches. UI thread.
 
    .. cpp:function:: void set_framebuffer_painter(Painter* painter)
 

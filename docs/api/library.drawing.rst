@@ -50,11 +50,11 @@ Related types
    * - :cpp:class:`ColorBlend <gui_drawing::ColorBlend>`
      - ColorBlend owns equal-length color and monotonic position vectors validated by consuming brushes.
    * - :cpp:class:`ConicGradientBrush <gui_drawing::ConicGradientBrush>`
-     - A conic (sweep) gradient (piece C9, a hue wheel): the colour at a point is the blend's colour at its angle about ``center``, measured clockwise (y down) from ``start_angle`` degrees (0 along +x), one full turn from position 0 to position 1.
+     - A conic (sweep) gradient (piece C9, a hue wheel): the color at a point is the blend's color at its angle about ``center``, measured clockwise (y down) from ``start_angle`` degrees (0 along +x), one full turn from position 0 to position 1.
    * - :cpp:class:`ContentCaretStop <gui_forms::ContentCaretStop>`
      - An explicit caret position, for a consumer whose carets do not stand at cluster edges (split carets, vertical text): the caret at ``offset`` is the rectangle ``caret`` (a bar, usually one unit wide), in local coordinates.
    * - :cpp:class:`ContentContext <gui_forms::ContentContext>`
-     - What a content program sees on its own thread: the sink it publishes through and the stop it should honour.
+     - What a content program sees on its own thread: the sink it publishes through and the stop it should honor.
    * - :cpp:class:`ContentFrame <gui_forms::ContentFrame>`
      - One finished frame, described by the consumer for one publish call (ContentFrameSink::publish).
    * - :cpp:class:`ContentFrameSink <gui_forms::ContentFrameSink>`
@@ -102,7 +102,7 @@ Related types
    * - :cpp:class:`FontFamilyResolution <gui_drawing::FontFamilyResolution>`
      - One request's answer.
    * - :cpp:class:`FontGateException <gui_drawing::FontGateException>`
-     - A named exception (decisions 16 and 17): one style of a substitution may fail one criterion, within ``limit``, in the criterion's own unit.
+     - A named exception: one style of a substitution may fail one criterion, within ``limit``, in the criterion's own unit.
    * - :cpp:class:`FontSnapshot <gui_drawing::FontSnapshot>`
      - FontSnapshot carries family, size, style bits, unit, and charset without a platform font handle.
    * - :cpp:class:`FontSubstitution <gui_drawing::FontSubstitution>`
@@ -112,7 +112,7 @@ Related types
    * - :cpp:class:`GraphicsRecorder <gui_drawing::GraphicsRecorder>`
      - GraphicsRecorder is a bounded thread-affine command transaction with explicit save-token stack discipline, retained transform/clip/quality state, validated resource snapshots, deterministic trace output, and a terminal close phase.
    * - :cpp:class:`GraphicsRecorder::TextItem <gui_drawing::GraphicsRecorder::TextItem>`
-     - One string of draw_strings: its text (lent for the call), its origin, and its colour.
+     - One string of draw_strings: its text (lent for the call), its origin, and its color.
    * - :cpp:class:`GraphicsState <gui_drawing::GraphicsState>`
      - GraphicsState is the complete transform, optional clip, smoothing, interpolation, pixel-offset, compositing, and compositing-quality state.
    * - :cpp:class:`GraphicsStateToken <gui_drawing::GraphicsStateToken>`
@@ -170,7 +170,7 @@ Related types
    * - :cpp:class:`LiveSurfaceFrame <gui_forms::LiveSurfaceFrame>`
      - LiveSurfaceFrame is a move-only immutable lease over one completely published buffer, retaining pixels while the producer searches other unleased slots.
    * - :cpp:class:`LiveSurfacePacer <gui_forms::LiveSurfacePacer>`
-     - One producer's presentation clock (design note section 8, decision 7): paces a producer to the display through its presenter's reports (LiveSurface::notify_presented) and never to a free-running sleep, and keeps it going when the presenter stalls.
+     - One producer's presentation clock: paces a producer to the display through its presenter's reports (LiveSurface::notify_presented) and never to a free-running sleep, and keeps it going when the presenter stalls.
    * - :cpp:class:`LiveSurfaceSnapshot <gui_forms::LiveSurfaceSnapshot>`
      - LiveSurfaceSnapshot reports immutable configuration, epoch and generation identity, publish/drop/read counters, newest sampled generation, and current writer/frame availability.
    * - :cpp:class:`LiveSurfaceWakeConnection <gui_forms::LiveSurfaceWakeConnection>`
@@ -178,7 +178,7 @@ Related types
    * - :cpp:class:`LiveSurfaceWriteLease <gui_forms::LiveSurfaceWriteLease>`
      - LiveSurfaceWriteLease is a move-only exclusive producer candidate; publish commits complete pixels atomically, while destruction or abandon returns the slot without publishing.
    * - :cpp:class:`MarkerStyle <gui_drawing::MarkerStyle>`
-     - A marker centred on each point: ``size`` its full width, ``fill`` its inside, ``edge`` its outline (or lines) ``edge_width`` wide.
+     - A marker centered on each point: ``size`` its full width, ``fill`` its inside, ``edge`` its outline (or lines) ``edge_width`` wide.
    * - :cpp:class:`Matrix <gui_drawing::Matrix>`
      - Matrix is an immutable-value 2D affine transform with finite validation, point/bounds transformation, explicit composition order, and inspectable coefficients.
    * - :cpp:class:`Oklab <gui_drawing::Oklab>`
@@ -651,7 +651,7 @@ Related types
 
    ``#include <gui_forms/drawing/brush/conic_gradient_brush.hpp>`` (:src:`source <include/gui_forms/drawing/brush/conic_gradient_brush.hpp>`)
 
-   A conic (sweep) gradient (piece C9, a hue wheel): the colour at a point is the blend's colour at its angle about ``center``, measured clockwise (y down) from ``start_angle`` degrees (0 along +x), one full turn from position 0 to position 1. The blend holds 2 through 4096 colours at ascending positions from 0 to 1, as LinearGradientBrush::set_interpolation_colors requires; the default is ``first`` to ``second``.
+   A conic (sweep) gradient (piece C9, a hue wheel): the color at a point is the blend's color at its angle about ``center``, measured clockwise (y down) from ``start_angle`` degrees (0 along +x), one full turn from position 0 to position 1. The blend holds 2 through 4096 colors at ascending positions from 0 to 1, as LinearGradientBrush::set_interpolation_colors requires; the default is ``first`` to ``second``.
 
 
    .. rubric:: Construction
@@ -690,7 +690,7 @@ Related types
 
    ``#include <gui_forms/content/operation/content_operation.hpp>`` (:src:`source <include/gui_forms/content/operation/content_operation.hpp>`)
 
-   What a content program sees on its own thread: the sink it publishes through and the stop it should honour. Valid for the duration of ContentProgram::run, on that thread only.
+   What a content program sees on its own thread: the sink it publishes through and the stop it should honor. Valid for the duration of ContentProgram::run, on that thread only.
 
 
    .. rubric:: Construction
@@ -1206,7 +1206,7 @@ Related types
 
    .. cpp:member:: MarkerStyle marker
 
-      draw_markers: the style (the centres are in ``points``).
+      draw_markers: the style (the centers are in ``points``).
 
    .. cpp:member:: GridPatternStyle grid
 
@@ -1224,7 +1224,7 @@ Related types
 
    .. cpp:member:: std::vector<Color> colors
 
-      fill_triangles: one colour per point in ``points``, three points (and three colours) per triangle.
+      fill_triangles: one color per point in ``points``, three points (and three colors) per triangle.
 
    .. cpp:member:: bool laid_out
 
@@ -1398,7 +1398,7 @@ Related types
 
    .. cpp:member:: FontFaceStyle face_style
 
-      Differs from requested_style when the family lacks the requested face and its nearest face is used instead (decision 7: no synthesis). Default: ``{FontFaceStyle::regular}``.
+      Differs from requested_style when the family lacks the requested face and its nearest face is used instead. Default: ``{FontFaceStyle::regular}``.
 
    .. cpp:member:: std::string_view measured_as
 
@@ -1408,7 +1408,7 @@ Related types
 
    ``#include <gui_forms/drawing/font_substitution/font_substitution.hpp>`` (:src:`source <include/gui_forms/drawing/font_substitution/font_substitution.hpp>`)
 
-   A named exception (decisions 16 and 17): one style of a substitution may fail one criterion, within ``limit``, in the criterion's own unit. The gate fails an exception whose criterion passes, so stale exceptions surface.
+   A named exception: one style of a substitution may fail one criterion, within ``limit``, in the criterion's own unit. The gate fails an exception whose criterion passes, so stale exceptions surface.
 
    .. cpp:member:: std::string_view requested
 
@@ -1692,7 +1692,7 @@ Related types
 
    .. cpp:function:: void draw_strings(const Font& font, const StringFormat& format, std::span<const TextItem> items)
 
-      Strings in one font and format, each in its own colour at its own origin (gd\_\* ABI 0.5, the flame graph demonstrator's D3): one draw_string per item, in order. 1 through maximum_text_items items, each bounded valid UTF-8 at a finite origin; the whole list is validated, and that its commands fit maximum_commands, before anything is recorded.
+      Strings in one font and format, each in its own color at its own origin (gd\_\* ABI 0.5, the flame graph demonstrator's D3): one draw_string per item, in order. 1 through maximum_text_items items, each bounded valid UTF-8 at a finite origin; the whole list is validated, and that its commands fit maximum_commands, before anything is recorded.
 
    .. cpp:function:: void draw_string_rotated(std::string_view utf8, const Font& font, const SolidBrush& brush, PointF origin, double degrees, const StringFormat& format)
 
@@ -1740,7 +1740,7 @@ Related types
 
    .. cpp:function:: void draw_markers(std::span<const PointF> centers, const MarkerStyle& style)
 
-      A marker centred on each of 1 or more points. The style's size is finite and positive, its edge width finite and non-negative.
+      A marker centered on each of 1 or more points. The style's size is finite and positive, its edge width finite and non-negative.
 
    .. cpp:function:: void fill_grid_pattern(RectF rect, const GridPatternStyle& style)
 
@@ -1764,11 +1764,11 @@ Related types
 
    .. cpp:function:: void fill_rectangles_each(std::span<const RectF> rects, std::span<const Color> colors)
 
-      Each of 1 or more finite rectangles filled in its own colour (the Painter's fill_rects_each): ``colors`` holds one per rectangle. Each run of consecutive equal colours records one fill_rectangles with a solid brush of that colour.
+      Each of 1 or more finite rectangles filled in its own color (the Painter's fill_rects_each): ``colors`` holds one per rectangle. Each run of consecutive equal colors records one fill_rectangles with a solid brush of that color.
 
    .. cpp:function:: TriangleFillStatus fill_triangles(std::span<const PointF> points, std::span<const Color> colors)
 
-      Shaded triangles (Gouraud shading; owner, 2026-11-17, for facets shaded per corner). ``points`` holds three corners per triangle and ``colors`` one colour per corner, in the same order: the same count, a multiple of three, 3 through maximum_batch_elements (333,333 triangles), every point finite. The whole input is checked first; a refusal is reported by its status and records nothing. A disposed recorder throws std::logic_error, as every recording call does. Records one fill_triangles command with the state in force. The raster's rules (execute_recorder, recorder_execute): - Colour: inside a triangle the colour is its corners' colours weighted by the point's barycentric coordinates, interpolated premultiplied in linear light as every GUI.Drawing gradient is (gui_forms/types/linear_light/linear_light.hpp), alpha as it is. A point on an edge is the two corners' linear-light blend, and a corner is its own colour exactly. An empty colour is transparent. - Coverage and seams: the corners are taken to device pixels through the command's transform and rounded to 1/16 pixel. A sample belongs to a triangle when it lies inside it, or on an edge that is a top edge (horizontal, the interior below) or a left edge; so triangles sharing an edge (the same two corners) cover each sample along it exactly once, with no gap. Where triangles of one command overlap, a sample takes the later triangle. Each pixel is then drawn once per command: its colour the linear-light mean of its samples', its coverage the share of its samples covered. With the smoothing mode none or high_speed a pixel has one sample, at its centre (hard edges); otherwise 16, on a 4 by 4 grid. So a quad of two triangles in one colour fills uniformly, the diagonal included, translucent or not. - Compositing: the pixel's colour, at its coverage, over the target (source_over), or replacing the target in proportion to its coverage (source_copy), in sRGB-encoded premultiplied bytes as the other commands composite. - Clip: the clip in force cuts whole pixels, those whose centres lie inside it, as the other commands' clip does. - Limits: a corner farther than 8,388,608 device pixels from the origin after the transform refuses the command (limit exceeded); a triangle whose corners lie on one line draws nothing.
+      Shaded triangles (Gouraud shading; owner, 2026-11-17, for facets shaded per corner). ``points`` holds three corners per triangle and ``colors`` one color per corner, in the same order: the same count, a multiple of three, 3 through maximum_batch_elements (333,333 triangles), every point finite. The whole input is checked first; a refusal is reported by its status and records nothing. A disposed recorder throws std::logic_error, as every recording call does. Records one fill_triangles command with the state in force. The raster's rules (execute_recorder, recorder_execute): - Color: inside a triangle the color is its corners' colors weighted by the point's barycentric coordinates, interpolated premultiplied in linear light as every GUI.Drawing gradient is (gui_forms/types/linear_light/linear_light.hpp), alpha as it is. A point on an edge is the two corners' linear-light blend, and a corner is its own color exactly. An empty color is transparent. - Coverage and seams: the corners are taken to device pixels through the command's transform and rounded to 1/16 pixel. A sample belongs to a triangle when it lies inside it, or on an edge that is a top edge (horizontal, the interior below) or a left edge; so triangles sharing an edge (the same two corners) cover each sample along it exactly once, with no gap. Where triangles of one command overlap, a sample takes the later triangle. Each pixel is then drawn once per command: its color the linear-light mean of its samples', its coverage the share of its samples covered. With the smoothing mode none or high_speed a pixel has one sample, at its center (hard edges); otherwise 16, on a 4 by 4 grid. So a quad of two triangles in one color fills uniformly, the diagonal included, translucent or not. - Compositing: the pixel's color, at its coverage, over the target (source_over), or replacing the target in proportion to its coverage (source_copy), in sRGB-encoded premultiplied bytes as the other commands composite. - Clip: the clip in force cuts whole pixels, those whose centers lie inside it, as the other commands' clip does. - Limits: a corner farther than 8,388,608 device pixels from the origin after the transform refuses the command (limit exceeded); a triangle whose corners lie on one line draws nothing.
 
    .. cpp:function:: void close()
 
@@ -1833,7 +1833,7 @@ Related types
 
    ``#include <gui_forms/drawing/graphics_recorder/graphics_recorder.hpp>`` (:src:`source <include/gui_forms/drawing/graphics_recorder/graphics_recorder.hpp>`)
 
-   One string of draw_strings: its text (lent for the call), its origin, and its colour.
+   One string of draw_strings: its text (lent for the call), its origin, and its color.
 
    .. cpp:member:: std::string_view text
 
@@ -2229,7 +2229,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<std::array<double, 25>> color_matrix
 
-      The colour matrix as set_color_matrix took it; absent when none is set.
+      The color matrix as set_color_matrix took it; absent when none is set.
 
    .. cpp:member:: std::vector<ColorRemap> remap_table
 
@@ -2537,7 +2537,7 @@ Related types
 
    ``#include <gui_forms/live_surface/pacer/live_surface_pacer.hpp>`` (:src:`source <include/gui_forms/live_surface/pacer/live_surface_pacer.hpp>`)
 
-   One producer's presentation clock (design note section 8, decision 7): paces a producer to the display through its presenter's reports (LiveSurface::notify_presented) and never to a free-running sleep, and keeps it going when the presenter stalls. Owned by the producer's thread; only arm() may be called from another. Holds the surface alive.
+   One producer's presentation clock: paces a producer to the display through its presenter's reports (LiveSurface::notify_presented) and never to a free-running sleep, and keeps it going when the presenter stalls. Owned by the producer's thread; only arm() may be called from another. Holds the surface alive.
 
 
    .. rubric:: Construction
@@ -2720,7 +2720,7 @@ Related types
 
    ``#include <gui_forms/drawing/types/drawing_types.hpp>`` (:src:`source <include/gui_forms/drawing/types/drawing_types.hpp>`)
 
-   A marker centred on each point: ``size`` its full width, ``fill`` its inside, ``edge`` its outline (or lines) ``edge_width`` wide. An empty or transparent colour, or a zero edge width, draws nothing of that part.
+   A marker centered on each point: ``size`` its full width, ``fill`` its inside, ``edge`` its outline (or lines) ``edge_width`` wide. An empty or transparent color, or a zero edge width, draws nothing of that part.
 
    .. cpp:member:: MarkerShape shape
 
@@ -3097,14 +3097,14 @@ Related types
 
    ``#include <gui_forms/drawing/brush/radial_gradient_brush.hpp>`` (:src:`source <include/gui_forms/drawing/brush/radial_gradient_brush.hpp>`)
 
-   A radial gradient (owner, 2026-11-16: added to the drawing table before the seal). The colour at a point is the blend's colour at the offset t whose circle passes through it: the circle of radius t \* radius centred at focus + t \* (center - focus). Position 0 is the focus, position 1 the circle of ``radius`` about ``center``; with the focus at the centre (the default) t is the distance from the centre over the radius. The circle may be an ellipse (set_radii, owner 2026-11-16): ``radius`` across and ``radius_y`` down, every circle above then the ellipse of those radii scaled by t. Past position 1 the wrap mode repeats the blend (tile), reflects it (the three flips) or holds its last colour (clamp, the default). The blend holds 2 through 4096 colours at ascending positions from 0 to 1, as LinearGradientBrush::set_interpolation_colors requires; the default is ``center_color`` to ``edge_color``. Colours interpolate premultiplied, in sRGB-encoded values, as every gradient does (the blending rule).
+   A radial gradient (owner, 2026-11-16: added to the drawing table before the seal). The color at a point is the blend's color at the offset t whose circle passes through it: the circle of radius t \* radius centered at focus + t \* (center - focus). Position 0 is the focus, position 1 the circle of ``radius`` about ``center``; with the focus at the center (the default) t is the distance from the center over the radius. The circle may be an ellipse: ``radius`` across and ``radius_y`` down, every circle above then the ellipse of those radii scaled by t. Past position 1 the wrap mode repeats the blend (tile), reflects it (the three flips) or holds its last color (clamp, the default). The blend holds 2 through 4096 colors at ascending positions from 0 to 1, as LinearGradientBrush::set_interpolation_colors requires; the default is ``center_color`` to ``edge_color``. Colors interpolate premultiplied, in sRGB-encoded values, as every gradient does (the blending rule).
 
 
    .. rubric:: Construction
 
    .. cpp:function:: RadialGradientBrush(PointF center, double radius, Color center_color, Color edge_color, WrapMode wrap_mode = WrapMode::clamp)
 
-      Throws std::invalid_argument for a centre that is not finite, a radius that is not positive and at most 1,000,000, or a wrap mode outside the enumeration.
+      Throws std::invalid_argument for a center that is not finite, a radius that is not positive and at most 1,000,000, or a wrap mode outside the enumeration.
 
 
    .. rubric:: Methods
@@ -3119,7 +3119,7 @@ Related types
 
    .. cpp:function:: void set_radii(double radius_x, double radius_y)
 
-      Makes the edge an ellipse of ``radius_x`` across and ``radius_y`` down about the centre (each positive, at most 1,000,000). Throws std::invalid_argument, the brush unchanged, for a radius out of range or when the focus would not lie strictly inside the new ellipse.
+      Makes the edge an ellipse of ``radius_x`` across and ``radius_y`` down about the center (each positive, at most 1,000,000). Throws std::invalid_argument, the brush unchanged, for a radius out of range or when the focus would not lie strictly inside the new ellipse.
 
    .. cpp:function:: void set_wrap_mode(WrapMode mode)
 
@@ -4612,7 +4612,7 @@ Functions, constants and aliases
 
 .. cpp:function:: double contrast_ratio(Color first, Color second)
 
-   The WCAG 2 contrast ratio of two colours' sRGB channels, from 1 (equal) to 21 (black and white). Alpha is ignored; an empty colour counts as black.
+   The WCAG 2 contrast ratio of two colors' sRGB channels, from 1 (equal) to 21 (black and white). Alpha is ignored; an empty color counts as black.
 
 .. cpp:function:: Color contrasting_text_color(Color background, Color light, Color dark)
 
@@ -4650,7 +4650,7 @@ Functions, constants and aliases
 
 .. cpp:function:: DrawingReplayReport replay_drawing_commands(std::span<const gui_drawing::DrawingCommand> commands, Painter& painter)
 
-   Replays a GUI.Drawing recording (GraphicsRecorder::commands()) onto a Painter, in order, in the painter's current coordinates: the recording's origin is the painter's. Each drawing command is drawn inside a save and restore of its own, under its state's clip (already in recording coordinates) and its transform's translation, so the painter's state is as it was when the call returns. Drawn: - fill_rectangle, fill_rectangles: fill_rect, fill_rects; - fill_polygon: fill_polygon (alternate is even-odd, winding nonzero); - fill_proportion: the covered part under clip_rounded_rect_corners; - fill_ellipse, fill_path: fill_path (a path's figures as the raster executor builds them: a line or curve not starting at the current point starts a figure, rectangles and ellipses are closed figures, an arc extends its figure); - draw_rectangle: stroke_rect for a solid pen, stroke_polyline round the rectangle for a dashed one; - draw_line, draw_lines: stroke_polyline; - draw_line_segments: stroke_segments; - draw_ellipse, draw_path: stroke_path; - draw_markers, fill_grid_pattern: draw_markers, fill_grid_pattern. A fill whose brush is not solid draws its shape as a clip (clip_rect for rectangles, clip_path for polygons, ellipses and paths) and the brush's paint over the shape's bounds: a linear gradient brush as fill_linear_gradient_spread on the executor's line, a path gradient as fill_radial_gradient_spread on the executor's circle, a radial gradient brush as fill_radial_gradient_spread (or fill_focal_radial_gradient when its focus is not its centre), a conic gradient as fill_conic_gradient, a checker as fill_checker and a hatch as fill_hatch, each anchored at the recording's origin; the wrap mode is the spread (tile repeats, the flips reflect, clamp pads). A texture brush, when the options name the painter's display scale, is baked into one PartRaster over the device pixels its area touches and drawn with draw_part_raster under clip_rect(area): each pixel samples the image at its centre through the inverse of the brush's transform, wrapped per axis as the raster executor wraps it (tile repeats, a flip mirrors that axis, clamp holds the edge texel), nearest for the nearest interpolation mode and bilinear otherwise, in premultiplied BGRA8 with integer weights. The bake assumes the recording's origin lies on a device pixel; when the painter's translation puts it between pixels, the texture is placed up to half a device pixel from where the executor draws it. A texture with no pixels or a singular transform draws nothing; a fill of more than 2^24 device pixels is left out (counted unsupported). A gradient whose colours and positions are not valid gradient stops fills with its primary colour, as the executor does. A pen maps to a StrokeStyle as the raster executor draws it: preset dashes in multiples of the width, a custom pattern as given (at most maximum_dash_intervals entries, an even count of 2 or more). Left out (counted unsupported): clear (the control paints its own background), draw_string (FontSnapshot to FontSpec waits for the font identity work), images (their pixels have no image identity in a painter), shaded triangles (fill_triangles: the Painter has no per-corner shading), texture brushes without a display scale, a path with an element outside the enumeration, and any command whose custom dash pattern does not fit a StrokeStyle. Reads ``commands`` during the call only; allocates scratch storage once per call, reused across commands.
+   Replays a GUI.Drawing recording (GraphicsRecorder::commands()) onto a Painter, in order, in the painter's current coordinates: the recording's origin is the painter's. Each drawing command is drawn inside a save and restore of its own, under its state's clip (already in recording coordinates) and its transform's translation, so the painter's state is as it was when the call returns. Drawn: - fill_rectangle, fill_rectangles: fill_rect, fill_rects; - fill_polygon: fill_polygon (alternate is even-odd, winding nonzero); - fill_proportion: the covered part under clip_rounded_rect_corners; - fill_ellipse, fill_path: fill_path (a path's figures as the raster executor builds them: a line or curve not starting at the current point starts a figure, rectangles and ellipses are closed figures, an arc extends its figure); - draw_rectangle: stroke_rect for a solid pen, stroke_polyline round the rectangle for a dashed one; - draw_line, draw_lines: stroke_polyline; - draw_line_segments: stroke_segments; - draw_ellipse, draw_path: stroke_path; - draw_markers, fill_grid_pattern: draw_markers, fill_grid_pattern. A fill whose brush is not solid draws its shape as a clip (clip_rect for rectangles, clip_path for polygons, ellipses and paths) and the brush's paint over the shape's bounds: a linear gradient brush as fill_linear_gradient_spread on the executor's line, a path gradient as fill_radial_gradient_spread on the executor's circle, a radial gradient brush as fill_radial_gradient_spread (or fill_focal_radial_gradient when its focus is not its center), a conic gradient as fill_conic_gradient, a checker as fill_checker and a hatch as fill_hatch, each anchored at the recording's origin; the wrap mode is the spread (tile repeats, the flips reflect, clamp pads). A texture brush, when the options name the painter's display scale, is baked into one PartRaster over the device pixels its area touches and drawn with draw_part_raster under clip_rect(area): each pixel samples the image at its center through the inverse of the brush's transform, wrapped per axis as the raster executor wraps it (tile repeats, a flip mirrors that axis, clamp holds the edge texel), nearest for the nearest interpolation mode and bilinear otherwise, in premultiplied BGRA8 with integer weights. The bake assumes the recording's origin lies on a device pixel; when the painter's translation puts it between pixels, the texture is placed up to half a device pixel from where the executor draws it. A texture with no pixels or a singular transform draws nothing; a fill of more than 2^24 device pixels is left out (counted unsupported). A gradient whose colors and positions are not valid gradient stops fills with its primary color, as the executor does. A pen maps to a StrokeStyle as the raster executor draws it: preset dashes in multiples of the width, a custom pattern as given (at most maximum_dash_intervals entries, an even count of 2 or more). Left out (counted unsupported): clear (the control paints its own background), draw_string (FontSnapshot to FontSpec waits for the font identity work), images (their pixels have no image identity in a painter), shaded triangles (fill_triangles: the Painter has no per-corner shading), texture brushes without a display scale, a path with an element outside the enumeration, and any command whose custom dash pattern does not fit a StrokeStyle. Reads ``commands`` during the call only; allocates scratch storage once per call, reused across commands.
 
 .. cpp:function:: DrawingReplayReport replay_drawing_commands(std::span<const gui_drawing::DrawingCommand> commands, Painter& painter, DrawingReplayOptions options)
 

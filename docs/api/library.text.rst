@@ -58,7 +58,7 @@ Related types
    * - :cpp:class:`DocumentPageRequest <gui_forms::DocumentPageRequest>`
      - The token ``DocumentViewState::request_page`` hands a producer: the bound ``revision``, a ``serial`` unique to the model, the ``permitted`` source range the page may cover and the ``viewport``.
    * - :cpp:class:`DocumentRequestResult <gui_forms::DocumentRequestResult>`
-     - A page request's result: the request the document side fulfils, or why there is none.
+     - A page request's result: the request the document side fulfills, or why there is none.
    * - :cpp:class:`DocumentRevision <gui_forms::DocumentRevision>`
      - Which document and which revision of it a :cpp:class:`DocumentViewState <gui_forms::DocumentViewState>` shows.
    * - :cpp:class:`DocumentViewLimits <gui_forms::DocumentViewLimits>`
@@ -138,7 +138,7 @@ Related types
    * - :cpp:class:`MarkdownParseResult <gui_forms::MarkdownParseResult>`
      - The result of parse_markdown: parsed, or failed with an error and, for invalid_utf8, the offset of the first invalid byte.
    * - :cpp:class:`MarkdownRgb <gui_forms::MarkdownRgb>`
-     - An sRGB colour without alpha, as an attribute span gives it.
+     - An sRGB color without alpha, as an attribute span gives it.
    * - :cpp:class:`MarkdownSpan <gui_forms::MarkdownSpan>`
      - A piece of a block's text in one style.
    * - :cpp:class:`MarkdownSpanStyle <gui_forms::MarkdownSpanStyle>`
@@ -490,7 +490,7 @@ Related types
 
    ``#include <gui_forms/document_view/types/document_view_types.hpp>`` (:src:`source <include/gui_forms/document_view/types/document_view_types.hpp>`)
 
-   A page request's result: the request the document side fulfils, or why there is none. One alternative per state (house form for results).
+   A page request's result: the request the document side fulfills, or why there is none. One alternative per state (house form for results).
 
 
    .. rubric:: Properties
@@ -1433,7 +1433,7 @@ Related types
 
    ``#include <gui_forms/text/markdown/markdown.hpp>`` (:src:`source <include/gui_forms/text/markdown/markdown.hpp>`)
 
-   An sRGB colour without alpha, as an attribute span gives it.
+   An sRGB color without alpha, as an attribute span gives it.
 
    .. cpp:member:: std::uint8_t red
 
@@ -1636,7 +1636,7 @@ Related types
 
    .. cpp:member:: double width
 
-      The line's width in logical pixels (see ParagraphFit), its left edge from the box's left edge (alignment applied; negative when a line overflows a right, end or centre alignment), and its baseline from the box's top.
+      The line's width in logical pixels (see ParagraphFit), its left edge from the box's left edge (alignment applied; negative when a line overflows a right, end or center alignment), and its baseline from the box's top.
 
    .. cpp:member:: double x
 
@@ -2034,7 +2034,7 @@ Related types
 
    .. cpp:member:: constexpr std::size_t glyph_store_bytes
 
-      Glyph faces, in bytes (owner, 2026-11-16): each face's glyph store (its glyphs in font units, read once for every size) and each rasterization's fitted outlines per face. STXlib takes storage as it is needed and never more than these. Default: ``1U * 1024U * 1024U``.
+      Glyph faces, in bytes: each face's glyph store (its glyphs in font units, read once for every size) and each rasterization's fitted outlines per face. STXlib takes storage as it is needed and never more than these. Default: ``1U * 1024U * 1024U``.
 
    .. cpp:member:: constexpr std::size_t fitted_glyph_bytes
 
@@ -4011,7 +4011,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void locale_template_records(const LocaleCatalog& catalog, std::string_view language, LocaleLayer& records)
 
-   The template export (translation design 7, help system study section 4): every record of the built-in and program layers with the built-in text as values and, when ``language`` is the translation's, its translations over them, so a translator continues an existing translation. User overrides are never exported. Fills ``records`` (cleared first).
+   The template export: every record of the built-in and program layers with the built-in text as values and, when ``language`` is the translation's, its translations over them, so a translator continues an existing translation. User overrides are never exported. Fills ``records`` (cleared first).
 
 .. cpp:function:: XmlWriteResult export_locale_template(const LocaleCatalog& catalog, std::string_view language, const XmlLimits& xml_limits = locale_xml_limits())
 
@@ -4353,7 +4353,7 @@ Functions, constants and aliases
 
 .. cpp:function:: ResolvedTextLayout estimate_text_layout_utf8(std::string_view utf8, FontSpec effective_font) noexcept
 
-   Deterministic renderer-free fallback. It is explicitly labelled estimated; callers must not report it as a resolved bundled face or a raster metric.
+   Deterministic renderer-free fallback. It is explicitly labeled estimated; callers must not report it as a resolved bundled face or a raster metric.
 
 .. cpp:function:: LineBoxMetrics line_box_metrics(const ResolvedTextLayout& primary, stxlib::Optional<double> used_line_height) noexcept
 

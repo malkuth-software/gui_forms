@@ -75,17 +75,17 @@ Related types
    :widths: 35 65
 
    * - :cpp:class:`BackstageItemSpec <gui_forms::BackstageItemSpec>`
-     - One entry of a :cpp:class:`BackstageView <gui_forms::BackstageView>` column, passed to ``set_items``.
+     -  
    * - :cpp:class:`BackstageTopicChange <gui_forms::BackstageTopicChange>`
      - The selected topic after it changed.
    * - :cpp:class:`BackstageView::Item <gui_forms::BackstageView::Item>`
-     - One column entry as ``BackstageView::realized_items`` reports it: its ``index`` in the item list, its ``stable_id``, the geometry of its ``backstage_item`` parts and its states.
+     -  
    * - :cpp:class:`BackstageView::ItemParts <gui_forms::BackstageView::ItemParts>`
      - The "backstage_item" item system: one column entry.
    * - :cpp:class:`BackstageView::ItemStates <gui_forms::BackstageView::ItemStates>`
-     - A Backstage column entry's states: ``hot`` under the pointer (enabled entries only), ``pressed`` while pressed, ``selected`` for the topic whose page shows, ``disabled`` for a command whose :cpp:class:`Command <gui_forms::Command>` is disabled, and ``focus_visible`` for the entry with the keyboard focus while the focus cue shows.
+     - The states of one realized item, as dot members.
    * - :cpp:class:`BackstageView::Parts <gui_forms::BackstageView::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`BackstageViewCapabilities <gui_forms::BackstageViewCapabilities>`
      - Every BackstageView capability, in the order the declaring class takes them.
    * - :cpp:class:`BackstageViewColumnWidthCapability <gui_forms::BackstageViewColumnWidthCapability>`
@@ -111,13 +111,13 @@ Related types
    * - :cpp:class:`MenuItemSpec <gui_forms::MenuItemSpec>`
      - MenuItemSpec owns stable identity, mnemonic text, shortcut display, enabled/checked/separator state, optional command, and nested items for one context-menu entry.
    * - :cpp:class:`MenuStrip::Item <gui_forms::MenuStrip::Item>`
-     - One visible top-level item as ``MenuStrip::realized_items`` reports it, in paint order: its ``index`` in the strip's item list (hidden items count), its ``stable_id``, the geometry of its parts and its states.
+     -  
    * - :cpp:class:`MenuStrip::ItemParts <gui_forms::MenuStrip::ItemParts>`
-     - The parts of one top-level menu item: ``menu_item``, its face; ``menu_label``, its text; and ``menu_focus``, its focus cue.
+     - The parts of one realized item, as dot members.
    * - :cpp:class:`MenuStrip::ItemStates <gui_forms::MenuStrip::ItemStates>`
-     - One top-level menu item's states: ``hot``, ``open`` (its menu is open), ``selected`` and ``disabled``.
+     - The states of one realized item, as dot members.
    * - :cpp:class:`MenuStrip::Parts <gui_forms::MenuStrip::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`MenuStripAllowMergeCapability <gui_forms::MenuStripAllowMergeCapability>`
      - Whether the strip takes part in merging, as source or target (Windows Forms' AllowMerge; merge_strips).
    * - :cpp:class:`MenuStripCapabilities <gui_forms::MenuStripCapabilities>`
@@ -133,7 +133,7 @@ Related types
    * - :cpp:class:`MenuStripUseMnemonicCapability <gui_forms::MenuStripUseMnemonicCapability>`
      - Whether an ampersand in an item's text marks its access key (Windows Forms' UseMnemonic; default true).
    * - :cpp:class:`QuickAccessToolbar::Parts <gui_forms::QuickAccessToolbar::Parts>`
-     - Stage T1 anatomy, as dot members: ToolStrip's parts and the customize button.
+     - The parts it publishes, as dot members: ToolStrip's parts and the customize button.
    * - :cpp:class:`QuickAccessToolbarCapabilities <gui_forms::QuickAccessToolbarCapabilities>`
      - Every QuickAccessToolbar capability, in the order the declaring class takes them.
    * - :cpp:class:`QuickAccessToolbarCommand <gui_forms::QuickAccessToolbarCommand>`
@@ -141,51 +141,51 @@ Related types
    * - :cpp:class:`QuickAccessToolbarCustomization <gui_forms::QuickAccessToolbarCustomization>`
      - The user showed or hid a command from the customize menu, or the application did through set_command_shown.
    * - :cpp:class:`QuickAccessToolbarPlacementChange <gui_forms::QuickAccessToolbarPlacementChange>`
-     - What ``QuickAccessToolbar::placement_changed`` carries: the toolbar's ``toolbar_id`` and its new ``placement``, above or below the ribbon.
+     -  
    * - :cpp:class:`QuickAccessToolbarPlacementPropertyCapability <gui_forms::QuickAccessToolbarPlacementPropertyCapability>`
      - Where the toolbar sits (see QuickAccessToolbarPlacement).
    * - :cpp:class:`Ribbon::CommandItem <gui_forms::Ribbon::CommandItem>`
-     - One command of the selected tab as ``Ribbon::realized_commands`` (or ``realized_overlay_commands``, for the open group overlay) reports it: its ``group`` and its ``index`` within that group, both positions in the tab's definition, its ``stable_id``, the geometry of its ``command_*`` parts (one hosted-control part per command kind) and its states.
+     -  
    * - :cpp:class:`Ribbon::CommandParts <gui_forms::Ribbon::CommandParts>`
      - The "command" item system: one command of the selected tab.
    * - :cpp:class:`Ribbon::CommandStates <gui_forms::Ribbon::CommandStates>`
-     - One ribbon command's states: ``hot``, ``pressed``, ``checked``, ``open`` (its drop-down is open), ``disabled`` and ``focus_visible``.
+     - The states of one realized command, as dot members.
    * - :cpp:class:`Ribbon::Group <gui_forms::Ribbon::Group>`
-     - One group of the selected tab as ``Ribbon::realized_groups`` (or ``realized_overlay_groups``) reports it: its ``index`` in the tab's definition, its ``stable_id``, the ``layout`` it currently shows (an index into ``Ribbon::group_layouts``), whether it is ``collapsed`` to a single button, and the geometry of its ``group_*`` parts.
+     -  
    * - :cpp:class:`Ribbon::GroupParts <gui_forms::Ribbon::GroupParts>`
      - The "group" item system: one group of the selected tab.
    * - :cpp:class:`Ribbon::Parts <gui_forms::Ribbon::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`Ribbon::Tab <gui_forms::Ribbon::Tab>`
-     - One tab shown on the tab row as ``Ribbon::realized_tabs`` reports it: its ``index`` in the ribbon's tab definitions, its ``stable_id``, the geometry of its ``tab``, ``tab_hover``, ``tab_label`` and ``tab_focus`` parts, and its states.
+     -  
    * - :cpp:class:`Ribbon::TabParts <gui_forms::Ribbon::TabParts>`
      - The "tab" item system: one core tab on the tab row.
    * - :cpp:class:`Ribbon::TabStates <gui_forms::Ribbon::TabStates>`
-     - One ribbon tab's states: ``hot``, ``selected``, ``focus_visible`` and ``disabled`` (a tab whose spec is not ``enabled``, which cannot be selected).
+     - The states of one realized tab, as dot members.
    * - :cpp:class:`RibbonApplicationModesCapability <gui_forms::RibbonApplicationModesCapability>`
      - The application modes now shown (one bit per mode; mode 0 by default).
    * - :cpp:class:`RibbonApplicationTextCapability <gui_forms::RibbonApplicationTextCapability>`
      - The File tab's text, with an optional mnemonic.
    * - :cpp:class:`RibbonBackstageCapability <gui_forms::RibbonBackstageCapability>`
-     - Backstage (phase 6; owner decisions 3, 26): a BackstageView the File tab opens over everything below the tab row, instead of the application menu, or null.
+     - Backstage: a BackstageView the File tab opens over everything below the tab row, instead of the application menu, or null.
    * - :cpp:class:`RibbonCapabilities <gui_forms::RibbonCapabilities>`
      - Every Ribbon capability, in the order the declaring class takes them.
    * - :cpp:class:`RibbonColorPicker::PaletteEntry <gui_forms::RibbonColorPicker::PaletteEntry>`
-     - One entry of the open palette as ``RibbonColorPicker::realized_entries`` reports it, in the palette's local coordinates: its ``index``, its ``stable_id``, its ``kind`` (Automatic, a palette color or a recent color), its ``color`` (none for Automatic), the geometry of its ``entry_*`` parts and its states.
+     -  
    * - :cpp:class:`RibbonColorPicker::PaletteEntryParts <gui_forms::RibbonColorPicker::PaletteEntryParts>`
-     - The palette's entries, as its "palette_entry" item system: Automatic, then the palette, then the recent colours.
+     - The palette's entries, as its "palette_entry" item system: Automatic, then the palette, then the recent colors.
    * - :cpp:class:`RibbonColorPicker::PaletteEntryStates <gui_forms::RibbonColorPicker::PaletteEntryStates>`
-     - One palette entry's states: ``hot``, ``selected`` (the color the picker shows) and ``focus_visible``.
+     - The states of one realized palette entry, as dot members.
    * - :cpp:class:`RibbonColorPicker::Parts <gui_forms::RibbonColorPicker::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`RibbonColorPickerCapabilities <gui_forms::RibbonColorPickerCapabilities>`
      - Every RibbonColorPicker capability, in the order the declaring class takes them.
    * - :cpp:class:`RibbonColorPickerCommandCapability <gui_forms::RibbonColorPickerCommandCapability>`
-     - The colour command whose value the picker shows and commits, or null; without one the picker keeps its own value.
+     - The color command whose value the picker shows and commits, or null; without one the picker keeps its own value.
    * - :cpp:class:`RibbonColorPickerImageCapability <gui_forms::RibbonColorPickerImageCapability>`
-     - The face's icon, over the colour bar.
+     - The face's icon, over the color bar.
    * - :cpp:class:`RibbonColorPickerValueCapability <gui_forms::RibbonColorPickerValueCapability>`
-     - The colour shown, or none for Automatic: the command's, or the picker's own.
+     - The color shown, or none for Automatic: the command's, or the picker's own.
    * - :cpp:class:`RibbonCommandClick <gui_forms::RibbonCommandClick>`
      - A click on a button-family command (or its split face), after its Command ran.
    * - :cpp:class:`RibbonCommandSpec <gui_forms::RibbonCommandSpec>`
@@ -193,13 +193,13 @@ Related types
    * - :cpp:class:`RibbonDialogLaunch <gui_forms::RibbonDialogLaunch>`
      - A click on a group's dialog launcher.
    * - :cpp:class:`RibbonDocumentMinimumHeightCapability <gui_forms::RibbonDocumentMinimumHeightCapability>`
-     - The document area's declared minimum height in logical units (owner decision 34).
+     - The document area's declared minimum height in logical units.
    * - :cpp:class:`RibbonDropDownInvocation <gui_forms::RibbonDropDownInvocation>`
      - A choice from a split or drop-down command's menu.
    * - :cpp:class:`RibbonFocusRegionCapability <gui_forms::RibbonFocusRegionCapability>`
-     - Whether the ribbon adds itself to its window's F6 regions when it is attached (owner decision 17).
+     - Whether the ribbon adds itself to its window's F6 regions when it is attached.
    * - :cpp:class:`RibbonFontControl::Parts <gui_forms::RibbonFontControl::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`RibbonFontControlCapabilities <gui_forms::RibbonFontControlCapabilities>`
      - Every RibbonFontControl capability, in the order the declaring class takes them.
    * - :cpp:class:`RibbonFontControlCommandCapability <gui_forms::RibbonFontControlCommandCapability>`
@@ -207,23 +207,23 @@ Related types
    * - :cpp:class:`RibbonFontControlValueCapability <gui_forms::RibbonFontControlValueCapability>`
      - The value shown: the command's, or the control's own.
    * - :cpp:class:`RibbonGallery::Category <gui_forms::RibbonGallery::Category>`
-     - One category caption in view as ``RibbonGallery::realized_categories`` reports it (drop-down form only): its ``index`` in the gallery's categories, its ``stable_id``, and the geometry of its ``category_caption`` and ``category_divider`` parts.
+     -  
    * - :cpp:class:`RibbonGallery::CategoryParts <gui_forms::RibbonGallery::CategoryParts>`
      - The "gallery_category" item system: one realized item per caption in view (drop-down form only).
    * - :cpp:class:`RibbonGallery::Item <gui_forms::RibbonGallery::Item>`
-     - One gallery item in view as ``RibbonGallery::realized_items`` reports it: its ``index`` in the gallery's item list, its ``stable_id``, the geometry of its ``item_*`` parts and its states.
+     -  
    * - :cpp:class:`RibbonGallery::ItemParts <gui_forms::RibbonGallery::ItemParts>`
      - The "gallery_item" item system: one realized item per item in view.
    * - :cpp:class:`RibbonGallery::ItemStates <gui_forms::RibbonGallery::ItemStates>`
-     - One gallery item's states: ``hot``, ``pressed``, ``selected`` (the item ``selected_id`` names), ``current`` (the item keyboard navigation is on), ``disabled`` and ``focus_visible`` (the current item while the gallery has focus and the focus cue shows).
+     - The states of one realized item, as dot members.
    * - :cpp:class:`RibbonGallery::Parts <gui_forms::RibbonGallery::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`RibbonGalleryCapabilities <gui_forms::RibbonGalleryCapabilities>`
      - Every RibbonGallery capability, in the order the declaring class takes them.
    * - :cpp:class:`RibbonGalleryCategory <gui_forms::RibbonGalleryCategory>`
      - One category: its items show together under the caption in the drop-down form.
    * - :cpp:class:`RibbonGalleryColumnsCapability <gui_forms::RibbonGalleryColumnsCapability>`
-     - In-ribbon form: the current column count, kept inside the column range (owner decision RB-8: the ribbon's scaling gives up one column at a time within it).
+     - In-ribbon form: the current column count, kept inside the column range.
    * - :cpp:class:`RibbonGalleryCommandCapability <gui_forms::RibbonGalleryCommandCapability>`
      - The value command whose value the selection follows, which a click or Enter commits and which receives previews, or null.
    * - :cpp:class:`RibbonGalleryItem <gui_forms::RibbonGalleryItem>`
@@ -237,7 +237,7 @@ Related types
    * - :cpp:class:`RibbonGalleryVisibleRowsCapability <gui_forms::RibbonGalleryVisibleRowsCapability>`
      - In-ribbon form: the rows shown (1 to 8).
    * - :cpp:class:`RibbonGroupLayout <gui_forms::RibbonGroupLayout>`
-     - One layout of a group (the WPF/MFC model, owner decision 5): the image size of each command and how many compact commands stack in a column.
+     - One layout of a group: the image size of each command and how many compact commands stack in a column.
    * - :cpp:class:`RibbonGroupSpec <gui_forms::RibbonGroupSpec>`
      - A group of commands on a tab, with a caption beneath and, when ``dialog_launcher`` is set, a launcher button in the caption's corner.
    * - :cpp:class:`RibbonHelpButtonVisibleCapability <gui_forms::RibbonHelpButtonVisibleCapability>`
@@ -253,11 +253,11 @@ Related types
    * - :cpp:class:`RibbonRecentCaptionCapability <gui_forms::RibbonRecentCaptionCapability>`
      - The caption of the application menu's recent pane.
    * - :cpp:class:`RibbonRecentItem <gui_forms::RibbonRecentItem>`
-     - One item of the application menu's recent pane (stage RB, phase 6): a recently used document, shown numbered under the pane's caption, with its ``description`` (a folder, say) for accessibility.
+     - One item of the application menu's recent pane: a recently used document, shown numbered under the pane's caption, with its ``description`` (a folder, say) for accessibility.
    * - :cpp:class:`RibbonRecentItemInvocation <gui_forms::RibbonRecentItemInvocation>`
      - A choice from the recent pane.
    * - :cpp:class:`RibbonReductionStep <gui_forms::RibbonReductionStep>`
-     - One step of a tab's authored reduction order (``RibbonTabSpec::reduction_order``), taken as the ribbon narrows: ``group``, the stable ID of a group on the same tab, moves to its next layout (:cpp:enumerator:`RibbonReductionKind::layout <gui_forms::RibbonReductionKind::layout>`) or its gallery gives up one column (:cpp:enumerator:`RibbonReductionKind::gallery_column <gui_forms::RibbonReductionKind::gallery_column>`).
+     -  
    * - :cpp:class:`RibbonScalingCounters <gui_forms::RibbonScalingCounters>`
      - Structured scaling instrumentation (RIBBON_SCALING_STUDY.md §5.7).
    * - :cpp:class:`RibbonSelectedTabCapability <gui_forms::RibbonSelectedTabCapability>`
@@ -265,7 +265,7 @@ Related types
    * - :cpp:class:`RibbonState <gui_forms::RibbonState>`
      - What a ribbon window keeps between sessions: the Quick Access Toolbar's command IDs in order, its placement, and whether the ribbon is minimized.
    * - :cpp:class:`RibbonStateDiagnostic <gui_forms::RibbonStateDiagnostic>`
-     - One line of saved ribbon state that ``parse_ribbon_state`` did not use: its one-based ``line`` number and the ``issue`` (a missing or unsupported header, a malformed line, an invalid value, a duplicate key, or too many command IDs).
+     -  
    * - :cpp:class:`RibbonStateParseResult <gui_forms::RibbonStateParseResult>`
      - A parse never fails as a whole: a malformed known entry is reported and its built-in default kept, as the configuration contract (§7) asks.
    * - :cpp:class:`RibbonTabChange <gui_forms::RibbonTabChange>`
@@ -273,25 +273,25 @@ Related types
    * - :cpp:class:`RibbonTabsActivateOnReleaseCapability <gui_forms::RibbonTabsActivateOnReleaseCapability>`
      - Whether a tab is selected when the pointer is released over the tab it was pressed on (a click), instead of on the press (false, the default, as Office's ribbon does; the ribbon study does not decide it).
    * - :cpp:class:`RibbonTabSetSpec <gui_forms::RibbonTabSetSpec>`
-     - A contextual tab set (stage RB, phase 5): tabs that show while the application makes the set available, such as while a picture is selected.
+     - A contextual tab set: tabs that show while the application makes the set available, such as while a picture is selected.
    * - :cpp:class:`RibbonTabSpec <gui_forms::RibbonTabSpec>`
      - A tab.
    * - :cpp:class:`StatusStrip::Parts <gui_forms::StatusStrip::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's, and its items are ToolStrip's "item" system.
+     - The parts it publishes, as dot members; its states are Control's, and its items are ToolStrip's "item" system.
    * - :cpp:class:`ToolStrip::Item <gui_forms::ToolStrip::Item>`
-     - One item laid out on the strip as ``ToolStrip::realized_items`` reports it, in strip order (items in the overflow menu are left out): its ``index`` in the strip's item list, its ``stable_id``, the geometry of its ``item_*`` parts (including the hosted control of a combo box, text box or progress bar item) and its states.
+     -  
    * - :cpp:class:`ToolStrip::ItemParts <gui_forms::ToolStrip::ItemParts>`
      - Item part names start with the word item (item_face): an item part may not repeat one of the strip's own part names (face, focus).
    * - :cpp:class:`ToolStrip::ItemStates <gui_forms::ToolStrip::ItemStates>`
-     - One tool strip item's states: ``hot``, ``pressed``, ``checked``, ``open`` (its drop-down is open), ``disabled`` and ``focus_visible``.
+     - The states of one realized item, as dot members.
    * - :cpp:class:`ToolStrip::Parts <gui_forms::ToolStrip::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`ToolStripAllowMergeCapability <gui_forms::ToolStripAllowMergeCapability>`
      - Whether the strip takes part in merging, as source or target (Windows Forms' AllowMerge; merge_strips).
    * - :cpp:class:`ToolStripCapabilities <gui_forms::ToolStripCapabilities>`
      - Every ToolStrip capability, in the order the declaring class takes them.
    * - :cpp:class:`ToolStripContainer::Parts <gui_forms::ToolStripContainer::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`ToolStripContainerBottomPanelVisibleCapability <gui_forms::ToolStripContainerBottomPanelVisibleCapability>`
      - Whether the bottom panel shows (Windows Forms' BottomToolStripPanelVisible; default true).
    * - :cpp:class:`ToolStripContainerCapabilities <gui_forms::ToolStripContainerCapabilities>`
@@ -323,7 +323,7 @@ Related types
    * - :cpp:class:`ToolStripOrientationCapability <gui_forms::ToolStripOrientationCapability>`
      - Horizontal strips run left to right; vertical strips run top to bottom and are as wide as their widest item.
    * - :cpp:class:`ToolStripPanel::Parts <gui_forms::ToolStripPanel::Parts>`
-     - Stage T1 anatomy, as dot members; its states are Control's.
+     - The parts it publishes, as dot members; its states are Control's.
    * - :cpp:class:`ToolStripPanelCapabilities <gui_forms::ToolStripPanelCapabilities>`
      - Every ToolStripPanel capability, in the order the declaring class takes them.
    * - :cpp:class:`ToolStripPanelEdgePropertyCapability <gui_forms::ToolStripPanelEdgePropertyCapability>`
@@ -336,8 +336,6 @@ Related types
 .. cpp:struct:: BackstageItemSpec final
 
    ``#include <gui_forms/controls/backstage_view.hpp>`` (:src:`source <include/gui_forms/controls/backstage_view.hpp>`)
-
-   One entry of a :cpp:class:`BackstageView <gui_forms::BackstageView>` column, passed to ``set_items``. A :cpp:enumerator:`BackstageItemKind::command <gui_forms::BackstageItemKind::command>` entry runs its ``command`` and, when ``definitive``, closes Backstage afterward; a :cpp:enumerator:`BackstageItemKind::topic <gui_forms::BackstageItemKind::topic>` entry shows its ``page`` (a control the application made) beside the column. ``text`` is the label, with an optional mnemonic; a command with empty text takes its :cpp:class:`Command <gui_forms::Command>`'s text. ``stable_id`` names the entry and ``image`` is its icon.
 
    .. cpp:member:: std::string stable_id
 
@@ -375,15 +373,19 @@ Related types
 
    ``#include <gui_forms/controls/backstage_view.hpp>`` (:src:`source <include/gui_forms/controls/backstage_view.hpp>`)
 
-   One column entry as ``BackstageView::realized_items`` reports it: its ``index`` in the item list, its ``stable_id``, the geometry of its ``backstage_item`` parts and its states.
-
    .. cpp:member:: std::size_t index
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -395,11 +397,19 @@ Related types
 
    .. cpp:member:: PartGeometry item_face
 
+      The ``item_face`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry item_icon
+
+      The ``item_icon`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_label
 
+      The ``item_label`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry item_focus
+
+      The ``item_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -407,17 +417,27 @@ Related types
 
    ``#include <gui_forms/controls/backstage_view.hpp>`` (:src:`source <include/gui_forms/controls/backstage_view.hpp>`)
 
-   A Backstage column entry's states: ``hot`` under the pointer (enabled entries only), ``pressed`` while pressed, ``selected`` for the topic whose page shows, ``disabled`` for a command whose :cpp:class:`Command <gui_forms::Command>` is disabled, and ``focus_visible`` for the entry with the keyboard focus while the focus cue shows.
+   The states of one realized item, as dot members.
 
    .. cpp:member:: bool hot
 
+      Whether one realized item is in the ``hot`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether one realized item is in the ``pressed`` state.
 
    .. cpp:member:: bool selected
 
+      Whether one realized item is in the ``selected`` state.
+
    .. cpp:member:: bool disabled
 
+      Whether one realized item is in the ``disabled`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether one realized item is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -425,15 +445,23 @@ Related types
 
    ``#include <gui_forms/controls/backstage_view.hpp>`` (:src:`source <include/gui_forms/controls/backstage_view.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry column
+
+      The ``column`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry page
 
+      The ``page`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -467,11 +495,11 @@ Related types
 
    .. cpp:function:: static void assign(BackstageViewColumnWidthCapability& capability, double incoming)
 
-      Runs the write ``(*control).column_width = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A width outside 48 to 480 throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, BackstageViewColumnWidthCapability<Declaring>> column_width
 
-      Default: ``{132.0}``.
+      The column's width in logical units at text scale 1 (132 by default). A width outside 48 to 480 throws std::invalid_argument. Default: ``{132.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -486,11 +514,7 @@ Related types
 
    .. cpp:function:: static void assign(BackstageViewSelectedTopicCapability& capability, stxlib::Optional<std::size_t> incoming)
 
-      Runs the write ``(*control).selected_topic = value``: the declaring control stores the value as the view's selected topic (a write past the end throws ``std::out_of_range``; an item that is not a topic, or none, throws ``std::invalid_argument``); the cell keeps no copy.
-
    .. cpp:function:: static stxlib::Optional<std::size_t> read(const BackstageViewSelectedTopicCapability& capability)
-
-      Runs the read ``(*control).selected_topic.read()`` and returns the current value from the view's selection.
 
    .. cpp:member:: PropertyView<stxlib::Optional<std::size_t>, BackstageViewSelectedTopicCapability<Declaring>> selected_topic
 
@@ -519,11 +543,7 @@ Related types
 
    .. cpp:function:: static void assign(BindingNavigatorBindingSourceCapability& capability, std::shared_ptr<BindingSource> incoming)
 
-      Runs the write ``(*control).binding_source = value``: the declaring control stores the value as its source, subscribing to the new source's list, position and disposal and showing its position and count at once; the cell keeps no copy.
-
    .. cpp:function:: static std::shared_ptr<BindingSource> read(const BindingNavigatorBindingSourceCapability& capability)
-
-      Runs the read ``(*control).binding_source.read()`` and returns the source it moves through, or null.
 
    .. cpp:member:: PropertyView<std::shared_ptr<BindingSource>, BindingNavigatorBindingSourceCapability<Declaring>> binding_source
 
@@ -570,11 +590,11 @@ Related types
 
    .. cpp:function:: static void assign(ContextMenuPreferredWidthCapability& capability, double incoming)
 
-      Runs the write ``(*control).preferred_width = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A width outside 120 to 1024 or not finite throws ``std::invalid_argument``; a change closes an open menu.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, ContextMenuPreferredWidthCapability<Declaring>> preferred_width
 
-      Default: ``{120.0}``.
+      The menu's width in logical units at text scale 1, 120 to 1024 (default 120): the narrowest a panel is; a panel is as wide as its widest row needs. A change closes an open menu. A width outside that range, or not finite, throws std::invalid_argument; a disposed menu throws std::logic_error. Default: ``{120.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -671,15 +691,19 @@ Related types
 
    ``#include <gui_forms/controls/menu_strip.hpp>`` (:src:`source <include/gui_forms/controls/menu_strip.hpp>`)
 
-   One visible top-level item as ``MenuStrip::realized_items`` reports it, in paint order: its ``index`` in the strip's item list (hidden items count), its ``stable_id``, the geometry of its parts and its states.
-
    .. cpp:member:: std::size_t index
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -687,13 +711,19 @@ Related types
 
    ``#include <gui_forms/controls/menu_strip.hpp>`` (:src:`source <include/gui_forms/controls/menu_strip.hpp>`)
 
-   The parts of one top-level menu item: ``menu_item``, its face; ``menu_label``, its text; and ``menu_focus``, its focus cue. A theme names them as ``menu-strip::part(menu_item)`` and so on.
+   The parts of one realized item, as dot members.
 
    .. cpp:member:: PartGeometry menu_item
 
+      The ``menu_item`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry menu_label
 
+      The ``menu_label`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry menu_focus
+
+      The ``menu_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -701,15 +731,23 @@ Related types
 
    ``#include <gui_forms/controls/menu_strip.hpp>`` (:src:`source <include/gui_forms/controls/menu_strip.hpp>`)
 
-   One top-level menu item's states: ``hot``, ``open`` (its menu is open), ``selected`` and ``disabled``.
+   The states of one realized item, as dot members.
 
    .. cpp:member:: bool hot
 
+      Whether one realized item is in the ``hot`` state.
+
    .. cpp:member:: bool open
+
+      Whether one realized item is in the ``open`` state.
 
    .. cpp:member:: bool selected
 
+      Whether one realized item is in the ``selected`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether one realized item is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -717,15 +755,23 @@ Related types
 
    ``#include <gui_forms/controls/menu_strip.hpp>`` (:src:`source <include/gui_forms/controls/menu_strip.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry divider
 
+      The ``divider`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry gutter
 
@@ -744,11 +790,11 @@ Related types
 
    .. cpp:function:: static void assign(MenuStripAllowMergeCapability& capability, bool incoming)
 
-      Runs the write ``(*control).allow_merge = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, MenuStripAllowMergeCapability<Declaring>> allow_merge
 
-      Default: ``{true}``.
+      Whether the strip takes part in merging, as source or target (Windows Forms' AllowMerge; merge_strips). On by default. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -813,11 +859,11 @@ Related types
 
    .. cpp:function:: static void assign(MenuStripItemPaddingCapability& capability, double incoming)
 
-      Runs the write ``(*control).item_padding = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A value outside 4 to 64 throws ``std::invalid_argument``; a change closes an open menu.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, MenuStripItemPaddingCapability<Declaring>> item_padding
 
-      Default: ``{11.0}``.
+      The horizontal padding on each side of a top-level item's text, 4 to 64 (default 11). A value outside that range throws std::invalid_argument and changes nothing; a change closes an open menu. Default: ``{11.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -864,11 +910,7 @@ Related types
 
    .. cpp:function:: static void assign(MenuStripSelectedItemIdCapability& capability, std::string incoming)
 
-      Runs the write ``(*control).selected_item_id = value``: the declaring control stores the value as the strip's selection (an ID that names no visible top-level item throws ``std::out_of_range``); the cell keeps no copy.
-
    .. cpp:function:: static std::string read(const MenuStripSelectedItemIdCapability& capability)
-
-      Runs the read ``(*control).selected_item_id.read()`` and returns the current value from the strip's selection, empty for none.
 
    .. cpp:member:: PropertyView<std::string, MenuStripSelectedItemIdCapability<Declaring>> selected_item_id
 
@@ -885,11 +927,11 @@ Related types
 
    .. cpp:function:: static void assign(MenuStripUseMnemonicCapability& capability, bool incoming)
 
-      Runs the write ``(*control).use_mnemonic = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, MenuStripUseMnemonicCapability<Declaring>> use_mnemonic
 
-      Default: ``{true}``.
+      Whether an ampersand in an item's text marks its access key (Windows Forms' UseMnemonic; default true). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -897,23 +939,39 @@ Related types
 
    ``#include <gui_forms/controls/quick_access_toolbar.hpp>`` (:src:`source <include/gui_forms/controls/quick_access_toolbar.hpp>`)
 
-   Stage T1 anatomy, as dot members: ToolStrip's parts and the customize button. Its states are Control's; its item system is ToolStrip's.
+   The parts it publishes, as dot members: ToolStrip's parts and the customize button. Its states are Control's; its item system is ToolStrip's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry grip
 
+      The ``grip`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry overflow_button
+
+      The ``overflow_button`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry overflow_glyph
 
+      The ``overflow_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry customize_button
+
+      The ``customize_button`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry customize_glyph
 
+      The ``customize_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -966,8 +1024,6 @@ Related types
 
    ``#include <gui_forms/controls/quick_access_toolbar.hpp>`` (:src:`source <include/gui_forms/controls/quick_access_toolbar.hpp>`)
 
-   What ``QuickAccessToolbar::placement_changed`` carries: the toolbar's ``toolbar_id`` and its new ``placement``, above or below the ribbon.
-
    .. cpp:member:: std::string toolbar_id
 
    .. cpp:member:: QuickAccessToolbarPlacement placement
@@ -987,11 +1043,11 @@ Related types
 
    .. cpp:function:: static void assign(QuickAccessToolbarPlacementPropertyCapability& capability, QuickAccessToolbarPlacement incoming)
 
-      Runs the write ``(*control).placement = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A value outside the enumeration throws ``std::invalid_argument``; a change rebuilds the customize menu and raises ``placement_changed``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<QuickAccessToolbarPlacement, QuickAccessToolbarPlacementPropertyCapability<Declaring>> placement
 
-      Default: ``{QuickAccessToolbarPlacement::above_ribbon}``.
+      Where the toolbar sits (see QuickAccessToolbarPlacement). A change rebuilds the customize menu and emits placement_changed. A value outside the enumeration throws std::invalid_argument. Default: ``{QuickAccessToolbarPlacement::above_ribbon}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -999,17 +1055,21 @@ Related types
 
    ``#include <gui_forms/controls/ribbon.hpp>`` (:src:`source <include/gui_forms/controls/ribbon.hpp>`)
 
-   One command of the selected tab as ``Ribbon::realized_commands`` (or ``realized_overlay_commands``, for the open group overlay) reports it: its ``group`` and its ``index`` within that group, both positions in the tab's definition, its ``stable_id``, the geometry of its ``command_*`` parts (one hosted-control part per command kind) and its states. Commands of groups scrolled out of the command plane are left out.
-
    .. cpp:member:: std::size_t group
 
    .. cpp:member:: std::size_t index
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the command item's semantic node.
+
    .. cpp:member:: CommandParts parts
 
+      The command item's parts, as dot members.
+
    .. cpp:member:: CommandStates states
+
+      The command item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -1021,29 +1081,55 @@ Related types
 
    .. cpp:member:: PartGeometry command_face
 
+      The ``command_face`` part of one realized command: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry command_icon
+
+      The ``command_icon`` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_label
 
+      The ``command_label`` part of one realized command: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry command_arrow
+
+      The ``command_arrow`` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_arrow_glyph
 
+      The ``command_arrow_glyph`` part of one realized command: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry command_focus
+
+      The ``command_focus`` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_combo_box
 
+      The ``command_combo_box`` part of one realized command: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry command_numeric_up_down
+
+      The ``command_numeric_up_down`` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_check_box
 
+      The ``command_check_box`` part of one realized command: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry command_text_box
+
+      The ``command_text_box`` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_gallery
 
+      The ``command_gallery`` part of one realized command: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry command_font_control
 
+      The ``command_font_control`` part of one realized command: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry command_color_picker
+
+      The ``command_color_picker`` part of one realized command: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1051,27 +1137,37 @@ Related types
 
    ``#include <gui_forms/controls/ribbon.hpp>`` (:src:`source <include/gui_forms/controls/ribbon.hpp>`)
 
-   One ribbon command's states: ``hot``, ``pressed``, ``checked``, ``open`` (its drop-down is open), ``disabled`` and ``focus_visible``.
+   The states of one realized command, as dot members.
 
    .. cpp:member:: bool hot
 
+      Whether one realized command is in the ``hot`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether one realized command is in the ``pressed`` state.
 
    .. cpp:member:: bool checked
 
+      Whether one realized command is in the ``checked`` state.
+
    .. cpp:member:: bool open
+
+      Whether one realized command is in the ``open`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether one realized command is in the ``disabled`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether one realized command is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: Ribbon::Group final
 
    ``#include <gui_forms/controls/ribbon.hpp>`` (:src:`source <include/gui_forms/controls/ribbon.hpp>`)
-
-   One group of the selected tab as ``Ribbon::realized_groups`` (or ``realized_overlay_groups``) reports it: its ``index`` in the tab's definition, its ``stable_id``, the ``layout`` it currently shows (an index into ``Ribbon::group_layouts``), whether it is ``collapsed`` to a single button, and the geometry of its ``group_*`` parts. A collapsed group shows its button parts and no caption or launcher. Groups scrolled out of the command plane are left out.
 
    .. cpp:member:: std::size_t index
 
@@ -1093,25 +1189,47 @@ Related types
 
    .. cpp:member:: PartGeometry group_region
 
+      The ``group_region`` part of one realized group: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry group_caption
+
+      The ``group_caption`` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_divider
 
+      The ``group_divider`` part of one realized group: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry group_launcher
+
+      The ``group_launcher`` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_launcher_glyph
 
+      The ``group_launcher_glyph`` part of one realized group: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry group_launcher_focus
+
+      The ``group_launcher_focus`` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_button
 
+      The ``group_button`` part of one realized group: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry group_button_icon
+
+      The ``group_button_icon`` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_button_label
 
+      The ``group_button_label`` part of one realized group: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry group_button_glyph
 
+      The ``group_button_glyph`` part of one realized group: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry group_button_focus
+
+      The ``group_button_focus`` part of one realized group: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1119,25 +1237,43 @@ Related types
 
    ``#include <gui_forms/controls/ribbon.hpp>`` (:src:`source <include/gui_forms/controls/ribbon.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry tab_rail
+
+      The ``tab_rail`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry application_button
 
+      The ``application_button`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry application_label
+
+      The ``application_label`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_plane
 
+      The ``command_plane`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry scroll_left
+
+      The ``scroll_left`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_left_glyph
 
+      The ``scroll_left_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry scroll_right
 
+      The ``scroll_right`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry scroll_right_glyph
+
+      The ``scroll_right_glyph`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry help_button
 
@@ -1145,7 +1281,11 @@ Related types
 
    .. cpp:member:: PartGeometry help_label
 
+      The ``help_label`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1153,15 +1293,19 @@ Related types
 
    ``#include <gui_forms/controls/ribbon.hpp>`` (:src:`source <include/gui_forms/controls/ribbon.hpp>`)
 
-   One tab shown on the tab row as ``Ribbon::realized_tabs`` reports it: its ``index`` in the ribbon's tab definitions, its ``stable_id``, the geometry of its ``tab``, ``tab_hover``, ``tab_label`` and ``tab_focus`` parts, and its states. Tabs outside the current application modes, or in a tab set that is not available, are left out.
-
    .. cpp:member:: std::size_t index
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the tab's semantic node.
+
    .. cpp:member:: TabParts parts
 
+      The tab's parts, as dot members.
+
    .. cpp:member:: TabStates states
+
+      The tab's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -1173,13 +1317,19 @@ Related types
 
    .. cpp:member:: PartGeometry tab
 
+      The ``tab`` part of one realized tab: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry tab_hover
 
       The hover layer over the tab's face: the engine's dithered rise (flat at rest), drawn within the tab's body.
 
    .. cpp:member:: PartGeometry tab_label
 
+      The ``tab_label`` part of one realized tab: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry tab_focus
+
+      The ``tab_focus`` part of one realized tab: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1187,15 +1337,23 @@ Related types
 
    ``#include <gui_forms/controls/ribbon.hpp>`` (:src:`source <include/gui_forms/controls/ribbon.hpp>`)
 
-   One ribbon tab's states: ``hot``, ``selected``, ``focus_visible`` and ``disabled`` (a tab whose spec is not ``enabled``, which cannot be selected).
+   The states of one realized tab, as dot members.
 
    .. cpp:member:: bool hot
 
+      Whether one realized tab is in the ``hot`` state.
+
    .. cpp:member:: bool selected
+
+      Whether one realized tab is in the ``selected`` state.
 
    .. cpp:member:: bool focus_visible
 
+      Whether one realized tab is in the ``focus_visible`` state.
+
    .. cpp:member:: bool disabled
+
+      Whether one realized tab is in the ``disabled`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1210,11 +1368,11 @@ Related types
 
    .. cpp:function:: static void assign(RibbonApplicationModesCapability& capability, std::uint32_t incoming)
 
-      Runs the write ``(*control).application_modes = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. Zero throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::uint32_t, RibbonApplicationModesCapability<Declaring>> application_modes
 
-      Default: ``{1U}``.
+      The application modes now shown (one bit per mode; mode 0 by default). Changing them shows the tabs and groups that share a bit; a selected tab that no longer shows gives way as a set's tab does. Zero throws std::invalid_argument. Default: ``{1U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1229,11 +1387,11 @@ Related types
 
    .. cpp:function:: static void assign(RibbonApplicationTextCapability& capability, std::string incoming)
 
-      Runs the write ``(*control).application_text = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. Text that is not valid UTF-8 throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, RibbonApplicationTextCapability<Declaring>> application_text
 
-      Default: ``{"File"}``.
+      The File tab's text, with an optional mnemonic. Text that is not valid UTF-8 throws std::invalid_argument. Default: ``{"File"}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1241,16 +1399,18 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_capabilities.hpp>`)
 
-   Backstage (phase 6; owner decisions 3, 26): a BackstageView the File tab opens over everything below the tab row, instead of the application menu, or null. Escape, the File tab, another tab or a definitive command closes it and returns to the document. A view that already has a parent throws std::invalid_argument.
+   Backstage: a BackstageView the File tab opens over everything below the tab row, instead of the application menu, or null. Escape, the File tab, another tab or a definitive command closes it and returns to the document. A view that already has a parent throws std::invalid_argument.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(RibbonBackstageCapability& capability, std::shared_ptr<BackstageView> incoming)
 
-      Runs the write ``(*control).backstage = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A view that already has a parent throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::shared_ptr<BackstageView>, RibbonBackstageCapability<Declaring>> backstage
+
+      Backstage: a BackstageView the File tab opens over everything below the tab row, instead of the application menu, or null. Escape, the File tab, another tab or a definitive command closes it and returns to the document. A view that already has a parent throws std::invalid_argument.
 
 .. cpp:namespace:: gui_forms
 
@@ -1274,7 +1434,7 @@ Related types
 
    .. cpp:member:: double document_minimum_height
 
-      The document area's declared minimum height in logical units (owner decision 34). The height the ribbon's parent offers it holds the ribbon and the document area under it; the plane hides when that area would be shorter than the minimum, and shows again once it is at least the minimum plus hide_hysteresis. Zero (the default) declares none: the plane hides only when no document area would be left. A negative or non-finite height throws std::invalid_argument.
+      The document area's declared minimum height in logical units. The height the ribbon's parent offers it holds the ribbon and the document area under it; the plane hides when that area would be shorter than the minimum, and shows again once it is at least the minimum plus hide_hysteresis. Zero (the default) declares none: the plane hides only when no document area would be left. A negative or non-finite height throws std::invalid_argument.
 
    .. cpp:member:: bool minimized
 
@@ -1290,11 +1450,11 @@ Related types
 
    .. cpp:member:: std::shared_ptr<BackstageView> backstage
 
-      Backstage (phase 6; owner decisions 3, 26): a BackstageView the File tab opens over everything below the tab row, instead of the application menu, or null. Escape, the File tab, another tab or a definitive command closes it and returns to the document. A view that already has a parent throws std::invalid_argument.
+      Backstage: a BackstageView the File tab opens over everything below the tab row, instead of the application menu, or null. Escape, the File tab, another tab or a definitive command closes it and returns to the document. A view that already has a parent throws std::invalid_argument.
 
    .. cpp:member:: bool focus_region
 
-      Whether the ribbon adds itself to its window's F6 regions when it is attached (owner decision 17). On by default.
+      Whether the ribbon adds itself to its window's F6 regions when it is attached. On by default.
 
    .. cpp:member:: FontSpec font
 
@@ -1318,11 +1478,11 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_color_picker.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_color_picker.hpp>`)
 
-   One entry of the open palette as ``RibbonColorPicker::realized_entries`` reports it, in the palette's local coordinates: its ``index``, its ``stable_id``, its ``kind`` (Automatic, a palette color or a recent color), its ``color`` (none for Automatic), the geometry of its ``entry_*`` parts and its states. Entries run Automatic, then the palette, then the recent colors; the list is empty while the palette is closed.
-
    .. cpp:member:: std::size_t index
 
    .. cpp:member:: std::string stable_id
+
+      The stable ID of the palette entry's semantic node.
 
    .. cpp:member:: RibbonPaletteEntryKind kind
 
@@ -1332,7 +1492,11 @@ Related types
 
    .. cpp:member:: PaletteEntryParts parts
 
+      The palette entry's parts, as dot members.
+
    .. cpp:member:: PaletteEntryStates states
+
+      The palette entry's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -1340,17 +1504,27 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_color_picker.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_color_picker.hpp>`)
 
-   The palette's entries, as its "palette_entry" item system: Automatic, then the palette, then the recent colours.
+   The palette's entries, as its "palette_entry" item system: Automatic, then the palette, then the recent colors.
 
    .. cpp:member:: PartGeometry entry_face
 
+      The ``entry_face`` part of one realized palette entry: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry entry_well
+
+      The ``entry_well`` part of one realized palette entry: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry entry_sample
 
+      The ``entry_sample`` part of one realized palette entry: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry entry_label
 
+      The ``entry_label`` part of one realized palette entry: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry entry_focus
+
+      The ``entry_focus`` part of one realized palette entry: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1358,13 +1532,19 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_color_picker.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_color_picker.hpp>`)
 
-   One palette entry's states: ``hot``, ``selected`` (the color the picker shows) and ``focus_visible``.
+   The states of one realized palette entry, as dot members.
 
    .. cpp:member:: bool hot
 
+      Whether one realized palette entry is in the ``hot`` state.
+
    .. cpp:member:: bool selected
 
+      Whether one realized palette entry is in the ``selected`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether one realized palette entry is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1372,23 +1552,39 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_color_picker.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_color_picker.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
+      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry color_bar
+
+      The ``color_bar`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry color_sample
 
+      The ``color_sample`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry arrow
+
+      The ``arrow`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry arrow_glyph
 
+      The ``arrow_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1408,15 +1604,15 @@ Related types
 
    .. cpp:member:: std::shared_ptr<ColorCommand> command
 
-      The colour command whose value the picker shows and commits, or null; without one the picker keeps its own value.
+      The color command whose value the picker shows and commits, or null; without one the picker keeps its own value.
 
    .. cpp:member:: stxlib::Optional<Color> value
 
-      The colour shown, or none for Automatic: the command's, or the picker's own. A write goes to the command's set_value when there is one.
+      The color shown, or none for Automatic: the command's, or the picker's own. A write goes to the command's set_value when there is one.
 
    .. cpp:member:: ImageId image
 
-      The face's icon, over the colour bar.
+      The face's icon, over the color bar.
 
    .. cpp:member:: std::string text
 
@@ -1428,16 +1624,18 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_color_picker_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_color_picker_capabilities.hpp>`)
 
-   The colour command whose value the picker shows and commits, or null; without one the picker keeps its own value.
+   The color command whose value the picker shows and commits, or null; without one the picker keeps its own value.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(RibbonColorPickerCommandCapability& capability, std::shared_ptr<ColorCommand> incoming)
 
-      Runs the write ``(*control).command = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::shared_ptr<ColorCommand>, RibbonColorPickerCommandCapability<Declaring>> command
+
+      The color command whose value the picker shows and commits, or null; without one the picker keeps its own value.
 
 .. cpp:namespace:: gui_forms
 
@@ -1445,16 +1643,18 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_color_picker_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_color_picker_capabilities.hpp>`)
 
-   The face's icon, over the colour bar.
+   The face's icon, over the color bar.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(RibbonColorPickerImageCapability& capability, ImageId incoming)
 
-      Runs the write ``(*control).image = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ImageId, RibbonColorPickerImageCapability<Declaring>> image
+
+      The face's icon, over the color bar.
 
 .. cpp:namespace:: gui_forms
 
@@ -1462,18 +1662,14 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_color_picker_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_color_picker_capabilities.hpp>`)
 
-   The colour shown, or none for Automatic: the command's, or the picker's own. A write goes to the command's set_value when there is one.
+   The color shown, or none for Automatic: the command's, or the picker's own. A write goes to the command's set_value when there is one.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(RibbonColorPickerValueCapability& capability, stxlib::Optional<Color> incoming)
 
-      Runs the write ``(*control).value = value``: the declaring control stores the value through the command's ``set_value`` when there is a command, else as the picker's own value; the cell keeps no copy.
-
    .. cpp:function:: static stxlib::Optional<Color> read(const RibbonColorPickerValueCapability& capability)
-
-      Runs the read ``(*control).value.read()`` and returns the current value from the command when there is one, else the picker's own value; none means Automatic.
 
    .. cpp:member:: PropertyView<stxlib::Optional<Color>, RibbonColorPickerValueCapability<Declaring>> value
 
@@ -1495,7 +1691,7 @@ Related types
 
    ``#include <gui_forms/controls/ribbon.hpp>`` (:src:`source <include/gui_forms/controls/ribbon.hpp>`)
 
-   One command record. ``stable_id`` is unique within the ribbon (across tabs, groups and commands) and names the command in events, semantics and the published anatomy. A button, toggle or split takes its text (when ``text`` is empty), enabled, visible and checked state from its required ``command``, and runs it on a click; a drop-down's command is optional. ``text`` may carry a mnemonic ("&Paste"). Labels are always shown (owner decision 6); a compact command with an image may leave its label out (``show_label`` false: an authored icon-only command, decision 30). ``drop_down`` is the menu of a split or drop-down command. A hosted command's ``text`` is its control's accessible name (and a check box's caption); ``choices`` are a combo box's items and ``width`` its field's width in logical units (zero for the default). A text box or numeric up-down also shows its ``text`` as a label part (Office's field label): at the field's left when its group stacks rows, above the field when the group's layout has one row; ``show_label`` false leaves an unlabelled field. A gallery command's ``gallery`` is an in-ribbon RibbonGallery the application made and configured; the ribbon adds it as its child and sets its column count. A font control's ``font_control`` and a colour picker's ``color_picker`` are, likewise, the application's controls, which the ribbon adds and places on one row. ``beside_previous`` places a compact or hosted command in the previous command's row, to its right, instead of in a row of its own (the Windows Ribbon Framework's control groups, which stay together in a row): Save over Undo and Redo is Save, then Undo, then Redo beside Undo. A row of commands side by side counts as one of the layout's rows, and the column is as wide as its widest row. It is ignored where the command, or the one before it, is large or a gallery in the layout in force; the group's first command may not set it.
+   One command record. ``stable_id`` is unique within the ribbon (across tabs, groups and commands) and names the command in events, semantics and the published anatomy. A button, toggle or split takes its text (when ``text`` is empty), enabled, visible and checked state from its required ``command``, and runs it on a click; a drop-down's command is optional. ``text`` may carry a mnemonic ("&Paste"). Labels are always shown; a compact command with an image may leave its label out (``show_label`` false: an authored icon-only command, decision 30). ``drop_down`` is the menu of a split or drop-down command. A hosted command's ``text`` is its control's accessible name (and a check box's caption); ``choices`` are a combo box's items and ``width`` its field's width in logical units (zero for the default). A text box or numeric up-down also shows its ``text`` as a label part (Office's field label): at the field's left when its group stacks rows, above the field when the group's layout has one row; ``show_label`` false leaves an unlabelled field. A gallery command's ``gallery`` is an in-ribbon RibbonGallery the application made and configured; the ribbon adds it as its child and sets its column count. A font control's ``font_control`` and a color picker's ``color_picker`` are, likewise, the application's controls, which the ribbon adds and places on one row. ``beside_previous`` places a compact or hosted command in the previous command's row, to its right, instead of in a row of its own (the Windows Ribbon Framework's control groups, which stay together in a row): Save over Undo and Redo is Save, then Undo, then Redo beside Undo. A row of commands side by side counts as one of the layout's rows, and the column is as wide as its widest row. It is ignored where the command, or the one before it, is large or a gallery in the layout in force; the group's first command may not set it.
 
    .. cpp:member:: std::string stable_id
 
@@ -1549,18 +1745,18 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_capabilities.hpp>`)
 
-   The document area's declared minimum height in logical units (owner decision 34). The height the ribbon's parent offers it holds the ribbon and the document area under it; the plane hides when that area would be shorter than the minimum, and shows again once it is at least the minimum plus hide_hysteresis. Zero (the default) declares none: the plane hides only when no document area would be left. A negative or non-finite height throws std::invalid_argument.
+   The document area's declared minimum height in logical units. The height the ribbon's parent offers it holds the ribbon and the document area under it; the plane hides when that area would be shorter than the minimum, and shows again once it is at least the minimum plus hide_hysteresis. Zero (the default) declares none: the plane hides only when no document area would be left. A negative or non-finite height throws std::invalid_argument.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(RibbonDocumentMinimumHeightCapability& capability, double incoming)
 
-      Runs the write ``(*control).document_minimum_height = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A negative or non-finite height throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, RibbonDocumentMinimumHeightCapability<Declaring>> document_minimum_height
 
-      Default: ``{0.0}``.
+      The document area's declared minimum height in logical units. The height the ribbon's parent offers it holds the ribbon and the document area under it; the plane hides when that area would be shorter than the minimum, and shows again once it is at least the minimum plus hide_hysteresis. Zero (the default) declares none: the plane hides only when no document area would be left. A negative or non-finite height throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1582,18 +1778,18 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_capabilities.hpp>`)
 
-   Whether the ribbon adds itself to its window's F6 regions when it is attached (owner decision 17). On by default.
+   Whether the ribbon adds itself to its window's F6 regions when it is attached. On by default.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(RibbonFocusRegionCapability& capability, bool incoming)
 
-      Runs the write ``(*control).focus_region = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, RibbonFocusRegionCapability<Declaring>> focus_region
 
-      Default: ``{true}``.
+      Whether the ribbon adds itself to its window's F6 regions when it is attached. On by default. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1601,13 +1797,19 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_font_control.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_font_control.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry family_field
 
+      The ``family_field`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry size_field
+
+      The ``size_field`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1641,9 +1843,11 @@ Related types
 
    .. cpp:function:: static void assign(RibbonFontControlCommandCapability& capability, std::shared_ptr<FontCommand> incoming)
 
-      Runs the write ``(*control).command = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::shared_ptr<FontCommand>, RibbonFontControlCommandCapability<Declaring>> command
+
+      The font command whose value the fields show and commit, or null; without one the control keeps its own value.
 
 .. cpp:namespace:: gui_forms
 
@@ -1658,11 +1862,7 @@ Related types
 
    .. cpp:function:: static void assign(RibbonFontControlValueCapability& capability, FontChoice incoming)
 
-      Runs the write ``(*control).value = value``: the declaring control stores the value through the command's ``set_value`` when there is a command, else as the control's own value (a value :cpp:class:`FontCommand <gui_forms::FontCommand>` refuses throws ``std::invalid_argument``); the cell keeps no copy.
-
    .. cpp:function:: static FontChoice read(const RibbonFontControlValueCapability& capability)
-
-      Runs the read ``(*control).value.read()`` and returns the current value from the command when there is one, else the control's own value.
 
    .. cpp:member:: PropertyView<FontChoice, RibbonFontControlValueCapability<Declaring>> value
 
@@ -1671,8 +1871,6 @@ Related types
 .. cpp:struct:: RibbonGallery::Category final
 
    ``#include <gui_forms/controls/ribbon_gallery.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_gallery.hpp>`)
-
-   One category caption in view as ``RibbonGallery::realized_categories`` reports it (drop-down form only): its ``index`` in the gallery's categories, its ``stable_id``, and the geometry of its ``category_caption`` and ``category_divider`` parts.
 
    .. cpp:member:: std::size_t index
 
@@ -1690,7 +1888,11 @@ Related types
 
    .. cpp:member:: PartGeometry category_caption
 
+      The ``category_caption`` part of one realized category: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry category_divider
+
+      The ``category_divider`` part of one realized category: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1698,15 +1900,19 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_gallery.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_gallery.hpp>`)
 
-   One gallery item in view as ``RibbonGallery::realized_items`` reports it: its ``index`` in the gallery's item list, its ``stable_id``, the geometry of its ``item_*`` parts and its states.
-
    .. cpp:member:: std::size_t index
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -1718,13 +1924,23 @@ Related types
 
    .. cpp:member:: PartGeometry item_face
 
+      The ``item_face`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry item_selection
+
+      The ``item_selection`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_icon
 
+      The ``item_icon`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry item_label
 
+      The ``item_label`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry item_focus
+
+      The ``item_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1732,19 +1948,31 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_gallery.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_gallery.hpp>`)
 
-   One gallery item's states: ``hot``, ``pressed``, ``selected`` (the item ``selected_id`` names), ``current`` (the item keyboard navigation is on), ``disabled`` and ``focus_visible`` (the current item while the gallery has focus and the focus cue shows).
+   The states of one realized item, as dot members.
 
    .. cpp:member:: bool hot
 
+      Whether one realized item is in the ``hot`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether one realized item is in the ``pressed`` state.
 
    .. cpp:member:: bool selected
 
+      Whether one realized item is in the ``selected`` state.
+
    .. cpp:member:: bool current
+
+      Whether one realized item is in the ``current`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether one realized item is in the ``disabled`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether one realized item is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1752,27 +1980,47 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_gallery.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_gallery.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry well
+
+      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_viewport
 
+      The ``item_viewport`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry scroll_up
+
+      The ``scroll_up`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_up_glyph
 
+      The ``scroll_up_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry scroll_down
+
+      The ``scroll_down`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_down_glyph
 
+      The ``scroll_down_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry more_button
+
+      The ``more_button`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry more_glyph
 
+      The ``more_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1803,7 +2051,7 @@ Related types
 
    .. cpp:member:: std::size_t columns
 
-      In-ribbon form: the current column count, kept inside the column range (owner decision RB-8: the ribbon's scaling gives up one column at a time within it). A count outside the range throws std::out_of_range.
+      In-ribbon form: the current column count, kept inside the column range. A count outside the range throws std::out_of_range.
 
    .. cpp:member:: std::optional<std::string> selected_id
 
@@ -1827,18 +2075,14 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_gallery_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_gallery_capabilities.hpp>`)
 
-   In-ribbon form: the current column count, kept inside the column range (owner decision RB-8: the ribbon's scaling gives up one column at a time within it). A count outside the range throws std::out_of_range.
+   In-ribbon form: the current column count, kept inside the column range. A count outside the range throws std::out_of_range.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(RibbonGalleryColumnsCapability& capability, std::size_t incoming)
 
-      Runs the write ``(*control).columns = value``: the declaring control stores the value as the in-ribbon column count (a count outside the column range throws ``std::out_of_range``); the cell keeps no copy.
-
    .. cpp:function:: static std::size_t read(const RibbonGalleryColumnsCapability& capability)
-
-      Runs the read ``(*control).columns.read()`` and returns the in-ribbon column count.
 
    .. cpp:member:: PropertyView<std::size_t, RibbonGalleryColumnsCapability<Declaring>> columns
 
@@ -1855,9 +2099,11 @@ Related types
 
    .. cpp:function:: static void assign(RibbonGalleryCommandCapability& capability, std::shared_ptr<GalleryCommand> incoming)
 
-      Runs the write ``(*control).command = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::shared_ptr<GalleryCommand>, RibbonGalleryCommandCapability<Declaring>> command
+
+      The value command whose value the selection follows, which a click or Enter commits and which receives previews, or null. Without one the gallery keeps its own selection and offers no preview.
 
 .. cpp:namespace:: gui_forms
 
@@ -1892,11 +2138,11 @@ Related types
 
    .. cpp:function:: static void assign(RibbonGalleryItemSizeCapability& capability, Size incoming)
 
-      Runs the write ``(*control).item_size = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A size outside 16 to 256 on either side throws ``std::out_of_range``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<Size, RibbonGalleryItemSizeCapability<Declaring>> item_size
 
-      Default: ``{Size{48.0, 48.0}}``.
+      Every item's image area, in logical units at text scale 1. A size outside 16 to 256 on either side throws std::out_of_range. Default: ``{Size{48.0, 48.0}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1911,11 +2157,7 @@ Related types
 
    .. cpp:function:: static void assign(RibbonGallerySelectedIdCapability& capability, std::optional<std::string> incoming)
 
-      Runs the write ``(*control).selected_id = value``: the declaring control stores the value as the selection without committing it, through the command's ``set_value`` when there is a command (an ID the gallery does not have throws ``std::invalid_argument``); the cell keeps no copy.
-
    .. cpp:function:: static std::optional<std::string> read(const RibbonGallerySelectedIdCapability& capability)
-
-      Runs the read ``(*control).selected_id.read()`` and returns the current value from the command's value, or the gallery's own selection.
 
    .. cpp:member:: PropertyView<std::optional<std::string>, RibbonGallerySelectedIdCapability<Declaring>> selected_id
 
@@ -1932,9 +2174,11 @@ Related types
 
    .. cpp:function:: static void assign(RibbonGalleryShowLabelsCapability& capability, bool incoming)
 
-      Runs the write ``(*control).show_labels = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, RibbonGalleryShowLabelsCapability<Declaring>> show_labels
+
+      Whether labels show under the images.
 
 .. cpp:namespace:: gui_forms
 
@@ -1949,11 +2193,11 @@ Related types
 
    .. cpp:function:: static void assign(RibbonGalleryVisibleRowsCapability& capability, std::size_t incoming)
 
-      Runs the write ``(*control).visible_rows = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A count outside 1 to 8 throws ``std::out_of_range``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::size_t, RibbonGalleryVisibleRowsCapability<Declaring>> visible_rows
 
-      Default: ``{3U}``.
+      In-ribbon form: the rows shown (1 to 8). A count outside that throws std::out_of_range. Default: ``{3U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1961,7 +2205,7 @@ Related types
 
    ``#include <gui_forms/controls/ribbon.hpp>`` (:src:`source <include/gui_forms/controls/ribbon.hpp>`)
 
-   One layout of a group (the WPF/MFC model, owner decision 5): the image size of each command and how many compact commands stack in a column. Labels never drop (decision 6), so a layout only changes image sizes and rows. ``command_sizes`` holds one size per command of the group, in command order, or is empty for the commands' own sizes (``RibbonCommandSpec::size``); entries for hosted and gallery commands are ignored. A collapsed layout has no sizes. ``rows`` (1 to 3) is the number of compact and hosted command rows per column. The rows stand from the top of the plane at the three-row pitch, so a column of one or two rows aligns with the tops of the large commands beside it rather than centring in the plane.
+   One layout of a group: the image size of each command and how many compact commands stack in a column. Labels never drop, so a layout only changes image sizes and rows. ``command_sizes`` holds one size per command of the group, in command order, or is empty for the commands' own sizes (``RibbonCommandSpec::size``); entries for hosted and gallery commands are ignored. A collapsed layout has no sizes. ``rows`` (1 to 3) is the number of compact and hosted command rows per column. The rows stand from the top of the plane at the three-row pitch, so a column of one or two rows aligns with the tops of the large commands beside it rather than centering in the plane.
 
    .. cpp:member:: RibbonGroupSize size
 
@@ -2010,11 +2254,11 @@ Related types
 
    .. cpp:function:: static void assign(RibbonHelpButtonVisibleCapability& capability, bool incoming)
 
-      Runs the write ``(*control).help_button_visible = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, RibbonHelpButtonVisibleCapability<Declaring>> help_button_visible
 
-      Default: ``{false}``.
+      Whether the help button (a question mark at the right end of the tab row, owner ruling N4) shows. Pressing and releasing it raises help_button_clicked; a HelpBookSystem attached with attach_ribbon answers it with the window's help card. False by default. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2069,11 +2313,11 @@ Related types
 
    .. cpp:function:: static void assign(RibbonMinimizedCapability& capability, bool incoming)
 
-      Runs the write ``(*control).minimized = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A change closes the menus and the group overlay and raises ``minimized_changed``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, RibbonMinimizedCapability<Declaring>> minimized
 
-      Default: ``{false}``.
+      Whether the command plane is hidden, leaving the tab row. A change closes the menus and the group overlay and raises minimized_changed. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2088,11 +2332,11 @@ Related types
 
    .. cpp:function:: static void assign(RibbonRecentCaptionCapability& capability, std::string incoming)
 
-      Runs the write ``(*control).recent_caption = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. Text that is not valid UTF-8 throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<std::string, RibbonRecentCaptionCapability<Declaring>> recent_caption
 
-      Default: ``{"Recent documents"}``.
+      The caption of the application menu's recent pane. Text that is not valid UTF-8 throws std::invalid_argument. Default: ``{"Recent documents"}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2100,7 +2344,7 @@ Related types
 
    ``#include <gui_forms/controls/ribbon.hpp>`` (:src:`source <include/gui_forms/controls/ribbon.hpp>`)
 
-   One item of the application menu's recent pane (stage RB, phase 6): a recently used document, shown numbered under the pane's caption, with its ``description`` (a folder, say) for accessibility.
+   One item of the application menu's recent pane: a recently used document, shown numbered under the pane's caption, with its ``description`` (a folder, say) for accessibility.
 
    .. cpp:member:: std::string stable_id
 
@@ -2125,8 +2369,6 @@ Related types
 .. cpp:struct:: RibbonReductionStep final
 
    ``#include <gui_forms/controls/ribbon.hpp>`` (:src:`source <include/gui_forms/controls/ribbon.hpp>`)
-
-   One step of a tab's authored reduction order (``RibbonTabSpec::reduction_order``), taken as the ribbon narrows: ``group``, the stable ID of a group on the same tab, moves to its next layout (:cpp:enumerator:`RibbonReductionKind::layout <gui_forms::RibbonReductionKind::layout>`) or its gallery gives up one column (:cpp:enumerator:`RibbonReductionKind::gallery_column <gui_forms::RibbonReductionKind::gallery_column>`).
 
    .. cpp:member:: std::string group
 
@@ -2165,11 +2407,7 @@ Related types
 
    .. cpp:function:: static void assign(RibbonSelectedTabCapability& capability, stxlib::Optional<std::size_t> incoming)
 
-      Runs the write ``(*control).selected_tab = value``: the declaring control stores the value as the ribbon's selected tab, remembered as the user's choice (a write past the end throws ``std::out_of_range``; a tab not shown, or none, throws ``std::invalid_argument``); the cell keeps no copy.
-
    .. cpp:function:: static stxlib::Optional<std::size_t> read(const RibbonSelectedTabCapability& capability)
-
-      Runs the read ``(*control).selected_tab.read()`` and returns the current value from the ribbon's selection.
 
    .. cpp:member:: PropertyView<stxlib::Optional<std::size_t>, RibbonSelectedTabCapability<Declaring>> selected_tab
 
@@ -2179,7 +2417,7 @@ Related types
 
    ``#include <gui_forms/controls/ribbon_state.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_state.hpp>`)
 
-   What a ribbon window keeps between sessions: the Quick Access Toolbar's command IDs in order, its placement, and whether the ribbon is minimized. The last selected tab is not kept. The ribbon is not a layout (owner decision RB-44, revising RB-12): these are a settings permutation the program saves with its own settings; the ribbon never saves them on its own. The program captures and applies the state (capture_ribbon_state, apply_ribbon_state) and stores it as text (serialize_ribbon_state, parse_ribbon_state).
+   What a ribbon window keeps between sessions: the Quick Access Toolbar's command IDs in order, its placement, and whether the ribbon is minimized. The last selected tab is not kept. The ribbon is not a layout: these are a settings permutation the program saves with its own settings; the ribbon never saves them on its own. The program captures and applies the state (capture_ribbon_state, apply_ribbon_state) and stores it as text (serialize_ribbon_state, parse_ribbon_state).
 
    .. cpp:member:: std::vector<std::string> quick_access_command_ids
 
@@ -2198,8 +2436,6 @@ Related types
 .. cpp:struct:: RibbonStateDiagnostic final
 
    ``#include <gui_forms/controls/ribbon_state.hpp>`` (:src:`source <include/gui_forms/controls/ribbon_state.hpp>`)
-
-   One line of saved ribbon state that ``parse_ribbon_state`` did not use: its one-based ``line`` number and the ``issue`` (a missing or unsupported header, a malformed line, an invalid value, a duplicate key, or too many command IDs). The entry keeps its built-in default.
 
    .. cpp:member:: std::size_t line
 
@@ -2248,11 +2484,11 @@ Related types
 
    .. cpp:function:: static void assign(RibbonTabsActivateOnReleaseCapability& capability, bool incoming)
 
-      Runs the write ``(*control).tabs_activate_on_release = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, RibbonTabsActivateOnReleaseCapability<Declaring>> tabs_activate_on_release
 
-      Default: ``{false}``.
+      Whether a tab is selected when the pointer is released over the tab it was pressed on (a click), instead of on the press (false, the default, as Office's ribbon does; the ribbon study does not decide it). The keyboard, mnemonics and accessibility select at once either way. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2260,7 +2496,7 @@ Related types
 
    ``#include <gui_forms/controls/ribbon.hpp>`` (:src:`source <include/gui_forms/controls/ribbon.hpp>`)
 
-   A contextual tab set (stage RB, phase 5): tabs that show while the application makes the set available, such as while a picture is selected. A shown set is marked by a tint from the theme's accent ramp on its tabs and on the command plane of its selected tab (owner decisions 14, 22, 25), with no captioned band; ``caption`` ("Picture Tools") names the set to accessibility.
+   A contextual tab set: tabs that show while the application makes the set available, such as while a picture is selected. A shown set is marked by a tint from the theme's accent ramp on its tabs and on the command plane of its selected tab, with no captioned band; ``caption`` ("Picture Tools") names the set to accessibility.
 
    .. cpp:member:: std::string stable_id
 
@@ -2272,7 +2508,7 @@ Related types
 
    ``#include <gui_forms/controls/ribbon.hpp>`` (:src:`source <include/gui_forms/controls/ribbon.hpp>`)
 
-   A tab. ``text`` may carry a mnemonic ("&Home"). ``reduction_order`` is the order in which its groups shrink as the ribbon narrows; after it (or without it) every group that can still shrink does so one step at a time, right to left, repeating (WPF's cycle, decision 32). ``tab_set`` names the contextual tab set the tab belongs to (empty: a core tab); ``modes`` are the application modes it shows in. ``width`` is an authored width in logical units, scaled with the text as the tab row is (none: the label's width, at its widest state font, plus the theme's padding; Plan Paint's tabs carry their own widths); above zero and at most Ribbon::maximum_tab_width. A tab that is not ``enabled`` shows in the disabled state and cannot be selected: the pointer, the keyboard, mnemonics and accessibility pass it by, and a selection that would fall on it falls back to another tab. A panel tab: ``panel`` is a control the application made, which the ribbon adds as its child and sizes to the whole command plane while the tab is selected, in place of groups (the application's own command area, such as a palette or an atlas). It has no groups and no reduction order, and is unowned or already this ribbon's; the ribbon removes it when a new definition no longer names it. Its keyboard stops and semantics are its own, as a hosted control's are.
+   A tab. ``text`` may carry a mnemonic ("&Home"). ``reduction_order`` is the order in which its groups shrink as the ribbon narrows; after it (or without it) every group that can still shrink does so one step at a time, right to left, repeating. ``tab_set`` names the contextual tab set the tab belongs to (empty: a core tab); ``modes`` are the application modes it shows in. ``width`` is an authored width in logical units, scaled with the text as the tab row is (none: the label's width, at its widest state font, plus the theme's padding; Plan Paint's tabs carry their own widths); above zero and at most Ribbon::maximum_tab_width. A tab that is not ``enabled`` shows in the disabled state and cannot be selected: the pointer, the keyboard, mnemonics and accessibility pass it by, and a selection that would fall on it falls back to another tab. A panel tab: ``panel`` is a control the application made, which the ribbon adds as its child and sizes to the whole command plane while the tab is selected, in place of groups (the application's own command area, such as a palette or an atlas). It has no groups and no reduction order, and is unowned or already this ribbon's; the ribbon removes it when a new definition no longer names it. Its keyboard stops and semantics are its own, as a hosted control's are.
 
    .. cpp:member:: std::string stable_id
 
@@ -2302,15 +2538,23 @@ Related types
 
    ``#include <gui_forms/controls/status_strip.hpp>`` (:src:`source <include/gui_forms/controls/status_strip.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's, and its items are ToolStrip's "item" system.
+   The parts it publishes, as dot members; its states are Control's, and its items are ToolStrip's "item" system.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry sizing_grip
 
+      The ``sizing_grip`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2318,15 +2562,19 @@ Related types
 
    ``#include <gui_forms/controls/tool_strip.hpp>`` (:src:`source <include/gui_forms/controls/tool_strip.hpp>`)
 
-   One item laid out on the strip as ``ToolStrip::realized_items`` reports it, in strip order (items in the overflow menu are left out): its ``index`` in the strip's item list, its ``stable_id``, the geometry of its ``item_*`` parts (including the hosted control of a combo box, text box or progress bar item) and its states.
-
    .. cpp:member:: std::size_t index
 
    .. cpp:member:: std::string stable_id
 
+      The stable ID of the item's semantic node.
+
    .. cpp:member:: ItemParts parts
 
+      The item's parts, as dot members.
+
    .. cpp:member:: ItemStates states
+
+      The item's states, as dot members.
 
 .. cpp:namespace:: gui_forms
 
@@ -2338,17 +2586,31 @@ Related types
 
    .. cpp:member:: PartGeometry item_face
 
+      The ``item_face`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry item_icon
+
+      The ``item_icon`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_label
 
+      The ``item_label`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry item_arrow
+
+      The ``item_arrow`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_arrow_glyph
 
+      The ``item_arrow_glyph`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry item_separator
 
+      The ``item_separator`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry item_focus
+
+      The ``item_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_combo_box
 
@@ -2356,7 +2618,11 @@ Related types
 
    .. cpp:member:: PartGeometry item_text_box
 
+      The ``item_text_box`` part of one realized item: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry item_progress_bar
+
+      The ``item_progress_bar`` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2364,19 +2630,31 @@ Related types
 
    ``#include <gui_forms/controls/tool_strip.hpp>`` (:src:`source <include/gui_forms/controls/tool_strip.hpp>`)
 
-   One tool strip item's states: ``hot``, ``pressed``, ``checked``, ``open`` (its drop-down is open), ``disabled`` and ``focus_visible``.
+   The states of one realized item, as dot members.
 
    .. cpp:member:: bool hot
 
+      Whether one realized item is in the ``hot`` state.
+
    .. cpp:member:: bool pressed
+
+      Whether one realized item is in the ``pressed`` state.
 
    .. cpp:member:: bool checked
 
+      Whether one realized item is in the ``checked`` state.
+
    .. cpp:member:: bool open
+
+      Whether one realized item is in the ``open`` state.
 
    .. cpp:member:: bool disabled
 
+      Whether one realized item is in the ``disabled`` state.
+
    .. cpp:member:: bool focus_visible
+
+      Whether one realized item is in the ``focus_visible`` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2384,19 +2662,31 @@ Related types
 
    ``#include <gui_forms/controls/tool_strip.hpp>`` (:src:`source <include/gui_forms/controls/tool_strip.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry grip
 
+      The ``grip`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry overflow_button
+
+      The ``overflow_button`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry overflow_glyph
 
+      The ``overflow_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry focus
+
+      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2411,11 +2701,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolStripAllowMergeCapability& capability, bool incoming)
 
-      Runs the write ``(*control).allow_merge = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, ToolStripAllowMergeCapability<Declaring>> allow_merge
 
-      Default: ``{true}``.
+      Whether the strip takes part in merging, as source or target (Windows Forms' AllowMerge; merge_strips). On by default. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2463,19 +2753,31 @@ Related types
 
    ``#include <gui_forms/controls/tool_strip_container.hpp>`` (:src:`source <include/gui_forms/controls/tool_strip_container.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry top_panel
+
+      The ``top_panel`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry bottom_panel
 
+      The ``bottom_panel`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry left_panel
+
+      The ``left_panel`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry right_panel
 
+      The ``right_panel`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry content_panel
+
+      The ``content_panel`` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry drag_stamp
 
@@ -2483,7 +2785,11 @@ Related types
 
    .. cpp:member:: PartGeometry drag_stamp_image
 
+      The ``drag_stamp_image`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry drop_marker
+
+      The ``drop_marker`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2498,11 +2804,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolStripContainerBottomPanelVisibleCapability& capability, bool incoming)
 
-      Runs the write ``(*control).bottom_panel_visible = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, ToolStripContainerBottomPanelVisibleCapability<Declaring>> bottom_panel_visible
 
-      Default: ``{true}``.
+      Whether the bottom panel shows (Windows Forms' BottomToolStripPanelVisible; default true). A hidden panel takes no room and shows none of its strips. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2548,11 +2854,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolStripContainerDragThresholdCapability& capability, double incoming)
 
-      Runs the write ``(*control).drag_threshold = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A value outside 1 to 64 throws ``std::out_of_range``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, ToolStripContainerDragThresholdCapability<Declaring>> drag_threshold
 
-      Default: ``{4.0}``.
+      How far the pointer moves from a grip press before it drags (4 units; a host may set 1 to 64). A value outside that range throws std::out_of_range and changes nothing. Default: ``{4.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2567,11 +2873,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolStripContainerLeftPanelVisibleCapability& capability, bool incoming)
 
-      Runs the write ``(*control).left_panel_visible = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, ToolStripContainerLeftPanelVisibleCapability<Declaring>> left_panel_visible
 
-      Default: ``{true}``.
+      Whether the left panel shows (Windows Forms' LeftToolStripPanelVisible; default true). A hidden panel takes no room and shows none of its strips. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2586,11 +2892,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolStripContainerRightPanelVisibleCapability& capability, bool incoming)
 
-      Runs the write ``(*control).right_panel_visible = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, ToolStripContainerRightPanelVisibleCapability<Declaring>> right_panel_visible
 
-      Default: ``{true}``.
+      Whether the right panel shows (Windows Forms' RightToolStripPanelVisible; default true). A hidden panel takes no room and shows none of its strips. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2605,11 +2911,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolStripContainerTopPanelVisibleCapability& capability, bool incoming)
 
-      Runs the write ``(*control).top_panel_visible = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, ToolStripContainerTopPanelVisibleCapability<Declaring>> top_panel_visible
 
-      Default: ``{true}``.
+      Whether the top panel shows (Windows Forms' TopToolStripPanelVisible; default true). A hidden panel takes no room and shows none of its strips. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2658,11 +2964,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolStripEndReserveCapability& capability, double incoming)
 
-      Runs the write ``(*control).end_reserve = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. A width that is negative, not finite or over 64 throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<double, ToolStripEndReserveCapability<Declaring>> end_reserve
 
-      Default: ``{0.0}``.
+      For QuickAccessToolbar: logical units kept free at the strip's far end for a part the derived control paints there (its customize button); items and the overflow button sit before it. Zero by default. A width that is negative, not finite or over 64 throws std::invalid_argument. Default: ``{0.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2677,11 +2983,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolStripGripVisibleCapability& capability, bool incoming)
 
-      Runs the write ``(*control).grip_visible = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, ToolStripGripVisibleCapability<Declaring>> grip_visible
 
-      Default: ``{true}``.
+      Whether the grip is shown at the strip's start (Windows Forms' GripStyle; default true). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2713,7 +3019,7 @@ Related types
 
    ``#include <gui_forms/controls/tool_strip.hpp>`` (:src:`source <include/gui_forms/controls/tool_strip.hpp>`)
 
-   One item. ``stable_id`` is unique within the strip and names the item in events, semantics and the published anatomy. An item with a ``command`` takes its text (when ``text`` is empty), enabled, visible and checked state from it, and a click executes it. An item without one uses ``text``, ``enabled``, ``visible`` and the strip's own checked state. ``drop_down`` is the menu of a drop-down or split button and must be empty for other kinds. ``spring`` is honoured only by StatusStrip, on labels: spring labels share the width the other items leave. A hosted item (combo box, text box, progress bar) takes no command, menu or check. Its ``text`` is the hosted control's accessible name, ``choices`` are a combo box's items, and ``width`` its width in logical units (zero for the default: 120 for a combo box, 100 otherwise). Hosted items never move to the overflow menu, whatever their ``overflow``: a menu row cannot hold a control. The application reaches the control through combo_box(), text_box() or progress_bar(); it keeps its state while set_items keeps an item of the same ID and kind. ``tool_tip_text`` is the item's plain tooltip (owner, 2026-10-28): the window's presenter shows it over the item, and keyboard focus on the item shows it below the item; empty shows none. It reaches the item's semantic node (SemanticNode::tool_tip), and a hosted item's control as that control's tooltip text.
+   One item. ``stable_id`` is unique within the strip and names the item in events, semantics and the published anatomy. An item with a ``command`` takes its text (when ``text`` is empty), enabled, visible and checked state from it, and a click executes it. An item without one uses ``text``, ``enabled``, ``visible`` and the strip's own checked state. ``drop_down`` is the menu of a drop-down or split button and must be empty for other kinds. ``spring`` is honored only by StatusStrip, on labels: spring labels share the width the other items leave. A hosted item (combo box, text box, progress bar) takes no command, menu or check. Its ``text`` is the hosted control's accessible name, ``choices`` are a combo box's items, and ``width`` its width in logical units (zero for the default: 120 for a combo box, 100 otherwise). Hosted items never move to the overflow menu, whatever their ``overflow``: a menu row cannot hold a control. The application reaches the control through combo_box(), text_box() or progress_bar(); it keeps its state while set_items keeps an item of the same ID and kind. ``tool_tip_text`` is the item's plain tooltip: the window's presenter shows it over the item, and keyboard focus on the item shows it below the item; empty shows none. It reaches the item's semantic node (SemanticNode::tool_tip), and a hosted item's control as that control's tooltip text.
 
    .. cpp:member:: std::string stable_id
 
@@ -2808,11 +3114,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolStripOrientationCapability& capability, Orientation incoming)
 
-      Runs the write ``(*control).orientation = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. Setting a :cpp:class:`StatusStrip <gui_forms::StatusStrip>` vertical throws ``std::logic_error``; an unknown orientation throws ``std::invalid_argument``.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<Orientation, ToolStripOrientationCapability<Declaring>> orientation
 
-      Default: ``{Orientation::horizontal}``.
+      Horizontal strips run left to right; vertical strips run top to bottom and are as wide as their widest item. A StatusStrip stays horizontal and throws std::logic_error when set vertical; an unknown orientation throws std::invalid_argument. Default: ``{Orientation::horizontal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2820,11 +3126,15 @@ Related types
 
    ``#include <gui_forms/controls/tool_strip_panel.hpp>`` (:src:`source <include/gui_forms/controls/tool_strip_panel.hpp>`)
 
-   Stage T1 anatomy, as dot members; its states are Control's.
+   The parts it publishes, as dot members; its states are Control's.
 
    .. cpp:member:: PartGeometry region
 
+      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+
    .. cpp:member:: PartGeometry face
+
+      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2854,11 +3164,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolStripPanelEdgePropertyCapability& capability, ToolStripPanelEdge incoming)
 
-      Runs the write ``(*control).edge = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event. An invalid edge throws ``std::invalid_argument``; an edge that would turn a joined :cpp:class:`StatusStrip <gui_forms::StatusStrip>` vertical throws ``std::logic_error``. A change turns the joined strips to the edge's orientation.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<ToolStripPanelEdge, ToolStripPanelEdgePropertyCapability<Declaring>> edge
 
-      Default: ``{ToolStripPanelEdge::top}``.
+      The side of the container the panel lines; changing it turns the joined strips to its orientation. An invalid edge throws std::invalid_argument, and an edge that would turn a joined StatusStrip vertical throws std::logic_error; either changes nothing. Default: ``{ToolStripPanelEdge::top}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2873,9 +3183,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolStripSizingGripVisibleCapability& capability, bool incoming)
 
-      Runs the write ``(*control).sizing_grip_visible = value``: the declaring control's checks first (a refused value throws and changes nothing), then the store. An equal value stops there; a different one runs the control's side effects and raises its change event.
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
 
    .. cpp:member:: PropertyCell<bool, ToolStripSizingGripVisibleCapability<Declaring>> sizing_grip_visible
+
+      Whether a sizing grip is drawn at the strip's far end (StatusStrip's SizingGrip; default false).
 
 Enumerations
 ------------

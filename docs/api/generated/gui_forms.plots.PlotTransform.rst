@@ -70,7 +70,7 @@ gui_forms::plots::PlotTransform
       * - :cpp:func:`map_points <gui_forms::plots::PlotTransform::map_points>`
         - Maps ``xs`` and ``ys`` (equal lengths) into ``out`` (at least as long); returns the count written (0 when the sizes do not fit).
       * - :cpp:func:`snap_line <gui_forms::plots::PlotTransform::snap_line>`
-        - ``coordinate`` moved to the nearest device pixel centre for a stroke of ``width`` logical units whose device width rounds to an odd number of pixels; to the nearest pixel boundary for an even one.
+        - ``coordinate`` moved to the nearest device pixel center for a stroke of ``width`` logical units whose device width rounds to an odd number of pixels; to the nearest pixel boundary for an even one.
 
    .. seealso::
 
@@ -177,4 +177,4 @@ gui_forms::plots::PlotTransform
 
    .. cpp:function:: double snap_line(double coordinate, double width) const noexcept
 
-      ``coordinate`` moved to the nearest device pixel centre for a stroke of ``width`` logical units whose device width rounds to an odd number of pixels; to the nearest pixel boundary for an even one.
+      ``coordinate`` moved to the nearest device pixel center for a stroke of ``width`` logical units whose device width rounds to an odd number of pixels; to the nearest pixel boundary for an even one.
