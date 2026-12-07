@@ -1204,13 +1204,6 @@ void detail::FrameSequence::prepare_frame() {
     frame_.frame_described = 0U;
     frame_.frame_presented = 0U;
     frame_.frame_visited = 0U;
-    // A frame with no mark pending (a live surface's display-link tick
-    // takes damage every frame) only presents: nothing to settle, resolve,
-    // lay out, describe, present from a specification or place.
-    if (quiet_frame()) {
-        Access::schedule_deferred_input_drain(surface_);
-        return;
-    }
     Access::settle_dirty(surface_);
     run_resolve_engine();
     Access::ensure_layout(surface_, true);
@@ -1258,21 +1251,6 @@ void detail::FrameSequence::prepare_frame() {
     // pixels would reach this frame's draw through the chunks already
     // described, which show the slot's old content.
     Access::schedule_deferred_input_drain(surface_);
-}
-
-bool detail::FrameSequence::quiet_frame() const noexcept {
-    if (!Access::settle_quiet(surface_)) return false;
-    const detail::tracker::Segment& segment = Access::segment(surface_);
-    if (segment.frame_bits_pending(detail::tracker::FrameBit::resolve_owed) ||
-        segment.frame_bits_pending(detail::tracker::FrameBit::describe_owed) ||
-        segment.frame_bits_pending(detail::tracker::FrameBit::present_owed)) {
-        return false;
-    }
-    if (frame_.draw_order_stale || frame_.draw_geometry_stale) return false;
-    if (!Access::backplane_readers_owed(surface_).empty()) return false;
-    // The plan placed at this scale, with no range noted since.
-    const detail::FramePlan* const plan = frame_.frame_plan.get();
-    return plan != nullptr && !(*plan).whole && (*plan).ranges.empty() && (*plan).scale == Access::scale(surface_);
 }
 
 detail::FrameSequence::FrameSequence(SurfaceRoot& surface) noexcept

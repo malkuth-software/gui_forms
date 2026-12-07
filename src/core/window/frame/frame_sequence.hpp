@@ -78,9 +78,6 @@ private:
     // time. Readers damaged later in the frame (a routine marking the
     // backplane plane) are presented at the next frame's.
     void present_backplane_readers();
-    // Whether prepare_frame owes nothing (quiet_frame): no mark, layout,
-    // engine bit, draw order, plan range or backplane work pending.
-    [[nodiscard]] bool quiet_frame() const noexcept;
     stxlib::Optional<PaintReceipt> paint_rectangles_in_frame(Painter& painter, std::span<const Rect> rectangles,
                                                           bool explicit_request);
     // A capture at the surface's own scale in retained presenting (E-4):
