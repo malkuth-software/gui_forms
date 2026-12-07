@@ -3640,6 +3640,8 @@ Types
 
    .. cpp:member:: void (*release)(void* instance)
 
+      The ``release`` slot, ``void (GF_CALL* release)(void* instance)``: called with the instance exactly once, on the UI thread, when an object made from the class table is destroyed. May be null.
+
    .. cpp:member:: uint32_t struct_size
 
    .. cpp:member:: uint32_t abi_minor
@@ -10028,6 +10030,8 @@ Types
 
    .. cpp:function:: gf_object get() const noexcept
 
+      The held object handle, or 0 when the reference is empty. The reference keeps ownership; use :cpp:func:`detach <gui_forms::abi::ObjectReference::detach>` to take it.
+
 
    .. rubric:: Methods
 
@@ -10581,6 +10585,8 @@ Types
    .. rubric:: Properties
 
    .. cpp:function:: gf_subscription get() const noexcept
+
+      The held subscription handle, or 0 when the reference is empty. The reference still disconnects it when it is reset or destroyed.
 
 
    .. rubric:: Methods

@@ -88,7 +88,7 @@ Related types
    * - :cpp:class:`FormDocumentSource <gui_forms::FormDocumentSource>`
      - One member the form binds, by the name its document's ``to`` gives.
    * - :cpp:class:`NumberFormat <gui_forms::NumberFormat>`
-     -  
+     - A .NET standard numeric format string as data: the ``kind`` its letter names (F fixed, N number, P percent, C currency, E exponential, G general), the ``precision`` its digits state (at most 99; empty for the kind's default: 2 for F, N, P and C, 6 for E, the shortest round-trip text for G), and whether the exponent letter is upper case.
    * - :cpp:class:`PropertyCell <gui_forms::PropertyCell>`
      - A property's only storage, as the single member of its capability (property-capabilities study, sections 2 and 15; owner decisions: a read is ``.read()``, a write is a touch, no implicit conversion).
    * - :cpp:class:`PropertyCollectionData <gui_forms::PropertyCollectionData>`
@@ -108,17 +108,17 @@ Related types
    * - :cpp:class:`PropertyEnumerationSpec <gui_forms::PropertyEnumerationSpec>`
      - An enumeration's choice set as constexpr data: its registered type name, its choices (static storage) and whether it is a flags set.
    * - :cpp:class:`PropertyEnumeratorDefault <gui_forms::PropertyEnumeratorDefault>`
-     -  
+     - A :cpp:class:`PropertyDefault <gui_forms::PropertyDefault>` that is an enumerator: the enumeration's ``type_name``, the enumerator's ``name`` (both string literals) and its numeric ``value``.
    * - :cpp:class:`PropertyEnumValue <gui_forms::PropertyEnumValue>`
      - PropertyEnumValue preserves declared enum type, canonical symbolic name, and signed numeric representation.
    * - :cpp:class:`PropertyLink <gui_forms::PropertyLink>`
-     -  
+     - The base of a link from one property of a control to a source outside it: what a form binding makes.
    * - :cpp:class:`PropertyMadeDefault <gui_forms::PropertyMadeDefault>`
-     -  
+     - A :cpp:class:`PropertyDefault <gui_forms::PropertyDefault>` with no literal form (a font, a collection): ``make``, a function that builds the value, called once when the property's descriptor is built.
    * - :cpp:class:`PropertyNoDefault <gui_forms::PropertyNoDefault>`
      - A default value as constexpr data.
    * - :cpp:class:`PropertyNullDefault <gui_forms::PropertyNullDefault>`
-     -  
+     - A :cpp:class:`PropertyDefault <gui_forms::PropertyDefault>` that is the null value of a nullable property.
    * - :cpp:class:`PropertyObjectData <gui_forms::PropertyObjectData>`
      - PropertyObjectData is shared immutable type identity plus bounded ordered members.
    * - :cpp:class:`PropertyObjectMember <gui_forms::PropertyObjectMember>`
@@ -128,27 +128,27 @@ Related types
    * - :cpp:class:`PropertyOperations <gui_forms::PropertyOperations>`
      - Which operations a property has, for the descriptor checks.
    * - :cpp:class:`PropertyRange <gui_forms::PropertyRange>`
-     -  
+     - A numeric or index property's declared range: constexpr data in the property's spec (``PropertySpec::range``), copied into its :cpp:class:`PropertyDescriptor <gui_forms::PropertyDescriptor>`.
    * - :cpp:class:`PropertyRangeBounds <gui_forms::PropertyRangeBounds>`
      - A finite value within numeric bounds and, where named, within the current values of other properties of the same owner (an index below a count, a value between a minimum and a maximum).
    * - :cpp:class:`PropertyRangeUndeclared <gui_forms::PropertyRangeUndeclared>`
-     -  
+     - The form of a :cpp:class:`PropertyRange <gui_forms::PropertyRange>` that states nothing (``PropertyRange::undeclared()``).
    * - :cpp:class:`PropertyRangeWholeType <gui_forms::PropertyRangeWholeType>`
-     -  
+     - The form of a :cpp:class:`PropertyRange <gui_forms::PropertyRange>` in which every value of the stored type is sane (``PropertyRange::whole_type()``): a boolean, a count shown as it is, an optional seed.
    * - :cpp:class:`PropertyRegistration <gui_forms::PropertyRegistration>`
      - PropertyRegistration privately couples an inert descriptor to explicit getter, setter, change, reset, serialization, and origin callbacks registered by a retained Control.
    * - :cpp:class:`PropertySpec <gui_forms::PropertySpec>`
      - One property's table data.
    * - :cpp:class:`PropertyTextDefault <gui_forms::PropertyTextDefault>`
-     -  
+     - A :cpp:class:`PropertyDefault <gui_forms::PropertyDefault>` that is text: ``text``, a string literal with static storage.
    * - :cpp:class:`PropertyType <gui_forms::PropertyType>`
      - A property's runtime type (study section 15; numpy's dtype): the binding kind, whether empty is a value, and an enumeration's finite choice set.
    * - :cpp:class:`PropertyView <gui_forms::PropertyView>`
      - A property whose value has another owner (study section 14, G2: an editing engine's text, a selection derived from item state): the capability's only member, with PropertyCell's spelling and no storage.
    * - :cpp:class:`RequestedIndex <gui_forms::RequestedIndex>`
-     -  
+     - A position stated independently of the collection it indexes, which may grow or shrink after the write (a plot series' axis, a lookup field's display column).
    * - :cpp:class:`SelectionIndex <gui_forms::SelectionIndex>`
-     -  
+     - An index or none, the type of the controls' ``selected_index`` properties (Windows Forms ``ComboBox.SelectedIndex``).
    * - :cpp:class:`TypeTag <gui_forms::TypeTag>`
      - A compile-time type name for a property read's conversion (study section 15): ``(*c).visible.as_type(types::string)``.
 
@@ -230,6 +230,8 @@ Related types
    .. rubric:: Properties
 
    .. cpp:function:: bool empty() const noexcept
+
+      Whether the filter has no predicates, so it admits every row.
 
    .. cpp:member:: std::vector<BindingPredicate> all_of
 
@@ -416,7 +418,11 @@ Related types
 
    .. cpp:function:: virtual BindingProviderCapabilities capabilities() const
 
+      What the provider does beyond reading and writing cells: sorting, filtering, inserting and removing rows (:cpp:class:`BindingProviderCapabilities <gui_forms::BindingProviderCapabilities>`). The default returns none of them, so the source builds its own sort and filter index and refuses add, insert and remove.
+
    .. cpp:function:: virtual std::size_t row_count() = 0
+
+      The number of rows the provider holds now. A count above 2^31 is refused as a data error: the source shows no rows until the next reset. Called on the source's UI thread.
 
    .. cpp:function:: virtual bool read_cell(std::size_t row, std::size_t column, BindingValue& value) = 0
 
@@ -444,11 +450,15 @@ Related types
 
    .. cpp:function:: virtual BindingWriteResult remove_rows(std::size_t row, std::size_t count)
 
+      Removes ``count`` rows starting at ``row`` from the provider's data, for the source's remove calls when ``capabilities().removes`` is set. Needs no notification; the source applies the removal itself. The default refuses with :cpp:enumerator:`BindingWriteStatus::refused <gui_forms::BindingWriteStatus::refused>`.
+
    .. cpp:function:: virtual bool apply_sort(std::span<const BindingSortKey> keys)
 
       Optional (capabilities().sorts, .filters): reorders or subsets the provider's rows and reports a reset. False declines, and the source builds its own index. An empty list or filter restores the natural order or every row.
 
    .. cpp:function:: virtual bool apply_filter(const BindingFilter& filter)
+
+      Subsets the provider's own rows to those the filter admits and reports a reset through the link; an empty filter restores every row. Returns false to decline, and the source then filters through its own index. Used when ``capabilities().filters`` is set; the default declines.
 
    .. cpp:function:: virtual void attach(const BindingProviderLink& link)
 
@@ -501,15 +511,27 @@ Related types
 
    .. cpp:function:: void reset() const
 
+      Reports that anything may have changed, the schema included. The source rereads the schema and every row.
+
    .. cpp:function:: void inserted(std::size_t row, std::size_t count) const
+
+      Reports that rows ``row`` to ``row + count - 1`` are new, in the provider's row order.
 
    .. cpp:function:: void removed(std::size_t row, std::size_t count) const
 
+      Reports that rows ``row`` to ``row + count - 1`` of the order before the change are gone.
+
    .. cpp:function:: void moved(std::size_t row, std::size_t count, std::size_t target) const
+
+      Reports that rows ``row`` to ``row + count - 1`` moved; ``target`` is the index of the first of them in the order after the move.
 
    .. cpp:function:: void changed(std::size_t row, std::size_t column = binding_whole_row) const
 
+      Reports that one cell changed, or every cell of the row when ``column`` is ``binding_whole_row`` (the default).
+
    .. cpp:function:: void notify(const BindingNotification& notification) const
+
+      Reports any change described by a :cpp:class:`BindingNotification <gui_forms::BindingNotification>`; the other reporting members call it. Dropped on a revoked link. On the source's UI thread the source applies it at once; from any other thread it is queued and posted to the UI thread, and a queue past 4096 notifications collapses to one reset.
 
    .. cpp:member:: constexpr std::size_t binding_maximum_posted_notifications
 
@@ -553,7 +575,11 @@ Related types
 
    .. cpp:function:: std::size_t size() const noexcept
 
+      The number of columns.
+
    .. cpp:function:: std::span<const BindingColumn> columns() const& noexcept
+
+      The columns in order, as a span valid while the schema lives. Not callable on a temporary schema.
 
 
    .. rubric:: Methods
@@ -667,6 +693,8 @@ Related types
 
    .. cpp:function:: bool accepted() const noexcept
 
+      Whether ``status`` is :cpp:enumerator:`BindingWriteStatus::accepted <gui_forms::BindingWriteStatus::accepted>`.
+
    .. cpp:member:: BindingWriteStatus status
 
       Default: ``{BindingWriteStatus::refused}``.
@@ -735,6 +763,8 @@ Related types
 
    .. cpp:function:: PropertyType type() const
 
+      The property's runtime type (``PropertyValueTraits<Value>::type()``), the same for every child.
+
 
    .. rubric:: Methods
 
@@ -759,14 +789,22 @@ Related types
 
    .. cpp:function:: Value read() const
 
+      The child's value, read from the container. The container refuses a child that is not a live direct child, and answers the property's default for a child with no value written.
+
    .. cpp:function:: PropertyType type() const
+
+      The property's runtime type (``PropertyValueTraits<Value>::type()``), the same for every child.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: template <typename Target> requires detail::total_property_conversion<Value, Target> Target as_type(TypeTag<Target>) const
 
+      The child's value converted: with a type tag (``as_type(types::string)``), a total conversion, and a pair that can fail does not compile; with a :cpp:class:`PropertyType <gui_forms::PropertyType>`, any conversion, as an optional that is empty when the value has no form of that type. Reads the child's value once.
+
    .. cpp:function:: std::optional<BindingValue> as_type(const PropertyType& target) const
+
+      The child's value converted: with a type tag (``as_type(types::string)``), a total conversion, and a pair that can fail does not compile; with a :cpp:class:`PropertyType <gui_forms::PropertyType>`, any conversion, as an optional that is empty when the value has no form of that type. Reads the child's value once.
 
 .. cpp:namespace:: gui_forms
 
@@ -834,6 +872,8 @@ Related types
 
    .. cpp:function:: bool any() const noexcept
 
+      Whether an edit is recorded since the last :cpp:func:`take <gui_forms::CollectionDirty::take>` or :cpp:func:`clear <gui_forms::CollectionDirty::clear>`: a replaced position or a structural watermark.
+
 
    .. rubric:: Methods
 
@@ -851,6 +891,8 @@ Related types
 
    .. cpp:function:: void clear() noexcept
 
+      Drops the record: no replaced positions and no watermark. Keeps the reserved room.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:class:: CollectionEdit final
@@ -863,6 +905,8 @@ Related types
    .. rubric:: Properties
 
    .. cpp:function:: CollectionEditKind kind() const noexcept
+
+      The edit's shape: an assignment of the whole sequence, an insertion, an erasure or a replacement (:cpp:enum:`CollectionEditKind <gui_forms::CollectionEditKind>`).
 
    .. cpp:function:: std::size_t index() const noexcept
 
@@ -1087,6 +1131,8 @@ Related types
 .. cpp:struct:: NumberFormat final
 
    ``#include <gui_forms/binding/number_format/number_format.hpp>`` (:src:`source <include/gui_forms/binding/number_format/number_format.hpp>`)
+
+   A .NET standard numeric format string as data: the ``kind`` its letter names (F fixed, N number, P percent, C currency, E exponential, G general), the ``precision`` its digits state (at most 99; empty for the kind's default: 2 for F, N, P and C, 6 for E, the shortest round-trip text for G), and whether the exponent letter is upper case. ``parse_number_format`` reads one from text, ``append_formatted_number`` formats with it, and ``plain_number_text`` turns formatted text back into plain decimal text. Output uses the invariant culture.
 
    .. cpp:member:: NumberFormatKind kind
 
@@ -1380,6 +1426,8 @@ Related types
 
    ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
 
+   A :cpp:class:`PropertyDefault <gui_forms::PropertyDefault>` that is an enumerator: the enumeration's ``type_name``, the enumerator's ``name`` (both string literals) and its numeric ``value``. Made by ``PropertyDefault::enumerator``.
+
    .. cpp:member:: std::string_view type_name
 
    .. cpp:member:: std::string_view name
@@ -1406,6 +1454,8 @@ Related types
 
    ``#include <gui_forms/binding/property_link/property_link.hpp>`` (:src:`source <include/gui_forms/binding/property_link/property_link.hpp>`)
 
+   The base of a link from one property of a control to a source outside it: what a form binding makes. The control it links keeps it (``Control::adopt_property_link``) and ends it when the control is destroyed, so no link outlives its control. Kinds of link differ at run time, so it has a virtual destructor; it has no other interface and cannot be copied.
+
 
    .. rubric:: Construction
 
@@ -1416,6 +1466,8 @@ Related types
 .. cpp:struct:: PropertyMadeDefault final
 
    ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
+
+   A :cpp:class:`PropertyDefault <gui_forms::PropertyDefault>` with no literal form (a font, a collection): ``make``, a function that builds the value, called once when the property's descriptor is built. Made by ``PropertyDefault::made``.
 
    .. cpp:member:: BindingValue (*make)(){}
 
@@ -1432,6 +1484,8 @@ Related types
 .. cpp:struct:: PropertyNullDefault final
 
    ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
+
+   A :cpp:class:`PropertyDefault <gui_forms::PropertyDefault>` that is the null value of a nullable property. Empty; made by ``PropertyDefault::null``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1531,6 +1585,8 @@ Related types
 
    ``#include <gui_forms/binding/property_range/property_range.hpp>`` (:src:`source <include/gui_forms/binding/property_range/property_range.hpp>`)
 
+   A numeric or index property's declared range: constexpr data in the property's spec (``PropertySpec::range``), copied into its :cpp:class:`PropertyDescriptor <gui_forms::PropertyDescriptor>`. It states which values are sane; no write reads it. The schema, the property-range tests and ``tools/check_property_ranges.py`` read it. It has one of three forms: undeclared, the whole stored type, or :cpp:class:`PropertyRangeBounds <gui_forms::PropertyRangeBounds>`. It is built only through the named factories (:cpp:func:`between <gui_forms::PropertyRange::between>`, :cpp:func:`from_below <gui_forms::PropertyRange::from_below>`, :cpp:func:`above <gui_forms::PropertyRange::above>`, :cpp:func:`at_least <gui_forms::PropertyRange::at_least>`, :cpp:func:`positive <gui_forms::PropertyRange::positive>`, :cpp:func:`finite <gui_forms::PropertyRange::finite>`, :cpp:func:`index_below <gui_forms::PropertyRange::index_below>`, :cpp:func:`requested_index <gui_forms::PropertyRange::requested_index>`, :cpp:func:`within <gui_forms::PropertyRange::within>`) and read through :cpp:func:`declared <gui_forms::PropertyRange::declared>`, :cpp:func:`whole <gui_forms::PropertyRange::whole>` and :cpp:func:`bounds <gui_forms::PropertyRange::bounds>`.
+
 
    .. rubric:: Construction
 
@@ -1555,6 +1611,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static constexpr PropertyRange undeclared() noexcept
+
+      The range that states nothing, the default. ``tools/check_property_ranges.py`` fails on a numeric or index property left so.
 
    .. cpp:function:: static constexpr PropertyRange whole_type() noexcept
 
@@ -1640,11 +1698,15 @@ Related types
 
    ``#include <gui_forms/binding/property_range/property_range.hpp>`` (:src:`source <include/gui_forms/binding/property_range/property_range.hpp>`)
 
+   The form of a :cpp:class:`PropertyRange <gui_forms::PropertyRange>` that states nothing (``PropertyRange::undeclared()``). Empty.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: PropertyRangeWholeType final
 
    ``#include <gui_forms/binding/property_range/property_range.hpp>`` (:src:`source <include/gui_forms/binding/property_range/property_range.hpp>`)
+
+   The form of a :cpp:class:`PropertyRange <gui_forms::PropertyRange>` in which every value of the stored type is sane (``PropertyRange::whole_type()``): a boolean, a count shown as it is, an optional seed. Empty.
 
 .. cpp:namespace:: gui_forms
 
@@ -1757,6 +1819,8 @@ Related types
 
    ``#include <gui_forms/binding/property_spec/property_spec.hpp>`` (:src:`source <include/gui_forms/binding/property_spec/property_spec.hpp>`)
 
+   A :cpp:class:`PropertyDefault <gui_forms::PropertyDefault>` that is text: ``text``, a string literal with static storage. Made by ``PropertyDefault::text``.
+
    .. cpp:member:: std::string_view text
 
 .. cpp:namespace:: gui_forms
@@ -1804,13 +1868,19 @@ Related types
 
    .. cpp:function:: template <typename Target> requires detail::total_property_conversion<Value, Target> Target as_type(TypeTag<Target>) const
 
+      The value converted: with a type tag (``as_type(types::string)``), a total conversion, and a pair that can fail does not compile; with a :cpp:class:`PropertyType <gui_forms::PropertyType>`, any conversion, as an optional that is empty when the value has no form of that type. Reads the owner once.
+
    .. cpp:function:: std::optional<BindingValue> as_type(const PropertyType& target) const
+
+      The value converted: with a type tag (``as_type(types::string)``), a total conversion, and a pair that can fail does not compile; with a :cpp:class:`PropertyType <gui_forms::PropertyType>`, any conversion, as an optional that is empty when the value has no form of that type. Reads the owner once.
 
 .. cpp:namespace:: gui_forms
 
 .. cpp:class:: RequestedIndex final
 
    ``#include <gui_forms/binding/property_index/property_index.hpp>`` (:src:`source <include/gui_forms/binding/property_index/property_index.hpp>`)
+
+   A position stated independently of the collection it indexes, which may grow or shrink after the write (a plot series' axis, a lookup field's display column). Every value is a valid request; it becomes an index only against the collection's current count, through :cpp:func:`within <gui_forms::RequestedIndex::within>` (none past the end) or :cpp:func:`within_or_first <gui_forms::RequestedIndex::within_or_first>` (the first past the end), so no read indexes past the end. Converts implicitly from ``std::uint32_t``; its binding form is an unsigned integer, read with ``as_type(types::uint32)``.
 
 
    .. rubric:: Construction
@@ -1838,6 +1908,8 @@ Related types
 
    ``#include <gui_forms/binding/property_index/property_index.hpp>`` (:src:`source <include/gui_forms/binding/property_index/property_index.hpp>`)
 
+   An index or none, the type of the controls' ``selected_index`` properties (Windows Forms ``ComboBox.SelectedIndex``). It holds an optional index, so it cannot hold a value below -1. Its binding form is a signed integer with -1 for none; a binding value below -1 has no :cpp:class:`SelectionIndex <gui_forms::SelectionIndex>` form. The owner refuses an index past its items when it is written.
+
 
    .. rubric:: Construction
 
@@ -1850,14 +1922,22 @@ Related types
 
    .. cpp:function:: constexpr stxlib::Optional<std::size_t> index() const noexcept
 
+      The index, or none when nothing is selected.
+
    .. cpp:function:: constexpr bool selected() const noexcept
+
+      Whether an index is held.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static constexpr SelectionIndex none() noexcept
 
+      The value that selects nothing; the binding form is -1.
+
    .. cpp:function:: static constexpr SelectionIndex of(std::size_t index) noexcept
+
+      The value that selects :cpp:func:`index <gui_forms::SelectionIndex::index>`.
 
    .. cpp:function:: static constexpr SelectionIndex from_optional(stxlib::Optional<std::size_t> index) noexcept
 

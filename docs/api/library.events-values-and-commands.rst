@@ -216,7 +216,11 @@ Related types
 
    .. cpp:function:: const std::string& name() const& noexcept
 
+      The name given at construction, which identifies the target in route results and diagnostics; may be empty.
+
    .. cpp:function:: std::size_t handler_count() const noexcept
+
+      The number of commands the target has a handler for.
 
 
    .. rubric:: Methods
@@ -226,6 +230,8 @@ Related types
       Removes the handler for ``command_id``; false when there was none. A handler may remove itself, or any other, while it runs.
 
    .. cpp:function:: bool handles(std::string_view command_id) const noexcept
+
+      Whether the target has a handler for the command with identity ``command_id``.
 
    .. cpp:function:: bool invoke(const CommandInvocation& invocation) const
 
@@ -253,13 +259,19 @@ Related types
 
    .. cpp:function:: template <typename Object, void (Object::*Method)(Arguments...)> static constexpr Delegate bind(Object& object) noexcept
 
+      Binds a member function, given as the template argument ``Method``, and the object it is called on: ``Delegate<Arguments...>::bind<Owner, &Owner::method>(owner)``. A const member function binds a const object. The delegate stores only the object's address and a thunk chosen at compile time; it neither owns nor extends the object's life, so the object must outlive every call.
+
    .. cpp:function:: template <typename Object, void (Object::*Method)(Arguments...) const> static constexpr Delegate bind(const Object& object) noexcept
+
+      Binds a member function, given as the template argument ``Method``, and the object it is called on: ``Delegate<Arguments...>::bind<Owner, &Owner::method>(owner)``. A const member function binds a const object. The delegate stores only the object's address and a thunk chosen at compile time; it neither owns nor extends the object's life, so the object must outlive every call.
 
    .. cpp:function:: template <std::same_as<detail::CallOutCaller> Caller> bool call_delivering(const Caller& caller, std::exception_ptr& delivered, Arguments... arguments) const noexcept
 
-      As the call, but a std::exception the target throws is kept in ``delivered`` (passed empty) for the caller to deliver through its contract's channel; any other exception still fails fast.
+      Runs the target as the call operator does, but a ``std::exception`` the target throws is kept in ``delivered`` (passed empty) for the caller to deliver through its own channel, as a :cpp:class:`BackgroundWorker <gui_forms::BackgroundWorker>`'s work or a binding's format handler does; any other exception still ends the process. Returns whether ``caller`` survived the target; the form without a caller returns true. Never throws, allocates nothing, and does nothing for an unbound delegate.
 
    .. cpp:function:: bool call_delivering(std::exception_ptr& delivered, Arguments... arguments) const noexcept
+
+      Runs the target as the call operator does, but a ``std::exception`` the target throws is kept in ``delivered`` (passed empty) for the caller to deliver through its own channel, as a :cpp:class:`BackgroundWorker <gui_forms::BackgroundWorker>`'s work or a binding's format handler does; any other exception still ends the process. Returns whether ``caller`` survived the target; the form without a caller returns true. Never throws, allocates nothing, and does nothing for an unbound delegate.
 
    .. cpp:type:: Thunk = void (*)(void*, std::exception_ptr*, Arguments...) noexcept
 
@@ -439,6 +451,8 @@ Related types
 
    .. cpp:function:: RuleSetStatistics statistics() const noexcept
 
+      The window's rule counters (:cpp:class:`RuleSetStatistics <gui_forms::RuleSetStatistics>`): trigger occurrences that matched at least one rule, rules whose trigger matched, rules that fired (every condition held), occurrences a rule consumed, and adds refused.
+
 
    .. rubric:: Methods
 
@@ -489,6 +503,8 @@ Related types
    .. rubric:: Properties
 
    .. cpp:function:: RuleTokenState state() const noexcept
+
+      Where the rule is: armed (it fires), revoked through this token, stale (a component it names was disposed or destroyed, or its window has gone), or empty (a token from no rule, or from a refused add).
 
 
    .. rubric:: Methods
@@ -579,10 +595,14 @@ Related types
 
    .. cpp:function:: bool connected() const noexcept
 
+      Whether the token still holds a live subscription: false for an empty or moved-from token, after :cpp:func:`disconnect <gui_forms::SubscriptionToken::disconnect>`, and after the event or its owner revoked the subscription.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: void disconnect() noexcept
+
+      Ends the subscription now, so the handler is not called again, and empties the token. Does nothing for an empty token. The destructor and move assignment call it.
 
 Enumerations
 ------------

@@ -36,6 +36,7 @@ gui_forms::LcdPane
          The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
       **icon_dots** : ``engine_lcd::DotBuffer``
+         The dots lit over the text (an icon, a bar, a level meter), from the grid's top-left dot, as :cpp:func:`set_icon_dots <gui_forms::LcdPane::set_icon_dots>` gave them; dots past the grid are not shown. Empty by default.
 
       **grid** : ``engine_lcd::LcdGridShape``, read-only
          The grid the pane shows at its current size under its theme's settings (the defaults outside a window): its columns and rows of dots, and where it starts.
@@ -53,6 +54,7 @@ gui_forms::LcdPane
          Whether the lamp's frames are running (a timed fade, a blink, a flash).
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates after layout: ``region``; ``backing``, the film; ``dots``, the grid's active area; and ``glass``, the pane's glass. ``backing`` and ``glass`` cover the client area.
 
    :Events:
 
@@ -72,7 +74,7 @@ gui_forms::LcdPane
       * - :cpp:func:`note_activity <gui_forms::LcdPane::note_activity>`
         - Something happened worth seeing: a timed lamp lights again and holds for the theme's timed_hold from now.
       * - :cpp:func:`lcd_pane_property_entries <gui_forms::LcdPane::lcd_pane_property_entries>`
-        -  
+        - The property table of :cpp:class:`LcdPane <gui_forms::LcdPane>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own three, :cpp:member:`text <gui_forms::LcdPane::text>`, :cpp:member:`backlight <gui_forms::LcdPane::backlight>` and :cpp:member:`lamp_color <gui_forms::LcdPane::lamp_color>`.
 
 
    .. rubric:: Construction
@@ -95,6 +97,8 @@ gui_forms::LcdPane
       The colour the lamp lights in, as sRGB, or empty for the theme's (gui.material: aqua, rgb(107, 219, 214); engine_lcd::green_lamp is the green). It adds light on the film; it never covers it.
 
    .. cpp:function:: const engine_lcd::DotBuffer& icon_dots() const noexcept
+
+      The dots lit over the text (an icon, a bar, a level meter), from the grid's top-left dot, as :cpp:func:`set_icon_dots <gui_forms::LcdPane::set_icon_dots>` gave them; dots past the grid are not shown. Empty by default.
 
    .. cpp:function:: void set_icon_dots(engine_lcd::DotBuffer dots)
 
@@ -122,6 +126,8 @@ gui_forms::LcdPane
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates after layout: ``region``; ``backing``, the film; ``dots``, the grid's active area; and ``glass``, the pane's glass. ``backing`` and ``glass`` cover the client area.
+
 
    .. rubric:: Events
 
@@ -137,6 +143,8 @@ gui_forms::LcdPane
       Something happened worth seeing: a timed lamp lights again and holds for the theme's timed_hold from now. Nothing for the other modes.
 
    .. cpp:function:: static const std::array<PropertyEntry, lcd_pane_property_count>& lcd_pane_property_entries() noexcept
+
+      The property table of :cpp:class:`LcdPane <gui_forms::LcdPane>`: :cpp:class:`Control <gui_forms::Control>`'s entries, then its own three, :cpp:member:`text <gui_forms::LcdPane::text>`, :cpp:member:`backlight <gui_forms::LcdPane::backlight>` and :cpp:member:`lamp_color <gui_forms::LcdPane::lamp_color>`.
 
 
    .. rubric:: Extension points

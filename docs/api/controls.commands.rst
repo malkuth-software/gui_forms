@@ -47,11 +47,11 @@ Related types
    * - :cpp:class:`Button::Parts <gui_forms::Button::Parts>`
      - Stage T1 anatomy, as dot members (see Control::Parts).
    * - :cpp:class:`Button::States <gui_forms::Button::States>`
-     -  
+     - The anatomy states of a :cpp:class:`Button <gui_forms::Button>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`ButtonBase::Parts <gui_forms::ButtonBase::Parts>`
      - Stage T1 anatomy, as dot members (see Control::Parts).
    * - :cpp:class:`ButtonBase::States <gui_forms::ButtonBase::States>`
-     -  
+     - The anatomy states of a :cpp:class:`ButtonBase <gui_forms::ButtonBase>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`ButtonBaseCapabilities <gui_forms::ButtonBaseCapabilities>`
      - Every ButtonBase capability, in the order the declaring class takes them.
    * - :cpp:class:`ButtonBaseImageCapability <gui_forms::ButtonBaseImageCapability>`
@@ -73,13 +73,13 @@ Related types
    * - :cpp:class:`ButtonVisualStyleChoiceCapability <gui_forms::ButtonVisualStyleChoiceCapability>`
      - Standard, flat, accent or command button.
    * - :cpp:class:`CommandItem <gui_forms::CommandItem>`
-     -  
+     - One button of a :cpp:class:`CommandBar <gui_forms::CommandBar>`, as ``set_items`` takes it: an ``id`` unique in the list, which keeps the item's button across list replacements; a ``label`` and an optional ``glyph`` shown before it; an ``accessible_name`` (empty takes the label); an optional keyboard ``shortcut``; and a borrowed :cpp:class:`Command <gui_forms::Command>` the button binds to.
    * - :cpp:class:`ContentPaddingCapability <gui_forms::ContentPaddingCapability>`
      - Insets between the button frame and its image and text content (Padding of the content).
    * - :cpp:class:`DropDownButton::Parts <gui_forms::DropDownButton::Parts>`
      - Stage T1 anatomy, as dot members (see Control::Parts).
    * - :cpp:class:`DropDownButton::States <gui_forms::DropDownButton::States>`
-     -  
+     - The anatomy states of a :cpp:class:`DropDownButton <gui_forms::DropDownButton>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`DropDownButtonCapabilities <gui_forms::DropDownButtonCapabilities>`
      - Every DropDownButton capability, in the order the declaring class takes them.
    * - :cpp:class:`DropDownButtonDropDownEdgeCapability <gui_forms::DropDownButtonDropDownEdgeCapability>`
@@ -97,7 +97,7 @@ Related types
    * - :cpp:class:`LinkLabel::Parts <gui_forms::LinkLabel::Parts>`
      - Stage T1 anatomy, as dot members (see Control::Parts).
    * - :cpp:class:`LinkLabel::States <gui_forms::LinkLabel::States>`
-     -  
+     - The anatomy states of a :cpp:class:`LinkLabel <gui_forms::LinkLabel>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`LinkLabelCapabilities <gui_forms::LinkLabelCapabilities>`
      - Every LinkLabel capability, in the order the declaring class takes them.
    * - :cpp:class:`LinkLabelVisitedCapability <gui_forms::LinkLabelVisitedCapability>`
@@ -117,7 +117,7 @@ Related types
    * - :cpp:class:`WindowCapsuleMeasures <gui_forms::WindowCapsuleMeasures>`
      - The gesture measures, logical units and milliseconds (from the desk theme, SurfaceFrameTheme).
    * - :cpp:class:`WindowCapsuleOutcome <gui_forms::WindowCapsuleOutcome>`
-     -  
+     - What :cpp:class:`WindowCapsuleGesture <gui_forms::WindowCapsuleGesture>` returns for one input: the ``command`` the window manager or program carries out (none, maximize toggle, minimize, the stages of a live move, tile, nudge, open help, close), the ``window`` it is for, the move's ``origin`` and ``point``, a nudge's ``offset``, the ``snap`` a move or tile ends with, whether the capsule consumed the input (``handled``), and whether its look changed (``redraw``).
    * - :cpp:class:`WindowCapsuleRequest <gui_forms::WindowCapsuleRequest>`
      - What a WindowCapsule in a program's content asks its program to do (WindowCapsule::requested).
 
@@ -150,6 +150,8 @@ Related types
 .. cpp:struct:: Button::States final
 
    ``#include <gui_forms/controls/button.hpp>`` (:src:`source <include/gui_forms/controls/button.hpp>`)
+
+   The anatomy states of a :cpp:class:`Button <gui_forms::Button>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``). A record read through a base type agrees with the dynamic type.
 
    .. cpp:member:: bool normal
 
@@ -196,6 +198,8 @@ Related types
 .. cpp:struct:: ButtonBase::States final
 
    ``#include <gui_forms/controls/button_base.hpp>`` (:src:`source <include/gui_forms/controls/button_base.hpp>`)
+
+   The anatomy states of a :cpp:class:`ButtonBase <gui_forms::ButtonBase>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``). A record read through a base type agrees with the dynamic type.
 
    .. cpp:member:: bool normal
 
@@ -288,7 +292,11 @@ Related types
 
    .. cpp:function:: static void assign(ButtonBaseImageCapability& capability, ImageId incoming)
 
+      Writes ``image``; ``(*control).image = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. An ID not live in the button's Window throws ``std::invalid_argument``.
+
    .. cpp:function:: static ImageId read(const ButtonBaseImageCapability& capability)
+
+      Returns the current ``image``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).image.read()`` calls it.
 
    .. cpp:member:: PropertyView<ImageId, ButtonBaseImageCapability<Declaring>> image
 
@@ -340,6 +348,8 @@ Related types
 
    .. cpp:function:: static void assign(ButtonDangerCapability& capability, bool incoming)
 
+      Writes ``danger``; ``(*control).danger = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+
    .. cpp:member:: PropertyCell<bool, ButtonDangerCapability<Declaring>> danger
 
 .. cpp:namespace:: gui_forms
@@ -355,6 +365,8 @@ Related types
 
    .. cpp:function:: static void assign(ButtonDefaultButtonCapability& capability, bool incoming)
 
+      Writes ``default_button``; ``(*control).default_button = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+
    .. cpp:member:: PropertyCell<bool, ButtonDefaultButtonCapability<Declaring>> default_button
 
 .. cpp:namespace:: gui_forms
@@ -369,6 +381,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(ButtonDialogResultCapability& capability, DialogResult incoming)
+
+      Writes ``dialog_result``; ``(*control).dialog_result = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An undefined value throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<DialogResult, ButtonDialogResultCapability<Declaring>> dialog_result
 
@@ -387,6 +401,8 @@ Related types
 
    .. cpp:function:: static void assign(ButtonFlatBorderWidthCapability& capability, double incoming)
 
+      Writes ``flat_border_width``; ``(*control).flat_border_width = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Finite and nonnegative (``std::invalid_argument``).
+
    .. cpp:member:: PropertyCell<double, ButtonFlatBorderWidthCapability<Declaring>> flat_border_width
 
       Default: ``{1.0}``.
@@ -404,6 +420,8 @@ Related types
 
    .. cpp:function:: static void assign(ButtonSelectedCapability& capability, bool incoming)
 
+      Writes ``selected``; ``(*control).selected = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+
    .. cpp:member:: PropertyCell<bool, ButtonSelectedCapability<Declaring>> selected
 
 .. cpp:namespace:: gui_forms
@@ -418,6 +436,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(ButtonUseMnemonicCapability& capability, bool incoming)
+
+      Writes ``use_mnemonic``; ``(*control).use_mnemonic = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ButtonUseMnemonicCapability<Declaring>> use_mnemonic
 
@@ -436,6 +456,8 @@ Related types
 
    .. cpp:function:: static void assign(ButtonVisualStyleChoiceCapability& capability, ButtonVisualStyle incoming)
 
+      Writes ``visual_style``; ``(*control).visual_style = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+
    .. cpp:member:: PropertyCell<ButtonVisualStyle, ButtonVisualStyleChoiceCapability<Declaring>> visual_style
 
       Default: ``{ButtonVisualStyle::standard}``.
@@ -445,6 +467,8 @@ Related types
 .. cpp:struct:: CommandItem final
 
    ``#include <gui_forms/controls/command_bar.hpp>`` (:src:`source <include/gui_forms/controls/command_bar.hpp>`)
+
+   One button of a :cpp:class:`CommandBar <gui_forms::CommandBar>`, as ``set_items`` takes it: an ``id`` unique in the list, which keeps the item's button across list replacements; a ``label`` and an optional ``glyph`` shown before it; an ``accessible_name`` (empty takes the label); an optional keyboard ``shortcut``; and a borrowed :cpp:class:`Command <gui_forms::Command>` the button binds to. A shortcut requires a command. Text must be UTF-8 (``std::invalid_argument``).
 
    .. cpp:member:: std::int32_t id
 
@@ -472,6 +496,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(ContentPaddingCapability& capability, Insets incoming)
+
+      Writes ``content_padding``; ``(*control).content_padding = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<Insets, ContentPaddingCapability<Declaring>> content_padding
 
@@ -506,6 +532,8 @@ Related types
 .. cpp:struct:: DropDownButton::States final
 
    ``#include <gui_forms/controls/drop_down_button.hpp>`` (:src:`source <include/gui_forms/controls/drop_down_button.hpp>`)
+
+   The anatomy states of a :cpp:class:`DropDownButton <gui_forms::DropDownButton>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``). A record read through a base type agrees with the dynamic type.
 
    .. cpp:member:: bool normal
 
@@ -565,7 +593,11 @@ Related types
 
    .. cpp:function:: static void assign(DropDownButtonDropDownEdgeCapability& capability, DropDownButtonEdge incoming)
 
+      Writes ``drop_down_edge``; ``(*control).drop_down_edge = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. An unknown edge throws ``std::invalid_argument`` and changes nothing.
+
    .. cpp:function:: static DropDownButtonEdge read(const DropDownButtonDropDownEdgeCapability& capability)
+
+      Returns the current ``drop_down_edge``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).drop_down_edge.read()`` calls it.
 
    .. cpp:member:: PropertyView<DropDownButtonEdge, DropDownButtonDropDownEdgeCapability<Declaring>> drop_down_edge
 
@@ -581,6 +613,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(DropDownButtonDropDownModeCapability& capability, DropDownButtonMode incoming)
+
+      Writes ``drop_down_mode``; ``(*control).drop_down_mode = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An unknown mode throws ``std::invalid_argument`` and changes nothing.
 
    .. cpp:member:: PropertyCell<DropDownButtonMode, DropDownButtonDropDownModeCapability<Declaring>> drop_down_mode
 
@@ -599,7 +633,11 @@ Related types
 
    .. cpp:function:: static void assign(DropDownButtonDropDownWidthCapability& capability, double incoming)
 
+      Writes ``drop_down_width``; ``(*control).drop_down_width = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. The disclosure extent on drop_down_edge, 12 to 64 (default 16); a write moves the reserved content inset with it, so author primary-content padding after it. A value outside that range throws ``std::invalid_argument`` and changes nothing.
+
    .. cpp:function:: static double read(const DropDownButtonDropDownWidthCapability& capability)
+
+      Returns the current ``drop_down_width``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).drop_down_width.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, DropDownButtonDropDownWidthCapability<Declaring>> drop_down_width
 
@@ -616,6 +654,8 @@ Related types
 
    .. cpp:function:: static void assign(ExpandedStateCapability& capability, stxlib::Optional<bool> incoming)
 
+      Writes ``expanded_state``; ``(*control).expanded_state = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+
    .. cpp:member:: PropertyCell<stxlib::Optional<bool>, ExpandedStateCapability<Declaring>> expanded_state
 
 .. cpp:namespace:: gui_forms
@@ -630,6 +670,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(ImageAlignmentCapability& capability, ContentAlignment incoming)
+
+      Writes ``image_alignment``; ``(*control).image_alignment = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<ContentAlignment, ImageAlignmentCapability<Declaring>> image_alignment
 
@@ -647,6 +689,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(ImageGapCapability& capability, double incoming)
+
+      Writes ``image_gap``; ``(*control).image_gap = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<double, ImageGapCapability<Declaring>> image_gap
 
@@ -673,6 +717,8 @@ Related types
 .. cpp:struct:: LinkLabel::States final
 
    ``#include <gui_forms/controls/link_label.hpp>`` (:src:`source <include/gui_forms/controls/link_label.hpp>`)
+
+   The anatomy states of a :cpp:class:`LinkLabel <gui_forms::LinkLabel>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``). A record read through a base type agrees with the dynamic type.
 
    .. cpp:member:: bool normal
 
@@ -722,6 +768,8 @@ Related types
 
    .. cpp:function:: static void assign(LinkLabelVisitedCapability& capability, bool incoming)
 
+      Writes ``visited``; ``(*control).visited = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+
    .. cpp:member:: PropertyCell<bool, LinkLabelVisitedCapability<Declaring>> visited
 
 .. cpp:namespace:: gui_forms
@@ -736,6 +784,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(TextAlignmentCapability& capability, ContentAlignment incoming)
+
+      Writes ``text_alignment``; ``(*control).text_alignment = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<ContentAlignment, TextAlignmentCapability<Declaring>> text_alignment
 
@@ -754,6 +804,8 @@ Related types
 
    .. cpp:function:: static void assign(TextImageRelationCapability& capability, TextImageRelation incoming)
 
+      Writes ``text_image_relation``; ``(*control).text_image_relation = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+
    .. cpp:member:: PropertyCell<TextImageRelation, TextImageRelationCapability<Declaring>> text_image_relation
 
       Default: ``{TextImageRelation::overlay}``.
@@ -770,6 +822,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(TextLineSpacingCapability& capability, double incoming)
+
+      Writes ``text_line_spacing``; ``(*control).text_line_spacing = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<double, TextLineSpacingCapability<Declaring>> text_line_spacing
 
@@ -890,6 +944,8 @@ Related types
 .. cpp:struct:: WindowCapsuleOutcome final
 
    ``#include <gui_forms/controls/window_capsule.hpp>`` (:src:`source <include/gui_forms/controls/window_capsule.hpp>`)
+
+   What :cpp:class:`WindowCapsuleGesture <gui_forms::WindowCapsuleGesture>` returns for one input: the ``command`` the window manager or program carries out (none, maximize toggle, minimize, the stages of a live move, tile, nudge, open help, close), the ``window`` it is for, the move's ``origin`` and ``point``, a nudge's ``offset``, the ``snap`` a move or tile ends with, whether the capsule consumed the input (``handled``), and whether its look changed (``redraw``).
 
    .. cpp:member:: WindowCapsuleCommand command
 

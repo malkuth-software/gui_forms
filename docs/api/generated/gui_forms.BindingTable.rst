@@ -203,11 +203,11 @@ gui_forms::BindingTable
 
    .. cpp:function:: BindingProviderCapabilities capabilities() const override
 
-      Overrides ``BindingProvider::capabilities``.
+      Overrides ``BindingProvider::capabilities``: What the provider does beyond reading and writing cells: sorting, filtering, inserting and removing rows (:cpp:class:`BindingProviderCapabilities <gui_forms::BindingProviderCapabilities>`). The default returns none of them, so the source builds its own sort and filter index and refuses add, insert and remove.
 
    .. cpp:function:: std::size_t row_count() override
 
-      Overrides ``BindingProvider::row_count``.
+      Overrides ``BindingProvider::row_count``: The number of rows the provider holds now. A count above 2^31 is refused as a data error: the source shows no rows until the next reset. Called on the source's UI thread.
 
    .. cpp:function:: bool read_cell(std::size_t row, std::size_t column, BindingValue& value) override
 
@@ -235,7 +235,7 @@ gui_forms::BindingTable
 
    .. cpp:function:: BindingWriteResult remove_rows(std::size_t row, std::size_t count) override
 
-      Overrides ``BindingProvider::remove_rows``.
+      Overrides ``BindingProvider::remove_rows``: Removes :cpp:func:`count <gui_forms::BindingTable::count>` rows starting at ``row`` from the provider's data, for the source's remove calls when ``capabilities().removes`` is set. Needs no notification; the source applies the removal itself. The default refuses with :cpp:enumerator:`BindingWriteStatus::refused <gui_forms::BindingWriteStatus::refused>`.
 
    .. cpp:function:: void attach(const BindingProviderLink& link) override
 

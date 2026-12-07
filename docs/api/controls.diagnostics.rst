@@ -38,7 +38,7 @@ Related types
    * - :cpp:class:`MetricsView::Parts <gui_forms::MetricsView::Parts>`
      - Stage T1 anatomy, as dot members (see Control::Parts).
    * - :cpp:class:`MetricsView::States <gui_forms::MetricsView::States>`
-     -  
+     - The anatomy states of a :cpp:class:`MetricsView <gui_forms::MetricsView>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``).
    * - :cpp:class:`MetricsViewAccentWidthCapability <gui_forms::MetricsViewAccentWidthCapability>`
      - The width of the accent bar at the leading edge, 1 to 32 (default 5).
    * - :cpp:class:`MetricsViewCapabilities <gui_forms::MetricsViewCapabilities>`
@@ -46,19 +46,19 @@ Related types
    * - :cpp:class:`MetricsViewTitleCapability <gui_forms::MetricsViewTitleCapability>`
      - The heading painted above the metrics; it is also the accessible name.
    * - :cpp:class:`StockSpecimen <gui_forms::StockSpecimen>`
-     -  
+     - One row of the stock specimen catalog (``stock_specimens()``): a representative instance of one stock control type for a theme palette, a contact sheet or a test.
    * - :cpp:class:`StockSpecimenInstance <gui_forms::StockSpecimenInstance>`
      - What a window holds for one specimen.
    * - :cpp:class:`VisualControlInspection <gui_forms::VisualControlInspection>`
-     -  
+     - One control in a :cpp:class:`VisualInspectionSnapshot <gui_forms::VisualInspectionSnapshot>`: its runtime and stable IDs, its parent's, its depth and whether it is in the overlay tree; its layout (:cpp:class:`VisualControlLayoutSnapshot <gui_forms::VisualControlLayoutSnapshot>`) and state (:cpp:class:`VisualControlStateSnapshot <gui_forms::VisualControlStateSnapshot>`); its own and its subtree's dirty flags; its paint plane; its theme ID and whether its look is overridden; an authored material; and its last committed display chunk with the operations recorded in it (:cpp:class:`VisualPaintOperationSnapshot <gui_forms::VisualPaintOperationSnapshot>`), whether the chunk is current, and whether the operations list was cut.
    * - :cpp:class:`VisualControlLayoutSnapshot <gui_forms::VisualControlLayoutSnapshot>`
-     -  
+     - A control's layout as visual inspection reads it: its requested, arranged and absolute bounds, client and display rectangles, child viewport, visual bounds and effective clip; its visual outsets, margin and padding; its minimum and maximum size, dock, anchor and auto-size; whether an ancestor clips it, wholly or in part; its layout transaction state; and the visible-area facts (the scale it is seen at, the frame its window applies to children, and the overflows it owns).
    * - :cpp:class:`VisualControlStateSnapshot <gui_forms::VisualControlStateSnapshot>`
-     -  
+     - A control's state as visual inspection reads it: visible and effectively visible, collapsed by layout, enabled and effectively enabled, focusable, focused, whether its focus cue shows, hovered, pressed, holding the pointer capture, transparent to hit testing, whether its window is active, whether it is initializing, and its visual status.
    * - :cpp:class:`VisualInspectionOptions <gui_forms::VisualInspectionOptions>`
-     -  
+     - Bounds of ``SurfaceRoot::visual_inspection_snapshot``: the most controls (16,384 by default, at most 1,000,000) and display operations per control (512 by default, at most 16,384) to copy; whether to include display operations at all; whether to copy text (off by default: text is redacted, its byte length kept); and whether to include resolved text layouts.
    * - :cpp:class:`VisualInspectionSnapshot <gui_forms::VisualInspectionSnapshot>`
-     -  
+     - A window's committed visual state, renderer-neutral, from ``SurfaceRoot::visual_inspection_snapshot``: content revision and display generation; client size, device and text scale; high contrast, reduced motion and sound settings; theme ID; whether the window is active or occluded; the paint lease; pending damage per paint plane; and the controls (:cpp:class:`VisualControlInspection <gui_forms::VisualControlInspection>`), with their total count and whether the list was cut.
    * - :cpp:class:`VisualPaintOperationSnapshot <gui_forms::VisualPaintOperationSnapshot>`
      - One immutable, backend-neutral record from the last committed display chunk.
 
@@ -455,6 +455,8 @@ Related types
 
    ``#include <gui_forms/controls/metrics_view.hpp>`` (:src:`source <include/gui_forms/controls/metrics_view.hpp>`)
 
+   The anatomy states of a :cpp:class:`MetricsView <gui_forms::MetricsView>` as dot members, returned by ``states()``: one flag per state its anatomy declares, each true while that state is active (``anatomy_states()``). A record read through a base type agrees with the dynamic type.
+
    .. cpp:member:: bool normal
 
    .. cpp:member:: bool enabled
@@ -477,6 +479,8 @@ Related types
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(MetricsViewAccentWidthCapability& capability, double incoming)
+
+      Writes ``accent_width``; ``(*control).accent_width = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The width of the accent bar at the leading edge, 1 to 32 (default 5). A value outside that range throws ``std::invalid_argument`` and changes nothing.
 
    .. cpp:member:: PropertyCell<double, MetricsViewAccentWidthCapability<Declaring>> accent_width
 
@@ -514,6 +518,8 @@ Related types
 
    .. cpp:function:: static void assign(MetricsViewTitleCapability& capability, std::string incoming)
 
+      Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+
    .. cpp:member:: PropertyCell<std::string, MetricsViewTitleCapability<Declaring>> title
 
 .. cpp:namespace:: gui_forms
@@ -521,6 +527,8 @@ Related types
 .. cpp:struct:: StockSpecimen final
 
    ``#include <gui_forms/controls/stock_specimens.hpp>`` (:src:`source <include/gui_forms/controls/stock_specimens.hpp>`)
+
+   One row of the stock specimen catalog (``stock_specimens()``): a representative instance of one stock control type for a theme palette, a contact sheet or a test. It names the ``control_id`` and registry ``family``, the logical ``size`` the subject is laid out at, the ``sample_text`` set on a type with a writable ``text``, the ``make`` function that builds the instance, an optional ``present`` function that finishes it once it is in a window, and a ``blank_reason`` for a control whose real look at rest is near-uniform.
 
    .. cpp:member:: std::string_view control_id
 
@@ -567,6 +575,8 @@ Related types
 .. cpp:struct:: VisualControlInspection final
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
+
+   One control in a :cpp:class:`VisualInspectionSnapshot <gui_forms::VisualInspectionSnapshot>`: its runtime and stable IDs, its parent's, its depth and whether it is in the overlay tree; its layout (:cpp:class:`VisualControlLayoutSnapshot <gui_forms::VisualControlLayoutSnapshot>`) and state (:cpp:class:`VisualControlStateSnapshot <gui_forms::VisualControlStateSnapshot>`); its own and its subtree's dirty flags; its paint plane; its theme ID and whether its look is overridden; an authored material; and its last committed display chunk with the operations recorded in it (:cpp:class:`VisualPaintOperationSnapshot <gui_forms::VisualPaintOperationSnapshot>`), whether the chunk is current, and whether the operations list was cut.
 
    .. cpp:member:: RuntimeId runtime_id
 
@@ -617,6 +627,8 @@ Related types
 .. cpp:struct:: VisualControlLayoutSnapshot final
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
+
+   A control's layout as visual inspection reads it: its requested, arranged and absolute bounds, client and display rectangles, child viewport, visual bounds and effective clip; its visual outsets, margin and padding; its minimum and maximum size, dock, anchor and auto-size; whether an ancestor clips it, wholly or in part; its layout transaction state; and the visible-area facts (the scale it is seen at, the frame its window applies to children, and the overflows it owns).
 
    .. cpp:member:: Rect requested_bounds
 
@@ -676,6 +688,8 @@ Related types
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
 
+   A control's state as visual inspection reads it: visible and effectively visible, collapsed by layout, enabled and effectively enabled, focusable, focused, whether its focus cue shows, hovered, pressed, holding the pointer capture, transparent to hit testing, whether its window is active, whether it is initializing, and its visual status.
+
    .. cpp:member:: bool visible
 
    .. cpp:member:: bool layout_collapsed
@@ -714,6 +728,8 @@ Related types
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
 
+   Bounds of ``SurfaceRoot::visual_inspection_snapshot``: the most controls (16,384 by default, at most 1,000,000) and display operations per control (512 by default, at most 16,384) to copy; whether to include display operations at all; whether to copy text (off by default: text is redacted, its byte length kept); and whether to include resolved text layouts.
+
    .. cpp:member:: constexpr std::size_t maximum_allowed_controls
 
       Default: ``1'000'000U``.
@@ -748,15 +764,21 @@ Related types
 
    ``#include <gui_forms/visual_inspection/types/visual_inspection_types.hpp>`` (:src:`source <include/gui_forms/visual_inspection/types/visual_inspection_types.hpp>`)
 
+   A window's committed visual state, renderer-neutral, from ``SurfaceRoot::visual_inspection_snapshot``: content revision and display generation; client size, device and text scale; high contrast, reduced motion and sound settings; theme ID; whether the window is active or occluded; the paint lease; pending damage per paint plane; and the controls (:cpp:class:`VisualControlInspection <gui_forms::VisualControlInspection>`), with their total count and whether the list was cut. Layout is brought to its read barrier; painting is never forced.
+
 
    .. rubric:: Properties
 
    .. cpp:function:: std::string to_json() const
 
+      The snapshot as one JSON object, with the window fields, the paint lease, the pending damage by plane and every control. Numbers use the classic locale; geometry and scale numbers round-trip and are null when not finite.
+
 
    .. rubric:: Methods
 
    .. cpp:function:: const VisualControlInspection* find(std::string_view stable_id) const noexcept
+
+      The control whose stable ID is ``stable_id``, or null when none in the snapshot has it. The first match, in snapshot order.
 
    .. cpp:member:: std::uint64_t content_revision
 

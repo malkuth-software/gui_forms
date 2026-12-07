@@ -420,7 +420,7 @@ gui_forms::Painter
 
    .. cpp:function:: ResolvedTextLayout resolve_text_layout_utf8(std::string_view text, FontSpec font) override
 
-      Overrides ``TextMetricsProvider::resolve_text_layout_utf8``.
+      Overrides ``TextMetricsProvider::resolve_text_layout_utf8``: Measures ``utf8`` in ``effective_font`` and returns the full layout: size, ascent and descent, line gap, the runs and faces that draw it, and the status. Every implementation answers it (it is pure virtual); ``measure_text_extent_utf8`` defaults to reading its answer.
 
    .. cpp:function:: virtual void draw_image(ImageId image, Rect destination, double opacity) = 0
 

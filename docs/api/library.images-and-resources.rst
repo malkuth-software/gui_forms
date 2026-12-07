@@ -32,13 +32,13 @@ Related types
    * - :cpp:class:`IconDeclaration <gui_forms::IconDeclaration>`
      - One program icon a user theme may name, by its identifier.
    * - :cpp:class:`ImageAtlasAcquire <gui_forms::ImageAtlasAcquire>`
-     -  
+     - What ``ImageAtlas::acquire`` returns for a key: the ``slot`` handle and the ``outcome`` (``hit``, the key already has a slot; ``assigned``, a free slot; ``replaced``, the least recently used key's slot, whose handles go stale and whose users repaint; ``full``, every slot taken under the caller policy, nothing changed).
    * - :cpp:class:`ImageAtlasLayout <gui_forms::ImageAtlasLayout>`
-     -  
+     - The shape of an :cpp:class:`ImageAtlas <gui_forms::ImageAtlas>`: each slot's size in image pixels (1 to 1024 a side), the number of slots (1 to 65536, within the registry's image limits), the ``gutter`` of repeated edge pixels round each slot (0 to 8; 1 by default), the controls remembered per slot for damage (1 to 64; 4 by default), the ``replacement`` policy when every slot is taken (least recently used, or the caller's), and the cells kept for fills deferred during a paint (one per slot by default; 0 refuses every fill during a paint).
    * - :cpp:class:`ImageAtlasSlot <gui_forms::ImageAtlasSlot>`
      - A slot's handle: its index and the generation the slot had when the handle was given.
    * - :cpp:class:`ImageAtlasStatistics <gui_forms::ImageAtlasStatistics>`
-     -  
+     - Counters of an :cpp:class:`ImageAtlas <gui_forms::ImageAtlas>`: acquire hits, assignments, replacements and refusals when full; releases; fills written and refused; fills deferred during a paint, replaced while pending and dropped; damage failures; fills pending now; calls refused for a stale handle; draws and refused draws, user overflows and draws of an unfilled slot; controls asked to repaint; slots in use; and the bytes of the backing image and of the atlas's own tables.
    * - :cpp:class:`ImageLoadResult <gui_forms::ImageLoadResult>`
      - ImageLoadResult couples a stable nonzero image identity to a closed registry error.
    * - :cpp:class:`ImageMetadata <gui_forms::ImageMetadata>`
@@ -78,7 +78,7 @@ Related types
    * - :cpp:class:`VectorColours <gui_forms::VectorColours>`
      - The colours a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
    * - :cpp:class:`VectorDrawing <gui_forms::VectorDrawing>`
-     -  
+     - An SVG file read once (``read``) into a flat, immutable drawing and played three ways: ``rasterize`` or ``bake`` to premultiplied BGRA pixels at a size; ``role_coverage``, one coverage mask per color role the file leaves open (``currentColor`` and CSS variables), so a theme recolors an icon without baking it again; and ``paint``, through a :cpp:class:`Painter <gui_forms::Painter>`.
    * - :cpp:class:`VectorPack <gui_forms::VectorPack>`
      - A pack of named drawings (stx_svg's pack, DESIGN_OUTPUT_FIRST.md Q1 and Q7): drawings read from SVG once at build time (stx_svg_pack) and opened here with no SVG parse.
    * - :cpp:class:`VectorPaintReport <gui_forms::VectorPaintReport>`
@@ -110,6 +110,8 @@ Related types
 
    ``#include <gui_forms/resources/image_atlas/image_atlas.hpp>`` (:src:`source <include/gui_forms/resources/image_atlas/image_atlas.hpp>`)
 
+   What ``ImageAtlas::acquire`` returns for a key: the ``slot`` handle and the ``outcome`` (``hit``, the key already has a slot; ``assigned``, a free slot; ``replaced``, the least recently used key's slot, whose handles go stale and whose users repaint; ``full``, every slot taken under the caller policy, nothing changed). For ``replaced``, ``replaced_key`` names the key that lost its slot. A newly assigned or replaced slot must be filled before it draws.
+
    .. cpp:member:: ImageAtlasSlot slot
 
    .. cpp:member:: ImageAtlasAcquireOutcome outcome
@@ -125,6 +127,8 @@ Related types
 .. cpp:struct:: ImageAtlasLayout final
 
    ``#include <gui_forms/resources/image_atlas/image_atlas.hpp>`` (:src:`source <include/gui_forms/resources/image_atlas/image_atlas.hpp>`)
+
+   The shape of an :cpp:class:`ImageAtlas <gui_forms::ImageAtlas>`: each slot's size in image pixels (1 to 1024 a side), the number of slots (1 to 65536, within the registry's image limits), the ``gutter`` of repeated edge pixels round each slot (0 to 8; 1 by default), the controls remembered per slot for damage (1 to 64; 4 by default), the ``replacement`` policy when every slot is taken (least recently used, or the caller's), and the cells kept for fills deferred during a paint (one per slot by default; 0 refuses every fill during a paint).
 
    .. cpp:member:: std::uint32_t slot_width
 
@@ -169,6 +173,8 @@ Related types
 .. cpp:struct:: ImageAtlasStatistics final
 
    ``#include <gui_forms/resources/image_atlas/image_atlas.hpp>`` (:src:`source <include/gui_forms/resources/image_atlas/image_atlas.hpp>`)
+
+   Counters of an :cpp:class:`ImageAtlas <gui_forms::ImageAtlas>`: acquire hits, assignments, replacements and refusals when full; releases; fills written and refused; fills deferred during a paint, replaced while pending and dropped; damage failures; fills pending now; calls refused for a stale handle; draws and refused draws, user overflows and draws of an unfilled slot; controls asked to repaint; slots in use; and the bytes of the backing image and of the atlas's own tables.
 
    .. cpp:member:: std::uint64_t hits
 
@@ -245,7 +251,11 @@ Related types
 
    .. cpp:function:: static constexpr ImageLoadResult failure(ImageResourceError failure_error) noexcept
 
+      The result of a refused load: no image, and the :cpp:enum:`ImageResourceError <gui_forms::ImageResourceError>` that says why.
+
    .. cpp:function:: static constexpr ImageLoadResult success(ImageId loaded_image) noexcept
+
+      The result of a load that registered ``loaded_image``, with no error.
 
    .. cpp:member:: ImageId image
 
@@ -507,7 +517,11 @@ Related types
 
    .. cpp:function:: static constexpr PngValidationResult failure(ImageResourceError failure_error) noexcept
 
+      The result of a refused validation: the :cpp:enum:`ImageResourceError <gui_forms::ImageResourceError>` that says why, and empty metadata.
+
    .. cpp:function:: static constexpr PngValidationResult success(PngMetadata validated_metadata) noexcept
+
+      The result of a valid PNG, with its metadata (:cpp:class:`PngMetadata <gui_forms::PngMetadata>`) and no error.
 
    .. cpp:member:: ImageResourceError error
 
@@ -685,7 +699,11 @@ Related types
 
    .. cpp:function:: double grid() const noexcept
 
+      The size of the icon's square grid, in grid units: greater than 0, at most 256. Points and stroke widths are in these units, y down.
+
    .. cpp:function:: std::size_t layer_count() const noexcept
+
+      The number of layers, at least one.
 
 
    .. rubric:: Methods
@@ -699,6 +717,8 @@ Related types
       Layer ``index`` (below layer_count()) and its path, borrowed from these vectors: valid while they live. Not for a temporary.
 
    .. cpp:function:: PaintPathView layer_path(std::size_t index) const& noexcept
+
+      The path of layer ``index`` (below ``layer_count()``), as a view of these vectors' verbs and points. Valid while the vectors live; not callable on a temporary.
 
 .. cpp:namespace:: gui_forms
 
@@ -720,6 +740,8 @@ Related types
 
    ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
 
+   An SVG file read once (:cpp:func:`read <gui_forms::VectorDrawing::read>`) into a flat, immutable drawing and played three ways: :cpp:func:`rasterize <gui_forms::VectorDrawing::rasterize>` or :cpp:func:`bake <gui_forms::VectorDrawing::bake>` to premultiplied BGRA pixels at a size; :cpp:func:`role_coverage <gui_forms::VectorDrawing::role_coverage>`, one coverage mask per color role the file leaves open (``currentColor`` and CSS variables), so a theme recolors an icon without baking it again; and :cpp:func:`paint <gui_forms::VectorDrawing::paint>`, through a :cpp:class:`Painter <gui_forms::Painter>`. Reading is bounded and refuses by name; text, raster images, patterns, markers and filters are skipped and counted. Shared as ``std::shared_ptr<const VectorDrawing>``; never copied or moved.
+
 
    .. rubric:: Properties
 
@@ -737,15 +759,23 @@ Related types
 
    .. cpp:function:: std::string skipped_summary() const
 
+      What was skipped while reading, as ``kind xN`` items joined by commas (``"text x2, image x1"``); empty when nothing was.
+
    .. cpp:function:: bool has_text() const noexcept
 
       Whether the file holds text, raster images or filter effects, each skipped. Masks are drawn (the raster emitters exactly, the painter through a group's vector mask, PaintGroupMask); a mask the drawing cannot hold (stx_svg's Skipped::mask: one used inside its own content, or content in bounding-box units on a group) draws unmasked and counts as a filter here, as an effect the file asked for and does not get.
 
    .. cpp:function:: bool has_images() const noexcept
 
+      Whether the file holds raster images, which are skipped.
+
    .. cpp:function:: bool has_filters() const noexcept
 
+      Whether the file holds filter effects, or a mask the drawing cannot hold (one used inside its own content, or content in bounding-box units on a group); both are skipped and the content draws unfiltered or unmasked.
+
    .. cpp:function:: std::size_t draw_count() const noexcept
+
+      The number of draw records the read produced in the flat drawing.
 
 
    .. rubric:: Methods
@@ -782,6 +812,8 @@ Related types
    .. rubric:: Properties
 
    .. cpp:function:: std::size_t size() const noexcept
+
+      The number of named drawings in the pack.
 
 
    .. rubric:: Methods

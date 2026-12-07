@@ -45,6 +45,7 @@ gui_forms::LcdGauge
          The needle's angle now, in radians from straight up (negative to the left), over the theme's sweep.
 
       **parts** : ``Parts``, read-only
+         The geometry of the published parts, as fields, in local coordinates after layout: ``region``; ``face``, the film; ``scale``, the arc's box; ``needle``, the hub's box; and ``glass``, the glass over the whole.
 
    :Inherited:
 
@@ -63,7 +64,7 @@ gui_forms::LcdGauge
       * - :cpp:func:`note_activity <gui_forms::LcdGauge::note_activity>`
         - Something happened worth seeing: a timed lamp lights again.
       * - :cpp:func:`lcd_gauge_property_entries <gui_forms::LcdGauge::lcd_gauge_property_entries>`
-        -  
+        - The property table of :cpp:class:`LcdGauge <gui_forms::LcdGauge>`: :cpp:class:`GaugeBase <gui_forms::GaugeBase>`'s entries, then its own two, :cpp:member:`backlight <gui_forms::LcdGauge::backlight>` and :cpp:member:`lamp_color <gui_forms::LcdGauge::lamp_color>`.
 
 
    .. rubric:: Construction
@@ -99,6 +100,8 @@ gui_forms::LcdGauge
 
    .. cpp:function:: Parts parts() const
 
+      The geometry of the published parts, as fields, in local coordinates after layout: ``region``; ``face``, the film; ``scale``, the arc's box; ``needle``, the hub's box; and ``glass``, the glass over the whole.
+
 
    .. rubric:: Methods
 
@@ -107,6 +110,8 @@ gui_forms::LcdGauge
       Something happened worth seeing: a timed lamp lights again. A new value does this too.
 
    .. cpp:function:: static const std::array<PropertyEntry, lcd_gauge_property_count>& lcd_gauge_property_entries() noexcept
+
+      The property table of :cpp:class:`LcdGauge <gui_forms::LcdGauge>`: :cpp:class:`GaugeBase <gui_forms::GaugeBase>`'s entries, then its own two, :cpp:member:`backlight <gui_forms::LcdGauge::backlight>` and :cpp:member:`lamp_color <gui_forms::LcdGauge::lamp_color>`.
 
 
    .. rubric:: Extension points

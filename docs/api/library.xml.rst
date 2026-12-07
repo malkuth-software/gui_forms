@@ -30,21 +30,23 @@ Related types
    :widths: 35 65
 
    * - :cpp:class:`XmlAttribute <gui_forms::XmlAttribute>`
-     -  
+     - One attribute of an :cpp:class:`XmlElement <gui_forms::XmlElement>`: its ``name`` and decoded ``value``, UTF-8.
    * - :cpp:class:`XmlReadResult <gui_forms::XmlReadResult>`
-     -  
+     - What ``read_xml`` returns: the ``error`` (:cpp:enumerator:`XmlError::none <gui_forms::XmlError::none>` on success), the ``position`` where it was found (line, column and byte offset; all zero on success), and the document's ``root`` element (empty on failure).
    * - :cpp:class:`XmlSourcePosition <gui_forms::XmlSourcePosition>`
      - Where a reader diagnostic was found.
    * - :cpp:class:`XmlWriteOptions <gui_forms::XmlWriteOptions>`
-     -  
+     - How ``write_xml`` lays out a document: ``indent_spaces`` per nesting level (2 by default; 0 writes each element on its own line without indentation), and whether to write the leading ``<?xml version="1.0" encoding="UTF-8"?>`` declaration (on by default).
    * - :cpp:class:`XmlWriteResult <gui_forms::XmlWriteResult>`
-     -  
+     - What ``write_xml`` returns: the ``error`` (:cpp:enumerator:`XmlError::none <gui_forms::XmlError::none>` on success) and the document ``text`` (empty on failure).
 
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: XmlAttribute final
 
    ``#include <gui_forms/xml/types/xml_types.hpp>`` (:src:`source <include/gui_forms/xml/types/xml_types.hpp>`)
+
+   One attribute of an :cpp:class:`XmlElement <gui_forms::XmlElement>`: its ``name`` and decoded ``value``, UTF-8. An element keeps its attributes in document order.
 
    .. cpp:member:: std::string name
 
@@ -55,6 +57,8 @@ Related types
 .. cpp:struct:: XmlReadResult final
 
    ``#include <gui_forms/xml/types/xml_types.hpp>`` (:src:`source <include/gui_forms/xml/types/xml_types.hpp>`)
+
+   What ``read_xml`` returns: the ``error`` (:cpp:enumerator:`XmlError::none <gui_forms::XmlError::none>` on success), the ``position`` where it was found (line, column and byte offset; all zero on success), and the document's ``root`` element (empty on failure). Converts to true on success.
 
    .. cpp:member:: XmlError error
 
@@ -88,6 +92,8 @@ Related types
 
    ``#include <gui_forms/xml/types/xml_types.hpp>`` (:src:`source <include/gui_forms/xml/types/xml_types.hpp>`)
 
+   How ``write_xml`` lays out a document: ``indent_spaces`` per nesting level (2 by default; 0 writes each element on its own line without indentation), and whether to write the leading ``<?xml version="1.0" encoding="UTF-8"?>`` declaration (on by default).
+
    .. cpp:member:: std::uint32_t indent_spaces
 
       Spaces per nesting level; zero writes each element on its own line without indentation. Default: ``{2}``.
@@ -101,6 +107,8 @@ Related types
 .. cpp:struct:: XmlWriteResult final
 
    ``#include <gui_forms/xml/types/xml_types.hpp>`` (:src:`source <include/gui_forms/xml/types/xml_types.hpp>`)
+
+   What ``write_xml`` returns: the ``error`` (:cpp:enumerator:`XmlError::none <gui_forms::XmlError::none>` on success) and the document ``text`` (empty on failure). Converts to true on success.
 
    .. cpp:member:: XmlError error
 

@@ -49,7 +49,7 @@ Types
    * - :cpp:class:`DragTextData <gui_forms::DragTextData>`
      - DragTextData owns one validated UTF-8 text payload.
    * - :cpp:class:`DragTracker <gui_forms::DragTracker>`
-     -  
+     - The drag client an application or control holds to start, track, constrain, auto-scroll, hit-test drop targets for, preview and cancel a drag inside one window.
    * - :cpp:class:`DragTrackerCallbacks <gui_forms::DragTrackerCallbacks>`
      - The named callbacks.
    * - :cpp:class:`DragTrackerFrame <gui_forms::DragTrackerFrame>`
@@ -491,6 +491,8 @@ Types
 
    ``#include <gui_forms/drag/drag_tracker/drag_tracker.hpp>`` (:src:`source <include/gui_forms/drag/drag_tracker/drag_tracker.hpp>`)
 
+   The drag client an application or control holds to start, track, constrain, auto-scroll, hit-test drop targets for, preview and cancel a drag inside one window. The owner hands it a press (:cpp:func:`press <gui_forms::DragTracker::press>`) or a keyboard start (:cpp:func:`begin_keyboard <gui_forms::DragTracker::begin_keyboard>`); past the threshold the tracker asks ``callbacks.plan`` for a :cpp:class:`DragPlan <gui_forms::DragPlan>` (a placement, a value, or a reorder), previews each move through ``callbacks.preview``, and ends the session once through ``callbacks.finished`` with a :cpp:enum:`DragEnd <gui_forms::DragEnd>`. The window's drag engine runs the session. Platform drag and drop between applications is separate (``Control::on_drag``).
+
 
    .. rubric:: Construction
 
@@ -503,17 +505,23 @@ Types
 
    .. cpp:function:: DragPhase phase() const
 
+      Where the window's drag session is: idle, armed (pressed, below the threshold), planning, dragging, or settling (after an end with ``DragPlan::settles``, until :cpp:func:`finish_settling <gui_forms::DragTracker::finish_settling>`).
+
    .. cpp:function:: bool running() const
 
       Whether this tracker runs the window's session (any phase but idle).
 
    .. cpp:function:: DragPlanFault last_fault() const noexcept
 
+      Why the last plan was refused: none, declined by the plan, too many targets, or a bad value (a target group out of range, a non-finite or inverted value, a negative radius, no targets without free drop).
+
    .. cpp:function:: Point scroll_velocity() const noexcept
 
       The auto-scroll velocity now (zero when not scrolling).
 
    .. cpp:function:: const DragTrackerStatistics& statistics() const noexcept
+
+      The tracker's counters (:cpp:class:`DragTrackerStatistics <gui_forms::DragTrackerStatistics>`): sessions, refused starts, plans and replans, previews, commits and restores, withdrawn targets, auto-scroll frames, and live updates.
 
 
    .. rubric:: Methods
@@ -769,6 +777,8 @@ Types
 
    .. cpp:function:: bool matches(const KeyEvent& event) const noexcept
 
+      Whether ``event`` is a key-down, a repeat included, of the primary or secondary chord with exactly that chord's modifiers. An empty chord matches nothing.
+
    .. cpp:member:: KeyChord primary
 
    .. cpp:member:: KeyChord secondary
@@ -798,6 +808,8 @@ Types
       The host's defaults (the PC convention until seeded).
 
    .. cpp:function:: bool seeded() const noexcept
+
+      Whether the host's defaults have been taken (:cpp:func:`seed <gui_forms::KeyBindings::seed>`). Until then the defaults are the PC convention.
 
    .. cpp:function:: std::shared_ptr<KeyBindings> copy_bindings() const
 
@@ -830,6 +842,8 @@ Types
    .. rubric:: Properties
 
    .. cpp:function:: bool empty() const noexcept
+
+      Whether the chord has no key (physical key 0): an unused slot of a binding, which matches no event.
 
    .. cpp:member:: std::uint32_t physical_key
 
@@ -1563,6 +1577,8 @@ Types
    .. rubric:: Properties
 
    .. cpp:function:: bool accepted() const noexcept
+
+      Whether relative pointer input is on: the result is ``granted``, or ``degraded`` (on with less than was asked, as ``raw``, ``cursor_hidden`` and ``host_relative`` say).
 
    .. cpp:member:: RelativePointerResult result
 
