@@ -554,6 +554,9 @@ addToLibrary({
         if (document.hidden && Atomics.load(HEAPU32, GFWeb.frame >> 2) === 1) GFWeb.present();
       });
       window.addEventListener('pagehide', () => _gf_web_post_close_page());
+      // The user changed the browser's languages: the program reads them
+      // again (gf_web_js_locale) and its windows hear of the change.
+      window.addEventListener('languagechange', () => _gf_web_post_locale());
       GFWeb.hookClose();
     },
   },
@@ -728,5 +731,44 @@ addToLibrary({
       chooser.click();
     };
     GFWeb.withActivation('Choose colour…', start, () => GFWeb.postDialog(request, 0, [], ''));
+  },
+
+  // The user's locale as the browser gives it, as lines written to `buffer`
+  // (at most `capacity` bytes with the terminator) for web_capabilities:
+  // navigator.languages joined by ','; Intl's decimal and group separators;
+  // the region of the first language (Intl.Locale.maximize); its first day
+  // of the week (1 Monday .. 7 Sunday, Intl.Locale weekInfo) or empty.
+  // Returns the bytes written, 0 when nothing could be read.
+  gf_web_js_locale__deps: ['$stringToUTF8'],
+  gf_web_js_locale__proxy: 'sync',
+  gf_web_js_locale: (buffer, capacity) => {
+    try {
+      const languages = (navigator.languages && navigator.languages.length)
+        ? Array.from(navigator.languages) : (navigator.language ? [navigator.language] : []);
+      let decimal = '';
+      let group = '';
+      try {
+        const parts = new Intl.NumberFormat(languages.length ? languages : undefined).formatToParts(1234567.5);
+        for (const part of parts) {
+          if (part.type === 'decimal') decimal = part.value;
+          if (part.type === 'group' && group === '') group = part.value;
+        }
+      } catch (error) { /* the defaults stand */ }
+      let region = '';
+      let firstDay = '';
+      try {
+        if (languages.length && typeof Intl.Locale === 'function') {
+          const locale = new Intl.Locale(languages[0]);
+          const full = typeof locale.maximize === 'function' ? locale.maximize() : locale;
+          region = full.region || '';
+          const week = typeof locale.getWeekInfo === 'function' ? locale.getWeekInfo() : locale.weekInfo;
+          if (week && week.firstDay) firstDay = String(week.firstDay);
+        }
+      } catch (error) { /* unknown */ }
+      const text = [languages.join(','), decimal, group, region, firstDay].join('\n');
+      return stringToUTF8(text, buffer, capacity);
+    } catch (error) {
+      return 0;
+    }
   },
 });

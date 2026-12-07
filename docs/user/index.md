@@ -82,5 +82,6 @@ window-band
 transparency
 audio
 localizable-literals
+locale-and-languages
 effect-verification
 ```

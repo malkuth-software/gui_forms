@@ -471,6 +471,12 @@ HostCapabilities Application::capabilities() {
     return result;
 }
 
+HostLocale Application::host_locale() {
+    const HostCapabilities offered = capabilities();
+    HostLocale locale = offered.supports(HostCapability::locale) ? offered.locale : portable_host_locale();
+    return locale;
+}
+
 ApplicationResult Application::run(std::unique_ptr<Window> window, ApplicationWindowOptions options) {
     std::vector<ApplicationWindow> windows{};
     ApplicationWindow entry{};

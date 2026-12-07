@@ -782,6 +782,7 @@ add_library(gui_forms_core STATIC
     src/core/text/composite/clip_mask.cpp
     src/core/text/localizable/localizable.cpp
     src/core/text/locale_file/locale_file.cpp
+    src/core/text/messages/messages.cpp
     src/core/text/paragraph_layout/paragraph_layout.cpp
     src/core/document_view/document_view_state.cpp
     src/core/pages/page_set/page_set.cpp

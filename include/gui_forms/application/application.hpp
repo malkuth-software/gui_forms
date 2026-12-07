@@ -436,6 +436,17 @@ public:
     [[nodiscard]] static ApplicationResult validate(
         const std::vector<ApplicationWindow>& windows);
     [[nodiscard]] static HostCapabilities capabilities();
+    // The user's locale and preferences as the host OS reports them now
+    // (capabilities().locale, read fresh): the preferred languages, region
+    // and text direction, and the date, time and number conventions. The
+    // portable default (portable_host_locale) where the host reports none:
+    // a high-integrity build, the C locale on Linux, an unsupported
+    // platform. Callable before create and before any window, from any
+    // thread the host allows its capabilities to be read on (the main thread
+    // on macOS and the web's program thread). A program picks the language
+    // of its messages from it (choose_language); later changes arrive
+    // through ApplicationResources::host_locale_changed.
+    [[nodiscard]] static HostLocale host_locale();
     // The application's one set of keyboard-command keys (owner decision
     // DK-44): `run` gives it to every window it runs, before the host
     // attaches, so the host seeds it once and a rebinding in any window

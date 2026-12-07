@@ -200,6 +200,14 @@ GF_WEB_EXPORT void gf_web_post_fonts(const char* group) {
     post(std::move(record));
 }
 
+// The browser's languages changed (languagechange): the host's locale is
+// read again on the program's thread (SurfaceInputKind::locale).
+GF_WEB_EXPORT void gf_web_post_locale() {
+    SurfaceInputRecord record;
+    record.kind = SurfaceInputKind::locale;
+    post(std::move(record));
+}
+
 GF_WEB_EXPORT void gf_web_post_close_page() {
     SurfaceInputRecord record;
     record.kind = SurfaceInputKind::close;

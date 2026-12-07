@@ -1850,6 +1850,9 @@ void Runtime::handle(SurfaceInputRecord& record) {
         }
         break;
     }
+    case SurfaceInputKind::locale:
+        handle_locale();
+        break;
     case SurfaceInputKind::close: {
         quitting = true;
         const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
@@ -2134,6 +2137,20 @@ void Runtime::handle_resize(const SurfaceInputRecord& record) {
         } else if (windowing) {
             (*windowing).report_native_frame(candidate);
         }
+    }
+}
+
+// The host said the user's locale changed: it is read once and each open
+// window's services publish it; the first to take it raises the change,
+// and the resources the windows share take it once.
+void Runtime::handle_locale() {
+    const HostCapabilities current = capabilities();
+    if (!current.supports(HostCapability::locale)) return;
+    const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
+    for (std::size_t index = 0U; index < snapshot.size(); ++index) {
+        NativeWindow& candidate = *snapshot[index];
+        if (candidate.closed || candidate.services == nullptr) continue;
+        static_cast<void>((*candidate.services).report_host_locale(current.locale));
     }
 }
 

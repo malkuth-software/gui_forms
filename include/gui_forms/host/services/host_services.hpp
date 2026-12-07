@@ -258,6 +258,18 @@ public:
     [[nodiscard]] Event<const HostModalTransition&>& modal_changed() noexcept {
         return modal_changed_;
     }
+    // The host's locale as last reported: the capabilities' locale at
+    // construction, then each change publish_host_locale accepted (the
+    // portable default while the host reports none).
+    [[nodiscard]] const HostLocale& host_locale() const noexcept { return snapshot_.capabilities.locale; }
+    // Raised on the UI thread when the host reports that the user changed
+    // their locale or language preferences (macOS
+    // NSCurrentLocaleDidChangeNotification, Windows WM_SETTINGCHANGE
+    // "intl", the browser's languagechange), after host_locale() holds the
+    // new record, with it. Once per change: a report equal to the last is
+    // not raised. HostSession passes it to the window's resources
+    // (ApplicationResources::host_locale_changed).
+    [[nodiscard]] Event<const HostLocale&>& host_locale_changed() noexcept { return host_locale_changed_; }
 
 protected:
     [[nodiscard]] virtual CursorCapabilities cursor_capabilities_impl() const noexcept;
@@ -343,6 +355,13 @@ protected:
     // least one. The default applies nothing.
     [[nodiscard]] virtual HostWindowChromeResult apply_window_chrome_impl(const WindowChrome& chrome,
                                                                           WindowChromeFields fields);
+    // Adapters report the user's locale, read again after the platform said
+    // it changed, here on the UI thread. A record valid_host_locale refuses,
+    // one equal to host_locale(), a report off the UI thread and one after
+    // shutdown are dropped; otherwise the capabilities take it (and report
+    // HostCapability::locale) and host_locale_changed is raised. Returns
+    // whether it was taken.
+    bool publish_host_locale(const HostLocale& locale);
     // Adapters report native tray events here, on the UI thread. Events for
     // identities that are not live are dropped.
     void publish_tray_icon_event(const HostTrayIconEvent& event);
@@ -380,6 +399,7 @@ private:
     ThreadId ui_thread_;
     HostServicesSnapshot snapshot_;
     Event<const HostModalTransition&> modal_changed_;
+    Event<const HostLocale&> host_locale_changed_;
     std::vector<std::uint64_t> modal_stack_;
     stxlib::Optional<HostSoundCue> last_sound_cue_;
     std::uint64_t last_sound_timestamp_{};

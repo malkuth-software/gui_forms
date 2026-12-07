@@ -450,14 +450,42 @@ void ApplicationResources::set_locale(HostLocale locale) {
     require_access("locale");
     if (!valid_host_locale(locale)) throw std::invalid_argument("ApplicationResources::set_locale: invalid locale");
     locale_set_by_program_ = true;
+    follow_host_locale_ = false;
     adopt_locale(std::move(locale));
 }
 
+// The first host report seeds both the host's record and, unless the
+// program chose its own, the locale; it is not a change, so nothing is
+// raised.
 void ApplicationResources::seed_host_locale(const HostLocale& locale) {
     require_access("host locale");
-    if (locale_set_by_program_ || host_locale_seeded_ || !valid_host_locale(locale)) return;
+    if (host_locale_seeded_ || !valid_host_locale(locale)) return;
     host_locale_seeded_ = true;
-    adopt_locale(locale);
+    host_locale_ = locale;
+    if (!locale_set_by_program_) adopt_locale(locale);
+}
+
+void ApplicationResources::note_host_locale(const HostLocale& locale) {
+    require_access("host locale change");
+    if (!valid_host_locale(locale)) return;
+    if (!host_locale_seeded_) {
+        seed_host_locale(locale);
+        return;
+    }
+    if (host_locale_ == locale) return;
+    host_locale_ = locale;
+    // Laid out once for the change (adopt_locale), not per window reporting.
+    if (follow_host_locale_) adopt_locale(locale);
+    const HostLocale current = host_locale_;
+    gui_forms::detail::call_out_last(host_locale_changed_, current);
+}
+
+void ApplicationResources::follow_host_locale(bool follow) {
+    require_access("host locale following");
+    follow_host_locale_ = follow;
+    if (!follow || !host_locale_seeded_) return;
+    locale_set_by_program_ = false;
+    adopt_locale(host_locale_);
 }
 
 void ApplicationResources::adopt_locale(HostLocale locale) {

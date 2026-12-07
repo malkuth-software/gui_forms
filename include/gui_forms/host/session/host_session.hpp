@@ -92,6 +92,9 @@ private:
     void deliver(HostEvent& event, HostDispatchResult& result);
     void observe_pointer_capture(const PointerCaptureChange& change);
     void observe_modal_transition(const HostModalTransition& transition);
+    // The host reported a changed locale (HostServices::host_locale_changed):
+    // the window passes it to its application resources.
+    void observe_host_locale(const HostLocale& locale);
     // Ends the session after its window was destroyed: the snapshot is
     // marked shut down and the observations dropped; no window is touched.
     void end_without_window() noexcept;
@@ -119,6 +122,7 @@ private:
     Event<const HostEvent&, const HostDispatchResult&> observed_;
     SubscriptionToken capture_observation_;
     SubscriptionToken modal_observation_;
+    SubscriptionToken locale_observation_;
 };
 
 } // namespace gui_forms

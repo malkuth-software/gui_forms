@@ -7,7 +7,9 @@
 #include <array>
 #include <climits>
 #include <cstddef>
+#include <span>
 #include <string>
+#include <vector>
 
 namespace gui_forms::host {
 namespace {
@@ -130,11 +132,75 @@ std::optional<HostLocale> read_locale(const LocaleSource& source) {
     return record;
 }
 
+// The user's preferred UI languages (GetUserPreferredUILanguages with
+// MUI_LANGUAGE_NAME: a double-NUL-terminated list of names), most preferred
+// first, as UTF-8; empty when Windows gives none or the list is implausibly
+// long.
+std::vector<std::string> preferred_ui_languages() {
+    std::vector<std::string> languages;
+    ULONG count = 0U;
+    ULONG size = 0U;
+    if (GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, nullptr, &size) == FALSE) return languages;
+    if (size == 0U || size > 65536U) return languages;
+    std::vector<wchar_t> names(static_cast<std::size_t>(size), L'\0');
+    if (GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, names.data(), &size) == FALSE) return languages;
+    std::size_t start = 0U;
+    while (start < names.size() && names[start] != L'\0' && languages.size() < maximum_host_languages) {
+        std::size_t end = start;
+        while (end < names.size() && names[end] != L'\0') ++end;
+        const std::optional<std::string> name = utf8_from_wide(std::wstring_view(names.data() + start, end - start));
+        if (name.has_value() && !(*name).empty()) languages.push_back(*name);
+        start = end + 1U;
+    }
+    return languages;
+}
+
+// Whether the locale `name` (a BCP 47 tag in UTF-16) reads right to left:
+// LOCALE_IREADINGLAYOUT 1 (right to left) or 2 (vertical, right to left).
+// Empty optional when Windows does not know it.
+std::optional<HostTextDirection> reading_direction(const std::wstring& name) {
+    DWORD layout = 0U;
+    const int number = GetLocaleInfoEx(name.c_str(), LOCALE_IREADINGLAYOUT | LOCALE_RETURN_NUMBER,
+                                       reinterpret_cast<LPWSTR>(&layout),
+                                       static_cast<int>(sizeof(DWORD) / sizeof(wchar_t)));
+    if (number <= 0) return std::nullopt;
+    const HostTextDirection direction =
+        layout == 1U || layout == 2U ? HostTextDirection::right_to_left : HostTextDirection::left_to_right;
+    return direction;
+}
+
+// The user's preferences on `record`: the preferred UI languages, the
+// region of the Region settings (LOCALE_SISO3166CTRYNAME of the user's
+// default locale), and the first language's reading direction as Windows
+// knows it (else language_text_direction's).
+void fill_preferences(HostLocale& record) {
+    const std::vector<std::string> languages = preferred_ui_languages();
+    const LocaleSource user{LOCALE_NAME_USER_DEFAULT, 0U};
+    const std::optional<std::string> country = locale_text(user, LOCALE_SISO3166CTRYNAME);
+    if (country.has_value()) {
+        std::string region;
+        for (const char character : *country) {
+            region.push_back(character >= 'a' && character <= 'z' ? static_cast<char>(character - 'a' + 'A')
+                                                                  : character);
+        }
+        record.region = region;
+    }
+    set_host_languages(record, languages);
+    if (!valid_host_locale(record)) record.region.clear();
+    if (languages.empty()) return;
+    const std::wstring first(languages[0].begin(), languages[0].end());
+    const std::optional<HostTextDirection> direction = reading_direction(first);
+    if (direction.has_value()) record.direction = *direction;
+}
+
 } // namespace
 
 std::optional<HostLocale> read_windows_locale() {
     const LocaleSource source{LOCALE_NAME_USER_DEFAULT, 0U};
-    const std::optional<HostLocale> record = read_locale(source);
+    std::optional<HostLocale> record = read_locale(source);
+    if (!record.has_value()) return record;
+    fill_preferences(*record);
+    if (!valid_host_locale(*record)) return std::nullopt;
     return record;
 }
 
@@ -147,7 +213,10 @@ std::optional<HostLocale> read_windows_locale_defaults(const std::string_view na
     if (length <= 0) return std::nullopt;
     if (IsValidLocaleName(wide.data()) == FALSE) return std::nullopt;
     const LocaleSource source{wide.data(), LOCALE_NOUSEROVERRIDE};
-    const std::optional<HostLocale> record = read_locale(source);
+    std::optional<HostLocale> record = read_locale(source);
+    // A named locale carries no user preferences: its region and direction
+    // come from its name.
+    if (record.has_value()) set_host_languages(*record, std::span<const std::string>{});
     return record;
 }
 

@@ -202,4 +202,10 @@ void Window::install_host_locale(const HostLocale& locale) {
     if (shared) (*shared).seed_host_locale(locale);
 }
 
+void Window::note_host_locale(const HostLocale& locale) {
+    require_root_thread("host locale change");
+    const std::shared_ptr<ApplicationResources> shared = resources();
+    if (shared) (*shared).note_host_locale(locale);
+}
+
 } // namespace gui_forms

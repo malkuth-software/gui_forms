@@ -25,6 +25,15 @@ public:
         event.keyboard_initiated = (GetKeyState(VK_F1) & 0x8000) != 0;
         return publish_dialog_help(event);
     }
+    // WM_SETTINGCHANGE "intl" (Region settings) or WM_INPUTLANGCHANGE at
+    // the owner window, after the process's capabilities were refreshed:
+    // the user's locale read again and published (host_locale_changed).
+    // Windows broadcasts the message to every top-level window; each
+    // window's services publish, and an equal record is not raised again.
+    void report_host_locale() {
+        const HostCapabilities current = windows_capabilities();
+        if (current.supports(HostCapability::locale)) static_cast<void>(publish_host_locale(current.locale));
+    }
     bool maintain_hidden_cursor() noexcept {
         Window* const model = cursor_model_.get();
         if (!cursor_hidden() || model == nullptr) { return false; }

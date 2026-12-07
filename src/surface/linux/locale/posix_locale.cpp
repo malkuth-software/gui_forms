@@ -5,10 +5,14 @@
 #include <langinfo.h>
 #include <locale.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace gui_forms::host {
 namespace {
@@ -60,6 +64,31 @@ void fill_names(locale_t locale, const std::array<nl_item, Count>& items, std::a
 std::string converted_or(const std::string& strftime_pattern, const std::string& fallback) {
     const std::string converted = picker_pattern_from_strftime(strftime_pattern);
     return converted.empty() ? fallback : converted;
+}
+
+// Appends each locale of the colon-separated `list` (GNU LANGUAGE) to
+// `languages`, as written.
+void append_language_list(std::string_view list, std::vector<std::string>& languages) {
+    std::size_t start = 0U;
+    while (start < list.size()) {
+        const std::size_t end = std::min(list.find(':', start), list.size());
+        if (end > start) languages.emplace_back(list.substr(start, end - start));
+        start = end + 1U;
+    }
+}
+
+// The user's message languages, most preferred first: GNU LANGUAGE (which
+// glibc honours only when the message locale is not C or POSIX), then the
+// message locale itself (LC_ALL, else LC_MESSAGES, else LANG).
+std::vector<std::string> posix_message_languages() {
+    std::vector<std::string> languages;
+    std::string message(environment_text("LC_ALL"));
+    if (message.empty()) message = environment_text("LC_MESSAGES");
+    if (message.empty()) message = environment_text("LANG");
+    if (normalize_language_tag(message).empty()) return languages;
+    append_language_list(environment_text("LANGUAGE"), languages);
+    languages.push_back(message);
+    return languages;
 }
 
 } // namespace
@@ -125,6 +154,13 @@ std::optional<HostLocale> read_posix_locale() {
         record.first_day_of_week = static_cast<HostWeekday>(day);
     }
 #endif
+
+    // The interface languages (no desktop setting is read: GNOME and KDE
+    // write theirs to LANGUAGE and LANG for the session) and the region and
+    // direction they give. The environment is the process's own, so the
+    // host reports no change while the program runs.
+    const std::vector<std::string> languages = posix_message_languages();
+    set_host_languages(record, languages);
 
     if (!valid_host_locale(record)) return std::nullopt;
     return record;
