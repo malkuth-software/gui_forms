@@ -1,58 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 640" width="1180" height="640" role="img" aria-label="What each kind of write owes a frame"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker></defs><rect width="1180" height="640" fill="#ffffff"/>
-<text x="40" y="40" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">GUI.Forms: what each kind of write owes a frame</text>
-<text x="40" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a" text-anchor="start" font-weight="400">A write records bits by kind. Settle turns them into owed work; each engine walks only its own bits. Empty cell: nothing owed, nothing runs.</text>
-<text x="572.0" y="108" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#9a6700" text-anchor="middle" font-weight="700">resolve</text>
-<text x="572.0" y="126" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.5" fill="#57606a" text-anchor="middle" font-weight="400">resolve_owed</text>
-<text x="676.0" y="108" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#0b57d0" text-anchor="middle" font-weight="700">layout</text>
-<text x="676.0" y="126" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.5" fill="#57606a" text-anchor="middle" font-weight="400">measure, arrange</text>
-<text x="780.0" y="108" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#0b57d0" text-anchor="middle" font-weight="700">describe</text>
-<text x="780.0" y="126" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.5" fill="#57606a" text-anchor="middle" font-weight="400">describe_owed</text>
-<text x="884.0" y="108" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1a7f37" text-anchor="middle" font-weight="700">present only</text>
-<text x="884.0" y="126" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.5" fill="#57606a" text-anchor="middle" font-weight="400">present_owed</text>
-<text x="988.0" y="108" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="700">hit test</text>
-<text x="988.0" y="126" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.5" fill="#57606a" text-anchor="middle" font-weight="400">flag</text>
-<text x="1092.0" y="108" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="700">semantics</text>
-<text x="1092.0" y="126" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.5" fill="#57606a" text-anchor="middle" font-weight="400">generation</text>
-<polyline points="40,140 1144,140" fill="none" stroke="#8c959f" stroke-width="1.2"/>
-<rect x="40" y="144" width="1104" height="46" rx="4" fill="#f6f8fa" stroke="#f6f8fa" stroke-width="0"/>
-<text x="52" y="164" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.8" fill="#1f2328" text-anchor="start" font-weight="600">value or state look</text>
-<text x="52" y="181" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">invalidation::paint_only</text>
-<circle cx="780.0" cy="168" r="8" fill="#0b57d0"/>
-<text x="52" y="214" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.8" fill="#1f2328" text-anchor="start" font-weight="600">state mark: hover, focus, focus cue</text>
-<text x="52" y="231" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">invalidate_states</text>
-<circle cx="780.0" cy="218" r="7.5" fill="#ffffff" stroke="#0b57d0" stroke-width="2"/>
-<circle cx="884.0" cy="218" r="7.5" fill="#ffffff" stroke="#1a7f37" stroke-width="2"/>
-<rect x="40" y="244" width="1104" height="46" rx="4" fill="#f6f8fa" stroke="#f6f8fa" stroke-width="0"/>
-<text x="52" y="264" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.8" fill="#1f2328" text-anchor="start" font-weight="600">what parts are made of: class, style, theme, font, colours</text>
-<text x="52" y="281" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">invalidation::content</text>
-<circle cx="572.0" cy="268" r="8" fill="#9a6700"/>
-<circle cx="780.0" cy="268" r="8" fill="#0b57d0"/>
-<text x="52" y="314" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.8" fill="#1f2328" text-anchor="start" font-weight="600">size or text</text>
-<text x="52" y="331" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">invalidation::bounds, text_content</text>
-<circle cx="676.0" cy="318" r="8" fill="#0b57d0"/>
-<circle cx="780.0" cy="318" r="8" fill="#0b57d0"/>
-<circle cx="988.0" cy="318" r="8" fill="#1f2328"/>
-<circle cx="1092.0" cy="318" r="8" fill="#1f2328"/>
-<rect x="40" y="344" width="1104" height="46" rx="4" fill="#f6f8fa" stroke="#f6f8fa" stroke-width="0"/>
-<text x="52" y="364" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.8" fill="#1f2328" text-anchor="start" font-weight="600">enabled</text>
-<text x="52" y="381" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">invalidation::enabled</text>
-<circle cx="780.0" cy="368" r="8" fill="#0b57d0"/>
-<circle cx="988.0" cy="368" r="8" fill="#1f2328"/>
-<circle cx="1092.0" cy="368" r="8" fill="#1f2328"/>
-<text x="52" y="414" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.8" fill="#1f2328" text-anchor="start" font-weight="600">focus</text>
-<text x="52" y="431" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">invalidation::focus</text>
-<circle cx="780.0" cy="418" r="8" fill="#0b57d0"/>
-<circle cx="1092.0" cy="418" r="8" fill="#1f2328"/>
-<rect x="40" y="444" width="1104" height="46" rx="4" fill="#f6f8fa" stroke="#f6f8fa" stroke-width="0"/>
-<text x="52" y="464" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.8" fill="#1f2328" text-anchor="start" font-weight="600">focusability</text>
-<text x="52" y="481" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">invalidation::focusability</text>
-<circle cx="988.0" cy="468" r="8" fill="#1f2328"/>
-<circle cx="1092.0" cy="468" r="8" fill="#1f2328"/>
-<text x="52" y="514" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.8" fill="#1f2328" text-anchor="start" font-weight="600">transition step, ambient frame, engine input</text>
-<text x="52" y="531" font-family="ui-monospace, 'SF Mono', Consolas, monospace" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">mark_present_again</text>
-<circle cx="884.0" cy="518" r="8" fill="#1a7f37"/>
-<text x="832" y="222" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="middle" font-weight="400">or</text>
-<text x="40" y="572" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Hollow: decided once at settle from final state. Outcomes: nothing; a remembered picture for that state made current (present only); or a paint mark (describe).</text>
-<text x="40" y="592" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">describe: control paint routine runs once and its picture is kept.  present only: picture recorded again from retained specification; routine not run.</text>
-<text x="40" y="618" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">A control not shown defers its description until shown.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 836" width="680" height="836" font-family="Portsmouth, sans-serif" role="img" aria-label="What each kind of write owes a frame"><defs></defs><rect width="680" height="836" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">What each kind of write owes a frame</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">A write records bits by kind. Settle turns them into owed work; each engine walks only</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">its own bits. Empty cell: nothing owed, nothing runs.</text>
+<text x="297.0" y="140.0" font-size="14" fill="#9a6700" text-anchor="middle" font-weight="700">resolve</text>
+<text x="363.0" y="140.0" font-size="14" fill="#0b57d0" text-anchor="middle" font-weight="700">layout</text>
+<text x="429.0" y="140.0" font-size="14" fill="#0b57d0" text-anchor="middle" font-weight="700">describe</text>
+<text x="495.0" y="122.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">present</text>
+<text x="495.0" y="140.0" font-size="14" fill="#1a7f37" text-anchor="middle" font-weight="700">only</text>
+<text x="561.0" y="122.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">hit</text>
+<text x="561.0" y="140.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">test</text>
+<text x="627.0" y="140.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">semantics</text>
+<polyline points="20.0,150.0 660.0,150.0" fill="none" stroke="#8c959f" stroke-width="1.2"/>
+<rect x="20.0" y="156.0" width="640.0" height="50.0" rx="4" fill="#f6f8fa"/>
+<text x="32.0" y="176.0" font-size="14" fill="#1f2328" font-weight="700">value or state look</text>
+<text x="32.0" y="194.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">invalidation::paint_only</text>
+<circle cx="429.0" cy="181.0" r="8" fill="#0b57d0"/>
+<text x="32.0" y="226.0" font-size="14" fill="#1f2328" font-weight="700">state mark: hover, focus,</text>
+<text x="32.0" y="244.0" font-size="14" fill="#1f2328" font-weight="700">focus cue</text>
+<text x="32.0" y="262.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">invalidate_states</text>
+<circle cx="429.0" cy="240.0" r="7.5" fill="#ffffff" stroke="#0b57d0" stroke-width="2"/>
+<circle cx="495.0" cy="240.0" r="7.5" fill="#ffffff" stroke="#1a7f37" stroke-width="2"/>
+<text x="462.0" y="245.0" font-size="14" fill="#57606a" text-anchor="middle">or</text>
+<rect x="20.0" y="274.0" width="640.0" height="86.0" rx="4" fill="#f6f8fa"/>
+<text x="32.0" y="294.0" font-size="14" fill="#1f2328" font-weight="700">what parts are made of:</text>
+<text x="32.0" y="312.0" font-size="14" fill="#1f2328" font-weight="700">class, style, theme, font,</text>
+<text x="32.0" y="330.0" font-size="14" fill="#1f2328" font-weight="700">colors</text>
+<text x="32.0" y="348.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">invalidation::content</text>
+<circle cx="297.0" cy="317.0" r="8" fill="#9a6700"/>
+<circle cx="429.0" cy="317.0" r="8" fill="#0b57d0"/>
+<text x="32.0" y="380.0" font-size="14" fill="#1f2328" font-weight="700">size or text</text>
+<text x="32.0" y="398.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">invalidation::bounds,</text>
+<text x="32.0" y="416.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">text_content</text>
+<circle cx="363.0" cy="394.0" r="8" fill="#0b57d0"/>
+<circle cx="429.0" cy="394.0" r="8" fill="#0b57d0"/>
+<circle cx="561.0" cy="394.0" r="8" fill="#1f2328"/>
+<circle cx="627.0" cy="394.0" r="8" fill="#1f2328"/>
+<rect x="20.0" y="428.0" width="640.0" height="50.0" rx="4" fill="#f6f8fa"/>
+<text x="32.0" y="448.0" font-size="14" fill="#1f2328" font-weight="700">enabled</text>
+<text x="32.0" y="466.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">invalidation::enabled</text>
+<circle cx="429.0" cy="453.0" r="8" fill="#0b57d0"/>
+<circle cx="561.0" cy="453.0" r="8" fill="#1f2328"/>
+<circle cx="627.0" cy="453.0" r="8" fill="#1f2328"/>
+<text x="32.0" y="498.0" font-size="14" fill="#1f2328" font-weight="700">focus</text>
+<text x="32.0" y="516.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">invalidation::focus</text>
+<circle cx="429.0" cy="503.0" r="8" fill="#0b57d0"/>
+<circle cx="627.0" cy="503.0" r="8" fill="#1f2328"/>
+<rect x="20.0" y="528.0" width="640.0" height="50.0" rx="4" fill="#f6f8fa"/>
+<text x="32.0" y="548.0" font-size="14" fill="#1f2328" font-weight="700">focusability</text>
+<text x="32.0" y="566.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">invalidation::focusability</text>
+<circle cx="561.0" cy="553.0" r="8" fill="#1f2328"/>
+<circle cx="627.0" cy="553.0" r="8" fill="#1f2328"/>
+<text x="32.0" y="598.0" font-size="14" fill="#1f2328" font-weight="700">transition step, ambient</text>
+<text x="32.0" y="616.0" font-size="14" fill="#1f2328" font-weight="700">frame, engine input</text>
+<text x="32.0" y="634.0" font-family="Portsmouth Mono, monospace" font-size="14" fill="#57606a">mark_present_again</text>
+<circle cx="495.0" cy="612.0" r="8" fill="#1a7f37"/>
+<text x="20.0" y="674.0" font-size="14" fill="#57606a">Columns: resolve sets resolve_owed; layout is measure and arrange; describe sets</text>
+<text x="20.0" y="692.0" font-size="14" fill="#57606a">describe_owed; present only sets present_owed; hit test is a flag; semantics is a</text>
+<text x="20.0" y="710.0" font-size="14" fill="#57606a">generation.</text>
+<text x="20.0" y="734.0" font-size="14" fill="#57606a">Hollow: decided once at settle from final state. Outcomes: nothing; a remembered</text>
+<text x="20.0" y="752.0" font-size="14" fill="#57606a">picture for that state made current (present only); or a paint mark (describe).</text>
+<text x="20.0" y="776.0" font-size="14" fill="#57606a">describe: control paint routine runs once and its picture is kept. present only: picture</text>
+<text x="20.0" y="794.0" font-size="14" fill="#57606a">recorded again from retained specification; routine not run.</text>
+<text x="20.0" y="818.0" font-size="14" fill="#57606a">A control not shown defers its description until shown.</text>
 </svg>

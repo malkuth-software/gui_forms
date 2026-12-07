@@ -12,6 +12,8 @@ right-hand column, which shows what Windows Forms does at the same point.
 
 ![Seven rows, Instantiation to Emission. Each row names what GUI.Forms does at that layer (form document and tracker record; one dispatch to completion and marks recorded; settle, layout and theme engine; resolver and presenter; describe once into a picture per control and a window plan; kernels draw from the plan; the window raster goes to the OS) beside what Windows Forms does there (one HWND per control, WndProc and nested sent messages, layout at each write, OnPaint drawing through GDI+).](diagrams/seven-layers.svg)
 
+![Layers 5 to 7 of GUI.Forms, production, generation and emission, beside what Windows Forms has at each](diagrams/seven-layers-output.svg)
+
 ## In one paragraph
 
 A GUI.Forms window is a retained tree of controls inside one native
@@ -45,7 +47,13 @@ From a thing coming to exist to its pixels on a screen:
 The figure below splits the same work into lanes by where it runs; follow
 a wire from one lane to the other by the pair of ports that share its name.
 
-![Lanes for a host entry and for frame preparation. In the entry lane a native entry is dispatched, a write records a typed mark, a geometry read settles and lays out what is dirty, and every entry ends in damage collection, which calls take_damage and asks the OS to redraw the returned rectangles. In the frame lane take_damage runs settle, resolve, layout, describe and present, driven by the resolve_owed, describe_owed and present_owed bits.](diagrams/control-flow.svg)
+![Lane 1, per entry: a native entry is dispatched, a write records a typed mark, a question settles and lays out or resolves what it needs, and every entry ends in damage collection, which asks the OS to redraw and calls take_damage](diagrams/control-flow.svg)
+
+![Lane 2, frame preparation: marks and take_damage become owed bits, then resolve, layout, describe, present and plan, ending in a region and a window plan](diagrams/control-flow-frame.svg)
+
+![Lanes 3 and 4, draw and emission: gather and generate write the window raster, which is handed to the OS with live frames placed](diagrams/control-flow-output.svg)
+
+![Lane 5, a producer: from the presented report through its pacer and a write lease to a published frame](diagrams/control-flow-producer.svg)
 
 Lanes are where work runs; a wire that leaves its lane is cut into a pair
 of named ports.

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 446" width="680" height="446" font-family="Portsmouth, sans-serif" role="img" aria-label="STXlib send lanes beside GUI.Forms live-surface buffers, point by point"><defs></defs><rect width="680" height="446" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">STXlib send lanes and GUI.Forms inventory</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Same design as GUI.Forms inventory (live-surface buffers), which was derived from this</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">one.</text>
+<text x="180.0" y="122.0" font-size="14" fill="#1f2328" font-weight="700">STXlib send lanes</text>
+<text x="425.0" y="122.0" font-size="14" fill="#1f2328" font-weight="700">GUI.Forms live-surface buffers</text>
+<polyline points="20.0,134.0 660.0,134.0" fill="none" stroke="#8c959f" stroke-width="1.2"/>
+<rect x="20.0" y="134.0" width="640.0" height="50.0" rx="0" fill="#f6f8fa"/>
+<text x="30.0" y="155.0" font-size="14" fill="#57606a" font-weight="700">ownership states</text>
+<text x="180.0" y="155.0" font-size="14" fill="#1f2328">free, claimed, published, lent</text>
+<text x="425.0" y="155.0" font-size="14" fill="#1f2328">free, writing, granted,</text>
+<text x="425.0" y="173.0" font-size="14" fill="#1f2328">presenting</text>
+<text x="30.0" y="205.0" font-size="14" fill="#57606a" font-weight="700">who holds</text>
+<text x="180.0" y="205.0" font-size="14" fill="#1f2328">producer until publish; waiter</text>
+<text x="180.0" y="223.0" font-size="14" fill="#1f2328">until retire</text>
+<text x="425.0" y="205.0" font-size="14" fill="#1f2328">producer until publish; window</text>
+<text x="425.0" y="223.0" font-size="14" fill="#1f2328">from tick until retire</text>
+<rect x="20.0" y="234.0" width="640.0" height="50.0" rx="0" fill="#f6f8fa"/>
+<text x="30.0" y="255.0" font-size="14" fill="#57606a" font-weight="700">refusal as a</text>
+<text x="30.0" y="273.0" font-size="14" fill="#57606a" font-weight="700">state</text>
+<text x="180.0" y="255.0" font-size="14" fill="#1f2328">claim answers would_block</text>
+<text x="425.0" y="255.0" font-size="14" fill="#1f2328">try_acquire_write returns an</text>
+<text x="425.0" y="273.0" font-size="14" fill="#1f2328">empty lease</text>
+<text x="30.0" y="305.0" font-size="14" fill="#57606a" font-weight="700">free set</text>
+<text x="180.0" y="305.0" font-size="14" fill="#1f2328">bits in gate word, lowest-first</text>
+<text x="425.0" y="305.0" font-size="14" fill="#1f2328">bitmask, count-trailing-zeros</text>
+<rect x="20.0" y="316.0" width="640.0" height="32.0" rx="0" fill="#f6f8fa"/>
+<text x="30.0" y="337.0" font-size="14" fill="#57606a" font-weight="700">order</text>
+<text x="180.0" y="337.0" font-size="14" fill="#1f2328">ticket from one fetch_add</text>
+<text x="425.0" y="337.0" font-size="14" fill="#1f2328">generation per buffer</text>
+<text x="30.0" y="369.0" font-size="14" fill="#57606a" font-weight="700">wake</text>
+<text x="180.0" y="369.0" font-size="14" fill="#1f2328">a lane freeing raises writable</text>
+<text x="425.0" y="369.0" font-size="14" fill="#1f2328">a buffer freeing calls</text>
+<text x="425.0" y="387.0" font-size="14" fill="#1f2328">presented wake</text>
+<rect x="20.0" y="398.0" width="640.0" height="32.0" rx="0" fill="#f6f8fa"/>
+<text x="30.0" y="419.0" font-size="14" fill="#57606a" font-weight="700">bounded by</text>
+<text x="180.0" y="419.0" font-size="14" fill="#1f2328">lanes, not latency</text>
+<text x="425.0" y="419.0" font-size="14" fill="#1f2328">buffers, not display rate</text>
+</svg>

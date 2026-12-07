@@ -12,6 +12,8 @@ filled cells above the diagonal, each of which is a named exception.
 
 ![A matrix with the nine core areas and the controls and render libraries as rows and columns, lowest first. Each cell gives how many distinct names the row's area uses from the column's area. Nearly every filled cell lies below the diagonal; the few above it are labeled with the exception that allows them (E1, E2, E3, E4, E7), and dashed cells are recorded counts that may only fall.](diagrams/layer-matrix.svg)
 
+![Each exception to the layer order (E7, E1, E2, E3), the cells it covers and why it is needed](diagrams/layer-matrix-exceptions.svg)
+
 ## Reading the matrix
 
 This is a design structure matrix. Every area is a row and a column, in one

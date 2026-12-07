@@ -7,7 +7,9 @@ The figure below sets one primary press and release in Windows Forms (left)
 beside the same gesture in GUI.Forms (right); compare where focus, capture
 and `MouseUp` fall.
 
-![Left: in Windows Forms the press reaches the control's WndProc, focus messages are sent inside it, MouseDown follows, and on release Click and MouseClick come before MouseUp, with capture released last. Right: in GUI.Forms the host normalizes the press, the target is the captured control or the hit-test result, focus moves and may cancel the press, then MouseDown; on release the pressed state and capture are cleared before MouseUp, Click, MouseClick and activation, and one frame follows if a mark owes one.](diagrams/press-and-release.svg)
+![The press in Windows Forms and GUI.Forms: in Windows Forms the press reaches the control's WndProc and focus messages are sent inside it before MouseDown; in GUI.Forms the host normalizes the press, the target is the captured control or the hit-test result, focus moves and may cancel the press, then MouseDown](diagrams/press-and-release.svg)
+
+![The release in Windows Forms and GUI.Forms: in GUI.Forms the pressed state and capture are cleared before MouseUp, Click, MouseClick and activation, and one frame follows if a mark owes one](diagrams/release-and-after.svg)
 
 ## What replaces a window procedure
 

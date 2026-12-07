@@ -4,7 +4,7 @@ A theme decides how every control looks: its faces, borders, colors, fonts
 and motion. Themes are written in a subset of CSS. The program chooses its
 theme. A form never does: a form names roles with `classes`, and the theme
 gives each role its look. This page is the task guide. [The theme
-language](theme-language) is the reference for everything a sheet may say.
+language](theme-language.md) is the reference for everything a sheet may say.
 
 There are three ways to give a program its look, and they combine:
 

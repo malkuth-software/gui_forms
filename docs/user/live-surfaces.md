@@ -25,6 +25,8 @@ pool names nothing and calls back into no producer or window code.
 
 ![Four columns: the producer on its own thread (try_acquire_write, write the changed pixels, publish with damage), the live surface's pool of 2 to 8 buffers each marked free, being written, granted or presenting, the window on the UI thread (per present tick: acquire the newest frame and its region, place it, copy the changed rows, report the generation shown), and the display. Below, the two pacing policies are summarized.](diagrams/live-surface.svg)
 
+![The window side of a live surface: the present tick reads the newest frame, retires older ones, places and copies rows, and writes what was shown](diagrams/live-surface-window.svg)
+
 ## Buffer pool
 
 `LiveSurfaceDescription`: width and height in device pixels;
@@ -64,6 +66,8 @@ the producer's waits (red) and how many refreshes show a new frame under
 each pacing.
 
 ![Three timelines of buffers A, B and C against 60 Hz ticks. Inventory pacing with a 24 ms producer: the producer never waits and two of every three refreshes show a new frame, about 40 a second. Display pacing with the same producer: it waits for each frame to be shown, one new frame every second refresh, 30 a second. Inventory pacing with a 5 ms producer: at most two frames ahead, the tick takes the newest and retires the older ones unshown.](diagrams/inventory.svg)
+
+![A fast producer under inventory pacing: refused a buffer while two frames are granted, released by the next tick](diagrams/inventory-fast-producer.svg)
 
 A live surface presents updates, not content. The content sets its own
 rate: a video its feed rate, an animation its step. Pacing decides only

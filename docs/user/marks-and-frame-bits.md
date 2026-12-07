@@ -69,7 +69,11 @@ The figure below shows six changes in one window, what each marked, the
 region that came of it and what ran, then how the rectangles aggregate into
 one host frame.
 
-![One window with six numbered changes: a hover on a button (a state mark; region that button), a caret blink (a localized mark; region that rectangle), a list scroll (a scroll copy; region the exposed band), a label that grows (layout and paint; region the place it left and took), a live surface publishing (rows copied, the overlay share repainted) and a write of an equal value (no mark, nothing painted); below, rectangles merge only into an exact rectangle, collapse to a bounding box past 64, and are kept per paint plane.](diagrams/window-regions.svg)
+![One window with six numbered changes: a hover on a button, a caret blink, a list scroll, a label that grows, a live surface publishing, and a write of an equal value](diagrams/window-regions.svg)
+
+![For each of the six changes: what was marked, the region that came of it, and what ran](diagrams/window-regions-changes.svg)
+
+![How damage rectangles aggregate: the merge rule, 64 rectangles per region, one region per paint plane, one host frame](diagrams/window-regions-aggregation.svg)
 
 1. `measure` adds `arrange`.
 2. Bits are set on the control and in its segment's kind bitsets; the touch

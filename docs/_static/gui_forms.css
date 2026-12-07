@@ -413,3 +413,10 @@ td:has(> p > .proof-review) { background: var(--gf-proof-review) !important; }
 
 /* Footer: the edition the docs describe. */
 .gf-edition { margin: 0; font-family: 'Portsmouth Rapids', sans-serif; color: var(--gf-head); }
+
+/* sphinx-design buttons and cards take the site's blue, not the theme's purple. */
+html[data-theme=light] { --sd-color-primary: #1d6cc2; --sd-color-primary-highlight: #0b3a75; --sd-color-primary-text: #ffffff; }
+html[data-theme=dark]  { --sd-color-primary: #2f6fbf; --sd-color-primary-highlight: #4a86d0; --sd-color-primary-text: #f4f8ff; }
+.sd-btn-primary { background-image: linear-gradient(#2a7bd2, #1663b6); border: 1px solid #0f4f96; }
+.sd-btn-primary:hover { box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.3); }
+figure.gf-figure .gf-mono, .gf-zoom .gf-mono { font-family: 'Portsmouth Mono', ui-monospace, monospace; }

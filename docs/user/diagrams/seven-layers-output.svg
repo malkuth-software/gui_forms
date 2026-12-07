@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 622" width="680" height="622" font-family="Portsmouth, sans-serif" role="img" aria-label="GUI.Forms layers 5 to 7, beside Windows Forms"><defs></defs><rect width="680" height="622" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">GUI.Forms layers 5 to 7, beside Windows Forms</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">From drawing as data to pixels on a screen. Under each layer: what Windows Forms has</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">at the same point.</text>
+<rect x="20.0" y="98.0" width="640.0" height="128.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="32.0" y="122.0" font-size="14" fill="#1f2328" font-weight="700">PRODUCTION</text>
+<text x="32.0" y="140.0" font-size="14" fill="#57606a">drawing is</text>
+<text x="32.0" y="158.0" font-size="14" fill="#57606a">yielded, as data</text>
+<text x="32.0" y="180.0" font-size="14" fill="#1a7f37" font-weight="700">triggered</text>
+<rect x="170.0" y="110.0" width="230.4" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="285.2" y="128.0" font-size="14" fill="#1f2328" text-anchor="middle">describe: paint routine, once</text>
+<rect x="408.4" y="110.0" width="177.6" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="497.3" y="128.0" font-size="14" fill="#1f2328" text-anchor="middle">retained specification</text>
+<rect x="170.0" y="144.0" width="238.5" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="289.2" y="162.0" font-size="14" fill="#1f2328" text-anchor="middle">picture per control: paint list</text>
+<rect x="416.5" y="144.0" width="102.7" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="467.8" y="162.0" font-size="14" fill="#1f2328" text-anchor="middle">window plan</text>
+<rect x="527.2" y="144.0" width="107.1" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="580.7" y="162.0" font-size="14" fill="#1f2328" text-anchor="middle">exact region</text>
+<text x="170.0" y="194.0" font-size="14" fill="#9a6700" font-weight="700">Windows Forms: OnPaint draws now</text>
+<text x="170.0" y="212.0" font-size="14" fill="#57606a">through Graphics, from live state</text>
+<polyline points="158.0,108.0 158.0,216.0" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<rect x="20.0" y="236.0" width="640.0" height="128.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="32.0" y="260.0" font-size="14" fill="#1f2328" font-weight="700">GENERATION</text>
+<text x="32.0" y="278.0" font-size="14" fill="#57606a">pixels are made</text>
+<text x="32.0" y="300.0" font-size="14" fill="#1a7f37" font-weight="700">follows</text>
+<rect x="170.0" y="248.0" width="179.3" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="259.7" y="266.0" font-size="14" fill="#1f2328" text-anchor="middle">select items from plan</text>
+<rect x="357.4" y="248.0" width="244.9" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="479.8" y="266.0" font-size="14" fill="#1f2328" text-anchor="middle">blitters: fill, pixels, coverage</text>
+<rect x="170.0" y="282.0" width="338.2" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="339.1" y="300.0" font-size="14" fill="#1f2328" text-anchor="middle">generators: shape, gradient, shadow, glyphs</text>
+<rect x="516.2" y="282.0" width="130.7" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="581.5" y="300.0" font-size="14" fill="#1f2328" text-anchor="middle">no control code</text>
+<text x="170.0" y="332.0" font-size="14" fill="#9a6700" font-weight="700">Windows Forms: GDI+ or GDI</text>
+<text x="170.0" y="350.0" font-size="14" fill="#57606a">inside that same OnPaint call</text>
+<polyline points="158.0,246.0 158.0,354.0" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<rect x="20.0" y="374.0" width="640.0" height="162.0" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="32.0" y="398.0" font-size="14" fill="#1f2328" font-weight="700">EMISSION</text>
+<text x="32.0" y="416.0" font-size="14" fill="#57606a">pixels reach a</text>
+<text x="32.0" y="434.0" font-size="14" fill="#57606a">screen</text>
+<text x="32.0" y="456.0" font-size="14" fill="#8250df" font-weight="700">managed</text>
+<rect x="170.0" y="386.0" width="161.4" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="250.7" y="404.0" font-size="14" fill="#1f2328" text-anchor="middle">window raster to OS</text>
+<rect x="339.4" y="386.0" width="215.7" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="447.3" y="404.0" font-size="14" fill="#1f2328" text-anchor="middle">receipt: revision presented</text>
+<rect x="170.0" y="420.0" width="163.1" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="251.5" y="438.0" font-size="14" fill="#1f2328" text-anchor="middle">live-surface buffers</text>
+<rect x="341.1" y="420.0" width="216.9" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="449.5" y="438.0" font-size="14" fill="#1f2328" text-anchor="middle">inventory or display pacing</text>
+<rect x="170.0" y="454.0" width="132.7" height="26.0" rx="5" fill="#ffffff" stroke="#0b57d0" stroke-width="1.2"/>
+<text x="236.4" y="472.0" font-size="14" fill="#1f2328" text-anchor="middle">goes out opaque</text>
+<text x="170.0" y="504.0" font-size="14" fill="#9a6700" font-weight="700">Windows Forms: update region per HWND</text>
+<text x="170.0" y="522.0" font-size="14" fill="#57606a">optional DoubleBuffered blit; DWM composes</text>
+<polyline points="158.0,384.0 158.0,526.0" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<text x="20.0" y="562.0" font-size="14" fill="#57606a">triggered: when a host entry&#x27;s damage collection finds work owed. follows: draws that</text>
+<text x="20.0" y="580.0" font-size="14" fill="#57606a">region from kept pictures. managed: by host and by pacing, never by application code.</text>
+<text x="20.0" y="604.0" font-size="14" fill="#57606a">Windows Forms lines from general knowledge of that framework.</text>
+</svg>

@@ -100,6 +100,8 @@ def inline_svg(text: str, alt: str, prefix: str) -> str:
     prefixed, `alt` as its accessible name."""
     text = re.sub(r"<\?xml[^>]*\?>\s*", "", text)
     text = re.sub(r'<rect width="[\d.]+" height="[\d.]+" fill="#ffffff"\s*/>', "", text, count=1)
+    # Code labels keep the monospace face; every other font name gives way to the page's.
+    text = re.sub(r'\sfont-family="[^"]*Mono[^"]*"', ' class="gf-mono"', text)
     text = re.sub(r'\s(?:font-family)="[^"]*"', "", text)
 
     def classify(tag: re.Match[str]) -> str:

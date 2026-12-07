@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 722" width="680" height="722" font-family="Portsmouth, sans-serif" role="img" aria-label="GUI.Forms inventory pacing: a fast producer, refused and released"><defs></defs><rect width="680" height="722" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">GUI.Forms inventory: a fast producer</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Each buffer is always in one state, held by one side: free → writing → granted →</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">presenting → free. Producer is bounded by free buffers, never by a clock.</text>
+<rect x="20.0" y="90.0" width="18.0" height="14.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="46.0" y="102.0" font-size="14" fill="#1f2328">free</text>
+<rect x="96.8" y="90.0" width="18.0" height="14.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="122.8" y="102.0" font-size="14" fill="#1f2328">writing (producer holds)</text>
+<rect x="321.3" y="90.0" width="18.0" height="14.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="1.0"/>
+<text x="347.3" y="102.0" font-size="14" fill="#1f2328">granted (published, waits for a tick)</text>
+<rect x="20.0" y="114.0" width="18.0" height="14.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="1.0"/>
+<text x="46.0" y="126.0" font-size="14" fill="#1f2328">presenting (window holds)</text>
+<rect x="20.0" y="138.0" width="18.0" height="14.0" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="1.0"/>
+<text x="46.0" y="150.0" font-size="14" fill="#1f2328">producer waits: refused a buffer, or held by its pacer</text>
+<text x="20.0" y="194.0" font-size="14" fill="#1f2328" font-weight="700">Inventory, fast producer</text>
+<text x="20.0" y="212.0" font-size="14" fill="#57606a">5 ms per frame, 60 Hz display; three buffers: at most two ahead</text>
+<text x="94.0" y="238.0" font-size="14" fill="#57606a" text-anchor="end">tick, ms</text>
+<text x="284.7" y="238.0" font-size="14" fill="#57606a" text-anchor="middle">16.7</text>
+<text x="465.3" y="238.0" font-size="14" fill="#57606a" text-anchor="middle">33.3</text>
+<text x="646.0" y="238.0" font-size="14" fill="#57606a" text-anchor="middle">50</text>
+<polyline points="284.7,246.0 284.7,390.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="465.3,246.0 465.3,390.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="646.0,246.0 646.0,390.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<text x="94.0" y="266.0" font-size="14" fill="#57606a" text-anchor="end">buffer A</text>
+<rect x="104.0" y="250.0" width="542.0" height="22.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="104.0" y="250.0" width="180.7" height="22.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="194.3" y="266.0" font-size="14" fill="#1f2328" text-anchor="middle">g1</text>
+<rect x="284.7" y="250.0" width="54.2" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="311.8" y="266.0" font-size="14" fill="#1f2328" text-anchor="middle">g4</text>
+<rect x="338.9" y="250.0" width="126.5" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="402.1" y="266.0" font-size="14" fill="#1f2328" text-anchor="middle">g4</text>
+<rect x="465.3" y="250.0" width="54.2" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="492.4" y="266.0" font-size="14" fill="#1f2328" text-anchor="middle">g6</text>
+<rect x="519.5" y="250.0" width="126.5" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="582.8" y="266.0" font-size="14" fill="#1f2328" text-anchor="middle">g6</text>
+<text x="94.0" y="296.0" font-size="14" fill="#57606a" text-anchor="end">buffer B</text>
+<rect x="104.0" y="280.0" width="542.0" height="22.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="104.0" y="280.0" width="54.2" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="131.1" y="296.0" font-size="14" fill="#1f2328" text-anchor="middle">g2</text>
+<rect x="158.2" y="280.0" width="126.5" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="221.4" y="296.0" font-size="14" fill="#1f2328" text-anchor="middle">g2</text>
+<rect x="338.9" y="280.0" width="54.2" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="366.0" y="296.0" font-size="14" fill="#1f2328" text-anchor="middle">g5</text>
+<rect x="393.1" y="280.0" width="72.3" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="429.2" y="296.0" font-size="14" fill="#1f2328" text-anchor="middle">g5</text>
+<rect x="465.3" y="280.0" width="180.7" height="22.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="555.7" y="296.0" font-size="14" fill="#1f2328" text-anchor="middle">g5</text>
+<text x="94.0" y="326.0" font-size="14" fill="#57606a" text-anchor="end">buffer C</text>
+<rect x="104.0" y="310.0" width="542.0" height="22.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="158.2" y="310.0" width="54.2" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="185.3" y="326.0" font-size="14" fill="#1f2328" text-anchor="middle">g3</text>
+<rect x="212.4" y="310.0" width="72.3" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="248.5" y="326.0" font-size="14" fill="#1f2328" text-anchor="middle">g3</text>
+<rect x="284.7" y="310.0" width="180.7" height="22.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="375.0" y="326.0" font-size="14" fill="#1f2328" text-anchor="middle">g3</text>
+<rect x="519.5" y="310.0" width="54.2" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="546.6" y="326.0" font-size="14" fill="#1f2328" text-anchor="middle">g7</text>
+<rect x="573.7" y="310.0" width="72.3" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="609.9" y="326.0" font-size="14" fill="#1f2328" text-anchor="middle">g7</text>
+<text x="94.0" y="356.0" font-size="14" fill="#57606a" text-anchor="end">on screen</text>
+<rect x="104.0" y="340.0" width="180.7" height="22.0" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
+<text x="194.3" y="356.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">g1</text>
+<rect x="284.7" y="340.0" width="180.7" height="22.0" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
+<text x="375.0" y="356.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">g3</text>
+<rect x="465.3" y="340.0" width="180.7" height="22.0" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
+<text x="555.7" y="356.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">g5</text>
+<text x="94.0" y="384.0" font-size="14" fill="#57606a" text-anchor="end">producer</text>
+<rect x="104.0" y="370.0" width="542.0" height="18.0" rx="2" fill="#ffffff"/>
+<rect x="212.4" y="370.0" width="72.3" height="18.0" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="393.1" y="370.0" width="72.3" height="18.0" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="573.7" y="370.0" width="72.3" height="18.0" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="0.8"/>
+<text x="20.0" y="414.0" font-size="14" fill="#57606a">With two frames granted and one presenting, try_acquire_write returns an empty lease.</text>
+<text x="20.0" y="432.0" font-size="14" fill="#57606a">A tick takes newest (g3), retires g2 unshown and g1; its wake releases producer.</text>
+<text x="20.0" y="464.0" font-size="14" fill="#57606a">At a tick, presenter takes newest granted frame and retires every other granted or</text>
+<text x="20.0" y="482.0" font-size="14" fill="#57606a">presenting buffer. A frame retired unshown (g2, g4 above) is counted in</text>
+<text x="20.0" y="500.0" font-size="14" fill="#57606a">skipped_frames; its damage is already in presenter&#x27;s region.</text>
+<text x="20.0" y="524.0" font-size="14" fill="#57606a">Every buffer carries generation it holds: a late retirement of an older frame cannot</text>
+<text x="20.0" y="542.0" font-size="14" fill="#57606a">free a newer one, and a producer taking a buffer knows how stale it is and copies only</text>
+<text x="20.0" y="560.0" font-size="14" fill="#57606a">what changed since (buffer age).</text>
+<text x="20.0" y="584.0" font-size="14" fill="#57606a">Free buffers are a bitmask: reserving is a count-trailing-zeros, not a scan. A producer</text>
+<text x="20.0" y="602.0" font-size="14" fill="#57606a">refused is never blocked: it waits on connect_presented_wake. State machine is</text>
+<text x="20.0" y="620.0" font-size="14" fill="#57606a">declared in live_surface_slots.ic.toml and model-checked.</text>
+<text x="20.0" y="644.0" font-size="14" fill="#57606a">Same design as STXlib I/O buffering: explicit ownership states, refusal as a state,</text>
+<text x="20.0" y="662.0" font-size="14" fill="#57606a">grant and retire, free slots as a bitmask, work bounded by inventory and not by</text>
+<text x="20.0" y="680.0" font-size="14" fill="#57606a">latency.</text>
+<text x="20.0" y="704.0" font-size="14" fill="#57606a">Timelines are computed from slot rules, not captured from a run.</text>
+</svg>

@@ -1,5 +1,5 @@
 """Writes the wave-line textures of the documentation site (waves.svg, waves-dark.svg,
-waves-band.svg). Usage: python3 make_waves.py docs/_static"""
+waves-band.svg). Usage: python3 docs/_ext/make_waves.py docs/_static"""
 import math, sys
 from pathlib import Path
 out = Path(sys.argv[1])

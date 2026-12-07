@@ -1,1021 +1,2122 @@
+"""Draws the figures of the "How GUI.Forms works" pages as SVG files beside this one.
+
+    python3 make_diagrams.py
+
+Every figure is drawn for the text column: a viewBox at most 680 units wide and no
+label under 14 units, so labels show at about 13 px or more in the column. Text is
+measured with Portsmouth's own advance widths, read from the bundled faces
+(gui_forms/assets/fonts, or the folder named by GF_FONTS), and every box and gap is
+sized from measured text. The SVG names Portsmouth (and Portsmouth Mono for code);
+docs/_ext/gf_figure.py removes those names on the page, which sets Portsmouth, so a
+code label is measured as the wider of the two faces.
+
+Colors stay literal hex fill and stroke attributes and the background stays one
+full-size white rect: gf_figure.py turns each color into a class with a dark-mode
+counterpart and removes the background.
+
+Conventions: layers run horizontally; a line between them is labelled with what is
+given; a line starts at whoever names and ends at what it names (solid writes,
+dashed reads); stores start no line. Each figure is checked as it is written: a label
+that leaves the figure, overlaps another label or is crossed by a line or a box edge
+is printed.
+"""
 from pathlib import Path
 import html
+import json
+import math
+import os
+import re
+import struct
+
 OUT = Path(__file__).resolve().parent
 INK, MUTED, LINE, BAND, ACC, AMB, WHITE = '#1f2328', '#57606a', '#8c959f', '#f6f8fa', '#0b57d0', '#9a6700', '#ffffff'
-FONT = "font-family=\"-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif\""
-MONO = "font-family=\"ui-monospace, 'SF Mono', Consolas, monospace\""
+GRN, PUR, RED, ORG, MAG, BLU, TEAL = '#1a7f37', '#8250df', '#cf222e', '#bc4c00', '#bf3989', '#0969da', '#1b7c83'
+FONT = 'Portsmouth, sans-serif'
+MONO_FONT = 'Portsmouth Mono, monospace'
+W = 680          # figure width
+L, R = 20, 660   # left and right margins
+SZ = 14          # smallest label size
+LH = 18          # line height of 14-unit text
+
+
+# ---------------------------------------------------------------- font metrics
+class Face:
+    """Advance widths of one TrueType face: cmap formats 4 and 12, hmtx, head."""
+
+    def __init__(self, path):
+        d = path.read_bytes()
+        self.d = d
+        tables = {}
+        for i in range(struct.unpack('>H', d[4:6])[0]):
+            tag, _, off, length = struct.unpack('>4sIII', d[12 + 16 * i: 28 + 16 * i])
+            tables[tag.decode('latin-1')] = (off, length)
+        head = tables['head'][0]
+        self.upem = struct.unpack('>H', d[head + 18: head + 20])[0]
+        hhea = tables['hhea'][0]
+        count = struct.unpack('>H', d[hhea + 34: hhea + 36])[0]
+        hmtx = tables['hmtx'][0]
+        self.adv = [struct.unpack('>H', d[hmtx + 4 * i: hmtx + 4 * i + 2])[0] for i in range(count)]
+        self.cmap = {}
+        cmap = tables['cmap'][0]
+        for i in range(struct.unpack('>H', d[cmap + 2: cmap + 4])[0]):
+            _, _, off = struct.unpack('>HHI', d[cmap + 4 + 8 * i: cmap + 12 + 8 * i])
+            sub = cmap + off
+            fmt = struct.unpack('>H', d[sub: sub + 2])[0]
+            if fmt == 4:
+                self._format4(sub)
+            elif fmt == 12:
+                self._format12(sub)
+
+    def _format4(self, sub):
+        d = self.d
+        seg2 = struct.unpack('>H', d[sub + 6: sub + 8])[0]
+        n = seg2 // 2
+        ends = struct.unpack(f'>{n}H', d[sub + 14: sub + 14 + seg2])
+        at = sub + 16 + seg2
+        starts = struct.unpack(f'>{n}H', d[at: at + seg2])
+        deltas = struct.unpack(f'>{n}h', d[at + seg2: at + 2 * seg2])
+        ranges_at = at + 2 * seg2
+        ranges = struct.unpack(f'>{n}H', d[ranges_at: ranges_at + seg2])
+        for k in range(n):
+            for c in range(starts[k], ends[k] + 1):
+                if c == 0xFFFF:
+                    continue
+                if ranges[k] == 0:
+                    g = (c + deltas[k]) & 0xFFFF
+                else:
+                    a = ranges_at + 2 * k + ranges[k] + 2 * (c - starts[k])
+                    g = struct.unpack('>H', d[a: a + 2])[0]
+                    if g:
+                        g = (g + deltas[k]) & 0xFFFF
+                self.cmap.setdefault(c, g)
+
+    def _format12(self, sub):
+        d = self.d
+        for i in range(struct.unpack('>I', d[sub + 12: sub + 16])[0]):
+            a, b, g = struct.unpack('>III', d[sub + 16 + 12 * i: sub + 28 + 12 * i])
+            for c in range(a, b + 1):
+                self.cmap.setdefault(c, g + c - a)
+
+    def width(self, s, size):
+        total = 0.0
+        for ch in s:
+            g = self.cmap.get(ord(ch))
+            if g is None:            # drawn from a fallback face: allow a wide glyph
+                total += 0.62 * self.upem
+            else:
+                total += self.adv[min(g, len(self.adv) - 1)]
+        return total * size / self.upem
+
+
+def _font_dir():
+    for d in (os.environ.get('GF_FONTS'), OUT.parents[2] / 'assets' / 'fonts', OUT.parent / 'fonts'):
+        if d and (Path(d) / 'Portsmouth.ttf').is_file():
+            return Path(d)
+    raise SystemExit('Portsmouth.ttf not found: set GF_FONTS to the folder holding the Portsmouth faces')
+
+
+_FD = _font_dir()
+REG, BOLD, MONO = Face(_FD / 'Portsmouth.ttf'), Face(_FD / 'Portsmouth-Bold.ttf'), Face(_FD / 'PortsmouthMono.ttf')
+
+
+def tw(s, size=SZ, bold=False, mono=False):
+    """Width of `s`; code is measured as the wider of Portsmouth Mono and Portsmouth."""
+    w = (BOLD if bold else REG).width(s, size)
+    if mono:
+        w = max(w, MONO.width(s, size))
+    return w
+
+
+def wrap(s, width, size=SZ, bold=False, mono=False):
+    """Lines of `s` no wider than `width`; a word too long breaks after / _ or ::."""
+    out = []
+    for para in s.split('\n'):
+        line = ''
+        for word in para.split(' '):
+            cand = word if not line else line + ' ' + word
+            if tw(cand, size, bold, mono) <= width:
+                line = cand
+                continue
+            if line:
+                out.append(line)
+                line = ''
+            if tw(word, size, bold, mono) <= width:
+                line = word
+                continue
+            for piece in re.split(r'(?<=/)|(?<=_)|(?<=::)', word):
+                cand = line + piece
+                if line and tw(cand, size, bold, mono) > width:
+                    out.append(line)
+                    line = piece
+                else:
+                    line = cand
+        out.append(line)
+    return out
+
+
+def widest(lines, size=SZ, bold=False, mono=False):
+    return max((tw(t, size, bold, mono) for t in lines), default=0)
+
+
+# ---------------------------------------------------------------- drawing
+class Box:
+    def __init__(self, x, y, w, h):
+        self.x, self.y, self.w, self.h = x, y, w, h
+
+    @property
+    def r(self): return self.x + self.w
+
+    @property
+    def b(self): return self.y + self.h
+
+    @property
+    def cx(self): return self.x + self.w / 2
+
+    @property
+    def cy(self): return self.y + self.h / 2
+
+
+def _hits(p, q, box):
+    """Does segment p-q meet the rectangle (x0, y0, x1, y1)? Liang-Barsky."""
+    (x1, y1), (x2, y2) = p, q
+    dx, dy = x2 - x1, y2 - y1
+    t0, t1 = 0.0, 1.0
+    for pp, qq in ((-dx, x1 - box[0]), (dx, box[2] - x1), (-dy, y1 - box[1]), (dy, box[3] - y1)):
+        if pp == 0:
+            if qq < 0:
+                return False
+            continue
+        t = qq / pp
+        if pp < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return False
+    return True
+
 
 class Svg:
-    def __init__(self, w, h):
-        self.w, self.h, self.items = w, h, []
-    def rect(self, x, y, w, h, fill=WHITE, stroke=LINE, r=6, sw=1.2, dash=None):
+    def __init__(self, h=0, w=W):
+        assert w <= 680, w
+        self.w, self.h = w, h
+        self.items, self.texts, self.segs, self.markers = [], [], [], []
+        self.bands = []
+
+    # -- primitives
+    def text(self, x, y, s, size=SZ, fill=INK, anchor='start', bold=False, mono=False):
+        assert size >= SZ, (s, size)
+        w = tw(s, size, bold, mono)
+        x0 = x if anchor == 'start' else (x - w / 2 if anchor == 'middle' else x - w)
+        self.texts.append((x0, y - 0.74 * size, x0 + w, y + 0.22 * size, s))
+        ff = f' font-family="{MONO_FONT}"' if mono else ''
+        ta = '' if anchor == 'start' else f' text-anchor="{anchor}"'
+        fw = ' font-weight="700"' if bold else ''
+        self.items.append(f'<text x="{x:.1f}" y="{y:.1f}"{ff} font-size="{size}" fill="{fill}"{ta}{fw}>{html.escape(s)}</text>')
+        return w
+
+    def lines(self, x, y, ls, size=SZ, fill=INK, anchor='start', bold=False, mono=False, lh=LH):
+        for i, t in enumerate(ls):
+            self.text(x, y + i * lh, t, size, fill, anchor, bold, mono)
+        return y + len(ls) * lh
+
+    def para(self, x, y, s, width=R - L, size=SZ, fill=MUTED, bold=False, mono=False, lh=LH, anchor='start'):
+        """Wrapped text from baseline y; returns the baseline after it."""
+        return self.lines(x, y, wrap(s, width, size, bold, mono), size, fill, anchor, bold, mono, lh)
+
+    def rect(self, x, y, w, h, fill=WHITE, stroke=LINE, r=6, sw=1.2, dash=None, check=True, at=None):
         d = f' stroke-dasharray="{dash}"' if dash else ''
-        self.items.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"{d}/>')
-    def text(self, x, y, s, size=13, fill=INK, anchor='middle', weight='400', mono=False):
-        f = MONO if mono else FONT
-        self.items.append(f'<text x="{x}" y="{y}" {f} font-size="{size}" fill="{fill}" text-anchor="{anchor}" font-weight="{weight}">{html.escape(s)}</text>')
-    def box(self, x, y, w, h, lines, fill=WHITE, stroke=LINE, size=12.5, color=INK, weight='400', mono=False, sub=None):
-        self.rect(x, y, w, h, fill, stroke)
-        n = len(lines) + (len(sub) if sub else 0)
-        lh = size + 4
-        top = y + h / 2 - (n * lh) / 2 + size
-        for i, s in enumerate(lines):
-            self.text(x + w / 2, top + i * lh, s, size, color, 'middle', weight, mono)
-        if sub:
-            for j, s in enumerate(sub):
-                self.text(x + w / 2, top + (len(lines) + j) * lh, s, size - 1.5, MUTED)
-    def line(self, pts, color=LINE, sw=1.4, dash=None, arrow=True):
+        st = f' stroke="{stroke}" stroke-width="{sw}"' if sw else ''
+        el = f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r}" fill="{fill}"{st}{d}/>'
+        if at is None:
+            self.items.append(el)
+        else:
+            self.items.insert(at, el)
+        if check and sw:
+            self.segs += [((x, y), (x + w, y)), ((x + w, y), (x + w, y + h)), ((x, y + h), (x + w, y + h)), ((x, y), (x, y + h))]
+        return Box(x, y, w, h)
+
+    def circle(self, x, y, r, fill, stroke=None, sw=0):
+        st = f' stroke="{stroke}" stroke-width="{sw}"' if stroke else ''
+        self.items.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{fill}"{st}/>')
+
+    def poly(self, pts, col=LINE, sw=1.5, dash=None, arrow=True, check=True, start_arrow=False):
         d = f' stroke-dasharray="{dash}"' if dash else ''
-        m = ' marker-end="url(#a)"' if arrow else ''
-        p = ' '.join(f'{x},{y}' for x, y in pts)
-        self.items.append(f'<polyline points="{p}" fill="none" stroke="{color}" stroke-width="{sw}"{d}{m}/>')
+        m = ''
+        if arrow or start_arrow:
+            if col not in self.markers:
+                self.markers.append(col)
+            if arrow:
+                m += f' marker-end="url(#a{col[1:]})"'
+            if start_arrow:
+                m += f' marker-start="url(#a{col[1:]})"'
+        p = ' '.join(f'{x:.1f},{y:.1f}' for x, y in pts)
+        self.items.append(f'<polyline points="{p}" fill="none" stroke="{col}" stroke-width="{sw}"{d}{m}/>')
+        if check:
+            self.segs += list(zip(pts, pts[1:]))
+
+    def writes(self, pts, col):
+        self.poly(pts, col, 1.6)
+
+    def reads(self, pts, col):
+        self.poly(pts, col, 1.6, '6 4')
+
+    def label(self, x, y, s, col=MUTED, anchor='start', bold=False, bg=WHITE, mono=False):
+        """One line of text on a ground of its own, for a label that sits on a line."""
+        w = tw(s, SZ, bold, mono)
+        x0 = x if anchor == 'start' else (x - w / 2 if anchor == 'middle' else x - w)
+        self.items.append(f'<rect x="{x0 - 3:.1f}" y="{y - 12:.1f}" width="{w + 6:.1f}" height="17" fill="{bg}"/>')
+        self.text(x, y, s, SZ, col, anchor, bold, mono)
+
+    def labels(self, x, y, ls, col=MUTED, anchor='start', bold=False, bg=WHITE):
+        for i, t in enumerate(ls):
+            self.label(x, y + i * LH, t, col, anchor, bold, bg)
+        return y + len(ls) * LH
+
+    # -- composites
+    def node(self, x, y, w, title, sub=(), col=INK, h=None, fill=WHITE, mono=False, sw=1.6,
+             tcol=None, subcol=MUTED, dash=None, pad=9, size=SZ):
+        """A box sized from its measured text: bold title, then muted lines."""
+        tl = wrap(title, w - 2 * pad, size, True, mono) if title else []
+        sl = []
+        for t in sub:
+            sl += wrap(t, w - 2 * pad, SZ)
+        lh_t = round(size * 1.3)
+        need = len(tl) * lh_t + len(sl) * LH + 12
+        h = max(h or 0, need)
+        self.rect(x, y, w, h, fill, col, 6, sw, dash)
+        top = y + (h - (len(tl) * lh_t + len(sl) * LH)) / 2
+        for i, t in enumerate(tl):
+            self.text(x + w / 2, top + i * lh_t + lh_t / 2 + 0.36 * size, t, size, tcol or col, 'middle', True, mono)
+        top += len(tl) * lh_t
+        for i, t in enumerate(sl):
+            self.text(x + w / 2, top + i * LH + LH / 2 + 5, t, SZ, subcol, 'middle')
+        return Box(x, y, w, h)
+
+    def begin_band(self, y, title, sub='', x=L, w=R - L, col=INK, hw=None, at_bottom=False):
+        """A horizontal layer: title (and a short description) at its top left, or
+        under its contents when lines enter it from above."""
+        idx = len(self.items)
+        if at_bottom:
+            self.bands.append((idx, x, y, w, (title, sub, col)))
+            return y + 12
+        tw_ =self.text(x + 12, y + 22, title, SZ, col, bold=True)
+        nxt = y + 22
+        if sub and hw:            # description in a block under the title, hw wide
+            nxt = self.para(x + 12, y + 22 + LH, sub, hw) - LH
+        elif sub:
+            room = w - 24 - tw_ - 12
+            ls = wrap(sub, room)
+            if len(ls) == 1:
+                self.text(x + 24 + tw_, y + 22, sub, SZ, MUTED)
+            else:
+                nxt = self.para(x + 12, y + 22 + LH, sub, w - 24) - LH
+        self.bands.append((idx, x, y, w, None))
+        return nxt + 14          # first free y inside the band
+
+    def end_band(self, bottom):
+        """Close the band below `bottom` (its contents); returns the band's bottom edge."""
+        idx, x, y, w, foot = self.bands.pop()
+        if foot:
+            title, sub, col = foot
+            tw_ = self.text(x + 12, bottom + 22, title, SZ, col, bold=True)
+            if sub and tw(sub) <= w - 36 - tw_:
+                self.text(x + 24 + tw_, bottom + 22, sub, SZ, MUTED)
+                bottom += 34
+            elif sub:
+                bottom = self.para(x + 12, bottom + 22 + LH, sub, w - 24) - 2
+            else:
+                bottom += 34
+        self.items.insert(idx, f'<rect x="{x}" y="{y:.1f}" width="{w}" height="{bottom - y:.1f}" rx="8" fill="{BAND}" stroke="{LINE}" stroke-width="1"/>')
+        self.segs += [((x, y), (x + w, y)), ((x + w, y), (x + w, bottom)), ((x, bottom), (x + w, bottom)), ((x, y), (x, bottom))]
+        return bottom
+
+    def header(self, title, sub=None):
+        self.text(L, 32, title, 18, INK, bold=True)
+        if not sub:
+            return 52
+        return self.para(L, 58, sub) - 4
+
+    # -- output
+    def problems(self):
+        out = []
+        T = self.texts
+        for i, a in enumerate(T):
+            if a[0] < 0 or a[2] > self.w + 0.5 or a[1] < 0 or a[3] > self.h:
+                out.append(f'outside the figure: {a[4]!r}')
+            for b in T[i + 1:]:
+                if a[0] < b[2] + 4 and b[0] < a[2] + 4 and a[1] < b[3] - 0.5 and b[1] < a[3] - 0.5:
+                    out.append(f'labels overlap: {a[4]!r} / {b[4]!r}')
+            box = (a[0] - 2, a[1], a[2] + 2, a[3])
+            for p, q in self.segs:
+                if _hits(p, q, box):
+                    out.append(f'line or edge through: {a[4]!r} at {p}-{q}')
+                    break
+        return out
+
     def out(self, name, title):
-        head = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" width="{self.w}" height="{self.h}" role="img" aria-label="{html.escape(title)}">'
-                f'<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{LINE}"/></marker></defs>'
+        self.h = math.ceil(self.h)
+        defs = ''.join(f'<marker id="a{c[1:]}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
+                       f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>' for c in self.markers)
+        head = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" width="{self.w}" height="{self.h}" '
+                f'font-family="{FONT}" role="img" aria-label="{html.escape(title)}">'
+                f'<defs>{defs}</defs>'
                 f'<rect width="{self.w}" height="{self.h}" fill="{WHITE}"/>')
-        (OUT / name).write_text(head + '\n' + '\n'.join(self.items) + '\n</svg>\n')
+        (OUT / name).write_text(head + '\n' + '\n'.join(self.items) + '\n</svg>\n', encoding='utf-8')
+        probs = self.problems()
+        print(f'{name}: {self.w} x {self.h}' + ('' if not probs else f', {len(probs)} problems'))
+        for p in probs:
+            print('   ', p)
 
-# ---------------- diagram 1: window loop
-s = Svg(1120, 1030)
-s.text(40, 40, 'GUI.Forms window loop', 20, INK, 'start', '600')
-s.text(40, 62, 'One native window, one retained tree. Its UI thread loop calls in; every entry ends in collect; a frame begins only there.', 13, MUTED, 'start')
-# OS band
-s.rect(40, 84, 1040, 56, BAND)
-s.text(560, 108, 'UI thread loop', 14, INK, 'middle', '600')
-s.text(560, 127, 'macOS: AppKit run loop  ·  Windows: host loop over Win32 messages, bounded turns  ·  Linux: host step over X11 events  ·  tests: explicit pump', 12.5, MUTED)
-# entries
-ex = [40, 216, 392, 568, 744, 920]; ew = 160; ey = 176; eh = 62
-ent = [(['input and', 'window events'], None), (['dispatch wake'], ['begin_invoke / invoke']), (['paint, schedule,', 'live-surface wake'], None),
-       (['wake timer'], ['armed at next_wake()']), (['display tick'], ['only while wanted']), (['draw request'], ['OS, for asked region'])]
-for x, (l, sub) in zip(ex, ent):
-    s.line([(x + ew / 2, 140), (x + ew / 2, ey)])
-    s.box(x, ey, ew, eh, l, WHITE, INK, 12.5, INK, '600', False, sub)
-# dispatch boxes
-dy = 286; dh = 74
-s.box(40, dy, 160, dh, ['HostSession::dispatch'], WHITE, LINE, 12, INK, '600', True, ['Window dispatch:', 'one event, to completion'])
-s.box(216, dy, 160, dh, ['drain_posted_work()'], WHITE, LINE, 12, INK, '600', True, ['one FIFO snapshot,', 'at most 1,024'])
-s.line([(120, ey + eh), (120, dy)]); s.line([(296, ey + eh), (296, dy)])
-# collect
-cy = 408; ch = 96
-s.rect(40, cy, 868, ch, BAND, INK)
-s.text(56, cy + 22, 'COLLECT', 13, INK, 'start', '700')
-s.text(130, cy + 22, 'every entry ends here', 12, MUTED, 'start')
-steps = [['1  poll', 'frame schedule'], ['2  publish', 'accessibility'], ['3  take_damage'], ['4  take', 'scroll copies'], ['5  ask OS', 'to redraw'], ['6  start display', 'tick if wanted'], ['7  arm', 'wake timer']]
-sx = 56; sw_ = 115
-for i, t in enumerate(steps):
-    hl = i == 2
-    s.box(sx + i * (sw_ + 5), cy + 34, sw_, 50, t, WHITE, ACC if hl else LINE, 12, ACC if hl else INK, '600' if hl else '400', hl)
-for x in (120, 296): s.line([(x, dy + dh), (x, cy)])
-for x in (472, 648, 824): s.line([(x, ey + eh), (x, cy)])
-# redraw request arrow up to draw entry
-s.line([(56 + 4 * 120 + 57, cy + 84), (56 + 4 * 120 + 57, cy + ch + 14), (928, cy + ch + 14), (928, ey + eh + 4)], LINE, 1.4, '5 4')
-s.text(900, cy + ch + 30, 'asks OS to redraw region', 11.5, MUTED, 'end')
-# prepare
-py = 566; ph = 150
-s.rect(40, py, 868, ph, WHITE, ACC)
-s.text(56, py + 22, 'FRAME PREPARATION', 13, ACC, 'start', '700')
-s.text(215, py + 22, 'Window frame sequence (FrameSequence::prepare_frame); inside take_damage and again at draw', 12, MUTED, 'start')
-pst = [('settle', 'Evaluation'), ('resolve', 'Acquisition'), ('layout', 'Evaluation'), ('draw order', 'Production'), ('describe', 'Production'), ('present', 'Acquisition'), ('plan', 'Production'), ('region', 'Production')]
-pw = 96; gap = 9; px = 56
-for i, (t, layer) in enumerate(pst):
-    x = px + i * (pw + gap)
-    s.box(x, py + 40, pw, 46, [t], BAND, LINE, 13, INK, '600')
-    s.text(x + pw / 2, py + 104, layer, 11, MUTED)
-    if i: s.line([(x - gap, py + 63), (x, py + 63)])
-s.text(56, py + 134, 'driven by per-control bits (resolve_owed, describe_owed, present_owed): cost follows what changed', 11.5, MUTED, 'start')
-s.line([(56 + 2 * 120 + 57, cy + 84), (56 + 2 * 120 + 57, py)], ACC)
-# draw
-wy = 760; wh = 110
-s.rect(40, wy, 1040, wh, BAND, INK)
-s.text(56, wy + 22, 'DRAW AND PRESENT', 13, INK, 'start', '700')
-dst = ['open frame', 'scroll copies', 'live frame copies', 'paint from plan', 'close frame', 'present', 'receipt']
-dw = 134; dg = 11; dx = 56
-for i, t in enumerate(dst):
-    x = dx + i * (dw + dg)
-    s.box(x, wy + 38, dw, 46, [t], WHITE, LINE, 12.5)
-    if i: s.line([(x - dg, wy + 61), (x, wy + 61)])
-s.text(56, wy + 102, 'Generation: select items, generate pixels (open frame to close frame)', 11.5, MUTED, 'start')
-s.text(780, wy + 102, 'Emission: buffers, presentation, pacing', 11.5, MUTED, 'start')
-s.line([(944, ey + eh), (944, wy)])
-# side notes
-s.rect(956, 408, 124, 96, WHITE, LINE, 6, 1.2, '4 3')
-for i, t in enumerate(['Nothing owed:', 'no redraw asked,', 'no timer armed.', 'Window sleeps.']):
-    s.text(1018, 432 + i * 18, t, 11.5, MUTED if i else INK, 'middle', '400' if i else '600')
-s.rect(956, 566, 124, 150, WHITE, LINE, 6, 1.2, '4 3')
-for i, t in enumerate(['A write:', 'value changes now,', 'mark recorded,', 'one paint wake.', 'No layout and', 'no paint at a write.']):
-    s.text(1018, 592 + i * 19, t, 11.5, MUTED if i else INK, 'middle', '400' if i else '600')
-s.text(40, 902, 'Native entries are declared fail-fast edges (call_failing_fast). Layers: Interaction (entries, dispatch), Evaluation, Acquisition, Production, Generation, Emission.', 12, MUTED, 'start')
-s.text(40, 922, 'Hidden window (occluded or minimised): size, raster and pictures kept; motion jumps to its end; only non-resting UI timers wake it.', 12, MUTED, 'start')
-s.text(40, 942, 'Live surface publishing alone: row copy of changed rows plus repaint of what sits above; no describe, no layout.', 12, MUTED, 'start')
-s.text(40, 962, 'First frame: painted before a window is shown, on every host. A post from another thread takes no lock and asks for a wake only when none is already asked.', 12, MUTED, 'start')
-s.text(40, 1002, 'Entries shown are macOS\'s.', 11, MUTED, 'start')
-s.out('window-loop.svg', 'GUI.Forms window loop')
 
-# ---------------- diagram 2: press and release
-s = Svg(1120, 970)
-s.text(40, 40, 'One primary press and release', 20, INK, 'start', '600')
-s.text(40, 62, 'Left: order emerges from Win32 messages per control window. Right: one specified order per window, same on every host.', 13, MUTED, 'start')
-def column(x, title, sub, color, groups):
-    s.rect(x, 84, 500, 800, BAND)
-    s.text(x + 20, 112, title, 15, color, 'start', '700')
-    s.text(x + 20, 131, sub, 12, MUTED, 'start')
-    y = 150
+LEGEND = 'A line starts at whoever names and ends at what it names. Solid: writes. Dashed: reads.'
+
+
+def steps_row(s, x, y, w, items, gap, col=LINE, tcol=INK, fill=WHITE, bold=False, arrows=True, h=None, mono=()):
+    """Equal boxes in a row, each item wrapped to fit; optional arrows between."""
+    n = len(items)
+    bw = (w - gap * (n - 1)) / n
+    hs = []
+    for t in items:
+        ls = wrap(t, bw - 14, SZ, bold, t in mono)
+        hs.append(len(ls) * LH + 12)
+    hh = max(h or 0, max(hs))
+    boxes = []
+    for i, t in enumerate(items):
+        bx = x + i * (bw + gap)
+        boxes.append(s.node(bx, y, bw, t if bold else '', [] if bold else [t], col, hh, fill, t in mono, 1.3,
+                            tcol, tcol, pad=7))
+        if arrows and i:
+            s.poly([(bx - gap + 1, y + hh / 2), (bx - 1, y + hh / 2)], LINE, 1.4)
+    return boxes
+
+
+# ================================================================ figures
+FIGS = {}
+
+
+def figure(fn):
+    FIGS[fn.__name__] = fn
+    return fn
+
+
+# ---------------------------------------------------------------- window loop: entries and damage collection
+@figure
+def window_loop():
+    s = Svg()
+    y = s.header('GUI.Forms window loop: entries and damage collection',
+                 'One native window, one retained tree. Its UI thread loop calls in; every entry ends in damage collection; a frame begins only there.')
+    y0 = y + 6
+    y = s.begin_band(y0, 'UI thread loop')
+    y = s.para(L + 12, y + 4, 'macOS: AppKit run loop · Windows: host loop over Win32 messages, bounded turns · '
+               'Linux: host step over X11 events · tests: explicit pump', R - L - 24)
+    band_b = s.end_band(y - 6)
+    # five entries that end in damage collection
+    ent = [('input and window events', []), ('dispatch wake', ['begin_invoke / invoke']),
+           ('paint, schedule, live-surface wake', []), ('wake timer', ['armed at next_wake()']),
+           ('display tick', ['only while wanted'])]
+    ew, eg = 124, 5
+    ey = band_b + 30
+    eh = 0
+    for t, sub in ent:
+        eh = max(eh, len(wrap(t, ew - 18, SZ, True)) * 18 + sum(len(wrap(x, ew - 18)) for x in sub) * LH + 12)
+    xs = [L + i * (ew + eg) for i in range(5)]
+    for x, (t, sub) in zip(xs, ent):
+        s.poly([(x + ew / 2, band_b), (x + ew / 2, ey)])
+        s.node(x, ey, ew, t, sub, INK, eh)
+    # dispatch boxes
+    dy = ey + eh + 34
+    d1 = s.node(L, dy, 150, 'HostSession::dispatch', ['Window dispatch: one event, to completion'], LINE, None, WHITE, True, 1.3, INK)
+    d2 = s.node(L + 160, dy, 150, 'drain_posted_work()', ['one FIFO snapshot, at most 1,024'], LINE, d1.h, WHITE, True, 1.3, INK)
+    s.poly([(xs[0] + ew / 2, ey + eh), (xs[0] + ew / 2, dy)])
+    s.poly([(xs[1] + ew / 2, ey + eh), (xs[1] + ew / 2, dy)])
+    # damage collection
+    cy0 = dy + d1.h + 34
+    for x in (xs[0] + ew / 2, xs[1] + ew / 2):
+        s.poly([(x, dy + d1.h), (x, cy0)])
+    for x in xs[2:]:
+        s.poly([(x + ew / 2, ey + eh), (x + ew / 2, cy0)])
+    y = s.begin_band(cy0, 'DAMAGE COLLECTION', 'every entry ends here')
+    y = s.para(L + 12, y + 4, 'collectDamage on macOS; collect_damage on Windows, after every message; inside service_windows on Linux', R - L - 24) - 4
+    steps = ['1  poll frame schedule', '2  publish accessibility', '3  take_damage', '4  take scroll copies',
+             '5  ask OS to redraw', '6  start display tick if wanted', '7  arm wake timer']
+    bw, gap = (R - L - 24 - 3 * 10) / 4, 10
+    cols = [0, 1, 2, 3, 0, 1, 3]        # column 2 of the second row stays free for take_damage's line
+    boxes = []
+    for k, t in enumerate(steps):
+        ry = y + (k // 4) * 58
+        hl = t.startswith("3")
+        bx = L + 12 + cols[k] * (bw + gap)
+        boxes.append(s.node(bx, ry, bw, t if hl else "", [] if hl else [t], ACC if hl else LINE, 48, WHITE,
+                            hl, 1.6 if hl else 1.2, ACC, INK, pad=7))
+    cb = s.end_band(y + 58 + 48 + 12)
+    # outlets
+    oy = cb + 44
+    o2 = s.node(L, oy, 300, "draw request", ['from the OS, for the asked region: draw and present, next figure'], INK, None, WHITE, False, 1.6)
+    o1 = s.node(R - 300, oy, 300, "frame preparation", ["runs inside take_damage: next figure"], ACC, o2.h, WHITE, False, 1.6)
+    t3, t5 = boxes[2], boxes[4]
+    s.poly([(t3.cx, t3.b), (t3.cx, cb + 20), (o1.cx, cb + 20), (o1.cx, oy)], ACC, 1.6)
+    s.poly([(t5.cx, t5.b), (t5.cx, oy)], LINE, 1.5, "5 4")
+    s.label(t5.cx + 8, cb + 28, "asks OS to redraw region", MUTED)
+    # notes
+    ny = oy + o1.h + 22
+    at = len(s.items)
+    nb1 = s.lines(L + 12, ny + 24, ['Nothing owed:'], SZ, INK, bold=True)
+    nb1 = s.para(L + 12, nb1, 'no redraw asked, no timer armed. Window sleeps.', 286)
+    nb2 = s.lines(R - 310 + 12, ny + 24, ['A write:'], SZ, INK, bold=True)
+    nb2 = s.para(R - 310 + 12, nb2, 'value changes now, mark recorded, one paint wake. No layout and no paint at a write.', 286)
+    nh = max(nb1, nb2) - ny - 4
+    s.rect(L, ny, 310, nh, WHITE, LINE, 6, 1.2, "4 3", at=at)
+    s.rect(R - 310, ny, 310, nh, WHITE, LINE, 6, 1.2, "4 3", at=at)
+    y = ny + nh + 26
+    for t in ['Native entries are declared fail-fast edges (call_failing_fast). Layers: Interaction (entries, dispatch), '
+              'Evaluation, Acquisition, Production, Generation, Emission.',
+              'Hidden window (occluded or minimized): size, raster and pictures kept; motion jumps to its end; only '
+              'non-resting UI timers wake it.',
+              'First frame: painted before a window is shown, on every host. A post from another thread takes no lock '
+              'and asks for a wake only when none is already asked.',
+              'Entries shown are macOS\'s.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('window-loop.svg', 'GUI.Forms window loop: entries and damage collection')
+
+
+# ---------------------------------------------------------------- window loop: frame preparation, draw and present
+@figure
+def window_loop_frame():
+    s = Svg()
+    y = s.header('GUI.Forms window loop: frame preparation, draw and present')
+    e1 = s.node(L, y + 8, 260, 'take_damage', ['damage collection, step 3'], ACC, None, WHITE, True)
+    e2 = s.node(R - 260, y + 8, 260, 'draw request', ['from the OS, for the asked region'], INK, e1.h)
+    py = e1.b + 30
+    s.poly([(e1.cx, e1.b), (e1.cx, py)], ACC, 1.6)
+    y = s.begin_band(py, 'FRAME PREPARATION', 'Window frame sequence (FrameSequence::prepare_frame); inside take_damage and again at draw', col=ACC)
+    pst = [('settle', 'Evaluation'), ('resolve', 'Acquisition'), ('layout', 'Evaluation'), ('draw order', 'Production'),
+           ('describe', 'Production'), ('present', 'Acquisition'), ('plan', 'Production'), ('region', 'Production')]
+    bw, gap = 122, 18
+    for r in range(2):
+        ry = y + r * 74
+        for i in range(4):
+            t, layer = pst[r * 4 + i]
+            bx = L + 12 + i * (bw + gap)
+            s.node(bx, ry, bw, t, [], LINE, 34, WHITE, tcol=INK)
+            s.text(bx + bw / 2, ry + 52, layer, SZ, MUTED, 'middle')
+            if i:
+                s.poly([(bx - gap + 1, ry + 17), (bx - 1, ry + 17)], LINE, 1.4)
+    s.poly([(L + 12 + 3 * (bw + gap) + bw, y + 17), (L + 12 + 4 * (bw + gap) - 4, y + 17), (L + 12 + 4 * (bw + gap) - 4, y + 62),
+            (L + 4, y + 62), (L + 4, y + 74 + 17), (L + 11, y + 74 + 17)], LINE, 1.4)
+    y = s.para(L + 12, y + 74 + 74, 'driven by per-control bits (resolve_owed, describe_owed, present_owed): cost follows what changed', 560)
+    pb = s.end_band(y - 4)
+    # draw and present
+    wy = pb + 34
+    s.poly([(e2.r - 20, e2.b), (e2.r - 20, wy)], INK, 1.6)
+    y = s.begin_band(wy, 'DRAW AND PRESENT')
+    dst = ['open\nframe', 'scroll\ncopies', 'live frame\ncopies', 'paint\nfrom plan', 'close\nframe', 'present', 'receipt']
+    gap = 12
+    ws = [widest(t.split('\n')) + 16 for t in dst]
+    extra = (R - L - 24 - sum(ws) - gap * 6) / 7
+    x = L + 12
+    xs = []
+    for i, t in enumerate(dst):
+        w = ws[i] + extra
+        s.rect(x, y, w, 48, WHITE, LINE, 6, 1.2)
+        ls = t.split('\n')
+        s.lines(x + w / 2, y + 24 - (len(ls) - 1) * 9 + 5, ls, SZ, INK, 'middle')
+        if i:
+            s.poly([(x - gap + 1, y + 24), (x - 1, y + 24)], LINE, 1.4)
+        xs.append((x, x + w))
+        x += w + gap
+    by = y + 48 + 12
+    g0, g1 = xs[0][0], xs[4][1]
+    e0, e1_ = xs[5][0], xs[6][1]
+    s.poly([(g0, by - 4), (g0, by), (g1, by), (g1, by - 4)], MUTED, 1.2, None, False)
+    s.poly([(e0, by - 4), (e0, by), (e1_, by), (e1_, by - 4)], MUTED, 1.2, None, False)
+    s.text(g0, by + 20, 'Generation', SZ, INK, bold=True)
+    yg = s.para(g0, by + 38, 'select items, generate pixels (open frame to close frame)', g1 - g0)
+    s.text(e0, by + 20, 'Emission', SZ, INK, bold=True)
+    ye = s.para(e0, by + 38, 'buffers, presentation, pacing', e1_ - e0)
+    db = s.end_band(max(yg, ye) - 4)
+    y = s.para(L, db + 28, 'Live surface publishing alone: row copy of changed rows plus repaint of what sits above; no describe, no layout.')
+    s.h = y - 6
+    s.out('window-loop-frame.svg', 'GUI.Forms window loop: frame preparation, draw and present')
+
+
+
+# ---------------------------------------------------------------- press and release
+WF_PRESS = [('press', [('s', 'WM_LBUTTONDOWN queued for target control HWND', ''),
+                       ('s', 'DispatchMessage → that control\'s WndProc', ''),
+                       ('s', 'focus: WM_KILLFOCUS / WM_SETFOCUS sent', 'nested WndProc calls'),
+                       ('e', 'Enter  GotFocus  LostFocus  Leave', 'documented mouse order'),
+                       ('e', 'Validating  Validated', 'cancel: later messages in flight'),
+                       ('s', 'capture set', ''),
+                       ('e', 'MouseDown', '')])]
+WF_RELEASE = [('release', [('s', 'WM_LBUTTONUP → WndProc', ''),
+                           ('e', 'Click', 'control still captured'),
+                           ('e', 'MouseClick', ''),
+                           ('e', 'MouseUp', 'last'),
+                           ('s', 'capture released → WM_CAPTURECHANGED', 'sent'),
+                           ('e', 'MouseCaptureChanged', '')]),
+              ('later', [('s', 'WM_PAINT per HWND when queue is empty', 'OnPaintBackground, OnPaint')])]
+GF_PRESS = [('press', [('s', 'host normalizes → dispatch_pointer', 'queued if describing'),
+                       ('s', 'interaction state notes event', 'state before events'),
+                       ('s', 'target: captured control, else hit test', 'forces dirty layout'),
+                       ('e', 'pointer preview, root → target', 'handled ends route'),
+                       ('s', 'request_focus: old control validates', 'cancel consumes press'),
+                       ('e', 'old: LostFocus, Leave;  new: Enter, GotFocus', 'old ends before new begins'),
+                       ('s', 'pressed set, pointer captured', ''),
+                       ('e', 'MouseDown', 'then bubble to root')])]
+GF_RELEASE = [('release', [('s', 'pressed cleared, capture released', 'before any handler'),
+                           ('e', 'pointer preview', ''),
+                           ('e', 'MouseUp', 'suppress_click cancels rest'),
+                           ('e', 'Click', 'control already released'),
+                           ('e', 'MouseClick', ''),
+                           ('e', 'activation: on_activate, clicked', 'buttons'),
+                           ('e', 'MouseCaptureChanged', '')]),
+              ('after dispatch', [('s', 'damage collection → settle → frame, if a mark owes one', 'whole window, once')])]
+
+
+def _pr_column(s, x, y, w, title, sub, color, groups):
+    at = len(s.items)
+    s.text(x + 12, y + 26, title, 16, color, bold=True)
+    yy = s.para(x + 12, y + 26 + 22, sub, w - 24) - 4
     for gname, rows in groups:
-        s.text(x + 20, y + 14, gname, 12, MUTED, 'start', '600')
-        y += 24
+        s.text(x + 12, yy + 10, gname, SZ, MUTED, bold=True)
+        yy += 22
         for kind, t, note in rows:
             ev = kind == 'e'
-            s.rect(x + 20, y, 460, 34, WHITE, color if ev else LINE, 5, 1.6 if ev else 1.0)
-            s.text(x + 34, y + 22, t, 12.5, color if ev else INK, 'start', '700' if ev else '400', ev)
-            if note: s.text(x + 466, y + 22, note, 11, MUTED, 'end')
-            y += 40
-        y += 8
-wf = [('press', [('s', 'WM_LBUTTONDOWN queued for target control HWND', ''),
-                 ('s', 'DispatchMessage → that control\'s WndProc', ''),
-                 ('s', 'focus: WM_KILLFOCUS / WM_SETFOCUS sent', 'nested WndProc calls'),
-                 ('e', 'Enter  GotFocus  LostFocus  Leave', 'documented mouse order'),
-                 ('e', 'Validating  Validated', 'cancel: later messages in flight'),
-                 ('s', 'capture set', ''),
-                 ('e', 'MouseDown', '')]),
-      ('release', [('s', 'WM_LBUTTONUP → WndProc', ''),
-                   ('e', 'Click', 'control still captured'),
-                   ('e', 'MouseClick', ''),
-                   ('e', 'MouseUp', 'last'),
-                   ('s', 'capture released → WM_CAPTURECHANGED', 'sent'),
-                   ('e', 'MouseCaptureChanged', '')]),
-      ('later', [('s', 'WM_PAINT per HWND when queue is empty', 'OnPaintBackground, OnPaint')])]
-gf = [('press', [('s', 'host normalises → dispatch_pointer', 'queued if describing'),
-                 ('s', 'interaction state notes event', 'state before events'),
-                 ('s', 'target: captured control, else hit test', 'forces dirty layout'),
-                 ('e', 'pointer preview, root → target', 'handled ends route'),
-                 ('s', 'request_focus: old control validates', 'cancel consumes press'),
-                 ('e', 'old: LostFocus, Leave;  new: Enter, GotFocus', 'old ends before new begins'),
-                 ('s', 'pressed set, pointer captured', ''),
-                 ('e', 'MouseDown', 'then bubble to root')]),
-      ('release', [('s', 'pressed cleared, capture released', 'before any handler'),
-                   ('e', 'pointer preview', ''),
-                   ('e', 'MouseUp', 'suppress_click cancels rest'),
-                   ('e', 'Click', 'control already released'),
-                   ('e', 'MouseClick', ''),
-                   ('e', 'activation: on_activate, clicked', 'buttons'),
-                   ('e', 'MouseCaptureChanged', '')]),
-      ('after dispatch', [('s', 'collect → settle → frame, if a mark owes one', 'whole window, once')])]
-column(40, 'Windows Forms', 'typical; position of focus and capture varies by control class', AMB, wf)
-column(580, 'GUI.Forms', 'route_pointer; manifests/abi/interaction_order.json', ACC, gf)
-s.text(40, 912, 'Windows Forms column: Microsoft\'s documented orders (mouse: MouseDown, Click, MouseClick, MouseUp; focus by mouse: Enter, GotFocus, LostFocus, Leave, Validating, Validated).', 11.5, MUTED, 'start')
-s.text(40, 932, 'GUI.Forms column: physical events, then derived events, then activation. Focus order from SurfaceRoot::request_focus.', 11.5, MUTED, 'start')
-s.out('press-and-release.svg', 'One press and release in Windows Forms and GUI.Forms')
+            ls = wrap(t, w - 44, SZ, ev, ev)
+            ns = wrap(note, w - 44) if note else []
+            h = (len(ls) + len(ns)) * LH + 10
+            s.rect(x + 12, yy, w - 24, h, WHITE, color if ev else LINE, 5, 1.6 if ev else 1.0)
+            b = s.lines(x + 22, yy + 18, ls, SZ, color if ev else INK, bold=ev, mono=ev)
+            s.lines(x + 22, b, ns, SZ, MUTED)
+            yy += h + 6
+        yy += 6
+    return yy, at
 
-# ---------------- diagram 3: theme, control, resolver, presenter
-# Horizontal layers. Every line starts at whoever names and ends at what it names:
-# solid = writes or creates, dashed = reads. Nothing starts at a store.
-GRN, PUR = '#1a7f37', '#8250df'
-s = Svg(1430, 1140)
-def label(x, y, text, color=MUTED, anchor='middle', size=11.3, weight='400'):
-    w = len(text) * size * 0.54 + 8
-    x0 = x - w / 2 if anchor == 'middle' else (x - 4 if anchor == 'start' else x - w + 4)
-    s.items.append(f'<rect x="{x0:.1f}" y="{y - size}" width="{w:.1f}" height="{size + 5}" fill="{WHITE}" opacity="0.94"/>')
-    s.text(x, y, text, size, color, anchor, weight)
-def node(x, y, w, h, name, sub, col):
-    s.rect(x, y, w, h, WHITE, col, 7, 2.0)
-    s.text(x + w / 2, y + 24, name, 13.5, col, 'middle', '700')
-    for j, line in enumerate(sub): s.text(x + w / 2, y + 43 + j * 15, line, 10.8, MUTED)
-def band(y, h, title, sub):
-    s.rect(40, y, 1350, h, BAND, LINE, 8, 1.0)
-    s.text(56, y + 24, title, 12.5, INK, 'start', '700')
-    for j, line in enumerate(sub): s.text(56, y + 44 + j * 15, line, 10.8, MUTED, 'start')
-    s.line([(184, y + 10), (184, y + h - 10)], LINE, 1.0, None, False)
-def path(pts, col, reads=False):
-    d = ' stroke-dasharray="6 4"' if reads else ''
-    s.items.append(f'<defs><marker id="m{col[1:]}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{col}"/></marker></defs>')
-    pp = ' '.join(f'{x},{y}' for x, y in pts)
-    s.items.append(f'<polyline points="{pp}" fill="none" stroke="{col}" stroke-width="1.7"{d} marker-end="url(#m{col[1:]})"/>')
-s.text(40, 40, 'GUI.Forms: theme, control, resolver, presenter', 20, INK, 'start', '600')
-s.text(40, 62, 'Every line starts at whoever names and ends at what it names. Solid: writes or creates. Dashed: reads. Stores (rule tables, Record, resolved state) name nothing.', 12.5, MUTED, 'start')
-band(88, 132, 'SPECIFICATION', ['theme: how things look', 'form: what exists', 'neither names', 'the other'])
-band(290, 150, 'INSTANTIATION', ['one window:', 'a retained tree;', 'each control carries', 'a tracker Record'])
-band(520, 100, 'RESOLVED STATE', ['kept per control in its', 'Record: tracker storage,', 'ranked above control'])
-band(710, 136, 'ACCUMULATION', ['part of no visible', 'structure; may name', 'every layer above'])
-band(916, 96, 'DISPLAY', [])
-start = len(s.items)
-# band A
-tx = 56
-for k, n in enumerate(['built-in', 'library pack', 'project theme', 'user theme', 'inline code']):
-    x = tx + k * 128
-    s.rect(x, 150, 118, 44, WHITE, AMB, 6, 1.6)
-    s.text(x + 59, 177, n, 12, AMB, 'middle', '600')
-    if k: path([(x - 10, 172), (x, 172)], AMB)
-path([(tx + 4 * 128 + 118, 172), (716, 172)], AMB)
-s.text(56, 132, 'THEME: later layer overrides earlier; within a layer, specificity (ID, class and state, type and part)', 11.3, AMB, 'start', '600')
-node(716, 142, 130, 60, 'rule tables', ['compiled, per part'], AMB)
-node(980, 142, 244, 60, 'FORM, program code', ['what exists: type, ID, classes, inline style'], ACC)
-# band B
-BY = 335; BB = BY + 64
-node(56, BY, 190, 64, 'WINDOW, its root', ['theme in force, media facts,', 'activity, scale; settles'], INK)
-node(400, BY, 190, 64, 'CONTAINER', ['a control; lays out', 'its children'], ACC)
-node(660, BY, 210, 64, 'CONTROL', ['anatomy, parts, states, values,', 'its own logic'], ACC)
-node(940, BY, 284, 64, 'its tracker RECORD', ['own · granted · style marks · layout', 'parts slot'], PUR)
-path([(246, BY + 32), (400, BY + 32)], INK); label(323, BY + 24, 'owns its tree')
-path([(590, BY + 20), (660, BY + 20)], ACC); path([(590, BY + 46), (660, BY + 46)], ACC, True)
-label(625, BY - 8, 'grants values and room', ACC); label(625, BY + 82, 'reads desired room', ACC)
-path([(870, BY + 32), (940, BY + 32)], ACC); label(905, BY + 24, 'writes', ACC)
-# state band
-node(430, 552, 580, 56, 'style place · recipe per part and state · plan per part · font · clarity · activity reading', ['reached through product::part_recipe, part_plan, part_font, canvas_look'], PUR)
-# band C
-CY = 752
-node(150, CY, 250, 82, 'RESOLVER', ['oversees state update', 'transparent state engine: renews', 'what others query'], AMB)
-node(820, CY, 360, 82, 'PRESENTER', ['oversees painting; walks what is owed', 'ThemeEngine draws each part from its plan', 'keeps composites per control'], GRN)
-# band D
-node(560, 944, 200, 50, 'picture per control', [], INK)
-node(800, 944, 180, 50, 'window plan', [], INK)
-node(1020, 944, 180, 50, 'pixels', [], INK)
-path([(760, 969), (800, 969)], INK); path([(980, 969), (1020, 969)], INK)
-# lines. Program creates controls.
-path([(1102, 202), (1102, 274), (765, 274), (765, BY)], ACC); label(934, 266, 'instantiates', ACC)
-# resolver reads upward: rules, window facts, control facts
-path([(330, CY), (330, 256), (781, 256), (781, 202)], AMB, True); label(556, 248, 'reads rules, in cascade order', AMB)
-path([(175, CY), (175, BB)], AMB, True)
-label(168, 474, 'reads media facts, activity,', AMB, 'end'); label(168, 490, 'text scale, theme in force', AMB, 'end')
-path([(365, CY), (365, 468), (700, 468), (700, BB)], AMB, True); label(533, 460, 'reads own facts, content marks, place among ancestors', AMB)
-# resolver writes resolved state
-path([(388, CY), (388, 580), (430, 580)], AMB); label(396, 668, 'writes (renews)', AMB, 'start', 11.3, '700')
-# window root reads activity reading at settle
-path([(215, BB), (215, 594), (430, 594)], INK, True); label(222, 512, 'reads activity', INK, 'start'); label(222, 528, 'reading at settle', INK, 'start')
-# control reads its look
-path([(800, BB), (800, 552)], ACC, True)
-label(812, 458, 'reads recipes, plans, fonts for its parts:', ACC, 'start'); label(812, 474, 'its look, only here', ACC, 'start')
-# presenter reads state and specification, writes pictures
-path([(900, CY), (900, 608)], GRN, True); label(892, 668, 'reads plan and recipe', GRN, 'end'); label(892, 684, 'of each part it draws', GRN, 'end')
-path([(1082, CY), (1082, BB)], GRN, True)
-label(1092, 458, 'reads retained specification:', GRN, 'start'); label(1092, 474, 'parts in paint order,', GRN, 'start'); label(1092, 490, 'covers, commands', GRN, 'start')
-path([(1000, CY + 82), (1000, 888), (660, 888), (660, 944)], GRN); label(830, 880, 'writes pictures; old against new gives exact region', GRN)
-content = s.items[start:]
-s.items[start:] = ['<g transform="translate(150,0)">'] + content + ['</g>']
-# notes
-s.text(40, 1046, 'Data returns to a control without the control depending on resolver: results are written into its Record (tracker ranks above control) and read from there. product:: calls are declared beside Control and defined in resolver code.', 11.5, MUTED, 'start')
-s.text(40, 1066, 'Checked by tools/check_layers.py against manifests/layers.toml: theme and tracker name no control; resolver names every layer. Upward pairs that remain are named exceptions (E1 control and its root, E2 window back link, E7 theme declarations).', 11.5, MUTED, 'start')
-s.text(40, 1086, 'Windows Forms has no such layers: a control owns a handle, paints itself in OnPaint from live state, and reads system colours or VisualStyleRenderer directly.', 11.5, MUTED, 'start')
-s.text(40, 1112, 'Parts slot is filled by a control\'s paint routine, run by its root at describe. Presenter box from run_present_engine and theme engine header.', 11, MUTED, 'start')
-s.out('look-hierarchy.svg', 'GUI.Forms: theme, control, resolver, presenter')
 
-# ---------------- diagram 4: marks and frame bits (matrix)
-s = Svg(1180, 640)
-s.text(40, 40, 'GUI.Forms: what each kind of write owes a frame', 20, INK, 'start', '600')
-s.text(40, 62, 'A write records bits by kind. Settle turns them into owed work; each engine walks only its own bits. Empty cell: nothing owed, nothing runs.', 12.5, MUTED, 'start')
-cols = [('resolve', 'resolve_owed', AMB), ('layout', 'measure, arrange', ACC), ('describe', 'describe_owed', ACC), ('present only', 'present_owed', GRN), ('hit test', 'flag', MUTED), ('semantics', 'generation', MUTED)]
-rows = [('value or state look', 'invalidation::paint_only', [0, 0, 1, 0, 0, 0]),
-        ('state mark: hover, focus, focus cue', 'invalidate_states', [0, 0, 2, 2, 0, 0]),
-        ('what parts are made of: class, style, theme, font, colours', 'invalidation::content', [1, 0, 1, 0, 0, 0]),
-        ('size or text', 'invalidation::bounds, text_content', [0, 1, 1, 0, 1, 1]),
-        ('enabled', 'invalidation::enabled', [0, 0, 1, 0, 1, 1]),
-        ('focus', 'invalidation::focus', [0, 0, 1, 0, 0, 1]),
-        ('focusability', 'invalidation::focusability', [0, 0, 0, 0, 1, 1]),
-        ('transition step, ambient frame, engine input', 'mark_present_again', [0, 0, 0, 1, 0, 0])]
-LX, CX0, CW, RY0, RH = 40, 520, 104, 150, 50
-for c, (name, sym, col) in enumerate(cols):
-    x = CX0 + c * CW
-    s.text(x + CW / 2, 108, name, 13, col if col != MUTED else INK, 'middle', '700')
-    s.text(x + CW / 2, 126, sym, 10.5, MUTED, 'middle', '400', True)
-s.line([(LX, RY0 - 10), (CX0 + len(cols) * CW, RY0 - 10)], LINE, 1.2, None, False)
-for r, (what, sym, cells) in enumerate(rows):
-    y = RY0 + r * RH
-    if r % 2 == 0: s.rect(LX, y - 6, CX0 + len(cols) * CW - LX, RH - 4, BAND, BAND, 4, 0)
-    s.text(LX + 12, y + 14, what, 12.8, INK, 'start', '600')
-    s.text(LX + 12, y + 31, sym, 10.8, MUTED, 'start', '400', True)
-    for c, v in enumerate(cells):
-        cx = CX0 + c * CW + CW / 2; cy = y + 18
-        col = cols[c][2] if cols[c][2] != MUTED else INK
-        if v == 1: s.items.append(f'<circle cx="{cx}" cy="{cy}" r="8" fill="{col}"/>')
-        if v == 2: s.items.append(f'<circle cx="{cx}" cy="{cy}" r="7.5" fill="{WHITE}" stroke="{col}" stroke-width="2"/>')
-s.text(CX0 + 3 * CW, RY0 + RH + 22, 'or', 11.5, MUTED, 'middle')
-s.text(40, 572, 'Hollow: decided once at settle from final state. Outcomes: nothing; a remembered picture for that state made current (present only); or a paint mark (describe).', 11.5, MUTED, 'start')
-s.text(40, 592, 'describe: control paint routine runs once and its picture is kept.  present only: picture recorded again from retained specification; routine not run.', 11.5, MUTED, 'start')
-s.text(40, 618, 'A control not shown defers its description until shown.', 11, MUTED, 'start')
-s.out('marks-and-bits.svg', 'What each kind of write owes a frame')
+def _press_figure(name, title, phase, wf, gf, notes):
+    s = Svg()
+    y = s.header(title, 'Left: order emerges from Win32 messages per control window. Right: one specified order per window, same on every host.')
+    cw = (R - L - 16) / 2
+    b1, at1 = _pr_column(s, L, y + 8, cw, 'Windows Forms', 'typical; position of focus and capture varies by control class', AMB, wf)
+    b2, at2 = _pr_column(s, L + cw + 16, y + 8, cw, 'GUI.Forms', 'route_pointer; manifests/abi/interaction_order.json', ACC, gf)
+    bottom = max(b1, b2) + 6
+    s.rect(L + cw + 16, y + 8, cw, bottom - y - 8, BAND, LINE, 8, 1.0, at=at2)
+    s.rect(L, y + 8, cw, bottom - y - 8, BAND, LINE, 8, 1.0, at=at1)
+    y = bottom + 26
+    for t in notes:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out(name, title)
 
-# ---------------- diagram 5: live surface between producer and window
-s = Svg(1430, 900)
-s.text(40, 40, 'GUI.Forms live surface: producer, buffer pool, window', 20, INK, 'start', '600')
-s.text(40, 62, 'Lines start at whoever names and end at what it names. Solid: writes. Dashed: reads. Pool names nothing: no callbacks into producer or window code, no tree, no input.', 12.5, MUTED, 'start')
-band(88, 122, 'PRODUCER', ['its own thread;', 'never blocks,', 'never sleeps'])
-band(270, 140, 'LIVE SURFACE', ['2 to 8 buffers,', 'default 3;', 'premultiplied BGRA8;', 'whole frames only'])
-band(480, 136, 'WINDOW', ['UI thread;', 'per present tick,', 'per registered', 'surface'])
-band(690, 90, 'DISPLAY', [])
-start = len(s.items)
-# producer
-node(56, 118, 200, 56, 'try_acquire_write()', ['empty lease: no buffer free'], ACC)
-node(300, 118, 200, 56, 'write changed pixels', ['rest equals previous frame'], ACC)
-node(544, 118, 200, 56, 'publish(damage)', ['one whole frame'], ACC)
-node(940, 118, 284, 56, 'LiveSurfacePacer', ['wait_for_frame · display_time · idle / arm'], ACC)
-path([(256, 146), (300, 146)], ACC); path([(500, 146), (544, 146)], ACC)
-# pool
-node(56, 300, 230, 60, 'buffer: presenting', ['generation 41, on screen'], PUR)
-node(330, 300, 230, 60, 'buffer: granted', ['generation 42, waits for a tick'], PUR)
-node(604, 300, 230, 60, 'buffer: being written', ['generation 43, write lease held'], PUR)
-node(940, 300, 284, 60, 'presentation record', ['generation shown, display timing'], PUR)
-s.text(760, 388, 'each buffer: free  →  being written  →  granted  →  presenting  →  free', 11.5, PUR, 'middle', '600')
-# window
-node(56, 508, 190, 80, 'CONTROL', ['draw_live_surface in on_paint;', 'registered once;', 'not described per frame'], INK)
-node(290, 512, 200, 72, 'present tick', ['acquire_for_presentation:', 'newest frame and its region'], GRN)
-node(530, 512, 210, 72, 'place', ['destination; clip minus', 'what is drawn above it'], GRN)
-node(780, 512, 180, 72, 'copy', ['changed rows, if promised', 'opaque; else blended'], GRN)
-node(1000, 512, 224, 72, 'report', ['notify_presented', '(generation, timing)'], GRN)
-path([(246, 548), (290, 548)], INK); label(268, 500, 'registers', INK)
-path([(490, 548), (530, 548)], GRN); path([(740, 548), (780, 548)], GRN); path([(960, 548), (1000, 548)], GRN)
-# display
-node(770, 712, 200, 50, 'window raster', ['then what is above is repainted'], INK)
-node(1030, 712, 160, 50, 'screen', [], INK)
-path([(970, 737), (1030, 737)], INK)
-# cross lines: producer -> pool
-path([(120, 174), (120, 230), (660, 230), (660, 300)], ACC); label(330, 222, 'takes a free buffer', ACC)
-path([(400, 174), (400, 250), (720, 250), (720, 300)], ACC); label(560, 266, 'writes pixels', ACC)
-path([(700, 174), (700, 204), (800, 204), (800, 300)], ACC); label(810, 240, 'grants it: frame is published', ACC, 'start')
-path([(1082, 174), (1082, 300)], ACC, True); label(1092, 232, 'reads generation shown', ACC, 'start'); label(1092, 248, 'and display timing', ACC, 'start')
-# window -> pool
-path([(420, 512), (420, 440), (460, 440), (460, 360)], GRN, True); label(470, 428, 'reads newest frame, takes its region', GRN, 'start')
-path([(330, 512), (330, 462), (170, 462), (170, 360)], GRN); label(250, 454, 'retires older, frees buffers', GRN)
-path([(1112, 512), (1112, 360)], GRN); label(1122, 428, 'writes generation shown', GRN, 'start'); label(1122, 444, 'and display timing', GRN, 'start')
-path([(870, 584), (870, 712)], GRN); label(880, 652, 'copies rows', GRN, 'start')
-content = s.items[start:]
-s.items[start:] = ['<g transform="translate(150,0)">'] + content + ['</g>']
-s.text(40, 806, 'Inventory pacing (default): producer starts whenever a buffer is free; up to 2 frames ahead of screen with three buffers; an untaken frame stays granted until next tick.', 11.5, MUTED, 'start')
-s.text(40, 826, 'Display pacing: producer starts once its last frame was shown (or after one and a half refreshes); one frame in flight; a newer frame replaces an untaken one.', 11.5, MUTED, 'start')
-s.text(40, 846, 'Drawn above a live surface and kept: overlay-plane controls, overlay attachments, and controls painted after it in tree order. A skipped frame\'s damage is folded into next one taken.', 11.5, MUTED, 'start')
-s.out('live-surface.svg', 'GUI.Forms live surface: producer, buffer pool, window')
 
-# ---------------- diagram 6: seven layers beside Windows Forms
-s = Svg(1430, 900)
-s.text(40, 40, 'GUI.Forms: seven layers', 20, INK, 'start', '600')
-s.text(40, 62, 'From a thing coming to exist to its pixels on a screen. Right column: what Windows Forms has at same point.', 12.5, MUTED, 'start')
-s.text(200, 92, 'GUI.Forms', 12.5, ACC, 'start', '700'); s.text(1000, 92, 'Windows Forms', 12.5, AMB, 'start', '700')
-layers = [
- ('INSTANTIATION', 'things come to exist', None, ['form document', 'program code', 'controls: anatomy, states, logic', 'tracker Record per control', 'attach to a root', 'one native window'],
-  ['one HWND per control', 'new Control(), CreateHandle']),
- ('INTERACTION', 'things are done to them', 'loops', ['native entries', 'one dispatch, to completion', 'posted work', 'timers', 'property writes', 'marks recorded, by kind'],
-  ['WndProc per control', 'message queue; sent messages nest']),
- ('EVALUATION', 'what that means is decided', 'loops', ['settle: marks merge, state decided once', 'layout: what is dirty', 'theme engine: part plans'],
-  ['layout at each write', 'unless SuspendLayout is held']),
- ('ACQUISITION', 'information is gathered', 'loops', ['resolver renews resolved state', 'control reads its look there', 'presenter gathers kept products'],
-  ['none', 'SystemColors, fonts, VisualStyleRenderer read at paint']),
- ('PRODUCTION', 'drawing is yielded, as data', 'triggered', ['describe: paint routine, once', 'retained specification', 'picture per control: paint list', 'window plan', 'exact region'],
-  ['OnPaint draws now', 'through Graphics, from live state']),
- ('GENERATION', 'pixels are made', 'follows', ['select items from plan', 'blitters: fill, pixels, coverage', 'generators: shape, gradient, shadow, glyphs', 'no control code'],
-  ['GDI+ or GDI', 'inside that same OnPaint call']),
- ('EMISSION', 'pixels reach a screen', 'managed', ['window raster to OS', 'receipt: revision presented', 'live-surface buffers', 'inventory or display pacing', 'goes out opaque'],
-  ['update region per HWND', 'optional DoubleBuffered blit; DWM composes']),
+@figure
+def press_and_release():
+    _press_figure('press-and-release.svg', 'One primary press: Windows Forms and GUI.Forms', 'press', WF_PRESS, GF_PRESS,
+                  ['Windows Forms column: Microsoft\'s documented orders (mouse: MouseDown, Click, MouseClick, MouseUp; '
+                   'focus by mouse: Enter, GotFocus, LostFocus, Leave, Validating, Validated).'])
+
+
+@figure
+def release_and_after():
+    _press_figure('release-and-after.svg', 'The release that follows, and after dispatch', 'release', WF_RELEASE, GF_RELEASE,
+                  ['GUI.Forms column: physical events, then derived events, then activation. Focus order from '
+                   'SurfaceRoot::request_focus.'])
+
+
+# ---------------------------------------------------------------- marks and frame bits
+@figure
+def marks_and_bits():
+    s = Svg()
+    y = s.header('What each kind of write owes a frame',
+                 'A write records bits by kind. Settle turns them into owed work; each engine walks only its own bits. '
+                 'Empty cell: nothing owed, nothing runs.')
+    cols = [('resolve', AMB), ('layout', ACC), ('describe', ACC), ('present\nonly', GRN), ("hit\ntest", INK), ("semantics", INK)]
+    rows = [('value or state look', 'invalidation::paint_only', [0, 0, 1, 0, 0, 0]),
+            ('state mark: hover, focus, focus cue', 'invalidate_states', [0, 0, 2, 2, 0, 0]),
+            ('what parts are made of: class, style, theme, font, colors', 'invalidation::content', [1, 0, 1, 0, 0, 0]),
+            ('size or text', 'invalidation::bounds, text_content', [0, 1, 1, 0, 1, 1]),
+            ('enabled', 'invalidation::enabled', [0, 0, 1, 0, 1, 1]),
+            ('focus', 'invalidation::focus', [0, 0, 1, 0, 0, 1]),
+            ('focusability', 'invalidation::focusability', [0, 0, 0, 0, 1, 1]),
+            ('transition step, ambient frame, engine input', 'mark_present_again', [0, 0, 0, 1, 0, 0])]
+    CW = 66
+    CX0 = R - 6 * CW
+    LW = CX0 - L - 16
+    hy = y + 14
+    for c, (name, col) in enumerate(cols):
+        ls = name.split('\n')
+        s.lines(CX0 + c * CW + CW / 2, hy + 18 + (2 - len(ls)) * LH, ls, SZ, col, 'middle', True)
+    ry = hy + 2 * LH + 16
+    s.poly([(L, ry - 6), (R, ry - 6)], LINE, 1.2, None, False, False)
+    for r, (what, sym, cells) in enumerate(rows):
+        wl = wrap(what, LW - 12, SZ, True)
+        sl = wrap(sym, LW - 12, SZ, False, True)
+        h = (len(wl) + len(sl)) * LH + 14
+        if r % 2 == 0:
+            s.rect(L, ry, R - L, h, BAND, BAND, 4, 0)
+        b = s.lines(L + 12, ry + 20, wl, SZ, INK, bold=True)
+        s.lines(L + 12, b, sl, SZ, MUTED, mono=True)
+        cy = ry + h / 2
+        for c, v in enumerate(cells):
+            cx = CX0 + c * CW + CW / 2
+            col = cols[c][1]
+            if v == 1:
+                s.circle(cx, cy, 8, col)
+            if v == 2:
+                s.circle(cx, cy, 7.5, WHITE, col, 2)
+        if r == 1:
+            s.text(CX0 + 3 * CW, cy + 5, 'or', SZ, MUTED, 'middle')
+        ry += h
+    y = ry + 28
+    y = s.para(L, y, 'Columns: resolve sets resolve_owed; layout is measure and arrange; describe sets describe_owed; '
+               'present only sets present_owed; hit test is a flag; semantics is a generation.') + 6
+    for t in ['Hollow: decided once at settle from final state. Outcomes: nothing; a remembered picture for that state '
+              'made current (present only); or a paint mark (describe).',
+              'describe: control paint routine runs once and its picture is kept. present only: picture recorded again '
+              'from retained specification; routine not run.',
+              'A control not shown defers its description until shown.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('marks-and-bits.svg', 'What each kind of write owes a frame')
+
+
+# ---------------------------------------------------------------- seven layers
+LAYERS = [
+    ('INSTANTIATION', 'things come to exist', None,
+     ['form document', 'program code', 'controls: anatomy, states, logic', 'tracker Record per control', 'attach to a root', 'one native window'],
+     ['one HWND per control', 'new Control(), CreateHandle']),
+    ('INTERACTION', 'things are done to them', 'loops',
+     ['native entries', 'one dispatch, to completion', 'posted work', 'timers', 'property writes', 'marks recorded, by kind'],
+     ['WndProc per control', 'message queue; sent messages nest']),
+    ('EVALUATION', 'what that means is decided', 'loops',
+     ['settle: marks merge, state decided once', 'layout: what is dirty', 'theme engine: part plans'],
+     ['layout at each write', 'unless SuspendLayout is held']),
+    ('ACQUISITION', 'information is gathered', 'loops',
+     ['resolver renews resolved state', 'control reads its look there', 'presenter gathers kept products'],
+     ['none', 'SystemColors, fonts, VisualStyleRenderer read at paint']),
+    ('PRODUCTION', 'drawing is yielded, as data', 'triggered',
+     ['describe: paint routine, once', 'retained specification', 'picture per control: paint list', 'window plan', 'exact region'],
+     ['OnPaint draws now', 'through Graphics, from live state']),
+    ('GENERATION', 'pixels are made', 'follows',
+     ['select items from plan', 'blitters: fill, pixels, coverage', 'generators: shape, gradient, shadow, glyphs', 'no control code'],
+     ['GDI+ or GDI', 'inside that same OnPaint call']),
+    ('EMISSION', 'pixels reach a screen', 'managed',
+     ['window raster to OS', 'receipt: revision presented', 'live-surface buffers', 'inventory or display pacing', 'goes out opaque'],
+     ['update region per HWND', 'optional DoubleBuffered blit; DWM composes']),
 ]
-tagcol = {'loops': ACC, 'triggered': GRN, 'follows': GRN, 'managed': PUR}
-y = 104; H = 92; G = 10
-loop_top = loop_bot = None
-for name, sub, tag, chips, wf in layers:
-    s.rect(40, y, 1350, H, BAND, LINE, 8, 1.0)
-    s.text(56, y + 26, name, 12.5, INK, 'start', '700')
-    s.text(56, y + 45, sub, 10.8, MUTED, 'start')
-    if tag:
-        s.text(56, y + 70, tag, 11.5, tagcol[tag], 'start', '700')
-        if tag == 'loops':
-            if loop_top is None: loop_top = y + 14
-            loop_bot = y + H - 14
-    s.line([(190, y + 10), (190, y + H - 10)], LINE, 1.0, None, False)
-    cx, cy = 204, y + 16
-    for c in chips:
-        w = len(c) * 6.5 + 22
-        if cx + w > 968: cx, cy = 204, cy + 36
-        s.rect(cx, cy, w, 28, WHITE, ACC, 5, 1.3)
-        s.text(cx + w / 2, cy + 19, c, 11.8, INK)
-        cx += w + 8
-    s.line([(984, y + 10), (984, y + H - 10)], LINE, 1.0, None, False)
-    for j, line in enumerate(wf): s.text(1000, y + 36 + j * 18, line, 12, AMB if j == 0 else MUTED, 'start', '600' if j == 0 else '400')
-    y += H + G
-# loop bracket over the three looping layers
-s.text(40, y + 14, 'loops: per event, with no frame.   triggered: when a host entry collects and finds work owed.   follows: draws that region from kept pictures.   managed: by host and by pacing, never by application code.', 11.5, MUTED, 'start')
-s.text(40, y + 38, 'Windows Forms column from general knowledge of that framework.', 11, MUTED, 'start')
-s.h = int(y + 56)
-s.out('seven-layers.svg', 'Seven layers of GUI.Forms beside Windows Forms')
+TAGCOL = {'loops': ACC, 'triggered': GRN, 'follows': GRN, 'managed': PUR}
 
-# ---------------- diagram 7: inventory mechanism (timelines computed from the slot rules)
-s = Svg(1430, 1050)
+
+def _layers_figure(name, title, sub, layers, notes):
+    s = Svg()
+    y = s.header(title, sub)
+    LW = 150
+    cx0, cx1 = L + LW, R - 12
+    y += 8
+    for lname, lsub, tag, chips, wf in layers:
+        at = len(s.items)
+        top = y
+        s.text(L + 12, y + 24, lname, SZ, INK, bold=True)
+        b = s.para(L + 12, y + 24 + LH, lsub, LW - 24)
+        if tag:
+            b = s.lines(L + 12, b + 4, [tag], SZ, TAGCOL[tag], bold=True)
+        # chips, wrapped into rows
+        cx, cy = cx0, y + 12
+        for c in chips:
+            w = tw(c) + 18
+            if cx + w > cx1:
+                cx, cy = cx0, cy + 34
+            s.rect(cx, cy, w, 26, WHITE, ACC, 5, 1.2)
+            s.text(cx + w / 2, cy + 18, c, SZ, INK, 'middle')
+            cx += w + 8
+        wy = cy + 26 + 24
+        wy = s.para(cx0, wy, 'Windows Forms: ' + wf[0], cx1 - cx0, SZ, AMB, True)
+        wy = s.para(cx0, wy, wf[1], cx1 - cx0, SZ, MUTED)
+        bottom = max(b, wy) - 4
+        s.rect(L, top, R - L, bottom - top, BAND, LINE, 8, 1.0, at=at)
+        s.poly([(cx0 - 12, top + 10), (cx0 - 12, bottom - 10)], LINE, 1.0, None, False, False)
+        y = bottom + 10
+    y += 16
+    for t in notes:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out(name, title)
+
+
+@figure
+def seven_layers():
+    _layers_figure('seven-layers.svg', 'GUI.Forms layers 1 to 4, beside Windows Forms',
+                   'From a thing coming to exist to its look being known. Under each layer: what Windows Forms has at the same point.',
+                   LAYERS[:4],
+                   ['loops: per event, with no frame.',
+                    'Windows Forms lines from general knowledge of that framework.'])
+
+
+@figure
+def seven_layers_output():
+    _layers_figure('seven-layers-output.svg', 'GUI.Forms layers 5 to 7, beside Windows Forms',
+                   'From drawing as data to pixels on a screen. Under each layer: what Windows Forms has at the same point.',
+                   LAYERS[4:],
+                   ['triggered: when a host entry\'s damage collection finds work owed. follows: draws that region from kept '
+                    'pictures. managed: by host and by pacing, never by application code.',
+                    'Windows Forms lines from general knowledge of that framework.'])
+
+
+# ---------------------------------------------------------------- inventory pacing
 FREE, WRI, GRA, PRE, BLK = '#ffffff', '#cfe0ff', '#ffe2a8', '#bfe6c8', '#f3d6d6'
-s.text(40, 40, 'GUI.Forms inventory: how a live surface\'s buffers pace a producer', 20, INK, 'start', '600')
-s.text(40, 62, 'Each buffer is always in one state, held by one side: free → writing → granted → presenting → free. Producer is bounded by free buffers, never by a clock.', 12.5, MUTED, 'start')
-lx = 40
-for name, col in [('free', FREE), ('writing (producer holds)', WRI), ('granted (published, waits for a tick)', GRA), ('presenting (window holds)', PRE), ('producer waits: refused a buffer, or held by its pacer', BLK)]:
-    s.rect(lx, 78, 18, 14, col, LINE, 2, 1.0); s.text(lx + 24, 90, name, 11.5, INK, 'start'); lx += len(name) * 6.4 + 54
-X0, X1 = 250, 1380
-def strip(y, title, sub, tmax, rows, screen, ticks, blocked, note):
+T6 = 100 / 6
+
+
+def _legend(s, y, items, x0=L, x1=R):
+    """Swatches with names, wrapped into rows; returns the y below."""
+    x = x0
+    for name, col in items:
+        w = 18 + 8 + tw(name) + 22
+        if x + w > x1 + 22:
+            x, y = x0, y + 24
+        s.rect(x, y - 12, 18, 14, col, LINE, 2, 1.0)
+        s.text(x + 26, y, name, SZ, INK)
+        x += w
+    return y + 14
+
+
+def _strip(s, y, title, sub, tmax, rows, screen, ticks, blocked, note):
+    X0, X1 = L + 84, R - 14
     sc = (X1 - X0) / tmax
-    s.text(40, y + 16, title, 13.5, INK, 'start', '700')
-    s.text(40 + len(title) * 8.0 + 14, y + 16, '; '.join(sub), 11.5, MUTED, 'start')
-    ry = y + 48
+    s.text(L, y + 16, title, SZ, INK, bold=True)
+    y = s.para(L, y + 16 + LH, sub, R - L) + 4
+    ty = y + 4
+    s.text(X0 - 10, ty, 'tick, ms', SZ, MUTED, 'end')
+    for tk in ticks:
+        s.text(X0 + tk * sc, ty, f'{tk:.1f}'.replace('.0', ''), SZ, MUTED, 'middle')
+    ry = ty + 10
     names = list(rows.keys()) + ['on screen']
+    by = ry + len(names) * 30
+    for tk in ticks:
+        x = X0 + tk * sc
+        s.poly([(x, ry - 2), (x, by + 22)], INK, 1.0, '3 3', False, False)
     for r, name in enumerate(names):
         yy = ry + r * 30
-        s.text(X0 - 10, yy + 17, name, 11.5, MUTED, 'end')
-        segs = rows[name] if name in rows else screen
+        s.text(X0 - 10, yy + 18, name, SZ, MUTED, 'end')
         if name == 'on screen':
             for (a, b, g) in screen:
                 s.rect(X0 + a * sc, yy + 2, (b - a) * sc, 22, '#eef1f4', INK, 2, 1.0)
-                s.text(X0 + (a + b) / 2 * sc, yy + 18, g, 11.5, INK, 'middle', '600')
+                s.text(X0 + (a + b) / 2 * sc, yy + 18, g, SZ, INK, 'middle', True)
         else:
-            s.rect(X0, yy + 2, X1 - X0, 22, FREE, LINE, 2, 0.8)
-            for (a, b, st, g) in segs:
+            s.rect(X0, yy + 2, X1 - X0, 22, FREE, LINE, 2, 0.8, check=False)
+            for (a, b, st, g) in rows[name]:
                 col = {'w': WRI, 'g': GRA, 'p': PRE}[st]
-                s.rect(X0 + a * sc, yy + 2, (b - a) * sc, 22, col, LINE, 2, 0.8)
-                if (b - a) * sc > 26: s.text(X0 + (a + b) / 2 * sc, yy + 18, g, 11, INK)
-    by = ry + len(names) * 30
-    s.text(X0 - 10, by + 15, 'producer', 11.5, MUTED, 'end')
+                s.rect(X0 + a * sc, yy + 2, (b - a) * sc, 22, col, LINE, 2, 0.8, check=False)
+                if (b - a) * sc > 24:
+                    s.text(X0 + (a + b) / 2 * sc, yy + 18, g, SZ, INK, 'middle')
+    s.text(X0 - 10, by + 16, 'producer', SZ, MUTED, 'end')
+    s.rect(X0, by + 2, X1 - X0, 18, WHITE, WHITE, 2, 0, check=False)
     for (a, b) in blocked:
-        s.rect(X0 + a * sc, by + 2, (b - a) * sc, 18, BLK, LINE, 2, 0.8)
-    for tk in ticks:
-        x = X0 + tk * sc
-        s.line([(x, ry - 4), (x, by + 22)], INK, 1.0, '3 3', False)
-        s.text(x, ry - 8, f'tick {tk:.1f}'.replace('.0', ''), 9.5, MUTED)
-    s.text(X0, by + 38, note, 11.3, MUTED, 'start')
-T = 100 / 6
-# 1: inventory, 24 ms frames, 60 Hz
-strip(112, 'Inventory, slow producer', ['24 ms per frame, 60 Hz display', 'three buffers'], 125,
-      {'buffer A': [(0, 2 * T, 'p', 'g1'), (48, 72, 'w', 'g4'), (72, 5 * T, 'g', 'g4'), (5 * T, 100, 'p', 'g4'), (120, 125, 'w', 'g7')],
-       'buffer B': [(0, 24, 'w', 'g2'), (24, 2 * T, 'g', 'g2'), (2 * T, 50, 'p', 'g2'), (72, 96, 'w', 'g5'), (96, 100, 'g', 'g5'), (100, 125, 'p', 'g5')],
-       'buffer C': [(24, 48, 'w', 'g3'), (48, 50, 'g', 'g3'), (50, 5 * T, 'p', 'g3'), (96, 120, 'w', 'g6'), (120, 125, 'g', 'g6')]},
-      [(0, 2 * T, 'g1'), (2 * T, 50, 'g2'), (50, 5 * T, 'g3'), (5 * T, 100, 'g4'), (100, 125, 'g5')],
-      [T, 2 * T, 50, 4 * T, 5 * T, 100, 7 * T], [],
-      'Producer never waits: a buffer is always free when it finishes. Two of every three refreshes show a new frame: about 40 a second.')
-# 2: display pacing, same producer
-strip(368, 'Display pacing, same producer', ['one frame in flight: next frame starts once last one was shown'], 125,
-      {'buffer A': [(0, 2 * T, 'p', 'g1'), (2 * T, 2 * T + 24, 'w', 'g3'), (2 * T + 24, 4 * T, 'g', 'g3'), (4 * T, 100, 'p', 'g3'), (100, 124, 'w', 'g5')],
-       'buffer B': [(0, 24, 'w', 'g2'), (24, 2 * T, 'g', 'g2'), (2 * T, 4 * T, 'p', 'g2'), (4 * T, 4 * T + 24, 'w', 'g4'), (4 * T + 24, 100, 'g', 'g4'), (100, 125, 'p', 'g4')],
-       'buffer C': []},
-      [(0, 2 * T, 'g1'), (2 * T, 4 * T, 'g2'), (4 * T, 100, 'g3'), (100, 125, 'g4')],
-      [T, 2 * T, 50, 4 * T, 5 * T, 100, 7 * T], [(24, 2 * T), (2 * T + 24, 4 * T), (4 * T + 24, 100)],
-      'Producer waits (red) for each frame to be shown. One new frame every second refresh: 30 a second. Shortest time from input to screen.')
-# 3: inventory, fast producer
-strip(624, 'Inventory, fast producer', ['5 ms per frame, 60 Hz display', 'three buffers: at most two ahead'], 50,
-      {'buffer A': [(0, T, 'p', 'g1'), (T, T + 5, 'w', 'g4'), (T + 5, 2 * T, 'g', 'g4'), (2 * T, 2 * T + 5, 'w', 'g6'), (2 * T + 5, 50, 'g', 'g6')],
-       'buffer B': [(0, 5, 'w', 'g2'), (5, T, 'g', 'g2'), (T + 5, T + 10, 'w', 'g5'), (T + 10, 2 * T, 'g', 'g5'), (2 * T, 50, 'p', 'g5')],
-       'buffer C': [(5, 10, 'w', 'g3'), (10, T, 'g', 'g3'), (T, 2 * T, 'p', 'g3'), (2 * T + 5, 2 * T + 10, 'w', 'g7'), (2 * T + 10, 50, 'g', 'g7')]},
-      [(0, T, 'g1'), (T, 2 * T, 'g3'), (2 * T, 50, 'g5')],
-      [T, 2 * T, 50], [(10, T), (T + 10, 2 * T), (2 * T + 10, 50)],
-      'With two frames granted and one presenting, try_acquire_write returns an empty lease. A tick takes newest (g3), retires g2 unshown and g1; its wake releases producer.')
-s.text(40, 892, 'At a tick, presenter takes newest granted frame and retires every other granted or presenting buffer. A frame retired unshown (g2, g4 above) is counted in skipped_frames; its damage is already in presenter\'s region.', 11.5, MUTED, 'start')
-s.text(40, 912, 'Every buffer carries generation it holds: a late retirement of an older frame cannot free a newer one, and a producer taking a buffer knows how stale it is and copies only what changed since (buffer age).', 11.5, MUTED, 'start')
-s.text(40, 932, 'Free buffers are a bitmask: reserving is a count-trailing-zeros, not a scan. A producer refused is never blocked: it waits on connect_presented_wake. State machine is declared in live_surface_slots.ic.toml and model-checked.', 11.5, MUTED, 'start')
-s.text(40, 958, 'Measured on a market board, both pacings side by side: 60 and 60 frames a second at normal priority; at background priority 25 shown under display pacing, 44 under inventory.', 11.5, INK, 'start')
-s.text(40, 984, 'Same design as STXlib I/O buffering: explicit ownership states, refusal as a state, grant and retire, free slots as a bitmask, work bounded by inventory and not by latency.', 11.5, MUTED, 'start')
-s.text(40, 1012, 'Timelines are computed from slot rules in src/core/live_surface/slots/live_surface_slots.hpp, not captured from a run.', 11, MUTED, 'start')
-s.out('inventory.svg', 'GUI.Forms inventory pacing mechanism')
+        s.rect(X0 + a * sc, by + 2, (b - a) * sc, 18, BLK, LINE, 2, 0.8, check=False)
+    return s.para(L, by + 46, note, R - L)
 
-# ---------------- diagram 8: a window with blow-outs: invalidation, regions, aggregation
-s = Svg(1430, 1000)
-RED, ORG, GRE, MAG, BLU = '#cf222e', '#bc4c00', '#1a7f37', '#bf3989', '#0969da'
-s.text(40, 40, 'GUI.Forms: what one window repaints, and why', 20, INK, 'start', '600')
-s.text(40, 62, 'One window, six changes. Each blow-out says what was marked, what region came of it, and what ran. Outline styles are those of GUI.Forms invalidation overlay.', 12.5, MUTED, 'start')
-def hl(x, y, w, h, col, dash=None, sw=2.2):
+
+def _inventory_header(s, title):
+    y = s.header(title, 'Each buffer is always in one state, held by one side: free → writing → granted → presenting → free. '
+                 'Producer is bounded by free buffers, never by a clock.')
+    return _legend(s, y + 12, [('free', FREE), ('writing (producer holds)', WRI), ('granted (published, waits for a tick)', GRA),
+                               ('presenting (window holds)', PRE), ('producer waits: refused a buffer, or held by its pacer', BLK)])
+
+
+@figure
+def inventory():
+    s = Svg()
+    T = T6
+    y = _inventory_header(s, 'GUI.Forms inventory: buffers pace a producer')
+    y = _strip(s, y + 14, 'Inventory, slow producer', '24 ms per frame, 60 Hz display; three buffers', 125,
+               {'buffer A': [(0, 2 * T, 'p', 'g1'), (48, 72, 'w', 'g4'), (72, 5 * T, 'g', 'g4'), (5 * T, 100, 'p', 'g4'), (120, 125, 'w', 'g7')],
+                'buffer B': [(0, 24, 'w', 'g2'), (24, 2 * T, 'g', 'g2'), (2 * T, 50, 'p', 'g2'), (72, 96, 'w', 'g5'), (96, 100, 'g', 'g5'), (100, 125, 'p', 'g5')],
+                'buffer C': [(24, 48, 'w', 'g3'), (48, 50, 'g', 'g3'), (50, 5 * T, 'p', 'g3'), (96, 120, 'w', 'g6'), (120, 125, 'g', 'g6')]},
+               [(0, 2 * T, 'g1'), (2 * T, 50, 'g2'), (50, 5 * T, 'g3'), (5 * T, 100, 'g4'), (100, 125, 'g5')],
+               [T, 2 * T, 50, 4 * T, 5 * T, 100, 7 * T], [],
+               'Producer never waits: a buffer is always free when it finishes. Two of every three refreshes show a new frame: about 40 a second.')
+    y = _strip(s, y + 14, 'Display pacing, same producer', 'one frame in flight: next frame starts once last one was shown', 125,
+               {'buffer A': [(0, 2 * T, 'p', 'g1'), (2 * T, 2 * T + 24, 'w', 'g3'), (2 * T + 24, 4 * T, 'g', 'g3'), (4 * T, 100, 'p', 'g3'), (100, 124, 'w', 'g5')],
+                'buffer B': [(0, 24, 'w', 'g2'), (24, 2 * T, 'g', 'g2'), (2 * T, 4 * T, 'p', 'g2'), (4 * T, 4 * T + 24, 'w', 'g4'), (4 * T + 24, 100, 'g', 'g4'), (100, 125, 'p', 'g4')],
+                'buffer C': []},
+               [(0, 2 * T, 'g1'), (2 * T, 4 * T, 'g2'), (4 * T, 100, 'g3'), (100, 125, 'g4')],
+               [T, 2 * T, 50, 4 * T, 5 * T, 100, 7 * T], [(24, 2 * T), (2 * T + 24, 4 * T), (4 * T + 24, 100)],
+               'Producer waits (red) for each frame to be shown. One new frame every second refresh: 30 a second. Shortest time from input to screen.')
+    y += 14
+    y = s.para(L, y, 'Measured on a market board, both pacings side by side: 60 and 60 frames a second at normal priority; '
+               'at background priority 25 shown under display pacing, 44 under inventory.', R - L, SZ, INK) + 6
+    y = s.para(L, y, 'Timelines are computed from slot rules in src/core/live_surface/slots/live_surface_slots.hpp, not captured from a run.')
+    s.h = y - 6
+    s.out('inventory.svg', 'GUI.Forms inventory pacing: a slow producer under inventory and under display pacing')
+
+
+@figure
+def inventory_fast_producer():
+    s = Svg()
+    T = T6
+    y = _inventory_header(s, 'GUI.Forms inventory: a fast producer')
+    y = _strip(s, y + 14, 'Inventory, fast producer', '5 ms per frame, 60 Hz display; three buffers: at most two ahead', 50,
+               {'buffer A': [(0, T, 'p', 'g1'), (T, T + 5, 'w', 'g4'), (T + 5, 2 * T, 'g', 'g4'), (2 * T, 2 * T + 5, 'w', 'g6'), (2 * T + 5, 50, 'g', 'g6')],
+                'buffer B': [(0, 5, 'w', 'g2'), (5, T, 'g', 'g2'), (T + 5, T + 10, 'w', 'g5'), (T + 10, 2 * T, 'g', 'g5'), (2 * T, 50, 'p', 'g5')],
+                'buffer C': [(5, 10, 'w', 'g3'), (10, T, 'g', 'g3'), (T, 2 * T, 'p', 'g3'), (2 * T + 5, 2 * T + 10, 'w', 'g7'), (2 * T + 10, 50, 'g', 'g7')]},
+               [(0, T, 'g1'), (T, 2 * T, 'g3'), (2 * T, 50, 'g5')],
+               [T, 2 * T, 50], [(10, T), (T + 10, 2 * T), (2 * T + 10, 50)],
+               'With two frames granted and one presenting, try_acquire_write returns an empty lease. A tick takes newest (g3), '
+               'retires g2 unshown and g1; its wake releases producer.')
+    y += 14
+    for t in ['At a tick, presenter takes newest granted frame and retires every other granted or presenting buffer. A frame '
+              'retired unshown (g2, g4 above) is counted in skipped_frames; its damage is already in presenter\'s region.',
+              'Every buffer carries generation it holds: a late retirement of an older frame cannot free a newer one, and a '
+              'producer taking a buffer knows how stale it is and copies only what changed since (buffer age).',
+              'Free buffers are a bitmask: reserving is a count-trailing-zeros, not a scan. A producer refused is never '
+              'blocked: it waits on connect_presented_wake. State machine is declared in live_surface_slots.ic.toml and model-checked.',
+              'Same design as STXlib I/O buffering: explicit ownership states, refusal as a state, grant and retire, free '
+              'slots as a bitmask, work bounded by inventory and not by latency.',
+              'Timelines are computed from slot rules, not captured from a run.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('inventory-fast-producer.svg', 'GUI.Forms inventory pacing: a fast producer, refused and released')
+
+
+
+# ---------------------------------------------------------------- theme, control, resolver, presenter
+LOOK_LEGEND = ('Every line starts at whoever names and ends at what it names. Solid: writes or creates. Dashed: reads. '
+               'Stores (rule tables, Record, resolved state) name nothing.')
+
+
+@figure
+def look_hierarchy():
+    s = Svg()
+    y = s.header('GUI.Forms: theme, form and control', LOOK_LEGEND)
+    y = s.begin_band(y + 8, 'SPECIFICATION', 'theme: how things look; form: what exists; neither names the other')
+    y = s.para(L + 12, y + 6, 'THEME: later layer overrides earlier; within a layer, specificity (ID, class and state, type and part)',
+               R - L - 24, SZ, AMB, True) - 6
+    chain = ['built-in', 'library pack', 'project theme', 'user theme', 'inline code']
+    x = L + 12
+    last = None
+    for k, n in enumerate(chain):
+        w = tw(n, SZ, True) + 18
+        b = s.node(x, y, w, n, [], AMB, 34, sw=1.4)
+        if k:
+            s.writes([(x - 17, y + 17), (x - 1, y + 17)], AMB)
+        last = b
+        x += w + 18
+    ry = y + 34 + 30
+    form = s.node(L + 12, ry, 330, 'FORM, program code', ['what exists: type, ID, classes, inline style'], ACC)
+    rt = s.node(R - 12 - 200, ry, 200, 'rule tables', ['compiled, per part'], AMB, form.h)
+    s.writes([(last.cx, last.b), (last.cx, rt.y)], AMB)
+    sb = s.end_band(form.b + 12)
+    iy = sb + 44
+    y = s.begin_band(iy, 'INSTANTIATION', 'one window: a retained tree; each control carries a tracker Record', w=R - L)
+    cw = 228
+    rx = R - 32 - cw
+    win = s.node(L + 12, y, cw, 'WINDOW, its root', ['theme in force, media facts, activity, scale; settles'], INK)
+    con = s.node(rx, y, cw, 'CONTAINER', ['a control; lays out its children'], ACC, win.h)
+    r2 = win.b + 3 * LH + 12
+    rec = s.node(L + 12, r2, cw, 'its tracker RECORD', ['own · granted · style marks · layout · parts slot'], PUR)
+    ctl = s.node(rx, r2, cw, 'CONTROL', ['anatomy, parts, states, values, its own logic'], ACC, rec.h)
+    ib = s.end_band(rec.b + 14)
+    # lines inside the band
+    s.writes([(win.r, win.cy), (con.x, win.cy)], INK)
+    s.label((win.r + con.x) / 2, win.cy - 8, 'owns its tree', INK, 'middle', bg=BAND)
+    s.writes([(con.x + 24, con.b), (con.x + 24, ctl.y)], ACC)
+    s.labels(con.x + 14, con.b + 22, ['grants values', 'and room'], ACC, 'end', bg=BAND)
+    s.reads([(con.r - 24, con.b), (con.r - 24, ctl.y)], ACC)
+    s.label(con.r - 34, con.b + 31, 'reads desired room', ACC, 'end', bg=BAND)
+    s.writes([(ctl.x, ctl.cy + 8), (rec.r, ctl.cy + 8)], ACC)
+    s.label((rec.r + ctl.x) / 2, ctl.cy, 'writes', ACC, 'middle', bg=BAND)
+    # program code creates controls
+    gy = sb + 22
+    s.writes([(form.r - 30, form.b), (form.r - 30, gy), (R - 8, gy), (R - 8, ctl.cy - 12), (ctl.r, ctl.cy - 12)], ACC)
+    s.label(R - 16, gy - 7, 'instantiates', ACC, 'end')
+    y = ib + 28
+    for t in ['Checked by tools/check_layers.py against manifests/layers.toml: theme and tracker name no control; resolver '
+              'names every layer. Upward pairs that remain are named exceptions (E1 control and its root, E2 window back '
+              'link, E7 theme declarations).',
+              'Windows Forms has no such layers: a control owns a handle, paints itself in OnPaint from live state, and reads '
+              'system colors or VisualStyleRenderer directly.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('look-hierarchy.svg', 'GUI.Forms: theme, form and control')
+
+
+STATE_TITLE = 'style place · recipe per part and state · plan per part · font · clarity · activity reading'
+STATE_SUB = 'reached through product::part_recipe, part_plan, part_font, canvas_look'
+
+
+@figure
+def look_resolver():
+    s = Svg()
+    y = s.header('GUI.Forms resolver: the state it renews', LOOK_LEGEND)
+    y = s.begin_band(y + 8, 'SPECIFICATION', 'the theme, compiled', hw=200)
+    rt = s.node(R - 12 - 200, y - 26, 200, 'rule tables', ['compiled, per part'], AMB)
+    sb = s.end_band(max(rt.b, y) + 12)
+    iy = sb + 40
+    y = s.begin_band(iy, 'INSTANTIATION')
+    cw = 228
+    win = s.node(L + 12, y, cw, 'WINDOW, its root', ['theme in force, media facts, activity, scale; settles'], INK)
+    ctl = s.node(R - 32 - cw, y, cw, 'CONTROL', ['anatomy, parts, states, values, its own logic'], ACC, win.h)
+    ib = s.end_band(win.b + 12)
+    sy = ib + 4 * LH + 22
+    y = s.begin_band(sy, 'RESOLVED STATE')
+    sx, sw_ = 222, 236
+    stn = s.node(sx, y + 10, sw_, STATE_TITLE, [STATE_SUB], PUR)
+    stb = s.end_band(stn.b + 12)
+    ay = stb + 44
+    y = s.begin_band(ay, 'ACCUMULATION')
+    rv = s.node(sx, y + 10, sw_, 'RESOLVER', ['oversees state update', 'transparent state engine: renews what others query'], AMB)
+    ab = s.end_band(rv.b + 12)
+    # resolver reads the window's facts
+    lx = 180
+    s.reads([(rv.x, rv.cy), (lx, rv.cy), (lx, win.b)], AMB)
+    s.labels(lx - 8, stn.y + 18, wrap('reads media facts, activity, text scale, theme in force', lx - 8 - L - 14), AMB, 'end', bg=BAND)
+    # resolver reads the control's facts
+    cx_ = ctl.r - 30
+    s.reads([(rv.r, rv.cy - 12), (cx_, rv.cy - 12), (cx_, ctl.b)], AMB)
+    s.labels(cx_ - 8, stn.y + 18, wrap('reads own facts, content marks, place among ancestors', cx_ - 8 - stn.r - 14), AMB, 'end', bg=BAND)
+    # resolver reads the rules
+    s.reads([(rv.r, rv.cy + 12), (R - 8, rv.cy + 12), (R - 8, rt.cy), (rt.r, rt.cy)], AMB)
+    s.label(R - 16, sb + 25, 'reads rules, in cascade order', AMB, 'end')
+    # resolver writes resolved state
+    s.writes([(rv.cx, rv.y), (rv.cx, stn.b)], AMB)
+    s.label(rv.cx + 10, stb + 27, 'writes (renews)', AMB, bold=True)
+    # window and control read it
+    wx = win.r - 24
+    s.reads([(wx, win.b), (wx, stn.y)], INK)
+    s.labels(wx + 10, ib + 20, ['reads activity', 'reading at settle'], INK)
+    kx = stn.r - 24
+    s.reads([(kx, ctl.b), (kx, stn.y)], ACC)
+    s.labels(kx + 10, ib + 20, wrap('reads recipes, plans, fonts for its parts: its look, only here', cx_ - kx - 30), ACC)
+    y = ab + 28
+    for t in ['Resolved state is kept per control in its Record: tracker storage, ranked above control. Data returns to a '
+              'control without the control depending on resolver: results are written into its Record and read from there. '
+              'product:: calls are declared beside Control and defined in resolver code.',
+              'Accumulation is part of no visible structure; it may name every layer above.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('look-resolver.svg', 'GUI.Forms resolver: what it reads, and the resolved state it renews')
+
+
+@figure
+def look_presenter():
+    s = Svg()
+    y = s.header('GUI.Forms presenter: from resolved state to pixels', LOOK_LEGEND)
+    y = s.begin_band(y + 8, 'INSTANTIATION', 'retained per control', hw=200)
+    ctl = s.node(R - 12 - 300, y - 26, 300, 'CONTROL', ['anatomy, parts, states, values; its retained specification'], ACC)
+    ib = s.end_band(max(ctl.b, y) + 12)
+    sy = ib + 30
+    y = s.begin_band(sy, 'RESOLVED STATE')
+    stn = s.node(L + 12, y + 4, 360, STATE_TITLE, [STATE_SUB], PUR)
+    stb = s.end_band(stn.b + 12)
+    ay = stb + 3 * LH + 22
+    y = s.begin_band(ay, 'ACCUMULATION')
+    rv = s.node(L + 150, y - 26, 150, 'RESOLVER', ['oversees state update'], AMB)
+    pr = s.node(R - 12 - 320, y - 26, 320, 'PRESENTER', ['oversees painting; walks what is owed', 'ThemeEngine draws each part from its plan',
+                                                     'keeps composites per control'], GRN)
+    ab = s.end_band(max(rv.b, pr.b) + 12)
+    dy = ab + 3 * LH + 26
+    y = s.begin_band(dy, 'DISPLAY')
+    pic = s.node(L + 140, y - 26, 170, 'picture per control', [], INK, 40)
+    plan = s.node(pic.r + 30, y - 26, 140, 'window plan', [], INK, 40)
+    pix = s.node(plan.r + 30, y - 26, R - 12 - plan.r - 30, 'pixels', [], INK, 40)
+    s.writes([(pic.r, pic.cy), (plan.x, pic.cy)], INK)
+    s.writes([(plan.r, pic.cy), (pix.x, pic.cy)], INK)
+    db = s.end_band(pic.b + 12)
+    # resolver writes, presenter reads
+    s.writes([(rv.cx, rv.y), (rv.cx, stn.b)], AMB)
+    s.label(rv.cx - 10, stb + 27, 'writes (renews)', AMB, 'end', bold=True)
+    px1 = pr.x + 24
+    s.reads([(px1, pr.y), (px1, stn.b)], GRN)
+    s.labels(px1 + 10, stb + 20, ['reads plan and recipe', 'of each part it draws'], GRN)
+    px2 = pr.r - 30
+    s.reads([(px2, pr.y), (px2, ctl.b)], GRN)
+    s.labels(px2 - 10, stn.y + 16, wrap('reads retained specification: parts in paint order, covers, commands', px2 - 10 - stn.r - 16), GRN, 'end', bg=BAND)
+    px3 = pr.r - 60
+    s.writes([(px3, pr.b), (px3, ab + 62), (pic.cx, ab + 62), (pic.cx, pic.y)], GRN)
+    s.labels((pic.cx + px3) / 2, ab + 24, ['writes pictures; old against', 'new gives exact region'], GRN, 'middle')
+    y = db + 28
+    for t in ['Parts slot is filled by a control\'s paint routine, run by its root at describe. Presenter box from '
+              'run_present_engine and theme engine header.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('look-presenter.svg', 'GUI.Forms presenter: reads resolved state and retained specification, writes pictures')
+
+
+
+# ---------------------------------------------------------------- live surface
+LS_SUB = LEGEND + ' The pool names nothing: no callbacks into producer or window code, no tree, no input.'
+LS_POOL_SUB = '2 to 8 buffers, default 3; premultiplied BGRA8; whole frames only'
+BUF = {'written': ('being written', ['generation 43, write lease held']),
+       'granted': ('granted', ['generation 42, waits for a tick']),
+       'presenting': ('presenting', ['generation 41, on screen']),
+       'record': ('presentation record', ['generation shown, display timing'])}
+
+
+def _pool_row(s, y, order):
+    xs = [(L + 12, 150), (L + 172, 150), (L + 332, 140), (L + 482, 146)]
+    boxes = {}
+    h = 0
+    for k in order:
+        t, sub = BUF[k]
+        h = max(h, len(wrap(t, 128, SZ, True)) * 18 + sum(len(wrap(x_, 128)) for x_ in sub) * LH + 12)
+    for (x, w), k in zip(xs, order):
+        t, sub = BUF[k]
+        boxes[k] = s.node(x, y, w, t, sub, PUR, h)
+    return boxes
+
+
+@figure
+def live_surface():
+    s = Svg()
+    y = s.header('GUI.Forms live surface: producer and buffer pool', LS_SUB)
+    y = s.begin_band(y + 8, 'PRODUCER', 'its own thread; never blocks, never sleeps')
+    ws = [(L + 12, 170), (L + 192, 120), (L + 322, 150), (L + 482, 146)]
+    items = [('try_acquire_write()', ['empty lease: no buffer free'], True), ('write changed pixels', ['rest equals previous frame'], False),
+             ('publish(damage)', ['one whole frame'], True), ('LiveSurfacePacer', ['wait_for_frame · display_time · idle / arm'], True)]
+    h = max(len(wrap(t, w - 18, SZ, True, m)) * 18 + sum(len(wrap(x_, w - 18)) for x_ in sub) * LH + 12
+            for (x, w), (t, sub, m) in zip(ws, items))
+    pb = [s.node(x, y, w, t, sub, ACC, h, mono=m) for (x, w), (t, sub, m) in zip(ws, items)]
+    s.writes([(pb[0].r, pb[0].cy), (pb[1].x, pb[0].cy)], ACC)
+    s.writes([(pb[1].r, pb[0].cy), (pb[2].x, pb[0].cy)], ACC)
+    bb = s.end_band(pb[0].b + 12)
+    qy = bb + 110
+    y = s.begin_band(qy, 'LIVE SURFACE', LS_POOL_SUB, at_bottom=True)
+    q = _pool_row(s, y, ['written', 'granted', 'presenting', 'record'])
+    lb = s.end_band(q['written'].b + 12)
+    # lines: producer -> pool
+    g = bb + 22
+    x1 = pb[0].x + 30
+    s.writes([(x1, pb[0].b), (x1, q['written'].y)], ACC)
+    s.labels(x1 + 8, g, ['takes a', 'free buffer'], ACC)
+    x2 = pb[1].x + 50
+    s.writes([(x2, pb[1].b), (x2, qy - 22), (q['written'].r - 26, qy - 22), (q['written'].r - 26, q['written'].y)], ACC)
+    s.labels(x2 + 8, g, ['writes', 'pixels'], ACC)
+    x3 = pb[2].x + 30
+    s.writes([(x3, pb[2].b), (x3, qy - 10), (q['granted'].r - 30, qy - 10), (q['granted'].r - 30, q['granted'].y)], ACC)
+    s.labels(x3 + 8, g, ['grants it: frame', 'is published'], ACC)
+    x4 = pb[3].r - 20
+    s.reads([(x4, pb[3].b), (x4, q['record'].y)], ACC)
+    s.labels(x4 - 8, g + 2 * LH + 6, ['reads generation', 'shown and', 'display timing'], ACC, 'end')
+    y = lb + 26
+    for t in ['Each buffer: free → being written → granted → presenting → free.',
+              'Inventory pacing (default): producer starts whenever a buffer is free; up to 2 frames ahead of screen with three '
+              'buffers; an untaken frame stays granted until next tick.',
+              'Display pacing: producer starts once its last frame was shown (or after one and a half refreshes); one frame in '
+              'flight; a newer frame replaces an untaken one.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('live-surface.svg', 'GUI.Forms live surface: a producer, its buffer pool, and what each side names')
+
+
+@figure
+def live_surface_window():
+    s = Svg()
+    y = s.header('GUI.Forms live surface: buffer pool and window', LS_SUB)
+    y = s.begin_band(y + 8, 'LIVE SURFACE', LS_POOL_SUB)
+    q = _pool_row(s, y, ['presenting', 'granted', 'written', 'record'])
+    qb = s.end_band(q['presenting'].b + 12)
+    wy = qb + 100
+    y = s.begin_band(wy, 'WINDOW')
+    ctl = s.node(L + 12, y, 140, 'CONTROL', ['draw_live_surface in on_paint; registered once; not described per frame'], INK)
+    tick = s.node(L + 232, y, 200, 'present tick', ['acquire_for_presentation: newest frame and its region'], GRN)
+    rep = s.node(R - 12 - 176, y, 176, 'report', ['notify_presented (generation, timing)'], GRN, tick.h)
+    r2 = max(ctl.b, tick.b) + 30
+    place = s.node(tick.x, r2, tick.w, 'place', ['destination; clip minus what is drawn above it'], GRN)
+    copy = s.node(rep.x, r2, rep.w, 'copy', ['changed rows, if promised opaque; else blended'], GRN, place.h)
+    s.writes([(ctl.r, ctl.y + 30), (tick.x, ctl.y + 30)], INK)
+    s.label((ctl.r + tick.x) / 2, ctl.y + 22, 'registers', INK, 'middle', bg=BAND)
+    s.writes([(tick.cx, tick.b), (tick.cx, place.y)], GRN)
+    s.writes([(place.r, place.cy), (copy.x, place.cy)], GRN)
+    s.writes([(copy.cx, copy.y), (copy.cx, rep.b)], GRN)
+    wb = s.end_band(max(ctl.b, copy.b) + 12)
+    dy = wb + 44
+    y = s.begin_band(dy, 'DISPLAY')
+    ras = s.node(copy.x, y - 26, copy.w, 'window raster', ['then what is above is repainted'], INK)
+    scr = s.node(tick.x + 40, y - 26, 140, 'screen', [], INK, ras.h)
+    s.writes([(ras.x, ras.cy), (scr.r, ras.cy)], INK)
+    db = s.end_band(ras.b + 12)
+    s.writes([(copy.r - 30, copy.b), (copy.r - 30, ras.y)], GRN)
+    s.label(copy.r - 38, wb + 27, 'copies rows', GRN, 'end')
+    # window -> pool
+    g = qb + 22
+    t1 = tick.x + 22
+    s.writes([(t1, tick.y), (t1, wy - 22), (q['presenting'].x + 40, wy - 22), (q['presenting'].x + 40, q['presenting'].b)], GRN)
+    s.labels(q['presenting'].x + 48, g, ['retires older,', 'frees buffers'], GRN)
+    t2 = q['granted'].r - 30
+    s.reads([(t2, tick.y), (t2, q['granted'].b)], GRN)
+    s.labels(t2 + 8, g, ['reads newest frame,', 'takes its region'], GRN)
+    t3 = rep.r - 20
+    s.writes([(t3, rep.y), (t3, q['record'].b)], GRN)
+    s.labels(t3 - 8, g + 2 * LH + 6, ['writes generation shown', 'and display timing'], GRN, 'end')
+    y = db + 26
+    for t in ['Window: UI thread; per present tick, per registered surface.',
+              'Drawn above a live surface and kept: overlay-plane controls, overlay attachments, and controls painted after it '
+              'in tree order. A skipped frame\'s damage is folded into next one taken.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('live-surface-window.svg', 'GUI.Forms live surface: what the window reads from the pool and writes back')
+
+
+
+# ---------------------------------------------------------------- surfaces: four producers, one route
+@figure
+def unified_surface():
+    s = Svg()
+    y = s.header('GUI.Forms surfaces: four producers, one route',
+                 'A surface is a rectangle of a window drawn off its UI thread and shown by copying finished frames. ' + LEGEND)
+    y = s.begin_band(y + 8, 'PRODUCERS', 'off a window\'s UI thread')
+    items = [('raw producer', ['application code on its thread', 'writes pixels', 'no input, no theme']),
+             ('sub-surface', ['GUI.Forms control tree, own thread', 'own marks, layout, paint, dispatcher', 'shows its window\'s theme']),
+             ('content surface program', ['a program\'s own engine, on a thread', 'own fonts and look', 'stop token; abandoned after a grace']),
+             ('hosted content', ['a program in its own process', 'frame slots over a channel', 'can be forced to end'])]
+    items = [(t, ['; '.join(sub)]) for t, sub in items]
+    w = (R - L - 24 - 3 * 8) / 4
+    h = max(len(wrap(t, w - 18, SZ, True)) * 18 + sum(len(wrap(x_, w - 18)) for x_ in sub) * LH + 12 for t, sub in items)
+    pr = [s.node(L + 12 + i * (w + 8), y, w, t, sub, ACC, h) for i, (t, sub) in enumerate(items)]
+    pb = s.end_band(pr[0].b + 12)
+    ly = pb + 66
+    y = s.begin_band(ly, 'LIVE SURFACE', 'one buffer pool per surface; names nothing', hw=130)
+    pool = s.node(L + 160, ly + 12, 260, 'LiveSurface', ['2 to 8 buffers · whole frames with damage · inventory or display pacing · sized in device pixels'], PUR)
+    lb = s.end_band(max(pool.b, y) + 12)
+    wy = lb + 64
+    y = s.begin_band(wy, 'WINDOW')
+    host = s.node(L + 12, y, 190, 'host control', ['SubSurfaceHost or ContentSurface, or any control drawing a live surface; registered once, not described per frame'], INK)
+    tick = s.node(L + 212, y, 210, 'present tick', ['takes newest frame; places it; copies rows; what is drawn above is kept and repainted over a new frame'], GRN, host.h)
+    svc = s.node(L + 432, y, R - 12 - L - 432, 'surface services', ['size, scale and content epoch · forwarded input · watchdog: stale, veil, caption (content surfaces) · semantics published for assistive technology'], GRN, host.h)
+    s.writes([(host.r, host.cy), (tick.x, host.cy)], INK)
+    wb = s.end_band(max(host.b, tick.b, svc.b) + 12)
+    dy = wb + 44
+    y = s.begin_band(dy, 'DISPLAY')
+    ras = s.node(tick.x, y - 26, tick.w, 'window raster, then screen', [], INK, 40)
+    db = s.end_band(ras.b + 12)
+    s.writes([(tick.cx, tick.b), (tick.cx, ras.y)], GRN)
+    s.label(tick.cx + 8, wb + 27, 'copies rows', GRN)
+    # producers publish into the pool
+    g = pb + 50
+    s.labels(pr[1].x + 22, pb + 18, ['each publishes', 'whole frames'], ACC, 'end')
+    for i, p in enumerate(pr):
+        px = p.x + 30 if i < 3 else p.x + 20
+        tx = min(max(px, pool.x + 20), pool.r - 20)
+        s.writes([(px, p.b), (px, g), (tx, g), (tx, pool.y)] if px != tx else [(px, p.b), (px, pool.y)], ACC)
+    # services and producers
+    bx = pr[2].r - 22
+    s.writes([(bx, pr[2].b), (bx, svc.y)], ACC)
+    ax = svc.r - 20
+    s.writes([(ax, svc.y), (ax, pr[3].b)], GRN)
+    s.labels(ax - 8, lb + 20, wrap('writes size, scale, epoch; forwards input', ax - bx - 22), GRN, 'end')
+    s.labels(ax - 8, ly + 26, wrap('returns unhandled keys; publishes semantics, heartbeat (per kind)', ax - bx - 22), ACC, 'end', bg=BAND)
+    # window reads and retires
+    rx_, tx_ = tick.x + 50, tick.r - 30
+    s.reads([(rx_, tick.y), (rx_, pool.b)], GRN)
+    s.labels(rx_ - 8, lb + 20, ['reads newest', 'frame'], GRN, 'end')
+    s.writes([(tx_, tick.y), (tx_, pool.b)], GRN)
+    s.labels(tx_ - 8, lb + 20, ['retires older', 'frames'], GRN, 'end')
+    y = db + 26
+    for t in ['Window: UI thread; never waits for a producer.',
+              'All four publish through a LiveSurface. Services differ by who is inside: foreign code gets a watchdog and '
+              'abandonment; GUI.Forms\' own controls get a window\'s theme, ordered input and unhandled keys back.']:
+        y = s.para(L, y, t) + 6
+    y = s.para(L, y, 'Each kind keeps its own input rule and its own stop.', R - L, SZ, INK) + 6
+    s.h = y - 6
+    s.out('unified-surface.svg', 'GUI.Forms surfaces: four producers publish through one live surface to one window')
+
+
+# ---------------------------------------------------------------- generation
+@figure
+def generation():
+    s = Svg()
+    y = s.header('GUI.Forms Generation: pictures and the window plan', LEGEND)
+    y = s.begin_band(y + 8, 'PICTURES', 'one list per control per plane; written at describe; kept')
+    kx, ky = L + 12, y
+    chips = {}
+    for nm, col in [('fill', GRN), ('pixels', GRN), ('coverage', GRN), ('shape', ACC), ('gradient', ACC), ('shadow', ACC),
+                    ('glyphs', ACC), ('group', MUTED), ('clip shape', MUTED), ('live', PUR)]:
+        w = tw(nm, SZ, True) + 22
+        if kx + w > R - 12:
+            kx, ky = L + 12, ky + 40
+        chips[nm] = s.rect(kx, ky, w, 30, WHITE, col, 5, 1.6)
+        s.text(kx + w / 2, ky + 20, nm, SZ, col if col != MUTED else INK, 'middle', True)
+        kx += w + 8
+    gr = chips['gradient']
+    kp = s.node(gr.cx - 120, ky + 30 + 30, 300, 'keep policy', ['at write time: a shape, gradient or shadow becomes coverage or pixels once, or stays'], AMB)
+    s.writes([(gr.cx, kp.y), (gr.cx, gr.b)], AMB)
+    s.labels(kp.x - 10, kp.y + 18, wrap('shadows always; rectangles and lines never; budget with eviction', kp.x - L - 32), AMB, 'end', bg=BAND)
+    y = s.para(L + 12, kp.b + 26, 'Straight through (green): already pixels or coverage. To generate (blue). Scopes (gray). '
+               'Each item: box, clip, map; solid, replaces, covers.', R - L - 24)
+    pb = s.end_band(y - 8)
+    wy = pb + 44
+    y = s.begin_band(wy, 'WINDOW PLAN', 'kept; updated only where a picture changed', at_bottom=True)
+    items = [('items placed per plane, in drawing order', ['window device boxes; grids of cells find overlap']),
+             ('level', ['items of one level share no pixel']),
+             ('hidden', ['wholly inside covers of a later item, same group']),
+             ('order', ['kind, then color or source: alike run together'])]
+    w = (R - L - 24 - 3 * 8) / 4
+    h = max(len(wrap(t, w - 18, SZ, True)) * 18 + sum(len(wrap(x_, w - 18)) for x_ in sub) * LH + 12 for t, sub in items)
+    nodes = [s.node(L + 12 + i * (w + 8), y, w, t, sub, INK, h) for i, (t, sub) in enumerate(items)]
+    wb = s.end_band(nodes[0].b + 12)
+    x0 = nodes[0].x + 30
+    s.reads([(x0, nodes[0].y), (x0, pb)], INK)
+    s.label(x0 + 8, pb + 27, 'reads pictures that changed', INK)
+    s.h = wb + 20
+    s.out('generation.svg', 'GUI.Forms Generation: pictures, keep policy and the window plan')
+
+
+@figure
+def generation_kernels():
+    s = Svg()
+    y = s.header('GUI.Forms Generation: from the window plan to pixels',
+                 'No control code, no theme lookup and no layout run here. ' + LEGEND)
+    y = s.begin_band(y + 8, 'WINDOW PLAN', 'kept; updated only where a picture changed')
+    pb = s.end_band(y + 2)
+    fy = pb + 44
+    y = s.begin_band(fy, 'FRAME', 'per host frame; region known beforehand', hw=130)
+    nx = L + 160
+    w = (R - 12 - nx - 2 * 16) / 3
+    ga = s.node(nx, fy + 12, w, 'Gather', ['selects items under painted rectangles; skips hidden; asks live covers each frame'], GRN)
+    gn = s.node(nx + w + 16, fy + 12, w, 'Generate', ['level by level; runs of one kind; a large level on a thread pool, bands of rows'], GRN, ga.h)
+    rt = s.node(nx + 2 * (w + 16), fy + 12, w, 'route table', ['one kind, one route; all fifteen kinds to kernels; painter only where a kernel declines, and for groups'], GRN, ga.h)
+    s.writes([(ga.r, ga.cy), (gn.x, ga.cy)], GRN)
+    s.reads([(gn.r, ga.cy), (rt.x, ga.cy)], GRN)
+    fb = s.end_band(max(ga.b, rt.b, y) + 12)
+    s.reads([(ga.cx, ga.y), (ga.cx, pb)], GRN)
+    s.label(ga.cx + 8, pb + 27, 'reads plan', GRN)
+    ky = fb + 50
+    y = s.begin_band(ky, 'KERNELS', 'stx_skia: stateless; validate, then write; no allocation in a blit')
+    items = [('blitters', ['store · copy rows', 'blend pixels · blend coverage', 'unscaled, scaled, affine']),
+             ('generators', ['coverage: rounded rectangle, stroke, line, path · gradient · blur · glyphs', 'into scratch a caller owns']),
+             ('image painter', ['every raster from pixels;', 'map fixed, tap tables built once;', 'loops decide nothing']),
+             ('clip', ['rectangle, rounded rectangle, or a shaped clip\'s coverage;', 'disjoint clips: threads without locks'])]
+    w = (R - L - 24 - 3 * 8) / 4
+    h = max(len(wrap(t, w - 18, SZ, True)) * 18 + sum(len(wrap(x_, w - 18)) for x_ in sub) * LH + 12 for t, sub in items)
+    items = [(t, ['; '.join(x_.rstrip(';') for x_ in sub)]) for t, sub in items]
+    h = max(len(wrap(t, w - 18, SZ, True)) * 18 + sum(len(wrap(x_, w - 18)) for x_ in sub) * LH + 12 for t, sub in items)
+    ks = [s.node(L + 12 + i * (w + 8), y, w, t, sub, PUR, h) for i, (t, sub) in enumerate(items)]
+    kb = s.end_band(ks[0].b + 12)
+    s.writes([(gn.cx, gn.b), (gn.cx, ky)], GRN)
+    s.label(gn.cx - 8, fb + 30, 'calls, one run of one kind per call', GRN, 'end')
+    ry = kb + 44
+    y = s.begin_band(ry, 'RASTER')
+    ras = s.node(L + 200, ry + 10, 300, 'window raster', ['CPU, premultiplied BGRA8'], INK)
+    rb = s.end_band(ras.b + 12)
+    s.writes([(ras.cx, kb), (ras.cx, ras.y)], PUR)
+    s.label(ras.cx + 8, kb + 27, 'writes pixels', PUR)
+    y = rb + 26
+    for t in ['Windows Forms draws inside OnPaint through GDI+. WPF renders a retained visual tree on a composition thread with '
+              'a GPU. GUI.Forms describes once, keeps data, and generates on a CPU raster from that data.',
+              'No GPU path by design: no device, shader or swap chain in any contract, so output is identical in a remote '
+              'session, a virtual machine or a headless test.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('generation-kernels.svg', 'GUI.Forms Generation: gather, generate, kernels and the window raster')
+
+
+
+# ---------------------------------------------------------------- one window: marks, regions, aggregation
+REGION_CHANGES = [
+    (1, RED, 'Hover on a button', ['Marked: a state mark (no layout, no style). Settle decides once from final state.',
+                                   'Region: union of old and new picture extents, that button only.'],
+     'Ran: one description, or none if this state was kept'),
+    (2, RED, 'A caret blinks', ['Marked: invalidate(Rect), a localized mark.',
+                                'Region: exactly that rectangle; its description collects nothing more. Checked builds verify nothing changed outside.'],
+     'Ran: one description, paint of a few pixels'),
+    (3, GRN, 'List scrolls by one row', ['Marked: a scroll copy. Pixels already shown are moved by copying.',
+                                         'Region: only the band that scrolling exposed. Rows that moved are not described again.'],
+     'Ran: copy, then paint of one band'),
+    (4, ORG, 'A label grows', ['Marked: layout (measure, arrange) and paint. Layout runs for what depends on it.',
+                               'Region: place it left and place it took. Siblings that did not move are untouched.'],
+     'Ran: layout for dirty subtree, one description'),
+    (5, MAG, 'A live surface publishes', ['Marked: nothing in this window\'s tree.',
+                                          'Region: rows its damage covers, copied in. Overlay above: damaged where change lies '
+                                          'beneath it, repainted over new frame, same tick.'],
+     'Ran: row copy, paint of overlay share; no description'),
+    (6, MUTED, 'A write of an equal value', ['Progress written as 42% again: no mark at all.',
+                                             'Had it marked paint with nothing visible changed: new picture equals old one, region is '
+                                             'empty, nothing is painted, revision counts as presented.'],
+     'Ran: nothing'),
+]
+
+
+def _num(s, x, y, n, col):
+    s.circle(x, y, 11, col)
+    s.text(x, y + 5, str(n), SZ, WHITE, 'middle', True)
+
+
+def _hl(s, x, y, w, h, col, dash=None, sw=2.2):
     d = f' stroke-dasharray="{dash}"' if dash else ''
     s.items.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="{col}" stroke-width="{sw}"{d}/>')
-def num(x, y, n, col):
-    s.items.append(f'<circle cx="{x}" cy="{y}" r="10" fill="{col}"/>')
-    s.text(x, y + 4, str(n), 11.5, WHITE, 'middle', '700')
-def callout(x, y, n, col, title, lines, ran):
-    s.rect(x, y, 350, 150, WHITE, col, 7, 1.8)
-    num(x + 20, y + 22, n, col)
-    s.text(x + 38, y + 27, title, 13, col, 'start', '700')
-    for j, line in enumerate(lines): s.text(x + 16, y + 50 + j * 17, line, 11.3, INK, 'start')
-    s.text(x + 16, y + 138, ran, 11, MUTED, 'start', '600')
-def leader(pts, col):
-    pp = ' '.join(f'{x},{y}' for x, y in pts)
-    s.items.append(f'<polyline points="{pp}" fill="none" stroke="{col}" stroke-width="1.2"/>')
-# ---- mock window
-WX, WY, WW, WH = 420, 100, 590, 500
-s.rect(WX, WY, WW, WH, '#fbfcfd', INK, 8, 1.6)
-s.rect(WX, WY, WW, 28, '#e7ebef', INK, 8, 1.6); s.rect(WX + 1, WY + 18, WW - 2, 12, '#e7ebef', '#e7ebef', 0, 0)
-s.text(WX + WW / 2, WY + 19, 'a GUI.Forms window', 11.5, MUTED)
-for k in range(3): s.items.append(f'<circle cx="{WX + 16 + k * 16}" cy="{WY + 14}" r="5" fill="#c9d1d9"/>')
-# toolbar
-for k, name in enumerate(['New', 'Open', 'Save', 'Find', 'Run']):
-    x = WX + 16 + k * 78
-    s.rect(x, WY + 40, 70, 28, '#eef1f4' if k != 2 else '#dbe9ff', LINE, 5, 1.0)
-    s.text(x + 35, WY + 59, name, 11.5, INK)
-hl(WX + 16 + 2 * 78 - 2, WY + 38, 74, 32, RED)
-# list with scroll
-LX, LY, LW, LH = WX + 16, WY + 84, 160, 400
-s.rect(LX, LY, LW, LH, WHITE, LINE, 4, 1.0)
-for r in range(15):
-    s.text(LX + 10, LY + 18 + r * 26, f'row {r + 7}', 11, INK if r < 14 else GRE, 'start')
-    if r: s.line([(LX, LY + r * 26), (LX + LW, LY + r * 26)], '#e7ebef', 0.8, None, False)
-s.items.append(f'<rect x="{LX + 2}" y="{LY + 2}" width="{LW - 4}" height="{14 * 26 - 4}" fill="none" stroke="{GRE}" stroke-width="2" stroke-dasharray="12 5"/>')
-s.rect(LX + 2, LY + 14 * 26, LW - 4, LH - 14 * 26 - 2, '#e6f4ea', GRE, 0, 2.0)
-s.line([(LX + LW - 16, LY + 120), (LX + LW - 16, LY + 70)], GRE, 1.8)
-# right area
-RX = WX + 192
-s.rect(RX, WY + 86, 150, 22, '#fff4e5', ORG, 0, 1.6, '5 3'); s.text(RX + 6, WY + 101, 'Status: ready', 11, MUTED, 'start')
-s.rect(RX, WY + 114, 236, 22, '#fff4e5', ORG, 0, 1.6, '5 3'); s.text(RX + 6, WY + 129, 'Status: indexing 1,204 files', 11, INK, 'start')
-s.rect(RX, WY + 150, 380, 30, WHITE, LINE, 4, 1.0); s.text(RX + 8, WY + 170, 'typed text', 11.5, INK, 'start')
-s.rect(RX + 70, WY + 155, 3, 20, INK, INK, 0, 0); hl(RX + 66, WY + 153, 11, 24, RED)
-s.rect(RX, WY + 196, 380, 220, '#0d2a4a', INK, 4, 1.0)
-s.text(RX + 12, WY + 216, 'live surface', 11, '#9fc2ee', 'start')
-s.rect(RX + 2, WY + 300, 376, 46, '#17406e', '#17406e', 0, 0)
-s.items.append(f'<rect x="{RX + 2}" y="{WY + 300}" width="376" height="46" fill="none" stroke="{MAG}" stroke-width="3"/>')
-s.items.append(f'<rect x="{RX + 6}" y="{WY + 304}" width="368" height="38" fill="none" stroke="{MAG}" stroke-width="1"/>')
-s.rect(RX + 280, WY + 284, 84, 30, '#f6f8fa', INK, 6, 1.2); s.text(RX + 322, WY + 297, 'overlay', 11, INK)
-hl(RX + 280, WY + 300, 84, 14, RED, None, 1.8)
-s.rect(RX, WY + 434, 130, 26, WHITE, LINE, 4, 1.0); s.text(RX + 10, WY + 451, 'Progress: 42%', 11.5, INK, 'start')
-s.items.append(f'<rect x="{RX - 2}" y="{WY + 432}" width="134" height="30" fill="none" stroke="{LINE}" stroke-width="1.4" stroke-dasharray="2 3"/>')
-# ---- callouts
-callout(40, 100, 1, RED, 'Hover on a button', ['Marked: a state mark (no layout, no style).', 'Settle decides once from final state.', 'Region: union of old and new picture extents,', 'that button only.'], 'Ran: one description, or none if this state was kept')
-callout(40, 270, 3, GRE, 'List scrolls by one row', ['Marked: a scroll copy.', 'Pixels already shown are moved by copying.', 'Region: only the band that scrolling exposed.', 'Rows that moved are not described again.'], 'Ran: copy, then paint of one band')
-callout(40, 440, 6, MUTED, 'A write of an equal value', ['Progress written as 42% again: no mark at all.', 'Had it marked paint with nothing visible changed:', 'new picture equals old one, region is empty,', 'nothing is painted, revision counts as presented.'], 'Ran: nothing')
-callout(1040, 100, 4, ORG, 'A label grows', ['Marked: layout (measure, arrange) and paint.', 'Layout runs for what depends on it.', 'Region: place it left and place it took.', 'Siblings that did not move are untouched.'], 'Ran: layout for dirty subtree, one description')
-callout(1040, 270, 2, RED, 'A caret blinks', ['Marked: invalidate(Rect), a localized mark.', 'Region: exactly that rectangle;', 'its description collects nothing more.', 'Checked builds verify nothing changed outside.'], 'Ran: one description, paint of a few pixels')
-callout(1040, 440, 5, MAG, 'A live surface publishes', ['Marked: nothing in this window\'s tree.', 'Region: rows its damage covers, copied in.', 'Overlay above: damaged where change lies', 'beneath it, repainted over new frame, same tick.'], 'Ran: row copy, paint of overlay share; no description')
-# leaders
-leader([(390, 140), (408, 140), (408, WY + 34), (WX + 16 + 2 * 78 + 35, WY + 34), (WX + 16 + 2 * 78 + 35, WY + 38)], RED)
-leader([(390, 340), (404, 340), (404, LY + 14 * 26 + 18), (LX + 2, LY + 14 * 26 + 18)], GRE)
-leader([(390, 560), (404, 560), (404, WY + WH + 12), (RX + 65, WY + WH + 12), (RX + 65, WY + 462)], MUTED)
-leader([(1040, 160), (RX + 236, WY + 125)], ORG)
-leader([(1040, 330), (RX + 77, WY + 165)], RED)
-leader([(1040, 500), (RX + 378, WY + 323)], MAG)
-# ---- aggregation band
-AY = 630
-s.rect(40, AY, 1350, 250, BAND, LINE, 8, 1.0)
-s.text(56, AY + 26, 'AGGREGATION', 12.5, INK, 'start', '700')
-s.text(160, AY + 26, 'from rectangles to one host frame', 11.5, MUTED, 'start')
-def mini(x, title, draw, lines):
-    s.text(x, AY + 56, title, 12, INK, 'start', '700')
-    draw(x, AY + 68)
-    for j, line in enumerate(lines): s.text(x, AY + 168 + j * 16, line, 11, MUTED, 'start')
-def m1(x, y):
-    s.rect(x, y, 60, 40, WHITE, RED, 0, 1.8); s.rect(x + 60, y, 50, 40, WHITE, RED, 0, 1.8)
-    s.text(x + 130, y + 25, '→', 16, INK); s.rect(x + 152, y, 110, 40, WHITE, RED, 0, 2.4)
-    s.rect(x, y + 50, 60, 30, WHITE, RED, 0, 1.8); s.rect(x + 40, y + 62, 60, 26, WHITE, RED, 0, 1.8)
-    s.text(x + 130, y + 76, '→', 16, INK); s.rect(x + 152, y + 50, 60, 30, WHITE, RED, 0, 1.8); s.rect(x + 192, y + 62, 60, 26, WHITE, RED, 0, 1.8)
-def m2(x, y):
-    import random
-    random.seed(4)
-    for k in range(22): s.rect(x + random.randint(0, 96), y + random.randint(0, 66), 12, 9, WHITE, RED, 0, 1.2)
-    s.text(x + 130, y + 46, '→', 16, INK); s.rect(x + 152, y, 110, 78, WHITE, RED, 0, 2.4)
-def m3(x, y):
-    for k, (nm, col) in enumerate([('overlay plane', BLU), ('control plane', RED), ('backplane', MUTED)]):
-        s.rect(x, y + k * 30, 250, 24, WHITE, col, 0, 1.6); s.text(x + 10, y + k * 30 + 16, nm, 10.8, col, 'start')
-def m4(x, y):
-    s.rect(x, y, 250, 86, WHITE, INK, 0, 1.2)
-    s.rect(x + 12, y + 10, 60, 22, WHITE, RED, 0, 1.8); s.rect(x + 100, y + 44, 130, 30, WHITE, MAG, 0, 2.4)
-    s.items.append(f'<rect x="{x + 14}" y="{y + 44}" width="70" height="30" fill="none" stroke="{GRE}" stroke-width="2" stroke-dasharray="12 5"/>')
-mini(56, 'Merge rule', m1, ['Two rectangles join only when their union is', 'an exact rectangle. Overlap alone keeps both.'])
-mini(390, 'Capacity', m2, ['At most 64 rectangles per region. Past that,', 'one bounding box: damage in spans, not specks.'])
-mini(724, 'One region per paint plane', m3, ['backplane, control, overlay: each plane keeps', 'its own damage; taken together for a frame.'])
-mini(1058, 'One host frame', m4, ['Screen region: damage, live regions, scroll clips.', 'Each rectangle painted under its own clip.'])
-s.text(40, 908, 'Region is known before drawing: it comes from marks and from comparing each old picture with its new one, never from scanning pixels after a paint.', 11.5, MUTED, 'start')
-s.text(40, 928, 'Rectangles are grown outward to whole device pixels, and by reach of content effects above a control. At paint, rectangles that overlap or lie within two logical units are merged.', 11.5, MUTED, 'start')
-s.text(40, 948, 'Windows Forms: Invalidate adds a rectangle to an HWND update region; Windows hands OnPaint its bounding rectangle or region; a control repaints whatever it chooses inside it.', 11.5, MUTED, 'start')
-s.out('window-regions.svg', 'What one GUI.Forms window repaints, and why')
 
-# ---------------- diagram 9: STXlib I/O buffering: send lanes and receive window
-s = Svg(1430, 1010)
-FREE, CLA, PUB, LEN_ = '#ffffff', '#cfe0ff', '#ffe2a8', '#e3d4f7'
-s.text(40, 40, 'STXlib I/O buffering: send lanes and a receive window', 20, INK, 'start', '600')
-s.text(40, 62, 'One stream over a pipe or socket. Any thread produces or consumes; one waiter thread touches the handle. Nobody waits on anybody: refusal is a state.', 12.5, MUTED, 'start')
-# ---- send
-s.rect(40, 84, 1350, 400, BAND, LINE, 8, 1.0)
-s.text(56, 108, 'SEND: LANES', 12.5, INK, 'start', '700'); s.text(150, 108, '1 to 16 lanes per stream, each lane_bytes long, in one slab; order by ticket', 11.5, MUTED, 'start')
-lx = 56
-for name, col in [('free: bit set in gate', FREE), ('claimed: a producer encodes in place', CLA), ('published: waiter\'s, to write', PUB), ('lent: Windows, in a pending write', LEN_)]:
-    s.rect(lx, 122, 18, 14, col, LINE, 2, 1.0); s.text(lx + 24, 134, name, 11.5, INK, 'start'); lx += len(name) * 6.4 + 54
-# gate word
-s.text(56, 172, 'gate word (64 bits, one compare-exchange decides all of it)', 12, INK, 'start', '700')
-gx = 56; gy = 182
-for w, lab in [(70, 'accepting'), (60, 'discard'), (54, 'sends'), (54, 'taken'), (240, 'generation (32 bits)'), (300, 'free lanes (16 bits)')]:
-    s.rect(gx, gy, w, 30, WHITE, INK, 0, 1.2); s.text(gx + w / 2, gy + 20, lab, 11, INK); gx += w
-# lanes
-s.text(56, 244, 'lanes', 12, INK, 'start', '700')
-states = [PUB, PUB, CLA, CLA, FREE, PUB, FREE, FREE, CLA, FREE, FREE, FREE, FREE, FREE, FREE, FREE]
-tick = ['t7', 't7', 't9', 't9', '', 't8', '', '', 't10', '', '', '', '', '', '', '']
-for k in range(16):
-    x = 56 + k * 50
-    s.rect(x, 254, 44, 44, states[k], LINE, 3, 1.0)
-    s.text(x + 22, 272, str(k), 10.5, MUTED); s.text(x + 22, 290, tick[k], 11, INK, 'middle', '600')
-s.text(56, 318, 'ticket ring (16 slots): entry = ticket and its lanes; waiter walks from send_next', 12, INK, 'start', '700')
-for k in range(16):
-    x = 56 + k * 50
-    lab = {7: 't7: 0,1', 8: 't8: 5', 9: '', 10: ''}.get(k, '')
-    s.rect(x, 328, 44, 30, '#fff8e6' if lab else WHITE, LINE, 3, 1.0)
-    s.text(x + 22, 348, lab, 9.5, INK)
-s.text(56 + 7 * 50 + 22, 374, '↑ send_next', 10.5, MUTED)
-s.text(56 + 9 * 50, 374, 't7 and t8 are gathered now; t9 is claimed, not yet published, so t10 waits behind it', 10.5, MUTED, 'start')
-# steps column
-sx = 890
-steps = [('claim(bytes)', 'any thread: load gate, take k lowest free bits, one compare-exchange'),
-         ('ticket', 'one fetch_add: order of messages'),
-         ('encode in place', 'producer writes into its lanes; never waits here'),
-         ('publish(written)', 'unused lanes back at once; ring entry stored; backlog bit; wake'),
-         ('gather', 'waiter: tickets in order, up to 16 segments, one writev or WSASend'),
-         ('retire', 'waiter: one fetch_or returns freed lanes; if starved, raise writable')]
-for k, (a, b) in enumerate(steps):
-    y = 168 + k * 50
-    num(sx + 10, y + 12, k + 1, ACC)
-    s.text(sx + 28, y + 16, a, 12, INK, 'start', '700', True)
-    s.text(sx + 28, y + 33, b, 10.8, MUTED, 'start')
-s.text(56, 402, 'would_block: fewer than k lanes free. Claim marks stream starved, loads gate again, then answers;', 11.3, INK, 'start')
-s.text(56, 418, 'waiter checks starved after freeing. A refusal never loses its wake.', 11.3, INK, 'start')
-s.text(56, 438, 'A ticket holds at least one lane until retired, so at most 16 are outstanding and ticket mod 16 names one.', 11.3, MUTED, 'start')
-s.text(56, 454, 'Head-of-line delay is bounded by a producer\'s encode time, never by a peer. Generation and accepting sit in', 11.3, MUTED, 'start')
-s.text(56, 470, 'that same gate word, so a claim can never land in a closed or reused stream.', 11.3, MUTED, 'start')
-# ---- receive
-RY = 506
-s.rect(40, RY, 1350, 250, BAND, LINE, 8, 1.0)
-s.text(56, RY + 24, 'RECEIVE: A WINDOW OVER SLACK', 12.5, INK, 'start', '700'); s.text(290, RY + 24, 'two integers and a buffer; offsets are 64-bit stream byte counts', 11.5, MUTED, 'start')
-bx, bw, by = 56, 800, RY + 56
-s.rect(bx, by, bw, 40, WHITE, INK, 2, 1.2)
-s.rect(bx + 120, by, 260, 40, LEN_, LINE, 0, 0.8); s.text(bx + 250, by + 25, 'granted, not yet retired', 11, INK)
-s.rect(bx + 380, by, 150, 40, PUB, LINE, 0, 0.8); s.text(bx + 455, by + 25, 'delivered next', 11, INK)
-s.rect(bx + 530, by, 90, 40, CLA, LINE, 0, 0.8); s.text(bx + 575, by + 25, 'unframed', 11, INK)
-s.text(bx + 710, by + 25, 'room for reads', 11, MUTED)
-for x, lab in [(bx, 'base'), (bx + 120, 'head'), (bx + 530, 'scan'), (bx + 620, 'tail'), (bx + bw, 'end')]:
-    s.line([(x, by - 6), (x, by + 46)], INK, 1.2, None, False); s.text(x, by + 62, lab, 11, INK, 'middle', '700', True)
-s.text(bx, by + 88, 'head: consumer\'s. tail: waiter\'s (it reads into tail..end). scan: first byte a framer has not looked at, so each byte is looked at once.', 11.3, MUTED, 'start')
-s.text(bx, by + 108, 'Delivery in_place: view valid until handler returns. Delivery granted: view valid until retire(grant), exactly once, in order, from any thread.', 11.3, MUTED, 'start')
-s.text(bx, by + 128, 'Compaction only when no grant is live: a consumer\'s view never moves. Slack exceeds message_limit: a message is always contiguous.', 11.3, MUTED, 'start')
-s.text(bx, by + 158, 'Full window, or consumer answers Take::would_block: no read is issued, kernel buffer fills, peer slows. Resumes when a quarter of window is free, or on resume().', 11.3, INK, 'start')
-rx = 890
-for k, (a, b) in enumerate([('read', 'waiter: into tail..end, at most one window per pass'), ('frame', 'newline, bytes, or length_prefixed; over message_limit ends stream'), ('deliver', 'message(view) or message(view, grant)'), ('retire(grant)', 'consumer, any thread: stores grant end; waiter moves head')]):
-    y = RY + 50 + k * 46
-    num(rx + 10, y + 12, k + 1, GRN)
-    s.text(rx + 28, y + 16, a, 12, INK, 'start', '700', True)
-    s.text(rx + 28, y + 33, b, 10.8, MUTED, 'start')
-# ---- correspondence
-CY2 = 776
-s.text(40, CY2 + 14, 'Same design as GUI.Forms inventory (live-surface buffers), which was derived from this one:', 12.5, INK, 'start', '700')
-rows = [('', 'STXlib send lanes', 'GUI.Forms live-surface buffers'),
-        ('ownership states', 'free, claimed, published, lent', 'free, writing, granted, presenting'),
-        ('who holds', 'producer until publish; waiter until retire', 'producer until publish; window from tick until retire'),
-        ('refusal as a state', 'claim answers would_block', 'try_acquire_write returns an empty lease'),
-        ('free set', 'bits in gate word, lowest-first', 'bitmask, count-trailing-zeros'),
-        ('order', 'ticket from one fetch_add', 'generation per buffer'),
-        ('wake', 'a lane freeing raises writable', 'a buffer freeing calls presented wake'),
-        ('bounded by', 'lanes, not latency', 'buffers, not display rate')]
-for r, (a, b, c) in enumerate(rows):
-    y = CY2 + 34 + r * 20
-    w = '700' if r == 0 else '400'
-    s.text(56, y, a, 11.3, MUTED, 'start', '600'); s.text(230, y, b, 11.3, INK, 'start', w); s.text(640, y, c, 11.3, INK, 'start', w)
-s.text(40, 990, 'Lane contents in figure are an example state, not a capture.', 11, MUTED, 'start')
-s.out('stxlib-io-buffering.svg', 'STXlib I/O buffering: send lanes and a receive window')
 
-# ---------------- diagram 10: unified surface
-s = Svg(1430, 860)
-s.text(40, 40, 'GUI.Forms surfaces: four producers, one route', 20, INK, 'start', '600')
-s.text(40, 62, 'A surface is a rectangle of a window drawn off its UI thread and shown by copying finished frames. Lines start at whoever names. Solid: writes. Dashed: reads.', 12.5, MUTED, 'start')
-band(88, 150, 'PRODUCERS', ['off a window\'s', 'UI thread'])
-band(300, 110, 'LIVE SURFACE', ['one buffer pool', 'per surface;', 'names nothing'])
-band(472, 150, 'WINDOW', ['UI thread;', 'never waits for', 'a producer'])
-band(684, 84, 'DISPLAY', [])
-start = len(s.items)
-node(56, 124, 250, 92, 'raw producer', ['application code on its thread', 'writes pixels', 'no input, no theme'], ACC)
-node(336, 124, 270, 92, 'sub-surface', ['GUI.Forms control tree, own thread', 'own marks, layout, paint, dispatcher', 'shows its window\'s theme'], ACC)
-node(636, 124, 270, 92, 'content surface program', ['a program\'s own engine, on a thread', 'own fonts and look', 'stop token; abandoned after a grace'], ACC)
-node(936, 124, 288, 92, 'hosted content', ['a program in its own process', 'frame slots over a channel', 'can be forced to end'], ACC)
-node(336, 326, 610, 58, 'LiveSurface', ['2 to 8 buffers · whole frames with damage · inventory or display pacing · sized in device pixels'], PUR)
-node(56, 506, 300, 90, 'host control', ['SubSurfaceHost or ContentSurface, or any', 'control drawing a live surface;', 'registered once, not described per frame'], INK)
-node(420, 506, 300, 90, 'present tick', ['takes newest frame; places it; copies rows', 'what is drawn above is kept and', 'repainted over a new frame'], GRN)
-node(784, 506, 440, 90, 'surface services', ['size, scale and content epoch · forwarded input', 'watchdog: stale, veil, caption (content surfaces today)', 'semantics published for assistive technology'], GRN)
-node(420, 706, 300, 44, 'window raster, then screen', [], INK)
-# producers write into pool
-for x in (181, 471, 771, 1080):
-    tx = min(max(x, 380), 900)
-    path([(x, 216), (x, 270), (tx, 270), (tx, 326)], ACC)
-label(640, 262, 'each publishes whole frames', ACC)
-# window reads pool, writes report
-path([(520, 506), (520, 384)], GRN, True); label(528, 448, 'reads newest frame', GRN, 'start')
-path([(640, 506), (640, 384)], GRN); label(648, 448, 'retires older frames', GRN, 'start')
-path([(356, 551), (420, 551)], INK)
-path([(570, 596), (570, 706)], GRN); label(580, 656, 'copies rows', GRN, 'start')
-# services to producers and back
-path([(1190, 506), (1190, 216)], GRN); label(1182, 400, 'writes size, scale, epoch;', GRN, 'end'); label(1182, 416, 'forwards input', GRN, 'end')
-path([(1010, 216), (1010, 506)], ACC); label(1002, 440, 'returns unhandled keys; publishes', ACC, 'end'); label(1002, 456, 'semantics, heartbeat (per kind)', ACC, 'end')
-content = s.items[start:]
-s.items[start:] = ['<g transform="translate(150,0)">'] + content + ['</g>']
-s.text(40, 792, 'All four publish through a LiveSurface. Services differ by who is inside: foreign code gets a watchdog and abandonment; GUI.Forms\' own controls get a window\'s theme, ordered input and unhandled keys back.', 11.5, MUTED, 'start')
-s.text(40, 812, 'Each kind keeps its own input rule and its own stop.', 11.5, INK, 'start')
-s.out('unified-surface.svg', 'GUI.Forms surfaces: four producers, one route')
+@figure
+def window_regions():
+    s = Svg()
+    y = s.header('GUI.Forms: what one window repaints',
+                 'One window, six changes, numbered; the next figure says for each what was marked, what region came of it, '
+                 'and what ran. Outline styles are those of GUI.Forms invalidation overlay.')
+    WX, WY, WW, WH = 45, y + 14, 590, 500
+    s.rect(WX, WY, WW, WH, '#fbfcfd', INK, 8, 1.6, check=False)
+    s.rect(WX, WY, WW, 28, '#e7ebef', INK, 8, 1.6, check=False)
+    s.rect(WX + 1, WY + 18, WW - 2, 12, '#e7ebef', '#e7ebef', 0, 0, check=False)
+    s.text(WX + WW / 2, WY + 20, 'a GUI.Forms window', SZ, MUTED, 'middle')
+    for k in range(3):
+        s.circle(WX + 16 + k * 16, WY + 14, 5, '#c9d1d9')
+    for k, name in enumerate(['New', 'Open', 'Save', 'Find', 'Run']):
+        x = WX + 16 + k * 78 + (30 if k > 2 else 0)
+        s.rect(x, WY + 40, 70, 28, '#eef1f4' if k != 2 else '#dbe9ff', LINE, 5, 1.0, check=False)
+        s.text(x + 35, WY + 59, name, SZ, INK, 'middle')
+    _hl(s, WX + 16 + 2 * 78 - 2, WY + 38, 74, 32, RED)
+    _num(s, WX + 16 + 2 * 78 + 89, WY + 54, 1, RED)
+    LX, LY, LW, LH_ = WX + 16, WY + 84, 160, 400
+    s.rect(LX, LY, LW, LH_, WHITE, LINE, 4, 1.0, check=False)
+    for r in range(15):
+        if r < 14:
+            s.text(LX + 10, LY + 18 + r * 26, f'row {r + 7}', SZ, INK)
+        if r:
+            s.poly([(LX, LY + r * 26), (LX + LW, LY + r * 26)], '#e7ebef', 0.8, None, False, False)
+    s.items.append(f'<rect x="{LX + 2}" y="{LY + 2}" width="{LW - 4}" height="{14 * 26 - 4}" fill="none" stroke="{GRN}" stroke-width="2" stroke-dasharray="12 5"/>')
+    s.items.append(f'<rect x="{LX + 2}" y="{LY + 14 * 26}" width="{LW - 4}" height="{LH_ - 14 * 26 - 2}" fill="#e6f4ea" stroke="{GRN}" stroke-width="2"/>')
+    s.text(LX + 10, LY + 18 + 14 * 26, 'row 21', SZ, GRN)
+    s.poly([(LX + LW - 16, LY + 120), (LX + LW - 16, LY + 70)], GRN, 1.8, check=False)
+    _num(s, LX + LW - 18, LY + 14 * 26 + 18, 3, GRN)
+    RX = WX + 192
+    s.rect(RX, WY + 86, 150, 22, '#fff4e5', ORG, 0, 1.6, '5 3', check=False)
+    s.text(RX + 6, WY + 102, 'Status: ready', SZ, MUTED)
+    s.rect(RX, WY + 114, 236, 22, '#fff4e5', ORG, 0, 1.6, '5 3', check=False)
+    s.text(RX + 6, WY + 130, 'Status: indexing 1,204 files', SZ, INK)
+    _num(s, RX + 254, WY + 125, 4, ORG)
+    s.rect(RX, WY + 150, 380, 30, WHITE, LINE, 4, 1.0, check=False)
+    s.text(RX + 8, WY + 170, 'typed text', SZ, INK)
+    s.rect(RX + 92, WY + 155, 3, 20, INK, INK, 0, 0, check=False)
+    _hl(s, RX + 88, WY + 153, 11, 24, RED)
+    _num(s, RX + 118, WY + 165, 2, RED)
+    s.rect(RX, WY + 196, 380, 220, '#0d2a4a', INK, 4, 1.0, check=False)
+    s.text(RX + 12, WY + 218, 'live surface', SZ, '#9fc2ee')
+    s.rect(RX + 2, WY + 300, 376, 46, '#17406e', '#17406e', 0, 0, check=False)
+    s.items.append(f'<rect x="{RX + 2}" y="{WY + 300}" width="376" height="46" fill="none" stroke="{MAG}" stroke-width="3"/>')
+    s.items.append(f'<rect x="{RX + 6}" y="{WY + 304}" width="368" height="38" fill="none" stroke="{MAG}" stroke-width="1"/>')
+    s.rect(RX + 270, WY + 270, 94, 30, '#f6f8fa', INK, 6, 1.2, check=False)
+    s.text(RX + 317, WY + 290, 'overlay', SZ, INK, 'middle')
+    _hl(s, RX + 270, WY + 300, 94, 14, RED, None, 1.8)
+    _num(s, RX + 30, WY + 323, 5, MAG)
+    s.rect(RX, WY + 434, 130, 26, WHITE, LINE, 4, 1.0, check=False)
+    s.text(RX + 10, WY + 452, 'Progress: 42%', SZ, INK)
+    s.items.append(f'<rect x="{RX - 2}" y="{WY + 432}" width="134" height="30" fill="none" stroke="{LINE}" stroke-width="1.4" stroke-dasharray="2 3"/>')
+    _num(s, RX + 150, WY + 447, 6, MUTED)
+    y = WY + WH + 30
+    half = (R - L) / 2
+    for i, (n, col, title, _, _) in enumerate(REGION_CHANGES):
+        cx = L + (i // 3) * half
+        cy = y + (i % 3) * 28
+        _num(s, cx + 11, cy - 5, n, col)
+        s.text(cx + 30, cy, title, SZ, INK)
+    s.h = y + 2 * 28 + 18
+    s.out('window-regions.svg', 'One GUI.Forms window with six changes, each outlined as the invalidation overlay shows it')
 
-# ---------------- diagram 11: generation
-s = Svg(1430, 900)
-s.text(40, 40, 'GUI.Forms Generation: from pictures to pixels', 20, INK, 'start', '600')
-s.text(40, 62, 'No control code, no theme lookup and no layout run below first band. Lines start at whoever names. Solid: writes. Dashed: reads.', 12.5, MUTED, 'start')
-band(88, 150, 'PICTURES', ['one list per control', 'per plane; written', 'at describe; kept'])
-band(260, 120, 'WINDOW PLAN', ['kept; updated', 'only where a', 'picture changed'])
-band(402, 120, 'FRAME', ['per host frame;', 'region known', 'beforehand'])
-band(544, 150, 'KERNELS', ['stx_skia: stateless;', 'validate, then write;', 'no allocation in a blit'])
-band(716, 80, 'RASTER', [])
-start = len(s.items)
-kx = 56
-for nm, col in [('fill', GRN), ('pixels', GRN), ('coverage', GRN), ('shape', ACC), ('gradient', ACC), ('shadow', ACC), ('glyphs', ACC), ('group', MUTED), ('clip shape', MUTED), ('live', PUR)]:
-    w = len(nm) * 7.2 + 26
-    s.rect(kx, 118, w, 30, WHITE, col, 5, 1.6); s.text(kx + w / 2, 138, nm, 12, col if col != MUTED else INK, 'middle', '600'); kx += w + 8
-s.text(56, 172, 'straight through (green): already pixels or coverage.  To generate (blue).  Scopes (grey).  Each item: box, clip, map; solid, replaces, covers.', 11.3, MUTED, 'start')
-node(900, 108, 324, 70, 'keep policy', ['at write time: a shape, gradient or shadow', 'becomes coverage or pixels once, or stays'], AMB)
-path([(900, 143), (760, 143)], AMB); label(830, 196, 'shadows always; rectangles and lines never; budget with eviction', AMB)
-node(56, 288, 360, 64, 'items placed per plane, in drawing order', ['window device boxes; grids of cells find overlap'], INK)
-node(456, 288, 230, 64, 'level', ['items of one level', 'share no pixel'], INK)
-node(726, 288, 230, 64, 'hidden', ['wholly inside covers of a', 'later item, same group'], INK)
-node(996, 288, 228, 64, 'order', ['kind, then colour or', 'source: alike run together'], INK)
-node(56, 430, 360, 64, 'Gather', ['selects items under painted rectangles;', 'skips hidden; asks live covers each frame'], GRN)
-node(456, 430, 360, 64, 'Generate', ['level by level; runs of one kind; a large', 'level on a thread pool, bands of rows'], GRN)
-node(856, 430, 368, 64, 'route table', ['one kind, one route; all fifteen kinds to kernels;', 'painter only where a kernel declines, and for groups'], GRN)
-node(56, 582, 270, 84, 'blitters', ['store · copy rows', 'blend pixels · blend coverage', 'unscaled, scaled, affine'], PUR)
-node(346, 582, 270, 84, 'generators', ['coverage: rounded rectangle, stroke,', 'line, path · gradient · blur · glyphs', 'into scratch a caller owns'], PUR)
-node(636, 582, 270, 84, 'image painter', ['every raster from pixels;', 'map fixed, tap tables built once;', 'loops decide nothing'], PUR)
-node(926, 582, 298, 84, 'clip', ['rectangle, rounded rectangle, or', 'a shaped clip\'s coverage;', 'disjoint clips: threads without locks'], PUR)
-node(456, 734, 360, 44, 'window raster (CPU, premultiplied BGRA8)', [], INK)
-path([(236, 288), (236, 238)], INK, True); label(246, 250, 'reads pictures that changed', INK, 'start')
-path([(236, 430), (236, 352)], GRN, True); label(246, 394, 'reads plan', GRN, 'start')
-path([(416, 462), (456, 462)], GRN); path([(816, 462), (856, 462)], GRN, True)
-path([(636, 494), (636, 582)], GRN); label(646, 534, 'calls, one run of one kind per call', GRN, 'start')
-path([(636, 666), (636, 734)], PUR); label(646, 704, 'writes pixels', PUR, 'start')
-content = s.items[start:]
-s.items[start:] = ['<g transform="translate(150,0)">'] + content + ['</g>']
-s.text(40, 826, 'Windows Forms draws inside OnPaint through GDI+. WPF renders a retained visual tree on a composition thread with a GPU. GUI.Forms describes once, keeps data, and generates on a CPU raster from that data.', 11.5, MUTED, 'start')
-s.text(40, 846, 'No GPU path by design: no device, shader or swap chain in any contract, so output is identical in a remote session, a virtual machine or a headless test.', 11.5, MUTED, 'start')
-s.out('generation.svg', 'GUI.Forms Generation: from pictures to pixels')
 
-# ---------------- diagram 12: decision paths as a hypergraph
-s = Svg(1430, 960)
-s.text(40, 40, 'GUI.Forms: what decides that a control resolves, lays out, describes, presents, or does nothing', 20, INK, 'start', '600')
-s.text(40, 62, 'Each dot is one rule. Every fact joined to it by a solid line must hold; by a dashed line, must not hold. Facts are bits and comparisons read at settle and at describe. None is decided at a write.', 12.5, MUTED, 'start')
-facts = ['mark has style: what its parts are made of changed', 'mark has measure or arrange', 'mark has paint', 'state mark only: hover, focus, focus cue, enablement',
-         'its type follows GUI.Forms states', 'these states were described before (remembered)', 'current specification was written under these states',
-         'control is shown: not hidden, in view', 'committed size changed at arrange', 'localized mark: invalidate(Rect)', 'an engine input or a transition step changed',
-         'new picture draws same as old one']
-outs = [('resolve', 'kept resolutions cleared; style place made current', AMB), ('layout', 'measure and arrange what is dirty', ACC), ('describe', 'paint routine runs once; picture kept', ACC),
-        ('present only', 'picture recorded again; no routine', GRN), ('deferred', 'debt kept until shown', MUTED), ('region: that rectangle', 'nothing more is collected', RED),
-        ('region: old and new extents', 'grown by effect reach', RED), ('nothing', 'no routine, no region, no paint', INK)]
-FX, FW, OX, OW = 40, 430, 1010, 380
-fy = lambda i: 104 + i * 62
-oy = lambda i: 118 + i * 92
-for i, f in enumerate(facts):
-    s.rect(FX, fy(i), FW, 40, WHITE, LINE, 6, 1.2); s.text(FX + 14, fy(i) + 25, f, 12, INK, 'start')
-for i, (name, sub, col) in enumerate(outs):
-    s.rect(OX, oy(i), OW, 54, WHITE, col if col != MUTED else LINE, 7, 2.0)
-    s.text(OX + 16, oy(i) + 23, name, 13.5, col if col != MUTED else INK, 'start', '700'); s.text(OX + 16, oy(i) + 42, sub, 11, MUTED, 'start')
-rules = [  # (facts that hold, facts that must not hold, outcome index)
-    ([0], [], 0), ([1], [], 1), ([2, 7], [], 2), ([2], [7], 4), ([8, 7], [], 2),
-    ([3, 4, 6], [], 7), ([3, 4, 5], [6], 3), ([3, 4], [5], 2), ([3], [4], 2),
-    ([10, 7], [], 3), ([9], [], 5), ([11], [], 7), ([], [11], 6)]
-def curve(x1, y1, x2, y2, col, dash=False):
-    d = ' stroke-dasharray="6 4"' if dash else ''
-    mx = (x1 + x2) / 2
-    s.items.append(f'<path d="M{x1:.0f},{y1:.0f} C{mx:.0f},{y1:.0f} {mx:.0f},{y2:.0f} {x2:.0f},{y2:.0f}" fill="none" stroke="{col}" stroke-width="1.5" opacity="0.85"{d}/>')
-JX0 = 640
-for k, (yes, no, o) in enumerate(rules):
-    col = outs[o][2] if outs[o][2] != MUTED else '#57606a'
-    ys = [fy(i) + 20 for i in yes + no]
-    jy = (sum(ys) / len(ys) * 0.6 + (oy(o) + 27) * 0.4)
-    jx = JX0 + (k % 5) * 62
-    jy += ((k % 3) - 1) * 16
-    for i in yes: curve(FX + FW, fy(i) + 20, jx, jy, col)
-    for i in no: curve(FX + FW, fy(i) + 20, jx, jy, col, True)
-    curve(jx, jy, OX, oy(o) + 27, col)
-    s.items.append(f'<circle cx="{jx:.0f}" cy="{jy:.0f}" r="6" fill="{col}"/>')
-s.text(40, 868, 'Reading it: a paint mark on a shown control describes it; on a hidden one its debt waits. A state mark on a type that follows GUI.Forms states costs nothing if nothing changed since its', 11.5, MUTED, 'start')
-s.text(40, 886, 'specification was written, a re-recording if those states were seen before, one description otherwise. Whatever ran, an equal picture collects no region and paints nothing.', 11.5, MUTED, 'start')
-s.text(40, 910, 'Windows Forms has two inputs to this decision and both are imperative: Invalidate (a rectangle) and a layout request. What changed, and whether anything visible changed, is not known to it.', 11.5, MUTED, 'start')
-s.out('decision-paths.svg', 'What decides that a control resolves, lays out, describes, presents or does nothing')
+@figure
+def window_regions_changes():
+    s = Svg()
+    y = s.header('GUI.Forms: each change, what it marked and repainted',
+                 'The six changes in the window above: what was marked, what region came of it, and what ran.') + 10
+    for n, col, title, lines, ran in REGION_CHANGES:
+        at = len(s.items)
+        top = y
+        _num(s, L + 22, y + 22, n, col)
+        s.text(L + 42, y + 27, title, SZ, col if col != MUTED else INK, bold=True)
+        b = y + 27 + LH + 2
+        for t in lines:
+            b = s.para(L + 16, b, t, R - L - 32, SZ, INK)
+        b = s.para(L + 16, b + 2, ran, R - L - 32, SZ, MUTED, True)
+        s.rect(L, top, R - L, b - top - 6, WHITE, col, 7, 1.8, at=at)
+        y = b + 6
+    s.h = y - 4
+    s.out('window-regions-changes.svg', 'For each of six changes in one window: what was marked, the region, and what ran')
 
-# ---------------- diagram 13: control flow, cut by lane (processes, wires, ports)
-s = Svg(1750, 1330)
-DX = 150
+
+@figure
+def window_regions_aggregation():
+    s = Svg()
+    y = s.header('GUI.Forms: from rectangles to one host frame')
+    y = s.begin_band(y + 8, 'AGGREGATION')
+    cw = (R - L - 24 - 16) / 2
+
+    def m1(x, y):
+        s.rect(x, y, 60, 40, WHITE, RED, 0, 1.8, check=False); s.rect(x + 60, y, 50, 40, WHITE, RED, 0, 1.8, check=False)
+        s.poly([(x + 116, y + 20), (x + 144, y + 20)], INK, 1.6, check=False); s.rect(x + 152, y, 110, 40, WHITE, RED, 0, 2.4, check=False)
+        s.rect(x, y + 50, 60, 30, WHITE, RED, 0, 1.8, check=False); s.rect(x + 40, y + 62, 60, 26, WHITE, RED, 0, 1.8, check=False)
+        s.poly([(x + 116, y + 72), (x + 144, y + 72)], INK, 1.6, check=False); s.rect(x + 152, y + 50, 60, 30, WHITE, RED, 0, 1.8, check=False)
+        s.rect(x + 192, y + 62, 60, 26, WHITE, RED, 0, 1.8, check=False)
+        return y + 90
+
+    def m2(x, y):
+        import random
+        random.seed(4)
+        for k in range(22):
+            s.rect(x + random.randint(0, 96), y + random.randint(0, 66), 12, 9, WHITE, RED, 0, 1.2, check=False)
+        s.poly([(x + 116, y + 40), (x + 144, y + 40)], INK, 1.6, check=False); s.rect(x + 152, y, 110, 78, WHITE, RED, 0, 2.4, check=False)
+        return y + 90
+
+    def m3(x, y):
+        for k, (nm, col) in enumerate([('overlay plane', BLU), ('control plane', RED), ('backplane', MUTED)]):
+            s.rect(x, y + k * 30, 262, 26, WHITE, col, 0, 1.6)
+            s.text(x + 10, y + k * 30 + 18, nm, SZ, col)
+        return y + 90
+
+    def m4(x, y):
+        s.rect(x, y, 262, 86, WHITE, INK, 0, 1.2, check=False)
+        s.rect(x + 12, y + 10, 60, 22, WHITE, RED, 0, 1.8, check=False); s.rect(x + 100, y + 44, 140, 30, WHITE, MAG, 0, 2.4, check=False)
+        s.items.append(f'<rect x="{x + 14}" y="{y + 44}" width="70" height="30" fill="none" stroke="{GRN}" stroke-width="2" stroke-dasharray="12 5"/>')
+        return y + 90
+
+    minis = [('Merge rule', m1, 'Two rectangles join only when their union is an exact rectangle. Overlap alone keeps both.'),
+             ('Capacity', m2, 'At most 64 rectangles per region. Past that, one bounding box: damage in spans, not specks.'),
+             ('One region per paint plane', m3, 'backplane, control, overlay: each plane keeps its own damage; taken together for a frame.'),
+             ('One host frame', m4, 'Screen region: damage, live regions, scroll clips. Each rectangle painted under its own clip.')]
+    row_y = y
+    bottoms = []
+    for i, (title, draw, text) in enumerate(minis):
+        x = L + 12 + (i % 2) * (cw + 16)
+        if i == 2:
+            row_y = max(bottoms) + 18
+        s.text(x, row_y + 10, title, SZ, INK, bold=True)
+        b = draw(x, row_y + 24)
+        bottoms.append(s.para(x, b + 16, text, cw))
+    bb = s.end_band(max(bottoms) - 4)
+    y = bb + 26
+    for t in ['Region is known before drawing: it comes from marks and from comparing each old picture with its new one, '
+              'never from scanning pixels after a paint.',
+              'Rectangles are grown outward to whole device pixels, and by reach of content effects above a control. At paint, '
+              'rectangles that overlap or lie within two logical units are merged.',
+              'Windows Forms: Invalidate adds a rectangle to an HWND update region; Windows hands OnPaint its bounding rectangle '
+              'or region; a control repaints whatever it chooses inside it.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('window-regions-aggregation.svg', 'How GUI.Forms aggregates damage rectangles into one host frame')
+
+
+
+# ---------------------------------------------------------------- STXlib I/O buffering
+CLA, PUB, LEN_ = '#cfe0ff', '#ffe2a8', '#e3d4f7'
+STX_SUB = ('One stream over a pipe or socket. Any thread produces or consumes; one waiter thread touches the handle. '
+           'Nobody waits on anybody: refusal is a state.')
+
+
+def _numbered(s, y, steps, col, name_w=150):
+    """Numbered steps: a code name, then what it does, wrapped beside it."""
+    for k, (a, b) in enumerate(steps):
+        _num(s, L + 23, y - 5, k + 1, col)
+        s.text(L + 42, y, a, SZ, INK, bold=True, mono=True)
+        y = s.para(L + 42 + name_w, y, b, R - L - 54 - name_w) + 6
+    return y
+
+
+@figure
+def stxlib_io_buffering():
+    s = Svg()
+    y = s.header('STXlib I/O buffering: send lanes', STX_SUB)
+    y = s.begin_band(y + 8, 'SEND: LANES', '1 to 16 lanes per stream, each lane_bytes long, in one slab; order by ticket')
+    y = _legend(s, y + 8, [('free: bit set in gate', WHITE), ('claimed: a producer encodes in place', CLA),
+                           ('published: waiter\'s, to write', PUB), ('lent: Windows, in a pending write', LEN_)], L + 12, R - 12)
+    y = s.para(L + 12, y + 18, 'gate word (64 bits, one compare-exchange decides all of it)', R - L - 24, SZ, INK, True) - 8
+    fields = ['accepting', 'discard', 'sends', 'taken', 'generation (32 bits)', 'free lanes (16 bits)']
+    ws = [tw(f) + 16 for f in fields]
+    extra = (R - L - 24 - sum(ws)) / len(ws)
+    gx = L + 12
+    for f, w in zip(fields, ws):
+        s.rect(gx, y, w + extra, 30, WHITE, INK, 0, 1.2)
+        s.text(gx + (w + extra) / 2, y + 20, f, SZ, INK, 'middle')
+        gx += w + extra
+    y = s.para(L + 12, y + 30 + 30, 'lanes', R - L, SZ, INK, True) - 8
+    states = [PUB, PUB, CLA, CLA, WHITE, PUB, WHITE, WHITE, CLA, WHITE, WHITE, WHITE, WHITE, WHITE, WHITE, WHITE]
+    tick = ['t7', 't7', 't9', 't9', '', 't8', '', '', 't10', '', '', '', '', '', '', '']
+    sw_ = (R - L - 24 - 15 * 2.4) / 16
+    for k in range(16):
+        x = L + 12 + k * (sw_ + 2.4)
+        s.rect(x, y, sw_, 46, states[k], LINE, 3, 1.0)
+        s.text(x + sw_ / 2, y + 18, str(k), SZ, MUTED, 'middle')
+        if tick[k]:
+            s.text(x + sw_ / 2, y + 38, tick[k], SZ, INK, 'middle', True)
+    y = s.para(L + 12, y + 46 + 30, 'ticket ring (16 slots): entry = ticket and its lanes; waiter walks from send_next',
+               R - L - 24, SZ, INK, True) - 8
+    for k in range(16):
+        x = L + 12 + k * (sw_ + 2.4)
+        lab = {7: 't7', 8: 't8'}.get(k, '')
+        s.rect(x, y, sw_, 30, '#fff8e6' if lab else WHITE, LINE, 3, 1.0)
+        if lab:
+            s.text(x + sw_ / 2, y + 20, lab, SZ, INK, 'middle', True)
+    x7 = L + 12 + 7 * (sw_ + 2.4) + sw_ / 2
+    s.poly([(x7, y + 52), (x7, y + 32)], MUTED, 1.4)
+    s.text(x7 + 8, y + 52, 'send_next', SZ, MUTED, mono=True)
+    y = s.para(L + 12, y + 80, 'Ring entries: t7 holds lanes 0 and 1, t8 holds lane 5. t7 and t8 are gathered now; t9 is claimed, '
+               'not yet published, so t10 waits behind it.', R - L - 24)
+    sb = s.end_band(y - 6)
+    y = sb + 30
+    y = _numbered(s, y, [('claim(bytes)', 'any thread: load gate, take k lowest free bits, one compare-exchange'),
+                         ('ticket', 'one fetch_add: order of messages'),
+                         ('encode in place', 'producer writes into its lanes; never waits here'),
+                         ('publish(written)', 'unused lanes back at once; ring entry stored; backlog bit; wake'),
+                         ('gather', 'waiter: tickets in order, up to 16 segments, one writev or WSASend'),
+                         ('retire', 'waiter: one fetch_or returns freed lanes; if starved, raise writable')], ACC)
+    y += 8
+    y = s.para(L, y, 'would_block: fewer than k lanes free. Claim marks stream starved, loads gate again, then answers; waiter '
+               'checks starved after freeing. A refusal never loses its wake.', R - L, SZ, INK) + 6
+    for t in ['A ticket holds at least one lane until retired, so at most 16 are outstanding and ticket mod 16 names one.',
+              'Head-of-line delay is bounded by a producer\'s encode time, never by a peer. Generation and accepting sit in that '
+              'same gate word, so a claim can never land in a closed or reused stream.',
+              'Lane contents in figure are an example state, not a capture.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('stxlib-io-buffering.svg', 'STXlib I/O buffering: send lanes, the gate word and the ticket ring')
+
+
+@figure
+def stxlib_io_receive():
+    s = Svg()
+    y = s.header('STXlib I/O buffering: a receive window', STX_SUB)
+    y = s.begin_band(y + 8, 'RECEIVE: A WINDOW OVER SLACK', 'two integers and a buffer; offsets are 64-bit stream byte counts')
+    bx, bw = L + 12, R - L - 24
+    k = bw / 800
+    by = y + 14
+    s.rect(bx, by, bw, 40, WHITE, INK, 2, 1.2, check=False)
+    for a, b, col, lab in [(120, 380, LEN_, 'granted, not yet retired'), (380, 530, PUB, 'delivered next'),
+                           (530, 620, CLA, 'unframed'), (620, 800, None, 'room for reads')]:
+        if col:
+            s.rect(bx + a * k, by, (b - a) * k, 40, col, LINE, 0, 0.8, check=False)
+        s.text(bx + (a + b) / 2 * k, by + 25, lab, SZ, INK if col else MUTED, 'middle')
+    for x, lab in [(0, 'base'), (120, 'head'), (530, 'scan'), (620, 'tail'), (800, 'end')]:
+        xx = bx + x * k
+        s.poly([(xx, by - 6), (xx, by + 46)], INK, 1.2, None, False, False)
+        anchor = 'start' if x == 0 else ('end' if x == 800 else 'middle')
+        s.text(xx, by + 64, lab, SZ, INK, anchor, True, True)
+    y = by + 96
+    y = s.para(bx, y, 'head: consumer\'s. tail: waiter\'s (it reads into tail..end). scan: first byte a framer has not looked at, '
+               'so each byte is looked at once.', bw) + 6
+    y = s.para(bx, y, 'Delivery in_place: view valid until handler returns. Delivery granted: view valid until retire(grant), '
+               'exactly once, in order, from any thread.', bw) + 6
+    y = s.para(bx, y, 'Compaction only when no grant is live: a consumer\'s view never moves. Slack exceeds message_limit: a '
+               'message is always contiguous.', bw) + 6
+    y = s.para(bx, y, 'Full window, or consumer answers Take::would_block: no read is issued, kernel buffer fills, peer slows. '
+               'Resumes when a quarter of window is free, or on resume().', bw, SZ, INK)
+    rb = s.end_band(y - 6)
+    y = _numbered(s, rb + 30, [('read', 'waiter: into tail..end, at most one window per pass'),
+                               ('frame', 'newline, bytes, or length_prefixed; over message_limit ends stream'),
+                               ('deliver', 'message(view) or message(view, grant)'),
+                               ('retire(grant)', 'consumer, any thread: stores grant end; waiter moves head')], GRN, 130)
+    s.h = y - 6
+    s.out('stxlib-io-receive.svg', 'STXlib I/O buffering: a receive window over slack, its offsets and steps')
+
+
+@figure
+def stxlib_io_and_inventory():
+    s = Svg()
+    y = s.header('STXlib send lanes and GUI.Forms inventory',
+                 'Same design as GUI.Forms inventory (live-surface buffers), which was derived from this one.')
+    rows = [('ownership states', 'free, claimed, published, lent', 'free, writing, granted, presenting'),
+            ('who holds', 'producer until publish; waiter until retire', 'producer until publish; window from tick until retire'),
+            ('refusal as a state', 'claim answers would_block', 'try_acquire_write returns an empty lease'),
+            ('free set', 'bits in gate word, lowest-first', 'bitmask, count-trailing-zeros'),
+            ('order', 'ticket from one fetch_add', 'generation per buffer'),
+            ('wake', 'a lane freeing raises writable', 'a buffer freeing calls presented wake'),
+            ('bounded by', 'lanes, not latency', 'buffers, not display rate')]
+    c0, c1, c2 = L + 10, L + 160, L + 160 + 245
+    w0, w1, w2 = 140, 230, R - c2 - 10
+    y += 14
+    s.text(c1, y + 18, 'STXlib send lanes', SZ, INK, bold=True)
+    s.text(c2, y + 18, 'GUI.Forms live-surface buffers', SZ, INK, bold=True)
+    y += 30
+    s.poly([(L, y), (R, y)], LINE, 1.2, None, False, False)
+    for r, (a, b, c) in enumerate(rows):
+        la, lb_, lc = wrap(a, w0, SZ, True), wrap(b, w1), wrap(c, w2)
+        h = max(len(la), len(lb_), len(lc)) * LH + 14
+        if r % 2 == 0:
+            s.rect(L, y, R - L, h, BAND, BAND, 0, 0)
+        s.lines(c0, y + 21, la, SZ, MUTED, bold=True)
+        s.lines(c1, y + 21, lb_, SZ, INK)
+        s.lines(c2, y + 21, lc, SZ, INK)
+        y += h
+    s.h = y + 16
+    s.out('stxlib-io-and-inventory.svg', 'STXlib send lanes beside GUI.Forms live-surface buffers, point by point')
+
+
+# ---------------------------------------------------------------- decision paths
+DP_FACTS = ['mark has style: what its parts are made of changed', 'mark has measure or arrange', 'mark has paint',
+            'state mark only: hover, focus, focus cue, enablement', 'its type follows GUI.Forms states',
+            'these states were described before (remembered)', 'current specification was written under these states',
+            'control is shown: not hidden, in view', 'committed size changed at arrange', 'localized mark: invalidate(Rect)',
+            'an engine input or a transition step changed', 'new picture draws same as old one']
+DP_OUTS = [('resolve', 'kept resolutions cleared; style place made current', AMB), ('layout', 'measure and arrange what is dirty', ACC),
+           ('describe', 'paint routine runs once; picture kept', ACC), ('present only', 'picture recorded again; no routine', GRN),
+           ('deferred', 'debt kept until shown', MUTED), ('region: that rectangle', 'nothing more is collected', RED),
+           ('region: old and new extents', 'grown by effect reach', RED), ('nothing', 'no routine, no region, no paint', INK)]
+DP_RULES = [([0], [], 0), ([1], [], 1), ([2, 7], [], 2), ([2], [7], 4), ([8, 7], [], 2),
+            ([3, 4, 6], [], 7), ([3, 4, 5], [6], 3), ([3, 4], [5], 2), ([3], [4], 2),
+            ([10, 7], [], 3), ([9], [], 5), ([11], [], 7), ([], [11], 6)]
+DP_LEGEND = 'Each dot is one rule. Every fact joined to it by a solid line must hold; by a dashed line, must not hold.'
+
+
+def _decision(name, title, sub, facts, outs, rules, notes, alt):
+    s = Svg()
+    y = s.header(title, sub) + 14
+    FX, FW, OX = L, 250, R - 210
+    fbox = {}
+    fy = y
+    for i in facts:
+        ls = wrap(DP_FACTS[i], FW - 24)
+        h = len(ls) * LH + 14
+        s.rect(FX, fy, FW, h, WHITE, LINE, 6, 1.2)
+        s.lines(FX + 12, fy + 21, ls, SZ, INK)
+        fbox[i] = Box(FX, fy, FW, h)
+        fy += h + 12
+    obox = {}
+    oy = y
+    gap = max(12, ((fy - y) - sum((len(wrap(DP_OUTS[o][1], 186)) + len(wrap(DP_OUTS[o][0], 186, SZ, True))) * LH + 18 for o in outs)) / max(1, len(outs) - 1))
+    for o in outs:
+        nm, sub_, col = DP_OUTS[o]
+        ls = wrap(sub_, 186)
+        nl = wrap(nm, 186, SZ, True)
+        h = (len(ls) + len(nl)) * LH + 18
+        c = col if col != MUTED else LINE
+        s.rect(OX, oy, R - OX, h, WHITE, c, 7, 2.0)
+        b = s.lines(OX + 12, oy + 22, nl, SZ, col if col != MUTED else INK, bold=True)
+        s.lines(OX + 12, b, ls, SZ, MUTED)
+        obox[o] = Box(OX, oy, R - OX, h)
+        oy += h + gap
+    jx0, jx1 = FX + FW + 40, OX - 40
+
+    def curve(x1, y1, x2, y2, col, dash=False):
+        d = ' stroke-dasharray="6 4"' if dash else ''
+        mx = (x1 + x2) / 2
+        s.items.append(f'<path d="M{x1:.0f},{y1:.0f} C{mx:.0f},{y1:.0f} {mx:.0f},{y2:.0f} {x2:.0f},{y2:.0f}" fill="none" '
+                       f'stroke="{col}" stroke-width="1.6" opacity="0.9"{d}/>')
+    for k, (yes, no, o) in enumerate(rules):
+        col = DP_OUTS[o][2]
+        ys = [fbox[i].cy for i in yes + no]
+        jy = sum(ys) / len(ys) * 0.55 + obox[o].cy * 0.45
+        jx = jx0 + (jx1 - jx0) * (k + 0.5) / len(rules)
+        for i in yes:
+            curve(FX + FW, fbox[i].cy, jx, jy, col)
+        for i in no:
+            curve(FX + FW, fbox[i].cy, jx, jy, col, True)
+        curve(jx, jy, OX, obox[o].cy, col)
+        s.circle(jx, jy, 6, col)
+    y = max(fy, oy) + 16
+    for t in notes:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out(name, alt)
+
+
+@figure
+def decision_paths():
+    _decision('decision-paths.svg', 'What decides: style, layout and paint marks',
+              DP_LEGEND + ' Facts are bits and comparisons read at settle and at describe. None is decided at a write.',
+              [0, 1, 2, 7, 8], [0, 1, 2, 4], DP_RULES[0:5],
+              ['Reading it: a paint mark on a shown control describes it; on a hidden one its debt waits.'],
+              'What decides that a control resolves, lays out, describes, or defers')
+
+
+@figure
+def decision_paths_state_marks():
+    _decision('decision-paths-state-marks.svg', 'What decides: state marks', DP_LEGEND,
+              [3, 4, 5, 6], [7, 3, 2], DP_RULES[5:9],
+              ['Reading it: a state mark on a type that follows GUI.Forms states costs nothing if nothing changed since its '
+               'specification was written, a re-recording if those states were seen before, one description otherwise.'],
+              'What decides that a state mark presents again, describes, or does nothing')
+
+
+@figure
+def decision_paths_regions():
+    _decision('decision-paths-regions.svg', 'What decides: presents and regions', DP_LEGEND,
+              [10, 7, 9, 11], [3, 5, 6, 7], DP_RULES[9:13],
+              ['Reading it: whatever ran, an equal picture collects no region and paints nothing.',
+               'Windows Forms has two inputs to this decision and both are imperative: Invalidate (a rectangle) and a layout '
+               'request. What changed, and whether anything visible changed, is not known to it.'],
+              'What decides that a control presents only, what region it collects, or that nothing is painted')
+
+
+
+# ---------------------------------------------------------------- control flow, cut by lane
 PC = {'α': ('#9a6700', '#fff8e6'), 'β': ('#8250df', '#f6f0ff'), 'γ': ('#1a7f37', '#eafaee'), 'δ': ('#bf3989', '#ffeff7'),
       'ε': ('#cf222e', '#ffeeee'), 'ζ': ('#1b7c83', '#e8f8f9'), 'η': ('#bc4c00', '#fff1e5')}
-class El:
-    def __init__(self, x, yc, w, h): self.x, self.yc, self.w, self.h = x + DX, yc, w, h
-    def l(self, dy=0): return (self.x, self.yc + dy)
-    def r(self, dy=0): return (self.x + self.w, self.yc + dy)
-def cf_sub(cx, y, lines):
-    for i, t_ in enumerate(lines): s.text(cx, y + i * 13, t_, 10.6, MUTED)
-def cf_lane(y, h, title, lines):
-    s.rect(DX + 40, y, 1540, h, '#fbfcfe', ACC, 8, 1.3, '3 4')
-    s.text(24, y + 24, title, 14.5, INK, 'start', '700')
-    for i, t_ in enumerate(lines): s.text(24, y + 44 + i * 15, t_, 11.2, MUTED, 'start')
-def cf_proc(x, yc, w, name, sub=(), tag=None, h=40, mono=True):
-    e = El(x, yc, w, h)
-    s.rect(e.x, yc - h / 2, w, h, WHITE, INK, 3, 1.5)
-    s.text(e.x + w / 2, yc + 4.5, name, 12.3, INK, 'middle', '600', mono)
-    if tag: s.text(e.x + w / 2, yc - h / 2 - 6, tag, 10.4, MUTED)
-    cf_sub(e.x + w / 2, yc + h / 2 + 14, sub)
-    return e
-def cf_wire(x, yc, w, name, sub=(), ext=False):
-    e = El(x, yc, w, 26)
-    s.rect(e.x, yc - 13, w, 26, BAND if ext else '#eef4ff', MUTED if ext else ACC, 5, 1.4, '5 3' if ext else None)
-    s.text(e.x + w / 2, yc + 4.3, name, 12, INK if ext else '#0a3069', 'middle', '600')
-    cf_sub(e.x + w / 2, yc + 27, sub)
-    return e
-def cf_port(x, yc, w, key, name, sub=()):
-    e = El(x, yc, w, 28); col, tint = PC[key]; X = e.x
-    pts = f'{X},{yc - 14} {X + w - 12},{yc - 14} {X + w},{yc} {X + w - 12},{yc + 14} {X},{yc + 14}'
-    s.items.append(f'<polygon points="{pts}" fill="{tint}" stroke="{col}" stroke-width="1.7" stroke-linejoin="round"/>')
-    s.text(X + (w - 8) / 2, yc + 4.5, f'{key}  {name}', 12.2, col, 'middle', '700')
-    cf_sub(X + (w - 8) / 2, yc + 28, sub)
-    return e
-def cf_conn(a, b):
-    (x1, y1), (x2, y2) = a, b; mx = (x1 + x2) / 2
-    s.items.append(f'<path d="M{x1:.0f},{y1:.0f} C{mx:.0f},{y1:.0f} {mx:.0f},{y2:.0f} {x2:.0f},{y2:.0f}" fill="none" stroke="{INK}" stroke-width="1.4"/>')
-    for x, y in (a, b): s.items.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="3" fill="{INK}"/>')
-def cf_rpath(pts, col=INK, dash=None, sw=1.4, dots=True, r=9):
-    pts = [(x + DX, y) for x, y in pts]
-    d = f'M{pts[0][0]:.0f},{pts[0][1]:.0f}'
+CF_LEGEND = ('A box is a process. A blue node is a wire: a named thing one process hands another. A wire that leaves its lane is '
+             'cut into a pair of ports with one name; a dashed line joins a pair. Left to right inside a lane.')
+
+
+def cf_h(kind, w, name, sub=(), mono=None):
+    mono = (kind == 'proc') if mono is None else mono
+    inner = w - (30 if kind == 'port' else 16)
+    nl = wrap(name, inner, SZ, True, mono)
+    sl = [x for t in sub for x in wrap(t, inner)]
+    return (len(nl) + len(sl)) * LH + 12
+
+
+def cf_el(s, kind, x, y, w, name, sub=(), key=None, tag=None, h=None, mono=None):
+    """One element of the control flow: proc, wire, ext (the OS) or port."""
+    mono = (kind == 'proc') if mono is None else mono
+    label = f'{key}  {name}' if key else name
+    h = max(h or 0, cf_h(kind, w, label, sub, mono))
+    inner = w - (30 if kind == 'port' else 16)
+    nl = wrap(label, inner, SZ, True, mono)
+    sl = [t_ for t in sub for t_ in wrap(t, inner)]
+    if kind == 'proc':
+        s.rect(x, y, w, h, WHITE, INK, 3, 1.5)
+        col = INK
+    elif kind == 'wire':
+        s.rect(x, y, w, h, '#eef4ff', ACC, 5, 1.4)
+        col = '#0a3069'
+    elif kind == 'ext':
+        s.rect(x, y, w, h, BAND, MUTED, 5, 1.4, '5 3')
+        col = INK
+    else:
+        col, tint = PC[key]
+        pts = f'{x},{y} {x + w - 14},{y} {x + w},{y + h / 2} {x + w - 14},{y + h} {x},{y + h}'
+        s.items.append(f'<polygon points="{pts}" fill="{tint}" stroke="{col}" stroke-width="1.7" stroke-linejoin="round"/>')
+        s.segs += [((x, y), (x + w - 14, y)), ((x, y + h), (x + w - 14, y + h)), ((x, y), (x, y + h))]
+    cx = x + (w - 14) / 2 if kind == 'port' else x + w / 2
+    top = y + (h - (len(nl) + len(sl)) * LH) / 2
+    for i, t in enumerate(nl):
+        s.text(cx, top + i * LH + LH / 2 + 5, t, SZ, col, 'middle', True, mono)
+    top += len(nl) * LH
+    for i, t in enumerate(sl):
+        s.text(cx, top + i * LH + LH / 2 + 5, t, SZ, MUTED, 'middle')
+    if tag:
+        s.text(x + w / 2, y - 7, tag, SZ, MUTED, 'middle')
+    return Box(x, y, w, h)
+
+
+def cf_conn(s, a, b, col=INK):
+    (x1, y1), (x2, y2) = a, b
+    mx = (x1 + x2) / 2
+    s.items.append(f'<path d="M{x1:.1f},{y1:.1f} C{mx:.1f},{y1:.1f} {mx:.1f},{y2:.1f} {x2:.1f},{y2:.1f}" fill="none" stroke="{col}" stroke-width="1.4"/>')
+    for x, y in (a, b):
+        s.circle(x, y, 3, col)
+
+
+def cf_path(s, pts, col=INK, dash=None, sw=1.4, dots=True, r=8):
+    d = f'M{pts[0][0]:.1f},{pts[0][1]:.1f}'
     for i in range(1, len(pts) - 1):
         (x0, y0), (x1, y1), (x2, y2) = pts[i - 1], pts[i], pts[i + 1]
+
         def toward(ax, ay, bx, by):
-            L = max(1e-6, ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5); k = min(r, L / 2) / L
+            n = max(1e-6, ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5)
+            k = min(r, n / 2) / n
             return ax + (bx - ax) * k, ay + (by - ay) * k
-        ax, ay = toward(x1, y1, x0, y0); bx, by = toward(x1, y1, x2, y2)
-        d += f' L{ax:.0f},{ay:.0f} Q{x1:.0f},{y1:.0f} {bx:.0f},{by:.0f}'
-    d += f' L{pts[-1][0]:.0f},{pts[-1][1]:.0f}'
+        ax, ay = toward(x1, y1, x0, y0)
+        bx, by = toward(x1, y1, x2, y2)
+        d += f' L{ax:.1f},{ay:.1f} Q{x1:.1f},{y1:.1f} {bx:.1f},{by:.1f}'
+    d += f' L{pts[-1][0]:.1f},{pts[-1][1]:.1f}'
     da = f' stroke-dasharray="{dash}"' if dash else ''
     s.items.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{sw}"{da}/>')
+    s.segs += list(zip(pts, pts[1:]))
     if dots:
-        for x, y in (pts[0], pts[-1]): s.items.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="3" fill="{col}"/>')
-def cf_cut(key, pts): cf_rpath(pts, PC[key][0], '5 4', 1.6, False)
+        for x, y in (pts[0], pts[-1]):
+            s.circle(x, y, 3, col)
 
-s.text(24, 38, 'GUI.Forms control flow, cut by lane', 20, INK, 'start', '600')
-s.text(24, 60, 'A box is a process. A blue node is a wire: a named thing one process hands another. A wire that leaves its lane is cut into a pair of ports with one name; a dashed line joins each pair. Left to right inside a lane.', 12.5, MUTED, 'start')
 
-# ---- lane 1: per entry
-cf_lane(96, 270, 'Per entry', ['Interaction, with Evaluation', 'and Acquisition on demand.', 'UI thread. No frame is', 'involved: a burst of input', 'goes round many times', 'before anything is drawn.'])
-ext = cf_wire(60, 186, 120, 'native entry', ['input, posted work,', 'timer, display tick'], True)
-disp = cf_proc(220, 186, 120, 'dispatch', ['one at a time,', 'to completion'], 'Interaction')
-wr = cf_wire(380, 186, 90, 'write', ['value changes now'])
-mk = cf_proc(510, 186, 110, 'mark_dirty', ['a typed mark only:', 'no layout, no paint'], 'Interaction')
-pa = cf_port(880, 186, 160, 'α', 'PendingTouch', ['marks, merged by OR', 'per Segment'])
-q = cf_wire(380, 281, 90, 'question')
-rb = cf_proc(510, 256, 110, 'read barrier', ['Evaluation, for what is dirty'], None, 28, False)
-rv = cf_proc(510, 306, 110, 'resolver', ['Acquisition, for what it needs'], None, 28, False)
-an1 = cf_wire(670, 256, 140, 'arranged geometry'); an2 = cf_wire(670, 306, 140, 'resolved state')
-col = cf_proc(1290, 186, 110, 'collect', ['every entry ends here;', 'a frame begins nowhere else'], 'Interaction', 60, False)
-gin = cf_port(1090, 256, 150, 'γ', 'region')
-rd = cf_wire(1440, 150, 130, 'redraw rectangles', ['to OS, one per rectangle'], True)
-wk = cf_wire(1440, 212, 130, 'wake', ['armed at next_wake()'], True)
-bo = cf_port(1440, 290, 130, 'β', 'take_damage', ['opens a frame'])
-cf_conn(ext.r(), disp.l(-8)); cf_conn(disp.r(-8), wr.l()); cf_conn(wr.r(), mk.l()); cf_conn(mk.r(), pa.l())
-cf_conn(disp.r(8), q.l()); cf_conn(q.r(), rb.l()); cf_conn(q.r(), rv.l()); cf_conn(rb.r(), an1.l()); cf_conn(rv.r(), an2.l())
-cf_rpath([(810, 256), (838, 256), (838, 346), (196, 346), (196, 194), (220, 194)])
-cf_rpath([(810, 306), (838, 306)])
-s.text(DX + 210, 360, 'answers return to their handler: this loop runs inside one entry', 10.6, MUTED, 'start')
-cf_rpath([(280, 166), (280, 124), (1262, 124), (1262, 170), (1290, 170)])
-s.text(DX + 760, 118, 'entry ends', 10.6, MUTED)
-cf_conn(gin.r(), col.l(14)); cf_conn(col.r(-16), rd.l()); cf_conn(col.r(0), wk.l()); cf_conn(col.r(16), bo.l())
+def cf_cut(s, key, pts):
+    cf_path(s, pts, PC[key][0], '5 4', 1.7, False)
 
-# ---- lane 2: frame preparation
-cf_lane(420, 216, 'Frame preparation', ['Evaluation, Acquisition,', 'Production.', 'Window frame sequence,', 'at take_damage and again at', 'draw. Bits drive every step:', 'cost follows what changed,', 'not tree size.'])
-a2 = cf_port(60, 496, 150, 'α', 'PendingTouch'); b2 = cf_port(60, 566, 150, 'β', 'take_damage')
-st = cf_proc(250, 531, 100, 'settle', ['marks become', 'owed work'], 'Evaluation')
-fb = cf_wire(390, 531, 100, 'FrameBit', ['resolve_owed,', 'describe_owed,', 'present_owed'])
-rs = cf_proc(530, 496, 100, 'resolve', [], 'Acquisition', 30); ly = cf_proc(530, 566, 100, 'layout', ['measure, arrange'], 'Evaluation', 30)
-wrs = cf_wire(670, 496, 120, 'resolved state'); wge = cf_wire(670, 566, 120, 'geometry')
-ds = cf_proc(830, 531, 100, 'describe', ['paint routine,', 'once per owed'], 'Production')
-sp = cf_wire(970, 531, 110, 'specification', ['parts, covers,', 'commands'])
-pr = cf_proc(1120, 531, 90, 'present', ['no routine runs'], 'Production')
-pc = cf_wire(1250, 531, 90, 'picture', ['paint list per', 'control, plane'])
-pl = cf_proc(1370, 531, 56, 'plan', [], 'Production')
-g2 = cf_port(1450, 492, 122, 'γ', 'region', ['old picture against new'])
-d2 = cf_port(1450, 572, 122, 'δ', 'window plan')
-cf_conn(a2.r(), st.l(-8)); cf_conn(b2.r(), st.l(8)); cf_conn(st.r(), fb.l()); cf_conn(fb.r(), rs.l()); cf_conn(fb.r(), ly.l())
-cf_conn(rs.r(), wrs.l()); cf_conn(ly.r(), wge.l()); cf_conn(wrs.r(), ds.l(-8)); cf_conn(wge.r(), ds.l(8))
-cf_conn(ds.r(), sp.l()); cf_conn(sp.r(), pr.l()); cf_conn(pr.r(), pc.l()); cf_conn(pc.r(), pl.l()); cf_conn(pl.r(-8), g2.l()); cf_conn(pl.r(8), d2.l())
 
-# ---- lane 3: draw
-cf_lane(690, 150, 'Draw', ['Generation.', 'No control code, no theme', 'lookup, no layout.'])
-d3 = cf_port(240, 736, 150, 'δ', 'window plan')
-dr = cf_wire(60, 790, 120, 'draw request', ['OS, for rectangles', 'collect asked for'], True)
-ga = cf_proc(430, 765, 100, 'gather', ['plan items under rectangles;', 'hidden ones skipped'], 'Generation', 40, False)
-fbt = cf_wire(600, 765, 110, 'frame batch', ['runs by level, kind'])
-gn = cf_proc(780, 765, 100, 'generate', ['stx_skia kernels;', 'levels on a thread pool'], 'Generation', 40, False)
-e3 = cf_port(950, 765, 160, 'ε', 'window raster', ['region drawn'])
-cf_conn(d3.r(), ga.l(-8)); cf_conn(dr.r(), ga.l(8)); cf_conn(ga.r(), fbt.l()); cf_conn(fbt.r(), gn.l()); cf_conn(gn.r(), e3.l())
-s.text(DX + 1180, 752, 'Preparation runs again before gather: OS schedules', 11, MUTED, 'start')
-s.text(DX + 1180, 768, 'draw, and marks can arrive between.', 11, MUTED, 'start')
-s.text(DX + 1180, 790, 'Items of one level share no pixel, so a level is', 11, MUTED, 'start')
-s.text(DX + 1180, 806, 'drawn by several threads without locks.', 11, MUTED, 'start')
+def cf_lane(s, y, title, desc):
+    """Lane title and description; returns (index for the frame, first free y)."""
+    at = len(s.items)
+    s.text(L + 12, y + 24, title, 16, INK, bold=True)
+    b = s.para(L + 12, y + 24 + 22, desc, 400)
+    return at, b + 4
 
-# ---- lane 4: emission
-cf_lane(894, 196, 'Emission', ['Managed by a host.', 'GUI.Forms output goes', 'out opaque.'])
-e4 = cf_port(950, 950, 160, 'ε', 'window raster')
-z4 = cf_port(300, 1010, 130, 'ζ', 'frame')
-plf = cf_proc(480, 1010, 140, 'place live frames', ['copy damaged rows; repaint', 'what is drawn above'], 'Emission', 40, False)
-h4 = cf_port(700, 1042, 150, 'η', 'presented', ['generation shown,', 'display timing'])
-hand = cf_proc(1180, 965, 100, 'hand to OS', [], 'Emission', 40, False)
-scr = cf_wire(1340, 936, 120, 'pixels on screen', [], True)
-rc = cf_wire(1340, 1000, 120, 'PaintReceipt', ['rendered revision becomes', 'presented only by it'], True)
-cf_conn(z4.r(), plf.l()); cf_conn(plf.r(-8), hand.l(8)); cf_conn(plf.r(8), h4.l()); cf_conn(e4.r(), hand.l(-8)); cf_conn(hand.r(-8), scr.l()); cf_conn(hand.r(8), rc.l())
 
-# ---- lane 5: producer
-cf_lane(1134, 110, 'Producer', ['Its own thread and clock.', 'A stalled UI thread never', 'stops it.'])
-h5 = cf_port(60, 1184, 130, 'η', 'presented')
-pcr = cf_proc(230, 1184, 130, 'LiveSurfacePacer', ['inventory or display pacing'])
-ms = cf_wire(400, 1184, 90, 'may start')
-aq = cf_proc(530, 1184, 140, 'try_acquire_write', ['never blocks'])
-ls = cf_wire(710, 1184, 90, 'write lease')
-pb = cf_proc(840, 1184, 120, 'publish(damage)', ['a whole frame'])
-z5 = cf_port(1000, 1184, 110, 'ζ', 'frame')
-cf_conn(h5.r(), pcr.l()); cf_conn(pcr.r(), ms.l()); cf_conn(ms.r(), aq.l()); cf_conn(aq.r(), ls.l()); cf_conn(ls.r(), pb.l()); cf_conn(pb.r(), z5.l())
+def cf_lane_end(s, at, top, bottom):
+    s.rect(L, top, R - L, bottom - top, '#fbfcfe', ACC, 8, 1.3, '3 4', check=False, at=at)
+    return bottom
 
-# ---- cuts: one dashed line per port pair
-cf_cut('α', [(888, 200), (888, 384), (135, 384), (135, 482)])
-cf_cut('β', [(1452, 304), (1452, 406), (48, 406), (48, 566), (60, 566)])
-cf_cut('γ', [(1512, 478), (1512, 395), (1102, 395), (1102, 270)])
-cf_cut('δ', [(1462, 586), (1462, 662), (252, 662), (252, 722)])
-cf_cut('ε', [(962, 779), (962, 936)])
-cf_cut('η', [(712, 1056), (712, 1118), (125, 1118), (125, 1170)])
-cf_cut('ζ', [(1055, 1170), (1055, 1106), (312, 1106), (312, 1024)])
 
-s.text(24, 1276, 'Reading it: a write crosses to a frame only as marks (α). Production starts only when an entry ends in collect (β), and what comes back is a region (γ). Draw starts only when OS asks, reads a plan (δ) and', 11.5, MUTED, 'start')
-s.text(24, 1294, 'runs no control code. A producer meets a window at two ports only: a published frame (ζ) and a report of what was shown (η). Grey dashed nodes are OS: redraw rectangles leave lane 1 and return as a draw request.', 11.5, MUTED, 'start')
-s.text(24, 1316, 'Form after cut hypergraphs of string diagrams.', 11, MUTED, 'start')
-s.out('control-flow.svg', 'GUI.Forms control flow as lanes of processes, wires and ports')
+L_ = lambda b, dy=0: (b.x, b.cy + dy)
+R_ = lambda b, dy=0: (b.r, b.cy + dy)
 
-# ---------------- diagram 14: who names whom, with the exceptions traced
-import json as _json
-_m = _json.loads((OUT / 'layer_matrix.json').read_text())
-_a = _m
-AREAS = _a['areas']
-s = Svg(1500, 820)
-s.text(40, 40, 'Who names whom in GUI.Forms core', 20, INK, 'start', '600')
-s.text(40, 62, 'A row names its columns. Areas stand in the layer manifest\'s order, lowest first, so the rule is a lower triangle: an area names only areas before it.', 12.5, MUTED, 'start')
-s.text(40, 80, 'A number is how many distinct names. Above the diagonal nothing stands unless the manifest names it as an exception. Dashed grey cells are recorded counts, which may fall and never rise.', 12.5, MUTED, 'start')
-CW, CH, MX, MY = 70, 44, 150, 150
-short = lambda a: a.split('/')[-1]
-EXC, HELD = '#9a6700', '#cf222e'
-for j, a in enumerate(AREAS):
-    s.text(MX + j * CW + CW / 2, MY - 12, short(a), 10.3, INK if j < 9 else MUTED, 'middle', '600')
-    s.text(MX - 10, MY + j * CH + CH / 2 + 4, short(a), 11.5, INK if j < 9 else MUTED, 'end', '600')
-s.text(MX + 4.5 * CW, MY - 34, 'is named', 11.5, MUTED)
-s.text(40, MY + 5.5 * CH, 'names', 11.5, MUTED, 'start')
-cell_at = {}
-for i, src in enumerate(AREAS):
-    for j, dst in enumerate(AREAS):
-        x, y = MX + j * CW, MY + i * CH
-        c = _a['cells'].get(f'{src} -> {dst}')
-        if i == j:
-            s.rect(x, y, CW, CH, '#d0d7de', '#d0d7de', 0, 1)
-            continue
-        if j < i:
-            n = c['names'] if c else 0
-            shade = '#ffffff' if not n else ['#eef4ff', '#dbe8ff', '#c2d8ff', '#a6c5ff'][min(3, len(str(n)) - 1 + (1 if n >= 30 else 0))]
-            s.rect(x, y, CW, CH, shade, '#d0d7de', 0, 1)
-            if n: s.text(x + CW / 2, y + CH / 2 + 4.5, str(n), 12.5, '#0a3069')
-            continue
-        exempt = c.get('exempt', []) if c else []
-        held = (len(c.get('upward_names', [])) + c.get('upward_includes', 0)) if c else 0
-        if not c or not (exempt or held):
-            s.rect(x, y, CW, CH, '#fbfcfd', '#e6eaef', 0, 1)
-            continue
-        if not exempt:
-            s.rect(x + 1.5, y + 1.5, CW - 3, CH - 3, '#f6f8fa', '#8c959f', 3, 1.2, '4 3')
-            s.text(x + CW / 2, y + CH / 2 + 4.5, str(held), 12.5, MUTED)
-            continue
-        s.rect(x + 1.5, y + 1.5, CW - 3, CH - 3, '#fff8e6', EXC, 3, 2)
-        s.text(x + CW / 2, y + CH / 2 + 4.5, str(len(exempt)), 12.5, EXC, 'middle', '700')
-        if held: s.text(x + CW - 6, y + 13, '+' + str(held), 9.5, MUTED, 'end')
-        cell_at[(short(src), short(dst))] = (x + CW - 2, y + CH - 5, x + CW / 2, y)
-# diagonal guide
-s.items.append(f'<path d="M{MX},{MY} L{MX + 11 * CW},{MY + 11 * CH}" stroke="#8c959f" stroke-width="1" stroke-dasharray="4 4" fill="none"/>')
-s.text(MX + 1.0 * CW, MY + 2.5 * CH + 4, 'allowed', 12, '#0a3069', 'middle', '600')
-s.text(MX + 2.2 * CW, MY + 0.55 * CH, 'must stay empty', 12, MUTED, 'start', '600')
-# ---- the overlay: each exception traced from its cells to why it is needed
-CX, CW2 = 985, 480
-notes = [
-    ('E7', EXC, [('theme', 'control'), ('theme', 'window')], 'theme names Control and Window',
-     ['Theme\'s public declarations take a control or a window (part painting, the canvas look,',
-      'a window\'s backdrop). They are declared in theme and defined in control and resolver;',
-      'callers call them there. The theme area itself reads no control.']),
-    ('E1', EXC, [('control', 'surface_root')], 'control names SurfaceRoot and its access types',
-     ['A control tree and its root are mutual by design: a control reaches its root to mark,',
-      'to take capture and focus. The list of names is frozen.']),
-    ('E2', EXC, [('control', 'window'), ('surface_root', 'window')], 'control and surface_root name Window',
-     ['A control\'s window() and the root\'s link back to the window presenting it.',
-      'It observes and never owns.']),
-    ('E3', EXC, [('surface_root', 'controls'), ('window', 'controls')], 'surface_root and window name RuleSet',
-     ['A designed seam: core holds a window\'s rule set and never names its members.']),
+
+@figure
+def control_flow():
+    s = Svg()
+    y = s.header('GUI.Forms control flow, lane 1: per entry', CF_LEGEND)
+    top = y + 8
+    at, y = cf_lane(s, top, 'Per entry', 'Interaction, with Evaluation and Acquisition on demand. UI thread. No frame is involved: '
+                    'a burst of input goes round many times before anything is drawn.')
+    ya = y + 26
+    ha = max(cf_h('ext', 118, 'native entry', ['input, posted work, timer, display tick']),
+             cf_h('proc', 92, 'dispatch', ['one at a time, to completion']), cf_h('wire', 76, 'write', ['value changes now']),
+             cf_h('proc', 100, 'mark_dirty', ['a typed mark only: no layout, no paint']),
+             cf_h('port', 170, 'α  PendingTouch', ['marks, merged by OR per Segment']))
+    ext = cf_el(s, 'ext', L + 12, ya, 118, 'native entry', ['input, posted work, timer, display tick'], h=ha)
+    disp = cf_el(s, 'proc', L + 150, ya, 92, 'dispatch', ['one at a time, to completion'], tag='Interaction', h=ha)
+    wr = cf_el(s, 'wire', L + 262, ya, 76, 'write', ['value changes now'], h=ha)
+    mk = cf_el(s, 'proc', L + 358, ya, 100, 'mark_dirty', ['a typed mark only: no layout, no paint'], tag='Interaction', h=ha)
+    pa = cf_el(s, 'port', R - 12 - 170, ya, 170, 'PendingTouch', ['marks, merged by OR per Segment'], key='α', h=ha)
+    cf_conn(s, R_(ext), L_(disp, -10)); cf_conn(s, R_(disp, -10), L_(wr)); cf_conn(s, R_(wr), L_(mk)); cf_conn(s, R_(mk), L_(pa))
+    yb = ya + ha + 26
+    q = cf_el(s, 'wire', L + 262, yb + 30, 90, 'question')
+    rb = cf_el(s, 'proc', L + 380, yb, 150, 'read barrier', ['Evaluation, for what is dirty'], mono=False)
+    rv = cf_el(s, 'proc', L + 380, rb.b + 12, 150, 'resolver', ['Acquisition, for what it needs'], mono=False, h=rb.h)
+    an1 = cf_el(s, 'wire', R - 12 - 88, rb.y, 88, 'arranged geometry', h=rb.h)
+    an2 = cf_el(s, 'wire', R - 12 - 88, rv.y, 88, 'resolved state', h=rv.h)
+    q = Box(q.x, q.y, q.w, q.h)
+    cf_path(s, [(disp.r, disp.cy + 10), (disp.r + 10, disp.cy + 10), (disp.r + 10, q.cy), (q.x, q.cy)])
+    cf_conn(s, R_(q), L_(rb)); cf_conn(s, R_(q), L_(rv)); cf_conn(s, R_(rb), L_(an1)); cf_conn(s, R_(rv), L_(an2))
+    lb = rv.b + 22
+    cf_path(s, [(an1.r, an1.cy), (R - 4, an1.cy), (R - 4, lb), (disp.x + 20, lb), (disp.x + 20, disp.b)])
+    cf_path(s, [(an2.r, an2.cy), (R - 4, an2.cy)], dots=False)
+    s.circle(an2.r, an2.cy, 3, INK)
+    s.text(disp.x + 24, lb + 20, 'answers return to their handler: this loop runs inside one entry', SZ, MUTED)
+    yc = lb + 66
+    hc = cf_h('proc', 220, 'damage collection', ['collectDamage, collect_damage or service_windows; every entry ends here; '
+                                                 'a frame begins nowhere else'], False)
+    col = cf_el(s, 'proc', L + 190, yc, 220, 'damage collection', ['collectDamage, collect_damage or service_windows; every entry '
+                                                                  'ends here; a frame begins nowhere else'], tag='Interaction', mono=False)
+    gin = cf_el(s, 'port', L + 12, col.cy - 22, 140, 'region', key='γ', h=44)
+    ox = R - 12 - 170
+    rd = cf_el(s, 'ext', ox, yc - 14, 170, 'redraw rectangles', ['to OS, one per rectangle'])
+    wk = cf_el(s, 'ext', ox, rd.b + 10, 170, 'wake', ['armed at next_wake()'])
+    bo = cf_el(s, 'port', ox, wk.b + 10, 170, 'take_damage', ['opens a frame'], key='β')
+    cf_conn(s, R_(gin), L_(col)); cf_conn(s, R_(col, -14), L_(rd)); cf_conn(s, R_(col), L_(wk)); cf_conn(s, R_(col, 14), L_(bo))
+    ex = disp.x + 8
+    cf_path(s, [(ex, disp.b), (ex, yc - 34), (col.x + 30, yc - 34), (col.x + 30, col.y)])
+    s.text(ex - 8, yc - 40, 'entry ends', SZ, MUTED, 'end')
+    bottom = cf_lane_end(s, at, top, max(bo.b, col.b) + 16)
+    y = bottom + 28
+    for t in ['Reading it: a write crosses to a frame only as marks (α). Production starts only when an entry ends in damage '
+              'collection (β), and what comes back is a region (γ). Gray dashed nodes are OS: redraw rectangles leave this lane '
+              'and return as a draw request (lane 3).',
+              'Form after cut hypergraphs of string diagrams.']:
+        y = s.para(L, y, t) + 6
+    s.h = y - 6
+    s.out('control-flow.svg', 'GUI.Forms control flow, lane 1: per entry, from native entry to damage collection')
+
+
+@figure
+def control_flow_frame():
+    s = Svg()
+    y = s.header('GUI.Forms control flow, lane 2: frame preparation', CF_LEGEND)
+    top = y + 8
+    at, y = cf_lane(s, top, 'Frame preparation', 'Evaluation, Acquisition, Production. Window frame sequence, at take_damage '
+                    'and again at draw. Bits drive every step: cost follows what changed, not tree size.')
+    y1 = y + 30
+    a2 = cf_el(s, 'port', L + 12, y1, 172, 'PendingTouch', key='α', h=40)
+    b2 = cf_el(s, 'port', L + 12, a2.b + 12, 172, 'take_damage', key='β', h=40)
+    st = cf_el(s, 'proc', L + 208, y1 + 10, 104, 'settle', ['marks become owed work'], tag='Evaluation')
+    fb = cf_el(s, 'wire', L + 334, y1 + 4, 140, 'FrameBit', ['resolve_owed, describe_owed, present_owed'])
+    rs = cf_el(s, 'proc', R - 12 - 132, y1, 132, 'resolve', [], tag='Acquisition', h=40)
+    ly = cf_el(s, 'proc', R - 12 - 132, rs.b + 30, 132, 'layout', ['measure, arrange'], tag='Evaluation')
+    cf_conn(s, R_(a2), L_(st, -8)); cf_conn(s, R_(b2), L_(st, 8)); cf_conn(s, R_(st), L_(fb))
+    cf_conn(s, R_(fb), L_(rs)); cf_conn(s, R_(fb), L_(ly))
+    g1 = max(ly.b, b2.b, fb.b) + 24
+    y2 = g1 + 34
+    wrs = cf_el(s, 'wire', L + 12, y2, 136, 'resolved state', h=40)
+    wge = cf_el(s, 'wire', L + 12, wrs.b + 12, 136, 'geometry', h=40)
+    cf_path(s, [(rs.r, rs.cy), (R - 2, rs.cy), (R - 2, g1 + 6), (L + 2, g1 + 6), (L + 2, wrs.cy), (wrs.x, wrs.cy)])
+    cf_path(s, [(ly.r, ly.cy), (R - 7, ly.cy), (R - 7, g1 + 14), (L + 7, g1 + 14), (L + 7, wge.cy), (wge.x, wge.cy)])
+    ds = cf_el(s, 'proc', L + 174, y2 + 6, 120, 'describe', ['paint routine, once per owed'], tag='Production')
+    sp = cf_el(s, 'wire', L + 318, y2 + 12, 140, 'specification', ['parts, covers, commands'])
+    pr = cf_el(s, 'proc', R - 12 - 150, y2 + 12, 150, 'present', ['no routine runs'], tag='Production')
+    cf_conn(s, R_(wrs), L_(ds, -8)); cf_conn(s, R_(wge), L_(ds, 8)); cf_conn(s, R_(ds), L_(sp)); cf_conn(s, R_(sp), L_(pr))
+    g2 = max(wge.b, ds.b, sp.b, pr.b) + 24
+    y3 = g2 + 34
+    pc = cf_el(s, 'wire', L + 12, y3, 160, 'picture', ['paint list per control, plane'])
+    pl = cf_el(s, 'proc', L + 230, pc.cy - 20, 90, 'plan', [], tag='Production', h=40)
+    g2_ = cf_el(s, 'port', R - 12 - 220, y3 - 10, 220, 'region', ['old picture against new'], key='γ')
+    d2 = cf_el(s, 'port', R - 12 - 220, g2_.b + 12, 220, 'window plan', key='δ', h=40)
+    cf_path(s, [(pr.r, pr.cy), (R - 2, pr.cy), (R - 2, g2 + 8), (L + 2, g2 + 8), (L + 2, pc.cy), (pc.x, pc.cy)])
+    cf_conn(s, R_(pc), L_(pl)); cf_conn(s, R_(pl, -8), L_(g2_)); cf_conn(s, R_(pl, 8), L_(d2))
+    bottom = cf_lane_end(s, at, top, max(d2.b, pc.b) + 18)
+    y = bottom + 28
+    y = s.para(L, y, 'Reading it: marks (α) and the frame opened at take_damage (β) come from lane 1; the region (γ) goes back '
+               'to lane 1, the window plan (δ) on to lane 3.') + 6
+    s.h = y - 6
+    s.out('control-flow-frame.svg', 'GUI.Forms control flow, lane 2: frame preparation, from marks to region and window plan')
+
+
+@figure
+def control_flow_output():
+    s = Svg()
+    y = s.header('GUI.Forms control flow, lanes 3 and 4: draw, emission', CF_LEGEND)
+    # lane 3: draw
+    top3 = y + 8
+    at3, y = cf_lane(s, top3, 'Draw', 'Generation. No control code, no theme lookup, no layout.')
+    y1 = y + 30
+    d3 = cf_el(s, 'port', L + 12, y1, 150, 'window plan', key='δ', h=40)
+    dr = cf_el(s, 'ext', L + 12, d3.b + 12, 150, 'draw request', ['OS, for rectangles damage collection asked for'])
+    ga = cf_el(s, 'proc', L + 196, y1 + 14, 130, 'gather', ['plan items under rectangles; hidden ones skipped'], tag='Generation', mono=False)
+    fbt = cf_el(s, 'wire', L + 350, y1 + 30, 110, 'frame batch', ['runs by level, kind'])
+    gn = cf_el(s, 'proc', R - 12 - 160, y1 + 14, 160, 'generate', ['stx_skia kernels; levels on a thread pool'], tag='Generation', mono=False)
+    cf_conn(s, R_(d3), L_(ga, -8)); cf_conn(s, R_(dr), L_(ga, 8)); cf_conn(s, R_(ga), L_(fbt)); cf_conn(s, R_(fbt), L_(gn))
+    r2 = max(dr.b, ga.b, gn.b) + 22
+    e3 = cf_el(s, 'port', R - 12 - 180, r2, 180, 'window raster', ['region drawn'], key='ε')
+    cf_conn(s, (gn.cx, gn.b), (e3.cx - 7, e3.y))
+    ny = s.para(L + 12, r2 + 14, 'Preparation runs again before gather: OS schedules draw, and marks can arrive between.', 400) + 4
+    ny = s.para(L + 12, ny, 'Items of one level share no pixel, so a level is drawn by several threads without locks.', 400)
+    b3 = cf_lane_end(s, at3, top3, max(e3.b, ny - 8) + 16)
+    # lane 4: emission
+    top4 = b3 + 30
+    at4, y = cf_lane(s, top4, 'Emission', 'Managed by a host. GUI.Forms output goes out opaque.')
+    y4 = y + 12
+    e4 = cf_el(s, 'port', L + 330, y4, 180, 'window raster', key='ε', h=40)
+    r4 = e4.b + 34
+    z4 = cf_el(s, 'port', L + 12, r4 + 14, 120, 'frame', key='ζ', h=44)
+    plf = cf_el(s, 'proc', L + 156, r4, 150, 'place live frames', ['copy damaged rows; repaint what is drawn above'], mono=False)
+    hand = cf_el(s, 'proc', L + 330, r4 + 14, 110, 'hand to OS', [], mono=False, h=50)
+    scr = cf_el(s, 'ext', R - 12 - 170, r4 - 10, 170, 'pixels on screen', [])
+    rc = cf_el(s, 'ext', R - 12 - 170, scr.b + 12, 170, 'PaintReceipt', ['rendered revision becomes presented only by it'], mono=True)
+    h4 = cf_el(s, 'port', plf.x, plf.b + 22, 170, 'presented', ['generation shown, display timing'], key='η')
+    cf_conn(s, R_(z4), L_(plf)); cf_conn(s, R_(plf), L_(hand, 8))
+    cf_path(s, [(plf.x + 20, plf.b), (plf.x + 20, h4.y)])
+    cf_path(s, [(hand.x + 30, e4.b), (hand.x + 30, hand.y)])
+    cf_conn(s, R_(hand, -8), L_(scr)); cf_conn(s, R_(hand, 8), L_(rc))
+    s.text(hand.r - 4, hand.y - 8, 'Emission', SZ, MUTED, 'end')
+    s.text(plf.cx, plf.y - 8, 'Emission', SZ, MUTED, 'middle')
+    b4 = cf_lane_end(s, at4, top4, max(rc.b, h4.b) + 16)
+    cf_cut(s, 'ε', [(e3.x + 30, e3.b), (e3.x + 30, top4 - 14), (e4.x + 120, top4 - 14), (e4.x + 120, e4.y)])
+    y = b4 + 28
+    y = s.para(L, y, 'Reading it: draw starts only when the OS asks, reads a plan (δ) and runs no control code. The frame (ζ) '
+               'comes from a producer (lane 5); what was shown (η) goes back to it.') + 6
+    s.h = y - 6
+    s.out('control-flow-output.svg', 'GUI.Forms control flow, lanes 3 and 4: draw and emission, joined by the window raster')
+
+
+@figure
+def control_flow_producer():
+    s = Svg()
+    y = s.header('GUI.Forms control flow, lane 5: producer', CF_LEGEND)
+    top5 = y + 8
+    at5, y = cf_lane(s, top5, 'Producer', 'Its own thread and clock. A stalled UI thread never stops it.')
+    y5 = y + 20
+    h5 = cf_el(s, 'port', L + 12, y5, 130, 'presented', key='η', h=44)
+    pcr = cf_el(s, 'proc', L + 166, y5 - 4, 170, 'LiveSurfacePacer', ['inventory or display pacing'])
+    ms = cf_el(s, 'wire', L + 360, y5, 100, 'may start', h=44)
+    aq = cf_el(s, 'proc', R - 12 - 170, y5 - 4, 170, 'try_acquire_write', ['never blocks'], h=pcr.h)
+    cf_conn(s, R_(h5), L_(pcr)); cf_conn(s, R_(pcr), L_(ms)); cf_conn(s, R_(ms), L_(aq))
+    g5 = max(pcr.b, aq.b) + 18
+    y6 = g5 + 26
+    ls = cf_el(s, 'wire', L + 12, y6, 120, 'write lease', h=44)
+    pb = cf_el(s, 'proc', L + 160, y6 - 4, 170, 'publish(damage)', ['a whole frame'])
+    z5 = cf_el(s, 'port', R - 12 - 130, y6, 130, 'frame', key='ζ', h=44)
+    cf_path(s, [(aq.r, aq.cy), (R - 4, aq.cy), (R - 4, g5 + 4), (L + 4, g5 + 4), (L + 4, ls.cy), (ls.x, ls.cy)])
+    cf_conn(s, R_(ls), L_(pb)); cf_conn(s, R_(pb), L_(z5))
+    b5 = cf_lane_end(s, at5, top5, max(pb.b, z5.b) + 16)
+    y = s.para(L, b5 + 28, 'Reading it: a producer meets a window at two ports only: a published frame (ζ) and a report of what '
+               'was shown (η), both in lane 4.') + 6
+    s.h = y - 6
+    s.out('control-flow-producer.svg', 'GUI.Forms control flow, lane 5: a producer, from presented report to published frame')
+
+
+
+# ---------------------------------------------------------------- who names whom (layer matrix)
+LM_NOTES = [
+    ('E7', [('theme', 'control'), ('theme', 'window')], 'theme names Control and Window',
+     'Theme\'s public declarations take a control or a window (part painting, the canvas look, a window\'s backdrop). They '
+     'are declared in theme and defined in control and resolver; callers call them there. The theme area itself reads no control.'),
+    ('E1', [('control', 'surface_root')], 'control names SurfaceRoot and its access types',
+     'A control tree and its root are mutual by design: a control reaches its root to mark, to take capture and focus. '
+     'The list of names is frozen.'),
+    ('E2', [('control', 'window'), ('surface_root', 'window')], 'control and surface_root name Window',
+     'A control\'s window() and the root\'s link back to the window presenting it. It observes and never owns.'),
+    ('E3', [('surface_root', 'controls'), ('window', 'controls')], 'surface_root and window name RuleSet',
+     'A designed seam: core holds a window\'s rule set and never names its members.'),
 ]
-ny = 150
-for tag, col, cells, head, lines in notes:
-    h = 46 + len(lines) * 16
-    s.rect(CX, ny, CW2, h, WHITE, col, 6, 1.6)
-    s.rect(CX + 10, ny + 10, 44, 20, col, col, 4, 1)
-    s.text(CX + 32, ny + 24.5, tag, 11.5, WHITE, 'middle', '700')
-    s.text(CX + 64, ny + 25, head, 12.8, INK, 'start', '600')
-    for k, line in enumerate(lines):
-        s.text(CX + 14, ny + 48 + k * 16, line, 11.3, MUTED, 'start')
-    for n, key in enumerate(cells):
-        if key not in cell_at: continue
-        x1, y1, xt, yt = cell_at[key]
-        y1 -= [n_[0] for n_ in notes].index(tag) * 3
-        ty = ny + 20 + n * 12
-        bend = CX - 26 - notes.index((tag, col, cells, head, lines)) * 9
-        s.items.append(f'<path d="M{x1:.0f},{y1:.0f} L{bend - 8:.0f},{y1:.0f} Q{bend:.0f},{y1:.0f} {bend:.0f},{y1 + (8 if ty > y1 else -8):.0f} L{bend:.0f},{ty + (-8 if ty > y1 else 8):.0f} Q{bend:.0f},{ty:.0f} {bend + 8:.0f},{ty:.0f} L{CX:.0f},{ty:.0f}" fill="none" stroke="{col}" stroke-width="1.5" opacity="0.9"/>')
-        s.items.append(f'<circle cx="{x1:.0f}" cy="{y1:.0f}" r="3.2" fill="{col}"/>')
-    ny += h + 14
-# ---- scope
-by = MY + 11 * CH + 40
-s.text(40, by, 'Core areas outside the nine are not ranked against each other. Exception text is the manifest\'s, shortened.', 11.8, MUTED, 'start')
-s.h = max(int(by + 30), int(ny + 10))
-s.out('layer-matrix.svg', 'Who names whom among GUI.Forms core areas, with each exception traced to its reason')
-print('written')
+
+
+def _lm_load():
+    m = json.loads((OUT / 'layer_matrix.json').read_text(encoding='utf-8'))
+    ids = {}
+    for e in m['exceptions']:
+        ids.setdefault((e['from'], e['to']), e['id'])
+    return m, ids
+
+
+def _lm_id(ids, src, dst):
+    for key in ((src, dst), ('core/*', dst) if src.startswith('core/') else None, (src, 'core/*') if dst.startswith('core/') else None):
+        if key and key in ids:
+            return ids[key]
+    return ''
+
+
+@figure
+def layer_matrix():
+    m, ids = _lm_load()
+    areas = m['areas']
+    short = lambda a: a.split('/')[-1]
+    s = Svg()
+    y = s.header('Who names whom in GUI.Forms core',
+                 'A row names its columns. Areas stand in the layer manifest\'s order, lowest first, so the rule is a lower '
+                 'triangle: an area names only areas before it. A number is how many distinct names. Above the diagonal '
+                 'nothing stands unless the manifest names it as an exception.')
+    n = len(areas)
+    lw = max(tw(f'{i + 1}  {short(a)}', SZ, True) for i, a in enumerate(areas)) + 14
+    MX = L + lw
+    CW = (R - MX) / n
+    CH = 40
+    MY = y + 40
+    s.text(MX + n * CW / 2, MY - 30, 'is named', SZ, MUTED, 'middle')
+    s.text(L, MY - 8, 'names', SZ, MUTED)
+    for j, a in enumerate(areas):
+        s.text(MX + j * CW + CW / 2, MY - 8, str(j + 1), SZ, INK if j < 9 else MUTED, 'middle', True)
+        s.text(MX - 10, MY + j * CH + CH / 2 + 5, f'{j + 1}  {short(a)}', SZ, INK if j < 9 else MUTED, 'end', True)
+    for i, src in enumerate(areas):
+        for j, dst in enumerate(areas):
+            x, yy = MX + j * CW, MY + i * CH
+            c = m['cells'].get(f'{src} -> {dst}')
+            if i == j:
+                s.rect(x, yy, CW, CH, '#d0d7de', '#d0d7de', 0, 1, check=False)
+                continue
+            if j < i:
+                k = c['names'] if c else 0
+                shade = WHITE if not k else ['#eef4ff', '#dbe8ff', '#c2d8ff', '#a6c5ff'][min(3, len(str(k)) - 1 + (1 if k >= 30 else 0))]
+                s.rect(x, yy, CW, CH, shade, '#d0d7de', 0, 1, check=False)
+                if k:
+                    s.text(x + CW / 2, yy + CH / 2 + 5, str(k), SZ, '#0a3069', 'middle')
+                continue
+            exempt = c.get('exempt', []) if c else []
+            held = (len(c.get('upward_names', [])) + c.get('upward_includes', 0)) if c else 0
+            if not c or not (exempt or held):
+                s.rect(x, yy, CW, CH, '#fbfcfd', '#e6eaef', 0, 1, check=False)
+                continue
+            if not exempt:
+                s.rect(x + 1.5, yy + 1.5, CW - 3, CH - 3, '#f6f8fa', '#8c959f', 3, 1.2, '4 3', check=False)
+                s.text(x + CW / 2, yy + CH / 2 + 5, str(held), SZ, MUTED, 'middle')
+                continue
+            s.rect(x + 1.5, yy + 1.5, CW - 3, CH - 3, '#fff8e6', AMB, 3, 2, check=False)
+            s.text(x + CW / 2, yy + 17, _lm_id(ids, src, dst), SZ, AMB, 'middle', True)
+            label = str(len(exempt)) + (f' +{held}' if held else '')
+            s.text(x + CW / 2, yy + 33, label, SZ, AMB, 'middle')
+    s.items.append(f'<path d="M{MX},{MY} L{MX + n * CW:.1f},{MY + n * CH}" stroke="#8c959f" stroke-width="1" stroke-dasharray="4 4" fill="none"/>')
+    y = MY + n * CH + 30
+    y = _legend(s, y, [('allowed: names used from an earlier area', '#c2d8ff'),
+                       ('named exception: its ID; names it covers (+ names held beyond)', '#fff8e6'),
+                       ('recorded count above the diagonal: may fall, never rise', '#f6f8fa')]) + 12
+    y = s.para(L, y, 'Core areas outside the nine are not ranked against each other (gray rows 10 and 11). Each exception\'s '
+               'reason is in the next figure.') + 6
+    s.h = y - 6
+    s.out('layer-matrix.svg', 'Who names whom among GUI.Forms core areas: a lower triangle with named exceptions')
+
+
+@figure
+def layer_matrix_exceptions():
+    s = Svg()
+    y = s.header('Why each exception above the diagonal is needed', 'Exception text is the manifest\'s, shortened.') + 12
+    for tag, cells, head, text in LM_NOTES:
+        at = len(s.items)
+        top = y
+        s.rect(L + 12, y + 12, 44, 22, AMB, AMB, 4, 1, check=False)
+        s.text(L + 34, y + 28, tag, SZ, WHITE, 'middle', True)
+        b = s.para(L + 68, y + 28, head, R - L - 80, SZ, INK, True)
+        b = s.para(L + 14, b + 4, 'cells: ' + ', '.join(f'{a} → {c}' for a, c in cells), R - L - 28, SZ, AMB)
+        b = s.para(L + 14, b, text, R - L - 28)
+        s.rect(L, top, R - L, b - top - 4, WHITE, AMB, 6, 1.6, at=at)
+        y = b + 10
+    s.h = y - 6
+    s.out('layer-matrix-exceptions.svg', 'Each exception to the layer order, the cells it covers and why it is needed')
+
+
+if __name__ == '__main__':
+    import sys
+    for name, fn in FIGS.items():
+        if len(sys.argv) < 2 or name in sys.argv[1:]:
+            fn()

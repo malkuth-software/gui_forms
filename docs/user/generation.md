@@ -22,6 +22,8 @@ the first band, below which no control code, theme lookup or layout runs.
 
 ![Five columns, left to right: pictures (one paint list per control per plane, written at the describe step and kept), the window plan (kept, updated only where a picture changed), the frame (Gather selects items under the painted rectangles, Generate draws them level by level), the stx_skia kernels (blitters and generators) and the raster. Below them, the item kinds are colored by group: straight through, to generate, and scopes.](diagrams/generation.svg)
 
+![From the window plan to pixels: gather, generate and the route table call stx_skia kernels, which write the window raster](diagrams/generation-kernels.svg)
+
 ## Input: a picture is a list of items
 
 A picture (one per control per paint plane) is a list of fixed-size

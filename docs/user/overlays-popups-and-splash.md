@@ -196,7 +196,7 @@ application.
 ## Where each one opens
 
 Each host reports what it can present as the `transient_surfaces`
-capability ([Hosts and capabilities](hosts-and-capabilities)). The rules that
+capability ([Hosts and capabilities](hosts-and-capabilities.md)). The rules that
 decide placement, validity and animation are the same on every host; only
 the presentation target differs.
 

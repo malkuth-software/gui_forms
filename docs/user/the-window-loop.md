@@ -24,7 +24,9 @@ The figure below shows the entries on the left, each ending in GUI.Forms
 damage collection, the frame preparation it starts, and the draw and present
 that follow when the OS asks for the region.
 
-![The native entries on the left end in damage collection (poll, publish, take_damage, take scroll copies, ask the OS to redraw, start the display tick, arm the wake timer); take_damage runs frame preparation (settle, resolve, layout, draw order, describe, present, plan, region); the OS's draw request then opens a frame, applies scroll copies and live frames, paints from the plan, presents and takes a receipt.](diagrams/window-loop.svg)
+![The native entries end in damage collection (poll, publish, take_damage, take scroll copies, ask the OS to redraw, start the display tick, arm the wake timer); take_damage runs frame preparation and the OS's request leads to the draw](diagrams/window-loop.svg)
+
+![Frame preparation (settle, resolve, layout, draw order, describe, present, plan, region), run inside take_damage and again at the draw; then the draw and present steps from opening a frame to the receipt](diagrams/window-loop-frame.svg)
 
 ## Who runs the loop
 

@@ -1,200 +1,147 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1430 1050" width="1430" height="1050" role="img" aria-label="GUI.Forms inventory pacing mechanism"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker></defs><rect width="1430" height="1050" fill="#ffffff"/>
-<text x="40" y="40" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">GUI.Forms inventory: how a live surface&#x27;s buffers pace a producer</text>
-<text x="40" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a" text-anchor="start" font-weight="400">Each buffer is always in one state, held by one side: free → writing → granted → presenting → free. Producer is bounded by free buffers, never by a clock.</text>
-<rect x="40" y="78" width="18" height="14" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="64" y="90" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="start" font-weight="400">free</text>
-<rect x="119.6" y="78" width="18" height="14" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="1.0"/>
-<text x="143.6" y="90" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="start" font-weight="400">writing (producer holds)</text>
-<rect x="327.20000000000005" y="78" width="18" height="14" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="1.0"/>
-<text x="351.20000000000005" y="90" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="start" font-weight="400">granted (published, waits for a tick)</text>
-<rect x="618.0" y="78" width="18" height="14" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="1.0"/>
-<text x="642.0" y="90" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="start" font-weight="400">presenting (window holds)</text>
-<rect x="832.0" y="78" width="18" height="14" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="1.0"/>
-<text x="856.0" y="90" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="start" font-weight="400">producer waits: refused a buffer, or held by its pacer</text>
-<text x="40" y="128" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" text-anchor="start" font-weight="700">Inventory, slow producer</text>
-<text x="246.0" y="128" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">24 ms per frame, 60 Hz display; three buffers</text>
-<text x="240" y="177" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">buffer A</text>
-<rect x="250" y="162" width="1130" height="22" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="250.0" y="162" width="301.3333333333333" height="22" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="400.66666666666663" y="178" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g1</text>
-<rect x="683.92" y="162" width="216.95999999999998" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="792.4" y="178" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g4</text>
-<rect x="900.8799999999999" y="162" width="102.4533333333334" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="952.1066666666667" y="178" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g4</text>
-<rect x="1003.3333333333334" y="162" width="150.66666666666657" height="22" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1078.6666666666665" y="178" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g4</text>
-<rect x="1334.8" y="162" width="45.199999999999996" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1357.3999999999999" y="178" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g7</text>
-<text x="240" y="207" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">buffer B</text>
-<rect x="250" y="192" width="1130" height="22" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="250.0" y="192" width="216.95999999999998" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="358.48" y="208" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g2</text>
-<rect x="466.96" y="192" width="84.37333333333335" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="509.14666666666665" y="208" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g2</text>
-<rect x="551.3333333333333" y="192" width="150.66666666666663" height="22" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="626.6666666666667" y="208" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g2</text>
-<rect x="900.8799999999999" y="192" width="216.95999999999998" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1009.3599999999999" y="208" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g5</text>
-<rect x="1117.84" y="192" width="36.16" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1135.92" y="208" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g5</text>
-<rect x="1154.0" y="192" width="225.99999999999997" height="22" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1267.0" y="208" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g5</text>
-<text x="240" y="237" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">buffer C</text>
-<rect x="250" y="222" width="1130" height="22" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="466.96" y="222" width="216.95999999999998" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="575.4399999999999" y="238" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g3</text>
-<rect x="683.92" y="222" width="18.08" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="702.0" y="222" width="301.33333333333337" height="22" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="852.6666666666666" y="238" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g3</text>
-<rect x="1117.84" y="222" width="216.95999999999998" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1226.32" y="238" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g6</text>
-<rect x="1334.8" y="222" width="45.199999999999996" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1357.3999999999999" y="238" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g6</text>
-<text x="240" y="267" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">on screen</text>
-<rect x="250.0" y="252" width="301.3333333333333" height="22" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
-<text x="400.66666666666663" y="268" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="600">g1</text>
-<rect x="551.3333333333333" y="252" width="150.66666666666663" height="22" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
-<text x="626.6666666666667" y="268" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="600">g2</text>
-<rect x="702.0" y="252" width="301.33333333333337" height="22" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
-<text x="852.6666666666666" y="268" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="600">g3</text>
-<rect x="1003.3333333333334" y="252" width="150.66666666666657" height="22" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
-<text x="1078.6666666666665" y="268" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="600">g4</text>
-<rect x="1154.0" y="252" width="225.99999999999997" height="22" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
-<text x="1267.0" y="268" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="600">g5</text>
-<text x="240" y="295" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">producer</text>
-<polyline points="400.66666666666663,156 400.66666666666663,302" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="400.66666666666663" y="152" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 16.7</text>
-<polyline points="551.3333333333333,156 551.3333333333333,302" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="551.3333333333333" y="152" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 33.3</text>
-<polyline points="702.0,156 702.0,302" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="702.0" y="152" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 50</text>
-<polyline points="852.6666666666666,156 852.6666666666666,302" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="852.6666666666666" y="152" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 66.7</text>
-<polyline points="1003.3333333333334,156 1003.3333333333334,302" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="1003.3333333333334" y="152" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 83.3</text>
-<polyline points="1154.0,156 1154.0,302" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="1154.0" y="152" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 100</text>
-<polyline points="1304.6666666666665,156 1304.6666666666665,302" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="1304.6666666666665" y="152" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 116.7</text>
-<text x="250" y="318" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#57606a" text-anchor="start" font-weight="400">Producer never waits: a buffer is always free when it finishes. Two of every three refreshes show a new frame: about 40 a second.</text>
-<text x="40" y="384" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" text-anchor="start" font-weight="700">Display pacing, same producer</text>
-<text x="286.0" y="384" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">one frame in flight: next frame starts once last one was shown</text>
-<text x="240" y="433" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">buffer A</text>
-<rect x="250" y="418" width="1130" height="22" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="250.0" y="418" width="301.3333333333333" height="22" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="400.66666666666663" y="434" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g1</text>
-<rect x="551.3333333333333" y="418" width="216.95999999999998" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="659.8133333333333" y="434" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g3</text>
-<rect x="768.2933333333333" y="418" width="84.37333333333335" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="810.4799999999999" y="434" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g3</text>
-<rect x="852.6666666666666" y="418" width="301.33333333333326" height="22" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1003.3333333333334" y="434" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g3</text>
-<rect x="1154.0" y="418" width="216.95999999999998" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1262.48" y="434" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g5</text>
-<text x="240" y="463" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">buffer B</text>
-<rect x="250" y="448" width="1130" height="22" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="250.0" y="448" width="216.95999999999998" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="358.48" y="464" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g2</text>
-<rect x="466.96" y="448" width="84.37333333333335" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="509.14666666666665" y="464" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g2</text>
-<rect x="551.3333333333333" y="448" width="301.3333333333333" height="22" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="702.0" y="464" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g2</text>
-<rect x="852.6666666666666" y="448" width="216.95999999999998" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="961.1466666666666" y="464" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g4</text>
-<rect x="1069.6266666666666" y="448" width="84.37333333333328" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1111.8133333333335" y="464" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g4</text>
-<rect x="1154.0" y="448" width="225.99999999999997" height="22" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1267.0" y="464" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g4</text>
-<text x="240" y="493" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">buffer C</text>
-<rect x="250" y="478" width="1130" height="22" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="240" y="523" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">on screen</text>
-<rect x="250.0" y="508" width="301.3333333333333" height="22" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
-<text x="400.66666666666663" y="524" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="600">g1</text>
-<rect x="551.3333333333333" y="508" width="301.3333333333333" height="22" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
-<text x="702.0" y="524" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="600">g2</text>
-<rect x="852.6666666666666" y="508" width="301.33333333333326" height="22" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
-<text x="1003.3333333333334" y="524" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="600">g3</text>
-<rect x="1154.0" y="508" width="225.99999999999997" height="22" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
-<text x="1267.0" y="524" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="600">g4</text>
-<text x="240" y="551" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">producer</text>
-<rect x="466.96" y="538" width="84.37333333333335" height="18" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="768.2933333333333" y="538" width="84.37333333333335" height="18" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="1069.6266666666666" y="538" width="84.37333333333328" height="18" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="0.8"/>
-<polyline points="400.66666666666663,412 400.66666666666663,558" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="400.66666666666663" y="408" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 16.7</text>
-<polyline points="551.3333333333333,412 551.3333333333333,558" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="551.3333333333333" y="408" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 33.3</text>
-<polyline points="702.0,412 702.0,558" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="702.0" y="408" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 50</text>
-<polyline points="852.6666666666666,412 852.6666666666666,558" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="852.6666666666666" y="408" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 66.7</text>
-<polyline points="1003.3333333333334,412 1003.3333333333334,558" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="1003.3333333333334" y="408" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 83.3</text>
-<polyline points="1154.0,412 1154.0,558" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="1154.0" y="408" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 100</text>
-<polyline points="1304.6666666666665,412 1304.6666666666665,558" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="1304.6666666666665" y="408" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 116.7</text>
-<text x="250" y="574" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#57606a" text-anchor="start" font-weight="400">Producer waits (red) for each frame to be shown. One new frame every second refresh: 30 a second. Shortest time from input to screen.</text>
-<text x="40" y="640" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" text-anchor="start" font-weight="700">Inventory, fast producer</text>
-<text x="246.0" y="640" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">5 ms per frame, 60 Hz display; three buffers: at most two ahead</text>
-<text x="240" y="689" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">buffer A</text>
-<rect x="250" y="674" width="1130" height="22" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="250.0" y="674" width="376.66666666666674" height="22" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="438.33333333333337" y="690" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g1</text>
-<rect x="626.6666666666667" y="674" width="113.0" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="683.1666666666667" y="690" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g4</text>
-<rect x="739.6666666666667" y="674" width="263.6666666666667" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="871.5" y="690" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g4</text>
-<rect x="1003.3333333333335" y="674" width="113.0" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1059.8333333333335" y="690" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g6</text>
-<rect x="1116.3333333333335" y="674" width="263.66666666666663" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1248.166666666667" y="690" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g6</text>
-<text x="240" y="719" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">buffer B</text>
-<rect x="250" y="704" width="1130" height="22" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="250.0" y="704" width="113.0" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="306.5" y="720" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g2</text>
-<rect x="363.0" y="704" width="263.6666666666667" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="494.83333333333337" y="720" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g2</text>
-<rect x="739.6666666666667" y="704" width="113.0" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="796.1666666666667" y="720" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g5</text>
-<rect x="852.6666666666667" y="704" width="150.6666666666667" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="928.0" y="720" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g5</text>
-<rect x="1003.3333333333335" y="704" width="376.66666666666663" height="22" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1191.666666666667" y="720" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g5</text>
-<text x="240" y="749" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">buffer C</text>
-<rect x="250" y="734" width="1130" height="22" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="363.0" y="734" width="113.0" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="419.5" y="750" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g3</text>
-<rect x="476.0" y="734" width="150.6666666666667" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="551.3333333333334" y="750" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g3</text>
-<rect x="626.6666666666667" y="734" width="376.66666666666674" height="22" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="815.0" y="750" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g3</text>
-<rect x="1116.3333333333335" y="734" width="113.0" height="22" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1172.8333333333335" y="750" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g7</text>
-<rect x="1229.3333333333335" y="734" width="150.66666666666663" height="22" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
-<text x="1304.6666666666667" y="750" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="400">g7</text>
-<text x="240" y="779" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">on screen</text>
-<rect x="250.0" y="764" width="376.66666666666674" height="22" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
-<text x="438.33333333333337" y="780" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="600">g1</text>
-<rect x="626.6666666666667" y="764" width="376.66666666666674" height="22" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
-<text x="815.0" y="780" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="600">g3</text>
-<rect x="1003.3333333333335" y="764" width="376.66666666666663" height="22" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
-<text x="1191.666666666667" y="780" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="middle" font-weight="600">g5</text>
-<text x="240" y="807" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="end" font-weight="400">producer</text>
-<rect x="476.0" y="794" width="150.6666666666667" height="18" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="852.6666666666667" y="794" width="150.6666666666667" height="18" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="0.8"/>
-<rect x="1229.3333333333335" y="794" width="150.66666666666663" height="18" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="0.8"/>
-<polyline points="626.6666666666667,668 626.6666666666667,814" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="626.6666666666667" y="664" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 16.7</text>
-<polyline points="1003.3333333333335,668 1003.3333333333335,814" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="1003.3333333333335" y="664" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 33.3</text>
-<polyline points="1380.0,668 1380.0,814" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
-<text x="1380.0" y="664" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.5" fill="#57606a" text-anchor="middle" font-weight="400">tick 50</text>
-<text x="250" y="830" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#57606a" text-anchor="start" font-weight="400">With two frames granted and one presenting, try_acquire_write returns an empty lease. A tick takes newest (g3), retires g2 unshown and g1; its wake releases producer.</text>
-<text x="40" y="892" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">At a tick, presenter takes newest granted frame and retires every other granted or presenting buffer. A frame retired unshown (g2, g4 above) is counted in skipped_frames; its damage is already in presenter&#x27;s region.</text>
-<text x="40" y="912" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Every buffer carries generation it holds: a late retirement of an older frame cannot free a newer one, and a producer taking a buffer knows how stale it is and copies only what changed since (buffer age).</text>
-<text x="40" y="932" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Free buffers are a bitmask: reserving is a count-trailing-zeros, not a scan. A producer refused is never blocked: it waits on connect_presented_wake. State machine is declared in live_surface_slots.ic.toml and model-checked.</text>
-<text x="40" y="958" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#1f2328" text-anchor="start" font-weight="400">Measured on a market board, both pacings side by side: 60 and 60 frames a second at normal priority; at background priority 25 shown under display pacing, 44 under inventory.</text>
-<text x="40" y="984" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Same design as STXlib I/O buffering: explicit ownership states, refusal as a state, grant and retire, free slots as a bitmask, work bounded by inventory and not by latency.</text>
-<text x="40" y="1012" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#57606a" text-anchor="start" font-weight="400">Timelines are computed from slot rules in src/core/live_surface/slots/live_surface_slots.hpp, not captured from a run.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 840" width="680" height="840" font-family="Portsmouth, sans-serif" role="img" aria-label="GUI.Forms inventory pacing: a slow producer under inventory and under display pacing"><defs></defs><rect width="680" height="840" fill="#ffffff"/>
+<text x="20.0" y="32.0" font-size="18" fill="#1f2328" font-weight="700">GUI.Forms inventory: buffers pace a producer</text>
+<text x="20.0" y="58.0" font-size="14" fill="#57606a">Each buffer is always in one state, held by one side: free → writing → granted →</text>
+<text x="20.0" y="76.0" font-size="14" fill="#57606a">presenting → free. Producer is bounded by free buffers, never by a clock.</text>
+<rect x="20.0" y="90.0" width="18.0" height="14.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="46.0" y="102.0" font-size="14" fill="#1f2328">free</text>
+<rect x="96.8" y="90.0" width="18.0" height="14.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="1.0"/>
+<text x="122.8" y="102.0" font-size="14" fill="#1f2328">writing (producer holds)</text>
+<rect x="321.3" y="90.0" width="18.0" height="14.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="1.0"/>
+<text x="347.3" y="102.0" font-size="14" fill="#1f2328">granted (published, waits for a tick)</text>
+<rect x="20.0" y="114.0" width="18.0" height="14.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="1.0"/>
+<text x="46.0" y="126.0" font-size="14" fill="#1f2328">presenting (window holds)</text>
+<rect x="20.0" y="138.0" width="18.0" height="14.0" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="1.0"/>
+<text x="46.0" y="150.0" font-size="14" fill="#1f2328">producer waits: refused a buffer, or held by its pacer</text>
+<text x="20.0" y="194.0" font-size="14" fill="#1f2328" font-weight="700">Inventory, slow producer</text>
+<text x="20.0" y="212.0" font-size="14" fill="#57606a">24 ms per frame, 60 Hz display; three buffers</text>
+<text x="94.0" y="238.0" font-size="14" fill="#57606a" text-anchor="end">tick, ms</text>
+<text x="176.3" y="238.0" font-size="14" fill="#57606a" text-anchor="middle">16.7</text>
+<text x="248.5" y="238.0" font-size="14" fill="#57606a" text-anchor="middle">33.3</text>
+<text x="320.8" y="238.0" font-size="14" fill="#57606a" text-anchor="middle">50</text>
+<text x="393.1" y="238.0" font-size="14" fill="#57606a" text-anchor="middle">66.7</text>
+<text x="465.3" y="238.0" font-size="14" fill="#57606a" text-anchor="middle">83.3</text>
+<text x="537.6" y="238.0" font-size="14" fill="#57606a" text-anchor="middle">100</text>
+<text x="609.9" y="238.0" font-size="14" fill="#57606a" text-anchor="middle">116.7</text>
+<polyline points="176.3,246.0 176.3,390.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="248.5,246.0 248.5,390.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="320.8,246.0 320.8,390.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="393.1,246.0 393.1,390.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="465.3,246.0 465.3,390.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="537.6,246.0 537.6,390.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="609.9,246.0 609.9,390.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<text x="94.0" y="266.0" font-size="14" fill="#57606a" text-anchor="end">buffer A</text>
+<rect x="104.0" y="250.0" width="542.0" height="22.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="104.0" y="250.0" width="144.5" height="22.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="176.3" y="266.0" font-size="14" fill="#1f2328" text-anchor="middle">g1</text>
+<rect x="312.1" y="250.0" width="104.1" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="364.2" y="266.0" font-size="14" fill="#1f2328" text-anchor="middle">g4</text>
+<rect x="416.2" y="250.0" width="49.1" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="440.8" y="266.0" font-size="14" fill="#1f2328" text-anchor="middle">g4</text>
+<rect x="465.3" y="250.0" width="72.3" height="22.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="501.5" y="266.0" font-size="14" fill="#1f2328" text-anchor="middle">g4</text>
+<rect x="624.3" y="250.0" width="21.7" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="94.0" y="296.0" font-size="14" fill="#57606a" text-anchor="end">buffer B</text>
+<rect x="104.0" y="280.0" width="542.0" height="22.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="104.0" y="280.0" width="104.1" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="156.0" y="296.0" font-size="14" fill="#1f2328" text-anchor="middle">g2</text>
+<rect x="208.1" y="280.0" width="40.5" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="228.3" y="296.0" font-size="14" fill="#1f2328" text-anchor="middle">g2</text>
+<rect x="248.5" y="280.0" width="72.3" height="22.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="284.7" y="296.0" font-size="14" fill="#1f2328" text-anchor="middle">g2</text>
+<rect x="416.2" y="280.0" width="104.1" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="468.2" y="296.0" font-size="14" fill="#1f2328" text-anchor="middle">g5</text>
+<rect x="520.3" y="280.0" width="17.3" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="537.6" y="280.0" width="108.4" height="22.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="591.8" y="296.0" font-size="14" fill="#1f2328" text-anchor="middle">g5</text>
+<text x="94.0" y="326.0" font-size="14" fill="#57606a" text-anchor="end">buffer C</text>
+<rect x="104.0" y="310.0" width="542.0" height="22.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="208.1" y="310.0" width="104.1" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="260.1" y="326.0" font-size="14" fill="#1f2328" text-anchor="middle">g3</text>
+<rect x="312.1" y="310.0" width="8.7" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="320.8" y="310.0" width="144.5" height="22.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="393.1" y="326.0" font-size="14" fill="#1f2328" text-anchor="middle">g3</text>
+<rect x="520.3" y="310.0" width="104.1" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="572.3" y="326.0" font-size="14" fill="#1f2328" text-anchor="middle">g6</text>
+<rect x="624.3" y="310.0" width="21.7" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="94.0" y="356.0" font-size="14" fill="#57606a" text-anchor="end">on screen</text>
+<rect x="104.0" y="340.0" width="144.5" height="22.0" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
+<text x="176.3" y="356.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">g1</text>
+<rect x="248.5" y="340.0" width="72.3" height="22.0" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
+<text x="284.7" y="356.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">g2</text>
+<rect x="320.8" y="340.0" width="144.5" height="22.0" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
+<text x="393.1" y="356.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">g3</text>
+<rect x="465.3" y="340.0" width="72.3" height="22.0" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
+<text x="501.5" y="356.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">g4</text>
+<rect x="537.6" y="340.0" width="108.4" height="22.0" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
+<text x="591.8" y="356.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">g5</text>
+<text x="94.0" y="384.0" font-size="14" fill="#57606a" text-anchor="end">producer</text>
+<rect x="104.0" y="370.0" width="542.0" height="18.0" rx="2" fill="#ffffff"/>
+<text x="20.0" y="414.0" font-size="14" fill="#57606a">Producer never waits: a buffer is always free when it finishes. Two of every three</text>
+<text x="20.0" y="432.0" font-size="14" fill="#57606a">refreshes show a new frame: about 40 a second.</text>
+<text x="20.0" y="480.0" font-size="14" fill="#1f2328" font-weight="700">Display pacing, same producer</text>
+<text x="20.0" y="498.0" font-size="14" fill="#57606a">one frame in flight: next frame starts once last one was shown</text>
+<text x="94.0" y="524.0" font-size="14" fill="#57606a" text-anchor="end">tick, ms</text>
+<text x="176.3" y="524.0" font-size="14" fill="#57606a" text-anchor="middle">16.7</text>
+<text x="248.5" y="524.0" font-size="14" fill="#57606a" text-anchor="middle">33.3</text>
+<text x="320.8" y="524.0" font-size="14" fill="#57606a" text-anchor="middle">50</text>
+<text x="393.1" y="524.0" font-size="14" fill="#57606a" text-anchor="middle">66.7</text>
+<text x="465.3" y="524.0" font-size="14" fill="#57606a" text-anchor="middle">83.3</text>
+<text x="537.6" y="524.0" font-size="14" fill="#57606a" text-anchor="middle">100</text>
+<text x="609.9" y="524.0" font-size="14" fill="#57606a" text-anchor="middle">116.7</text>
+<polyline points="176.3,532.0 176.3,676.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="248.5,532.0 248.5,676.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="320.8,532.0 320.8,676.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="393.1,532.0 393.1,676.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="465.3,532.0 465.3,676.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="537.6,532.0 537.6,676.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<polyline points="609.9,532.0 609.9,676.0" fill="none" stroke="#1f2328" stroke-width="1.0" stroke-dasharray="3 3"/>
+<text x="94.0" y="552.0" font-size="14" fill="#57606a" text-anchor="end">buffer A</text>
+<rect x="104.0" y="536.0" width="542.0" height="22.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="104.0" y="536.0" width="144.5" height="22.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="176.3" y="552.0" font-size="14" fill="#1f2328" text-anchor="middle">g1</text>
+<rect x="248.5" y="536.0" width="104.1" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="300.6" y="552.0" font-size="14" fill="#1f2328" text-anchor="middle">g3</text>
+<rect x="352.6" y="536.0" width="40.5" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="372.8" y="552.0" font-size="14" fill="#1f2328" text-anchor="middle">g3</text>
+<rect x="393.1" y="536.0" width="144.5" height="22.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="465.3" y="552.0" font-size="14" fill="#1f2328" text-anchor="middle">g3</text>
+<rect x="537.6" y="536.0" width="104.1" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="589.6" y="552.0" font-size="14" fill="#1f2328" text-anchor="middle">g5</text>
+<text x="94.0" y="582.0" font-size="14" fill="#57606a" text-anchor="end">buffer B</text>
+<rect x="104.0" y="566.0" width="542.0" height="22.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="104.0" y="566.0" width="104.1" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="156.0" y="582.0" font-size="14" fill="#1f2328" text-anchor="middle">g2</text>
+<rect x="208.1" y="566.0" width="40.5" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="228.3" y="582.0" font-size="14" fill="#1f2328" text-anchor="middle">g2</text>
+<rect x="248.5" y="566.0" width="144.5" height="22.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="320.8" y="582.0" font-size="14" fill="#1f2328" text-anchor="middle">g2</text>
+<rect x="393.1" y="566.0" width="104.1" height="22.0" rx="2" fill="#cfe0ff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="445.1" y="582.0" font-size="14" fill="#1f2328" text-anchor="middle">g4</text>
+<rect x="497.1" y="566.0" width="40.5" height="22.0" rx="2" fill="#ffe2a8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="517.4" y="582.0" font-size="14" fill="#1f2328" text-anchor="middle">g4</text>
+<rect x="537.6" y="566.0" width="108.4" height="22.0" rx="2" fill="#bfe6c8" stroke="#8c959f" stroke-width="0.8"/>
+<text x="591.8" y="582.0" font-size="14" fill="#1f2328" text-anchor="middle">g4</text>
+<text x="94.0" y="612.0" font-size="14" fill="#57606a" text-anchor="end">buffer C</text>
+<rect x="104.0" y="596.0" width="542.0" height="22.0" rx="2" fill="#ffffff" stroke="#8c959f" stroke-width="0.8"/>
+<text x="94.0" y="642.0" font-size="14" fill="#57606a" text-anchor="end">on screen</text>
+<rect x="104.0" y="626.0" width="144.5" height="22.0" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
+<text x="176.3" y="642.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">g1</text>
+<rect x="248.5" y="626.0" width="144.5" height="22.0" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
+<text x="320.8" y="642.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">g2</text>
+<rect x="393.1" y="626.0" width="144.5" height="22.0" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
+<text x="465.3" y="642.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">g3</text>
+<rect x="537.6" y="626.0" width="108.4" height="22.0" rx="2" fill="#eef1f4" stroke="#1f2328" stroke-width="1.0"/>
+<text x="591.8" y="642.0" font-size="14" fill="#1f2328" text-anchor="middle" font-weight="700">g4</text>
+<text x="94.0" y="670.0" font-size="14" fill="#57606a" text-anchor="end">producer</text>
+<rect x="104.0" y="656.0" width="542.0" height="18.0" rx="2" fill="#ffffff"/>
+<rect x="208.1" y="656.0" width="40.5" height="18.0" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="352.6" y="656.0" width="40.5" height="18.0" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="0.8"/>
+<rect x="497.1" y="656.0" width="40.5" height="18.0" rx="2" fill="#f3d6d6" stroke="#8c959f" stroke-width="0.8"/>
+<text x="20.0" y="700.0" font-size="14" fill="#57606a">Producer waits (red) for each frame to be shown. One new frame every second refresh:</text>
+<text x="20.0" y="718.0" font-size="14" fill="#57606a">30 a second. Shortest time from input to screen.</text>
+<text x="20.0" y="750.0" font-size="14" fill="#1f2328">Measured on a market board, both pacings side by side: 60 and 60 frames a second at</text>
+<text x="20.0" y="768.0" font-size="14" fill="#1f2328">normal priority; at background priority 25 shown under display pacing, 44 under</text>
+<text x="20.0" y="786.0" font-size="14" fill="#1f2328">inventory.</text>
+<text x="20.0" y="810.0" font-size="14" fill="#57606a">Timelines are computed from slot rules in</text>
+<text x="20.0" y="828.0" font-size="14" fill="#57606a">src/core/live_surface/slots/live_surface_slots.hpp, not captured from a run.</text>
 </svg>
