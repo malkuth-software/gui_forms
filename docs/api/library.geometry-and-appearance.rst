@@ -4907,7 +4907,7 @@ Types
 
    .. cpp:member:: constexpr std::size_t maximum_points
 
-      What one theme string of path data can hold (coordinator ruling, 2026-12-06): a byte of path data adds at most two points (the densest form, an arc, lowers to at most twelve points from at least ten bytes; a repeated Z adds one move a byte), so 8192 points. Default: ``2U * maximum_theme_string_bytes``.
+      What one theme string of path data can hold: a byte of path data adds at most two points (the densest form, an arc, lowers to at most twelve points from at least ten bytes; a repeated Z adds one move a byte), so 8192 points. Default: ``2U * maximum_theme_string_bytes``.
 
    .. cpp:member:: constexpr double maximum_units
 

@@ -282,10 +282,10 @@ inline constexpr std::size_t maximum_theme_string_bytes = 4U * 1024U;
 // and every coordinate is finite with units at most maximum_units and
 // fractions at most maximum_fraction in size.
 struct GUI_FORMS_API MaterialClipPath final {
-    // What one theme string of path data can hold (coordinator ruling,
-    // 2026-12-06): a byte of path data adds at most two points (the
-    // densest form, an arc, lowers to at most twelve points from at least
-    // ten bytes; a repeated Z adds one move a byte), so 8192 points.
+    // What one theme string of path data can hold: a byte of path data
+    // adds at most two points (the densest form, an arc, lowers to at most
+    // twelve points from at least ten bytes; a repeated Z adds one move a
+    // byte), so 8192 points.
     static constexpr std::size_t maximum_points = 2U * maximum_theme_string_bytes;
     static constexpr double maximum_units = 100000.0;
     static constexpr double maximum_fraction = 100.0;
