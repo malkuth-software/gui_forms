@@ -702,7 +702,7 @@
       "reason": "publication() runs callbacks that may begin a new initialization; initialization_depth_ changes inside the loop"
     },
     {
-      "path": "src/core/engine/authored_gradient/authored_gradient.cpp",
+      "path": "src/core/theme/authored_gradient/authored_gradient.cpp",
       "function": "gui_forms::place_stops",
       "condition": "line > 0.0",
       "decision": "keep",
@@ -1010,13 +1010,6 @@
       "reason": "the emits run observers that may destroy the page set; *alive changes inside the loop"
     },
     {
-      "path": "src/core/text/composite/text_composite.cpp",
-      "function": "gui_forms::detail::composite_text_coverage",
-      "condition": "!target.opaque",
-      "decision": "keep",
-      "reason": "the opacity of the target decides one channel of the text blend; splitting would duplicate the coverage and clip body"
-    },
-    {
       "path": "src/core/text/prepared/prepared_storage.cpp",
       "function": "gui_forms::detail::validate_prepared_input",
       "condition": "text.empty()",
@@ -1031,7 +1024,7 @@
       "reason": "a validation pass; one order test per glyph in the request's direction"
     },
     {
-      "path": "src/core/theme/part_painting/part_painting.cpp",
+      "path": "src/core/engine/part_painting/part_painting.cpp",
       "function": "gui_forms::fill_arrow_strips",
       "condition": "horizontal_strips",
       "decision": "keep",
@@ -1143,7 +1136,14 @@
       "reason": "an inspection walk; the option adds display operations per control"
     },
     {
-      "path": "src/core/surface_root/presentation/surface_root_presentation.cpp",
+      "path": "src/core/surface_root/sub_surface/sub_surface_frame.cpp",
+      "function": "gui_forms::paint_rectangles",
+      "condition": "starts_clear",
+      "decision": "keep",
+      "reason": "a few painted rectangles; a clear start adds a cleared group to each"
+    },
+    {
+      "path": "src/core/window/frame/window_frame.cpp",
       "function": "gui_forms::paint_rectangles",
       "condition": "starts_clear",
       "decision": "keep",

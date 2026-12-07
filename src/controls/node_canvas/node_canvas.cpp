@@ -5,12 +5,13 @@
 // Input is in node_canvas_input.cpp and painting in node_canvas_paint.cpp.
 
 #include "gui_forms/controls/node_canvas.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
 
 #include "node_canvas_detail.hpp"
 
 #include "gui_forms/surface_root/surface_root.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 
 #include <algorithm>
@@ -562,8 +563,11 @@ bool NodeCanvas::link_accepted(PortRef from, PortRef to) const {
     check.to_type = (*target).socket_type;
     check.accepted = check.from_type == check.to_type;
     if (callbacks_.check_link) {
-        const CallbackScope scope(*this);
-        callbacks_.check_link(check);
+        CallbackScope scope(*this);
+        if (!detail::call_out_to(detail::CallOutCaller::of(*this), callbacks_.check_link, check)) {
+            scope.abandon();
+            return false;
+        }
     }
     return check.accepted;
 }
@@ -1080,8 +1084,11 @@ bool NodeCanvas::begin_edit(NodeId node, NodeEditPart part) {
     request.part = part;
     request.bounds = edit_bounds();
     {
-        const CallbackScope scope(*this);
-        callbacks_.edit(request);
+        CallbackScope scope(*this);
+        if (!detail::call_out_to(detail::CallOutCaller::of(*this), callbacks_.edit, request)) {
+            scope.abandon();
+            return false;
+        }
     }
     if (request.editor == nullptr || !is_alive()) return false;
     NodeGraph& graph = *graph_;
@@ -1319,27 +1326,27 @@ bool NodeCanvas::on_semantic_child_action(std::string_view stable_id_text, Seman
 // -- raisers --------------------------------------------------------------------------------
 
 void NodeCanvas::on_selection_changed(const NodeCanvasSelection& arguments) {
-    selection_changed_.emit(arguments);
+    gui_forms::detail::call_out_last(selection_changed_, arguments);
 }
 
 void NodeCanvas::on_link_connected(const NodeLinkConnected& arguments) {
-    link_connected_.emit(arguments);
+    gui_forms::detail::call_out_last(link_connected_, arguments);
 }
 
 void NodeCanvas::on_graph_edited(const NodeGraphEdited& arguments) {
-    graph_edited_.emit(arguments);
+    gui_forms::detail::call_out_last(graph_edited_, arguments);
 }
 
 void NodeCanvas::on_view_changed(const SceneViewTransform& arguments) {
-    view_changed_.emit(arguments);
+    gui_forms::detail::call_out_last(view_changed_, arguments);
 }
 
 void NodeCanvas::on_palette_requested(const NodePaletteRequest& arguments) {
-    palette_requested_.emit(arguments);
+    gui_forms::detail::call_out_last(palette_requested_, arguments);
 }
 
 void NodeCanvas::on_edit_ended(const NodeEditEnded& arguments) {
-    edit_ended_.emit(arguments);
+    gui_forms::detail::call_out_last(edit_ended_, arguments);
 }
 
 // -- anatomy --------------------------------------------------------------------------------

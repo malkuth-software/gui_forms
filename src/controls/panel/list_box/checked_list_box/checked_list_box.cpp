@@ -1,12 +1,14 @@
 #include "gui_forms/controls/checked_list_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../list_box_anatomy.hpp"
 #include "../../../../core/failure/proven_calls.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include "gui_forms/detail/algorithm/binary_search.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -20,7 +22,9 @@
 namespace gui_forms {
 
 CheckedListBox::CheckedListBox(StableId stable_id)
-    : ListBox(std::move(stable_id)) {}
+    : ListBox(std::move(stable_id)) {
+    paint_declared_parts(typeid(CheckedListBox));
+}
 
 void CheckedListBox::add_item(std::string item, CheckState state) {
     if (state != CheckState::unchecked && state != CheckState::checked &&
@@ -114,7 +118,7 @@ void CheckedListBox::set_item_check_state(std::size_t index,
     // `self` keeps it alive (none while it is not shared yet).
     const std::uint64_t revision = TextItemsCapability<ListBox>::items_revision(*this);
     const Ptr self = weak_from_this().lock();
-    item_checking_.emit(change);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), item_checking_, change)) return;
     if (!is_alive() || change.cancel) return;
     if (TextItemsCapability<ListBox>::items_revision(*this) != revision || index >= check_states_.size()) return;
     if (change.new_state != CheckState::unchecked &&
@@ -200,48 +204,38 @@ double CheckedListBox::row_text_left() const noexcept {
 }
 
 void CheckedListBox::paint_row_adornment(Painter& painter, std::size_t index,
-                                          Rect row, bool selected,
+                                          Rect, bool selected,
                                           bool focused) const {
     if (index >= check_states_.size()) return;
-    const double size = std::min(indicator_size.read(),
-                                 std::max(8.0, row.height - 8.0));
-    // At the row's right edge right to left (WinForms' CheckedListBox).
-    const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
-    const double x = mirrored ? row.x + row.width - 5.0 - size : row.x + 5.0;
-    const double y = row.y + (row.height - size) * 0.5;
     // The row's check box: a choice well and its mark, as parts the theme's
-    // engine draws; a style override supplies the well's ground and the
-    // mark's ink (T4-1).
-    AnatomyStateSet states = anatomy_states();
-    states.erase(AnatomyState::hot);
-    if (selected) states.insert(AnatomyState::selected);
+    // engine draws, at the rectangles and in the states the item
+    // declaration gives them (checked_item_parts); a style override
+    // supplies the well's ground and the mark's ink (T4-1).
+    const ItemParts declared_row = checked_item_parts(index - top_index.read());
+    const std::string row_id = item_stable_id(index);
+    const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(index);
     PartPaint well;
     well.family = ControlVisualRole::choice;
     well.role = PartRole::well;
-    well.bounds = {x, y, size, size};
-    well.states = states;
+    well.bounds = declared_row.check_well.drawn_bounds();
+    well.states = declared_row.check_well.drawn_state_set();
     // The theme's choice corners up to 2 px, as a check box's well.
-    const ControlVisualContext context = part_visual_context(*this, states);
-    const double theme_radius = effective_theme().resolve(ControlVisualRole::choice, context).material.corner_radius;
+    const ControlVisualContext context = part_visual_context(*this, well.states);
+    const double theme_radius = product::floor_recipe(*this, ControlVisualRole::choice, context).material.corner_radius;
     well.corner_radius.set(std::min(2.0, theme_radius));
     if (has_style_override()) well.authored_background.set(selected && focused ? style().highlight : style().paper);
+    well.key.set(PartKey{"check_well", row_id, row_index});
     paint_part(painter, *this, well);
     const CheckState state = check_states_[index];
     if (state == CheckState::unchecked) return;
     PartPaint mark;
     mark.family = ControlVisualRole::choice;
     mark.role = PartRole::indicator;
-    mark.states = states;
+    mark.states = declared_row.check.drawn_state_set();
+    mark.bounds = declared_row.check.drawn_bounds();
     if (has_style_override()) mark.authored_foreground.set(style().accent);
-    if (state == CheckState::checked) {
-        mark.mark = PartMark::check;
-        mark.states.insert(AnatomyState::checked);
-        mark.bounds = {x + 2.0, y + 1.5, std::max(0.0, size - 3.5), std::max(0.0, size - 3.5)};
-    } else {
-        mark.mark = PartMark::indeterminate;
-        mark.states.insert(AnatomyState::indeterminate);
-        mark.bounds = {x + 3.0, y + size * 0.5 - 1.5, std::max(0.0, size - 6.0), 3.0};
-    }
+    mark.mark = state == CheckState::checked ? PartMark::check : PartMark::indeterminate;
+    mark.key.set(PartKey{"check", row_id, row_index});
     paint_part(painter, *this, mark);
 }
 
@@ -346,6 +340,11 @@ const ControlAnatomy& CheckedListBox::anatomy() const noexcept {
 
 void CheckedListBox::publish_realized_item_geometry(std::size_t item,
                                                     std::span<PartGeometry> geometry) const {
+    const ItemParts record = checked_item_parts(item);
+    write_item_parts(anatomy().item_systems.front(), checked_item_part_fields, record, geometry);
+}
+
+CheckedListBox::ItemParts CheckedListBox::checked_item_parts(std::size_t item) const {
     const ListBox::ItemParts base = list_item_parts(item);
     ItemParts record;
     record.row = base.row;
@@ -372,7 +371,34 @@ void CheckedListBox::publish_realized_item_geometry(std::size_t item,
             // An unchecked item draws no mark.
         }
     }
-    write_item_parts(anatomy().item_systems.front(), checked_item_part_fields, record, geometry);
+    if (index < check_states_.size()) {
+        // As paint_row_adornment draws them: placed in the uncut row (the
+        // row ListBox's paint lays out, under the content's clip), in the
+        // control's states without hot, selected as the row is; the mark
+        // adds checked or indeterminate.
+        const Rect drawn_row = base.row.drawn_bounds();
+        const double size = std::min(indicator_size.read(), std::max(8.0, drawn_row.height - 8.0));
+        const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
+        const double x = mirrored ? drawn_row.x + drawn_row.width - 5.0 - size : drawn_row.x + 5.0;
+        const double y = drawn_row.y + (drawn_row.height - size) * 0.5;
+        AnatomyStateSet states = anatomy_states();
+        states.erase(AnatomyState::hot);
+        if (base.row.drawn_state_set().contains(AnatomyState::selected)) states.insert(AnatomyState::selected);
+        record.check_well.drawn.set(Rect{x, y, size, size});
+        record.check_well.drawn_states.set(states);
+        AnatomyStateSet mark_states = states;
+        if (check_states_[index] == CheckState::checked) {
+            mark_states.insert(AnatomyState::checked);
+            record.check.drawn.set(Rect{x + 2.0, y + 1.5, std::max(0.0, size - 3.5), std::max(0.0, size - 3.5)});
+        } else if (check_states_[index] == CheckState::indeterminate) {
+            mark_states.insert(AnatomyState::indeterminate);
+            record.check.drawn.set(Rect{x + 3.0, y + size * 0.5 - 1.5, std::max(0.0, size - 6.0), 3.0});
+        } else {
+            // An unchecked item draws no mark.
+        }
+        record.check.drawn_states.set(mark_states);
+    }
+    return record;
 }
 
 AnatomyStateSet CheckedListBox::realized_item_anatomy_states(std::size_t item) const {

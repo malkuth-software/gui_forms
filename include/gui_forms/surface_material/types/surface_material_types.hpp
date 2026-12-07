@@ -267,6 +267,11 @@ enum class MaterialClipRule : std::uint8_t {
     nonzero,
     even_odd,
 };
+// The most bytes a theme string holds between its quotes (E505 string_too_long):
+// the theme language's maximum_string_bytes is this value, and a clip path's
+// point cap is derived from it.
+inline constexpr std::size_t maximum_theme_string_bytes = 4U * 1024U;
+
 // A material's clip path (theme `clip-path: polygon() | path()`, owner
 // 2026-11-16): only the inside of this outline, filled by `rule`, is
 // drawn: the face, its shadows, glows, filters and reflection alike. It
@@ -277,7 +282,11 @@ enum class MaterialClipRule : std::uint8_t {
 // and every coordinate is finite with units at most maximum_units and
 // fractions at most maximum_fraction in size.
 struct GUI_FORMS_API MaterialClipPath final {
-    static constexpr std::size_t maximum_points = 256U;
+    // What one theme string of path data can hold: a byte of path data
+    // adds at most two points (the densest form, an arc, lowers to at most
+    // twelve points from at least ten bytes; a repeated Z adds one move a
+    // byte), so 8192 points.
+    static constexpr std::size_t maximum_points = 2U * maximum_theme_string_bytes;
     static constexpr double maximum_units = 100000.0;
     static constexpr double maximum_fraction = 100.0;
     std::vector<MaterialClipVerb> verbs;

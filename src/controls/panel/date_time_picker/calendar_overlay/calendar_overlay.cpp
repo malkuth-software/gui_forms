@@ -1,6 +1,6 @@
 #include "calendar_overlay.hpp"
 
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include <cstddef>
 
 namespace gui_forms {
@@ -40,82 +40,111 @@ void CalendarOverlay::on_paint(Painter& painter, Rect) {
     surface.role = PartRole::face;
     paint_part(painter, *this, surface);
 
-    PartPaint label;
-    label.family = ControlVisualRole::panel;
-    label.role = PartRole::label;
-    label.alignment = PartTextAlignment::center;
-    label.font = effective_font({FontRole::control, 12.0, 700, false});
-    label.bounds = {40.0 * s, 8.0 * s, std::max(0.0, body.width - 80.0 * s), 24.0 * s};
+    // Each part below is a record of its own, every field set for its call
+    // (no field is carried from one call to the next).
     const std::string title = provider_.month_names[display_month_ - 1U] + " " +
                               std::to_string(display_year_);
-    label.text = lend_paint_text(title);
-    paint_part(painter, *this, label);
-    label.text = {};
+    PartPaint heading;
+    heading.family = ControlVisualRole::panel;
+    heading.role = PartRole::label;
+    heading.alignment = PartTextAlignment::center;
+    heading.tone = PartTextTone::ordinary;
+    heading.font = effective_font({FontRole::control, 12.0, 700, false});
+    heading.bounds = {40.0 * s, 8.0 * s, std::max(0.0, body.width - 80.0 * s), 24.0 * s};
+    heading.text = lend_paint_text(title);
+    paint_part(painter, *this, heading);
 
+    // Each arrow's mark takes its button's states.
     const double mark_side = std::round(8.0 * s);
-    PartPaint arrow;
-    arrow.family = ControlVisualRole::menu_item;
-    arrow.role = PartRole::actuator;
-    arrow.bounds = {8.0 * s, 8.0 * s, 24.0 * s, 24.0 * s};
-    if (!can_change_month(-1)) arrow.states.insert(AnatomyState::unavailable);
-    paint_part(painter, *this, arrow);
-    arrow.role = PartRole::glyph;
-    arrow.mark = PartMark::arrow_left;
-    arrow.bounds = mark_square({20.0 * s, 20.0 * s}, mark_side);
-    paint_part(painter, *this, arrow);
-    arrow.states = {};
-    if (!can_change_month(1)) arrow.states.insert(AnatomyState::unavailable);
-    arrow.role = PartRole::actuator;
-    arrow.mark = PartMark::none;
-    arrow.bounds = {body.width - 32.0 * s, 8.0 * s, 24.0 * s, 24.0 * s};
-    paint_part(painter, *this, arrow);
-    arrow.role = PartRole::glyph;
-    arrow.mark = PartMark::arrow_right;
-    arrow.bounds = mark_square({body.width - 20.0 * s, 20.0 * s}, mark_side);
-    paint_part(painter, *this, arrow);
+    AnatomyStateSet previous_states{};
+    if (!can_change_month(-1)) previous_states.insert(AnatomyState::unavailable);
+    PartPaint previous_button;
+    previous_button.family = ControlVisualRole::menu_item;
+    previous_button.role = PartRole::actuator;
+    previous_button.states = previous_states;
+    previous_button.bounds = {8.0 * s, 8.0 * s, 24.0 * s, 24.0 * s};
+    paint_part(painter, *this, previous_button);
+    PartPaint previous_mark;
+    previous_mark.family = ControlVisualRole::menu_item;
+    previous_mark.role = PartRole::glyph;
+    previous_mark.mark = PartMark::arrow_left;
+    previous_mark.states = previous_states;
+    previous_mark.bounds = mark_square({20.0 * s, 20.0 * s}, mark_side);
+    paint_part(painter, *this, previous_mark);
+    AnatomyStateSet next_states{};
+    if (!can_change_month(1)) next_states.insert(AnatomyState::unavailable);
+    PartPaint next_button;
+    next_button.family = ControlVisualRole::menu_item;
+    next_button.role = PartRole::actuator;
+    next_button.states = next_states;
+    next_button.bounds = {body.width - 32.0 * s, 8.0 * s, 24.0 * s, 24.0 * s};
+    paint_part(painter, *this, next_button);
+    PartPaint next_mark;
+    next_mark.family = ControlVisualRole::menu_item;
+    next_mark.role = PartRole::glyph;
+    next_mark.mark = PartMark::arrow_right;
+    next_mark.states = next_states;
+    next_mark.bounds = mark_square({body.width - 20.0 * s, 20.0 * s}, mark_side);
+    paint_part(painter, *this, next_mark);
 
     constexpr std::array<std::string_view, 7> narrow_days{"S", "M", "T", "W", "T", "F", "S"};
-    label.tone = PartTextTone::secondary;
-    label.font = effective_font({FontRole::control, 10.0, 700, false});
+    const FontSpec day_name_font = effective_font({FontRole::control, 10.0, 700, false});
     for (std::size_t column = 0U; column < narrow_days.size(); ++column) {
         const Rect cell = calendar_detail::month_grid_cell_bounds(calendar_overlay_grid, column, s);
-        label.bounds = {cell.x, 44.0 * s, cell.width, 18.0 * s};
-        label.text = lend_paint_text(narrow_days[column]);
-        paint_part(painter, *this, label);
+        PartPaint day_name;
+        day_name.family = ControlVisualRole::panel;
+        day_name.role = PartRole::label;
+        day_name.alignment = PartTextAlignment::center;
+        day_name.tone = PartTextTone::secondary;
+        day_name.font = day_name_font;
+        day_name.bounds = {cell.x, 44.0 * s, cell.width, 18.0 * s};
+        day_name.text = lend_paint_text(narrow_days[column]);
+        paint_part(painter, *this, day_name);
     }
-    label.text = {};
 
     const std::array<DateTimeValue, 42> dates = cell_dates();
     const FontSpec day_font = effective_font({FontRole::content, 11.0, 400, false});
     FontSpec selected_font = day_font;
     selected_font.weight = 700;
-    PartPaint day;
-    day.family = ControlVisualRole::menu_item;
-    day.alignment = PartTextAlignment::center;
     for (std::size_t cell = 0U; cell < dates.size(); ++cell) {
         const DateTimeValue date = dates[cell];
         const bool in_range = civil_in_range(date, minimum_, maximum_);
         const bool in_month = date.month == display_month_ && date.year == display_year_;
         const bool selected = date.year == selected_.year && date.month == selected_.month &&
                               date.day == selected_.day;
-        day.states = {};
-        if (selected) day.states.insert(AnatomyState::selected);
-        if (!selected && in_range && hovered_cell_ == cell) day.states.insert(AnatomyState::hot);
-        if (!in_range) day.states.insert(AnatomyState::disabled);
-        day.bounds = calendar_detail::month_grid_cell_bounds(calendar_overlay_grid, cell, s);
-        day.role = PartRole::face;
-        paint_part(painter, *this, day);
-        day.role = PartRole::content;
-        day.font = selected ? selected_font : day_font;
-        day.tone = in_month || selected ? PartTextTone::ordinary : PartTextTone::secondary;
+        const Rect cell_bounds = calendar_detail::month_grid_cell_bounds(calendar_overlay_grid, cell, s);
+        PartItemScope scope(painter, *this, PartItemIdentity{cell, 0U}, cell_bounds);
+        AnatomyStateSet day_states{};
+        if (selected) day_states.insert(AnatomyState::selected);
+        if (!selected && in_range && hovered_cell_ == cell) day_states.insert(AnatomyState::hot);
+        if (!in_range) day_states.insert(AnatomyState::disabled);
+        PartPaint face;
+        face.family = ControlVisualRole::menu_item;
+        face.role = PartRole::face;
+        face.alignment = PartTextAlignment::center;
+        face.states = day_states;
+        face.bounds = cell_bounds;
+        paint_part(painter, *this, face);
         const std::string number = std::to_string(date.day);
-        day.text = lend_paint_text(number);
-        paint_part(painter, *this, day);
-        day.text = {};
+        PartPaint content;
+        content.family = ControlVisualRole::menu_item;
+        content.role = PartRole::content;
+        content.alignment = PartTextAlignment::center;
+        content.states = day_states;
+        content.bounds = cell_bounds;
+        content.font = selected ? selected_font : day_font;
+        content.tone = in_month || selected ? PartTextTone::ordinary : PartTextTone::secondary;
+        content.text = lend_paint_text(number);
+        paint_part(painter, *this, content);
         if (focused_ && selected) {
-            day.role = PartRole::focus;
-            day.states.insert(AnatomyState::focus_visible);
-            paint_part(painter, *this, day);
+            PartPaint ring;
+            ring.family = ControlVisualRole::menu_item;
+            ring.role = PartRole::focus;
+            ring.alignment = PartTextAlignment::center;
+            ring.states = day_states;
+            ring.states.insert(AnatomyState::focus_visible);
+            ring.bounds = cell_bounds;
+            paint_part(painter, *this, ring);
         }
     }
 
@@ -124,10 +153,15 @@ void CalendarOverlay::on_paint(Painter& painter, Rect) {
     rule.role = PartRole::divider;
     rule.bounds = {8.0 * s, 231.0 * s - 0.5, std::max(0.0, body.width - 16.0 * s), 1.0};
     paint_part(painter, *this, rule);
-    label.alignment = PartTextAlignment::start;
-    label.font = effective_font({FontRole::content, 9.0, 400, false});
-    label.text = lend_paint_text("Arrows move · Enter selects · Esc cancels");
-    paint_text_part_at(painter, *this, label, {10.0 * s, 248.0 * s}, std::max(0.0, body.width - 20.0 * s));
+    // The keys' hint, a secondary line as the day names are.
+    PartPaint hint;
+    hint.family = ControlVisualRole::panel;
+    hint.role = PartRole::label;
+    hint.alignment = PartTextAlignment::start;
+    hint.tone = PartTextTone::secondary;
+    hint.font = effective_font({FontRole::content, 9.0, 400, false});
+    hint.text = lend_paint_text("Arrows move · Enter selects · Esc cancels");
+    paint_text_part_at(painter, *this, hint, {10.0 * s, 248.0 * s}, std::max(0.0, body.width - 20.0 * s));
 }
 
 Insets CalendarOverlay::visual_outsets() const noexcept {

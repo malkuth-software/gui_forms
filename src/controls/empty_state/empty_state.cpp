@@ -1,9 +1,11 @@
 #include "gui_forms/controls/empty_state.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/text/types/text_types.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -13,6 +15,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -60,7 +63,10 @@ Rect centred(double width, double top, Size size) noexcept {
 
 } // namespace
 
-EmptyState::EmptyState(StableId stable_id) : Control(std::move(stable_id)) {}
+EmptyState::EmptyState(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(EmptyState));
+    paint_declared_parts(typeid(EmptyState));
+}
 
 Control::Ptr EmptyState::set_action(Control::Ptr control) {
     require_mutable();
@@ -87,12 +93,12 @@ Control::Ptr EmptyState::set_action(Control::Ptr control) {
 }
 
 FontSpec EmptyState::title_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.heading);
+    const FontSpec font = text_font(product::typography(*this).heading);
     return font;
 }
 
 FontSpec EmptyState::description_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.control);
+    const FontSpec font = text_font(product::typography(*this).control);
     return font;
 }
 
@@ -154,8 +160,10 @@ Size EmptyState::measure(Size available) {
     action_size_ = Size{};
     const Control::Ptr retained = action_;
     if (retained && is_current_layout_child(retained)) {
-        const Size desired = (*retained).measure(available);
-        if (!is_alive()) return Size{};
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, available) || !is_alive()) {
+            return Size{};
+        }
         if (action_ != retained || !is_current_layout_child(retained)) {
             invalidate(Dirty::measure | Dirty::arrange);
         } else {
@@ -178,8 +186,11 @@ void EmptyState::arrange(Rect final_bounds) {
     const Control::Ptr retained = action_;
     if (!retained || !is_current_layout_child(retained)) return;
     const Rect client = client_rectangle();
-    const Size desired = (*retained).measure(Size{client.width, client.height});
-    if (!is_alive()) return;
+    Size desired{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, Size{client.width, client.height}) ||
+        !is_alive()) {
+        return;
+    }
     if (action_ != retained || !is_current_layout_child(retained)) {
         invalidate(Dirty::measure | Dirty::arrange);
         return;
@@ -190,32 +201,40 @@ void EmptyState::arrange(Rect final_bounds) {
 }
 
 void EmptyState::on_paint(Painter& painter, Rect) {
-    const Rect client = client_rectangle();
-    const Placement placed = placement(Size{client.width, client.height});
-    const AnatomyStateSet states = anatomy_states();
+    const EmptyState::Parts declared = parts();
     const ImageId picture = image.read();
     if (picture.value != 0U) {
-        PartPaint icon{.role = PartRole::icon, .bounds = placed.icon, .states = states, .family = ControlVisualRole::panel};
+        PartPaint icon{.role = PartRole::icon,
+                       .bounds = declared.icon.bounds,
+                       .states = declared.icon.drawn_state_set(),
+                       .family = ControlVisualRole::panel};
         icon.image = picture;
+        icon.key.set(PartKey{"icon", {}, {}});
         paint_part(painter, *this, icon);
     }
     const std::string& heading = title.read();
     if (!heading.empty()) {
-        PartPaint caption{.role = PartRole::caption, .bounds = placed.caption, .states = states,
+        PartPaint caption{.role = PartRole::caption,
+                          .bounds = declared.caption.bounds,
+                          .states = declared.caption.drawn_state_set(),
                           .family = ControlVisualRole::panel};
         caption.text = lend_paint_text(heading);
         caption.font = title_font();
         caption.alignment = PartTextAlignment::center;
+        caption.key.set(PartKey{"caption", {}, {}});
         paint_part(painter, *this, caption);
     }
     const std::string& body = description.read();
     if (!body.empty()) {
-        PartPaint label{.role = PartRole::label, .bounds = placed.label, .states = states,
+        PartPaint label{.role = PartRole::label,
+                        .bounds = declared.label.bounds,
+                        .states = declared.label.drawn_state_set(),
                         .family = ControlVisualRole::panel};
         label.text = lend_paint_text(body);
         label.font = description_font();
         label.alignment = PartTextAlignment::center;
         label.tone = PartTextTone::secondary;
+        label.key.set(PartKey{"label", {}, {}});
         paint_part(painter, *this, label);
     }
 }
@@ -247,6 +266,10 @@ void EmptyState::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.caption = PartGeometry::from_bounds(placed.caption);
     record.label = PartGeometry::from_bounds(placed.label);
     record.content = PartGeometry::from_bounds(placed.content);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.icon.drawn_states.set(drawn_states);
+    record.caption.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
     write_parts(anatomy(), empty_state_part_fields, record, geometry);
 }
 

@@ -1,11 +1,12 @@
 #include "gui_forms/controls/ribbon_color_picker.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "ribbon_color_palette.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "../../platform/stxlib_bridge.hpp"
 
@@ -19,6 +20,7 @@
 #include <cstdio>
 #include <limits>
 #include <stdexcept>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -84,6 +86,8 @@ std::string color_name(Color color) {
 RibbonColorPicker::RibbonColorPicker(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = true;
     set_paint_plane(PaintPlane::control);
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(RibbonColorPicker));
     palette_ = standard_colors();
 }
 
@@ -110,7 +114,7 @@ void RibbonColorPicker::CommandValueChanged::operator()(const stxlib::Optional<C
     if (picker == nullptr || !(*picker).is_alive()) return;
     (*picker).invalidate(Dirty::paint | Dirty::semantics);
     if ((*picker).palette_overlay_) (*(*picker).palette_overlay_).invalidate(Dirty::arrange | Dirty::paint);
-    (*picker).value_changed_.emit(value);
+    gui_forms::detail::call_out_last((*picker).value_changed_, value);
 }
 
 void RibbonColorPicker::CommandStateChanged::operator()(const CommandState&) const {
@@ -155,7 +159,7 @@ void RibbonColorPicker::write_view(const decltype(value)&, stxlib::Optional<Colo
     if (own_value_ == incoming) return;
     own_value_ = incoming;
     invalidate(Dirty::paint | Dirty::semantics);
-    value_changed_.emit(own_value_);
+    gui_forms::detail::call_out_last(value_changed_, own_value_);
 }
 
 void RibbonColorPicker::set_palette(std::vector<Color> palette) {
@@ -199,7 +203,7 @@ void RibbonColorPicker::commit(stxlib::Optional<Color> color) {
     if (own_value_ == color) return;
     own_value_ = color;
     invalidate(Dirty::paint | Dirty::semantics);
-    value_changed_.emit(own_value_);
+    gui_forms::detail::call_out_last(value_changed_, own_value_);
 }
 
 // -- geometry ------------------------------------------------------------------
@@ -275,6 +279,10 @@ RibbonColorPicker::Parts RibbonColorPicker::own_parts() const {
     record.arrow_glyph = PartGeometry::from_bounds(placed.glyph);
     record.arrow_glyph.states = arrow;
     record.focus = PartGeometry::from_bounds(client_rectangle());
+    // The focus cue shows while focused with the cue.
+    AnatomyStateSet focus_states;
+    if (focused_ && surface_focus_cue_visible()) focus_states.insert(AnatomyState::focus_visible);
+    record.focus.drawn_states.set(focus_states);
     return record;
 }
 
@@ -377,23 +385,26 @@ AnatomyStateSet RibbonColorPicker::entry_states(const std::vector<Cell>& all, st
 // -- paint ---------------------------------------------------------------------
 
 void RibbonColorPicker::on_paint(Painter& painter, Rect) {
-    const Parts own = own_parts();
+    const Parts own = parts();
     PartPaint part;
     part.font = effective_font(FontSpec{FontRole::control, 10.5, 400, false, 0.12});
     part.family = ControlVisualRole::menu_item;
     part.role = PartRole::face;
     part.states = own.face.states;
     part.bounds = own.face.bounds;
+    part.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, part);
     part.role = PartRole::actuator;
     part.states = own.arrow.states;
     part.bounds = own.arrow.bounds;
+    part.key.set(PartKey{"arrow", {}, {}});
     paint_part(painter, *this, part);
     if (own.icon.present) {
         part.role = PartRole::icon;
         part.states = own.icon.states;
         part.bounds = own.icon.bounds;
         part.image = image.read();
+        part.key.set(PartKey{"icon", {}, {}});
         paint_part(painter, *this, part);
         part.image = {};
     }
@@ -402,11 +413,13 @@ void RibbonColorPicker::on_paint(Painter& painter, Rect) {
     part.role = PartRole::well;
     part.states = {};
     part.bounds = own.color_bar.bounds;
+    part.key.set(PartKey{"color_bar", {}, {}});
     paint_part(painter, *this, part);
     if (own.color_sample.present) {
         part.role = PartRole::fill;
         part.bounds = own.color_sample.bounds;
         part.content_color = own.color_sample.content_color;
+        part.key.set(PartKey{"color_sample", {}, {}});
         paint_part(painter, *this, part);
         part.content_color.reset();
     }
@@ -414,13 +427,13 @@ void RibbonColorPicker::on_paint(Painter& painter, Rect) {
     part.states = own.arrow_glyph.states;
     part.bounds = own.arrow_glyph.bounds;
     part.mark = PartMark::arrow_down;
+    part.key.set(PartKey{"arrow_glyph", {}, {}});
     paint_part(painter, *this, part);
     part.mark = PartMark::none;
-    AnatomyStateSet focus;
-    if (focused_ && surface_focus_cue_visible()) focus.insert(AnatomyState::focus_visible);
     part.role = PartRole::focus;
-    part.states = focus;
+    part.states = own.focus.drawn_state_set();
     part.bounds = own.focus.bounds;
+    part.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, part);
 }
 
@@ -440,6 +453,7 @@ void RibbonColorPicker::palette_paint(Painter& painter) const {
     paint_part(painter, surface, part);
     for (std::size_t entry = 0; entry < all.size(); ++entry) {
         const PaletteEntryParts parts = entry_parts(all, entry);
+        PartItemScope scope(painter, surface, PartItemIdentity{entry, 0U}, parts.entry_face.bounds);
         part.family = ControlVisualRole::menu_item;
         part.role = PartRole::face;
         part.states = parts.entry_face.states;
@@ -672,8 +686,10 @@ bool RibbonColorPicker::open_palette(MenuOpenMode mode) {
         return false;
     }
     (*presentation_.open_state()).lease.scope = started;
-    invalidate(Dirty::paint | Dirty::semantics);
-    palette_open_changed_.emit(true);
+    // State-only (stage C, 2.6): the arrow's open state.
+    invalidate(Dirty::semantics);
+    invalidate_states();
+    gui_forms::detail::call_out_last(palette_open_changed_, true);
     return true;
 }
 
@@ -749,8 +765,10 @@ void RibbonColorPicker::close_palette() noexcept {
     palette_focused_ = false;
     if (!is_alive()) return;
     try {
-        invalidate(Dirty::paint | Dirty::semantics);
-        palette_open_changed_.emit(false);
+        invalidate(Dirty::semantics);
+        invalidate_states();
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         palette_open_changed_, false)) return;
     } catch (...) {
     }
 }
@@ -767,8 +785,9 @@ void RibbonColorPicker::on_overlay_revoked() {
     presentation_.finish_closing();
     hot_entry_.reset();
     palette_focused_ = false;
-    invalidate(Dirty::paint | Dirty::semantics);
-    palette_open_changed_.emit(false);
+    invalidate(Dirty::semantics);
+    invalidate_states();
+    gui_forms::detail::call_out_last(palette_open_changed_, false);
 }
 
 void RibbonColorPicker::on_popup_window_closed(const std::size_t slot) {

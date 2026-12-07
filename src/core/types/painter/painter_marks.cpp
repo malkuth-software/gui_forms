@@ -204,6 +204,89 @@ void Painter::clip_path(PaintPathView path, PolygonFillRule rule) {
     clip_rect(bounds);
 }
 
+void Painter::fill_shared_path(const SharedPaintPath& path, Color color, PolygonFillRule rule) {
+    fill_path(path.path, color, rule);
+}
+
+void Painter::stroke_shared_path(const SharedPaintPath& path, const StrokeStyle& style) {
+    stroke_path(path.path, style);
+}
+
+void Painter::clip_shared_path(const SharedPaintPath& path, PolygonFillRule rule) {
+    clip_path(path.path, rule);
+}
+
+bool valid_prepared_gradient_ramp(const PreparedGradientRamp& ramp) noexcept {
+    const std::size_t offsets = ramp.offsets.size();
+    if (ramp.owner == nullptr || offsets == 0U || offsets > 64U) return false;
+    const std::size_t per_span = static_cast<std::size_t>(gradient_ramp_steps) + 1U;
+    const std::size_t expected = offsets == 1U ? 1U : (offsets - 1U) * per_span;
+    if (ramp.samples.size() != expected) return false;
+    float previous = 0.0F;
+    for (const float offset : ramp.offsets) {
+        if (!(offset >= previous) || offset > 1.0F) return false;
+        previous = offset;
+    }
+    return true;
+}
+
+void Painter::fill_prepared_gradient(const PreparedGradientFill& fill) {
+    switch (fill.kind) {
+    case PreparedGradientKind::linear:
+        fill_linear_gradient_spread(fill.rect, fill.start, fill.end, fill.stops, fill.spread);
+        return;
+    case PreparedGradientKind::radial:
+        fill_radial_gradient_spread(fill.rect, fill.start, fill.radii, fill.stops, fill.spread);
+        return;
+    case PreparedGradientKind::focal: {
+        if (fill.focus_radius == 0.0) {
+            fill_focal_radial_gradient(fill.rect, fill.start, fill.radii, fill.focus, fill.stops, fill.spread);
+            return;
+        }
+        // A focal circle (SVG 2's fr): as fill_focal_radial_gradient's
+        // rings, the ring at offset t of (r0 + t (1 - r0)) * radii centred
+        // t of the way from the focus to the centre, padded; inside the
+        // focal ellipse, the first stop.
+        const bool known_spread = fill.spread == GradientSpreadMode::pad ||
+                                  fill.spread == GradientSpreadMode::repeat ||
+                                  fill.spread == GradientSpreadMode::reflect;
+        if (!known_spread || fill.rect.empty() || !std::isfinite(fill.start.x) || !std::isfinite(fill.start.y) ||
+            !valid_gradient_stops(fill.stops) ||
+            !focal_circle_inside_ellipse(fill.start, fill.radii, fill.focus, fill.focus_radius)) {
+            return;
+        }
+        const double start_radius = fill.focus_radius;
+        save();
+        clip_rect(fill.rect);
+        fill_rect(fill.rect, fill.stops.back().color);
+        constexpr std::uint32_t rings = 40U;
+        for (std::uint32_t ring = rings + 1U; ring > 0U; --ring) {
+            const double amount = static_cast<double>(ring - 1U) / rings;
+            const double scale = start_radius + amount * (1.0 - start_radius);
+            const double width = fill.radii.width * 2.0 * scale;
+            const double height = fill.radii.height * 2.0 * scale;
+            const Point centre{fill.focus.x + (fill.start.x - fill.focus.x) * amount,
+                               fill.focus.y + (fill.start.y - fill.focus.y) * amount};
+            fill_rounded_rect({centre.x - width * 0.5, centre.y - height * 0.5, width, height},
+                              std::min(width, height) * 0.5, detail::sample_gradient(fill.stops, amount));
+        }
+        restore();
+        return;
+    }
+    default:
+        // Fallback: a kind outside the enumeration draws nothing.
+        return;
+    }
+}
+
+void Painter::clip_path_with_coverage(PaintPathView path, PolygonFillRule rule,
+                                      const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                                      double picture_scale) {
+    static_cast<void>(coverage);
+    static_cast<void>(picture_scale);
+    clip_path(path, rule);
+}
+
 // A trimmed stroke flattens the sub-path trim_paint_path cuts (the same
 // one every painter strokes), held in a PaintPath of this call's own: the
 // minimal painter keeps no scratch, so a trimmed stroke allocates once per

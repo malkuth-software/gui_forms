@@ -1,10 +1,11 @@
 #include "gui_forms/controls/search_field.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/controls/text_box.hpp"
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 
 #include <algorithm>
@@ -15,6 +16,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -93,6 +95,7 @@ SearchField::SearchField(StableId stable_id) : Control(std::move(stable_id)) {
     set_paint_plane(PaintPlane::control);
     focusable = false;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::text);
+    paint_declared_parts(typeid(SearchField));
 }
 
 SearchField::~SearchField() {
@@ -282,8 +285,10 @@ Size SearchField::measure(Size available) {
     const Control::Ptr retained = editor_;
     double editor_height = 0.0;
     if (retained && is_current_layout_child(retained)) {
-        const Size desired = (*retained).measure(available);
-        if (!is_alive()) return Size{};
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, available) || !is_alive()) {
+            return Size{};
+        }
         editor_height = desired.height;
     }
     editor_height_ = editor_height;
@@ -303,42 +308,51 @@ void SearchField::arrange(Rect final_bounds) {
     const Control::Ptr retained = editor_;
     if (!retained || !is_current_layout_child(retained)) return;
     const Rect client = client_rectangle();
-    const Size desired = (*retained).measure(Size{client.width, client.height});
-    if (!is_alive()) return;
+    Size desired{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, Size{client.width, client.height}) ||
+        !is_alive()) {
+        return;
+    }
     editor_height_ = desired.height;
     const Placement placed = placement(Size{client.width, client.height});
     set_child_layout(retained, placed.content);
 }
 
 void SearchField::on_paint(Painter& painter, Rect) {
-    const Rect client = client_rectangle();
-    const Placement placed = placement(Size{client.width, client.height});
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint well{.role = PartRole::well, .bounds = placed.well, .states = states,
+    const SearchField::Parts declared = parts();
+    PartPaint well{.role = PartRole::well, .bounds = declared.well.bounds, .states = declared.well.drawn_state_set(),
                    .family = ControlVisualRole::editor};
+    well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
-    PartPaint icon{.role = PartRole::glyph, .bounds = placed.icon, .states = states,
+    PartPaint icon{.role = PartRole::glyph, .bounds = declared.icon.bounds, .states = declared.icon.drawn_state_set(),
                    .family = ControlVisualRole::editor};
     icon.mark = PartMark::search;
+    icon.key.set(PartKey{"icon", {}, {}});
     paint_part(painter, *this, icon);
     if (!text.read().empty()) {
-        AnatomyStateSet clear_states = states;
-        if (hot_clear_) clear_states.insert(AnatomyState::hot);
-        if (pressed_clear_) clear_states.insert(AnatomyState::pressed);
-        PartPaint clear_mark{.role = PartRole::glyph, .bounds = placed.clear, .states = clear_states,
+        PartPaint clear_mark{.role = PartRole::glyph,
+                             .bounds = declared.actuator.bounds,
+                             .states = declared.actuator.drawn_state_set(),
                              .family = ControlVisualRole::editor};
         clear_mark.mark = PartMark::close;
+        clear_mark.key.set(PartKey{"actuator", {}, {}});
         paint_part(painter, *this, clear_mark);
     }
     if (busy.read()) {
         ++busy_paints_;
         update_busy_ambient(true);
-        PartPaint activity{.role = PartRole::activity, .bounds = placed.activity, .states = states,
+        PartPaint activity{.role = PartRole::activity,
+                           .bounds = declared.activity.bounds,
+                           .states = declared.activity.drawn_state_set(),
                            .family = ControlVisualRole::progress};
+        activity.key.set(PartKey{"activity", {}, {}});
         paint_part(painter, *this, activity);
     }
-    PartPaint focus{.role = PartRole::focus, .bounds = placed.well, .states = states,
+    PartPaint focus{.role = PartRole::focus,
+                    .bounds = declared.focus.bounds,
+                    .states = declared.focus.drawn_state_set(),
                     .family = ControlVisualRole::editor};
+    focus.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, focus);
 }
 
@@ -393,9 +407,16 @@ void SearchField::on_mouse_capture_changed() {
 // Whether a window point lies on the clear button, which shows only while
 // there is text.
 bool SearchField::over_clear(Point window_position) const {
+    if (text.read().empty()) return false;
+    // The placement is in the control's own coordinates: the window point
+    // is mapped into them first (it was compared as it came, so the mark
+    // hit-tested right only for a field at the window's origin).
+    const stxlib::Optional<Point> local = hit_point_from_window(window_position);
+    if (local.absent()) return false;
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
-    return !text.read().empty() && placed.clear.contains(window_position);
+    const bool over = placed.clear.contains(*local.value());
+    return over;
 }
 
 void SearchField::set_hot_clear(bool hot) {
@@ -426,14 +447,12 @@ SemanticDescriptor SearchField::semantic_descriptor() const {
 // text is the published value.
 SemanticTextResult SearchField::on_semantic_text_layout(SemanticTextLayout& layout) {
     if (!editor_) return SemanticTextResult::no_text;
-    const SemanticTextResult result = (*editor_).on_semantic_text_layout(layout);
-    return result;
+    return detail::call_out_last_to(&Control::on_semantic_text_layout, *editor_, layout);
 }
 
 SemanticTextResult SearchField::on_set_semantic_text_selection(SemanticTextSelection selection) {
     if (!editor_) return SemanticTextResult::no_text;
-    const SemanticTextResult result = (*editor_).on_set_semantic_text_selection(selection);
-    return result;
+    return detail::call_out_last_to(&Control::on_set_semantic_text_selection, *editor_, selection);
 }
 
 Control::Ptr SearchField::focus_target() const { return editor_; }
@@ -480,6 +499,15 @@ void SearchField::publish_part_geometry(std::span<PartGeometry> geometry) const 
     if (pressed_clear_) record.actuator.states.insert(AnatomyState::pressed);
     record.activity = PartGeometry::from_bounds(placed.activity);
     record.focus = PartGeometry::from_bounds(placed.well);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.well.drawn_states.set(drawn_states);
+    record.icon.drawn_states.set(drawn_states);
+    record.activity.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
+    AnatomyStateSet clear_states = drawn_states;
+    if (hot_clear_) clear_states.insert(AnatomyState::hot);
+    if (pressed_clear_) clear_states.insert(AnatomyState::pressed);
+    record.actuator.drawn_states.set(clear_states);
     write_parts(anatomy(), search_field_part_fields, record, geometry);
 }
 

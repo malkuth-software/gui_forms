@@ -1,6 +1,8 @@
 #include "skia_raster.hpp"
+#include "../../frame/frame_generate.hpp"
+#include "paint_product_maker_skia.hpp"
 #include "stxlib/math.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
 #include "gui_forms/types/linear_light/linear_light_stops.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
@@ -8,6 +10,7 @@
 #include "gui_forms/live_surface.hpp"
 #include "skia_map_scale.hpp"
 #include "skia_paint_path.hpp"
+#include "retained_products.hpp"
 #if defined(GUI_FORMS_PREPARED_TEXT)
 #include "prepared_skia_frame.hpp"
 #endif
@@ -21,6 +24,7 @@
 #include "../../text/glyph_run/glyph_run_raster.hpp"
 #include "../../../core/text/composite/text_composite.hpp"
 #include "../../../core/text/composite/clip_mask.hpp"
+#include "../../../core/display/paint_list/paint_list.hpp"
 #include "../../../core/image/resource_pixels.hpp"
 #include "../../../core/image/png_writer.hpp"
 #include "../../../core/damage/device_damage/device_damage.hpp"
@@ -46,6 +50,7 @@
 #include "include/core/SkRegion.h"
 #include "include/core/SkRRect.h"
 #include "include/core/SkStream.h"
+#include "include/core/SkShader.h"
 #include "include/core/SkSurface.h"
 #include "include/effects/SkDashPathEffect.h"
 #include "include/effects/SkShaderMaskFilter.h"
@@ -63,6 +68,7 @@
 #include <cstring>
 #include <cmath>
 #include <cstddef>
+#include <exception>
 #include <cstdint>
 #include <filesystem>
 #include <limits>
@@ -74,6 +80,7 @@
 #include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace gui_forms::render {
@@ -119,41 +126,100 @@ BundledDecoded decode_bundled(const ImageResourceView& resource) {
     return record;
 }
 
-// Every bundled image, decoded; keyed by ImageId value.
-using BundledDecodedTable = std::unordered_map<std::uint64_t, BundledDecoded>;
+// The decode of bundled image `image`, or a record not decoded for an id
+// that names none.
+BundledDecoded decode_bundled_image(const ImageId image) {
+    const stxlib::Optional<ImageResourceView> resource = gui_forms::detail::bundled_image_view(image);
+    if (resource.absent()) return BundledDecoded{};
+    BundledDecoded decoded = decode_bundled(*resource.value());
+    return decoded;
+}
 
-// The table, built in full on the first call and read-only after. Built
-// once, not filled image by image under a lock: the set of bundled images
-// is fixed at build time, and SkiaRaster::synchronize_images asks for every
-// one of them on a raster's first synchronization anyway, so building them
-// all at that first call decodes the same images at the same moment as
-// filling on demand did. After the build no thread writes the table, so
-// rasters on any thread read it without a lock; the build itself is the
-// language's once-only initialization of a local static (process_static.hpp).
-BundledDecodedTable make_bundled_table() {
-    BundledDecodedTable table;
-    const std::vector<ImageId> ids = gui_forms::detail::bundled_image_ids();
-    table.reserve(ids.size());
-    for (const ImageId id : ids) {
-        const stxlib::Optional<ImageResourceView> resource = gui_forms::detail::bundled_image_view(id);
-        if (resource.absent()) continue;
-        table.emplace(id.value, decode_bundled(*resource.value()));
-    }
+// Each bundled image's decode, in a slot of its own (bundled_image_slot): a
+// function-local static per slot, built by the language's once-only
+// initialization (process_static.hpp) when a raster first synchronizes with
+// the image named (SkiaRaster::synchronize_images walks
+// named_bundled_image_ids), and read-only after, so rasters on any thread
+// read it without a lock. A slot's id is fixed (the tag and the slot), so
+// the first caller's id is every caller's. An image no theme names is never
+// decoded: the first-paint audit (2026-12-05) found the table built in full
+// at every program's first frame, 125 to 150 ms and 37 MB on the M4, for
+// images only the candy and gui.material themes draw.
+using HeldBundledDecoded = gui_forms::detail::ProcessStatic<const BundledDecoded>;
+static_assert(std::is_trivially_destructible_v<HeldBundledDecoded>);
+
+template <std::size_t Slot>
+const BundledDecoded& bundled_slot(const ImageId image) {
+    static const HeldBundledDecoded held{decode_bundled_image, image};
+    return held.get();
+}
+
+using BundledSlot = const BundledDecoded& (*)(ImageId);
+
+template <std::size_t... Slots>
+constexpr std::array<BundledSlot, sizeof...(Slots)> bundled_slot_table(std::index_sequence<Slots...>) noexcept {
+    const std::array<BundledSlot, sizeof...(Slots)> table{{&bundled_slot<Slots>...}};
     return table;
 }
 
-using HeldBundledTable = gui_forms::detail::ProcessStatic<const BundledDecodedTable>;
-static_assert(std::is_trivially_destructible_v<HeldBundledTable>);
+constexpr std::array<BundledSlot, gui_forms::detail::maximum_bundled_images> bundled_slots =
+    bundled_slot_table(std::make_index_sequence<gui_forms::detail::maximum_bundled_images>{});
 
 // The decoded bundled image `image`, or null for one that is not shipped or
 // could not be decoded. Never destroyed (rule 1: no static is destroyed at
 // exit): a raster may draw during static destruction.
 const BundledDecoded* bundled_decoded(const ImageId image) {
-    static const HeldBundledTable held{make_bundled_table};
-    const BundledDecodedTable& table = held.get();
-    const BundledDecodedTable::const_iterator found = table.find(image.value);
-    if (found == table.end() || !(*found).second.decoded) return nullptr;
-    return &(*found).second;
+    const std::size_t slot = gui_forms::detail::bundled_image_slot(image);
+    if (slot >= bundled_slots.size()) return nullptr;
+    const BundledDecoded& decoded = bundled_slots[slot](image);
+    if (!decoded.decoded) return nullptr;
+    return &decoded;
+}
+
+// One registry image's decode ahead of the image walk (decode_ahead): the
+// resource, the raster's layout for it, and on success its pixels and the
+// decoder's result. `done` is false until the decode succeeded; a job not
+// done is decoded by the walk as before.
+struct DecodeAhead final {
+    ImageResourceView resource{};
+    SkImageInfo info{};
+    std::size_t row_bytes{};
+    std::size_t bytes{};
+    sk_sp<SkData> pixels{};
+    gui_forms::image::ResourcePixelResult result{};
+    bool done{};
+};
+
+// A registry image's decode as a task of the batch, with an owned decoder
+// of its own. A failure (out of memory) leaves the job not done: the walk
+// decodes it again and reports the failure at its edge.
+void decode_ahead_task(void* context) noexcept {
+    DecodeAhead& job = *static_cast<DecodeAhead*>(context);
+    try {
+        job.pixels = SkData::MakeUninitialized(job.bytes);
+        gui_forms::image::ResourcePixelDecoder decoder{};
+        const gui_forms::image::PixelTarget target{gui_forms::image::PixelOrder::bgra,
+                                                   gui_forms::image::PixelAlpha::premultiplied};
+        const std::span<std::byte> view(static_cast<std::byte*>((*job.pixels).writable_data()), job.bytes);
+        job.result = decoder.decode(job.resource, target, view, job.row_bytes);
+        job.done = true;
+    } catch (const std::exception&) {
+        job.pixels.reset();
+    }
+}
+
+// One bundled image's decode as a task of a batch (decode_ahead):
+// its slot's once-only initialization runs on the worker. A decode that
+// fails there (out of memory) leaves the slot uninitialized, and the
+// synchronizing thread's own read decodes it again and reports the failure
+// at its edge.
+void decode_bundled_task(void* context) noexcept {
+    const ImageId image = *static_cast<const ImageId*>(context);
+    try {
+        static_cast<void>(bundled_decoded(image));
+    } catch (const std::exception&) {
+        // Decoded again, or failed, on the synchronizing thread.
+    }
 }
 
 // Every raster is premultiplied BGRA8 (SK2), which stx_skia's build makes
@@ -299,6 +365,30 @@ SkPaint make_paint(Color color) {
     paint.setColor(to_sk_color(color));
     paint.setAntiAlias(true);
     return paint;
+}
+
+// The shader fill_linear_gradient_spread fills with: `stops` (valid) expanded
+// to linear light, between the two points, spread as given. Null where
+// stx_skia refuses the geometry (points that overflow float, for example).
+sk_sp<SkShader> linear_gradient_shader(const Point start, const Point end, const std::span<const GradientStop> stops,
+                                       const GradientSpreadMode spread) {
+    const SkGradientData data = to_sk_gradient(stops);
+    const SkPoint points[2]{{static_cast<SkScalar>(start.x), static_cast<SkScalar>(start.y)},
+                            {static_cast<SkScalar>(end.x), static_cast<SkScalar>(end.y)}};
+    SkGradientShaderResult made = SkShaders::LinearGradient(points, make_sk_gradient(data, spread));
+    if (made.rejection != SkGradientRejection::kNone) return nullptr;
+    sk_sp<SkShader> shader = std::move(made.shader);
+    return shader;
+}
+
+// The shader fill_radial_gradient_spread fills with, at unit radius about
+// the origin; null where stx_skia refuses it.
+sk_sp<SkShader> radial_gradient_shader(const std::span<const GradientStop> stops, const GradientSpreadMode spread) {
+    const SkGradientData data = to_sk_gradient(stops);
+    SkGradientShaderResult made = SkShaders::RadialGradient({0.0F, 0.0F}, 1.0F, make_sk_gradient(data, spread));
+    if (made.rejection != SkGradientRejection::kNone) return nullptr;
+    sk_sp<SkShader> shader = std::move(made.shader);
+    return shader;
 }
 
 // Edge snapping (owner decision L-Q8, detail::snap_device_edge) under the
@@ -662,6 +752,231 @@ SkBlendMode group_blend_mode(const PaintGroupComposite composite) noexcept {
 
 } // namespace
 
+// Makers of the retained products (retained_products.hpp says who owns,
+// writes and reads them).
+namespace {
+
+// The mask filter's sigma for `blur_radius` (half of it, in device pixels),
+// or empty for a radius no filter takes: zero or negative, NaN, infinite,
+// or a sigma past float range, whose conversion to SkScalar would be
+// undefined (a program's or theme's blur is unchecked: 1.0e39 reached
+// here as 5e38). Such a blur draws no shadow, never a sharp one.
+[[nodiscard]] stxlib::Optional<SkScalar> blur_sigma(const double blur_radius) noexcept {
+    stxlib::Optional<SkScalar> result{};
+    const double sigma = blur_radius * 0.5;
+    if (!(sigma > 0.0) || !(sigma <= static_cast<double>(std::numeric_limits<SkScalar>::max()))) return result;
+    result.set(static_cast<SkScalar>(sigma));
+    return result;
+}
+
+// A retained shadow's coverage mask past this extent (device pixels, each
+// side) is not kept; the shadow draws directly. The checks against it also
+// keep the mask's conversions to int in range.
+constexpr double largest_kept_shadow_extent = 16384.0;
+
+// The blur margin of a retained shadow's mask, in device pixels: room for
+// every pixel the blur of sigma reaches, and two more. A double: a sigma
+// the filter takes can still give a margin past int's range, so the caller
+// checks it against largest_kept_shadow_extent before converting.
+[[nodiscard]] double shadow_mask_margin(const double sigma) noexcept {
+    const double margin = std::ceil(sigma * 3.0) + 2.0;
+    return margin;
+}
+
+// Whether the shadow `local` would give the same nine-patch bytes drawn
+// directly under `matrix` as drawn into its mask under `matrix` moved by
+// (margin - floor(device origin)): Skia's rounded-rectangle nine patch
+// depends only on the device rectangle rounded out, its width and height and
+// its radii (SkBlurMaskFilterImpl::filterRRectToNine), so those must agree
+// up to that whole-pixel move. The float translation could in principle
+// move an edge lying within rounding of a whole pixel.
+[[nodiscard]] bool shadow_nine_patch_congruent(const SkMatrix& matrix, const SkRRect& local, const double sigma) {
+    const SkRect device = matrix.mapRect(local.rect());
+    const double margin_extent = shadow_mask_margin(sigma);
+    // A margin no kept mask has (NaN fails too) is no congruent nine patch.
+    if (!(margin_extent <= largest_kept_shadow_extent)) return false;
+    const std::int32_t margin = static_cast<std::int32_t>(margin_extent);
+    const SkScalar move_x = static_cast<SkScalar>(margin) - std::floor(device.left());
+    const SkScalar move_y = static_cast<SkScalar>(margin) - std::floor(device.top());
+    SkMatrix moved = matrix;
+    moved.postTranslate(move_x, move_y);
+    const std::optional<SkRRect> direct = local.transform(matrix);
+    const std::optional<SkRRect> masked = local.transform(moved);
+    if (!direct || !masked) return false;
+    const SkIRect expected = (*direct).rect().roundOut().makeOffset(static_cast<std::int32_t>(move_x),
+                                                                    static_cast<std::int32_t>(move_y));
+    if ((*masked).rect().roundOut() != expected) return false;
+    if ((*masked).rect().width() != (*direct).rect().width() ||
+        (*masked).rect().height() != (*direct).rect().height()) {
+        return false;
+    }
+    const SkSpan<const SkVector> direct_radii = (*direct).radii();
+    const SkSpan<const SkVector> masked_radii = (*masked).radii();
+    for (std::size_t corner = 0U; corner < direct_radii.size(); ++corner) {
+        if (direct_radii[corner] != masked_radii[corner]) return false;
+    }
+    return true;
+}
+
+// The kept form of a retained shadow of rounded rectangle `local` (logical)
+// blurred by `blur_radius` under `matrix` (a scale and translation with
+// positive scales), or null when none is kept and the shadow draws directly:
+// a mask past largest_kept_extent, a blur the filter refuses, or a surface
+// that cannot be allocated. Same geometry, matrix and blur as
+// draw_box_shadow, moved by whole pixels, so every coverage value is the one
+// the direct draw produces.
+std::unique_ptr<ShadowMaskMemo> make_shadow_memo(const SkMatrix& matrix, const SkRRect& local,
+                                                 const double blur_radius) {
+    const SkRect device = matrix.mapRect(local.rect());
+    const SkScalar origin_x = std::floor(device.left());
+    const SkScalar origin_y = std::floor(device.top());
+    // The mask filter's sigma is in device pixels (respectCTM is false).
+    const double sigma = blur_radius * 0.5;
+    const stxlib::Optional<SkScalar> filter_sigma = blur_sigma(blur_radius);
+    if (filter_sigma.absent()) return nullptr;
+    const double margin_extent = shadow_mask_margin(sigma);
+    const double width_extent =
+        std::ceil(static_cast<double>(device.right()) - static_cast<double>(origin_x)) + margin_extent * 2.0;
+    const double height_extent =
+        std::ceil(static_cast<double>(device.bottom()) - static_cast<double>(origin_y)) + margin_extent * 2.0;
+    // A coverage mask past largest_kept_shadow_extent is not kept; the
+    // shadow draws directly. The checks also keep the conversions to int
+    // below in range (NaN fails them too).
+    if (!(width_extent <= largest_kept_shadow_extent) || !(height_extent <= largest_kept_shadow_extent)) {
+        return nullptr;
+    }
+    const std::int32_t margin = static_cast<std::int32_t>(margin_extent);
+    const std::int32_t width = static_cast<std::int32_t>(width_extent);
+    const std::int32_t height = static_cast<std::int32_t>(height_extent);
+    SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, *filter_sigma.value(), false);
+    if (!blur.filter) return nullptr;
+    sk_sp<SkSurface> coverage = SkSurfaces::Raster(SkImageInfo::MakeA8(width, height));
+    if (!coverage) return nullptr;
+    SkCanvas& target = *(*coverage).getCanvas();
+    target.clear(SK_ColorTRANSPARENT);
+    SkMatrix placement = matrix;
+    placement.postTranslate(static_cast<SkScalar>(margin) - origin_x, static_cast<SkScalar>(margin) - origin_y);
+    target.setMatrix(placement);
+    SkPaint opaque{};
+    opaque.setAntiAlias(true);
+    opaque.setColor(SK_ColorWHITE);
+    opaque.setMaskFilter(std::move(blur.filter));
+    target.drawRRect(local, opaque);
+    std::unique_ptr<ShadowMaskMemo> made = std::make_unique<ShadowMaskMemo>();
+    (*made).scale_x = matrix.getScaleX();
+    (*made).scale_y = matrix.getScaleY();
+    (*made).phase_x = device.left() - origin_x;
+    (*made).phase_y = device.top() - origin_y;
+    (*made).margin = margin;
+    (*made).mask = (*coverage).makeImageSnapshot();
+    return made;
+}
+
+// An alpha image over `coverage`'s pixels, borrowed: the caller keeps the
+// coverage alive and unchanged while the image lives. Null when the coverage
+// is empty.
+sk_sp<SkImage> borrowed_coverage_image(const text::GlyphRunCoverage& coverage) {
+    if (coverage.pixels.empty()) return nullptr;
+    const SkPixmap mask(SkImageInfo::MakeA8(static_cast<std::int32_t>(coverage.width),
+                                            static_cast<std::int32_t>(coverage.height)),
+                        coverage.pixels.data(), static_cast<std::size_t>(coverage.width));
+    sk_sp<SkImage> image = SkImages::RasterFromPixmap(mask, nullptr, nullptr);
+    return image;
+}
+
+// How a turned or rotated run is rasterized under a canvas matrix: the
+// call draw_shaped_text (a turned run, under its quarter turn) or
+// draw_rotated_run makes, its arguments, and its key (OrientedRunKey).
+// `drawable` is false under a perspective matrix (nothing is drawn);
+// `keyed` is false where the run would be rasterized by the upright call
+// (an even scale with no turn: rasterize at a phase), which keeps no
+// oriented coverage.
+struct OrientedRunPlan final {
+    bool drawable{};
+    bool keyed{};
+    OrientedRunKey key{};
+    text::GlyphRunTransform transform{};
+    double device_x{};
+    double device_y{};
+};
+
+// The 64ths of a pixel past the whole pixel at which both oriented calls
+// place a run (glyph_run_raster.cpp: llround((device - floor(device)) * 64)).
+[[nodiscard]] std::int64_t sixty_fourths(const double device) noexcept {
+    const std::int64_t part = std::llround((device - std::floor(device)) * 64.0);
+    return part;
+}
+
+// draw_shaped_text's choice for a turned run (the canvas already turned,
+// the run at the canvas origin).
+[[nodiscard]] OrientedRunPlan turned_run_plan(const SkMatrix& matrix) {
+    OrientedRunPlan plan{};
+    if (matrix.hasPerspective()) return plan;
+    plan.drawable = true;
+    if (matrix.isScaleTranslate() && matrix.getScaleX() > 0.0F && matrix.getScaleX() == matrix.getScaleY()) return plan;
+    const SkPoint device = matrix.mapPoint(SkPoint::Make(0.0F, 0.0F));
+    plan.keyed = true;
+    plan.transform = text::GlyphRunTransform{static_cast<double>(matrix.getScaleX()),
+                                             static_cast<double>(matrix.getSkewX()),
+                                             static_cast<double>(matrix.getSkewY()),
+                                             static_cast<double>(matrix.getScaleY())};
+    plan.device_x = static_cast<double>(device.x());
+    plan.device_y = static_cast<double>(device.y());
+    plan.key.turned_call = false;
+    plan.key.xx = plan.transform.xx;
+    plan.key.xy = plan.transform.xy;
+    plan.key.yx = plan.transform.yx;
+    plan.key.yy = plan.transform.yy;
+    plan.key.offset_x = sixty_fourths(plan.device_x);
+    plan.key.offset_y = sixty_fourths(plan.device_y);
+    return plan;
+}
+
+// draw_rotated_run's choice for a run turned `degrees` about `anchor`.
+[[nodiscard]] OrientedRunPlan rotated_run_plan(const SkMatrix& matrix, const Point anchor, const double degrees) {
+    OrientedRunPlan plan{};
+    if (matrix.hasPerspective()) return plan;
+    plan.drawable = true;
+    plan.keyed = true;
+    const gui_forms::detail::TextTurnEntries turn = gui_forms::detail::text_turn_entries(degrees);
+    const double cosine = turn.cosine;
+    const double sine = turn.sine;
+    const double scale_x = static_cast<double>(matrix.getScaleX());
+    const double skew_x = static_cast<double>(matrix.getSkewX());
+    const double skew_y = static_cast<double>(matrix.getSkewY());
+    const double scale_y = static_cast<double>(matrix.getScaleY());
+    plan.transform = text::GlyphRunTransform{scale_x * cosine - skew_x * sine, scale_x * sine + skew_x * cosine,
+                                             skew_y * cosine - scale_y * sine, skew_y * sine + scale_y * cosine};
+    const SkPoint device =
+        matrix.mapPoint(SkPoint::Make(static_cast<SkScalar>(anchor.x), static_cast<SkScalar>(anchor.y)));
+    plan.device_x = static_cast<double>(device.x());
+    plan.device_y = static_cast<double>(device.y());
+    plan.key.turned_call =
+        matrix.isScaleTranslate() && matrix.getScaleX() > 0.0F && matrix.getScaleX() == matrix.getScaleY();
+    if (plan.key.turned_call) {
+        plan.key.degrees = degrees;
+        plan.key.scale = scale_x;
+    } else {
+        plan.key.xx = plan.transform.xx;
+        plan.key.xy = plan.transform.xy;
+        plan.key.yx = plan.transform.yx;
+        plan.key.yy = plan.transform.yy;
+    }
+    plan.key.offset_x = sixty_fourths(plan.device_x);
+    plan.key.offset_y = sixty_fourths(plan.device_y);
+    return plan;
+}
+
+// The canvas turn draw_turned_text_utf8 applies: a positive Skia rotation
+// turns clockwise on the y-down surface, so bottom_to_top is a quarter turn
+// anticlockwise, top_to_bottom clockwise.
+[[nodiscard]] SkScalar turned_run_degrees(const TextOrientation orientation) noexcept {
+    const SkScalar degrees = orientation == TextOrientation::bottom_to_top ? -90.0F : 90.0F;
+    return degrees;
+}
+
+} // namespace
+
 struct SkiaRaster::Impl {
 public:
     struct DecodedImage final {
@@ -791,6 +1106,27 @@ public:
         downscaled_bytes = downscaled_bytes + bytes;
         return made;
     }
+    // The copy downscaled_for kept of image `image` (its content
+    // `content_hash`) at `width` x `height`, or null: read, never made, so a
+    // frame reads only what the settle prepared (Preparer::draw_image).
+    [[nodiscard]] const DownscaledImage* kept_downscaled(const std::uint64_t image, const std::uint64_t content_hash,
+                                                         const std::int32_t width,
+                                                         const std::int32_t height) const noexcept {
+        for (const DownscaledImage& kept : downscaled) {
+            if (kept.image == image && kept.content_hash == content_hash && kept.width == width &&
+                kept.height == height) {
+                return &kept;
+            }
+        }
+        return nullptr;
+    }
+    // Makes and keeps the copy draw_image will draw `image` from over
+    // `destination` under `matrix` (downscaled_for), at the settle.
+    void prepare_image(const ImageId image, const SkMatrix& matrix, const Rect destination) {
+        const ImageMap::const_iterator found = images.find(image.value);
+        if (found == images.end() || !(*found).second.image || !destination.finite()) return;
+        static_cast<void>(downscaled_for(image.value, (*found).second, matrix, destination));
+    }
     text::TextShapeEngine text_engine;
     // Identity of text_engine for shaped-text memos. A memo holding an
     // expired or different identity was shaped by another raster.
@@ -834,9 +1170,15 @@ public:
     // shared composites multiply into their clip. Made once per clip_path
     // into storage from clip_mask_pool and shared, unchanged, by the save
     // levels that copy the clip state; reused once no level holds it.
+    // A store may instead borrow a paint list's kept coverage (`kept`,
+    // placed by whole device pixels at `bounds`), which is never pooled.
     struct ClipMaskStore final {
         std::vector<std::uint16_t> coverage;
         detail::ClipMaskBounds bounds{};
+        std::shared_ptr<const detail::ClipShapeCoverage> kept{};
+        [[nodiscard]] const std::uint16_t* data() const noexcept {
+            return kept ? (*kept).coverage.data() : coverage.data();
+        }
     };
 
     // ADR-004 text clipping: the device clip that text compositing honours,
@@ -890,6 +1232,29 @@ public:
     std::vector<FlattenedContour> clip_path_contours;
     // A pooled mask store no save level holds, or a new one.
     [[nodiscard]] std::shared_ptr<ClipMaskStore> acquire_clip_mask();
+    // The 8-bit images of kept clip coverages Skia clips by, one per
+    // coverage, dropped once its list lets the coverage go (or the oldest,
+    // past maximum_kept_clip_images).
+    struct KeptClipImage final {
+        const detail::ClipShapeCoverage* key{};
+        std::weak_ptr<const detail::ClipShapeCoverage> source{};
+        sk_sp<SkImage> image{};
+    };
+    static constexpr std::size_t maximum_kept_clip_images = 256U;
+    std::vector<KeptClipImage> kept_clip_images;
+    [[nodiscard]] sk_sp<SkImage> kept_clip_image(const std::shared_ptr<const detail::ClipShapeCoverage>& coverage);
+    // Clips by a kept coverage (SkiaRaster::clip_path_with_coverage); false,
+    // with nothing changed, where it cannot.
+    bool clip_by_coverage(SkCanvas& target, const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                          double picture_scale);
+    // Skia's clip narrowed by a path's own mask (clip_path, with no mask
+    // around it), through its 8-bit copy made in clip_alpha_scratch: false
+    // where the mask lies beyond Skia's coordinates.
+    bool clip_skia_by_mask(SkCanvas& target, const ClipMaskStore& mask);
+    // Skia's clip narrowed by an 8-bit coverage image at device pixel
+    // (left, top), nothing past it; the canvas's matrix kept.
+    static void clip_skia_by_image(SkCanvas& target, const SkImage& image, double left, double top);
+    std::vector<std::uint8_t> clip_alpha_scratch;
     // Makes `state`'s mask the product of its mask (if any) and `path`
     // under the canvas's matrix, within the state's rectangle and the path's
     // device bounds `path_device`. False, with `state` unchanged, when no
@@ -940,11 +1305,17 @@ public:
         return &text_clips.back();
     }
 
-    // Rasterizes (or reuses) the run's coverage and composites it with the
-    // shared rule into the canvas pixels. False when the canvas cannot be
-    // addressed this way; the caller then draws through Skia.
+    // Composites the run's coverage with the shared rule into the canvas
+    // pixels: `kept` (made at `kept_scale` and `kept_phase`, read only) when
+    // it fits this draw, else coverage rasterized now and not kept. False
+    // when the canvas cannot be addressed this way; the caller then draws
+    // through Skia.
     bool composite_run(SkCanvas& target, const text::ShapedText& shaped, FontSpec font, Point origin, Color color,
-                       text::GlyphRunCoverage* kept, double* kept_scale, std::int32_t* kept_phase);
+                       const text::GlyphRunCoverage* kept, double kept_scale, std::int32_t kept_phase);
+    // An alpha image placed with its top-left pixel at device (left, top),
+    // blended by Skia in `color` (draw_coverage_mask's draw).
+    static void draw_mask_image(SkCanvas& target, const SkImage& image, std::int64_t left, std::int64_t top,
+                                Color color);
     // The shared compositing step alone: device coverage into the canvas
     // pixels under the recorded clips. False when the canvas cannot be
     // addressed or its clips are unknown.
@@ -977,7 +1348,21 @@ public:
     // that scale (rotation tier 1, skia_map_scale.hpp; counted in
     // transformed_resamples); a raster the resampler refuses (too large, or
     // unreadable) is drawn as it is.
-    void draw_part_image(SkCanvas& target, const PartRaster& raster, Rect destination, double opacity);
+    void draw_part_image(SkCanvas& target, const PartRaster& raster, Rect destination, double opacity,
+                         const PartImageMemo* kept);
+    // The image draw_part_image draws for `raster` over `destination`
+    // under `matrix`, and the target extent its key holds: the raster
+    // borrowed, or its copy resampled where the map minifies it.
+    struct PartImagePlan final {
+        bool reduced{};
+        DeviceExtent extent{};
+    };
+    [[nodiscard]] static PartImagePlan part_image_plan(const SkMatrix& matrix, const PartRaster& raster,
+                                                       Rect destination) noexcept;
+    void prepare_part_image(const SkMatrix& matrix, const std::shared_ptr<const PartRaster>& raster, Rect destination,
+                            double opacity, RetainedDrawCache& cache);
+    void prepare_material_bake(const SkMatrix& matrix, Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
+                               RetainedDrawCache& cache);
     bool composite_part_scaled(SkCanvas& target, const PartRaster& raster, Rect destination, double opacity);
     // The shared step alone: premultiplied pixels placed in the canvas's
     // device pixels, composited under the recorded clips. False when the
@@ -1008,6 +1393,9 @@ public:
         std::int64_t effect_top{};
         Size effect_size{};
         double effect_scale{1.0};
+        // The bounds' device rectangle on the group's image (the vector
+        // mask's frame, GroupEffectPlacement::device_bounds).
+        Rect effect_device{};
     };
     std::array<GroupLevel, maximum_paint_group_depth> groups{};
     // An isolated group drawn under a turning map (begin_group): its image,
@@ -1019,15 +1407,80 @@ public:
     std::size_t group_depth{};
     std::size_t refused_open{};
     std::uint64_t group_refusals{};
+    std::uint64_t clip_rasterizations{};
     // Transform groups: those open and drawn, those open and refused (all
     // inside the drawn ones, since a refused group refuses what it holds),
     // and the refusals counted.
+    // Generate's kernels and pool (draw_frame), made at the first batch
+    // holding a paint item.
+    // The registry images decode_ahead decoded for the walk in progress;
+    // emptied when the walk ends.
+    std::vector<DecodeAhead> decoded_ahead{};
+    std::unique_ptr<frame::FrameGenerator> frame_generator{};
+    // The frame generator, made on first call: by the first batch, or by
+    // the first image walk with bundled images to decode
+    // (decode_named_bundled).
+    [[nodiscard]] frame::FrameGenerator* generator() {
+        if (!frame_generator) {
+            frame_generator = std::make_unique<frame::FrameGenerator>();
+            (*frame_generator).set_image_source(&Impl::frame_image, this);
+        }
+        return frame_generator.get();
+    }
+    // The canvas clip as disjoint device rectangles for the kernels
+    // (FrameTarget::clip_rects), reused from batch to batch.
+    std::vector<Rect> frame_clip_rects{};
     std::size_t transform_depth{};
     std::size_t refused_transforms_open{};
     std::uint64_t transform_refusals{};
     // Part rasters area-resampled before a draw through a map
     // (draw_part_image).
     std::uint64_t transformed_resamples{};
+    // Retained draws that found their command's product absent or made for
+    // another key, and drew as without one (retained_memo_misses).
+    std::uint64_t retained_misses{};
+
+    // The preparing painter (prepare_commands), made on first use and
+    // reused; it draws nothing and fills the memos of the retained calls it
+    // receives.
+    class Preparer;
+    // A registered image's pixels for the frame route
+    // (frame::FrameGenerator::set_image_source; `context` is the Impl).
+    static bool frame_image(const void* context, ImageId image, std::uint32_t reduced_width,
+                            std::uint32_t reduced_height, frame::FrameImagePixels& pixels);
+    std::unique_ptr<Preparer> preparer;
+    // The preparer, begun for a frame at `device_scale`.
+    [[nodiscard]] Preparer& begin_preparing(double device_scale);
+    // Each fills `cache`'s memo for the call under `matrix`, the device
+    // matrix the draw will have (the preparer's); `refused` says whether
+    // the raster's direct composites will give way there (a turning or
+    // scaling transform group). They write only the memo, and leave it as
+    // it was when no product is kept.
+    void prepare_text(const SkMatrix& matrix, Point origin, std::string_view text, FontSpec font,
+                      RetainedDrawCache& cache);
+    void prepare_gradient(bool radial, Rect rect, Point start, Point end, std::span<const GradientStop> stops,
+                          GradientSpreadMode spread, RetainedDrawCache& cache);
+    // `matrix` for a turned run is the canvas's after draw_turned_text_utf8's
+    // translate and quarter turn (the run then starts at the origin); for a
+    // rotated run it is the canvas's, and the run starts at `origin`.
+    void prepare_oriented_text(const SkMatrix& matrix, Point origin, std::string_view text, FontSpec font,
+                               TextOrientation orientation, double degrees, RetainedDrawCache& cache);
+    // A turned or rotated run's coverage for `plan` (OrientedRunPlan),
+    // within `window` when given; the placement it is relative to in
+    // `origin`.
+    [[nodiscard]] text::GlyphRunCoverage rasterize_oriented(const text::ShapedText& shaped, FontSpec font,
+                                                            const OrientedRunPlan& plan,
+                                                            std::optional<text::GlyphRunWindow> window,
+                                                            text::GlyphRunOrigin& origin);
+    // The two gradient draws after their checks, with the shader made or
+    // kept: the snapped box (linear), the clipped unit-circle fill (radial).
+    void fill_linear_shader(SkCanvas& target, Rect rect, const stx_skia::kernels::PreparedShader& shader);
+    void fill_radial_shader(SkCanvas& target, Rect rect, Point center, Size radii,
+                            const stx_skia::kernels::PreparedShader& shader);
+    void prepare_box_shadow(const SkMatrix& matrix, Rect rect, double corner_radius, Point shadow_offset,
+                            double blur_radius, double spread, Color color, RetainedDrawCache& cache);
+    void prepare_inset_box_shadow(const SkMatrix& matrix, Rect rect, double corner_radius, Point shadow_offset,
+                                  double blur_radius, double spread, Color color, RetainedDrawCache& cache);
 
     // The canvas of the innermost isolated group, or null.
     [[nodiscard]] SkCanvas* group_canvas() const noexcept {
@@ -1082,6 +1535,9 @@ public:
     }
     const ImageRegistry* image_registry{};
     std::uint64_t image_registry_revision{std::numeric_limits<std::uint64_t>::max()};
+    // The bundled images named when the registry was last walked
+    // (bundled_images_named).
+    std::uint64_t bundled_images_named{};
     // Patch runs applied by copying their rectangle only (D4).
     std::uint64_t image_patches_applied{};
     bool image_registry_synchronized{true};
@@ -1168,10 +1624,285 @@ public:
     }
 };
 
+// The preparing painter (K-2): handed a chunk's calls as a draw makes them
+// (prepare_commands replays a one-item frame batch through Painter's own
+// draw_frame), it draws nothing and fills each retained call's memo for the
+// device matrix the draw will have. Its SkCanvas, over one pixel, holds that
+// matrix: built by the same canvas operations SkiaRaster's calls make on the
+// window canvas (begin_frame's scale, translate, the concatenation of a
+// transform group), so every memo key it computes is the draw's to the bit.
+// Clips are not followed (no product depends on them: coverage is made for
+// the whole run). Paint groups are followed as saves: an isolated group's
+// surface moves the matrix by whole device pixels, which leaves every key's
+// phase as it is. Owned by its raster's Impl and used on the painting
+// thread, between frames.
+class SkiaRaster::Impl::Preparer final : public Painter {
+public:
+    explicit Preparer(Impl& owner) : owner_(owner) {}
+
+    // Starts preparing for a frame at `device_scale`: the matrix begin_frame
+    // leaves, no transform group open. False, preparing nothing, when the
+    // canvas could not be made.
+    bool begin(const double device_scale) {
+        if (!surface_) surface_ = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(1, 1));
+        if (!surface_) return false;
+        SkCanvas& canvas = *(*surface_).getCanvas();
+        canvas.restoreAll();
+        canvas.resetMatrix();
+        canvas.scale(static_cast<SkScalar>(device_scale), static_cast<SkScalar>(device_scale));
+        canvas.save();
+        floor_ = canvas.getSaveCount();
+        turned_.clear();
+        turned_.push_back(0U);
+        transform_depth_ = 0U;
+        refused_transforms_ = 0U;
+        return true;
+    }
+
+    void save() override {
+        if (!surface_) return;
+        (*(*surface_).getCanvas()).save();
+        const std::uint8_t current = turned_.empty() ? 0U : turned_.back();
+        turned_.push_back(current);
+    }
+    void restore() override {
+        if (!surface_) return;
+        SkCanvas& canvas = *(*surface_).getCanvas();
+        if (canvas.getSaveCount() <= floor_) return;
+        canvas.restore();
+        if (turned_.size() > 1U) turned_.pop_back();
+    }
+    void translate(const Point step) override {
+        if (!surface_) return;
+        (*(*surface_).getCanvas()).translate(static_cast<SkScalar>(step.x), static_cast<SkScalar>(step.y));
+    }
+    // As SkiaRaster::begin_transform and end_transform, for the matrix and
+    // the refusals; a refused group draws nothing, so nothing inside it is
+    // prepared.
+    void begin_transform(const PaintTransformGroup& group) override {
+        save();
+        const bool refused = refused_transforms_ > 0U || transform_depth_ >= maximum_paint_transform_depth ||
+                             !valid_paint_transform(group.transform);
+        if (refused) {
+            refused_transforms_ = refused_transforms_ + 1U;
+            return;
+        }
+        transform_depth_ = transform_depth_ + 1U;
+        const PaintTransform& map = group.transform;
+        if (paint_transform_is_translation(map)) {
+            translate(Point{map.dx, map.dy});
+            return;
+        }
+        if (!surface_) return;
+        const SkMatrix matrix = SkMatrix::MakeAll(static_cast<SkScalar>(map.xx), static_cast<SkScalar>(map.xy),
+                                                  static_cast<SkScalar>(map.dx), static_cast<SkScalar>(map.yx),
+                                                  static_cast<SkScalar>(map.yy), static_cast<SkScalar>(map.dy), 0.0F,
+                                                  0.0F, 1.0F);
+        (*(*surface_).getCanvas()).concat(matrix);
+        if (!turned_.empty()) turned_.back() = 1U;
+    }
+    void end_transform() override {
+        if (refused_transforms_ > 0U) {
+            refused_transforms_ = refused_transforms_ - 1U;
+            restore();
+            return;
+        }
+        if (transform_depth_ == 0U) return;
+        transform_depth_ = transform_depth_ - 1U;
+        restore();
+    }
+    void begin_group(const PaintGroup&) override { save(); }
+    void end_group() override { restore(); }
+
+    // The retained calls: each fills its memo.
+    void draw_retained_box_shadow(const Rect rect, const double corner_radius, const Point shadow_offset,
+                                  const double blur_radius, const double spread, const Color color,
+                                  const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !drawing()) return;
+        owner_.prepare_box_shadow(matrix(), rect, corner_radius, shadow_offset, blur_radius, spread, color, *cache);
+    }
+    void draw_retained_text_utf8(const Point origin, const std::string_view text, const FontSpec font,
+                                 const Color, const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !drawing()) return;
+        owner_.prepare_text(matrix(), origin, text, font, *cache);
+    }
+
+    void fill_retained_linear_gradient(const Rect rect, const Point start, const Point end,
+                                       const std::span<const GradientStop> stops, const GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !drawing()) return;
+        owner_.prepare_gradient(false, rect, start, end, stops, spread, *cache);
+    }
+    void fill_retained_radial_gradient(const Rect rect, const Point, const Size radii,
+                                       const std::span<const GradientStop> stops, const GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !drawing() || !(radii.width > 0.0) || !(radii.height > 0.0)) return;
+        owner_.prepare_gradient(true, rect, Point{}, Point{}, stops, spread, *cache);
+    }
+
+    void draw_retained_inset_box_shadow(const Rect rect, const double corner_radius, const Point shadow_offset,
+                                        const double blur_radius, const double spread, const Color color,
+                                        const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !drawing()) return;
+        owner_.prepare_inset_box_shadow(matrix(), rect, corner_radius, shadow_offset, blur_radius, spread, color,
+                                        *cache);
+    }
+
+    // A turned run's map is the canvas's after draw_turned_text_utf8's
+    // translate and quarter turn, made by the same canvas calls.
+    void draw_retained_oriented_text_utf8(const Point origin, const std::string_view text, const FontSpec font,
+                                          const Color, const TextOrientation orientation, const double degrees,
+                                          const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !drawing()) return;
+        if (degrees != 0.0) {
+            owner_.prepare_oriented_text(matrix(), origin, text, font, orientation, degrees, *cache);
+            return;
+        }
+        if (orientation == TextOrientation::horizontal) {
+            owner_.prepare_text(matrix(), origin, text, font, *cache);
+            return;
+        }
+        SkCanvas& canvas = *(*surface_).getCanvas();
+        canvas.save();
+        canvas.translate(static_cast<SkScalar>(origin.x), static_cast<SkScalar>(origin.y));
+        canvas.rotate(turned_run_degrees(orientation));
+        const SkMatrix turned_matrix = canvas.getTotalMatrix();
+        canvas.restore();
+        owner_.prepare_oriented_text(turned_matrix, origin, text, font, orientation, degrees, *cache);
+    }
+
+    // A part raster keeps an image only where the composites give way.
+    void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, const Point origin,
+                                   const double opacity, const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !raster || !drawing() || !turned() || !((*raster).scale().value > 0.0)) return;
+        const double raster_scale = (*raster).scale().value;
+        const DeviceExtent extent = (*raster).extent();
+        const Rect destination{origin.x, origin.y, static_cast<double>(extent.width) / raster_scale,
+                               static_cast<double>(extent.height) / raster_scale};
+        owner_.prepare_part_image(matrix(), raster, destination, opacity, *cache);
+    }
+    void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, const Rect destination,
+                                          const double opacity,
+                                          const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !raster || !drawing() || !turned()) return;
+        owner_.prepare_part_image(matrix(), raster, destination, opacity, *cache);
+    }
+
+    // A material bakes wherever its own raster is not composited as it is:
+    // no raster, or one made at another scale than the canvas's, a scaling
+    // transform group's included (the frame route blits the bake there; the
+    // raster's own draw paints the layers under such a group). A turning
+    // group's map is not uniform, and prepare_material_bake refuses it.
+    void draw_retained_baked_surface_material(const Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
+                                              const std::shared_ptr<const PartRaster>& raster, const double,
+                                              const std::shared_ptr<RetainedDrawCache>& cache) override {
+        if (!cache || !material || !drawing()) return;
+        // A raster made at the canvas's scale is composited as it is.
+        const SkMatrix device = matrix();
+        const bool composited = raster && device.isScaleTranslate() && device.getScaleX() == device.getScaleY() &&
+                                static_cast<double>(device.getScaleX()) == (*raster).scale().value;
+        if (composited) return;
+        owner_.prepare_material_bake(device, bounds, material, *cache);
+    }
+
+    // An image drawn smaller than its pixels: the reduced copy draw_image
+    // draws it from, made now (Impl::prepare_image), so the frame reads it.
+    void draw_image(const ImageId image, const Rect destination, const double) override {
+        if (!drawing()) return;
+        owner_.prepare_image(image, matrix(), destination);
+    }
+
+    // Everything else draws nothing here.
+    void clip_rect(Rect) override {}
+    void clip_rounded_rect(Rect, double) override {}
+    void clip_rounded_rect_corners(Rect, PaintCornerRadii) override {}
+    void clip_path(PaintPathView, PolygonFillRule) override {}
+    void fill_rect(Rect, Color) override {}
+    void fill_rounded_rect(Rect, double, Color) override {}
+    void stroke_rect(Rect, Color, double) override {}
+    void stroke_rounded_rect(Rect, double, Color, double) override {}
+    void fill_linear_gradient(Rect, Point, Point, std::span<const GradientStop>) override {}
+    void fill_linear_gradient_spread(Rect, Point, Point, std::span<const GradientStop>, GradientSpreadMode) override {}
+    void fill_radial_gradient(Rect, Point, Size, std::span<const GradientStop>) override {}
+    void fill_radial_gradient_spread(Rect, Point, Size, std::span<const GradientStop>, GradientSpreadMode) override {}
+    void fill_focal_radial_gradient(Rect, Point, Size, Point, std::span<const GradientStop>,
+                                    GradientSpreadMode) override {}
+    void draw_box_shadow(Rect, double, Point, double, double, Color) override {}
+    void draw_inset_box_shadow(Rect, double, Point, double, double, Color) override {}
+    void draw_line(Point, Point, Color, double) override {}
+    void stroke_polyline(std::span<const Point>, const StrokeStyle&) override {}
+    void fill_polygon(std::span<const Point>, Color, PolygonFillRule) override {}
+    void fill_path(PaintPathView, Color, PolygonFillRule) override {}
+    void stroke_path(PaintPathView, const StrokeStyle&) override {}
+    void fill_band(std::span<const Point>, std::span<const Point>, Color) override {}
+    void fill_rects(std::span<const Rect>, Color) override {}
+    void fill_rects_each(std::span<const Rect>, std::span<const Color>) override {}
+    void stroke_segments(std::span<const PaintSegment>, const StrokeStyle&) override {}
+    void draw_markers(std::span<const Point>, const MarkerStyle&) override {}
+    void fill_conic_gradient(Rect, Point, double, std::span<const GradientStop>) override {}
+    void fill_checker(Rect, const CheckerPattern&) override {}
+    void fill_grid_pattern(Rect, const GridPattern&) override {}
+    void fill_hatch(Rect, const HatchPattern&) override {}
+    void fill_rounded_rect_corners(Rect, PaintCornerRadii, Color) override {}
+    void stroke_rounded_rect_corners(Rect, PaintCornerRadii, Color, double) override {}
+    void draw_text_utf8(Point, std::string_view, FontSpec, Color) override {}
+    void draw_turned_text_utf8(Point, std::string_view, FontSpec, Color, TextOrientation) override {}
+    void draw_glyph_runs(Point, const GlyphRunsView&, FontSpec, Color) override {}
+    void draw_text_runs(FontSpec, std::span<const TextRun>) override {}
+    void draw_rotated_text_utf8(Point, std::string_view, FontSpec, Color, double) override {}
+    void draw_rotated_glyph_runs(Point, const GlyphRunsView&, FontSpec, Color, double) override {}
+    void draw_live_surface(std::shared_ptr<LiveSurface>, Rect, double) override {}
+    void draw_part_raster(const std::shared_ptr<const PartRaster>&, Point, double) override {}
+    void draw_part_raster_scaled(const std::shared_ptr<const PartRaster>&, Rect, double) override {}
+    void draw_surface_material(Rect, const SurfaceMaterial&) override {}
+    void draw_baked_surface_material(Rect, const std::shared_ptr<const SurfaceMaterial>&,
+                                     const std::shared_ptr<const PartRaster>&, double) override {}
+    void draw_image_region(ImageId, Rect, Rect, double) override {}
+    void draw_image_region_sampled(ImageId, Rect, Rect, ImageSampling, double) override {}
+    void fill_image_pattern(ImageId, Size, Rect, Size, ImagePatternWrap, double) override {}
+
+private:
+    // The device matrix a call made now will be drawn under.
+    [[nodiscard]] SkMatrix matrix() const {
+        const SkMatrix result = (*(*surface_).getCanvas()).getTotalMatrix();
+        return result;
+    }
+    // Whether a call made now is drawn at all: the canvas exists and no
+    // refused transform group is open.
+    [[nodiscard]] bool drawing() const noexcept {
+        const bool result = surface_ && refused_transforms_ == 0U;
+        return result;
+    }
+    // Whether the raster's direct composites give way to a call made now:
+    // a transform group that does more than translate is open.
+    [[nodiscard]] bool turned() const noexcept {
+        const bool result = !turned_.empty() && turned_.back() != 0U;
+        return result;
+    }
+
+    Impl& owner_;
+    sk_sp<SkSurface> surface_;
+    std::int32_t floor_{1};
+    // One entry per open save from the floor: 1 under a turning transform
+    // group (as TextClipState::transformed), cleared not released.
+    std::vector<std::uint8_t> turned_;
+    std::size_t transform_depth_{};
+    std::size_t refused_transforms_{};
+};
+
+SkiaRaster::Impl::Preparer& SkiaRaster::Impl::begin_preparing(const double device_scale) {
+    if (!preparer) preparer = std::make_unique<Preparer>(*this);
+    static_cast<void>((*preparer).begin(device_scale));
+    return *preparer;
+}
+
 SkiaRaster::SkiaRaster() : impl_(std::make_unique<Impl>()) {
     // Selects stx_skia's SIMD tier for the process (stx_skia/simd.hpp) and installs its
     // kernels before the first draw; thread-safe and idempotent, so every raster calls it.
     SkGraphics::Init();
+    // The keeper's generators (drawing plan sub-plan 11), for keepers made
+    // from here on; one stateless maker for the process.
+    detail::install_paint_product_maker(&skia_paint_product_maker());
 }
 SkiaRaster::~SkiaRaster() = default;
 
@@ -1311,12 +2042,29 @@ bool SkiaRaster::resize(Size logical_size, double scale) {
     }
     const std::int32_t width = std::max(1, static_cast<std::int32_t>(requested_width));
     const std::int32_t height = std::max(1, static_cast<std::int32_t>(requested_height));
+    return replace_surface(width, height, logical_size, scale);
+}
+
+bool SkiaRaster::resize(const detail::RasterExtent& extent) {
+#if defined(GUI_FORMS_PREPARED_TEXT)
+    if ((*impl_).prepared_mode) return false;
+#endif
+    const DeviceExtent device = extent.device();
+    constexpr std::uint32_t largest = static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max());
+    if (device.width == 0U || device.height == 0U || device.width > largest || device.height > largest) return false;
+    return replace_surface(static_cast<std::int32_t>(device.width), static_cast<std::int32_t>(device.height),
+                           extent.logical().size(), extent.scale().value());
+}
+
+// Both resize entries end here: the surface replaced at `width` x `height`
+// device pixels, or kept (false) when it already has them at `scale`.
+bool SkiaRaster::replace_surface(const std::int32_t width, const std::int32_t height, const Size logical_size,
+                                 const double scale) {
     if ((*impl_).surface && width == (*(*impl_).surface).width() &&
         height == (*(*impl_).surface).height() && scale == (*impl_).scale) {
         (*impl_).logical_size = logical_size;
         return false;
     }
-
     // The host-facing surface contract is premultiplied BGRA8 on every target
     // (SK2), named explicitly: Skia's N32 alias follows the build's native
     // channel order, which would make identical renderer commands expose
@@ -1385,6 +2133,123 @@ void SkiaRaster::clear_transparent() {
     SkCanvas* const canvas = (*impl_).canvas();
     if (canvas == nullptr) return;
     (*canvas).clear(SK_ColorTRANSPARENT);
+}
+
+std::uint64_t SkiaRaster::draw_frame(const FrameBatch& batch) {
+    bool planned = false;
+    for (const FrameBatchItem& item : batch.items) {
+        if (item.kind == FrameBatchItemKind::paint_item) {
+            planned = true;
+            break;
+        }
+    }
+    Impl& impl = *impl_;
+    if (!planned || impl.group_depth != 0U || impl.transform_depth != 0U || impl.refused_transforms_open != 0U) {
+        return Painter::draw_frame(batch);
+    }
+    // The frame's own surface, never an open group's layer (as scroll_copy).
+    SkCanvas* canvas = nullptr;
+    bool prepared = false;
+#if defined(GUI_FORMS_PREPARED_TEXT)
+    prepared = impl.prepared_mode;
+    if (prepared) canvas = impl.prepared_frame.canvas();
+#endif
+    if (!prepared && impl.surface) canvas = (*impl.surface).getCanvas();
+    if (canvas == nullptr) return Painter::draw_frame(batch);
+    // The kernels write device pixels at the batch's scale from the frame's
+    // origin: a canvas under any other matrix (a raster at another scale
+    // than the window's, as an offscreen capture at another scale paints,
+    // or a translation the caller left open) draws through the default,
+    // which replays under the canvas's own matrix.
+    const SkMatrix& matrix = (*canvas).getTotalMatrix();
+    const SkScalar batch_scale = static_cast<SkScalar>(batch.scale);
+    constexpr SkScalar matrix_tolerance = 1.0e-6F;
+    if (!matrix.isScaleTranslate() || std::fabs(matrix.getTranslateX()) > matrix_tolerance ||
+        std::fabs(matrix.getTranslateY()) > matrix_tolerance ||
+        std::fabs(matrix.getScaleX() - batch_scale) > matrix_tolerance ||
+        std::fabs(matrix.getScaleY() - batch_scale) > matrix_tolerance) {
+        return Painter::draw_frame(batch);
+    }
+    const std::optional<SkPixmap> peeked = (*canvas).peekPixels();
+    if (!peeked || (*peeked).colorType() != kBGRA_8888_SkColorType || (*peeked).width() <= 0 ||
+        (*peeked).height() <= 0) {
+        return Painter::draw_frame(batch);
+    }
+    const SkPixmap& pixels = *peeked;
+    frame::FrameTarget target{};
+    target.pixels = static_cast<std::uint8_t*>(pixels.writable_addr());
+    target.row_bytes = pixels.rowBytes();
+    target.width = static_cast<std::uint32_t>(pixels.width());
+    target.height = static_cast<std::uint32_t>(pixels.height());
+    target.opaque = pixels.alphaType() == kOpaque_SkAlphaType;
+    // The kernels write past the canvas clip, so they are handed it: the
+    // recorded clip (TextClipState) as disjoint rectangles, the damage
+    // region's pieces within the rectangle clips. A clip no rectangles
+    // describe (rounded, a path, untracked, under a turn) draws through the
+    // default, which Skia clips.
+    const Impl::TextClipState* const clip = impl.current_text_clip(*canvas);
+    if (clip == nullptr || (*clip).rounded || (*clip).mask || (*clip).path_clipped || (*clip).transformed) {
+        return Painter::draw_frame(batch);
+    }
+    impl.frame_clip_rects.clear();
+    const SkRect& clip_rect = (*clip).rect;
+    const Rect bounds{static_cast<double>(clip_rect.left()), static_cast<double>(clip_rect.top()),
+                      static_cast<double>(clip_rect.width()), static_cast<double>(clip_rect.height())};
+    if (!clip_rect.isEmpty()) {
+        if ((*clip).region_limited) {
+            for (SkRegion::Iterator piece((*clip).region); !piece.done(); piece.next()) {
+                const SkIRect area = piece.rect();
+                const Rect piece_rect{static_cast<double>(area.left()), static_cast<double>(area.top()),
+                                      static_cast<double>(area.width()), static_cast<double>(area.height())};
+                const Rect kept = Rect::intersection(bounds, piece_rect);
+                if (!kept.empty()) impl.frame_clip_rects.push_back(kept);
+            }
+        } else {
+            impl.frame_clip_rects.push_back(bounds);
+        }
+    }
+    target.clipped = true;
+    target.clip_rects = std::span<const Rect>(impl.frame_clip_rects.data(), impl.frame_clip_rects.size());
+    return (*impl.generator()).draw(batch, target, *this);
+}
+
+namespace {
+
+// Releases the reference an image keep-alive holds (frame_image).
+void release_image(const void* const image) noexcept {
+    SkSafeUnref(static_cast<const SkImage*>(image));
+}
+
+} // namespace
+
+bool SkiaRaster::Impl::frame_image(const void* const context, const ImageId image, const std::uint32_t reduced_width,
+                                   const std::uint32_t reduced_height, frame::FrameImagePixels& pixels) {
+    const Impl& impl = *static_cast<const Impl*>(context);
+    const ImageMap::const_iterator found = impl.images.find(image.value);
+    if (found == impl.images.end() || !(*found).second.image) return false;
+    const SkImage* read = (*found).second.image.get();
+    if (reduced_width != 0U || reduced_height != 0U) {
+        const DownscaledImage* const kept =
+            impl.kept_downscaled(image.value, (*found).second.content_hash, static_cast<std::int32_t>(reduced_width),
+                                 static_cast<std::int32_t>(reduced_height));
+        if (kept == nullptr || !(*kept).pixels) return false;
+        read = (*kept).pixels.get();
+    }
+    const std::optional<SkPixmap> peeked = (*read).peekPixels();
+    if (!peeked || (*peeked).colorType() != kBGRA_8888_SkColorType || (*peeked).alphaType() != kPremul_SkAlphaType) {
+        return false;
+    }
+    const SkPixmap& view = *peeked;
+    pixels.pixels = std::span<const std::uint8_t>(static_cast<const std::uint8_t*>(view.addr()), view.computeByteSize());
+    pixels.width = static_cast<std::uint32_t>(view.width());
+    pixels.height = static_cast<std::uint32_t>(view.height());
+    pixels.row_bytes = view.rowBytes();
+    pixels.solid = (*read).isOpaque();
+    // Held for the frame: a draw the painter replays in it may evict the
+    // copy from the cache.
+    SkSafeRef(read);
+    pixels.owner = std::shared_ptr<const void>(read, &release_image);
+    return true;
 }
 
 bool SkiaRaster::scroll_copy(const Rect clip, const Point offset) {
@@ -1473,6 +2338,15 @@ PreparedTextStatus SkiaRaster::begin_prepared_frame(const Size logical_size,
     const double scale, DamageRegion& damage) {
     if (!(*impl_).prepared_frame.on_executor()) return PreparedTextStatus::wrong_executor;
     const PreparedTextStatus status = (*impl_).prepared_frame.begin(logical_size, scale, damage);
+    return enter_prepared_frame(status, logical_size, scale, damage);
+}
+PreparedTextStatus SkiaRaster::begin_prepared_frame(const detail::RasterExtent& extent, DamageRegion& damage) {
+    if (!(*impl_).prepared_frame.on_executor()) return PreparedTextStatus::wrong_executor;
+    const PreparedTextStatus status = (*impl_).prepared_frame.begin(extent, damage);
+    return enter_prepared_frame(status, extent.logical().size(), extent.scale().value(), damage);
+}
+PreparedTextStatus SkiaRaster::enter_prepared_frame(const PreparedTextStatus status, const Size logical_size,
+                                                    const double scale, DamageRegion& damage) {
     if (status == PreparedTextStatus::success) {
         // Select the route only after admission. Failed initial geometry and
         // allocation preserve any ordinary surface; it has no prepared receipt.
@@ -1500,6 +2374,10 @@ double SkiaRaster::prepared_front_scale() const noexcept {
 }
 bool SkiaRaster::prepared_front_matches(const Size logical_size, const double scale) const noexcept {
     const bool result = (*impl_).prepared_frame.matches(logical_size, scale);
+    return result;
+}
+bool SkiaRaster::prepared_front_matches(const detail::RasterExtent& extent) const noexcept {
+    const bool result = (*impl_).prepared_frame.matches(extent);
     return result;
 }
 PreparedTextPaintResult SkiaRaster::draw_prepared_text(const PreparedTextLayout& layout,
@@ -1586,10 +2464,58 @@ std::uint64_t SkiaRaster::image_patches_applied() const noexcept {
     return (*impl_).image_patches_applied;
 }
 
+// The images the walk would decode one after another, decoded together on
+// the shared pool's workers, idle at the walk: the registry's encoded
+// images this raster does not hold at their content (decoded_ahead), and
+// the bundled images a theme has named that it does not hold yet. Each
+// decodes on its own; the walk then takes their pixels. Fewer than two
+// leaves them to the walk. A pool busy with another batch is waited for in
+// turn, not skipped (run_between_frames); without workers they decode here,
+// one after another. The decode stays at the same walk.
+void SkiaRaster::decode_ahead(const ImageRegistry& registry, const std::vector<ImageId>& ids,
+                              const std::vector<ImageId>& bundled) {
+    std::vector<DecodeAhead>& jobs = (*impl_).decoded_ahead;
+    jobs.clear();
+    for (const ImageId id : ids) {
+        const stxlib::Optional<ImageResourceView> resource = registry.find(id);
+        if (resource.absent()) continue;
+        const ImageResourceView& view = *resource.value();
+        if (view.encoding == ImageResourceEncoding::bgra32_premultiplied) continue;
+        const Impl::ImageMap::const_iterator existing = (*impl_).images.find(id.value);
+        if (existing != (*impl_).images.end() && (*existing).second.content_hash == view.content_hash) continue;
+        const std::uint32_t largest = static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max());
+        if (view.metadata.width > largest || view.metadata.height > largest) continue;
+        DecodeAhead job{};
+        job.resource = view;
+        job.info = SkImageInfo::Make(static_cast<std::int32_t>(view.metadata.width),
+                                     static_cast<std::int32_t>(view.metadata.height), kBGRA_8888_SkColorType,
+                                     kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
+        job.row_bytes = job.info.minRowBytes();
+        const std::optional<std::size_t> bytes = job.info.checkedByteSize(job.row_bytes);
+        if (!bytes || *bytes != view.metadata.decoded_byte_count) continue;
+        job.bytes = *bytes;
+        jobs.push_back(std::move(job));
+    }
+    std::vector<ImageId> named{};
+    for (const ImageId id : bundled) {
+        if (!(*impl_).images.contains(id.value)) named.push_back(id);
+    }
+    if (jobs.size() + named.size() < 2U) return;
+    std::vector<AtomicTask> tasks{};
+    tasks.reserve(jobs.size() + named.size());
+    for (DecodeAhead& job : jobs) tasks.push_back(AtomicTask{&decode_ahead_task, &job});
+    for (ImageId& id : named) tasks.push_back(AtomicTask{&decode_bundled_task, &id});
+    static_cast<void>((*(*impl_).generator()).run_between_frames(tasks));
+}
+
 bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
     const ImageRegistrySnapshot snapshot = registry.snapshot();
     const bool same_registry = &registry == (*impl_).image_registry;
-    if (same_registry && snapshot.revision == (*impl_).image_registry_revision) {
+    // A bundled image named since the last walk (a theme compiled later) is
+    // walked to, though the registry did not change.
+    const std::uint64_t bundled_named = gui_forms::detail::bundled_images_named();
+    if (same_registry && snapshot.revision == (*impl_).image_registry_revision &&
+        bundled_named == (*impl_).bundled_images_named) {
         return (*impl_).image_registry_synchronized;
     }
     if (!same_registry) {
@@ -1601,12 +2527,14 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
     // One shared owned decoder for the batch (src/core/image/resource_pixels).
     gui_forms::image::ResourcePixelDecoder decoder{};
     std::unordered_set<std::uint64_t> active;
-    // The registry's own images, then those that ship with GUI.Forms, which
-    // no registry lists but every registry finds by id (bundled_images.hpp):
-    // a theme's overlay image draws one by id. A bundled one is decoded once
-    // for the process, on first need, and shared (bundled_decoded).
+    // The registry's own images, then those that ship with GUI.Forms and a
+    // theme has named, which no registry lists but every registry finds by
+    // id (bundled_images.hpp): a theme's overlay image draws one by id. A
+    // bundled one is decoded once for the process, at the first walk after
+    // it is named, and shared (bundled_decoded).
     std::vector<ImageId> ids = registry.image_ids();
-    const std::vector<ImageId> bundled = gui_forms::detail::bundled_image_ids();
+    const std::vector<ImageId> bundled = gui_forms::detail::named_bundled_image_ids();
+    decode_ahead(registry, ids, bundled);
     ids.insert(ids.end(), bundled.begin(), bundled.end());
     for (const ImageId id : ids) {
         active.insert(id.value);
@@ -1681,13 +2609,24 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
             pixel_data = SkData::MakeWithCopy(
                 ((*resource.value())).encoded.data(), ((*resource.value())).encoded.size());
         } else {
-            const gui_forms::image::PixelTarget target{gui_forms::image::PixelOrder::bgra,
-                                                       gui_forms::image::PixelAlpha::premultiplied};
-            pixel_data = SkData::MakeUninitialized(*output_bytes);
-            const std::span<std::byte> pixels(
-                static_cast<std::byte*>((*pixel_data).writable_data()), *output_bytes);
-            const gui_forms::image::ResourcePixelResult decoded =
-                decoder.decode((*resource.value()), target, pixels, row_bytes);
+            // Decoded ahead on the workers (decode_ahead), or here.
+            gui_forms::image::ResourcePixelResult decoded{};
+            DecodeAhead* ahead = nullptr;
+            for (DecodeAhead& job : (*impl_).decoded_ahead) {
+                if (job.done && job.resource.image == id && job.bytes == *output_bytes) ahead = &job;
+            }
+            if (ahead != nullptr) {
+                pixel_data = std::move((*ahead).pixels);
+                decoded = (*ahead).result;
+                (*ahead).done = false;
+            } else {
+                const gui_forms::image::PixelTarget target{gui_forms::image::PixelOrder::bgra,
+                                                           gui_forms::image::PixelAlpha::premultiplied};
+                pixel_data = SkData::MakeUninitialized(*output_bytes);
+                const std::span<std::byte> pixels(
+                    static_cast<std::byte*>((*pixel_data).writable_data()), *output_bytes);
+                decoded = decoder.decode((*resource.value()), target, pixels, row_bytes);
+            }
             if (decoded.error != gui_forms::image::ResourcePixelError::none ||
                 decoded.width != ((*resource.value())).metadata.width ||
                 decoded.height != ((*resource.value())).metadata.height) {
@@ -1736,7 +2675,9 @@ bool SkiaRaster::synchronize_images(const ImageRegistry& registry) {
             ++run;
         }
     }
+    (*impl_).decoded_ahead.clear();
     (*impl_).image_registry_revision = snapshot.revision;
+    (*impl_).bundled_images_named = bundled_named;
     (*impl_).image_registry = &registry;
     (*impl_).image_registry_synchronized = synchronized;
     return synchronized;
@@ -1991,21 +2932,45 @@ void SkiaRaster::fill_linear_gradient_spread(
          spread != GradientSpreadMode::reflect)) {
         return;
     }
-    const SkGradientData data = to_sk_gradient(stops);
-    const SkPoint points[2]{{static_cast<SkScalar>(start.x),
-                             static_cast<SkScalar>(start.y)},
-                            {static_cast<SkScalar>(end.x),
-                             static_cast<SkScalar>(end.y)}};
     // The painter contract draws nothing for geometry stx_skia refuses (points
     // that overflow float, for example), as for the invalid input checked above.
-    SkGradientShaderResult made = SkShaders::LinearGradient(
-        points, make_sk_gradient(data, spread));
-    if (made.rejection != SkGradientRejection::kNone) return;
-    SkPaint paint;
-    paint.setAntiAlias(true);
-    paint.setShader(std::move(made.shader));
-    const SkRect box = snapped_box((*impl_).snap_transform_of(*canvas), rect, paint);
-    (*canvas).drawRect(box, paint);
+    stx_skia::kernels::PreparedShader shader{};
+    shader.prepare(linear_gradient_shader(start, end, stops, spread));
+    if (!shader.prepared()) return;
+    (*impl_).fill_linear_shader(*canvas, rect, shader);
+}
+
+// The prepared shader's paint is SkPaint() with the shader and the edge kind
+// (antialiased, or hard where the box snaps), as snapped_box sets it.
+void SkiaRaster::Impl::fill_linear_shader(SkCanvas& target, const Rect rect,
+                                          const stx_skia::kernels::PreparedShader& shader) {
+    SkRect box = to_sk_rect(rect);
+    const bool snapped = snapped_local_rect(snap_transform_of(target), rect, box);
+    const stx_skia::kernels::Edges edges = snapped ? stx_skia::kernels::Edges::hard
+                                                   : stx_skia::kernels::Edges::antialiased;
+    target.drawRect(box, shader.paint(edges));
+}
+
+void SkiaRaster::fill_retained_linear_gradient(const Rect rect, const Point start, const Point end,
+                                               const std::span<const GradientStop> stops,
+                                               const GradientSpreadMode spread,
+                                               const std::shared_ptr<RetainedDrawCache>& cache) {
+    SkCanvas* const canvas = (*impl_).canvas();
+    const bool known_spread = spread == GradientSpreadMode::pad || spread == GradientSpreadMode::repeat ||
+                              spread == GradientSpreadMode::reflect;
+    if (canvas == nullptr || rect.empty() || !valid_gradient_stops(stops) || !known_spread) return;
+    // The memo is read, never written, here: one absent or made for other
+    // stops, points or spread draws as fill_linear_gradient_spread (stops
+    // expanded and a shader made for this draw) and keeps nothing;
+    // prepare_commands makes it.
+    const GradientShaderMemo* const memo =
+        cache ? gradient_shader_memo(*cache) : nullptr;
+    if (memo == nullptr || !gradient_memo_matches(*memo, false, start, end, stops, spread)) {
+        if (cache) (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        fill_linear_gradient_spread(rect, start, end, stops, spread);
+        return;
+    }
+    (*impl_).fill_linear_shader(*canvas, rect, (*memo).shader);
 }
 
 void SkiaRaster::fill_radial_gradient(
@@ -2024,28 +2989,78 @@ void SkiaRaster::fill_radial_gradient_spread(
         radii.height <= 0.0 || !valid_gradient_stops(stops) || !known_spread) {
         return;
     }
-    const SkGradientData data = to_sk_gradient(stops);
-    SkGradientShaderResult made = SkShaders::RadialGradient(
-        {0.0F, 0.0F}, 1.0F, make_sk_gradient(data, spread));
-    if (made.rejection != SkGradientRejection::kNone) return;
-    SkPaint paint;
-    paint.setAntiAlias(true);
-    paint.setShader(std::move(made.shader));
-    (*canvas).save();
+    stx_skia::kernels::PreparedShader shader{};
+    shader.prepare(radial_gradient_shader(stops, spread));
+    if (!shader.prepared()) return;
+    (*impl_).fill_radial_shader(*canvas, rect, center, radii, shader);
+}
+
+void SkiaRaster::Impl::fill_radial_shader(SkCanvas& target, const Rect rect, const Point center, const Size radii,
+                                          const stx_skia::kernels::PreparedShader& shader) {
+    const SkPaint& paint = shader.paint(stx_skia::kernels::Edges::antialiased);
+    target.save();
     SkRect box = to_sk_rect(rect);
-    const bool snapped = snapped_local_rect((*impl_).snap_transform_of(*canvas), rect, box);
-    (*canvas).clipRect(box, SkClipOp::kIntersect, !snapped);
-    (*canvas).translate(static_cast<SkScalar>(center.x),
-                      static_cast<SkScalar>(center.y));
-    (*canvas).scale(static_cast<SkScalar>(radii.width),
-                  static_cast<SkScalar>(radii.height));
-    (*canvas).drawRect(SkRect::MakeLTRB(
+    const bool snapped = snapped_local_rect(snap_transform_of(target), rect, box);
+    target.clipRect(box, SkClipOp::kIntersect, !snapped);
+    target.translate(static_cast<SkScalar>(center.x),
+                     static_cast<SkScalar>(center.y));
+    target.scale(static_cast<SkScalar>(radii.width),
+                 static_cast<SkScalar>(radii.height));
+    target.drawRect(SkRect::MakeLTRB(
         static_cast<SkScalar>((rect.x - center.x) / radii.width),
         static_cast<SkScalar>((rect.y - center.y) / radii.height),
         static_cast<SkScalar>((rect.x + rect.width - center.x) / radii.width),
         static_cast<SkScalar>((rect.y + rect.height - center.y) / radii.height)),
         paint);
-    (*canvas).restore();
+    target.restore();
+}
+
+void SkiaRaster::fill_retained_radial_gradient(const Rect rect, const Point center, const Size radii,
+                                               const std::span<const GradientStop> stops,
+                                               const GradientSpreadMode spread,
+                                               const std::shared_ptr<RetainedDrawCache>& cache) {
+    SkCanvas* const canvas = (*impl_).canvas();
+    const bool known_spread = spread == GradientSpreadMode::pad || spread == GradientSpreadMode::repeat ||
+                              spread == GradientSpreadMode::reflect;
+    if (canvas == nullptr || rect.empty() || radii.width <= 0.0 || radii.height <= 0.0 ||
+        !valid_gradient_stops(stops) || !known_spread) {
+        return;
+    }
+    // The memo is read, never written, here: one absent or made for other
+    // stops or spread draws as fill_radial_gradient_spread and keeps
+    // nothing; prepare_commands makes it.
+    const GradientShaderMemo* const memo =
+        cache ? gradient_shader_memo(*cache) : nullptr;
+    if (memo == nullptr || !gradient_memo_matches(*memo, true, Point{}, Point{}, stops, spread)) {
+        if (cache) (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        fill_radial_gradient_spread(rect, center, radii, stops, spread);
+        return;
+    }
+    (*impl_).fill_radial_shader(*canvas, rect, center, radii, (*memo).shader);
+}
+
+void SkiaRaster::Impl::prepare_gradient(const bool radial, const Rect rect, const Point start, const Point end,
+                                        const std::span<const GradientStop> stops, const GradientSpreadMode spread,
+                                        RetainedDrawCache& cache) {
+    const bool known_spread = spread == GradientSpreadMode::pad || spread == GradientSpreadMode::repeat ||
+                              spread == GradientSpreadMode::reflect;
+    if (rect.empty() || !valid_gradient_stops(stops) || !known_spread) return;
+    const Point first = radial ? Point{} : start;
+    const Point second = radial ? Point{} : end;
+    const GradientShaderMemo* const kept = gradient_shader_memo(cache);
+    if (kept != nullptr && gradient_memo_matches(*kept, radial, first, second, stops, spread)) return;
+    sk_sp<SkShader> shader = radial ? radial_gradient_shader(stops, spread)
+                                    : linear_gradient_shader(start, end, stops, spread);
+    if (!shader) return;
+    std::unique_ptr<GradientShaderMemo> made = std::make_unique<GradientShaderMemo>();
+    (*made).shader.prepare(std::move(shader));
+    (*made).radial = radial;
+    std::copy(stops.begin(), stops.end(), (*made).stops.begin());
+    (*made).stop_count = stops.size();
+    (*made).start = first;
+    (*made).end = second;
+    (*made).spread = spread;
+    cache.memo = std::move(made);
 }
 
 void SkiaRaster::draw_box_shadow(Rect rect, double corner_radius, Point offset,
@@ -2061,10 +3076,11 @@ void SkiaRaster::draw_box_shadow(Rect rect, double corner_radius, Point offset,
     if (shadow.empty()) return;
     SkPaint paint = make_paint(color);
     if (blur_radius > 0.0) {
-        SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(
-            kNormal_SkBlurStyle, static_cast<SkScalar>(blur_radius * 0.5), false);
-        // A blur the filter refuses (a radius past float range) draws no shadow, never a
-        // sharp one.
+        // A blur the filter refuses (a radius past float range, infinite)
+        // draws no shadow, never a sharp one.
+        const stxlib::Optional<SkScalar> sigma = blur_sigma(blur_radius);
+        if (sigma.absent()) return;
+        SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, *sigma.value(), false);
         if (!blur.filter) return;
         paint.setMaskFilter(std::move(blur.filter));
     }
@@ -2072,23 +3088,6 @@ void SkiaRaster::draw_box_shadow(Rect rect, double corner_radius, Point offset,
         shadow, std::max(0.0, corner_radius + spread)), paint);
 }
 
-namespace {
-
-// Blurred coverage of one retained draw_box_shadow command. Its geometry is
-// fixed by the command; the mask depends only on the device scale and the
-// subpixel phase of the shadow's device origin, not on its position.
-struct ShadowMaskMemo final : public RetainedDrawMemo {
-public:
-    SkScalar scale_x{};
-    SkScalar scale_y{};
-    SkScalar phase_x{};
-    SkScalar phase_y{};
-    // Mask pixel (0, 0) lies at floor(device origin) - margin.
-    std::int32_t margin{};
-    sk_sp<SkImage> mask;
-};
-
-} // namespace
 
 void SkiaRaster::draw_retained_box_shadow(const Rect rect, const double corner_radius,
                                           const Point offset, const double blur_radius,
@@ -2119,61 +3118,25 @@ void SkiaRaster::draw_retained_box_shadow(const Rect rect, const double corner_r
     const SkScalar origin_y = std::floor(device.top());
     const SkScalar phase_x = device.left() - origin_x;
     const SkScalar phase_y = device.top() - origin_y;
-    ShadowMaskMemo* memo = dynamic_cast<ShadowMaskMemo*>((*cache).memo.get());
-    const bool current = memo != nullptr && (*memo).mask &&
-        (*memo).scale_x == matrix.getScaleX() && (*memo).scale_y == matrix.getScaleY() &&
-        (*memo).phase_x == phase_x && (*memo).phase_y == phase_y;
-    if (!current) {
-        // The mask filter's sigma is in device pixels (respectCTM is false).
-        const double sigma = blur_radius * 0.5;
-        const double margin_extent = std::ceil(sigma * 3.0) + 2.0;
-        const double width_extent =
-            std::ceil(static_cast<double>(device.right()) - origin_x) + margin_extent * 2.0;
-        const double height_extent =
-            std::ceil(static_cast<double>(device.bottom()) - origin_y) + margin_extent * 2.0;
-        // A coverage mask past this extent is not kept; the shadow draws directly. The checks
-        // also keep the conversions to int below in range (NaN fails them too).
-        constexpr double largest_kept_extent = 16384.0;
-        if (!(width_extent <= largest_kept_extent) || !(height_extent <= largest_kept_extent)) {
+    // The memo is read, never written, here: one absent or made for another
+    // scale or phase draws as it would without one (the mask made for this
+    // draw and dropped) and keeps nothing; prepare_commands makes it.
+    const ShadowMaskMemo* memo = shadow_mask_memo(*cache);
+    std::unique_ptr<ShadowMaskMemo> unkept{};
+    if (memo == nullptr || !shadow_memo_matches(*memo, matrix, phase_x, phase_y)) {
+        (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        unkept = make_shadow_memo(matrix, local, blur_radius);
+        if (!unkept) {
             draw_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
             return;
         }
-        const std::int32_t margin = static_cast<std::int32_t>(margin_extent);
-        const std::int32_t width = static_cast<std::int32_t>(width_extent);
-        const std::int32_t height = static_cast<std::int32_t>(height_extent);
-        SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(
-            kNormal_SkBlurStyle, static_cast<SkScalar>(sigma), false);
-        if (!blur.filter) {
-            draw_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
-            return;
-        }
-        sk_sp<SkSurface> coverage = SkSurfaces::Raster(SkImageInfo::MakeA8(width, height));
-        if (!coverage) {
-            draw_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
-            return;
-        }
-        SkCanvas& target = *(*coverage).getCanvas();
-        target.clear(SK_ColorTRANSPARENT);
-        // Same geometry, matrix and blur as draw_box_shadow, moved by whole
-        // pixels so every coverage value is the one it would have produced.
-        SkMatrix placement = matrix;
-        placement.postTranslate(static_cast<SkScalar>(margin) - origin_x,
-                                static_cast<SkScalar>(margin) - origin_y);
-        target.setMatrix(placement);
-        SkPaint opaque{};
-        opaque.setAntiAlias(true);
-        opaque.setColor(SK_ColorWHITE);
-        opaque.setMaskFilter(std::move(blur.filter));
-        target.drawRRect(local, opaque);
-        std::unique_ptr<ShadowMaskMemo> replacement = std::make_unique<ShadowMaskMemo>();
-        (*replacement).scale_x = matrix.getScaleX();
-        (*replacement).scale_y = matrix.getScaleY();
-        (*replacement).phase_x = phase_x;
-        (*replacement).phase_y = phase_y;
-        (*replacement).margin = margin;
-        (*replacement).mask = (*coverage).makeImageSnapshot();
-        memo = replacement.get();
-        (*cache).memo = std::move(replacement);
+        memo = unkept.get();
+    }
+    // Skia's own nine patch gives the kept mask's bytes here (item 3 of
+    // K2_NOTES.md): the direct draw, which blits the cached nine patch.
+    if ((*memo).nine_patch) {
+        draw_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
+        return;
     }
     // Apply the kept coverage through a mask filter so the color is blended
     // by the same mask blitter as draw_box_shadow; an alpha-image draw rounds
@@ -2191,14 +3154,58 @@ void SkiaRaster::draw_retained_box_shadow(const Rect rect, const double corner_r
     (*canvas).restore();
 }
 
-void SkiaRaster::draw_inset_box_shadow(
-    Rect rect, double corner_radius, Point offset, double blur_radius,
-    double spread, Color color) {
-    SkCanvas* canvas = (*impl_).canvas();
-    if (canvas == nullptr || rect.empty() || color.alpha == 0U ||
-        std::isnan(blur_radius) || blur_radius < 0.0) {
+void SkiaRaster::Impl::prepare_box_shadow(const SkMatrix& matrix, const Rect rect, const double corner_radius,
+                                          const Point shadow_offset, const double blur_radius, const double spread,
+                                          const Color color, RetainedDrawCache& cache) {
+    // The draw's own tests (draw_retained_box_shadow): only a blurred,
+    // rounded shadow under a positive scale and translation keeps a mask.
+    const bool square = !(corner_radius + spread > 0.0);
+    // A blur the filter refuses keeps nothing (draw_retained_box_shadow
+    // then draws no shadow, as draw_box_shadow).
+    const stxlib::Optional<SkScalar> filter_sigma = blur_sigma(blur_radius);
+    if (rect.empty() || color.alpha == 0U || filter_sigma.absent() || square || !matrix.isScaleTranslate() ||
+        matrix.getScaleX() <= 0.0F || matrix.getScaleY() <= 0.0F) {
         return;
     }
+    const Rect shadow{rect.x + shadow_offset.x - spread, rect.y + shadow_offset.y - spread, rect.width + spread * 2.0,
+                      rect.height + spread * 2.0};
+    if (shadow.empty()) return;
+    const SkRRect local = to_sk_rrect(shadow, std::max(0.0, corner_radius + spread));
+    const SkRect device = matrix.mapRect(local.rect());
+    const SkScalar phase_x = device.left() - std::floor(device.left());
+    const SkScalar phase_y = device.top() - std::floor(device.top());
+    const ShadowMaskMemo* const kept = shadow_mask_memo(cache);
+    if (kept != nullptr && shadow_memo_matches(*kept, matrix, phase_x, phase_y)) return;
+    // Where Skia blurs this shadow from its nine patch at the draw's map,
+    // and the kept mask would hold the same nine patch, the nine patch is
+    // kept (fetched now, for the executor's kernel) and no mask is made.
+    const double sigma = blur_radius * 0.5;
+    const stx_skia::kernels::DeviceMap map{matrix.getScaleX(), matrix.getScaleY(), matrix.getTranslateX(),
+                                           matrix.getTranslateY()};
+    std::unique_ptr<ShadowMaskMemo> made = std::make_unique<ShadowMaskMemo>();
+    const bool blurred = (*made).blur.prepare_rrect(map, local, to_sk_color(color), *filter_sigma.value());
+    if (blurred && (*made).blur.route() == stx_skia::kernels::BlurRoute::nine_patch &&
+        shadow_nine_patch_congruent(matrix, local, sigma)) {
+        (*made).scale_x = matrix.getScaleX();
+        (*made).scale_y = matrix.getScaleY();
+        (*made).phase_x = phase_x;
+        (*made).phase_y = phase_y;
+        (*made).nine_patch = true;
+        cache.memo = std::move(made);
+        return;
+    }
+    made = make_shadow_memo(matrix, local, blur_radius);
+    if (!made) return;
+    cache.memo = std::move(made);
+}
+
+namespace {
+
+// The source of an inset shadow: the even-odd complement of `rect`'s
+// translated, spread-adjusted hole within an outer rectangle wide enough
+// that its edge never shows, in the caller's coordinates.
+SkPath inset_complement(const Rect rect, const double corner_radius, const Point offset, const double blur_radius,
+                        const double spread) {
     const Rect hole{rect.x + offset.x + spread,
                     rect.y + offset.y + spread,
                     rect.width - spread * 2.0,
@@ -2220,11 +3227,96 @@ void SkiaRaster::draw_inset_box_shadow(
             hole, std::max(0.0, corner_radius - spread)));
     }
     const SkPath complement = complement_builder.detach();
+    return complement;
+}
+
+// The largest blur margin Skia draws an inset shadow's source with in full:
+// past it (SkDraw.cpp compute_mask_bounds, kMaxMargin) the source is cut
+// 128 pixels past the clip, so the values depend on the clip.
+constexpr double largest_uncut_blur_margin = 128.0;
+
+// Whether an inset shadow keeps its blurred coverage (InsetShadowMemo): it
+// is blurred, its hole is not empty and is rounded (a square or empty hole
+// is Skia's own kept nine patch), and its blur's margin, never above
+// ceil(3 sigma) + 1 for Skia's box blurs, stays within
+// largest_uncut_blur_margin. sigma is blur / 2 device pixels whatever the
+// scale (the filter ignores the matrix).
+[[nodiscard]] bool inset_shadow_keeps_mask(const Rect rect, const double corner_radius, const double blur_radius,
+                                           const double spread) noexcept {
+    const Rect hole{0.0, 0.0, rect.width - spread * 2.0, rect.height - spread * 2.0};
+    const double hole_radius = std::clamp(corner_radius - spread, 0.0,
+                                          std::max(0.0, std::min(hole.width, hole.height) * 0.5));
+    const double margin_bound = std::ceil(blur_radius * 0.5 * 3.0) + 1.0;
+    const bool keeps = blur_radius > 0.0 && !hole.empty() && hole_radius > 0.0 &&
+                       margin_bound <= largest_uncut_blur_margin;
+    return keeps;
+}
+
+// The InsetShadowMemo for these arguments under `matrix` (a scale and
+// translation with positive scales), or null when none can be made: a mask
+// past 16384 pixels, a blur the filter refuses, a surface not allocated.
+std::unique_ptr<InsetShadowMemo> make_inset_memo(const SkMatrix& matrix, const Rect rect, const double corner_radius,
+                                                 const Point offset, const double blur_radius, const double spread) {
+    const SkRect device = matrix.mapRect(to_sk_rect(rect));
+    const SkScalar origin_x = std::floor(device.left());
+    const SkScalar origin_y = std::floor(device.top());
+    const double width_extent =
+        std::ceil(static_cast<double>(device.right()) - static_cast<double>(origin_x)) + 1.0;
+    const double height_extent =
+        std::ceil(static_cast<double>(device.bottom()) - static_cast<double>(origin_y)) + 1.0;
+    constexpr double largest_kept_extent = 16384.0;
+    if (!(width_extent >= 1.0) || !(height_extent >= 1.0) || !(width_extent <= largest_kept_extent) ||
+        !(height_extent <= largest_kept_extent)) {
+        return nullptr;
+    }
+    const stxlib::Optional<SkScalar> sigma = blur_sigma(blur_radius);
+    if (sigma.absent()) return nullptr;
+    SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, *sigma.value(), false);
+    if (!blur.filter) return nullptr;
+    sk_sp<SkSurface> coverage = SkSurfaces::Raster(
+        SkImageInfo::MakeA8(static_cast<std::int32_t>(width_extent), static_cast<std::int32_t>(height_extent)));
+    if (!coverage) return nullptr;
+    SkCanvas& target = *(*coverage).getCanvas();
+    target.clear(SK_ColorTRANSPARENT);
+    SkMatrix placement = matrix;
+    placement.postTranslate(-origin_x, -origin_y);
+    target.setMatrix(placement);
+    SkPaint opaque{};
+    opaque.setAntiAlias(true);
+    opaque.setColor(SK_ColorWHITE);
+    opaque.setMaskFilter(std::move(blur.filter));
+    target.drawPath(inset_complement(rect, corner_radius, offset, blur_radius, spread), opaque);
+    std::unique_ptr<InsetShadowMemo> made = std::make_unique<InsetShadowMemo>();
+    (*made).size = Size{rect.width, rect.height};
+    (*made).corner_radius = corner_radius;
+    (*made).offset = offset;
+    (*made).blur_radius = blur_radius;
+    (*made).spread = spread;
+    (*made).scale_x = matrix.getScaleX();
+    (*made).scale_y = matrix.getScaleY();
+    (*made).phase_x = device.left() - origin_x;
+    (*made).phase_y = device.top() - origin_y;
+    (*made).mask = (*coverage).makeImageSnapshot();
+    return made;
+}
+
+} // namespace
+
+void SkiaRaster::draw_inset_box_shadow(
+    Rect rect, double corner_radius, Point offset, double blur_radius,
+    double spread, Color color) {
+    SkCanvas* canvas = (*impl_).canvas();
+    if (canvas == nullptr || rect.empty() || color.alpha == 0U ||
+        std::isnan(blur_radius) || blur_radius < 0.0) {
+        return;
+    }
+    const SkPath complement = inset_complement(rect, corner_radius, offset, blur_radius, spread);
     SkPaint paint = make_paint(color);
     if (blur_radius > 0.0) {
-        SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(
-            kNormal_SkBlurStyle, static_cast<SkScalar>(blur_radius * 0.5), false);
         // As for draw_box_shadow: a refused blur draws no shadow, never a sharp one.
+        const stxlib::Optional<SkScalar> sigma = blur_sigma(blur_radius);
+        if (sigma.absent()) return;
+        SkBlurMaskFilterResult blur = SkMaskFilter::MakeBlur(kNormal_SkBlurStyle, *sigma.value(), false);
         if (!blur.filter) return;
         paint.setMaskFilter(std::move(blur.filter));
     }
@@ -2233,6 +3325,67 @@ void SkiaRaster::draw_inset_box_shadow(
                        SkClipOp::kIntersect, true);
     (*canvas).drawPath(complement, paint);
     (*canvas).restore();
+}
+
+void SkiaRaster::draw_retained_inset_box_shadow(const Rect rect, const double corner_radius, const Point offset,
+                                                const double blur_radius, const double spread, const Color color,
+                                                const std::shared_ptr<RetainedDrawCache>& cache) {
+    SkCanvas* const canvas = (*impl_).canvas();
+    if (canvas == nullptr || rect.empty() || color.alpha == 0U || std::isnan(blur_radius) || blur_radius < 0.0) return;
+    const SkMatrix matrix = (*canvas).getTotalMatrix();
+    if (!cache || !inset_shadow_keeps_mask(rect, corner_radius, blur_radius, spread) || !matrix.isScaleTranslate() ||
+        matrix.getScaleX() <= 0.0F || matrix.getScaleY() <= 0.0F) {
+        draw_inset_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
+        return;
+    }
+    const SkRect device = matrix.mapRect(to_sk_rect(rect));
+    const SkScalar origin_x = std::floor(device.left());
+    const SkScalar origin_y = std::floor(device.top());
+    // The memo is read, never written, here: one absent or made for another
+    // geometry, scale or phase draws as draw_inset_box_shadow (the
+    // complement blurred for this draw) and keeps nothing;
+    // prepare_commands makes it.
+    const InsetShadowMemo* const memo = inset_shadow_memo(*cache);
+    if (memo == nullptr || !inset_memo_matches(*memo, rect, corner_radius, offset, blur_radius, spread, matrix,
+                                               device.left() - origin_x, device.top() - origin_y)) {
+        (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        draw_inset_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
+        return;
+    }
+    // Today's clip, then the kept coverage blitted through a mask filter by
+    // the same mask blitter the blurred path's draw uses (see
+    // draw_retained_box_shadow).
+    const SkMatrix placement = SkMatrix::Translate(origin_x, origin_y);
+    SkPaint paint = make_paint(color);
+    paint.setMaskFilter(SkShaderMaskFilter::Make((*(*memo).mask).makeShader(SkSamplingOptions(), &placement)));
+    (*canvas).save();
+    (*canvas).clipRRect(to_sk_rrect(rect, corner_radius), SkClipOp::kIntersect, true);
+    (*canvas).resetMatrix();
+    (*canvas).drawRect(SkRect::MakeXYWH(origin_x, origin_y, static_cast<SkScalar>((*(*memo).mask).width()),
+                                        static_cast<SkScalar>((*(*memo).mask).height())),
+                       paint);
+    (*canvas).restore();
+}
+
+void SkiaRaster::Impl::prepare_inset_box_shadow(const SkMatrix& matrix, const Rect rect, const double corner_radius,
+                                                const Point shadow_offset, const double blur_radius,
+                                                const double spread, const Color color, RetainedDrawCache& cache) {
+    if (rect.empty() || color.alpha == 0U || !inset_shadow_keeps_mask(rect, corner_radius, blur_radius, spread) ||
+        !matrix.isScaleTranslate() || matrix.getScaleX() <= 0.0F || matrix.getScaleY() <= 0.0F) {
+        return;
+    }
+    const SkRect device = matrix.mapRect(to_sk_rect(rect));
+    const SkScalar phase_x = device.left() - std::floor(device.left());
+    const SkScalar phase_y = device.top() - std::floor(device.top());
+    const InsetShadowMemo* const kept = inset_shadow_memo(cache);
+    if (kept != nullptr &&
+        inset_memo_matches(*kept, rect, corner_radius, shadow_offset, blur_radius, spread, matrix, phase_x, phase_y)) {
+        return;
+    }
+    std::unique_ptr<InsetShadowMemo> made =
+        make_inset_memo(matrix, rect, corner_radius, shadow_offset, blur_radius, spread);
+    if (!made) return;
+    cache.memo = std::move(made);
 }
 
 void SkiaRaster::draw_line(Point from, Point to, Color color, double width) {
@@ -2280,50 +3433,35 @@ void SkiaRaster::Impl::draw_coverage_mask(SkCanvas& target, const text::GlyphRun
                         coverage.pixels.data(), static_cast<std::size_t>(coverage.width));
     const sk_sp<SkImage> image = SkImages::RasterFromPixmapCopy(mask);
     if (!image) return;
+    draw_mask_image(target, *image, placement.pixel_x + coverage.left, placement.pixel_y + coverage.top, color);
+}
+
+void SkiaRaster::Impl::draw_mask_image(SkCanvas& target, const SkImage& image, const std::int64_t left,
+                                       const std::int64_t top, const Color color) {
     // An alpha-only image draws in the paint's colour.
     const SkPaint paint = make_paint(color);
     target.save();
     target.resetMatrix();
-    target.drawImage(image, static_cast<SkScalar>(placement.pixel_x + coverage.left),
-                     static_cast<SkScalar>(placement.pixel_y + coverage.top), SkSamplingOptions(), &paint);
+    target.drawImage(&image, static_cast<SkScalar>(left), static_cast<SkScalar>(top), SkSamplingOptions(), &paint);
     target.restore();
 }
 
 void SkiaRaster::Impl::draw_rotated_run(SkCanvas& target, const text::ShapedText& shaped, const FontSpec font_spec,
                                         const Point anchor, const Color color, const double degrees) {
-    const SkMatrix matrix = target.getTotalMatrix();
-    if (matrix.hasPerspective()) return;
-    if (!glyph_runs) glyph_runs = std::make_unique<text::GlyphRunRasterizer>(text_engine);
     // STXlib's turn (exact at quarter turns), the one rotated_text_bounds
     // and rotated_text_anchor use: under a canvas that only scales evenly
     // and translates, the run is drawn as STXlib's turned text
-    // (rasterize_transformed) with exactly this turn.
-    const gui_forms::detail::TextTurnEntries turn = gui_forms::detail::text_turn_entries(degrees);
-    const double cosine = turn.cosine;
-    const double sine = turn.sine;
-    // The turn in logical units, x' = cos x + sin y and y' = -sin x + cos y
+    // (rasterize_turned) with exactly this turn; otherwise the turn in
+    // logical units, x' = cos x + sin y and y' = -sin x + cos y
     // (anticlockwise as seen on the y-down surface), then the canvas's
-    // linear part: device = M * R * logical.
-    const double scale_x = static_cast<double>(matrix.getScaleX());
-    const double skew_x = static_cast<double>(matrix.getSkewX());
-    const double skew_y = static_cast<double>(matrix.getSkewY());
-    const double scale_y = static_cast<double>(matrix.getScaleY());
-    const text::GlyphRunTransform transform{scale_x * cosine - skew_x * sine, scale_x * sine + skew_x * cosine,
-                                            skew_y * cosine - scale_y * sine, skew_y * sine + scale_y * cosine};
-    const SkPoint device =
-        matrix.mapPoint(SkPoint::Make(static_cast<SkScalar>(anchor.x), static_cast<SkScalar>(anchor.y)));
-    text::GlyphRunOrigin placement{};
+    // linear part: device = M * R * logical (rotated_run_plan).
+    const OrientedRunPlan plan = rotated_run_plan(target.getTotalMatrix(), anchor, degrees);
+    if (!plan.drawable) return;
     const text::GlyphRunWindow window =
-        run_window(target, static_cast<std::int64_t>(std::floor(static_cast<double>(device.x()))),
-                   static_cast<std::int64_t>(std::floor(static_cast<double>(device.y()))));
-    text::GlyphRunCoverage coverage{};
-    if (matrix.isScaleTranslate() && matrix.getScaleX() > 0.0F && matrix.getScaleX() == matrix.getScaleY()) {
-        coverage = (*glyph_runs).rasterize_turned(shaped, font_spec, degrees, scale_x, static_cast<double>(device.x()),
-                                                  static_cast<double>(device.y()), {}, placement, window);
-    } else {
-        coverage = (*glyph_runs).rasterize_transformed(shaped, font_spec, transform, static_cast<double>(device.x()),
-                                                       static_cast<double>(device.y()), {}, placement, window);
-    }
+        run_window(target, static_cast<std::int64_t>(std::floor(plan.device_x)),
+                   static_cast<std::int64_t>(std::floor(plan.device_y)));
+    text::GlyphRunOrigin placement{};
+    const text::GlyphRunCoverage coverage = rasterize_oriented(shaped, font_spec, plan, window, placement);
     note_coverage(coverage);
     if (coverage.pixels.empty()) return;
     const detail::TextCoverage placed{.pixels = coverage.pixels, .width = coverage.width, .height = coverage.height,
@@ -2331,6 +3469,23 @@ void SkiaRaster::Impl::draw_rotated_run(SkCanvas& target, const text::ShapedText
                                       .top = placement.pixel_y + coverage.top};
     if (composite_coverage(target, placed, color)) return;
     draw_coverage_mask(target, coverage, placement, color);
+}
+
+text::GlyphRunCoverage SkiaRaster::Impl::rasterize_oriented(const text::ShapedText& shaped, const FontSpec font,
+                                                            const OrientedRunPlan& plan,
+                                                            const std::optional<text::GlyphRunWindow> window,
+                                                            text::GlyphRunOrigin& origin) {
+    if (!glyph_runs) glyph_runs = std::make_unique<text::GlyphRunRasterizer>(text_engine);
+    if (plan.key.turned_call) {
+        text::GlyphRunCoverage turned = (*glyph_runs).rasterize_turned(shaped, font, plan.key.degrees, plan.key.scale,
+                                                                       plan.device_x, plan.device_y, {}, origin,
+                                                                       window);
+        return turned;
+    }
+    text::GlyphRunCoverage transformed = (*glyph_runs).rasterize_transformed(shaped, font, plan.transform,
+                                                                             plan.device_x, plan.device_y, {},
+                                                                             origin, window);
+    return transformed;
 }
 
 bool SkiaRaster::Impl::fill_glyph_line(const GlyphRunsView& view) {
@@ -2407,30 +3562,7 @@ const ResolvedTextLayout& SkiaRaster::Impl::resolved_layout(const std::string_vi
     return (*inserted.first).second;
 }
 
-namespace {
 
-// Shaping of one retained draw_text_utf8 command. Text and font are fixed by
-// the command; the result also depends on which faces the engine holds.
-struct ShapedTextMemo final : public RetainedDrawMemo {
-public:
-    std::weak_ptr<const bool> engine;
-    std::size_t face_count{};
-    FontSpec font{};
-    std::size_t text_bytes{};
-    // The text's hash beside its length (N58): a cache handed a different
-    // text of the same length is made again rather than drawing the old one.
-    std::size_t text_hash{};
-    text::ShapedText shaped;
-    // ADR-004 coverage of the shaped run at one device scale and phase; the
-    // glyph face's profile it was made under is in the coverage
-    // (GlyphRunCoverage::profile_version).
-    bool has_coverage{};
-    double coverage_scale{};
-    std::int32_t coverage_phase{};
-    text::GlyphRunCoverage coverage;
-};
-
-} // namespace
 
 void SkiaRaster::draw_retained_text_utf8(const Point origin, const std::string_view text,
                                          const FontSpec font_spec, const Color color,
@@ -2441,35 +3573,100 @@ void SkiaRaster::draw_retained_text_utf8(const Point origin, const std::string_v
         draw_text_utf8(origin, text, font_spec, color);
         return;
     }
+    // The memo is read, never written, here: one absent or of other text
+    // draws as draw_text_utf8 (shaped and rasterized for this draw, nothing
+    // kept); prepare_commands makes it.
     const std::size_t face_count = (*impl_).text_engine.face_count();
     const std::size_t text_hash = std::hash<std::string_view>{}(text);
-    ShapedTextMemo* memo = dynamic_cast<ShapedTextMemo*>((*cache).memo.get());
-    const bool current = memo != nullptr &&
-        (*memo).engine.lock() == (*impl_).text_engine_identity &&
-        (*memo).face_count == face_count && (*memo).font == font_spec &&
-        (*memo).text_bytes == text.size() && (*memo).text_hash == text_hash;
-    if (!current) {
-        std::unique_ptr<ShapedTextMemo> replacement = std::make_unique<ShapedTextMemo>();
-        (*replacement).engine = (*impl_).text_engine_identity;
-        (*replacement).face_count = face_count;
-        (*replacement).font = font_spec;
-        (*replacement).text_bytes = text.size();
-        (*replacement).text_hash = text_hash;
-        (*replacement).shaped = (*impl_).shaped_text(text, font_spec);
-        memo = replacement.get();
-        (*cache).memo = std::move(replacement);
-    }
-    if ((*impl_).composite_run(*canvas, (*memo).shaped, font_spec, origin, color, &(*memo).coverage,
-                               &(*memo).coverage_scale, &(*memo).coverage_phase)) {
-        (*memo).has_coverage = true;
+    const ShapedTextMemo* const memo = shaped_text_memo(*cache);
+    if (memo == nullptr ||
+        !shaping_current(*memo, (*impl_).text_engine_identity, face_count, font_spec, text, text_hash)) {
+        (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        draw_text_utf8(origin, text, font_spec, color);
         return;
     }
+    // Where the composites give way (a transform group that turns or
+    // scales, a path clip no mask describes) composite_run could only
+    // rasterize and refuse, so the run goes straight to Skia's blend.
+    if (!(*impl_).composites_refused(*canvas) &&
+        (*impl_).composite_run(*canvas, (*memo).shaped, font_spec, origin, color, &(*memo).coverage,
+                               (*memo).coverage_scale, (*memo).coverage_phase)) {
+        return;
+    }
+    // Skia's blend of the kept coverage where it was made for this scale
+    // and phase (the coverage draw_shaped_text would rasterize: the same
+    // scale, phase and glyphs), else draw_shaped_text.
+    const SkMatrix matrix = (*canvas).getTotalMatrix();
+    const bool uniform = matrix.isScaleTranslate() && matrix.getScaleX() > 0.0F &&
+                         matrix.getScaleX() == matrix.getScaleY();
+    if (uniform && (*memo).coverage_image) {
+        const SkPoint device =
+            matrix.mapPoint(SkPoint::Make(static_cast<SkScalar>(origin.x), static_cast<SkScalar>(origin.y)));
+        const text::GlyphRunOrigin placement =
+            text::glyph_run_origin(static_cast<double>(device.x()), static_cast<double>(device.y()));
+        if (run_coverage_fits((*memo).coverage, (*memo).coverage_scale, (*memo).coverage_phase,
+                              static_cast<double>(matrix.getScaleX()), placement.phase_x)) {
+            Impl::draw_mask_image(*canvas, *(*memo).coverage_image, placement.pixel_x + (*memo).coverage.left,
+                                  placement.pixel_y + (*memo).coverage.top, color);
+            return;
+        }
+    }
+    (*impl_).retained_misses = (*impl_).retained_misses + 1U;
     (*impl_).draw_shaped_text(*canvas, (*memo).shaped, origin, font_spec, color);
 }
 
+void SkiaRaster::Impl::prepare_text(const SkMatrix& matrix, const Point origin, const std::string_view text,
+                                    const FontSpec font, RetainedDrawCache& cache) {
+    if (text.empty()) return;
+    const std::size_t face_count = text_engine.face_count();
+    const std::size_t text_hash = std::hash<std::string_view>{}(text);
+    ShapedTextMemo* memo = dynamic_cast<ShapedTextMemo*>(cache.memo.get());
+    if (memo == nullptr || !shaping_current(*memo, text_engine_identity, face_count, font, text, text_hash)) {
+        std::unique_ptr<ShapedTextMemo> replacement = std::make_unique<ShapedTextMemo>();
+        (*replacement).engine = text_engine_identity;
+        (*replacement).face_count = face_count;
+        (*replacement).font = font;
+        (*replacement).text_bytes = text.size();
+        (*replacement).text_hash = text_hash;
+        (*replacement).shaped = shaped_text(text, font);
+        memo = replacement.get();
+        cache.memo = std::move(replacement);
+    }
+    // Coverage only where a draw rasterizes at a uniform scale (composite_run,
+    // draw_shaped_text's first branch).
+    if (!matrix.isScaleTranslate() || matrix.getScaleX() <= 0.0F || matrix.getScaleX() != matrix.getScaleY()) return;
+    const double device_scale = static_cast<double>(matrix.getScaleX());
+    const SkPoint device =
+        matrix.mapPoint(SkPoint::Make(static_cast<SkScalar>(origin.x), static_cast<SkScalar>(origin.y)));
+    const text::GlyphRunOrigin placement =
+        text::glyph_run_origin(static_cast<double>(device.x()), static_cast<double>(device.y()));
+    if (run_coverage_fits((*memo).coverage, (*memo).coverage_scale, (*memo).coverage_phase, device_scale,
+                          placement.phase_x)) {
+        return;
+    }
+    if (!glyph_runs) glyph_runs = std::make_unique<text::GlyphRunRasterizer>(text_engine);
+    // The whole run (no window), so that it serves a draw under any clip.
+    text::GlyphRunCoverage made{};
+    try {
+        made = (*glyph_runs).rasterize((*memo).shaped, font, device_scale, placement.phase_x, {}, std::nullopt);
+    } catch (const std::exception&) {
+        // A face that will not open, or a run the rasterizer refuses: no
+        // coverage is kept, and the draw meets the failure as it would.
+        return;
+    }
+    // A run too large to cover whole keeps none: a draw rasterizes the part
+    // its clip shows.
+    if (made.oversized) return;
+    (*memo).coverage_image.reset();
+    (*memo).coverage = std::move(made);
+    (*memo).coverage_scale = device_scale;
+    (*memo).coverage_phase = placement.phase_x;
+    (*memo).coverage_image = borrowed_coverage_image((*memo).coverage);
+}
+
 bool SkiaRaster::Impl::composite_run(SkCanvas& target, const text::ShapedText& shaped, const FontSpec font,
-                                     const Point origin, const Color color, text::GlyphRunCoverage* const kept,
-                                     double* const kept_scale, std::int32_t* const kept_phase) {
+                                     const Point origin, const Color color, const text::GlyphRunCoverage* const kept,
+                                     const double kept_scale, const std::int32_t kept_phase) {
     TextClipState* const state = current_text_clip(target);
     if (state == nullptr) return false;
     const std::optional<SkPixmap> peeked = target.peekPixels();
@@ -2485,26 +3682,18 @@ bool SkiaRaster::Impl::composite_run(SkCanvas& target, const text::ShapedText& s
     const double device_scale = static_cast<double>(matrix.getScaleX());
     const SkPoint device = matrix.mapPoint(SkPoint::Make(static_cast<SkScalar>(origin.x), static_cast<SkScalar>(origin.y)));
     const text::GlyphRunOrigin placement = text::glyph_run_origin(static_cast<double>(device.x()), static_cast<double>(device.y()));
-    if (!glyph_runs) glyph_runs = std::make_unique<text::GlyphRunRasterizer>(text_engine);
     text::GlyphRunCoverage fresh{};
     const text::GlyphRunCoverage* coverage = &fresh;
-    // Kept coverage is reused only when it holds the whole run (one cut to
-    // an earlier paint's window may lack glyphs this paint shows) and was
-    // made under the glyph face's current profile (face_profile_version).
-    if (kept != nullptr && kept_scale != nullptr && kept_phase != nullptr && *kept_scale == device_scale &&
-        *kept_phase == placement.phase_x && !(*kept).pixels.empty() && (*kept).outside_glyphs == 0U &&
-        (*kept).profile_version == text::face_profile_version) {
+    // Kept coverage is read, never written, here (run_coverage_fits says
+    // when it serves); otherwise the run is rasterized for this draw alone.
+    if (kept != nullptr && run_coverage_fits(*kept, kept_scale, kept_phase, device_scale, placement.phase_x)) {
         coverage = kept;
     } else {
+        if (!glyph_runs) glyph_runs = std::make_unique<text::GlyphRunRasterizer>(text_engine);
         const text::GlyphRunWindow window = run_window(target, placement.pixel_x, placement.pixel_y);
         fresh = (*glyph_runs).rasterize(shaped, font, device_scale, placement.phase_x, {}, window);
         note_coverage(fresh);
-        if (kept != nullptr && kept_scale != nullptr && kept_phase != nullptr) {
-            *kept = std::move(fresh);
-            *kept_scale = device_scale;
-            *kept_phase = placement.phase_x;
-            coverage = kept;
-        }
+        if (kept != nullptr) retained_misses = retained_misses + 1U;
     }
     if ((*coverage).pixels.empty()) return true;
     const detail::TextCoverage source{.pixels = (*coverage).pixels, .width = (*coverage).width,
@@ -2557,7 +3746,7 @@ std::optional<SkiaRaster::Impl::SharedComposite> SkiaRaster::Impl::shared_compos
         const std::size_t entries =
             static_cast<std::size_t>(mask.bounds.width) * static_cast<std::size_t>(mask.bounds.height);
         clip.masked = true;
-        clip.mask = detail::TextClipMask{.coverage = std::span<const std::uint16_t>(mask.coverage.data(), entries),
+        clip.mask = detail::TextClipMask{.coverage = std::span<const std::uint16_t>(mask.data(), entries),
                                          .width = mask.bounds.width, .height = mask.bounds.height,
                                          .left = mask.bounds.left, .top = mask.bounds.top};
     }
@@ -2680,7 +3869,7 @@ void SkiaRaster::draw_text_utf8(Point origin,
                                 Color color) {
     if (SkCanvas* canvas = (*impl_).canvas(); (canvas != nullptr) && !text.empty()) {
         const text::ShapedText& shaped = (*impl_).shaped_text(text, font_spec);
-        if ((*impl_).composite_run(*canvas, shaped, font_spec, origin, color, nullptr, nullptr, nullptr)) return;
+        if ((*impl_).composite_run(*canvas, shaped, font_spec, origin, color, nullptr, 0.0, 0)) return;
         (*impl_).draw_shaped_text(*canvas, shaped, origin, font_spec, color);
     }
 }
@@ -2694,9 +3883,7 @@ void SkiaRaster::draw_turned_text_utf8(const Point origin, const std::string_vie
     SkCanvas* const canvas = (*impl_).canvas();
     if (canvas == nullptr || text.empty()) return;
     const text::ShapedText& shaped = (*impl_).shaped_text(text, font_spec);
-    // A positive Skia rotation turns clockwise on the y-down surface:
-    // bottom_to_top is a quarter turn anticlockwise, top_to_bottom clockwise.
-    const SkScalar degrees = orientation == TextOrientation::bottom_to_top ? -90.0F : 90.0F;
+    const SkScalar degrees = turned_run_degrees(orientation);
     (*canvas).save();
     (*canvas).translate(static_cast<SkScalar>(origin.x), static_cast<SkScalar>(origin.y));
     (*canvas).rotate(degrees);
@@ -2716,6 +3903,118 @@ void SkiaRaster::draw_rotated_text_utf8(const Point anchor, const std::string_vi
     if (canvas == nullptr || text.empty()) return;
     const text::ShapedText& shaped = (*impl_).shaped_text(text, font_spec);
     (*impl_).draw_rotated_run(*canvas, shaped, font_spec, anchor, color, degrees);
+}
+
+void SkiaRaster::draw_retained_oriented_text_utf8(const Point origin, const std::string_view text,
+                                                  const FontSpec font_spec, const Color color,
+                                                  const TextOrientation orientation, const double degrees,
+                                                  const std::shared_ptr<RetainedDrawCache>& cache) {
+    const bool rotated = degrees != 0.0;
+    const bool turned = !rotated && orientation != TextOrientation::horizontal;
+    if (!rotated && !turned) {
+        draw_retained_text_utf8(origin, text, font_spec, color, cache);
+        return;
+    }
+    if (rotated && !std::isfinite(degrees)) return;
+    SkCanvas* const canvas = (*impl_).canvas();
+    if (canvas == nullptr || text.empty()) return;
+    // The memo is read, never written, here: one absent or of another run
+    // draws as draw_rotated_text_utf8 or draw_turned_text_utf8 (shaped and
+    // rasterized for this draw, nothing kept); prepare_commands makes it.
+    const std::size_t face_count = (*impl_).text_engine.face_count();
+    const std::size_t text_hash = std::hash<std::string_view>{}(text);
+    const OrientedTextMemo* const memo = cache ? oriented_text_memo(*cache) : nullptr;
+    if (memo == nullptr || !oriented_shaping_current(*memo, (*impl_).text_engine_identity, face_count, font_spec,
+                                                     text, text_hash, orientation, degrees)) {
+        if (cache) (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        if (rotated) {
+            draw_rotated_text_utf8(origin, text, font_spec, color, degrees);
+        } else {
+            draw_turned_text_utf8(origin, text, font_spec, color, orientation);
+        }
+        return;
+    }
+    if (rotated) {
+        const OrientedRunPlan plan = rotated_run_plan((*canvas).getTotalMatrix(), origin, degrees);
+        if (!plan.drawable) return;
+        if (!(*memo).has_coverage || !same_oriented_run((*memo).key, plan.key)) {
+            (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+            (*impl_).draw_rotated_run(*canvas, (*memo).shaped, font_spec, origin, color, degrees);
+            return;
+        }
+        // As draw_rotated_run with the kept coverage: composited with the
+        // shared rule, else blended by Skia as a mask.
+        if ((*memo).coverage.pixels.empty()) return;
+        const std::int64_t left = static_cast<std::int64_t>(std::floor(plan.device_x)) + (*memo).coverage.left;
+        const std::int64_t top = static_cast<std::int64_t>(std::floor(plan.device_y)) + (*memo).coverage.top;
+        const detail::TextCoverage placed{.pixels = (*memo).coverage.pixels, .width = (*memo).coverage.width,
+                                          .height = (*memo).coverage.height, .left = left, .top = top};
+        if ((*impl_).composite_coverage(*canvas, placed, color)) return;
+        Impl::draw_mask_image(*canvas, *(*memo).coverage_image, left, top, color);
+        return;
+    }
+    // As draw_turned_text_utf8 with the kept coverage: the canvas turned a
+    // quarter about the origin, the coverage blended by Skia as a mask.
+    (*canvas).save();
+    (*canvas).translate(static_cast<SkScalar>(origin.x), static_cast<SkScalar>(origin.y));
+    (*canvas).rotate(turned_run_degrees(orientation));
+    const OrientedRunPlan plan = turned_run_plan((*canvas).getTotalMatrix());
+    if (plan.drawable && plan.keyed && (*memo).has_coverage && same_oriented_run((*memo).key, plan.key)) {
+        if ((*memo).coverage_image) {
+            const std::int64_t left = static_cast<std::int64_t>(std::floor(plan.device_x)) + (*memo).coverage.left;
+            const std::int64_t top = static_cast<std::int64_t>(std::floor(plan.device_y)) + (*memo).coverage.top;
+            Impl::draw_mask_image(*canvas, *(*memo).coverage_image, left, top, color);
+        }
+    } else {
+        (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        (*impl_).draw_shaped_text(*canvas, (*memo).shaped, Point{0.0, 0.0}, font_spec, color);
+    }
+    (*canvas).restore();
+}
+
+void SkiaRaster::Impl::prepare_oriented_text(const SkMatrix& matrix, const Point origin, const std::string_view text,
+                                             const FontSpec font, const TextOrientation orientation,
+                                             const double degrees, RetainedDrawCache& cache) {
+    const bool rotated = degrees != 0.0;
+    if (text.empty() || (rotated && !std::isfinite(degrees)) ||
+        (!rotated && orientation == TextOrientation::horizontal)) {
+        return;
+    }
+    const std::size_t face_count = text_engine.face_count();
+    const std::size_t text_hash = std::hash<std::string_view>{}(text);
+    OrientedTextMemo* memo = dynamic_cast<OrientedTextMemo*>(cache.memo.get());
+    if (memo == nullptr ||
+        !oriented_shaping_current(*memo, text_engine_identity, face_count, font, text, text_hash, orientation, degrees)) {
+        std::unique_ptr<OrientedTextMemo> replacement = std::make_unique<OrientedTextMemo>();
+        (*replacement).engine = text_engine_identity;
+        (*replacement).face_count = face_count;
+        (*replacement).font = font;
+        (*replacement).text_bytes = text.size();
+        (*replacement).text_hash = text_hash;
+        (*replacement).orientation = orientation;
+        (*replacement).degrees = degrees;
+        (*replacement).shaped = shaped_text(text, font);
+        memo = replacement.get();
+        cache.memo = std::move(replacement);
+    }
+    const OrientedRunPlan plan = rotated ? rotated_run_plan(matrix, origin, degrees) : turned_run_plan(matrix);
+    if (!plan.drawable || !plan.keyed) return;
+    if ((*memo).has_coverage && same_oriented_run((*memo).key, plan.key)) return;
+    // The whole run (no window), so that it serves a draw under any clip.
+    text::GlyphRunOrigin placement{};
+    text::GlyphRunCoverage made{};
+    try {
+        made = rasterize_oriented((*memo).shaped, font, plan, std::nullopt, placement);
+    } catch (const std::exception&) {
+        // As prepare_text: nothing is kept, and the draw meets the failure.
+        return;
+    }
+    if (made.oversized) return;
+    (*memo).coverage_image.reset();
+    (*memo).coverage = std::move(made);
+    (*memo).key = plan.key;
+    (*memo).has_coverage = true;
+    (*memo).coverage_image = borrowed_coverage_image((*memo).coverage);
 }
 
 void SkiaRaster::draw_rotated_glyph_runs(const Point anchor, const GlyphRunsView& view, const FontSpec font_spec,
@@ -2795,7 +4094,7 @@ void SkiaRaster::draw_glyph_runs(const Point origin, const GlyphRunsView& view, 
         return;
     }
     const text::ShapedText& line = (*impl_).glyph_line;
-    if ((*impl_).composite_run(*canvas, line, font_spec, origin, color, nullptr, nullptr, nullptr)) return;
+    if ((*impl_).composite_run(*canvas, line, font_spec, origin, color, nullptr, 0.0, 0)) return;
     (*impl_).draw_shaped_text(*canvas, line, origin, font_spec, color);
 }
 
@@ -2813,6 +4112,19 @@ void SkiaRaster::draw_image(ImageId image, Rect destination, double opacity) {
     paint.setAlphaf(static_cast<float>(std::clamp(opacity, 0.0, 1.0)));
     paint.setAntiAlias(true);
     (*canvas).drawImageRect(drawn, to_sk_rect(destination), SkSamplingOptions(SkFilterMode::kLinear), &paint);
+}
+
+PaintGroupSupport SkiaRaster::group_support() const {
+    Impl& impl = *impl_;
+    PaintGroupSupport support{};
+    support.raster_scale = impl.scale;
+    SkCanvas* const canvas = impl.canvas();
+    if (canvas == nullptr || impl.group_depth >= maximum_paint_group_depth) return support;
+    // begin_group's own tests: a group under a path clip or unknown clips
+    // draws directly, and one under a turning map skips its effect.
+    const Impl::TextClipState* const state = impl.current_text_clip(*canvas);
+    support.effects = state != nullptr && !(*state).path_clipped && !(*state).transformed;
+    return support;
 }
 
 void SkiaRaster::begin_group(const PaintGroup& group) {
@@ -2941,6 +4253,10 @@ void SkiaRaster::begin_group(const PaintGroup& group) {
         level.effect_top = static_cast<std::int64_t>(std::floor(bounds_device.top())) - device.top();
         level.effect_size = Size{group.bounds.width, group.bounds.height};
         level.effect_scale = static_cast<double>(parent_matrix.getScaleX());
+        level.effect_device = Rect{static_cast<double>(bounds_device.left()) - static_cast<double>(device.left()),
+                                   static_cast<double>(bounds_device.top()) - static_cast<double>(device.top()),
+                                   static_cast<double>(bounds_device.width()),
+                                   static_cast<double>(bounds_device.height())};
         // The group's own commands stay within its bounds.
         clip_rect(group.bounds);
     }
@@ -2991,7 +4307,8 @@ void SkiaRaster::end_group() {
         const detail::GroupEffectPlacement placement{.bounds_left = level.effect_left,
                                                      .bounds_top = level.effect_top,
                                                      .bounds_size = level.effect_size,
-                                                     .scale = DeviceScale{level.effect_scale}};
+                                                     .scale = DeviceScale{level.effect_scale},
+                                                     .device_bounds = level.effect_device};
         const detail::GroupEffectStatus status =
             detail::apply_group_effect(level.effect, image, placement, impl.effect_work);
         if (status == detail::GroupEffectStatus::refused) impl.group_refusals = impl.group_refusals + 1U;
@@ -3008,6 +4325,10 @@ void SkiaRaster::end_group() {
 
 std::uint64_t SkiaRaster::group_refusals() const noexcept {
     return (*impl_).group_refusals;
+}
+
+std::uint64_t SkiaRaster::clip_rasterizations() const noexcept {
+    return (*impl_).clip_rasterizations;
 }
 
 void SkiaRaster::Impl::composite_turned_group(SkCanvas& parent, const GroupLevel& level) {
@@ -3094,38 +4415,123 @@ std::uint64_t SkiaRaster::transformed_resamples() const noexcept {
     return (*impl_).transformed_resamples;
 }
 
-void SkiaRaster::Impl::draw_part_image(SkCanvas& target, const PartRaster& raster, const Rect destination,
-                                       const double opacity) {
+bool SkiaRaster::prepare_commands(const FrameBatchItem& item, const double device_scale) {
+    const bool chunk_item = item.kind == FrameBatchItemKind::chunk || item.kind == FrameBatchItemKind::window_chunk;
+    if (!chunk_item || item.chunk == nullptr || !std::isfinite(device_scale) || !(device_scale > 0.0)) return false;
+    Impl::Preparer& preparer = (*impl_).begin_preparing(device_scale);
+    // The item alone, through Painter's own draw_frame: the calls a draw of
+    // it makes, in order.
+    FrameBatch batch{};
+    batch.items = std::span<const FrameBatchItem>(&item, 1U);
+    batch.scale = device_scale;
+    static_cast<void>(preparer.draw_frame(batch));
+    return true;
+}
+
+Painter& SkiaRaster::retained_preparer(const double device_scale) {
+    Impl::Preparer& preparer = (*impl_).begin_preparing(device_scale);
+    return preparer;
+}
+
+std::uint64_t SkiaRaster::retained_memo_misses() const noexcept {
+    return (*impl_).retained_misses;
+}
+
+SkiaRaster::Impl::PartImagePlan SkiaRaster::Impl::part_image_plan(const SkMatrix& matrix, const PartRaster& raster,
+                                                                   const Rect destination) noexcept {
+    PartImagePlan plan{};
+    if (matrix.hasPerspective()) return plan;
+    const double minimum_scale = skia_map_scale::minimum_map_scale(
+        static_cast<double>(matrix.getScaleX()), static_cast<double>(matrix.getSkewX()),
+        static_cast<double>(matrix.getSkewY()), static_cast<double>(matrix.getScaleY()));
+    const skia_map_scale::ReducedExtent target_extent =
+        skia_map_scale::reduced_part_extent(raster.extent(), Size{destination.width, destination.height}, minimum_scale);
+    plan.reduced = target_extent.reduced;
+    plan.extent = target_extent.extent;
+    return plan;
+}
+
+namespace {
+
+// A part raster's pixels as an image, borrowed: the caller keeps the raster
+// alive while the image lives. Null for an empty or unreadable raster.
+sk_sp<SkImage> borrowed_part_image(const PartRaster& raster) {
     const DeviceExtent extent = raster.extent();
     const BorrowedSpan<std::uint8_t> pixels = raster.pixels();
-    if (extent.width == 0U || extent.height == 0U || pixels.empty()) return;
-    const SkImageInfo info = SkImageInfo::Make(static_cast<std::int32_t>(extent.width), static_cast<std::int32_t>(extent.height),
-                                               kBGRA_8888_SkColorType, kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
+    if (extent.width == 0U || extent.height == 0U || pixels.empty()) return nullptr;
+    const SkImageInfo info = SkImageInfo::Make(static_cast<std::int32_t>(extent.width),
+                                               static_cast<std::int32_t>(extent.height), kBGRA_8888_SkColorType,
+                                               kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
     const SkPixmap borrowed(info, pixels.data(), raster.row_bytes());
-    // Borrowed for this call only: the caller keeps the raster alive, and
-    // the image does not outlive the draw.
-    const sk_sp<SkImage> image = SkImages::RasterFromPixmap(borrowed, nullptr, nullptr);
-    if (!image) return;
+    sk_sp<SkImage> image = SkImages::RasterFromPixmap(borrowed, nullptr, nullptr);
+    return image;
+}
+
+} // namespace
+
+void SkiaRaster::Impl::draw_part_image(SkCanvas& target, const PartRaster& raster, const Rect destination,
+                                       const double opacity, const PartImageMemo* const kept) {
     // Rotation tier 1: reduced to the map's minimum scale first, so the
     // linear sampling through the map never minifies.
-    sk_sp<SkImage> reduced{};
-    const SkMatrix matrix = target.getTotalMatrix();
-    if (!matrix.hasPerspective()) {
-        const double minimum_scale = skia_map_scale::minimum_map_scale(
-            static_cast<double>(matrix.getScaleX()), static_cast<double>(matrix.getSkewX()),
-            static_cast<double>(matrix.getSkewY()), static_cast<double>(matrix.getScaleY()));
-        const skia_map_scale::ReducedExtent target_extent =
-            skia_map_scale::reduced_part_extent(extent, Size{destination.width, destination.height}, minimum_scale);
-        if (target_extent.reduced) {
-            reduced = resample_image_through_conv(*image, static_cast<std::int32_t>(target_extent.extent.width),
-                                                  static_cast<std::int32_t>(target_extent.extent.height));
-            if (reduced) transformed_resamples = transformed_resamples + 1U;
-        }
-    }
-    const SkImage* const drawn = reduced ? reduced.get() : image.get();
+    const PartImagePlan plan = part_image_plan(target.getTotalMatrix(), raster, destination);
     SkPaint paint;
     paint.setAlphaf(static_cast<float>(std::clamp(opacity, 0.0, 1.0)));
+    // The kept image is read, never written, here: one absent or made for
+    // another raster, destination, opacity or extent means the image (and
+    // its resampled copy) is made for this draw and dropped;
+    // prepare_commands makes it.
+    if (kept != nullptr &&
+        part_image_memo_matches(*kept, raster, destination, opacity, plan.reduced, plan.extent)) {
+        target.drawImageRect((*kept).image.get(), to_sk_rect(destination), SkSamplingOptions(SkFilterMode::kLinear),
+                             &paint);
+        return;
+    }
+    // Borrowed for this call only: the caller keeps the raster alive, and
+    // the image does not outlive the draw.
+    const sk_sp<SkImage> image = borrowed_part_image(raster);
+    if (!image) return;
+    sk_sp<SkImage> reduced{};
+    if (plan.reduced) {
+        reduced = resample_image_through_conv(*image, static_cast<std::int32_t>(plan.extent.width),
+                                              static_cast<std::int32_t>(plan.extent.height));
+        if (reduced) transformed_resamples = transformed_resamples + 1U;
+    }
+    const SkImage* const drawn = reduced ? reduced.get() : image.get();
     target.drawImageRect(drawn, to_sk_rect(destination), SkSamplingOptions(SkFilterMode::kLinear), &paint);
+}
+
+void SkiaRaster::Impl::prepare_part_image(const SkMatrix& matrix, const std::shared_ptr<const PartRaster>& raster,
+                                          const Rect destination, const double opacity, RetainedDrawCache& cache) {
+    if (!raster) return;
+    const PartImagePlan plan = part_image_plan(matrix, *raster, destination);
+    const PartImageMemo* const kept = part_image_memo(cache);
+    if (kept != nullptr && part_image_memo_matches(*kept, *raster, destination, opacity, plan.reduced, plan.extent)) {
+        return;
+    }
+    std::unique_ptr<PartImageMemo> made = std::make_unique<PartImageMemo>();
+    (*made).raster = raster;
+    (*made).destination = destination;
+    (*made).opacity = opacity;
+    (*made).reduced = plan.reduced;
+    (*made).extent = plan.extent;
+    sk_sp<SkImage> image = borrowed_part_image(*raster);
+    if (!image) return;
+    if (plan.reduced) {
+        // As draw_part_image: a raster the resampler refuses is drawn as it
+        // is, and so is kept as it is.
+        sk_sp<SkImage> resampled = resample_image_through_conv(*image, static_cast<std::int32_t>(plan.extent.width),
+                                                               static_cast<std::int32_t>(plan.extent.height));
+        if (resampled) {
+            transformed_resamples = transformed_resamples + 1U;
+            image = std::move(resampled);
+        }
+    }
+    (*made).image = std::move(image);
+    const SkRect source = SkRect::MakeIWH((*(*made).image).width(), (*(*made).image).height());
+    static_cast<void>((*made).prepared.prepare(*(*made).image, source, to_sk_rect(destination),
+                                              SkSamplingOptions(SkFilterMode::kLinear),
+                                              static_cast<float>(std::clamp(opacity, 0.0, 1.0)), false, false));
+    cache.memo = std::move(made);
 }
 
 void SkiaRaster::draw_part_raster(const std::shared_ptr<const PartRaster>& raster, const Point origin,
@@ -3138,7 +4544,7 @@ void SkiaRaster::draw_part_raster(const std::shared_ptr<const PartRaster>& raste
         const DeviceExtent extent = (*raster).extent();
         const Rect destination{origin.x, origin.y, static_cast<double>(extent.width) / scale,
                                static_cast<double>(extent.height) / scale};
-        (*impl_).draw_part_image(*canvas, *raster, destination, opacity);
+        (*impl_).draw_part_image(*canvas, *raster, destination, opacity, nullptr);
         return;
     }
     static_cast<void>((*impl_).composite_part(*canvas, *raster, origin, opacity));
@@ -3149,10 +4555,54 @@ void SkiaRaster::draw_part_raster_scaled(const std::shared_ptr<const PartRaster>
     SkCanvas* const canvas = (*impl_).canvas();
     if (canvas == nullptr || !raster) return;
     if ((*impl_).composites_refused(*canvas)) {
-        (*impl_).draw_part_image(*canvas, *raster, destination, opacity);
+        (*impl_).draw_part_image(*canvas, *raster, destination, opacity, nullptr);
         return;
     }
     static_cast<void>((*impl_).composite_part_scaled(*canvas, *raster, destination, opacity));
+}
+
+// The destination draw_part_raster gives a raster drawn as an image: its
+// extent in logical units at its own scale, from `origin`; empty for a
+// raster of no positive scale.
+namespace {
+
+[[nodiscard]] Rect part_raster_destination(const PartRaster& raster, const Point origin) noexcept {
+    const double scale = raster.scale().value;
+    if (!(scale > 0.0)) return Rect{};
+    const DeviceExtent extent = raster.extent();
+    const Rect destination{origin.x, origin.y, static_cast<double>(extent.width) / scale,
+                           static_cast<double>(extent.height) / scale};
+    return destination;
+}
+
+} // namespace
+
+void SkiaRaster::draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, const Point origin,
+                                           const double opacity, const std::shared_ptr<RetainedDrawCache>& cache) {
+    SkCanvas* const canvas = (*impl_).canvas();
+    if (canvas == nullptr || !raster) return;
+    if (!(*impl_).composites_refused(*canvas)) {
+        static_cast<void>((*impl_).composite_part(*canvas, *raster, origin, opacity));
+        return;
+    }
+    if (!((*raster).scale().value > 0.0)) return;
+    const PartImageMemo* const memo = cache ? part_image_memo(*cache) : nullptr;
+    if (cache && memo == nullptr) (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+    (*impl_).draw_part_image(*canvas, *raster, part_raster_destination(*raster, origin), opacity, memo);
+}
+
+void SkiaRaster::draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster,
+                                                  const Rect destination, const double opacity,
+                                                  const std::shared_ptr<RetainedDrawCache>& cache) {
+    SkCanvas* const canvas = (*impl_).canvas();
+    if (canvas == nullptr || !raster) return;
+    if (!(*impl_).composites_refused(*canvas)) {
+        static_cast<void>((*impl_).composite_part_scaled(*canvas, *raster, destination, opacity));
+        return;
+    }
+    const PartImageMemo* const memo = cache ? part_image_memo(*cache) : nullptr;
+    if (cache && memo == nullptr) (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+    (*impl_).draw_part_image(*canvas, *raster, destination, opacity, memo);
 }
 
 void SkiaRaster::draw_surface_material(const Rect bounds, const SurfaceMaterial& authored) {
@@ -3160,7 +4610,11 @@ void SkiaRaster::draw_surface_material(const Rect bounds, const SurfaceMaterial&
     if (canvas == nullptr) return;
     const SkMatrix matrix = (*canvas).getTotalMatrix();
     const bool uniform = matrix.isScaleTranslate() && matrix.getScaleX() == matrix.getScaleY();
-    if (!uniform || detail::material_painting(authored) == detail::MaterialPainting::layers) {
+    // Where the composites give way, composite_part refuses any raster
+    // (shared_composite), so a bake could only be made and dropped before
+    // the layers are painted: they are painted at once, the same pixels.
+    if (!uniform || detail::material_painting(authored) == detail::MaterialPainting::layers ||
+        (*impl_).composites_refused(*canvas)) {
         detail::paint_material_layers(*this, bounds, authored);
         return;
     }
@@ -3184,6 +4638,92 @@ void SkiaRaster::draw_baked_surface_material(const Rect bounds, const std::share
     draw_surface_material(bounds, *material);
 }
 
+void SkiaRaster::draw_retained_baked_surface_material(const Rect bounds,
+                                                      const std::shared_ptr<const SurfaceMaterial>& material,
+                                                      const std::shared_ptr<const PartRaster>& raster,
+                                                      const double outset,
+                                                      const std::shared_ptr<RetainedDrawCache>& cache) {
+    SkCanvas* const canvas = (*impl_).canvas();
+    if (canvas == nullptr || !material) return;
+    const Point origin{bounds.x - outset, bounds.y - outset};
+    if (raster && (*impl_).composite_part(*canvas, *raster, origin, 1.0)) return;
+    // From here as draw_surface_material: the layers where it paints them,
+    // else its bake, kept or made.
+    const SkMatrix matrix = (*canvas).getTotalMatrix();
+    const bool uniform = matrix.isScaleTranslate() && matrix.getScaleX() == matrix.getScaleY();
+    if (!cache || !uniform || detail::material_painting(*material) == detail::MaterialPainting::layers) {
+        draw_surface_material(bounds, *material);
+        return;
+    }
+    // Under a scaling transform group the composites give way: the bake the
+    // settle made for this scale is drawn in their place, on the device
+    // pixel nearest its origin, as the frame route blits it; the layers are
+    // never painted again where a bake is kept.
+    if ((*impl_).composites_refused(*canvas)) {
+        const MaterialBakeMemo* const kept = material_bake_memo(*cache);
+        const bool usable = kept != nullptr && (*kept).raster &&
+                            material_bake_memo_matches(*kept, *material, Size{bounds.width, bounds.height},
+                                                       static_cast<double>(matrix.getScaleX())) &&
+                            (*(*kept).raster).scale().value == (*kept).scale;
+        const sk_sp<SkImage> image = usable ? borrowed_part_image(*(*kept).raster) : nullptr;
+        if (!image) {
+            draw_surface_material(bounds, *material);
+            return;
+        }
+        const SkPoint device = matrix.mapPoint(SkPoint::Make(static_cast<SkScalar>(bounds.x - (*kept).outset),
+                                                             static_cast<SkScalar>(bounds.y - (*kept).outset)));
+        (*canvas).save();
+        (*canvas).resetMatrix();
+        (*canvas).drawImage(image, static_cast<SkScalar>(std::llround(static_cast<double>(device.x()))),
+                            static_cast<SkScalar>(std::llround(static_cast<double>(device.y()))));
+        (*canvas).restore();
+        return;
+    }
+    // The memo is read, never written, here: one absent or made for another
+    // material, box or scale draws as draw_surface_material (the material
+    // baked for this draw and dropped); prepare_commands makes it.
+    const MaterialBakeMemo* const memo = material_bake_memo(*cache);
+    if (memo == nullptr || !material_bake_memo_matches(*memo, *material, Size{bounds.width, bounds.height},
+                                                       static_cast<double>(matrix.getScaleX()))) {
+        (*impl_).retained_misses = (*impl_).retained_misses + 1U;
+        draw_surface_material(bounds, *material);
+        return;
+    }
+    const Point baked_origin{bounds.x - (*memo).outset, bounds.y - (*memo).outset};
+    if ((*memo).raster && (*impl_).composite_part(*canvas, *(*memo).raster, baked_origin, 1.0)) return;
+    detail::paint_material_layers(*this, bounds, *material);
+}
+
+void SkiaRaster::Impl::prepare_material_bake(const SkMatrix& matrix, const Rect bounds,
+                                             const std::shared_ptr<const SurfaceMaterial>& material,
+                                             RetainedDrawCache& cache) {
+    if (!material) return;
+    const bool uniform = matrix.isScaleTranslate() && matrix.getScaleX() == matrix.getScaleY();
+    if (!uniform || detail::material_painting(*material) == detail::MaterialPainting::layers) return;
+    const Size box{bounds.width, bounds.height};
+    const double bake_scale = static_cast<double>(matrix.getScaleX());
+    const MaterialBakeMemo* const kept = material_bake_memo(cache);
+    if (kept != nullptr && material_bake_memo_matches(*kept, *material, box, bake_scale)) return;
+    std::unique_ptr<MaterialBakeMemo> made = std::make_unique<MaterialBakeMemo>();
+    (*made).material = material;
+    (*made).box = box;
+    (*made).scale = bake_scale;
+    // A kept bake of an equal material (a new recording's copy) serves as
+    // it is: the bake is a function of the material's value, the box and
+    // the scale.
+    if (kept != nullptr && (*kept).box == box && (*kept).scale == bake_scale && *(*kept).material == *material) {
+        (*made).outset = (*kept).outset;
+        (*made).raster = (*kept).raster;
+        cache.memo = std::move(made);
+        return;
+    }
+    const std::optional<SurfaceMaterial> stripped = detail::material_as_painted(*material);
+    const SurfaceMaterial& painted = stripped ? *stripped : *material;
+    (*made).outset = detail::material_raster_outset(painted);
+    (*made).raster = detail::bake_material_raster(painted, box, DeviceScale{bake_scale}, (*made).outset);
+    cache.memo = std::move(made);
+}
+
 void SkiaRaster::draw_live_surface(const std::shared_ptr<LiveSurface> surface,
                                    const Rect destination, const double opacity) {
     if (!surface) return;
@@ -3200,8 +4740,8 @@ ImageDrawOpacity SkiaRaster::image_draw_opacity(const ImageId image) const noexc
     return known;
 }
 
-Rect SkiaRaster::opaque_live_surface_cover(const std::shared_ptr<LiveSurface>& surface,
-                                           const Rect destination, const double opacity) {
+Rect SkiaRaster::live_surface_cover(const std::shared_ptr<LiveSurface>& surface, const Rect destination,
+                                   const double opacity) {
     const Rect nothing{};
     SkCanvas* const canvas = (*impl_).canvas();
     if (!surface || canvas == nullptr || destination.empty() || !destination.finite() ||
@@ -3660,17 +5200,164 @@ void SkiaRaster::clip_path(PaintPathView path, PolygonFillRule rule) {
     }
     const SkPathFillType fill = rule == PolygonFillRule::even_odd ? SkPathFillType::kEvenOdd : SkPathFillType::kWinding;
     const SkPath built = skia_paint_path::built_path(path, fill);
-    (*canvas).clipPath(built, SkClipOp::kIntersect, true);
     Impl::TextClipState* const state = (*impl_).current_text_clip(*canvas);
-    if (state == nullptr) return;
+    if (state == nullptr) {
+        (*canvas).clipPath(built, SkClipOp::kIntersect, true);
+        (*impl_).clip_rasterizations = (*impl_).clip_rasterizations + 1U;
+        return;
+    }
     const SkRect device = (*canvas).getTotalMatrix().mapRect(built.getBounds());
     // The shared composites follow the path through its mask, whose bounds
     // limit them; the rectangle keeps only the clip_rect edges, so that its
-    // fractional coverage is not applied twice.
+    // fractional coverage is not applied twice. The path is rasterised
+    // once: with no mask around it, the mask is the path's own coverage,
+    // and Skia's draws clip by it too; inside another mask Skia follows the
+    // path itself, as its clip already holds the enclosing one.
     const bool followable = !(*state).path_clipped && !(*state).transformed;
-    if (followable && (*impl_).make_clip_mask(*canvas, path, rule, device, *state)) return;
+    const bool enclosed = static_cast<bool>((*state).mask);
+    if (followable && (*impl_).make_clip_mask(*canvas, path, rule, device, *state)) {
+        if (enclosed || !(*impl_).clip_skia_by_mask(*canvas, *(*state).mask)) {
+            (*canvas).clipPath(built, SkClipOp::kIntersect, true);
+            (*impl_).clip_rasterizations = (*impl_).clip_rasterizations + 1U;
+        }
+        return;
+    }
+    (*canvas).clipPath(built, SkClipOp::kIntersect, true);
+    (*impl_).clip_rasterizations = (*impl_).clip_rasterizations + 1U;
     if (!(*state).rect.intersect(device)) (*state).rect.setEmpty();
     (*state).path_clipped = true;
+}
+
+bool SkiaRaster::Impl::clip_skia_by_mask(SkCanvas& target, const ClipMaskStore& mask) {
+    const detail::ClipMaskBounds& bounds = mask.bounds;
+    const std::size_t entries = static_cast<std::size_t>(bounds.width) * static_cast<std::size_t>(bounds.height);
+    if (entries == 0U) {
+        // Nothing of the path is within reach: nothing draws.
+        target.clipRect(SkRect::MakeEmpty(), SkClipOp::kIntersect, false);
+        return true;
+    }
+    constexpr double reach = static_cast<double>(std::numeric_limits<std::int32_t>::max() / 2);
+    if (static_cast<double>(bounds.width) > reach || static_cast<double>(bounds.height) > reach ||
+        !(std::fabs(static_cast<double>(bounds.left)) < reach) || !(std::fabs(static_cast<double>(bounds.top)) < reach)) {
+        return false;
+    }
+    if (clip_alpha_scratch.size() < entries) clip_alpha_scratch.resize(entries);
+    const std::uint16_t* const coverage = mask.data();
+    // The scratch's storage, read once: the byte stores may alias this
+    // object, so through the vector every entry would load it again.
+    std::uint8_t* const alpha = clip_alpha_scratch.data();
+    for (std::size_t at = 0U; at < entries; ++at) {
+        const std::uint32_t covered = coverage[at];
+        alpha[at] = static_cast<std::uint8_t>((covered * 255U + 128U) >> 8U);
+    }
+    const SkImageInfo info =
+        SkImageInfo::MakeA8(static_cast<std::int32_t>(bounds.width), static_cast<std::int32_t>(bounds.height));
+    const SkPixmap pixels(info, clip_alpha_scratch.data(), static_cast<std::size_t>(bounds.width));
+    const sk_sp<SkImage> image = SkImages::RasterFromPixmapCopy(pixels);
+    if (!image) return false;
+    clip_skia_by_image(target, *image, static_cast<double>(bounds.left), static_cast<double>(bounds.top));
+    return true;
+}
+
+void SkiaRaster::Impl::clip_skia_by_image(SkCanvas& target, const SkImage& image, const double left,
+                                          const double top) {
+    const SkMatrix matrix = target.getTotalMatrix();
+    const SkScalar device_left = static_cast<SkScalar>(left);
+    const SkScalar device_top = static_cast<SkScalar>(top);
+    const SkMatrix placement = SkMatrix::Translate(device_left, device_top);
+    target.resetMatrix();
+    target.clipRect(SkRect::MakeXYWH(device_left, device_top, static_cast<SkScalar>(image.width()),
+                                     static_cast<SkScalar>(image.height())),
+                    SkClipOp::kIntersect, false);
+    target.clipShader(image.makeShader(SkTileMode::kDecal, SkTileMode::kDecal, SkSamplingOptions(), &placement));
+    target.setMatrix(matrix);
+}
+
+void SkiaRaster::clip_path_with_coverage(PaintPathView path, PolygonFillRule rule,
+                                         const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                                         const double picture_scale) {
+    SkCanvas* canvas = (*impl_).canvas();
+    if (canvas == nullptr) return;
+    if (coverage && (*impl_).clip_by_coverage(*canvas, coverage, picture_scale)) return;
+    clip_path(path, rule);
+}
+
+sk_sp<SkImage> SkiaRaster::Impl::kept_clip_image(const std::shared_ptr<const detail::ClipShapeCoverage>& coverage) {
+    const detail::ClipShapeCoverage* const key = coverage.get();
+    std::size_t kept = 0U;
+    sk_sp<SkImage> found;
+    for (std::size_t at = 0U; at < kept_clip_images.size(); ++at) {
+        KeptClipImage& entry = kept_clip_images[at];
+        if (entry.source.expired()) continue;
+        if (entry.key == key) found = entry.image;
+        if (kept != at) kept_clip_images[kept] = std::move(entry);
+        kept = kept + 1U;
+    }
+    kept_clip_images.resize(kept);
+    if (found) return found;
+    const detail::ClipShapeCoverage& made = *coverage;
+    const SkImageInfo info =
+        SkImageInfo::MakeA8(static_cast<std::int32_t>(made.width), static_cast<std::int32_t>(made.height));
+    const SkPixmap pixels(info, made.alpha.data(), static_cast<std::size_t>(made.width));
+    sk_sp<SkImage> image = SkImages::RasterFromPixmapCopy(pixels);
+    if (!image) return nullptr;
+    if (kept_clip_images.size() >= maximum_kept_clip_images) kept_clip_images.erase(kept_clip_images.begin());
+    kept_clip_images.push_back(KeptClipImage{key, coverage, image});
+    return image;
+}
+
+bool SkiaRaster::Impl::clip_by_coverage(SkCanvas& target,
+                                        const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                                        const double picture_scale) {
+    const detail::ClipShapeCoverage& made = *coverage;
+    const std::size_t entries = static_cast<std::size_t>(made.width) * static_cast<std::size_t>(made.height);
+    if (entries == 0U || made.coverage.size() != entries || made.alpha.size() != entries) return false;
+    if (made.width > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()) ||
+        made.height > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max())) {
+        return false;
+    }
+    // The picture's device pixels land on the canvas's one for one: a scale
+    // equal to the picture's, the translation taken to the nearest whole
+    // pixel, as a part raster's origin is (composite_part), so the clip
+    // lands where the rasters it holds land.
+    const SkMatrix matrix = target.getTotalMatrix();
+    if (!matrix.isScaleTranslate() || !std::isfinite(picture_scale) || !(picture_scale > 0.0)) return false;
+    constexpr double tolerance = 1.0e-6;
+    const double scale_x = static_cast<double>(matrix.getScaleX());
+    const double scale_y = static_cast<double>(matrix.getScaleY());
+    if (std::fabs(scale_x - picture_scale) > tolerance * picture_scale ||
+        std::fabs(scale_y - picture_scale) > tolerance * picture_scale) {
+        return false;
+    }
+    const double shift_x = static_cast<double>(matrix.getTranslateX());
+    const double shift_y = static_cast<double>(matrix.getTranslateY());
+    constexpr double reach = static_cast<double>(std::numeric_limits<std::int32_t>::max() / 2);
+    if (!(std::fabs(shift_x) < reach) || !(std::fabs(shift_y) < reach)) return false;
+    const double whole_x = static_cast<double>(std::llround(shift_x));
+    const double whole_y = static_cast<double>(std::llround(shift_y));
+    const double left = static_cast<double>(made.left) + whole_x;
+    const double top = static_cast<double>(made.top) + whole_y;
+    if (!(std::fabs(left) < reach) || !(std::fabs(top) < reach)) return false;
+    // A clip inside another path clip multiplies their masks: as clip_path.
+    TextClipState* const state = current_text_clip(target);
+    if (state != nullptr && ((*state).mask || (*state).path_clipped || (*state).transformed)) return false;
+    const sk_sp<SkImage> image = kept_clip_image(coverage);
+    if (!image) return false;
+    std::shared_ptr<ClipMaskStore> store;
+    if (state != nullptr) {
+        store = gui_forms::detail::make_library_shared<ClipMaskStore>();
+        (*store).kept = coverage;
+        (*store).bounds = detail::ClipMaskBounds{.left = static_cast<std::int64_t>(left),
+                                                 .top = static_cast<std::int64_t>(top),
+                                                 .width = made.width, .height = made.height};
+    }
+    // Skia's draws: the coverage's pixels as a clip shader in device space,
+    // nothing past them.
+    clip_skia_by_image(target, *image, left, top);
+    // The composites follow the mask; the rectangle keeps only the
+    // clip_rect edges, as clip_path leaves it.
+    if (state != nullptr) (*state).mask = store;
+    return true;
 }
 
 std::shared_ptr<SkiaRaster::Impl::ClipMaskStore> SkiaRaster::Impl::acquire_clip_mask() {
@@ -3753,6 +5440,7 @@ bool SkiaRaster::Impl::make_clip_mask(const SkCanvas& target, const PaintPathVie
     const std::span<std::uint16_t> coverage((*store).coverage.data(), entries);
     const std::span<const Point> points(clip_path_points.data(), flattened.point_count);
     const std::span<const FlattenedContour> contours(clip_path_contours.data(), flattened.contour_count);
+    clip_rasterizations = clip_rasterizations + 1U;
     const detail::ClipMaskStatus status =
         detail::rasterize_clip_mask(points, contours, rule, bounds, clip_mask_workspace, coverage);
     if (status != detail::ClipMaskStatus::success) return false;
@@ -3760,7 +5448,7 @@ bool SkiaRaster::Impl::make_clip_mask(const SkCanvas& target, const PaintPathVie
         const ClipMaskStore& outer = *state.mask;
         const std::size_t outer_entries =
             static_cast<std::size_t>(outer.bounds.width) * static_cast<std::size_t>(outer.bounds.height);
-        const std::span<const std::uint16_t> enclosing(outer.coverage.data(), outer_entries);
+        const std::span<const std::uint16_t> enclosing(outer.data(), outer_entries);
         if (!detail::intersect_clip_mask(outer.bounds, enclosing, bounds, coverage)) return false;
     }
     (*store).bounds = bounds;
@@ -3909,19 +5597,48 @@ void SkiaRaster::fill_hatch(Rect rect, const HatchPattern& pattern) {
 
 void SkiaRaster::fill_focal_radial_gradient(Rect rect, Point center, Size radii, Point focus,
                                             std::span<const GradientStop> stops, GradientSpreadMode spread) {
+    PreparedGradientFill fill{};
+    fill.kind = PreparedGradientKind::focal;
+    fill.rect = rect;
+    fill.start = center;
+    fill.radii = radii;
+    fill.focus = focus;
+    fill.stops = stops;
+    fill.spread = spread;
+    fill_focal_circle(fill);
+}
+
+void SkiaRaster::fill_prepared_gradient(const PreparedGradientFill& fill) {
+    if (fill.kind != PreparedGradientKind::focal) {
+        Painter::fill_prepared_gradient(fill);
+        return;
+    }
+    fill_focal_circle(fill);
+}
+
+// A focal gradient from the focal circle of `fill.focus_radius` (0: the
+// focus point) to the unit circle, in the ellipse's own coordinates.
+void SkiaRaster::fill_focal_circle(const PreparedGradientFill& fill) {
+    const Rect rect = fill.rect;
+    const Point center = fill.start;
+    const Size radii = fill.radii;
+    const Point focus = fill.focus;
+    const std::span<const GradientStop> stops = fill.stops;
+    const GradientSpreadMode spread = fill.spread;
     SkCanvas* canvas = (*impl_).canvas();
     const bool known_spread = spread == GradientSpreadMode::pad || spread == GradientSpreadMode::repeat ||
                               spread == GradientSpreadMode::reflect;
     if (canvas == nullptr || rect.empty() || !rect.finite() || !finite_mark_point(center) || !known_spread ||
-        !valid_gradient_stops(stops) || !focus_inside_ellipse(center, radii, focus)) {
+        !valid_gradient_stops(stops) || !focal_circle_inside_ellipse(center, radii, focus, fill.focus_radius)) {
         return;
     }
     // The focus in the ellipse's own coordinates, inside the unit circle.
     const SkPoint start = SkPoint::Make(static_cast<SkScalar>((focus.x - center.x) / radii.width),
                                         static_cast<SkScalar>((focus.y - center.y) / radii.height));
     const SkGradientData data = to_sk_gradient(stops);
-    SkGradientShaderResult made = SkShaders::TwoPointConicalGradient(start, 0.0F, SkPoint::Make(0.0F, 0.0F), 1.0F,
-                                                                     make_sk_gradient(data, spread));
+    SkGradientShaderResult made =
+        SkShaders::TwoPointConicalGradient(start, static_cast<SkScalar>(fill.focus_radius), SkPoint::Make(0.0F, 0.0F),
+                                           1.0F, make_sk_gradient(data, spread));
     if (made.rejection != SkGradientRejection::kNone) return;
     SkPaint paint;
     paint.setAntiAlias(true);

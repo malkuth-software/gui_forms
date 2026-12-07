@@ -4,10 +4,11 @@
 #include "gui_forms/plots/decimation/decimation.hpp"
 #include "gui_forms/plots/plot_transform/plot_transform.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../../basic/number_text.hpp"
 #include "sparkline_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -20,6 +21,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::sparkline;
@@ -163,6 +165,9 @@ void paint_sparkline(Painter& painter, Rect plot, plots::SeriesSpans<double> val
 Sparkline::Sparkline(StableId stable_id)
     : Control(std::move(stable_id)),
       values_(plots::SeriesMode::ring, 120U, plots::XOrder::unordered) {
+    follow_framework_states(typeid(Sparkline));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(Sparkline));
     focusable = false;
 }
 
@@ -226,17 +231,18 @@ Rect Sparkline::plot_bounds() const noexcept {
 }
 
 void Sparkline::on_paint(Painter& painter, Rect) {
-    const Rect plot = plot_bounds();
-    const AnatomyStateSet states = base_anatomy_states();
+    const Sparkline::Parts declared = parts();
+    const Rect plot = declared.plot.bounds;
     PartPaint part{};
-    part.states = states;
+    part.states = declared.plot.drawn_state_set();
     part.family = ControlVisualRole::editor;
     part.role = PartRole::plot;
     part.bounds = plot;
+    part.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, *this, part);
     const double scale = surface_scale();
     SparklineStyle style{};
-    style.line = effective_theme().accent(line_accent);
+    style.line = product::accent_colour(*this, line_accent);
     style.line.alpha = 255U;
     style.fill = fill.read();
     style.band_alpha = band_alpha;
@@ -291,6 +297,8 @@ void Sparkline::publish_part_geometry(std::span<PartGeometry> geometry) const {
     // The newest value's dot sits on the plot's right edge.
     record.marker.bounds = Rect{plot.x + plot.width - newest_marker_size / 2.0, plot.y, newest_marker_size, plot.height};
     record.marker.present = latest().present();
+    // The plot is drawn in the framework's states.
+    record.plot.drawn_states.set(base_anatomy_states());
     write_parts(anatomy(), sparkline_part_fields, record, geometry);
 }
 

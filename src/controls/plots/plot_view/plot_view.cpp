@@ -1,4 +1,5 @@
 #include "gui_forms/controls/plot_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
 
 #include "plot_engine.hpp"
@@ -9,7 +10,7 @@
 #include "gui_forms/controls/plot_axis_item.hpp"
 #include "gui_forms/controls/plot_series_item.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../basic/number_text.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
@@ -23,6 +24,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <stdexcept>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -105,6 +107,9 @@ PlotView::PlotView(StableId stable_id)
     : Control(std::move(stable_id)), engine_(std::make_unique<detail::PlotEngine>()),
       signal_sink_(std::make_unique<plots::SignalSink>()), handle_drag_(*this) {
     focusable = true;
+    // Its routine (the engine's) draws the parts its declaration gives
+    // (stage C, 2.10).
+    paint_declared_parts(typeid(PlotView));
     handle_drag_.callbacks.plan = Delegate<DragPlan&>::bind<PlotView, &PlotView::plan_handle_drag>(*this);
     handle_drag_.callbacks.preview =
         Delegate<const DragTrackerFrame&>::bind<PlotView, &PlotView::preview_handle_drag>(*this);
@@ -310,7 +315,7 @@ void PlotView::toggle_series(std::size_t position) {
     if (position >= items.size()) return;
     PlotSeriesItem& item = *items[position];
     item.hidden = !item.hidden.read();
-    legend_toggled_.emit(position);
+    gui_forms::detail::call_out_last(legend_toggled_, position);
 }
 
 PlotQuery PlotView::query() const {
@@ -377,14 +382,16 @@ void PlotView::raise_outcome(bool view, bool selection, const stxlib::Optional<P
                              const stxlib::Optional<std::size_t>& legend_toggle) {
     if (view) {
         const PlotViewRanges ranges = (*engine_).ranges();
-        view_changed_.emit(ranges);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), view_changed_, ranges)) return;
     }
     if (selection) {
         const PlotQuery shown = (*engine_).query();
-        selection_changed_.emit(shown);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         selection_changed_, shown)) return;
     }
     const PlotPointPick* const picked = pick.value();
-    if (picked != nullptr) point_picked_.emit(*picked);
+    if (picked != nullptr && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                          point_picked_, *picked)) return;
     const std::size_t* const toggled = legend_toggle.value();
     if (toggled != nullptr) toggle_series(*toggled);
 }
@@ -695,7 +702,7 @@ void PlotView::preview_handle_drag(const DragTrackerFrame& frame) {
     if (handle.kind != PlotHandleKind::vertical_line) handle.y = (*data).y;
     invalidate(Dirty::paint);
     const PlotHandleMove move{handle.id, handle.x, handle.y, DragEnd::none};
-    handle_moved_.emit(move);
+    gui_forms::detail::call_out_last(handle_moved_, move);
 }
 
 void PlotView::finish_handle_drag(const DragTrackerFrame& frame) {
@@ -717,13 +724,13 @@ void PlotView::finish_handle_drag(const DragTrackerFrame& frame) {
             if (handle.kind != PlotHandleKind::vertical_line) handle.y = (*data).y;
         }
         const PlotHandleMove committed{handle.id, handle.x, handle.y, frame.end};
-        handle_committed_.emit(committed);
+        gui_forms::detail::call_out_last(handle_committed_, committed);
         return;
     }
     handle.x = drag.start_x;
     handle.y = drag.start_y;
     const PlotHandleMove restored{handle.id, handle.x, handle.y, frame.end};
-    handle_moved_.emit(restored);
+    gui_forms::detail::call_out_last(handle_moved_, restored);
 }
 
 void PlotView::paint_handles(Painter& painter) {
@@ -942,15 +949,15 @@ void PlotView::take_live_notice(const detail::PlotLiveNotice& notice) {
         static_cast<void>((*engine_).model().set_y_range(
             0U, plots::PlotRange{notice.ranges.y_minimum, notice.ranges.y_maximum}));
         invalidate(Dirty::semantics);
-        view_changed_.emit(notice.ranges);
+        gui_forms::detail::call_out_last(view_changed_, notice.ranges);
         return;
     case detail::PlotLiveNoticeKind::selection:
-        selection_changed_.emit(notice.query);
+        gui_forms::detail::call_out_last(selection_changed_, notice.query);
         return;
     case detail::PlotLiveNoticeKind::pick:
         live_cursor_.set(notice.pick);
         invalidate(Dirty::semantics);
-        point_picked_.emit(notice.pick);
+        gui_forms::detail::call_out_last(point_picked_, notice.pick);
         return;
     case detail::PlotLiveNoticeKind::legend_toggle:
         toggle_series(notice.series);
@@ -995,6 +1002,20 @@ void PlotView::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.crosshair.present = crosshair.read();
     record.focus.bounds = Rect{placed.plot.x - 2.0, placed.plot.y - 2.0, placed.plot.width + 4.0, placed.plot.height + 4.0};
     record.focus.present = true;
+    // Drawn: the axes as the one-unit lines along the plot's edges, the
+    // legend at the frame the engine laid out in its last paint, every
+    // part in the view's states (the engine is handed anatomy_states()).
+    record.x_axis.drawn.set(Rect{placed.plot.x, placed.plot.y + placed.plot.height - 1.0, placed.plot.width, 1.0});
+    record.y_axis.drawn.set(Rect{placed.plot.x, placed.plot.y, 1.0, placed.plot.height});
+    record.legend.drawn.set((*engine_).legend_frame());
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.title.drawn_states.set(drawn_states);
+    record.plot.drawn_states.set(drawn_states);
+    record.x_axis.drawn_states.set(drawn_states);
+    record.y_axis.drawn_states.set(drawn_states);
+    record.legend.drawn_states.set(drawn_states);
+    record.crosshair.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
     write_parts(anatomy(), plot_view_part_fields, record, geometry);
 }
 

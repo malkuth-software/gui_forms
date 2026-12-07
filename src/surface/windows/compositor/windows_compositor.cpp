@@ -276,11 +276,11 @@ HostWindowCornersResult apply_windows_corners(HWND window, WindowCornerPreferenc
         result.report.complied = preference != WindowCornerPreference::round;
         return result;
     }
-    const WindowsWindowState state = read_windows_window_state(window);
+    const NativeWindowState state = read_windows_window_state(window);
     if (preference == WindowCornerPreference::square) {
         result.report.shape = WindowCornerShape::square;
         result.report.complied = true;
-    } else if (state.squares_corners()) {
+    } else if (squares_corners(state)) {
         // DWM keeps the preference and applies it once the window is
         // restored; until then its corners are square.
         result.report.shape = WindowCornerShape::square;
@@ -293,28 +293,29 @@ HostWindowCornersResult apply_windows_corners(HWND window, WindowCornerPreferenc
     return result;
 }
 
-WindowsWindowState read_windows_window_state(HWND window) noexcept {
-    WindowsWindowState state{};
-    if (window == nullptr || IsIconic(window) != FALSE) return state;
-    state.maximized = IsZoomed(window) != FALSE;
+NativeWindowState read_windows_window_state(HWND window) noexcept {
+    if (window == nullptr) return NativeWindowState::normal;
+    if (IsIconic(window) != FALSE) return NativeWindowState::minimized;
+    if (IsZoomed(window) != FALSE) return NativeWindowState::maximized;
     RECT frame{};
-    if (GetWindowRect(window, &frame) == FALSE) return state;
+    if (GetWindowRect(window, &frame) == FALSE) return NativeWindowState::normal;
     const LONG_PTR style = GetWindowLongPtrW(window, GWL_STYLE);
     const bool captioned = (style & WS_CAPTION) == WS_CAPTION;
-    if (!captioned && !state.maximized) {
+    if (!captioned) {
         const HMONITOR monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
         MONITORINFO info{};
         info.cbSize = sizeof(info);
         if (monitor != nullptr && GetMonitorInfoW(monitor, &info) != FALSE) {
             const RECT& screen = info.rcMonitor;
-            state.full_screen = frame.left <= screen.left && frame.top <= screen.top &&
-                                frame.right >= screen.right && frame.bottom >= screen.bottom;
+            if (frame.left <= screen.left && frame.top <= screen.top && frame.right >= screen.right &&
+                frame.bottom >= screen.bottom) {
+                return NativeWindowState::full_screen;
+            }
         }
     }
-    if (state.maximized || state.full_screen) return state;
     WINDOWPLACEMENT placement{};
     placement.length = sizeof(placement);
-    if (GetWindowPlacement(window, &placement) == FALSE) return state;
+    if (GetWindowPlacement(window, &placement) == FALSE) return NativeWindowState::normal;
     // The restore rectangle is in workspace coordinates, which a taskbar on
     // the top or left edge offsets from the screen's: only sizes compare.
     const RECT& normal = placement.rcNormalPosition;
@@ -322,8 +323,8 @@ WindowsWindowState read_windows_window_state(HWND window) noexcept {
     const LONG frame_height = frame.bottom - frame.top;
     const LONG normal_width = normal.right - normal.left;
     const LONG normal_height = normal.bottom - normal.top;
-    state.snapped = frame_width != normal_width || frame_height != normal_height;
-    return state;
+    const bool snapped = frame_width != normal_width || frame_height != normal_height;
+    return snapped ? NativeWindowState::snapped : NativeWindowState::normal;
 }
 
 } // namespace gui_forms::host::detail

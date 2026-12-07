@@ -524,6 +524,12 @@ gui_forms::GridPanel
 
       *Protected.*
 
+   .. cpp:function:: Point scrolled_slot_shift(Point position) const noexcept override
+
+      *Protected.*
+
+      Slots are published at the exact scroll position (publish_slots).
+
    .. cpp:function:: void child_leaving(const Control& child) noexcept override
 
       *Protected.*

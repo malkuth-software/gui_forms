@@ -3,8 +3,13 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/surface_material/colour_matrix/colour_matrix.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
+#include "gui_forms/types/paint_marks/paint_marks.hpp"
+#include "gui_forms/types/painter/painter.hpp"
 
+#include <array>
 #include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace gui_forms {
@@ -31,22 +36,106 @@ namespace gui_forms {
 //    no window resources. Beyond the bounds the mask is 0.
 // Then the image is composited by the group's opacity and composite.
 //
+// 4. `vector_mask`: a mask drawn from paths (PaintGroupMask), each pixel
+//    weighted by it, after the material masks.
 // A painter that cannot isolate the group, or whose mask bake exceeds the
 // material bake budget, draws the group without its effect and counts a
 // group refusal (Painter::begin_group).
+struct PaintGroupMask;
 struct GUI_FORMS_API PaintGroupEffect final {
     MaterialColourFilter colour_filter;
     double blur{};
     // Up to SurfaceMaterial::maximum_mask_layers layers, bottom first.
     std::vector<MaterialMaskLayer> masks{};
+    // Shared read-only, so that a painter keeps its raster while the same
+    // mask returns (compared by identity).
+    std::shared_ptr<const PaintGroupMask> vector_mask{};
 
     friend bool operator==(const PaintGroupEffect& left, const PaintGroupEffect& right) noexcept {
-        return left.colour_filter == right.colour_filter && left.blur == right.blur && left.masks == right.masks;
+        return left.colour_filter == right.colour_filter && left.blur == right.blur && left.masks == right.masks &&
+               left.vector_mask == right.vector_mask;
     }
     friend bool operator!=(const PaintGroupEffect& left, const PaintGroupEffect& right) noexcept {
         return !(left == right);
     }
 };
+
+// A group's vector mask (one mechanism for an exact clip by overlapping
+// shapes, each under its own rule, and for SVG's masks, the vector-drawn
+// masks draft 1 accepts): destination-in, the group's image times a weight
+// a pixel. The weight is the layer read by `mode`, times each clip's
+// coverage (the union of its shapes', each under its own rule), times the
+// region's coverage when `has_region` is set. The layer is `shapes` drawn
+// source-over, in order, onto transparency; `coverage` mode draws no layer
+// and reads 1, so a clip alone is a mask of clips and no shapes.
+//
+// Coordinates: a shape's path through its `map`, then the mask's `map`,
+// lands in the group's bounds-local logical units (the bounds' top-left at
+// the origin), which the painter takes to its device pixels as it takes
+// the bounds; the region (a quadrilateral) takes the mask's map alone.
+// Beyond the bounds the group draws nothing, so nothing is weighed there.
+enum class PaintGroupMaskMode : std::uint8_t {
+    // The layer's alpha.
+    alpha,
+    // 0.2126 R + 0.7152 G + 0.0722 B of the premultiplied layer (its
+    // luminance times its alpha, on the sRGB-encoded values, as CSS and
+    // SVG luminance masks compute it).
+    luminance,
+    // No layer: the clips and region alone.
+    coverage,
+};
+
+// A shape's gradient fill (in place of its colour when `ramp` has an
+// owner): as PreparedGradientFill's geometry, in the gradient's own space,
+// which `map` takes to the shape's space.
+struct GUI_FORMS_API PaintGroupMaskGradient final {
+    PreparedGradientKind kind{PreparedGradientKind::linear};
+    Point start{};
+    Point end{};
+    Size radii{};
+    Point focus{};
+    double focus_radius{};
+    GradientSpreadMode spread{GradientSpreadMode::pad};
+    PreparedGradientRamp ramp{};
+    PaintTransform map{};
+};
+
+// One shape: its path through `map` under `rule`, painted (in a layer) with
+// `colour` or `gradient` at `opacity`; in a clip only its coverage counts.
+struct GUI_FORMS_API PaintGroupMaskShape final {
+    SharedPaintPath path{};
+    PaintTransform map{};
+    PolygonFillRule rule{PolygonFillRule::nonzero};
+    Color colour{Color::rgba(255, 255, 255)};
+    double opacity{1.0};
+    PaintGroupMaskGradient gradient{};
+};
+
+// A clip: the union of its shapes' coverage. A clip of no shapes covers
+// nothing.
+struct GUI_FORMS_API PaintGroupMaskClip final {
+    std::vector<PaintGroupMaskShape> shapes{};
+};
+
+// The most shapes a vector mask holds, its layer's and its clips' together.
+inline constexpr std::size_t maximum_paint_group_mask_shapes = 4096U;
+
+struct GUI_FORMS_API PaintGroupMask final {
+    PaintGroupMaskMode mode{PaintGroupMaskMode::alpha};
+    std::vector<PaintGroupMaskShape> shapes{};
+    std::vector<PaintGroupMaskClip> clips{};
+    PaintTransform map{};
+    bool has_region{false};
+    std::array<Point, 4> region{};
+};
+
+// Whether `mask` can be drawn: a known mode, at most
+// maximum_paint_group_mask_shapes shapes in all, each a valid path through
+// a valid map under a known rule at a finite opacity, a gradient (where its
+// ramp has an owner) with a valid ramp and map, finite geometry and, but
+// for a linear one, positive radii and a focal radius from 0 below 1; a
+// valid mask map and a finite region.
+[[nodiscard]] GUI_FORMS_API bool valid_paint_group_mask(const PaintGroupMask& mask) noexcept;
 
 // The largest effect blur, in logical units (glass's cap of 8 doubled for
 // a group's larger content).
@@ -54,7 +143,7 @@ inline constexpr double maximum_paint_group_effect_blur = 16.0;
 
 // Whether `effect` is valid: a finite blur from 0 to the cap, and colour
 // stages and masks a material could hold (valid_surface_material), with no
-// image mask layer.
+// image mask layer, and a valid vector mask where one is set.
 [[nodiscard]] GUI_FORMS_API bool valid_paint_group_effect(const PaintGroupEffect& effect) noexcept;
 
 // How far, in logical units on every side, a valid effect's image reaches

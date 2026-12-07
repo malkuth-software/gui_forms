@@ -1,7 +1,7 @@
 #include "gui_forms/controls/content_surface.hpp"
 
 #include "gui_forms/events/key_events/key_events.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/events/mouse_events/mouse_events.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -18,6 +18,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <stxlib/threads.hpp>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -117,6 +118,7 @@ ContentSurface::ContentSurface(StableId stable_id)
     captions_[status_index(ContentSurfaceStatus::stale)] = "Not responding";
     captions_[status_index(ContentSurfaceStatus::abandoned)] = "Stopped";
     captions_[status_index(ContentSurfaceStatus::failed)] = "Failed";
+    paint_declared_parts(typeid(ContentSurface));
 }
 
 ContentSurface::~ContentSurface() {
@@ -556,18 +558,17 @@ void ContentSurface::arrange(Rect final_bounds) {
 }
 
 void ContentSurface::on_paint(Painter& painter, Rect) {
-    const Rect bounds{0.0, 0.0, committed_arranged_bounds().width, committed_arranged_bounds().height};
+    const ContentSurface::Parts declared = parts();
     // Each part carries its anatomy name (PartPaint::key): a sheet rule
     // naming the part, such as content-surface::part(veil), styles it only
     // through that name.
-    const AnatomyStateSet states = anatomy_states();
     if (surface_) {
         PartPaint frame{};
         frame.role = PartRole::image;
         frame.key.set(PartKey{"content", {}, {}});
         frame.family = ControlVisualRole::panel;
-        frame.bounds = bounds;
-        frame.states = states;
+        frame.bounds = declared.content.bounds;
+        frame.states = declared.content.drawn_state_set();
         frame.live_surface = surface_;
         paint_part(painter, *this, frame);
     }
@@ -576,8 +577,8 @@ void ContentSurface::on_paint(Painter& painter, Rect) {
     veil.role = PartRole::scrim;
     veil.key.set(PartKey{"veil", {}, {}});
     veil.family = ControlVisualRole::panel;
-    veil.bounds = bounds;
-    veil.states = states;
+    veil.bounds = declared.veil.bounds;
+    veil.states = declared.veil.drawn_state_set();
     paint_part(painter, *this, veil);
     const std::string& caption = status_caption(status_);
     if (caption.empty()) return;
@@ -586,8 +587,8 @@ void ContentSurface::on_paint(Painter& painter, Rect) {
     label.key.set(PartKey{"caption", {}, {}});
     label.family = ControlVisualRole::panel;
     label.font = effective_font(FontSpec{});
-    label.bounds = caption_bounds(label.font);
-    label.states = states;
+    label.bounds = declared.caption.bounds;
+    label.states = declared.caption.drawn_state_set();
     label.text = lend_paint_text(caption);
     label.alignment = PartTextAlignment::start;
     paint_part(painter, *this, label);
@@ -641,6 +642,10 @@ void ContentSurface::publish_part_geometry(std::span<PartGeometry> geometry) con
         record.caption = PartGeometry::from_bounds(caption_bounds(effective_font(FontSpec{})));
     }
     record.focus = PartGeometry::from_bounds(bounds);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.content.drawn_states.set(drawn_states);
+    record.veil.drawn_states.set(drawn_states);
+    record.caption.drawn_states.set(drawn_states);
     write_parts(anatomy(), content_surface_part_fields, record, geometry);
 }
 

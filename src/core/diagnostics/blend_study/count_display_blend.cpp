@@ -1,7 +1,7 @@
 #include "count_display_blend.hpp"
-#include "../../display/replay/replay_display_chunk.hpp"
+#include "../../display/extent/display_extent.hpp"
 
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -43,38 +43,6 @@ bool device_empty(const DevicePixelRect area) noexcept {
     return empty;
 }
 
-Rect outset(const Rect area, const double by) noexcept {
-    const Rect grown{area.x - by, area.y - by, area.width + by + by, area.height + by + by};
-    return grown;
-}
-
-// The bounds of `points`, or an empty rectangle for none.
-Rect point_bounds(const std::vector<Point>& points) noexcept {
-    if (points.empty()) return Rect{};
-    double left = points.front().x;
-    double right = left;
-    double top = points.front().y;
-    double bottom = top;
-    for (const Point point : points) {
-        left = std::min(left, point.x);
-        right = std::max(right, point.x);
-        top = std::min(top, point.y);
-        bottom = std::max(bottom, point.y);
-    }
-    const Rect bounds{left, top, right - left, bottom - top};
-    return bounds;
-}
-
-Rect united(const Rect first, const Rect second) noexcept {
-    if (first.width < 0.0 || first.height < 0.0) return second;
-    const double left = std::min(first.x, second.x);
-    const double top = std::min(first.y, second.y);
-    const double right = std::max(first.right(), second.right());
-    const double bottom = std::max(first.bottom(), second.bottom());
-    const Rect result{left, top, right - left, bottom - top};
-    return result;
-}
-
 bool stops_opaque(const std::vector<GradientStop>& stops) noexcept {
     if (stops.empty()) return false;
     for (const GradientStop& stop : stops) {
@@ -102,15 +70,6 @@ public:
         WalkLevel base{};
         base.clip = clip;
         levels_.push_back(base);
-    }
-
-    [[nodiscard]] std::size_t depth() const noexcept { return levels_.size(); }
-
-    // Drops the levels above `depth` (an occlusion band's saves), keeping
-    // the base.
-    void truncate(const std::size_t depth) {
-        const std::size_t kept = std::max<std::size_t>(depth, 1U);
-        while (levels_.size() > kept) levels_.pop_back();
     }
 
     void save() {
@@ -154,6 +113,14 @@ private:
         } else {
             planes_.layer(area, BlendWrite::copied);
         }
+    }
+
+    // A blended layer over the area the command reaches
+    // (display_command_reach, shared with the chunks' extents).
+    void charge_reach(const DisplayCommand& command) {
+        bool known = true;
+        const Rect reach = display_command_reach(command, painter_, known);
+        if (known && !reach.empty()) charge_layer(reach, BlendWrite::blended);
     }
 
     void charge_layer(const Rect area, const BlendWrite write) {
@@ -237,9 +204,11 @@ private:
 
     void draw_live_surface(const DisplayCommand& command) {
         const Rect moved = placed(command.rect);
-        // The painter is in its base state: asked in window coordinates.
+        // The painter is in its base state: asked in window coordinates
+        // whether the newest frame covers (promised opaque, at opacity 1,
+        // so it replaces those pixels: a copy).
         const Rect cover = Rect::intersection(
-            painter_.opaque_live_surface_cover(command.live_surface, moved, command.scalar), moved);
+            painter_.live_surface_cover(command.live_surface, moved, command.scalar), moved);
         if (cover.empty() || !levels_.back().rectangular) {
             charge_layer(command.rect, BlendWrite::blended);
             return;
@@ -273,21 +242,6 @@ private:
         charge_layer(command.rect, BlendWrite::blended);
     }
 
-    void draw_text(const DisplayCommand& command) {
-        const Size measured = painter_.measure_text_utf8(command.text, command.font);
-        const double height = std::max(measured.height, command.font.size * 1.3);
-        const bool horizontal =
-            command.text_degrees == 0.0 && command.text_orientation == TextOrientation::horizontal;
-        if (horizontal) {
-            const Rect box{command.first.x, command.first.y - command.font.size, measured.width, height};
-            charge_layer(box, BlendWrite::blended);
-            return;
-        }
-        // Turned or rotated about its origin: the square it can sweep.
-        const double side = std::max(measured.width, height);
-        const Rect swept{command.first.x - side, command.first.y - side, side + side, side + side};
-        charge_layer(swept, BlendWrite::blended);
-    }
 
     void begin_group(const DisplayCommand& command) {
         WalkLevel level = levels_.back();
@@ -345,48 +299,27 @@ void BlendWalk::marks(const DisplayCommand& command) {
         return;
     }
     if (command.operation == DisplayOperation::stroke_rounded_rect_corners) {
-        charge_layer(outset(command.rect, command.scalar * 0.5 + 1.0), BlendWrite::blended);
+        charge_reach(command);
         return;
     }
     if (!command.marks) return;
     const DisplayMarks& marks = *command.marks;
-    const double stroke_reach = marks.stroke.width * 0.5 + 1.0;
     switch (command.operation) {
     case DisplayOperation::stroke_polyline:
     case DisplayOperation::stroke_path:
-        charge_layer(outset(point_bounds(marks.points), stroke_reach), BlendWrite::blended);
-        return;
     case DisplayOperation::fill_polygon:
     case DisplayOperation::fill_path:
-        charge_layer(outset(point_bounds(marks.points), 1.0), BlendWrite::blended);
+    case DisplayOperation::fill_band:
+    case DisplayOperation::stroke_segments:
+    case DisplayOperation::draw_markers:
+        charge_reach(command);
         return;
-    case DisplayOperation::fill_band: {
-        const Rect upper = point_bounds(marks.points);
-        const Rect lower = point_bounds(marks.lower_points);
-        charge_layer(outset(united(upper, lower), 1.0), BlendWrite::blended);
-        return;
-    }
     case DisplayOperation::fill_rects:
         for (const Rect rect : marks.rects) fill_rectangle(rect, command.color);
         return;
     case DisplayOperation::fill_rects_each: {
         const std::size_t count = std::min(marks.rects.size(), marks.colors.size());
         for (std::size_t index = 0U; index < count; ++index) fill_rectangle(marks.rects[index], marks.colors[index]);
-        return;
-    }
-    case DisplayOperation::stroke_segments: {
-        Rect bounds{0.0, 0.0, -1.0, -1.0};
-        for (const PaintSegment& segment : marks.segments) {
-            const Rect from{segment.from.x, segment.from.y, 0.0, 0.0};
-            const Rect to{segment.to.x, segment.to.y, 0.0, 0.0};
-            bounds = united(united(bounds, from), to);
-        }
-        if (bounds.width >= 0.0) charge_layer(outset(bounds, stroke_reach), BlendWrite::blended);
-        return;
-    }
-    case DisplayOperation::draw_markers: {
-        const double reach = marks.marker.size * 0.5 + marks.marker.edge_width + 1.0;
-        charge_layer(outset(point_bounds(marks.points), reach), BlendWrite::blended);
         return;
     }
     case DisplayOperation::fill_checker: {
@@ -437,32 +370,18 @@ void BlendWalk::command(const DisplayCommand& command) {
     case DisplayOperation::fill_rect: fill_rectangle(command.rect, command.color); return;
     case DisplayOperation::fill_rounded_rect: fill_rounded(command.rect, command.scalar, command.color); return;
     case DisplayOperation::stroke_rect:
-        charge_layer(outset(command.rect, command.scalar * 0.5 + 1.0), BlendWrite::blended);
-        return;
     case DisplayOperation::stroke_rounded_rect:
-        charge_layer(outset(command.rect, command.secondary_scalar * 0.5 + 1.0), BlendWrite::blended);
+        charge_reach(command);
         return;
     case DisplayOperation::fill_linear_gradient:
     case DisplayOperation::fill_linear_gradient_spread:
     case DisplayOperation::fill_radial_gradient:
         fill_gradient(command.rect, command.gradient_stops);
         return;
-    case DisplayOperation::draw_box_shadow: {
-        // scalar the corner radius, first the offset, secondary the blur,
-        // tertiary the spread.
-        const double reach = std::abs(command.secondary_scalar) + std::abs(command.tertiary_scalar) +
-                             std::max(std::abs(command.first.x), std::abs(command.first.y)) + 1.0;
-        charge_layer(outset(command.rect, reach), BlendWrite::blended);
-        return;
-    }
+    case DisplayOperation::draw_box_shadow: charge_reach(command); return;
     case DisplayOperation::draw_inset_box_shadow: charge_layer(command.rect, BlendWrite::blended); return;
-    case DisplayOperation::draw_line: {
-        const Rect from{command.first.x, command.first.y, 0.0, 0.0};
-        const Rect to{command.second.x, command.second.y, 0.0, 0.0};
-        charge_layer(outset(united(from, to), command.scalar * 0.5 + 1.0), BlendWrite::blended);
-        return;
-    }
-    case DisplayOperation::draw_text_utf8: draw_text(command); return;
+    case DisplayOperation::draw_line: charge_reach(command); return;
+    case DisplayOperation::draw_text_utf8: charge_reach(command); return;
     case DisplayOperation::draw_prepared_text: planes_.note_unmeasured_text(); return;
     case DisplayOperation::draw_image:
     case DisplayOperation::draw_image_region:
@@ -541,29 +460,10 @@ void count_display_blend(const DisplayChunk& chunk, Painter& painter, const Rect
     if (!planes.active()) return;
     const DisplayCommandList& commands = chunk.commands();
     BlendWalk walk(painter, scale, planes, clip);
-    const Rect hidden = display_chunk_hidden_rect(chunk, painter, clip);
-    if (hidden.empty()) {
-        for (const DisplayCommand& command : commands) walk.command(command);
-        return;
-    }
-    // As replay_display_chunk_occluded: what lies before the occluder only
-    // in the bands it leaves showing, then the state open at it, then the
-    // occluder and the rest.
-    const DisplayOccluder& found = *chunk.occluder();
-    const std::array<Rect, 4> bands = display_occlusion_bands(clip, hidden);
-    std::size_t index = 0U;
-    for (const Rect band : bands) {
-        if (band.empty()) continue;
-        const std::size_t depth = walk.depth();
-        walk.save();
-        walk.clip_rect(band);
-        for (index = 0U; index < found.command; ++index) walk.command(commands[index]);
-        walk.truncate(depth);
-    }
-    for (index = found.group_start; index < found.command; ++index) {
-        if (display_state_only(commands[index].operation)) walk.command(commands[index]);
-    }
-    for (index = found.command; index < commands.size(); ++index) walk.command(commands[index]);
+    // The recording holds what the batch drew: what a live surface's cover
+    // hid was left out by the batch's own cover rule (draw_cover_start), so
+    // every command is charged as recorded.
+    for (const DisplayCommand& command : commands) walk.command(command);
 }
 
 } // namespace gui_forms::detail

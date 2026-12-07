@@ -58,7 +58,7 @@ if(NOT GUI_FORMS_LIBCXX_PREFIX AND DEFINED ENV{GUI_FORMS_LIBCXX_PREFIX})
     file(TO_CMAKE_PATH "$ENV{GUI_FORMS_LIBCXX_PREFIX}" GUI_FORMS_LIBCXX_PREFIX)
 endif()
 set(GUI_FORMS_LIBCXX_PREFIX "${GUI_FORMS_LIBCXX_PREFIX}" CACHE PATH
-    "libc++ 22 for x86_64-pc-windows-msvc (static, _LIBCPP_NO_VCRUNTIME); empty while it is built")
+    "libc++ 22 for ${GUI_FORMS_WINDOWS_TARGET} (static, _LIBCPP_NO_VCRUNTIME); empty while it is built")
 option(GUI_FORMS_LINK_MAP "Write a link map beside every image (lld-link /lldmap)" OFF)
 
 set(_gf_own_crt_include "${GUI_FORMS_OWN_RUNTIME_SOURCE}/src/hosted/windows/crt/include")

@@ -1,7 +1,9 @@
 #include "gui_forms/controls/card.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "card_anatomy.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <array>
 #include <algorithm>
@@ -26,8 +28,7 @@ bool valid_layout(const CardLayout& layout) noexcept {
                        valid_card_extent);
 }
 
-CardLayout themed_card_layout(const Theme& theme) noexcept {
-    const ThemeStructureTokens& structure = theme.structure();
+CardLayout themed_card_layout(const ThemeStructureTokens& structure) noexcept {
     return {{structure.spacing.large, structure.spacing.medium,
              structure.spacing.large, structure.spacing.medium},
             structure.spacing.medium,
@@ -39,6 +40,10 @@ CardLayout themed_card_layout(const Theme& theme) noexcept {
 
 Card::Card(StableId stable_id) : Panel(std::move(stable_id)) {
     visual_role = ControlVisualRole::card;
+    paint_declared_parts(typeid(Card));
+    // Its routines read the framework's facts and its published states;
+    // its own hover and press marks are paint marks or state-only marks.
+    follow_framework_states(typeid(Card));
 }
 
 Control::Ptr Card::replace_section(Control::Ptr& slot,
@@ -83,7 +88,7 @@ Control::Ptr Card::set_footer(Control::Ptr control) {
 }
 
 CardLayout Card::effective_card_layout() const noexcept {
-    return uses_theme_layout_ ? themed_card_layout(effective_theme()) : layout_;
+    return uses_theme_layout_ ? themed_card_layout(product::structure(*this)) : layout_;
 }
 
 CardLayout Card::read_view(const decltype(card_layout)&) const {
@@ -138,9 +143,12 @@ Size Card::measure(Size available) {
     const Control::Ptr retained_body = body_;
     const Control::Ptr retained_footer = footer_;
     if (retained_header && is_current_layout_child(retained_header)) {
-        const Size desired = (*retained_header).measure(
-            {inner_width, layout.header_extent});
-        if (!is_alive()) return {};
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained_header,
+                                  Size{inner_width, layout.header_extent}) ||
+            !is_alive()) {
+            return {};
+        }
         if (header_ != retained_header ||
             !is_current_layout_child(retained_header)) {
             invalidate(Dirty::measure | Dirty::arrange);
@@ -151,9 +159,11 @@ Size Card::measure(Size available) {
         }
     }
     if (retained_body && is_current_layout_child(retained_body)) {
-        const Size desired = (*retained_body).measure(
-            {inner_width, available.height});
-        if (!is_alive()) return {};
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained_body, Size{inner_width, available.height}) ||
+            !is_alive()) {
+            return {};
+        }
         if (body_ != retained_body || !is_current_layout_child(retained_body)) {
             invalidate(Dirty::measure | Dirty::arrange);
         } else {
@@ -163,9 +173,12 @@ Size Card::measure(Size available) {
         }
     }
     if (retained_footer && is_current_layout_child(retained_footer)) {
-        const Size desired = (*retained_footer).measure(
-            {inner_width, layout.footer_extent});
-        if (!is_alive()) return {};
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained_footer,
+                                  Size{inner_width, layout.footer_extent}) ||
+            !is_alive()) {
+            return {};
+        }
         if (footer_ != retained_footer ||
             !is_current_layout_child(retained_footer)) {
             invalidate(Dirty::measure | Dirty::arrange);
@@ -218,28 +231,25 @@ void Card::on_paint(Painter& painter, Rect local_damage) {
         Panel::on_paint(painter, local_damage);
         return;
     }
-    const Rect arranged = committed_arranged_bounds();
-    const Rect bounds{0.0, 0.0, arranged.width, arranged.height};
     // The card's face and focus ring are parts the theme's engine draws, hot,
-    // pressed and selected as the card is.
-    AnatomyStateSet states{};
-    if (hovered_) states.insert(AnatomyState::hot);
-    if (pressed_visual()) states.insert(AnatomyState::pressed);
-    if (selected.read()) states.insert(AnatomyState::selected);
+    // pressed and selected as the card is, at the rectangles and in the
+    // states its part declaration gives them.
+    const Panel::Parts declared = parts();
+    const Rect bounds = declared.face.bounds;
     PartPaint face;
     face.family = ControlVisualRole::card;
     face.role = PartRole::face;
     face.bounds = bounds;
-    face.states = states;
+    face.states = declared.face.drawn_state_set();
     face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
     if (focused_ && bounds.width > 8.0 && bounds.height > 8.0) {
         PartPaint ring;
         ring.family = ControlVisualRole::card;
         ring.role = PartRole::focus;
-        ring.bounds = {2.5, 2.5, bounds.width - 5.0, bounds.height - 5.0};
-        ring.states = states;
-        ring.states.insert(AnatomyState::focus_visible);
+        ring.bounds = declared.scrollable.focus.drawn_bounds();
+        ring.states = declared.scrollable.focus.drawn_state_set();
+        ring.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, ring);
     }
 }
@@ -250,7 +260,7 @@ Insets Card::visual_outsets() const noexcept {
     }
     const Rect arranged = committed_arranged_bounds();
     return surface_material_visual_outsets(
-        effective_theme().resolve(ControlVisualRole::card,
+        product::floor_recipe(*this, ControlVisualRole::card,
                                   current_context()).material,
         Size{arranged.width, arranged.height});
 }
@@ -280,7 +290,7 @@ void Card::on_mouse_leave() {
 void Card::on_mouse_down(MouseEventArgs& arguments) {
     if (interactive.read() && arguments.button == PointerButton::primary) {
         pointer_pressed_ = true;
-        invalidate(Dirty::paint);
+        invalidate_states();
         arguments.handled = true;
     }
     Control::on_mouse_down(arguments);
@@ -289,7 +299,7 @@ void Card::on_mouse_down(MouseEventArgs& arguments) {
 void Card::on_mouse_up(MouseEventArgs& arguments) {
     if (interactive.read() && arguments.button == PointerButton::primary) {
         pointer_pressed_ = false;
-        invalidate(Dirty::paint);
+        invalidate_states();
         arguments.handled = true;
     }
     Control::on_mouse_up(arguments);
@@ -302,7 +312,7 @@ void Card::on_key_down(KeyEventArgs& arguments) {
                             arguments.physical_key == PhysicalKey::enter;
     if (!activation || arguments.repeat || pressed_key_.present()) return;
     pressed_key_.set(arguments.physical_key);
-    invalidate(Dirty::paint);
+    invalidate_states();
     arguments.handled = true;
 }
 
@@ -313,9 +323,9 @@ void Card::on_key_up(KeyEventArgs& arguments) {
     if (arguments.handled || arguments.released_by_deactivation || !interactive.read()) return;
     if (pressed_key_ != stxlib::Optional<std::uint32_t>::of(arguments.physical_key)) return;
     pressed_key_.reset();
-    invalidate(Dirty::paint);
+    invalidate_states();
     arguments.handled = true;
-    on_activate();
+    detail::call_out_last_to(&Card::on_activate, *this);
 }
 
 void Card::on_focus_changed(bool focused) {
@@ -335,7 +345,7 @@ void Card::on_activate() {
                CardSelectionBehavior::toggle_on_activation) {
         selected = !selected.read();
     }
-    if (is_alive()) activated_.emit(*this);
+    if (is_alive()) gui_forms::detail::call_out_last(activated_, *this);
 }
 
 SemanticDescriptor Card::semantic_descriptor() const {
@@ -360,7 +370,7 @@ SemanticDescriptor Card::semantic_descriptor() const {
 
 bool Card::on_semantic_action(SemanticAction action, std::string_view value) {
     if (interactive.read() && action == SemanticAction::press) {
-        on_activate();
+        detail::call_out_last_to(&Card::on_activate, *this);
         return true;
     }
     if (interactive.read() && action == SemanticAction::select) {
@@ -394,6 +404,18 @@ void Card::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record;
     record.scrollable = scrollable_parts();
     record.face = PartGeometry::from_bounds(client_rectangle());
+    // Drawn (on_paint) hot, pressed and selected as the card is; the focus
+    // ring inset 2.5 in those states, focus visible.
+    const Rect client = client_rectangle();
+    AnatomyStateSet drawn_states{};
+    if (hovered_) drawn_states.insert(AnatomyState::hot);
+    if (pressed_visual()) drawn_states.insert(AnatomyState::pressed);
+    if (selected.read()) drawn_states.insert(AnatomyState::selected);
+    record.face.drawn_states.set(drawn_states);
+    record.scrollable.focus.drawn.set(Rect{2.5, 2.5, client.width - 5.0, client.height - 5.0});
+    AnatomyStateSet ring_states = drawn_states;
+    ring_states.insert(AnatomyState::focus_visible);
+    record.scrollable.focus.drawn_states.set(ring_states);
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), panel_detail::extra_fields, record, geometry);
 }
@@ -442,7 +464,10 @@ void Card::prepare_write(const decltype(selected)&, bool&) {
 }
 
 void Card::written(const decltype(selected)&) {
-    invalidate(Dirty::paint | Dirty::semantics);
+    // A state-only change (stage C, 2.6): the routines read it in step with
+    // the published states.
+    invalidate(Dirty::semantics);
+    invalidate_states();
     publish_change(selected_changed_, selected.read());
 }
 

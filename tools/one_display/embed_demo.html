@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One display embedded</title>
+<style>
+/* A plain host page: the widget brings its own scoped styles. */
+body { margin: 0; font: 17px/1.6 Georgia, "Times New Roman", serif; background: #fbfaf7; color: #22252a; }
+@media (prefers-color-scheme: dark) { body { background: #121416; color: #e2e2de; } }
+article { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 28px; line-height: 1.2; }
+figure { margin: 28px 0; }
+figcaption { font-size: 14px; opacity: .75; margin-top: 6px; }
+</style>
+</head>
+<body>
+<article>
+  <h1>GUI.Forms</h1>
+  <p>This is a host page with ordinary text in one column, standing in for a site page beside screenshots of programs built on GUI.Forms. The display below is one script, <code>one-display.js</code>, mounted into an element marked <code>data-one-display</code>.</p>
+  <p>It takes the column's width, draws the map for that width, and follows the reader's light or dark preference. On a phone the map is taller than it is wide, and a tap stands in for hover.</p>
+  <figure>
+    <div data-one-display></div>
+    <figcaption>Every code file of GUI.Forms, stx and STXlib, sized by line count. Hover or tap a file to trace its includes.</figcaption>
+  </figure>
+  <p>Text after the display continues as usual. The widget adds no styles outside its own root element, so this paragraph keeps the host page's font and spacing.</p>
+</article>
+<script src="one-display.js"></script>
+</body>
+</html>

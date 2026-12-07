@@ -1,5 +1,7 @@
 #include "../support/drawing_support.hpp"
 
+namespace gui_drawing {
+
 SolidBrush::SolidBrush(Color color) : color_(color) {}
 
 Color SolidBrush::color() const {

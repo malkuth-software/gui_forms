@@ -4,10 +4,11 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
 #include "panel_anatomy.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../core/failure/fail_fast.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -34,6 +35,7 @@ Panel::Panel(StableId stable_id) : ScrollableControl(std::move(stable_id)) {
     set_paint_plane(PaintPlane::backplane);
     // A Windows Forms panel contains what overflows it (stage VA, decision 4).
     viewport_fit = panel_viewport_fit;
+    paint_declared_parts(typeid(Panel));
 }
 
 void Panel::on_attached_to_window() {
@@ -106,8 +108,7 @@ Color Panel::background() const {
     if (face.present()) return *face.value();
     SurfaceMaterial assembled{};
     if (rule_face_material(assembled)) return material_ground(assembled);
-    const ControlVisualRecipe& recipe = effective_theme().resolve(
-        visual_role.read(), visual_context());
+    const ControlVisualRecipe& recipe = product::floor_recipe(*this, visual_role.read(), visual_context());
     return material_ground(recipe.material);
 }
 
@@ -128,17 +129,17 @@ PartPaint Panel::face_part(Rect bounds) const noexcept {
 
 bool Panel::face_selected_by_rule() const noexcept {
     const PartPaint face = face_part(local_bounds());
-    const ThemeEngine::PartPlan decided = effective_theme().engine().plan(*this, face);
+    const ThemeEngine::PartPlan decided = product::part_plan(*this, face);
     const bool selected = decided.drawing == ThemeEngine::PartDrawing::primitive;
     return selected;
 }
 
 bool Panel::rule_face_material(SurfaceMaterial& material) const {
     const PartPaint face = face_part(local_bounds());
-    const ThemeEngine::PartPlan decided = effective_theme().engine().plan(*this, face);
+    const ThemeEngine::PartPlan decided = product::part_plan(*this, face);
     if (decided.drawing != ThemeEngine::PartDrawing::primitive) return false;
     if (!decided.resolution.materials_authored) return false;
-    const ControlVisualRecipe& floor = effective_theme().resolve(face.family, visual_context());
+    const ControlVisualRecipe& floor = product::floor_recipe(*this, face.family, visual_context());
     assemble_material(floor.material, decided.resolution.materials, Size{face.bounds.width, face.bounds.height},
                       material);
     return true;
@@ -159,7 +160,7 @@ void Panel::set_style(BasicControlStyle style) {
 }
 
 const BasicControlStyle& Panel::style() const noexcept {
-    return style_override_.present() ? (*style_override_.value()) : effective_theme().basic_style();
+    return style_override_.present() ? (*style_override_.value()) : product::basic_style(*this);
 }
 
 void Panel::clear_style() {
@@ -198,8 +199,12 @@ void Panel::paint_panel(Painter& painter, Rect bounds) const {
         {0.0, 0.0, 1.0, bounds.height},
         {right, 0.0, 1.0, bounds.height},
     }};
-    for (const Rect& side : sides) {
-        rule.bounds = side;
+    // The keylines are the edge part's four pieces, keyed by side (top,
+    // bottom, left, right): the checked comparison compares no indexed key,
+    // and the edge is published as the whole box.
+    for (std::size_t side = 0U; side < sides.size(); ++side) {
+        rule.bounds = sides[side];
+        rule.key.set(PartKey{"edge", {}, stxlib::Optional<std::size_t>::of(side)});
         paint_part(painter, *this, rule);
     }
 }
@@ -210,7 +215,7 @@ bool Panel::paint_depends_on_size() const noexcept {
     // A rule's material may read the face's box (relative corners).
     if (face_selected_by_rule()) return true;
     const bool invariant = surface_material_size_invariant(
-        effective_theme().resolve(visual_role.read(), visual_context()).material);
+        product::floor_recipe(*this, visual_role.read(), visual_context()).material);
     return !invariant;
 }
 
@@ -227,7 +232,7 @@ Insets Panel::visual_outsets() const noexcept {
         SurfaceMaterial assembled{};
         if (rule_face_material(assembled)) return surface_material_visual_outsets(assembled, box);
         return surface_material_visual_outsets(
-            effective_theme().resolve(visual_role.read(), visual_context()).material, box);
+            product::floor_recipe(*this, visual_role.read(), visual_context()).material, box);
     } catch (const std::exception& error) {
         detail::fail_fast("panel.visual_outsets", error.what());
     }
@@ -254,7 +259,7 @@ void Panel::on_paint(Painter& painter, Rect) {
         // to what lies beneath (a FlagsValueEditor reported a cover its
         // rounded well did not give).
         const ControlVisualRole drawn = face_part(bounds).family;
-        opaque = surface_material_opaque(effective_theme().resolve(drawn, visual_context()).material);
+        opaque = surface_material_opaque(product::floor_recipe(*this, drawn, visual_context()).material);
     }
     // A panel its theme declares clear draws its face from the theme's
     // transparent background and covers nothing; an overridden face is the

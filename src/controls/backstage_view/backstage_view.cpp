@@ -1,7 +1,8 @@
 #include "gui_forms/controls/backstage_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "backstage_view_ic_checks.hpp"
@@ -12,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <typeinfo>
 #include <unordered_set>
 #include <utility>
 
@@ -42,6 +44,7 @@ std::string node_id(std::string_view view_id, std::string_view item_id) {
 BackstageView::BackstageView(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = true;
     set_paint_plane(PaintPlane::control);
+    paint_declared_parts(typeid(BackstageView));
 }
 
 // -- model ---------------------------------------------------------------------
@@ -163,7 +166,7 @@ void BackstageView::activate_item(std::size_t item) {
     const bool definitive = items_[item].definitive;
     const Control::Ptr lifetime = shared_from_this();
     static_cast<void>((*command).execute(stable_id().value()));
-    if (is_alive() && definitive) close_requested_.emit();
+    if (is_alive() && definitive) gui_forms::detail::call_out_last(close_requested_);
 }
 
 // -- layout --------------------------------------------------------------------
@@ -219,6 +222,11 @@ BackstageView::ItemParts BackstageView::item_parts(const Geometry& placed, std::
     const Rect label{left, bounds.y, std::max(0.0, bounds.width - left - label_right * scale), bounds.height};
     parts.item_label = PartGeometry::from_bounds(Rect::intersection(label, visible));
     parts.item_focus = parts.item_face;
+    const AnatomyStateSet drawn_states = item_states(item);
+    parts.item_face.drawn_states.set(drawn_states);
+    parts.item_icon.drawn_states.set(drawn_states);
+    parts.item_label.drawn_states.set(drawn_states);
+    parts.item_focus.drawn_states.set(drawn_states);
     return parts;
 }
 
@@ -243,23 +251,26 @@ AnatomyStateSet BackstageView::item_states(std::size_t item) const {
 // the default theme sets the column apart from the page (RB decision 26).
 void BackstageView::on_paint(Painter& painter, Rect) {
     const Geometry placed = geometry();
+    const BackstageView::Parts declared = parts();
     PartPaint part;
     part.font = text_font(font_);
     part.role = PartRole::face;
     part.family = ControlVisualRole::window;
-    part.bounds = placed.page;
+    part.bounds = declared.page.bounds;
+    part.states = declared.page.drawn_state_set();
     part.key.set(PartKey{"page", {}, {}});
     paint_part(painter, *this, part);
     part.family = ControlVisualRole::card;
-    part.bounds = placed.column;
+    part.bounds = declared.column.bounds;
+    part.states = declared.column.drawn_state_set();
     part.key.set(PartKey{"column", {}, {}});
     paint_part(painter, *this, part);
     for (std::size_t item = 0; item < items_.size(); ++item) {
+        PartItemScope scope(painter, *this, PartItemIdentity{item, 0U}, placed.items[item]);
         const ItemParts parts = item_parts(placed, item);
-        const AnatomyStateSet states = item_states(item);
         const std::string_view id = items_[item].stable_id;
         part.family = ControlVisualRole::menu_item;
-        part.states = states;
+        part.states = parts.item_face.drawn_state_set();
         part.role = PartRole::face;
         part.bounds = parts.item_face.bounds;
         part.key.set(PartKey{"item_face", id, {}});
@@ -385,7 +396,7 @@ void BackstageView::on_key_down(KeyEventArgs& arguments) {
     } else if ((key == PhysicalKey::enter || key == PhysicalKey::space) && focus_item_.present()) {
         activate_item(*focus_item_.value());
     } else if (key == PhysicalKey::escape) {
-        close_requested_.emit();
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), close_requested_)) return;
     } else {
         return;
     }
@@ -544,6 +555,9 @@ void BackstageView::publish_part_geometry(std::span<PartGeometry> geometry_parts
     record.column = PartGeometry::from_bounds(placed.column);
     record.page = PartGeometry::from_bounds(placed.page);
     record.focus = PartGeometry::from_bounds(placed.column);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.column.drawn_states.set(drawn_states);
+    record.page.drawn_states.set(drawn_states);
     write_parts(anatomy(), backstage_part_fields, record, geometry_parts);
 }
 

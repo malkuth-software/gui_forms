@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::button;
@@ -30,7 +31,19 @@ constexpr PropertyEnumerationSource visual_style_enum = &property_enumeration<vi
 } // namespace
 
 Button::Button(StableId stable_id, std::string text)
-    : ButtonBase(std::move(stable_id), std::move(text)) {}
+    : ButtonBase(std::move(stable_id), std::move(text)) {
+    // Its routines read hover and focus from the framework's facts and its
+    // handlers mark no paint for them (stage B, SB-9). The danger glow
+    // marks the button at each tick, so a danger button follows only at
+    // rest.
+    follow_framework_states(typeid(Button));
+    // Its enablement restarts the danger glow (on_enabled_changed): an
+    // enablement change is a paint mark, never a remembered variant
+    // (stage C, 2.6).
+    decline_enablement_following();
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(Button));
+}
 
 void Button::notify_default(bool value) { default_button = value; }
 
@@ -54,13 +67,15 @@ void Button::on_activate() {
 
 namespace {
 
-constexpr std::array<PartField<Button::Parts>, 6> button_part_fields{{
+constexpr std::array<PartField<Button::Parts>, 7> button_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Button::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &Button::Parts::face},
     {.declaration = {.name = "icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
      .member = &Button::Parts::icon},
+    {.declaration = {.name = "glyph", .role = PartRole::glyph, .composed_from = {}, .states = {}},
+     .member = &Button::Parts::glyph},
     {.declaration = {.name = "label", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &Button::Parts::label},
     {.declaration = {.name = "preselect", .role = PartRole::preselect, .composed_from = {}, .states = {}},
@@ -83,7 +98,7 @@ constexpr std::array<StateField<Button::States>, 11> button_state_fields{{
     {.state = AnatomyState::closed, .member = &Button::States::closed},
 }};
 
-constexpr std::array<PartDeclaration, 6> button_parts =
+constexpr std::array<PartDeclaration, 7> button_parts =
     part_declarations(button_part_fields);
 constexpr std::array<AnatomyState, 11> button_states =
     state_declarations(button_state_fields);
@@ -126,13 +141,22 @@ Button::Parts Button::button_parts() const {
     // Paint passes the selection to the image lookup only on the themed path.
     const bool layout_selected = selected.read();
     const bool command_alignment = visual_style.read() == ButtonVisualStyle::command;
-    const ButtonBase::Parts base = push_button_parts(layout_selected, command_alignment);
+    ButtonBase::Parts base = push_button_parts(layout_selected, command_alignment);
+    if (visual_style.read() == ButtonVisualStyle::flat) {
+        declare_flat_drawn(base);
+    } else {
+        declare_themed_drawn(base, button_visual_role(visual_style.read()), default_button.read(),
+                             command_alignment, layout_selected);
+    }
     Parts record;
     record.region = base.region;
     record.face = base.face;
     record.icon = base.icon;
+    record.glyph = base.icon;
     record.label = base.label;
     record.preselect = base.face;
+    // The preselect cue is drawn with the focus cue, in the cues' states.
+    record.preselect.drawn_states = base.focus.drawn_states;
     record.focus = base.focus;
     return record;
 }
@@ -265,9 +289,8 @@ Button::States Button::states() const {
 
 void Button::on_paint(Painter& painter, Rect) {
     danger_timer_.note_painted();
-    const Rect bounds = local_bounds();
     if (visual_style.read() == ButtonVisualStyle::flat) {
-        paint_flat_button(painter, bounds, flat_border_width.read());
+        paint_flat_button(painter, local_bounds(), flat_border_width.read());
         return;
     }
     const ControlVisualRole role = button_visual_role(visual_style.read());
@@ -285,7 +308,7 @@ void Button::on_paint(Painter& painter, Rect) {
         const Color text = accent ? colours.paper : colours.text;
         authored.set(AuthoredButtonColours{face, text});
     }
-    paint_themed_button(painter, bounds, role, default_button.read(),
+    paint_themed_button(painter, role, default_button.read(),
                         visual_style.read() == ButtonVisualStyle::command,
                         selected.read(), authored);
 }
@@ -422,7 +445,10 @@ void Button::prepare_write(const decltype(default_button)&, bool&) {
 }
 
 void Button::written(const decltype(default_button)&) {
-    invalidate(Dirty::paint | Dirty::semantics);
+    // A state-only change (stage C, 2.6): the routines read it in step with
+    // the published states.
+    invalidate(Dirty::semantics);
+    invalidate_states();
 }
 
 void Button::prepare_write(const decltype(dialog_result)&, DialogResult& incoming) {
@@ -453,7 +479,10 @@ void Button::prepare_write(const decltype(selected)&, bool&) {
 }
 
 void Button::written(const decltype(selected)&) {
-    invalidate(Dirty::paint | Dirty::semantics);
+    // A state-only change (stage C, 2.6): the routines read it in step with
+    // the published states.
+    invalidate(Dirty::semantics);
+    invalidate_states();
     publish_change(selected_changed_, selected.read());
 }
 

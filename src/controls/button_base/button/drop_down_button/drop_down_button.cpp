@@ -1,5 +1,6 @@
 #include "gui_forms/controls/drop_down_button.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include <algorithm>
@@ -7,12 +8,18 @@
 #include <cmath>
 #include <stdexcept>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 
 DropDownButton::DropDownButton(StableId stable_id, std::string text,
                                const DropDownButtonMode mode)
     : Button(std::move(stable_id), std::move(text)) {
+    // As Button (stage B, SB-9); the drop-down half's pointer matters only
+    // while pressed, the button's own state.
+    follow_framework_states(typeid(DropDownButton));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(DropDownButton));
     drop_down_mode = mode;
     content_padding = {6.0, 4.0, 22.0, 4.0};
 }
@@ -80,12 +87,15 @@ void DropDownButton::set_drop_down_open(const bool open) {
     require_mutable();
     if (drop_down_open_ == open) return;
     drop_down_open_ = open;
-    invalidate(Dirty::paint | Dirty::semantics);
+    // State-only (stage C, 2.6): the routines read it in step with the
+    // published open and closed states.
+    invalidate(Dirty::semantics);
+    invalidate_states();
 }
 
 bool DropDownButton::perform_drop_down() {
     if (!prepare_command_activation()) return false;
-    drop_down_requested_.emit(*this);
+    gui_forms::detail::call_out_last(drop_down_requested_, *this);
     return true;
 }
 
@@ -189,6 +199,11 @@ void DropDownButton::publish_part_geometry(std::span<PartGeometry> geometry) con
         if (pressed_visual() && pointer_drop_down_) {
             record.drop_down.states.insert(AnatomyState::pressed);
         }
+        // Drawn as an 8-unit square, the arrow mark's, moved down a unit
+        // while pressed or open, in the button's states.
+        const double drawn_center_y = center_y + (pressed_visual() || drop_down_open_ ? 1.0 : 0.0);
+        record.disclosure.drawn.set(Rect{std::floor(center_x) - 4.0, std::floor(drawn_center_y) - 4.0, 8.0, 8.0});
+        record.disclosure.drawn_states.set(anatomy_states());
     }
     write_parts(anatomy(), drop_down_button_part_fields, record, geometry);
 }
@@ -222,6 +237,7 @@ void DropDownButton::on_paint(Painter& painter, const Rect local_damage) {
     Button::on_paint(painter, local_damage);
     const Rect bounds = local_bounds();
     if (bounds.width <= 0.0 || bounds.height <= 0.0) return;
+    const DropDownButton::Parts declared = parts();
 
     const bool bottom = edge_ == DropDownButtonEdge::bottom;
     const double extent = std::min(drop_down_width_, bottom ? bounds.height : bounds.width);
@@ -240,19 +256,18 @@ void DropDownButton::on_paint(Painter& painter, const Rect local_damage) {
         divider.states = states;
         divider.bounds = bottom ? Rect{3.0, start - 0.5, std::max(0.0, bounds.width - 6.0), 1.0}
                                 : Rect{start - 0.5, 3.0, 1.0, std::max(0.0, bounds.height - 6.0)};
+        // Not in the anatomy: keyed by what it draws (stage C, 2.10).
+        divider.key.set(PartKey{"split_divider", {}, {}});
         paint_part(painter, *this, divider);
     }
-    const double center_x = bottom ? bounds.width * 0.5 : start + extent * 0.5;
-    const double center_y = (bottom ? start + extent * 0.5 : bounds.height * 0.5) +
-        (pressed_visual() || drop_down_open_ ? 1.0 : 0.0);
     // The 7 x 4 arrow. The arrow mark draws half its square's side in rows,
     // so the square is 8 units, placed to put the rows where they were.
     PartPaint disclosure;
     disclosure.family = ControlVisualRole::button;
     disclosure.role = PartRole::disclosure;
     disclosure.mark = PartMark::arrow_down;
-    disclosure.states = states;
-    disclosure.bounds = {std::floor(center_x) - 4.0, std::floor(center_y) - 4.0, 8.0, 8.0};
+    disclosure.states = declared.disclosure.drawn_state_set();
+    disclosure.bounds = declared.disclosure.drawn_bounds();
     disclosure.authored_foreground = ink;
     disclosure.key.set(PartKey{"disclosure", {}, {}});
     paint_part(painter, *this, disclosure);
@@ -262,6 +277,7 @@ void DropDownButton::on_paint(Painter& painter, const Rect local_damage) {
         seam.role = PartRole::seam;
         seam.states = states;
         seam.bounds = {1.0, std::max(0.0, bounds.height - 3.0), std::max(0.0, bounds.width - 2.0), 2.0};
+        seam.key.set(PartKey{"open_seam", {}, {}});
         paint_part(painter, *this, seam);
     }
 }
@@ -334,7 +350,7 @@ bool DropDownButton::on_semantic_action(const SemanticAction action,
         return perform_drop_down();
     }
     if (action == SemanticAction::collapse && drop_down_open_) {
-        drop_down_close_requested_.emit(*this);
+        gui_forms::detail::call_out_last(drop_down_close_requested_, *this);
         return true;
     }
     return Button::on_semantic_action(action, value);

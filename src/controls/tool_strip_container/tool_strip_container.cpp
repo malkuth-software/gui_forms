@@ -1,10 +1,11 @@
 #include "gui_forms/controls/tool_strip_container.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../drag_gesture/drag_gesture.hpp"
 #include "gui_forms/controls/status_strip.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/events/key_commands/key_commands.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include <algorithm>
@@ -14,6 +15,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -124,6 +126,7 @@ ToolStripContainer::ToolStripContainer(StableId stable_id)
     : Control(std::move(stable_id)), stamp_motion_(*this, drag_gesture::stamp_curve(), 1.0) {
     set_paint_plane(PaintPlane::control);
     stamp_motion_.set_listener(MotionListener::bind<ToolStripContainer, &ToolStripContainer::on_stamp_motion>(*this));
+    paint_declared_parts(typeid(ToolStripContainer));
 }
 
 ToolStripContainer::~ToolStripContainer() {
@@ -160,25 +163,27 @@ ToolStripContainer::Layout ToolStripContainer::layout_for(Size client) {
     const double height = std::max(0.0, client.height);
     // Each panel is offered what the panels before it left, and takes at
     // most that.
+    // Held: the container's own panels, library-made; a panel measures its
+    // strips as a free function holding nothing.
     double top = 0.0;
     if (top_ && top_panel_visible.read()) {
-        const Size wanted = (*top_).measure({width, height});
+        const Size wanted = detail::call_out_held_to(&Control::measure, *top_, Size{width, height});
         top = std::min(height, usable(wanted.height));
     }
     double bottom = 0.0;
     if (bottom_ && bottom_panel_visible.read()) {
-        const Size wanted = (*bottom_).measure({width, height - top});
+        const Size wanted = detail::call_out_held_to(&Control::measure, *bottom_, Size{width, height - top});
         bottom = std::min(height - top, usable(wanted.height));
     }
     const double middle = std::max(0.0, height - top - bottom);
     double left = 0.0;
     if (left_ && left_panel_visible.read()) {
-        const Size wanted = (*left_).measure({width, middle});
+        const Size wanted = detail::call_out_held_to(&Control::measure, *left_, Size{width, middle});
         left = std::min(width, usable(wanted.width));
     }
     double right = 0.0;
     if (right_ && right_panel_visible.read()) {
-        const Size wanted = (*right_).measure({width - left, middle});
+        const Size wanted = detail::call_out_held_to(&Control::measure, *right_, Size{width - left, middle});
         right = std::min(width - left, usable(wanted.width));
     }
     placed.top = {0.0, 0.0, width, top};
@@ -352,7 +357,7 @@ void ToolStripContainer::move_to(const std::shared_ptr<ToolStrip>& strip, StripP
     moved.to = to.edge;
     moved.to_row = now != nullptr ? (*now).row : to.row;
     moved.to_position = now != nullptr ? (*now).position : to.position;
-    strip_moved_.emit(moved);
+    gui_forms::detail::call_out_last(strip_moved_, moved);
 }
 
 // -- dragging strips -----------------------------------------------------------
@@ -1026,14 +1031,16 @@ void ToolStripContainer::drag_key(KeyEventArgs& arguments, KeyAction action) {
 // (a card face over the strip's picture, or over a well where there is none).
 void ToolStripContainer::paint_drag_layer(Painter& painter) {
     if (drag_.phase != ToolStripDragPhase::dragging && drag_.phase != ToolStripDragPhase::settling) return;
+    const ToolStripContainer::Parts declared = parts();
     PartPaint part{};
     const ToolStripDropTarget* const target = drag_.target.value();
     if (target != nullptr) {
         part.family = ControlVisualRole::panel;
         part.role = PartRole::drop;
-        part.bounds = (*target).marker;
-        part.states.insert(AnatomyState::drop_accepted);
+        part.bounds = declared.drop_marker.bounds;
+        part.states = declared.drop_marker.drawn_state_set();
         part.accent.set(AccentIndex{0U});
+        part.key.set(PartKey{"drop_marker", {}, {}});
         paint_part(painter, *this, part);
         part.accent.reset();
         part.states = {};
@@ -1041,13 +1048,17 @@ void ToolStripContainer::paint_drag_layer(Painter& painter) {
     if (drag_.stamp.empty()) return;
     part.family = ControlVisualRole::card;
     part.role = PartRole::face;
-    part.bounds = drag_.stamp;
+    part.bounds = declared.drag_stamp.bounds;
+    part.key.set(PartKey{"drag_stamp", {}, {}});
     paint_part(painter, *this, part);
     if (drag_.picture.present()) {
         part.role = PartRole::image;
         part.image = (*drag_.picture.value()).image;
+        part.key.set(PartKey{"drag_stamp_image", {}, {}});
     } else {
         part.role = PartRole::well;
+        // The stand-in well is no anatomy part: keyed outside the anatomy.
+        part.key.set(PartKey{"stamp_well", {}, {}});
     }
     paint_part(painter, *this, part);
 }
@@ -1145,7 +1156,12 @@ void ToolStripContainer::publish_part_geometry(std::span<PartGeometry> geometry)
         if (drag_.picture.present()) record.drag_stamp_image = PartGeometry::from_bounds(stamp);
     }
     const ToolStripDropTarget* const target = drag_.target.value();
-    if (target != nullptr) record.drop_marker = PartGeometry::from_bounds((*target).marker);
+    if (target != nullptr) {
+        record.drop_marker = PartGeometry::from_bounds((*target).marker);
+        AnatomyStateSet marker_states;
+        marker_states.insert(AnatomyState::drop_accepted);
+        record.drop_marker.drawn_states.set(marker_states);
+    }
     write_parts(anatomy(), tool_strip_container_part_fields, record, geometry);
 }
 

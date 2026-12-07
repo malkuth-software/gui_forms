@@ -1,9 +1,12 @@
 #pragma once
 
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/live_surface/types/live_surface_types.hpp"
 
 #include "../slots/live_surface_slots.hpp"
+#include "live_surface_wake_list.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -26,10 +29,22 @@ struct LiveSurfaceBuffer final {
     BorrowLender lender{BorrowThreading::any_thread};
 };
 
-struct LiveSurfaceWake final {
-    std::uint64_t sequence{};
-    std::atomic<bool> connected{true};
-    std::function<void()> callback;
+// Calls one wake of a list (LiveSurfaceWakeList::for_each) if it is still
+// connected, behind the fail-fast gate at its site: a publication's or
+// reconfigure's wake, and a presentation's.
+struct CallLiveWake final {
+    void operator()(const std::shared_ptr<LiveSurfaceWake>& wake) const noexcept {
+        if (!wake || !(*wake).connected.load(std::memory_order_acquire) || !(*wake).callback) return;
+        call_library_failing_fast("live_surface.wake", (*wake).callback);
+    }
+};
+struct CallPresentedWake final {
+    void operator()(const std::shared_ptr<LiveSurfaceWake>& wake) const noexcept {
+        if (!wake || !(*wake).connected.load(std::memory_order_acquire) || !(*wake).callback) return;
+        // Application code (connect_presented_wake takes any callable): the
+        // caller holds the surface's state across the call (held).
+        call_out_held_gated("live_surface.presented_wake", (*wake).callback);
+    }
 };
 
 struct LiveSurfaceState final {
@@ -66,12 +81,15 @@ struct LiveSurfaceState final {
     std::uint64_t carried_epoch{};
     std::uint64_t carried_generation{};
     std::uint64_t carried_content_tag{};
-    std::vector<std::shared_ptr<LiveSurfaceWake>> wakes;
+    // The wakes a publication or reconfigure calls, and those a
+    // presentation report or a presenter's take calls: atomic snapshots,
+    // read without the mutex, written (connect, disconnect) under it.
+    LiveSurfaceWakeList wakes;
     // Presentation feedback (design note sections 7 and 8): the presenter's
     // last report, the wakes it signals, and the condition producers'
     // pacers wait on (notified on every report and on LiveSurfacePacer::arm).
     LivePresentationRecord presentation_record{};
-    std::vector<std::shared_ptr<LiveSurfaceWake>> presented_wakes;
+    LiveSurfaceWakeList presented_wakes;
     // Signalled after a presentation report, an arm() or a pacer's stop;
     // each signaller first raises wake_sequence under the mutex, which a
     // waiting pacer compares with the value it last planned at.

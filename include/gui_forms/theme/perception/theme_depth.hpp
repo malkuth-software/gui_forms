@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gui_forms/engine/theme_rules/theme_rules.hpp"
+#include "gui_forms/theme/theme_rules/theme_rules.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/theme/types/control_visual_types.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"

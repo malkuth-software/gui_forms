@@ -1,4 +1,5 @@
 #include "gui_forms/controls/tree_list_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../collection_control_utilities.hpp"
 #include "../details_columns.hpp"
@@ -8,7 +9,7 @@
 #include "gui_forms/controls/v_scroll_bar.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "tree_list_view_ic_checks.hpp"
@@ -165,6 +166,7 @@ stxlib::Optional<std::size_t> spliced_row(stxlib::Optional<std::size_t> row, con
 TreeListView::TreeListView(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = true;
     set_paint_plane(PaintPlane::control);
+    paint_declared_parts(typeid(TreeListView));
     rebuild_structure();
 }
 
@@ -983,8 +985,16 @@ void TreeListView::set_top_row(std::size_t row) {
     if (clamped == top_row_ && clamped == placed.top_row) return;
     top_row_ = clamped;
     advance_layout_revision();
+    // With no hot row the scroll moves the rows and changes none: the rows
+    // specified before may be kept at their new places.
+    const bool hot_row = hot_row_.present();
     hot_row_.reset();
-    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    if (hot_row) {
+        invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    } else {
+        invalidate(Dirty::hit_test | Dirty::semantics);
+        mark_items_moved();
+    }
     sync_scroll_bars(layout());
 }
 
@@ -1077,7 +1087,7 @@ void TreeListView::activate_row(std::size_t row) {
     const TreeListNode& node = row_node(row, scratch);
     if (!node.enabled) return;
     const TreeListActivation activation{node.stable_id};
-    item_activated_.emit(activation);
+    gui_forms::detail::call_out_last(item_activated_, activation);
 }
 
 // -- sorting -----------------------------------------------------------------------
@@ -1525,35 +1535,43 @@ void TreeListView::on_horizontal_scroll(double value) {
 // -- paint ---------------------------------------------------------------------------
 
 void TreeListView::paint_column(Painter& painter, const Layout& placed, std::size_t column) {
-    const Rect cell = column_cell(placed, column);
-    const ColumnParts parts = column_parts(placed, column, cell);
+    const ColumnParts parts = declared_column_parts(placed, column);
+    const std::string column_id = column_identity(stable_id().value(), columns_[column].stable_id);
+    const stxlib::Optional<std::size_t> column_index = stxlib::Optional<std::size_t>::of(column);
     PartPaint part;
     part.font = text_font(font.read());
-    part.states = column_states(column);
     // Header cells are flat at rest and show a plate when hot or pressed:
     // the menu_item family's look, as ListView's headers.
     part.family = ControlVisualRole::menu_item;
     part.role = PartRole::face;
-    part.bounds = parts.column_header.bounds;
+    part.bounds = parts.column_header.drawn_bounds();
+    part.states = parts.column_header.drawn_state_set();
+    part.key.set(PartKey{"column_header", column_id, column_index});
     paint_shown(painter, placed, part);
     part.role = PartRole::label;
-    part.bounds = parts.column_label.bounds;
+    part.bounds = parts.column_label.drawn_bounds();
+    part.states = parts.column_label.drawn_state_set();
+    part.key.set(PartKey{"column_label", column_id, column_index});
     part.alignment = text_alignment(columns_[column].alignment);
     details_detail::elide_to_width(painter, columns_[column].text, part.font, part.bounds.width, paint_text_);
     part.text = lend_paint_text(paint_text_);
     paint_shown(painter, placed, part);
     part.text = {};
     part.alignment = PartTextAlignment::start;
-    if (parts.sort_glyph.present) {
+    if (!parts.sort_glyph.drawn_bounds().empty()) {
         part.role = PartRole::glyph;
-        part.bounds = parts.sort_glyph.bounds;
+        part.bounds = parts.sort_glyph.drawn_bounds();
+        part.states = parts.sort_glyph.drawn_state_set();
+        part.key.set(PartKey{"sort_glyph", column_id, column_index});
         part.mark = sort_order_ == TreeListSortOrder::ascending ? PartMark::arrow_up : PartMark::arrow_down;
         paint_shown(painter, placed, part);
         part.mark = PartMark::none;
     }
     part.family = ControlVisualRole::panel;
     part.role = PartRole::divider;
-    part.bounds = parts.column_divider.bounds;
+    part.bounds = parts.column_divider.drawn_bounds();
+    part.states = parts.column_divider.drawn_state_set();
+    part.key.set(PartKey{"column_divider", column_id, column_index});
     paint_shown(painter, placed, part);
     // column_grip is the divider's drag zone. The divider is its visible
     // sign; painting the grip role would draw grip dots at every divider.
@@ -1570,68 +1588,86 @@ void TreeListView::paint_shown(Painter& painter, const Layout& placed, PartPaint
 void TreeListView::paint_row(Painter& painter, const Layout& placed, std::size_t row) {
     TreeListNode scratch;
     const TreeListNode& node = row_node(row, scratch);
-    const Rect bounds = row_bounds(placed, row);
-    const RowParts parts = row_parts(placed, row, bounds);
+    const RowParts parts = declared_row_parts(placed, row);
+    // The row's states, for the check tests and the image state; the parts
+    // read theirs from the declaration.
     const AnatomyStateSet states = row_states(row);
+    // The node's identity, kept for the keys: the source's copy may not
+    // outlive the next read.
+    const std::string node_id = node.stable_id;
+    const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(row);
     PartPaint part;
     part.font = text_font(font.read());
-    part.states = states;
     // The row is the selection family's part: transparent until hot or
     // selected, with the selection's text and glyph colours.
     part.family = ControlVisualRole::selection;
     part.role = PartRole::face;
-    part.bounds = parts.row_face.bounds;
+    part.bounds = parts.row_face.drawn_bounds();
+    part.states = parts.row_face.drawn_state_set();
+    part.key.set(PartKey{"row_face", node_id, row_index});
     paint_shown(painter, placed, part);
-    if (parts.expander.present) {
+    if (!parts.expander.drawn_bounds().empty()) {
         part.role = PartRole::disclosure;
-        part.bounds = parts.expander.bounds;
+        part.bounds = parts.expander.drawn_bounds();
+        part.states = parts.expander.drawn_state_set();
+        part.key.set(PartKey{"expander", node_id, row_index});
         const PartMark collapsed = placed.mirrored ? PartMark::chevron_left : PartMark::chevron_right;
         part.mark = node.expanded ? PartMark::chevron_down : collapsed;
         paint_shown(painter, placed, part);
         part.mark = PartMark::none;
     }
-    if (parts.check_well.present) {
+    if (!parts.check_well.drawn_bounds().empty()) {
         // The check box is the choice family's well and indicator, as
         // ListView's and CheckedListBox's; an unchecked box shows no mark.
         part.family = ControlVisualRole::choice;
         part.role = PartRole::well;
-        part.bounds = parts.check_well.bounds;
+        part.bounds = parts.check_well.drawn_bounds();
+        part.states = parts.check_well.drawn_state_set();
+        part.key.set(PartKey{"check_well", node_id, row_index});
         paint_shown(painter, placed, part);
         const bool checked = states.contains(AnatomyState::checked);
         const bool indeterminate = states.contains(AnatomyState::indeterminate);
         if (checked || indeterminate) {
             part.role = PartRole::indicator;
-            part.bounds = parts.check.bounds;
+            part.bounds = parts.check.drawn_bounds();
+            part.states = parts.check.drawn_state_set();
+            part.key.set(PartKey{"check", node_id, row_index});
             part.mark = checked ? PartMark::check : PartMark::indeterminate;
             paint_shown(painter, placed, part);
             part.mark = PartMark::none;
         }
         part.family = ControlVisualRole::selection;
     }
-    if (parts.icon.present && !node.image_key.empty()) {
+    if (!parts.icon.drawn_bounds().empty() && !node.image_key.empty()) {
         const double density = surface_scale();
         const ImageList& images = *image_list.read();
         const ImageListResolution resolved = images.resolve(node.image_key, image_state(states), density);
         if (resolved) {
             part.role = PartRole::icon;
-            part.bounds = parts.icon.bounds;
+            part.bounds = parts.icon.drawn_bounds();
+            part.states = parts.icon.drawn_state_set();
+            part.key.set(PartKey{"icon", node_id, row_index});
             part.image = resolved.image;
             paint_shown(painter, placed, part);
             part.image = {};
         }
     }
     part.role = PartRole::content;
-    part.bounds = parts.text.bounds;
+    part.bounds = parts.text.drawn_bounds();
+    part.states = parts.text.drawn_state_set();
+    part.key.set(PartKey{"text", node_id, row_index});
     details_detail::elide_to_width(painter, node.text, part.font, part.bounds.width, paint_text_);
     part.text = lend_paint_text(paint_text_);
     paint_shown(painter, placed, part);
     part.text = {};
-    part.states = cell_states(row);
     for (std::size_t position = 1; position < column_order_.size(); ++position) {
         const std::size_t column = column_order_[position];
         if (!column_visible(placed, column)) continue;
-        const CellParts cell = cell_parts(placed, row, column, bounds);
-        part.bounds = cell.cell_text.bounds;
+        const CellParts cell = declared_cell_parts(placed, row, column);
+        part.bounds = cell.cell_text.drawn_bounds();
+        part.states = cell.cell_text.drawn_state_set();
+        const std::string cell_id = cell_identity(node_id, columns_[column].stable_id);
+        part.key.set(PartKey{"cell_text", cell_id, row_index});
         part.alignment = text_alignment(columns_[column].alignment);
         details_detail::elide_to_width(painter, column_text(node, column), part.font, part.bounds.width,
                                        paint_text_);
@@ -1639,11 +1675,65 @@ void TreeListView::paint_row(Painter& painter, const Layout& placed, std::size_t
         paint_shown(painter, placed, part);
         part.text = {};
     }
-    part.states = states;
     part.alignment = PartTextAlignment::start;
     part.role = PartRole::focus;
-    part.bounds = parts.row_focus.bounds;
+    part.bounds = parts.row_focus.drawn_bounds();
+    part.states = parts.row_focus.drawn_state_set();
+    part.key.set(PartKey{"row_focus", node_id, row_index});
     paint_shown(painter, placed, part);
+}
+
+TreeListView::RowParts TreeListView::declared_row_parts(const Layout& placed, std::size_t row) const {
+    RowParts record = row_parts(placed, row, placed.viewport);
+    // Drawn clipped to the row's own bounds, in the row's states.
+    const RowParts drawn = row_parts(placed, row, row_bounds(placed, row));
+    const AnatomyStateSet states = row_states(row);
+    record.row.drawn.set(drawn.row.bounds);
+    record.row_face.drawn.set(drawn.row_face.bounds);
+    record.expander.drawn.set(drawn.expander.bounds);
+    record.check_well.drawn.set(drawn.check_well.bounds);
+    record.check.drawn.set(drawn.check.bounds);
+    record.icon.drawn.set(drawn.icon.bounds);
+    record.text.drawn.set(drawn.text.bounds);
+    record.row_focus.drawn.set(drawn.row_focus.bounds);
+    record.row.drawn_states.set(states);
+    record.row_face.drawn_states.set(states);
+    record.expander.drawn_states.set(states);
+    record.check_well.drawn_states.set(states);
+    record.check.drawn_states.set(states);
+    record.icon.drawn_states.set(states);
+    record.text.drawn_states.set(states);
+    record.row_focus.drawn_states.set(states);
+    return record;
+}
+
+TreeListView::CellParts TreeListView::declared_cell_parts(const Layout& placed, std::size_t row,
+                                                          std::size_t column) const {
+    CellParts record = cell_parts(placed, row, column, placed.viewport);
+    // Drawn clipped to the row's own bounds, in the cell's states.
+    const CellParts drawn = cell_parts(placed, row, column, row_bounds(placed, row));
+    const AnatomyStateSet states = cell_states(row);
+    record.cell.drawn.set(drawn.cell.bounds);
+    record.cell_text.drawn.set(drawn.cell_text.bounds);
+    record.cell.drawn_states.set(states);
+    record.cell_text.drawn_states.set(states);
+    return record;
+}
+
+TreeListView::ColumnParts TreeListView::declared_column_parts(const Layout& placed, std::size_t column) const {
+    ColumnParts record = column_parts(placed, column, placed.header);
+    // Drawn clipped to the column's own cell, in the column's states.
+    const ColumnParts drawn = column_parts(placed, column, column_cell(placed, column));
+    const AnatomyStateSet states = column_states(column);
+    record.column_header.drawn.set(drawn.column_header.bounds);
+    record.column_label.drawn.set(drawn.column_label.bounds);
+    record.sort_glyph.drawn.set(drawn.sort_glyph.bounds);
+    record.column_divider.drawn.set(drawn.column_divider.bounds);
+    record.column_header.drawn_states.set(states);
+    record.column_label.drawn_states.set(states);
+    record.sort_glyph.drawn_states.set(states);
+    record.column_divider.drawn_states.set(states);
+    return record;
 }
 
 void TreeListView::on_paint(Painter& painter, Rect) {
@@ -1652,12 +1742,14 @@ void TreeListView::on_paint(Painter& painter, Rect) {
     well.family = ControlVisualRole::editor;
     well.role = PartRole::well;
     well.bounds = placed.well;
+    well.key.set(PartKey{"well", {}, {}});
     paint_shown(painter, placed, well);
     if (!placed.header.empty()) {
         PartPaint header;
         header.family = ControlVisualRole::panel;
         header.role = PartRole::face;
         header.bounds = placed.header;
+        header.key.set(PartKey{"header", {}, {}});
         paint_shown(painter, placed, header);
         painter.save();
         painter.clip_rect(details_detail::shown_rect(placed.header, placed.well, placed.mirrored));
@@ -1670,7 +1762,13 @@ void TreeListView::on_paint(Painter& painter, Rect) {
         painter.save();
         painter.clip_rect(details_detail::shown_rect(placed.viewport, placed.well, placed.mirrored));
         const std::size_t end = end_realized(placed);
-        for (std::size_t row = placed.top_row; row < end; ++row) paint_row(painter, placed, row);
+        for (std::size_t row = placed.top_row; row < end; ++row) {
+            // The row is its piece.
+            const Rect shown_row = details_detail::shown_rect(row_bounds(placed, row), placed.well, placed.mirrored);
+            PartItemScope scope(painter, *this, PartItemIdentity{row, 0U}, shown_row);
+            if (scope.keep()) continue;
+            paint_row(painter, placed, row);
+        }
         painter.restore();
     }
     if (!placed.corner.empty()) {
@@ -1678,19 +1776,17 @@ void TreeListView::on_paint(Painter& painter, Rect) {
         corner.family = ControlVisualRole::panel;
         corner.role = PartRole::face;
         corner.bounds = placed.corner;
+        corner.key.set(PartKey{"scroll_corner", {}, {}});
         paint_shown(painter, placed, corner);
     }
     // With no row to carry the focus cue, the view itself shows it.
     if (placed.shown_rows == 0U) {
-        AnatomyStateSet control_states;
-        if (focused_ && surface_focus_cue_visible()) {
-            control_states.insert(AnatomyState::focus_visible);
-        }
         PartPaint focus;
         focus.family = ControlVisualRole::editor;
         focus.role = PartRole::focus;
         focus.bounds = placed.well;
-        focus.states = control_states;
+        focus.states = parts().focus.drawn_state_set();
+        focus.key.set(PartKey{"focus", {}, {}});
         paint_shown(painter, placed, focus);
     }
 }
@@ -1758,7 +1854,7 @@ void TreeListView::finish_column_resize() {
     invalidate(Dirty::paint | Dirty::semantics);
     if (column >= columns_.size() || columns_[column].width == resize_start_width_) return;
     const TreeListColumnWidthChange change{column, columns_[column].width};
-    column_width_changed_.emit(change);
+    gui_forms::detail::call_out_last(column_width_changed_, change);
 }
 
 void TreeListView::end_header_press() {
@@ -2503,6 +2599,11 @@ void TreeListView::publish_part_geometry(std::span<PartGeometry> geometry) const
     record.horizontal_scroll_bar = PartGeometry::from_bounds(placed.horizontal_bar);
     record.scroll_corner = PartGeometry::from_bounds(placed.corner);
     record.focus = PartGeometry::from_bounds(placed.well);
+    // The view's own focus cue (drawn while no row shows) is focus visible
+    // while focused with the cue.
+    AnatomyStateSet focus_states;
+    if (focused_ && surface_focus_cue_visible()) focus_states.insert(AnatomyState::focus_visible);
+    record.focus.drawn_states.set(focus_states);
     if (placed.mirrored) details_detail::mirror_record(tree_list_view_part_fields, record, placed.well);
     write_parts(anatomy(), tree_list_view_part_fields, record, geometry);
 }
@@ -2599,15 +2700,15 @@ void TreeListView::publish_realized_item_geometry(std::size_t item, std::span<Pa
     const RealizedSlot slot = realized_slot(placed, item);
     const ItemSystemDeclaration& system = anatomy().item_systems[slot.system.value];
     if (slot.system == row_system) {
-        RowParts record = row_parts(placed, slot.row, placed.viewport);
+        RowParts record = declared_row_parts(placed, slot.row);
         if (placed.mirrored) details_detail::mirror_record(tree_list_view_row_part_fields, record, placed.well);
         write_item_parts(system, tree_list_view_row_part_fields, record, geometry);
     } else if (slot.system == cell_system) {
-        CellParts record = cell_parts(placed, slot.row, slot.column, placed.viewport);
+        CellParts record = declared_cell_parts(placed, slot.row, slot.column);
         if (placed.mirrored) details_detail::mirror_record(tree_list_view_cell_part_fields, record, placed.well);
         write_item_parts(system, tree_list_view_cell_part_fields, record, geometry);
     } else {
-        ColumnParts record = column_parts(placed, slot.column, placed.header);
+        ColumnParts record = declared_column_parts(placed, slot.column);
         if (placed.mirrored) details_detail::mirror_record(tree_list_view_column_part_fields, record, placed.well);
         write_item_parts(system, tree_list_view_column_part_fields, record, geometry);
     }

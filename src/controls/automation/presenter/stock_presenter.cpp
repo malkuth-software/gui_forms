@@ -1,4 +1,5 @@
 #include "stock_presenter.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/controls/label.hpp"
@@ -12,6 +13,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/surface_root/access/surface_request_access.hpp"
 #include "../../../core/surface_root/access/surface_schedule_access.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -127,7 +129,8 @@ public:
     // Places `label` at `top` at its measured height; `top` moves below it.
     void place_paragraph(const std::shared_ptr<Label>& label, double width, double height, double& top) {
         if (!label) return;
-        const Size wanted = (*label).measure(Size{width, height});
+        // Held: a library-made Label; its measure runs no application code.
+        const Size wanted = gui_forms::detail::call_out_held_to(&Control::measure, *label, Size{width, height});
         set_child_layout(label, Rect{margin, top, width, wanted.height});
         top += wanted.height + paragraph_gap;
     }
@@ -183,9 +186,10 @@ struct DialogClosed final {
 struct DeferredClose final {
     std::weak_ptr<StockPresenter*> presenter{};
     PresenterDialog dialog{};
+    std::uint64_t generation{};
     void operator()() const noexcept {
         const std::shared_ptr<StockPresenter*> live = presenter.lock();
-        if (live) (**live).close_dialog_now(dialog);
+        if (live) (**live).close_posted_dialog(dialog, generation);
     }
 };
 
@@ -292,7 +296,7 @@ WindowBandAppearance StockPresenter::sign_appearance(const Window& window, bool 
     // No model: the band reserves its width and draws nothing.
     if (!connected_) return appearance;
     const Control::Ptr root = window.root();
-    const Color accent = root ? (*root).effective_theme().basic_style().accent : Color{38U, 114U, 185U, 255U};
+    const Color accent = root ? product::basic_style((*root)).accent : Color{38U, 114U, 185U, 255U};
     // The accent, solid; in motion a white glint runs round it (the band
     // turns the glint into a tint change where motion is stilled).
     appearance.state = moving ? WindowBandState::sweeping : WindowBandState::rest;
@@ -313,7 +317,7 @@ void StockPresenter::show_sign(Window& window) noexcept {
         // Windows 11's own border joins the sign in the accent.
         stxlib::Optional<Color> border{};
         const Control::Ptr root = window.root();
-        if (connected && root) border = stxlib::Optional<Color>::of((*root).effective_theme().basic_style().accent);
+        if (connected && root) border = stxlib::Optional<Color>::of(product::basic_style((*root)).accent);
         window.set_system_border_colour(border);
         if (!connected) {
             window.set_title_note(nullptr);
@@ -501,7 +505,7 @@ void StockPresenter::ask_take(const ClientIdentity& client, std::chrono::millise
     // Nobody can be asked: refused (a question that cannot be shown is
     // never Allow).
     if (!opened) {
-        if (control_ != nullptr) (*control_).answer_take(false);
+        if (control_ != nullptr) (*control_).refuse_take();
         return;
     }
     arm_countdown();
@@ -527,6 +531,14 @@ void StockPresenter::countdown_ticked() noexcept {
     countdown_tick_.disconnect();
     if (control_ == nullptr || (*control_).state() != ControlState::asking) return;
     const FrameTime now = FrameClock::now();
+    const std::size_t take = dialog_index(PresenterDialog::take);
+    if (dialogs_[take].get() == nullptr || dialog_closing_[take]) {
+        // The question is no longer on screen (audit M24): a question not
+        // shown is never Allow. Don't Allow only changes the control's
+        // state (AutomationControl::refuse_take), and calls no presenter.
+        (*control_).refuse_take();
+        return;
+    }
     if (now >= countdown_end_) {
         // The countdown ran out: Allow (the owner's control model).
         close_dialog(PresenterDialog::take);
@@ -552,7 +564,8 @@ void StockPresenter::countdown_ticked() noexcept {
 
 void StockPresenter::offer_take_back(const ClientIdentity& client) {
     client_ = client;
-    if (dialogs_[dialog_index(PresenterDialog::take_back)].get() != nullptr) return;
+    const std::size_t take_back = dialog_index(PresenterDialog::take_back);
+    if (dialogs_[take_back].get() != nullptr && !dialog_closing_[take_back]) return;
     std::string why{};
     const std::string label = model_label(client);
     static_cast<void>(open_dialog(PresenterDialog::take_back, "Do you want to take back control of this program?",
@@ -646,7 +659,12 @@ bool StockPresenter::dialog_open(PresenterDialog dialog) const noexcept {
 bool StockPresenter::open_dialog(PresenterDialog dialog, const std::string& heading, const std::string& text,
                                  const std::string& warning, std::string& why) {
     const std::size_t index = dialog_index(dialog);
-    if (dialogs_[index].get() != nullptr) return true;
+    // A dialog already on screen is the question asked. One whose close is
+    // posted is not (audit M24: the take question re-asked before the user's
+    // Don't Allow closed it counted as shown, and its countdown then
+    // allowed with nothing on screen): it closes now and a fresh one opens.
+    if (dialogs_[index].get() != nullptr && !dialog_closing_[index]) return true;
+    if (dialogs_[index].get() != nullptr) close_dialog_now(dialog);
     if (!owner_.active()) {
         why = "the program has no window to ask from";
         return false;
@@ -680,6 +698,8 @@ bool StockPresenter::open_dialog(PresenterDialog dialog, const std::string& head
     // Set before opening: the gate asks presenter_window for the dialog's
     // first input, which may come during open_window.
     dialogs_[index] = reference;
+    dialog_closing_[index] = false;
+    dialog_generations_[index] = dialog_generations_[index] + 1U;
     const ApplicationWindowOpenResult opened = windowing.open_window(std::move(entry));
     if (!opened.status.accepted()) {
         dialogs_[index] = WindowRef{};
@@ -691,12 +711,15 @@ bool StockPresenter::open_dialog(PresenterDialog dialog, const std::string& head
 }
 
 void StockPresenter::close_dialog(PresenterDialog dialog) noexcept {
-    if (self_) {
+    const std::size_t index = dialog_index(dialog);
+    if (self_ && dialogs_[index].get() != nullptr) {
         for (const BandWindow& entry : windows_) {
             Window* const window = entry.window.get();
             if (window == nullptr) continue;
             try {
-                static_cast<void>((*window).begin_invoke(DeferredClose{self_, dialog}));
+                static_cast<void>(
+                    (*window).begin_invoke(DeferredClose{self_, dialog, dialog_generations_[index]}));
+                dialog_closing_[index] = true;
                 return;
             } catch (...) {
                 // The window stopped accepting work: close now.
@@ -707,8 +730,15 @@ void StockPresenter::close_dialog(PresenterDialog dialog) noexcept {
     close_dialog_now(dialog);
 }
 
+void StockPresenter::close_posted_dialog(PresenterDialog dialog, std::uint64_t generation) noexcept {
+    const std::size_t index = dialog_index(dialog);
+    if (generation != dialog_generations_[index]) return;
+    close_dialog_now(dialog);
+}
+
 void StockPresenter::close_dialog_now(PresenterDialog dialog) noexcept {
     const std::size_t index = dialog_index(dialog);
+    dialog_closing_[index] = false;
     ApplicationWindowHandle& handle = dialog_handles_[index];
     if (!handle.active()) {
         dialogs_[index] = WindowRef{};
@@ -732,6 +762,7 @@ void StockPresenter::dialog_closed(PresenterDialog dialog) noexcept {
     const bool by_user = handle.active();
     handle = ApplicationWindowHandle{};
     dialogs_[index] = WindowRef{};
+    dialog_closing_[index] = false;
     if (!by_user || control_ == nullptr) return;
     try {
         // Closing the take question or the destructive-act question is

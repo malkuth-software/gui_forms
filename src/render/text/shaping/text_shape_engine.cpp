@@ -1,4 +1,5 @@
 #include "text_shape_engine.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "bounded_shape_workspace.hpp"
 #include "reusable_shape_workspace.hpp"
 #include "../../../core/resources/fonts/program_typefaces.hpp"
@@ -714,7 +715,8 @@ public:
     // that cannot be opened is not loaded again; a throwing loader is kept for a retry.
     [[nodiscard]] bool open_lazy(Face& face) {
         ++face_revision;
-        LazyFaceBytes loaded = gui_forms::detail::call_object_relaying("text_shape.lazy_face", face.loader);
+        // The engine is held by its caller across the loader: held.
+        LazyFaceBytes loaded = gui_forms::detail::call_out_held_relaying("text_shape.lazy_face", face.loader);
         gui_forms::detail::TypefaceBorrow typeface{};
         if (loaded.owner && !loaded.bytes.empty() && loaded.bytes.size() <= maximum_face_bytes) {
             typeface = open_typeface(loaded.bytes, loaded.owner, 0U);

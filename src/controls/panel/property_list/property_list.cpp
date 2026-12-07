@@ -1,4 +1,5 @@
 #include "gui_forms/controls/property_list.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
 #include "property_list_utilities.hpp"
@@ -6,7 +7,7 @@
 #include "gui_forms/window.hpp"
 #include "../panel_anatomy.hpp"
 #include "../details_columns.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/types/string/string.hpp"
@@ -87,8 +88,10 @@ struct PropertyList::Impl final {
                 model.validation_message = model.name + " is required";
             }
             (*implementation).recompute_geometry();
-            (*implementation).owner.value_committed_.emit(
-                {row_id, previous, value, true});
+            if (!detail::call_out(detail::CallOutCaller::of((*implementation).owner),
+                                  (*implementation).owner.value_committed_, {row_id, previous, value, true})) {
+                return;
+            }
             (*implementation).owner.invalidate(
                 Dirty::measure | Dirty::layout | Dirty::paint |
                 Dirty::semantics);
@@ -129,7 +132,7 @@ struct PropertyList::Impl final {
                 row_id, previous, model.value, true};
             (*implementation).owner.publish_change(
                 (*implementation).owner.value_changed_, change);
-            (*implementation).owner.value_committed_.emit(change);
+            gui_forms::detail::call_out_last((*implementation).owner.value_committed_, change);
         }
     };
 
@@ -151,7 +154,7 @@ struct PropertyList::Impl final {
                 row_id, previous, model.value, true};
             (*implementation).owner.publish_change(
                 (*implementation).owner.value_changed_, change);
-            (*implementation).owner.value_committed_.emit(change);
+            gui_forms::detail::call_out_last((*implementation).owner.value_committed_, change);
         }
     };
 
@@ -167,7 +170,7 @@ struct PropertyList::Impl final {
         Impl* implementation{};
         std::string row_id;
         void operator()(ButtonBase&) const {
-            (*implementation).owner.reset_requested_.emit({row_id});
+            gui_forms::detail::call_out_last((*implementation).owner.reset_requested_, {row_id});
         }
     };
 
@@ -495,33 +498,50 @@ struct PropertyList::Impl final {
                  std::max(0.0, owner.committed_arranged_bounds().width),
                  header_height});
         }
-        for (RowState& state : rows) {
+        // Each `visible` write raises its change event, whose handler may
+        // replace the rows or dispose the list (audit M7): the placements
+        // are taken from the rows first, holding their controls, and the
+        // writes walk that list, stopping when the list is disposed.
+        std::vector<EditorPlacement> placements{};
+        placements.reserve(rows.size());
+        for (const RowState& state : rows) {
             if (state.group_index >= groups.size() ||
                 state.row_index >= groups[state.group_index].rows.size()) {
                 continue;
             }
-            const bool visible = groups[state.group_index].expanded &&
-                row_visible(state);
-            if (state.editor) {
-                (*state.editor).visible = visible;
+            EditorPlacement placement{};
+            placement.visible = groups[state.group_index].expanded && row_visible(state);
+            placement.editor = state.editor;
+            placement.reset_button = state.reset_button;
+            placement.editor_bounds = {state.value_bounds.x, state.value_bounds.y - scroll_offset,
+                                       state.value_bounds.width, state.value_bounds.height};
+            placement.reset_bounds = {state.reset_bounds.x, state.reset_bounds.y - scroll_offset,
+                                      state.reset_bounds.width, state.reset_bounds.height};
+            placements.push_back(std::move(placement));
+        }
+        const Control::Ptr pinned = owner.weak_from_this().lock();
+        for (const EditorPlacement& placement : placements) {
+            if (placement.editor) (*placement.editor).visible = placement.visible;
+            if (!owner.is_alive()) return;
+            if (placement.reset_button) (*placement.reset_button).visible = placement.visible;
+            if (!owner.is_alive()) return;
+            if (placement.visible && placement.editor && (*placement.editor).parent().get() == &owner) {
+                owner.set_child_layout(placement.editor, placement.editor_bounds);
             }
-            if (state.reset_button) {
-                (*state.reset_button).visible = visible;
-            }
-            if (visible && state.editor) {
-                owner.set_child_layout(state.editor,
-                    {state.value_bounds.x,
-                     state.value_bounds.y - scroll_offset,
-                     state.value_bounds.width, state.value_bounds.height});
-            }
-            if (visible && state.reset_button) {
-                owner.set_child_layout(state.reset_button,
-                    {state.reset_bounds.x,
-                     state.reset_bounds.y - scroll_offset,
-                     state.reset_bounds.width, state.reset_bounds.height});
+            if (placement.visible && placement.reset_button && (*placement.reset_button).parent().get() == &owner) {
+                owner.set_child_layout(placement.reset_button, placement.reset_bounds);
             }
         }
     }
+
+    // One row's editor placement, taken before the writes (arrange_editors).
+    struct EditorPlacement final {
+        Control::Ptr editor;
+        Control::Ptr reset_button;
+        bool visible{};
+        Rect editor_bounds{};
+        Rect reset_bounds{};
+    };
 
     void ensure_visible(std::string_view row_id) {
         RowState* row = find_row(row_id);
@@ -603,6 +623,7 @@ PropertyList::PropertyList(StableId stable_id)
     border_style = BorderStyle::none;
     focusable = true;
     set_paint_plane(PaintPlane::control);
+    paint_declared_parts(typeid(PropertyList));
     set_publishes_item_tool_tips(true);
 }
 
@@ -1041,7 +1062,10 @@ void PropertyList::write_view(const decltype(scroll_offset)&, double incoming) {
     if (next == (*impl_).scroll_offset) return;
     (*impl_).scroll_offset = next;
     (*impl_).arrange_editors();
-    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    // Rows keep no hover or press of their own: a scroll moves them and
+    // changes none, so the rows specified before may be kept.
+    invalidate(Dirty::hit_test | Dirty::semantics);
+    mark_items_moved();
 }
 
 double PropertyList::content_height() const noexcept { return (*impl_).content_height; }
@@ -1064,9 +1088,9 @@ void PropertyList::arrange(Rect final_bounds) {
 // parts are disabled and a validation message is invalid. A background
 // override supplies the face's ground (T4-1).
 void PropertyList::on_paint(Painter& painter, Rect) {
+    const PropertyList::Parts declared = parts();
     const Rect bounds{0.0, 0.0, committed_arranged_bounds().width,
                       committed_arranged_bounds().height};
-    const double s = effective_text_scale();
     const double group_height = (*impl_).group_extent();
     FontSpec group_font = effective_font((*impl_).font_overridden
         ? (*impl_).font : FontSpec{FontRole::control, 8.5, 700, false, 0.24});
@@ -1078,133 +1102,137 @@ void PropertyList::on_paint(Painter& painter, Rect) {
     const FontSpec value_font = text_font((*impl_).font);
     const FontSpec validation_font = effective_font((*impl_).font_overridden
         ? (*impl_).font : FontSpec{FontRole::content, 8.5, 600, false});
+    // The control's states without hot, for the parts no declaration
+    // carries (the group's rule, the overlay thumb).
     AnatomyStateSet states = anatomy_states();
     states.erase(AnatomyState::hot);
-    // An expander is a square of this side centred where its glyph sat.
-    const double expander_side = 10.0 * s;
     PartPaint face;
     face.family = ControlVisualRole::panel;
     face.role = PartRole::face;
-    face.bounds = bounds;
-    face.states = states;
+    face.bounds = declared.face.bounds;
+    face.states = declared.face.drawn_state_set();
     if (has_background_override()) face.authored_background.set(background());
     face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
-    double y = (*impl_).header_height - (*impl_).scroll_offset;
-    for (std::size_t group_index = 0;
-         group_index < (*impl_).groups.size(); ++group_index) {
-        const PropertyGroupSpec& group = (*impl_).groups[group_index];
-        PartPaint header;
-        header.family = ControlVisualRole::panel;
-        header.role = PartRole::face;
-        header.bounds = {0.0, y, bounds.width, group_height};
-        header.states = states;
-        paint_part(painter, *this, header);
-        PartPaint rule;
-        rule.family = ControlVisualRole::panel;
-        rule.role = PartRole::divider;
-        rule.bounds = {0.0, y + group_height - 1.0, bounds.width, 1.0};
-        rule.states = states;
-        paint_part(painter, *this, rule);
-        const double group_baseline = y + std::max(group_font.size,
-                                                    group_height * 0.5 +
-                                                        group_font.size * 0.35);
-        PartPaint group_expander;
-        group_expander.family = ControlVisualRole::panel;
-        group_expander.role = PartRole::disclosure;
-        group_expander.mark = group.expanded ? PartMark::chevron_down : PartMark::chevron_right;
-        group_expander.bounds = {6.0 * s, y + (group_height - expander_side) * 0.5,
-                                 expander_side, expander_side};
-        group_expander.states = states;
-        if (group.expanded) group_expander.states.insert(AnatomyState::open);
-        paint_part(painter, *this, group_expander);
-        PartPaint title;
-        title.family = ControlVisualRole::panel;
-        title.role = PartRole::caption;
-        title.states = states;
-        title.text = lend_paint_text(group.title);
-        title.font = group_font;
-        paint_text_part_at(painter, *this, title, {22.0 * s, group_baseline},
-                           std::max(0.0, bounds.width - 22.0 * s));
-        y += group_height;
-        if (!group.expanded) continue;
-        for (const Impl::RowState& row_state : (*impl_).rows) {
-            if (row_state.group_index != group_index) continue;
-            const PropertyRowSpec& row = (*impl_).spec(row_state);
-            if (!(*impl_).row_visible(row_state)) continue;
-            const Rect name{row_state.name_bounds.x,
-                            row_state.name_bounds.y - (*impl_).scroll_offset,
-                            row_state.name_bounds.width,
-                            row_state.name_bounds.height};
-            const Rect value_bounds{row_state.value_bounds.x,
-                                    row_state.value_bounds.y - (*impl_).scroll_offset,
-                                    row_state.value_bounds.width,
-                                    row_state.value_bounds.height};
-            AnatomyStateSet row_states = states;
-            if (!row.enabled) row_states.insert(AnatomyState::disabled);
-            const double name_baseline = name.y + std::max(15.0 * s, name_font.size);
-            if (row.expandable) {
-                PartPaint row_expander;
-                row_expander.family = ControlVisualRole::editor;
-                row_expander.role = PartRole::disclosure;
-                row_expander.mark = row.expanded ? PartMark::chevron_down : PartMark::chevron_right;
-                row_expander.bounds = {std::max(2.0 * s, name.x - 13.0 * s),
-                                       name_baseline - name_font.size * 0.35 - expander_side * 0.5,
-                                       expander_side, expander_side};
-                row_expander.states = row_states;
-                if (row.expanded) row_expander.states.insert(AnatomyState::open);
-                paint_part(painter, *this, row_expander);
+    // The walk the item declaration makes (item_entries): each group header,
+    // then its visible rows while the group is expanded. Every part is drawn
+    // at the rectangle and in the states its declaration gives it.
+    const std::vector<ItemEntry> entries = item_entries();
+    for (std::size_t item = 0U; item < entries.size(); ++item) {
+        const ItemEntry& entry = entries[item];
+        const ItemParts parts_of_item = entry_parts(entry);
+        const stxlib::Optional<std::size_t> item_index = stxlib::Optional<std::size_t>::of(item);
+        if (entry.group) {
+            const PropertyGroupSpec& group = (*impl_).groups[entry.group_index];
+            const std::string_view group_id = group.stable_id;
+            PartPaint header;
+            header.family = ControlVisualRole::panel;
+            header.role = PartRole::face;
+            header.bounds = parts_of_item.group_header.drawn_bounds();
+            header.states = parts_of_item.group_header.drawn_state_set();
+            header.key.set(PartKey{"group_header", group_id, item_index});
+            paint_part(painter, *this, header);
+            // The rule under the header is no anatomy part: keyed outside
+            // the anatomy.
+            PartPaint rule;
+            rule.family = ControlVisualRole::panel;
+            rule.role = PartRole::divider;
+            rule.bounds = {0.0, entry.group_y + group_height - 1.0, bounds.width, 1.0};
+            rule.states = states;
+            rule.key.set(PartKey{"group_rule", group_id, item_index});
+            paint_part(painter, *this, rule);
+            PartPaint group_expander;
+            group_expander.family = ControlVisualRole::panel;
+            group_expander.role = PartRole::disclosure;
+            group_expander.mark = group.expanded ? PartMark::chevron_down : PartMark::chevron_right;
+            group_expander.bounds = parts_of_item.group_expander.drawn_bounds();
+            group_expander.states = parts_of_item.group_expander.drawn_state_set();
+            group_expander.key.set(PartKey{"group_expander", group_id, item_index});
+            paint_part(painter, *this, group_expander);
+            if (!group.title.empty()) {
+                PartPaint title;
+                title.family = ControlVisualRole::panel;
+                title.role = PartRole::caption;
+                title.states = parts_of_item.group_title.drawn_state_set();
+                title.text = lend_paint_text(group.title);
+                title.font = group_font;
+                title.bounds = parts_of_item.group_title.drawn_bounds();
+                title.alignment = PartTextAlignment::start;
+                title.orientation = TextOrientation::horizontal;
+                title.key.set(PartKey{"group_title", group_id, item_index});
+                paint_part(painter, *this, title);
             }
+            continue;
+        }
+        const Impl::RowState& row_state = (*impl_).rows[entry.row_index];
+        // The row is its piece: its band across the face (the routine opens
+        // no clip; the control's bounds are the replay clip).
+        const Rect row_band{0.0, row_state.row_bounds.y - (*impl_).scroll_offset, bounds.width,
+                            row_state.row_bounds.height};
+        PartItemScope scope(painter, *this, PartItemIdentity{entry.row_index, 0U}, row_band);
+        if (scope.keep()) continue;
+        const PropertyRowSpec& row = (*impl_).spec(row_state);
+        const std::string_view row_id = row.stable_id;
+        if (row.expandable) {
+            PartPaint row_expander;
+            row_expander.family = ControlVisualRole::editor;
+            row_expander.role = PartRole::disclosure;
+            row_expander.mark = row.expanded ? PartMark::chevron_down : PartMark::chevron_right;
+            row_expander.bounds = parts_of_item.row_expander.drawn_bounds();
+            row_expander.states = parts_of_item.row_expander.drawn_state_set();
+            row_expander.key.set(PartKey{"row_expander", row_id, item_index});
+            paint_part(painter, *this, row_expander);
+        }
+        const double name_width = row_state.name_bounds.width;
+        details_detail::elide_to_width(painter, row.name, name_font, name_width, shown_name);
+        if (!shown_name.empty()) {
             PartPaint name_part;
             name_part.family = ControlVisualRole::editor;
             name_part.role = PartRole::label;
-            name_part.states = row_states;
-            details_detail::elide_to_width(painter, row.name, name_font, name.width, shown_name);
+            name_part.states = parts_of_item.property_name.drawn_state_set();
             name_part.text = lend_paint_text(shown_name);
             name_part.font = name_font;
-            paint_text_part_at(painter, *this, name_part, {name.x, name_baseline}, name.width);
-            if (row.editor == PropertyEditorKind::read_only) {
-                PartPaint value;
-                value.family = ControlVisualRole::editor;
-                value.role = PartRole::content;
-                value.states = row_states;
-                value.text = lend_paint_text(row.value);
-                value.font = value_font;
-                paint_text_part_at(painter, *this, value,
-                                   {value_bounds.x,
-                                    value_bounds.y + std::max(15.0 * s, value_font.size)},
-                                   value_bounds.width);
-            }
-            if (!row.validation_message.empty()) {
-                const Rect validation{row_state.validation_bounds.x,
-                    row_state.validation_bounds.y - (*impl_).scroll_offset,
-                    row_state.validation_bounds.width,
-                    row_state.validation_bounds.height};
-                PartPaint message;
-                message.family = ControlVisualRole::editor;
-                message.role = PartRole::content;
-                message.states = row_states;
-                message.states.insert(AnatomyState::invalid);
-                // PartPaint::text borrows: the line is held here, past the paint.
-                const std::string line = "! " + row.validation_message;
-                message.text = lend_paint_text(line);
-                message.font = validation_font;
-                paint_text_part_at(painter, *this, message,
-                                   {validation.x,
-                                    validation.y + std::max(13.0 * s, validation_font.size)},
-                                   validation.width);
-            }
-            PartPaint separator;
-            separator.family = ControlVisualRole::editor;
-            separator.role = PartRole::divider;
-            separator.bounds = {property_padding * s,
-                                row_state.row_bounds.y + row_state.row_bounds.height -
-                                    (*impl_).scroll_offset - 1.0,
-                                std::max(0.0, bounds.width - 2.0 * property_padding * s), 1.0};
-            separator.states = states;
-            paint_part(painter, *this, separator);
-            y += row_state.row_bounds.height;
+            name_part.bounds = parts_of_item.property_name.drawn_bounds();
+            name_part.alignment = PartTextAlignment::start;
+            name_part.orientation = TextOrientation::horizontal;
+            name_part.key.set(PartKey{"property_name", row_id, item_index});
+            paint_part(painter, *this, name_part);
         }
+        if (row.editor == PropertyEditorKind::read_only && !row.value.empty()) {
+            PartPaint value;
+            value.family = ControlVisualRole::editor;
+            value.role = PartRole::content;
+            value.states = parts_of_item.property_value.drawn_state_set();
+            value.text = lend_paint_text(row.value);
+            value.font = value_font;
+            value.bounds = parts_of_item.property_value.drawn_bounds();
+            value.alignment = PartTextAlignment::start;
+            value.orientation = TextOrientation::horizontal;
+            value.key.set(PartKey{"property_value", row_id, item_index});
+            paint_part(painter, *this, value);
+        }
+        if (!row.validation_message.empty()) {
+            PartPaint message;
+            message.family = ControlVisualRole::editor;
+            message.role = PartRole::content;
+            message.states = parts_of_item.validation.drawn_state_set();
+            // PartPaint::text borrows: the line is held here, past the paint.
+            const std::string line = "! " + row.validation_message;
+            message.text = lend_paint_text(line);
+            message.font = validation_font;
+            message.bounds = parts_of_item.validation.drawn_bounds();
+            message.alignment = PartTextAlignment::start;
+            message.orientation = TextOrientation::horizontal;
+            message.key.set(PartKey{"validation", row_id, item_index});
+            paint_part(painter, *this, message);
+        }
+        PartPaint separator;
+        separator.family = ControlVisualRole::editor;
+        separator.role = PartRole::divider;
+        separator.bounds = parts_of_item.row_divider.drawn_bounds();
+        separator.states = parts_of_item.row_divider.drawn_state_set();
+        separator.key.set(PartKey{"row_divider", row_id, item_index});
+        paint_part(painter, *this, separator);
     }
     if ((*impl_).content_height > bounds.height && bounds.height > 12.0) {
         const double ratio = bounds.height / (*impl_).content_height;
@@ -1217,6 +1245,9 @@ void PropertyList::on_paint(Painter& painter, Rect) {
         thumb.role = PartRole::thumb;
         thumb.bounds = {std::max(0.0, bounds.width - 4.0), thumb_y, 3.0, thumb_height};
         thumb.states = states;
+        // Drawn inline over the face, no anatomy part: keyed outside the
+        // anatomy.
+        thumb.key.set(PartKey{"overlay_thumb", {}, {}});
         paint_part(painter, *this, thumb);
     }
 }
@@ -1510,6 +1541,10 @@ void PropertyList::publish_part_geometry(std::span<PartGeometry> geometry) const
     record.scrollable = scrollable_parts();
 
     record.face = PartGeometry::from_bounds(local_bounds());
+    // The face is drawn in the control's states without hot.
+    AnatomyStateSet face_states = anatomy_states();
+    face_states.erase(AnatomyState::hot);
+    record.face.drawn_states.set(face_states);
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), property_list_extra_part_fields, record, geometry);
 }
@@ -1537,14 +1572,28 @@ std::string PropertyList::realized_item_stable_id(std::size_t item) const {
 
 void PropertyList::publish_realized_item_geometry(std::size_t item,
                                           std::span<PartGeometry> geometry) const {
+    const ItemEntry entry = item_entries().at(item);
+    const ItemParts record = entry_parts(entry);
+    write_item_parts(anatomy().item_systems.front(), property_list_item_part_fields, record, geometry);
+}
+
+PropertyList::ItemParts PropertyList::entry_parts(const ItemEntry& entry) const {
     ItemParts record;
 
     // Group headers and property rows share one item anatomy; the parts of
     // the other kind are absent. Text is published as the slots on_paint
-    // draws into; value editors are child controls.
-    const ItemEntry entry = item_entries().at(item);
+    // draws into; value editors are child controls. The drawn facts are
+    // where and in which states on_paint draws each part: the control's
+    // states without hot (a row's disabled with its row); the group band
+    // uncut; the expanders as squares of 10 units centred where their
+    // glyphs sat, open when expanded; each text in its line box on its
+    // baseline (the name as shortened to its column); the row's rule one
+    // unit above the row's bottom.
     const Rect bounds = local_bounds();
+    AnatomyStateSet states = anatomy_states();
+    states.erase(AnatomyState::hot);
     const double s = effective_text_scale();
+    const double expander_side = 10.0 * s;
     if (entry.group) {
         const double group_height = (*impl_).group_extent();
         const Rect band{0.0, entry.group_y, bounds.width, group_height};
@@ -1554,6 +1603,26 @@ void PropertyList::publish_realized_item_geometry(std::size_t item,
         record.group_title = PartGeometry::from_bounds(Rect::intersection(
             {22.0 * s, entry.group_y, std::max(0.0, bounds.width - 26.0 * s), group_height},
             bounds));
+        const PropertyGroupSpec& group = (*impl_).groups[entry.group_index];
+        record.group_header.drawn.set(band);
+        record.group_header.drawn_states.set(states);
+        record.group_expander.drawn.set(Rect{6.0 * s, entry.group_y + (group_height - expander_side) * 0.5,
+                                             expander_side, expander_side});
+        AnatomyStateSet expander_states = states;
+        if (group.expanded) expander_states.insert(AnatomyState::open);
+        record.group_expander.drawn_states.set(expander_states);
+        FontSpec group_font = effective_font((*impl_).font_overridden
+            ? (*impl_).font : FontSpec{FontRole::control, 8.5, 700, false, 0.24});
+        group_font.weight = std::max<std::uint16_t>(group_font.weight, 700U);
+        const double group_baseline = entry.group_y + std::max(group_font.size, group_height * 0.5 +
+                                                                   group_font.size * 0.35);
+        const double title_width = std::max(0.0, bounds.width - 22.0 * s);
+        const Size title_measured = resolve_text_layout_utf8(group.title, group_font).logical_size;
+        const double title_height = std::max(title_measured.height, group_font.size * 1.2);
+        const double title_ascent = std::max(group_font.size, title_height * 0.82);
+        record.group_title.drawn.set(Rect{22.0 * s, group_baseline - title_ascent,
+                                          std::max(title_width, title_measured.width), title_height});
+        record.group_title.drawn_states.set(states);
     } else {
         const Impl::RowState& state = (*impl_).rows[entry.row_index];
         const PropertyRowSpec& row = (*impl_).spec(state);
@@ -1581,8 +1650,60 @@ void PropertyList::publish_realized_item_geometry(std::size_t item,
         const Rect divider{padding, band.bottom() - 1.5,
                            std::max(0.0, bounds.width - padding * 2.0), 1.0};
         record.row_divider = PartGeometry::from_bounds(Rect::intersection(divider, bounds));
+
+        AnatomyStateSet row_states = states;
+        if (!row.enabled) row_states.insert(AnatomyState::disabled);
+        const FontSpec name_font = (*impl_).name_font();
+        const double name_baseline = name.y + std::max(15.0 * s, name_font.size);
+        if (row.expandable) {
+            record.row_expander.drawn.set(Rect{std::max(2.0 * s, name.x - 13.0 * s),
+                                               name_baseline - name_font.size * 0.35 - expander_side * 0.5,
+                                               expander_side, expander_side});
+            AnatomyStateSet expander_states = row_states;
+            if (row.expanded) expander_states.insert(AnatomyState::open);
+            record.row_expander.drawn_states.set(expander_states);
+        }
+        // The name as the paint shortens it to its column.
+        std::string shown_name;
+        details_detail::elide_to_width(*this, row.name, name_font, name.width, shown_name);
+        const Size name_measured = resolve_text_layout_utf8(shown_name, name_font).logical_size;
+        const double name_height = std::max(name_measured.height, name_font.size * 1.2);
+        const double name_ascent = std::max(name_font.size, name_height * 0.82);
+        record.property_name.drawn.set(Rect{name.x, name_baseline - name_ascent,
+                                            std::max(name.width, name_measured.width), name_height});
+        record.property_name.drawn_states.set(row_states);
+        if (row.editor == PropertyEditorKind::read_only) {
+            const FontSpec value_font = text_font((*impl_).font);
+            const double value_baseline = value.y + std::max(15.0 * s, value_font.size);
+            const Size value_measured = resolve_text_layout_utf8(row.value, value_font).logical_size;
+            const double value_height = std::max(value_measured.height, value_font.size * 1.2);
+            const double value_ascent = std::max(value_font.size, value_height * 0.82);
+            record.property_value.drawn.set(Rect{value.x, value_baseline - value_ascent,
+                                                 std::max(value.width, value_measured.width), value_height});
+            record.property_value.drawn_states.set(row_states);
+        }
+        if (!row.validation_message.empty()) {
+            const Rect validation{state.validation_bounds.x, state.validation_bounds.y - offset,
+                                  state.validation_bounds.width, state.validation_bounds.height};
+            const FontSpec validation_font = effective_font((*impl_).font_overridden
+                ? (*impl_).font : FontSpec{FontRole::content, 8.5, 600, false});
+            const std::string line = "! " + row.validation_message;
+            const double validation_baseline = validation.y + std::max(13.0 * s, validation_font.size);
+            const Size validation_measured = resolve_text_layout_utf8(line, validation_font).logical_size;
+            const double validation_height = std::max(validation_measured.height, validation_font.size * 1.2);
+            const double validation_ascent = std::max(validation_font.size, validation_height * 0.82);
+            record.validation.drawn.set(Rect{validation.x, validation_baseline - validation_ascent,
+                                             std::max(validation.width, validation_measured.width),
+                                             validation_height});
+            AnatomyStateSet validation_states = row_states;
+            validation_states.insert(AnatomyState::invalid);
+            record.validation.drawn_states.set(validation_states);
+        }
+        record.row_divider.drawn.set(Rect{padding, band.bottom() - 1.0,
+                                          std::max(0.0, bounds.width - padding * 2.0), 1.0});
+        record.row_divider.drawn_states.set(states);
     }
-    write_item_parts(anatomy().item_systems.front(), property_list_item_part_fields, record, geometry);
+    return record;
 }
 
 AnatomyStateSet PropertyList::realized_item_anatomy_states(std::size_t item) const {

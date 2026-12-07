@@ -7,11 +7,13 @@
 #include "gui_forms/window/window.hpp"
 
 #include "ancestor_facts.hpp"
+#include "../control/control/control_tree_access.hpp"
 #include "kept_resolutions.hpp"
 #include "style_place.hpp"
 #include "../theme/theme/forced_high_contrast.hpp"
 #include "../theme/theme/material_layers.hpp"
-#include "../theme/theme/recipe_fields.hpp"
+#include "../engine/theme_recipes/theme_recipes.hpp"
+#include "../theme/theme/visual_context_states.hpp"
 #include "../theme/contrast/theme_contrast.hpp"
 #include "../theme/dark_variant/dark_variant.hpp"
 #include "../types/painter/painter_support.hpp"
@@ -120,7 +122,7 @@ Color inherited_text(const Control& control, Color fallback) {
         facts.classes = above.classes.read();
         facts.inline_rules = above.inline_style_rules();
         facts.look_rules = above.look_rules();
-        facts.states = above.anatomy_states();
+        facts.states = detail::ControlTreeAccess::published_states(above);
         const SurfaceRoot* const window = above.attached_surface_root();
         if (window != nullptr) facts.media = window_media_facts(*window);
         if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
@@ -189,15 +191,47 @@ void Theme::provenance(const Control& control, ControlVisualRole role, ControlVi
     }
 }
 
+void Theme::part_provenance(const Control& control, const PartQuery& query,
+                            CompiledThemeRules::Resolution& resolution,
+                            CompiledThemeRules::PartProvenance& provenance) const {
+    CompiledThemeRules::PartFacts facts{};
+    facts.control_type = query.control_type.empty() ? control.anatomy().control_id : query.control_type;
+    facts.stable_id = control.stable_id().value();
+    facts.classes = control.classes.read();
+    facts.inline_rules = control.inline_style_rules();
+    facts.look_rules = control.look_rules();
+    facts.part = query.part;
+    facts.role = query.role;
+    facts.states = query.states;
+    facts.family = control_visual_role_name(query.family);
+    const SurfaceRoot* const window = control.attached_surface_root();
+    if (window != nullptr) facts.media = window_media_facts(*window);
+    if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+    std::vector<AncestorFacts> ancestors{};
+    detail::attach_ancestor_facts(control, engine_.rules(), ancestors, facts);
+    resolution = engine_.rules().resolve(facts);
+    engine_.rules().resolve_provenance(facts, provenance);
+}
+
 ResolvedFont Theme::resolve_font(const Control& control, FontSpec own) const noexcept {
     // The control's effective theme keeps its answer with the control's
     // place (style_place.hpp); another theme resolves afresh and keeps
     // nothing, since the place's answers are the effective theme's.
+    // It keeps it only inside the resolution writing scope; a read outside
+    // it that finds none resolves fresh and is counted
+    // (kept_resolutions.hpp).
     const bool effective = this == &control.effective_theme();
     ResolvedFont kept{};
     if (effective && detail::StylePlaceAccess::kept_font(control, own, kept)) return kept;
-    const ResolvedFont result = resolve_font(control, own, {}, detail::visual_context_states(ControlVisualContext{}));
-    if (effective) detail::StylePlaceAccess::keep_font(control, own, result);
+    const AnatomyStateSet states = detail::visual_context_states(ControlVisualContext{});
+    const ResolvedFont result = resolve_font(control, own, {}, states);
+    if (!effective) return result;
+    if (detail::resolution_writing(control)) {
+        detail::StylePlaceAccess::keep_font(control, own, result);
+    } else {
+        detail::StylePlaceAccess::ask_font(control, own);
+        detail::note_fresh_resolution(control, "font", std::string_view{}, control.anatomy().control_id, states);
+    }
     return result;
 }
 
@@ -319,7 +353,7 @@ std::shared_ptr<const PaintGroupEffect> Theme::control_content_effect(const Cont
     facts.classes = control.classes.read();
     facts.inline_rules = owned;
     facts.look_rules = look;
-    facts.states = control.anatomy_states();
+    facts.states = detail::ControlTreeAccess::published_states(control);
     if (root != nullptr) facts.media = window_media_facts(*root);
     facts.user_rules = user;
     const CompiledThemeRules& rules = engine_.rules();
@@ -390,11 +424,19 @@ bool Theme::declares_clarity(const Control& control) const noexcept {
     // The control's effective theme keeps its answer with the control's
     // place (style_place.hpp), as resolve_font does; another theme
     // resolves afresh and keeps nothing.
+    // It keeps it only inside the resolution writing scope; a read outside
+    // it that finds none resolves fresh and is counted.
     const bool effective = this == &control.effective_theme();
     bool kept = false;
     if (effective && detail::StylePlaceAccess::kept_clarity(control, kept)) return kept;
     const bool clear = clarity_declared(control, engine_.rules());
-    if (effective) detail::StylePlaceAccess::keep_clarity(control, clear);
+    if (!effective) return clear;
+    if (detail::resolution_writing(control)) {
+        detail::StylePlaceAccess::keep_clarity(control, clear);
+    } else {
+        detail::note_fresh_resolution(control, "clarity", std::string_view{}, control.anatomy().control_id,
+                                      AnatomyStateSet{});
+    }
     return clear;
 }
 
@@ -414,10 +456,16 @@ ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole r
                                      AnatomyStateSet states, std::string_view part,
                                      std::string_view control_type) const {
     // The control's kept result in these facts (N90), else the cascade's,
-    // kept for the next call.
-    detail::KeptResolutions& kept = detail::kept_resolutions_of(control);
+    // kept only inside the resolution writing scope (the settle and the
+    // frame); a read outside it resolves fresh, keeps nothing and is
+    // counted (kept_resolutions.hpp).
+    const bool writing = detail::resolution_writing(control);
+    const detail::KeptResolutions* const found =
+        writing ? &detail::kept_resolutions_of(control) : detail::current_kept_resolutions(control);
     const detail::KeptPlacement placement = detail::kept_placement_of(control, engine_.rules());
-    for (const detail::KeptRecipe& entry : kept.recipes) {
+    const std::vector<detail::KeptRecipe> none{};
+    const std::vector<detail::KeptRecipe>& entries = found == nullptr ? none : (*found).recipes;
+    for (const detail::KeptRecipe& entry : entries) {
         const bool same = entry.resolver == this && entry.placement == placement && entry.role == role &&
                           entry.context == context && entry.states == states && entry.part == part &&
                           entry.control_type == control_type;
@@ -428,12 +476,23 @@ ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole r
                                             !detail::ancestor_states_match(control, entry.ancestor_states))) {
             continue;
         }
+        if (detail::published_checking()) {
+            bool fresh_reads = false;
+            const ResolvedControlRecipe fresh =
+                resolve_from_rules(control, role, context, states, part, control_type, ThemeItem{}, fresh_reads);
+            detail::check_kept_recipe(control, entry, fresh);
+        }
         return entry.recipe;
     }
     bool reads_ancestor_states = false;
     ResolvedControlRecipe resolved =
         resolve_from_rules(control, role, context, states, part, control_type, ThemeItem{}, reads_ancestor_states);
-    if (kept.recipes.size() >= detail::maximum_kept_recipes) kept.recipes.clear();
+    if (!writing) {
+        detail::note_fresh_resolution(control, "recipe", part, control_type, states);
+        return resolved;
+    }
+    detail::KeptResolutions& kept = detail::kept_storage_of(control);
+    if (kept.recipes.size() >= detail::maximum_kept_recipes) detail::clear_full_entries(kept, kept.recipes);
     detail::KeptRecipe entry{this,
                              placement,
                              role,
@@ -445,7 +504,21 @@ ResolvedControlRecipe Theme::resolve(const Control& control, ControlVisualRole r
                              {},
                              resolved};
     if (reads_ancestor_states) detail::fill_ancestor_states(control, entry.ancestor_states);
+    // Whether the window's activity enters this recipe (kept_resolutions.hpp):
+    // resolved once more under the other activity, in a resting state only.
+    if (detail::activity_shows(states) &&
+        (context.surface == ControlSurfaceState::normal || context.surface == ControlSurfaceState::deactivated)) {
+        ControlVisualContext other_context = context;
+        other_context.surface = context.surface == ControlSurfaceState::normal ? ControlSurfaceState::deactivated
+                                                                               : ControlSurfaceState::normal;
+        bool other_reads = false;
+        const ResolvedControlRecipe other = resolve_from_rules(control, role, other_context,
+                                                               detail::with_activity_flipped(states), part,
+                                                               control_type, ThemeItem{}, other_reads);
+        entry.reads_activity = !detail::same_recipe(resolved, other);
+    }
     kept.recipes.push_back(std::move(entry));
+    detail::publish_activity_reading(control, kept);
     return resolved;
 }
 

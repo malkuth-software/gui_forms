@@ -42,6 +42,13 @@ class RecordTests(unittest.TestCase):
                                                                  ENVIRONMENT)
         self.assertEqual(record['sdk_version'], '15.2')
 
+    def test_without_sdk_version_the_cache_manifests_sdk_is_recorded(self) -> None:
+        # The SDK the build used (the harness pins macOS 15), not xcrun's newest.
+        manifest: dict[str, object] = dict(cache_manifest('macos-arm64'), sdk_version='15.5')
+        environment: dict[str, str] = {name: value for name, value in ENVIRONMENT.items() if name != 'SDK_VERSION'}
+        record: dict[str, object] = sdk_manifest.platform_record('macos-arm64', manifest, environment)
+        self.assertEqual(record['sdk_version'], '15.5')
+
     def test_a_cache_manifest_of_another_platform_is_refused(self) -> None:
         with self.assertRaisesRegex(sdk_manifest.ManifestError, 'not linux-arm64'):
             sdk_manifest.platform_record('linux-arm64', cache_manifest('linux-x64'), ENVIRONMENT)
@@ -77,6 +84,16 @@ class AssembleTests(unittest.TestCase):
         del records['windows-x64']
         with self.assertRaisesRegex(sdk_manifest.ManifestError, 'windows-x64'):
             sdk_manifest.assemble('1.0.4', REVISION, records)
+
+    def test_windows_arm64_is_carried_when_recorded_and_not_yet_required(self) -> None:
+        # windows-arm64 (owner, 2026-12-05): optional until its jobs run on every push to main.
+        records: dict[str, dict[str, object]] = self.records()
+        del records['windows-arm64']
+        manifest: dict[str, object] = sdk_manifest.assemble('1.0.4', REVISION, records)
+        platforms: object = manifest['platforms']
+        assert isinstance(platforms, dict)
+        self.assertEqual(sorted(platforms), sorted(sdk_manifest.REQUIRED_PLATFORMS))
+        self.assertIn('windows-arm64', sdk_manifest.assemble('1.0.4', REVISION, self.records())['platforms'])
 
     def test_a_record_of_another_revision_is_refused(self) -> None:
         records: dict[str, dict[str, object]] = self.records()

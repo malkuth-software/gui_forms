@@ -321,8 +321,15 @@ elseif(GUI_FORMS_WINDOWS_MSVC_TARGET)
         get_filename_component(_gf_abi_compiler_dir "${CMAKE_C_COMPILER}" DIRECTORY)
         find_program(GUI_FORMS_LLVM_LIB NAMES llvm-lib HINTS "${_gf_abi_compiler_dir}" REQUIRED)
     endif()
+    # The machine: arm64 on windows-arm64 (CMAKE_SYSTEM_PROCESSOR ARM64, which
+    # cmake/llvm22-windows-msvc.cmake sets), else x64.
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|aarch64)$")
+        set(_gf_abi_lib_machine arm64)
+    else()
+        set(_gf_abi_lib_machine x64)
+    endif()
     add_custom_command(TARGET gui_forms_abi POST_BUILD
-        COMMAND "${GUI_FORMS_LLVM_LIB}" /nologo /machine:x64
+        COMMAND "${GUI_FORMS_LLVM_LIB}" /nologo /machine:${_gf_abi_lib_machine}
             "/def:${_gf_abi_generated}/${_gf_abi_output_name}.def"
             "/name:${_gf_abi_output_name}.dll"
             "/out:$<TARGET_LINKER_FILE:gui_forms_abi>"

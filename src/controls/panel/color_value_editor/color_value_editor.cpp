@@ -1,7 +1,8 @@
 #include "gui_forms/controls/color_value_editor.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/weak_member_callback.hpp"
 #include "../panel_anatomy.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/window.hpp"
 #include "color_value_editor_ic_checks.hpp"
@@ -23,6 +24,10 @@ ColorValueEditor::ColorValueEditor(StableId stable_id, Color initial_value)
     : Panel(std::move(stable_id)), value_(initial_value) {
     set_paint_plane(PaintPlane::control);
     border_style = BorderStyle::none;
+    paint_declared_parts(typeid(ColorValueEditor));
+    // Its routine reads its published states, its value and the built-in
+    // scroll bars, whose hover changes with paint marks.
+    follow_framework_states(typeid(ColorValueEditor));
 }
 
 void ColorValueEditor::initialize_control_tree() {
@@ -137,7 +142,7 @@ void ColorValueEditor::commit(std::string_view text) {
         if (editor_) (*editor_).set_visual_status(ControlVisualStatus::invalid);
         const PropertyEditorInputError failure{
             std::string(text), "Color must be #RRGGBB or #RRGGBBAA"};
-        edit_failed_.emit(failure);
+        gui_forms::detail::call_out_last(edit_failed_, failure);
         return;
     }
     accept_colour(*parsed.value());
@@ -223,7 +228,8 @@ bool ColorValueEditor::open_picker() {
         return true;
     }
     (*presentation_.open_state()).lease.scope = started;
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     return true;
 }
 
@@ -245,7 +251,8 @@ void ColorValueEditor::close_picker() noexcept {
     presentation_.finish_closing();
     if (!is_alive()) return;
     try {
-        invalidate(Dirty::paint | Dirty::semantics);
+        invalidate(Dirty::semantics);
+        invalidate_states();
     } catch (...) {
     }
 }
@@ -264,7 +271,8 @@ void ColorValueEditor::on_layer_dismissed(OverlayDismissReason) {
 void ColorValueEditor::on_overlay_revoked() {
     if (!presentation_.is_shown()) return;
     presentation_.finish_closing();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
 }
 
 void ColorValueEditor::on_mouse_down(MouseEventArgs& arguments) {
@@ -316,14 +324,16 @@ void ColorValueEditor::arrange(Rect final_bounds) {
 // The checkerboard's squares are content colours too: they are the
 // backdrop the value is judged against, the same in every theme.
 void ColorValueEditor::on_paint(Painter& painter, Rect) {
-    const Rect swatch = swatch_bounds();
+    const ColorValueEditor::Parts declared = parts();
+    const Rect swatch = declared.swatch.bounds;
     const AnatomyStateSet states = anatomy_states();
     PartPaint well;
     well.family = ControlVisualRole::editor;
     well.role = PartRole::well;
-    well.states = states;
+    well.states = declared.swatch.drawn_state_set();
     well.bounds = swatch;
     well.corner_radius.set(0.0);
+    well.key.set(PartKey{"swatch", {}, {}});
     paint_part(painter, *this, well);
     const Rect inside{swatch.x + 1.0, swatch.y + 1.0, std::max(0.0, swatch.width - 2.0),
                       std::max(0.0, swatch.height - 2.0)};
@@ -342,13 +352,17 @@ void ColorValueEditor::on_paint(Painter& painter, Rect) {
     fill.family = ControlVisualRole::editor;
     fill.role = PartRole::fill;
     fill.states = states;
+    // The checker squares and the value fill are no anatomy part: keyed
+    // outside the anatomy, so that the checked comparison passes them by.
     for (std::size_t index = 0U; index < squares.size(); ++index) {
         fill.bounds = squares[index];
         fill.content_color.set(shades[index]);
+        fill.key.set(PartKey{"checker", {}, stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, fill);
     }
     fill.bounds = inside;
     fill.content_color.set(value_);
+    fill.key.set(PartKey{"value_fill", {}, {}});
     paint_part(painter, *this, fill);
 }
 
@@ -427,6 +441,8 @@ void ColorValueEditor::publish_part_geometry(std::span<PartGeometry> geometry) c
     if (editor_) {
         record.field = PartGeometry::from_bounds((*editor_).committed_arranged_bounds());
     }
+    // The swatch's well is drawn with the control's states.
+    record.swatch.drawn_states.set(anatomy_states());
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), color_value_editor_extra_part_fields, record, geometry);
 }

@@ -2,8 +2,13 @@
 
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
+#include <concepts>
 #include <exception>
 #include <utility>
+
+namespace gui_forms::detail {
+class CallOutCaller;
+} // namespace gui_forms::detail
 
 namespace gui_forms {
 
@@ -20,6 +25,15 @@ namespace gui_forms {
 // BackgroundWorker's work, a binding's format or parse handler, a Value's
 // validating handler), the caller invokes through call_delivering instead,
 // and a std::exception from the target comes back to it to deliver there.
+//
+// Invoking a delegate is itself a call-out (gui_forms/event/call_out/
+// call_out.hpp): the library passes its caller's token
+// (`delegate(caller, arguments...)`), and the call returns, [[nodiscard]],
+// whether that caller survived the target, so the compiler holds every
+// raise to the check. A site that cannot continue returns through its
+// declared edge. The caller-less form is for application code and for a
+// caller that the target cannot destroy (CallOutCaller::held_by_caller);
+// it returns true.
 template <typename... Arguments>
 class Delegate final {
 public:
@@ -50,24 +64,47 @@ public:
         return thunk_ != nullptr;
     }
 
-    constexpr void operator()(Arguments... arguments) const noexcept {
-        if (thunk_ != nullptr) {
-            thunk_(context_, nullptr, std::forward<Arguments>(arguments)...);
-        }
+    // Runs the target; whether `caller` survived it. The caller type is a
+    // template parameter only so that this header need not include
+    // call_out.hpp, which includes it.
+    template <std::same_as<detail::CallOutCaller> Caller>
+    [[nodiscard]] bool operator()(const Caller& caller, Arguments... arguments) const noexcept {
+        run(nullptr, arguments...);
+        const bool survived = caller.survived();
+        return survived;
     }
 
-    // As operator(), but a std::exception the target throws is kept in
+    // Runs the target from application code or a held caller: true.
+    [[nodiscard]] bool operator()(Arguments... arguments) const noexcept {
+        run(nullptr, arguments...);
+        return true;
+    }
+
+    // As the call, but a std::exception the target throws is kept in
     // `delivered` (passed empty) for the caller to deliver through its
     // contract's channel; any other exception still fails fast.
-    void call_delivering(std::exception_ptr& delivered, Arguments... arguments) const noexcept {
-        if (thunk_ != nullptr) {
-            thunk_(context_, &delivered, std::forward<Arguments>(arguments)...);
-        }
+    template <std::same_as<detail::CallOutCaller> Caller>
+    [[nodiscard]] bool call_delivering(const Caller& caller, std::exception_ptr& delivered,
+                                       Arguments... arguments) const noexcept {
+        run(&delivered, arguments...);
+        const bool survived = caller.survived();
+        return survived;
+    }
+
+    [[nodiscard]] bool call_delivering(std::exception_ptr& delivered, Arguments... arguments) const noexcept {
+        run(&delivered, arguments...);
+        return true;
     }
 
 private:
     constexpr Delegate(void* context, Thunk thunk) noexcept
         : context_(context), thunk_(thunk) {}
+
+    void run(std::exception_ptr* const delivered, Arguments&... arguments) const noexcept {
+        if (thunk_ != nullptr) {
+            thunk_(context_, delivered, std::forward<Arguments>(arguments)...);
+        }
+    }
 
     // The gate's targets: the bound call, with the gate's lvalue arguments
     // passed on as the delegate's own parameters (a by-value argument moves

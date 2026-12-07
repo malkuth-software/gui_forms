@@ -1,4 +1,5 @@
 #include "gui_forms/components/help_provider/help_provider.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../guidance_utilities.hpp"
 #include "gui_forms/control.hpp"
@@ -293,8 +294,12 @@ bool HelpProvider::request_help(const std::shared_ptr<Control>& target,
         std::move(text.help_line), std::move(text.keywords), (*entry).navigator,
         keyboard_initiated, false};
     ++request_count_;
-    detail::ControlProviderAccess::on_help_requested(*target, request);
-    if (!request.handled) help_requested_.emit(request);
+    if (!gui_forms::detail::call_out_to(gui_forms::detail::CallOutCaller::of(*this),
+                                        &detail::ControlProviderAccess::on_help_requested, *target, request)) {
+        return false;
+    }
+    if (!request.handled && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                         help_requested_, request)) return false;
     if (request.handled) ++handled_request_count_;
     return request.handled;
 }
@@ -316,7 +321,8 @@ bool HelpProvider::offer_window_help(HelpRequestEvent& request) {
         offered.navigator = (*entry).navigator;
     }
     ++request_count_;
-    help_requested_.emit(offered);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     help_requested_, offered)) return false;
     if (!offered.handled) return false;
     ++handled_request_count_;
     request.handled = true;

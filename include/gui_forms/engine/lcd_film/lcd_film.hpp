@@ -3,7 +3,7 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/engine/part_generator/part_generator.hpp"
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
 
 #include <cstddef>

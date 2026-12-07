@@ -2,25 +2,11 @@
 
 #include "../state/live_surface_state.hpp"
 
-#include <algorithm>
 #include <cstdint>
 #include <stxlib/threads.hpp>
 #include <utility>
 
 namespace gui_forms {
-namespace {
-
-struct DisconnectedOrMatchingWake final {
-    std::uint64_t sequence{};
-
-    [[nodiscard]] bool operator()(
-        const std::shared_ptr<detail::LiveSurfaceWake>& wake) const noexcept {
-        return !wake || (*wake).sequence == sequence;
-    }
-};
-
-} // namespace
-
 LiveSurfaceWakeConnection::LiveSurfaceWakeConnection(
     std::weak_ptr<detail::LiveSurfaceState> state,
     std::shared_ptr<detail::LiveSurfaceWake> wake) noexcept
@@ -51,10 +37,13 @@ void LiveSurfaceWakeConnection::disconnect() noexcept {
     (*wake_).connected.store(false, std::memory_order_release);
     if (const std::shared_ptr<gui_forms::detail::LiveSurfaceState> state = state_.lock()) {
         const stxlib::ScopedLock lock((*state).mutex);
-        std::erase_if((*state).wakes,
-                      DisconnectedOrMatchingWake{(*wake_).sequence});
-        std::erase_if((*state).presented_wakes,
-                      DisconnectedOrMatchingWake{(*wake_).sequence});
+        // A new list for each, made without throwing (LiveSurfaceWakeList::
+        // remove). The wake is already out (connected is false, and readers
+        // skip it), so a list that cannot be made for want of memory only
+        // keeps a dead entry until the next connect or disconnect leaves it
+        // out.
+        (*state).wakes.remove((*wake_).sequence);
+        (*state).presented_wakes.remove((*wake_).sequence);
     }
     state_.reset();
     wake_.reset();

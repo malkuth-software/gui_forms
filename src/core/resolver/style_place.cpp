@@ -134,8 +134,7 @@ StylePlace* StylePlaceAccess::place_of(const Control& control, const Theme& effe
         // context that serves its rules, leaves them standing; where the
         // ancestors themselves are read, they are of the old generation.
         if (!same || !place.above_serves || place.reads_further) {
-            place.clarity_known = false;
-            place.font_known = false;
+            forget_answers(place);
         }
         place.generation = generation;
         parent = &here;
@@ -162,17 +161,22 @@ KeptPlaceKey StylePlaceAccess::key_of(const Control& control, const Theme& effec
     return key;
 }
 
+bool StylePlaceAccess::answers_stand(const StylePlace& place, const Control& control) {
+    const MediaFacts media = window_media_facts(*place.root);
+    const std::uint64_t look = serial_of(control.look_rules());
+    const std::uint64_t owned = serial_of(control.inline_style_rules());
+    const bool same = place.answers_media == media && place.answers_look == look && place.answers_inline == owned;
+    return same;
+}
+
 StylePlace* StylePlaceAccess::answers_of(const Control& control) {
     StylePlace* const place = place_of(control);
     if (place == nullptr) return nullptr;
-    const MediaFacts media = window_media_facts(*(*place).root);
-    const std::uint64_t look = serial_of(control.look_rules());
-    const std::uint64_t owned = serial_of(control.inline_style_rules());
-    const bool same = (*place).answers_media == media && (*place).answers_look == look &&
-                      (*place).answers_inline == owned;
-    if (!same) {
-        (*place).clarity_known = false;
-        (*place).font_known = false;
+    if (!answers_stand(*place, control)) {
+        const MediaFacts media = window_media_facts(*(*place).root);
+        const std::uint64_t look = serial_of(control.look_rules());
+        const std::uint64_t owned = serial_of(control.inline_style_rules());
+        forget_answers(*place);
         (*place).answers_media = media;
         (*place).answers_look = look;
         (*place).answers_inline = owned;
@@ -182,8 +186,8 @@ StylePlace* StylePlaceAccess::answers_of(const Control& control) {
 
 bool StylePlaceAccess::kept_clarity(const Control& control, bool& clear) noexcept {
     try {
-        const StylePlace* const place = answers_of(control);
-        if (place == nullptr || !(*place).clarity_known) return false;
+        const StylePlace* const place = place_of(control);
+        if (place == nullptr || !(*place).clarity_known || !answers_stand(*place, control)) return false;
         clear = (*place).clarity;
         return true;
     } catch (const std::exception&) {
@@ -202,11 +206,43 @@ void StylePlaceAccess::keep_clarity(const Control& control, const bool clear) no
     }
 }
 
+void StylePlaceAccess::forget_answers(StylePlace& place) noexcept {
+    place.clarity_known = false;
+    for (StylePlace::KeptFont& entry : place.fonts) entry.known = false;
+}
+
+StylePlace::KeptFont* StylePlaceAccess::font_entry(StylePlace& place, const FontSpec& own) noexcept {
+    for (std::size_t index = 0U; index < place.fonts_asked; ++index) {
+        if (place.fonts[index].own == own) return &place.fonts[index];
+    }
+    return nullptr;
+}
+
+StylePlace::KeptFont& StylePlaceAccess::font_entry_for(StylePlace& place, const FontSpec& own) noexcept {
+    StylePlace::KeptFont* const found = font_entry(place, own);
+    if (found != nullptr) return *found;
+    std::size_t index = place.fonts_asked;
+    if (index < StylePlace::kept_font_capacity) {
+        ++place.fonts_asked;
+    } else {
+        index = place.fonts_next;
+        place.fonts_next = static_cast<std::uint8_t>((index + 1U) % StylePlace::kept_font_capacity);
+    }
+    StylePlace::KeptFont& entry = place.fonts[index];
+    entry.own = own;
+    entry.font = ResolvedFont{};
+    entry.known = false;
+    return entry;
+}
+
 bool StylePlaceAccess::kept_font(const Control& control, const FontSpec& own, ResolvedFont& resolved) noexcept {
     try {
-        const StylePlace* const place = answers_of(control);
-        if (place == nullptr || !(*place).font_known || !((*place).font_own == own)) return false;
-        resolved = (*place).font;
+        StylePlace* const place = place_of(control);
+        if (place == nullptr) return false;
+        const StylePlace::KeptFont* const entry = font_entry(*place, own);
+        if (entry == nullptr || !(*entry).known) return false;
+        if (!answers_stand(*place, control)) return false;
+        resolved = (*entry).font;
         return true;
     } catch (const std::exception&) {
         return false;
@@ -217,9 +253,19 @@ void StylePlaceAccess::keep_font(const Control& control, const FontSpec& own, co
     try {
         StylePlace* const place = answers_of(control);
         if (place == nullptr) return;
-        (*place).font_own = own;
-        (*place).font = resolved;
-        (*place).font_known = true;
+        StylePlace::KeptFont& entry = font_entry_for(*place, own);
+        entry.font = resolved;
+        entry.known = true;
+    } catch (const std::exception&) {
+        return;
+    }
+}
+
+void StylePlaceAccess::ask_font(const Control& control, const FontSpec& own) noexcept {
+    try {
+        StylePlace* const place = place_of(control);
+        if (place == nullptr) return;
+        static_cast<void>(font_entry_for(*place, own));
     } catch (const std::exception&) {
         return;
     }

@@ -3,9 +3,10 @@
 #include "gui_forms/controls/plot_view_palette.hpp"
 #include "gui_forms/plots/colormap/colormap.hpp"
 
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../../basic/number_text.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -559,12 +560,19 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
                        std::span<const PlotEngineSeries> series, std::span<const PlotEngineAnnotation> annotations,
                        double device_scale) {
     const ControlVisualContext context = part_visual_context(owner, states);
-    const ControlVisualRecipe& recipe = owner.effective_theme().resolve(ControlVisualRole::editor, context);
+    const ControlVisualRecipe& recipe = product::floor_recipe(owner, ControlVisualRole::editor, context);
+    // The legend is laid out before any part is drawn: the view's
+    // declaration reads its frame (PlotView::publish_part_geometry), and a
+    // part drawn before it would be checked against a frame not yet made.
+    lay_out_legend(painter, owner, series, options.show_legend);
     PartPaint part{};
     part.states = states;
     part.family = ControlVisualRole::panel;
     part.role = PartRole::face;
     part.bounds = layout_.bounds;
+    // Every draw is keyed (stage C, 2.10): the anatomy's parts by name, the
+    // rest by what they draw. The region's ground is no anatomy part.
+    part.key.set(PartKey{"face", {}, {}});
     paint_part(painter, owner, part);
     if (!options.title.empty()) {
         part.role = PartRole::caption;
@@ -572,6 +580,7 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
         part.text = lend_paint_text(options.title);
         part.font = owner.effective_font(FontSpec{FontRole::control, 13.0, 600, false});
         part.alignment = PartTextAlignment::center;
+        part.key.set(PartKey{"title", {}, {}});
         paint_part(painter, owner, part);
         part.text = {};
     }
@@ -579,6 +588,7 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
     part.role = PartRole::plot;
     part.bounds = layout_.plot;
     part.alignment = PartTextAlignment::start;
+    part.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, owner, part);
     if (layout_.plot.width <= 0.0 || layout_.plot.height <= 0.0) return;
     prepare(series, device_scale);
@@ -643,6 +653,7 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
         for (std::size_t index = 0U; index < laid; ++index) {
             part.bounds = placed[index];
             part.text = lend_paint_text(annotations[index].text);
+            part.key.set(PartKey{"annotation", "note", stxlib::Optional<std::size_t>::of(index)});
             paint_part(painter, owner, part);
         }
         part.text = {};
@@ -653,9 +664,12 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
         const Point at = *crosshair_;
         part.family = ControlVisualRole::panel;
         part.role = PartRole::crosshair;
+        // Two lines across the plot: pieces of the crosshair part.
         part.bounds = Rect{std::floor(at.x), layout_.plot.y, 1.0, layout_.plot.height};
+        part.key.set(PartKey{"crosshair", "line", stxlib::Optional<std::size_t>::of(0U)});
         paint_part(painter, owner, part);
         part.bounds = Rect{layout_.plot.x, std::floor(at.y), layout_.plot.width, 1.0};
+        part.key.set(PartKey{"crosshair", "line", stxlib::Optional<std::size_t>::of(1U)});
         paint_part(painter, owner, part);
         std::string coordinates = format_value(primary.transform.x_from_device(at.x));
         coordinates += ", ";
@@ -665,6 +679,7 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
         part.alignment = PartTextAlignment::start;
         part.bounds = Rect{layout_.plot.x + 4.0, layout_.plot.y + 2.0, layout_.plot.width - 8.0, tick_label_height};
         part.text = lend_paint_text(coordinates);
+        part.key.set(PartKey{"crosshair_label", {}, {}});
         paint_part(painter, owner, part);
         part.text = {};
     }
@@ -702,15 +717,12 @@ void PlotEngine::paint(Painter& painter, const Control& owner, AnatomyStateSet s
     painter.restore();
 
     paint_axes(painter, owner, states, device_scale);
-    if (options.show_legend) {
-        paint_legend(painter, owner, states, series);
-    } else {
-        legend_count_ = 0U;
-    }
+    if (options.show_legend) paint_legend(painter, owner, states, series);
     if (states.contains(AnatomyState::focus_visible)) {
         part.family = ControlVisualRole::editor;
         part.role = PartRole::focus;
         part.bounds = Rect{layout_.plot.x - 2.0, layout_.plot.y - 2.0, layout_.plot.width + 4.0, layout_.plot.height + 4.0};
+        part.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, owner, part);
     }
 }
@@ -736,7 +748,7 @@ void PlotEngine::paint_series(Painter& painter, const Control& owner, std::size_
 
 void PlotEngine::paint_axes(Painter& painter, const Control& owner, AnatomyStateSet states, double device_scale) {
     const ControlVisualContext context = part_visual_context(owner, states);
-    const ControlVisualRecipe& recipe = owner.effective_theme().resolve(ControlVisualRole::editor, context);
+    const ControlVisualRecipe& recipe = product::floor_recipe(owner, ControlVisualRole::editor, context);
     const FontSpec label_font = owner.effective_font(FontSpec{FontRole::control, 11.0, 400, false});
     const std::span<const plots::Axis> xs = model_.x_axes();
     const std::span<const plots::Axis> ys = model_.y_axes();
@@ -763,6 +775,11 @@ void PlotEngine::paint_axes(Painter& painter, const Control& owner, AnatomyState
         if (side == plots::AxisSide::top) part.bounds = Rect{layout_.plot.x, layout_.plot.y, layout_.plot.width, 1.0};
         if (side == plots::AxisSide::left) part.bounds = Rect{layout_.plot.x, layout_.plot.y, 1.0, layout_.plot.height};
         if (side == plots::AxisSide::right) part.bounds = Rect{layout_.plot.x + layout_.plot.width - 1.0, layout_.plot.y, 1.0, layout_.plot.height};
+        // The primary axes (slots 0 and 2) are the x_axis and y_axis parts;
+        // the secondary ones are no anatomy parts.
+        if (slot == 0U) part.key.set(PartKey{"x_axis", {}, {}});
+        if (slot == 2U) part.key.set(PartKey{"y_axis", {}, {}});
+        if (slot == 1U || slot == 3U) part.key.set(PartKey{"secondary_axis", horizontal ? "top" : "right", {}});
         paint_part(painter, owner, part);
         static_cast<void>(marks_.paint_ticks(painter, ticks_[slot], side, made.transform, tick_length, stroke));
         // The labels.
@@ -786,6 +803,7 @@ void PlotEngine::paint_axes(Painter& painter, const Control& owner, AnatomyState
                 part.bounds = Rect{x, y, width, tick_label_height};
                 part.alignment = side == plots::AxisSide::left ? PartTextAlignment::end : PartTextAlignment::start;
             }
+            part.key.set(PartKey{"tick_label", "tick", stxlib::Optional<std::size_t>::of(tick)});
             paint_part(painter, owner, part);
         }
         // The axis title.
@@ -803,13 +821,17 @@ void PlotEngine::paint_axes(Painter& painter, const Control& owner, AnatomyState
             part.bounds = Rect{x, band.y, axis_title_band, band.height};
             part.orientation = side == plots::AxisSide::left ? TextOrientation::bottom_to_top : TextOrientation::top_to_bottom;
         }
+        part.key.set(PartKey{"axis_title", "axis", stxlib::Optional<std::size_t>::of(slot)});
         paint_part(painter, owner, part);
         part.orientation = TextOrientation::horizontal;
     }
 }
 
-void PlotEngine::paint_legend(Painter& painter, const Control& owner, AnatomyStateSet states,
-                              std::span<const PlotEngineSeries> series) {
+void PlotEngine::lay_out_legend(Painter& painter, const Control& owner, std::span<const PlotEngineSeries> series,
+                                const bool shown) {
+    legend_count_ = 0U;
+    legend_frame_ = Rect{};
+    if (!shown) return;
     const FontSpec label_font = owner.effective_font(FontSpec{FontRole::control, 11.0, 400, false});
     std::array<double, legend_capacity> widths{};
     std::size_t count = 0U;
@@ -819,17 +841,24 @@ void PlotEngine::paint_legend(Painter& painter, const Control& owner, AnatomySta
         legend_series_[count] = index;
         count = count + 1U;
     }
-    legend_count_ = 0U;
     if (count == 0U) return;
     const plots::LegendStyle style{};
     const plots::LegendLayout laid = plots::layout_legend(style, layout_.plot, std::span<const double>(widths.data(), count),
                                                           std::span<plots::LegendEntryLayout>(legend_entries_.data(), count));
     legend_count_ = laid.entry_count;
+    legend_frame_ = laid.frame;
+}
+
+void PlotEngine::paint_legend(Painter& painter, const Control& owner, AnatomyStateSet states,
+                              std::span<const PlotEngineSeries> series) {
+    if (legend_count_ == 0U) return;
+    const FontSpec label_font = owner.effective_font(FontSpec{FontRole::control, 11.0, 400, false});
     PartPaint part{};
     part.states = states;
     part.family = ControlVisualRole::panel;
     part.role = PartRole::legend;
-    part.bounds = laid.frame;
+    part.bounds = legend_frame_;
+    part.key.set(PartKey{"legend", {}, {}});
     paint_part(painter, owner, part);
     part.role = PartRole::legend_entry;
     part.font = label_font;
@@ -841,6 +870,8 @@ void PlotEngine::paint_legend(Painter& painter, const Control& owner, AnatomySta
         part.bounds = legend_entries_[entry].label;
         part.text = lend_paint_text(series[position].label);
         part.tone = hidden ? PartTextTone::secondary : PartTextTone::ordinary;
+        // An entry's label is a piece of the legend part.
+        part.key.set(PartKey{"legend", "entry", stxlib::Optional<std::size_t>::of(entry)});
         paint_part(painter, owner, part);
     }
 }
@@ -1173,7 +1204,7 @@ namespace gui_forms {
 
 PlotPalette resolve_plot_palette(const Control& owner) {
     const ControlVisualContext context = part_visual_context(owner, owner.anatomy_states());
-    const ControlVisualRecipe& recipe = owner.effective_theme().resolve(ControlVisualRole::editor, context);
+    const ControlVisualRecipe& recipe = product::floor_recipe(owner, ControlVisualRole::editor, context);
     const Color rule = detail::rule_colour(recipe);
     PlotPalette palette{};
     palette.grid_major = detail::with_alpha(rule, detail::grid_major_alpha);
@@ -1188,7 +1219,7 @@ PlotPalette resolve_plot_palette(const Control& owner) {
 Color plot_series_color(const Control& owner, std::size_t position) noexcept {
     const std::size_t step = (position * detail::series_accent_stride + detail::series_accent_first) % 256U;
     const AccentIndex accent{static_cast<std::uint8_t>(step)};
-    Color color = owner.effective_theme().accent(accent);
+    Color color = product::accent_colour(owner, accent);
     color.alpha = 255U;
     return color;
 }

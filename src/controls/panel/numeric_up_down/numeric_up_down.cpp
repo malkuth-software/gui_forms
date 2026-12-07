@@ -13,6 +13,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../basic/number_text.hpp"
 #include "numeric_up_down_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <array>
 #include <algorithm>
@@ -153,6 +154,7 @@ NumericUpDown::NumericUpDown(StableId stable_id) : UpDownBase(std::move(stable_i
     // still take the pointer.
     set_paint_plane(PaintPlane::control);
     set_tool_tip_presentation(ToolTipPresentation::field_hint);
+    paint_declared_parts(typeid(NumericUpDown));
     border_style = BorderStyle::line;
     // A field's ground: the theme's editor role, resolved per colour scheme
     // (no colour written here, which would fix the light paper in every
@@ -365,7 +367,7 @@ void NumericUpDown::on_paint_overlay(Painter& painter, Rect local_damage) {
         scrub_glow_effect_.attach(*entry, effect_default_seed(stable_id().value(), ScrubGlow::declaration.name),
                                   FrameClock::now());
     }
-    const Color accent = effective_theme().basic_style().accent;
+    const Color accent = product::basic_style(*this).accent;
     EffectColours colours{};
     colours.primary = accent;
     colours.secondary = accent;

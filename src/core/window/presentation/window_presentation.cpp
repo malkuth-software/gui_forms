@@ -1,4 +1,5 @@
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/live_surface.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 
@@ -55,7 +56,7 @@ public:
         // The handler re-arms the host's drain. It is the host's callback (set
         // only when non-empty), so its exception is a defect, reported and
         // stopped at the fail-fast gate (STXC A5, class (b)).
-        call_object_failing_fast("live_surface.idle_wake", (*state).handler);
+        call_out_last_gated("live_surface.idle_wake", (*state).handler);
     }
 private:
     std::weak_ptr<LiveSurfaceIdleWake> state_{};
@@ -142,8 +143,8 @@ void Window::notice_framebuffer_available() {
 void Window::notify_live_presented(std::uint64_t duration_nanoseconds,
                                    PresentedArea presented) {
     require_root_thread("live surface presentation report");
-    metrics_.record_screen_copy(presented.copy_nanoseconds);
-    metrics_.record_live_present(duration_nanoseconds, presented.device_pixels,
+    owned_metrics().record_screen_copy(presented.copy_nanoseconds);
+    owned_metrics().record_live_present(duration_nanoseconds, presented.device_pixels,
                                  presented.rectangles);
 }
 
@@ -192,7 +193,7 @@ bool Window::queue_live_surface_presentation(
     const Control::Ptr& control, std::shared_ptr<LiveSurface> surface) {
     require_root_thread("live-surface presentation");
     if (!control || !surface || !(*control).is_alive() ||
-        !detail::ControlTreeAccess::indexed_by(*control, control_table())) {
+        !detail::ControlTreeAccess::indexed_by(*control, segment())) {
         return false;
     }
     std::pair<
@@ -297,14 +298,14 @@ void Window::set_live_surface_idle_waiting(const bool waiting) {
 // recursion-bound: maximum_control_tree_depth; stack 96 bytes per level
 void Window::collect_visible_overlay_rectangles(
     const Control::Ptr& control, std::vector<Rect>& rectangles) const {
-    if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) ||
+    if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) ||
         !(*control).effectively_visible()) {
         return;
     }
-    if (detail::ControlTreeAccess::paint_plane_(*control) == PaintPlane::overlay) {
+    if (detail::ControlTreeAccess::placed_plane(*control) == PaintPlane::overlay) {
         const Rect bounds = Rect::intersection(
             absolute_bounds_of(*control),
-            {0.0, 0.0, client_size_.width, client_size_.height});
+            {0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
         if (!bounds.empty()) rectangles.push_back(bounds);
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(*control)) {
@@ -315,12 +316,52 @@ void Window::collect_visible_overlay_rectangles(
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 224 bytes per level
+void Window::collect_painted_subtree(const Control& control, std::vector<Rect>& rectangles) const {
+    if (!control.is_alive() || !detail::ControlTreeAccess::indexed_by(control, segment()) ||
+        !control.visible.read()) {
+        return;
+    }
+    if (detail::ControlTreeAccess::placed_plane(control) != PaintPlane::overlay) {
+        const Rect cover = Rect::intersection(paint_damage_bounds_of(control),
+                                              {0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
+        if (!cover.empty()) rectangles.push_back(cover);
+    }
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
+        if (child) collect_painted_subtree(*child, rectangles);
+    }
+}
+
+void Window::collect_painted_above(const Control& live, std::vector<Rect>& rectangles) const {
+    // Children paint after their parent, so they are drawn over its surface.
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(live)) {
+        if (child) collect_painted_subtree(*child, rectangles);
+    }
+    // Siblings paint in order: each one after the live control's branch is
+    // drawn over it, at every level up to the root.
+    const Control* branch = &live;
+    for (Control::Ptr parent = live.parent(); parent; parent = (*parent).parent()) {
+        bool after = false;
+        for (const Control::Ptr& sibling : detail::ControlTreeAccess::children_(*parent)) {
+            if (!sibling) continue;
+            if (sibling.get() == branch) {
+                after = true;
+                continue;
+            }
+            if (after) collect_painted_subtree(*sibling, rectangles);
+        }
+        branch = parent.get();
+    }
+}
+
+// Recurses once per control level: bounded by maximum_control_tree_depth
+// (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 224 bytes per level
 void Window::collect_overlay_attachment_cover(const Control& control, const Rect root_cover,
                                               std::vector<Rect>& rectangles) const {
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
-        if (!child || !(*child).is_alive() || !detail::ControlTreeAccess::indexed_by(*child, control_table()) || !(*child).visible.read()) continue;
+        if (!child || !(*child).is_alive() || !detail::ControlTreeAccess::indexed_by(*child, segment()) || !(*child).visible.read()) continue;
         const Rect cover = Rect::intersection(paint_damage_bounds_of(*child),
-                                              {0.0, 0.0, client_size_.width, client_size_.height});
+                                              {0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
         if (!cover.empty() && !root_cover.contains(cover)) rectangles.push_back(cover);
         collect_overlay_attachment_cover(*child, root_cover, rectangles);
     }
@@ -360,31 +401,32 @@ Window::take_live_surface_presentations(const bool include_unchanged,
     result.reserve(live_surface_registrations_.size());
 
     // Direct live presentation is a fast path through retained composition,
-    // not an always-on-top plane. Gather overlay ownership once, then subtract
-    // those pixels from each live presentation. Uncovered spectrum/video pixels
+    // not an always-on-top plane. Gather overlay ownership once, and for each
+    // surface what its window paints above it (collect_painted_above), then
+    // subtract those pixels from its presentation. Uncovered spectrum/video pixels
     // therefore keep advancing while a menu or a tooltip is open without
     // allowing the live lane to paint over it (owner ruling D6: only the
     // covered pixels are suspended). The rectangles are kept while nothing
     // they depend on changed (audit C8).
     OverlayCoverKey cover_key{};
-    cover_key.layout_pass = layout_pass_sequence_;
-    cover_key.semantic_generation = semantic_generation_;
-    cover_key.mutation_sequence = mutation_sequence_;
-    cover_key.overlay_count = overlays_.size();
-    cover_key.client_size = client_size_;
+    cover_key.layout_pass = owned_layout_pass_sequence();
+    cover_key.semantic_generation = owned_semantic_generation();
+    cover_key.mutation_sequence = owned_mutation_sequence();
+    cover_key.overlay_count = owned_overlays().size();
+    cover_key.client_size = owned_client_extent().size();
     cover_key.valid = true;
     if (!(cover_key == overlay_cover_key_)) {
         overlay_cover_rectangles_.clear();
-        collect_visible_overlay_rectangles(root_, overlay_cover_rectangles_);
-        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+        collect_visible_overlay_rectangles(owned_root(), overlay_cover_rectangles_);
+        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : owned_overlays()) {
             if (!overlay) continue;
             const Control::Ptr overlay_root = (*overlay).overlay();
-            if (!overlay_root || !(*overlay_root).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay_root, control_table()) ||
+            if (!overlay_root || !(*overlay_root).is_alive() || !detail::ControlTreeAccess::indexed_by(*overlay_root, segment()) ||
                 !(*overlay_root).visible.read()) {
                 continue;
             }
             const Rect root_cover = Rect::intersection(paint_damage_bounds_of(*overlay_root),
-                                                       {0.0, 0.0, client_size_.width, client_size_.height});
+                                                       {0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
             if (!root_cover.empty()) overlay_cover_rectangles_.push_back(root_cover);
             collect_overlay_attachment_cover(*overlay_root, root_cover, overlay_cover_rectangles_);
             collect_visible_overlay_rectangles(overlay_root, overlay_cover_rectangles_);
@@ -396,7 +438,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
              live_surface_registrations_.begin();
          iterator != live_surface_registrations_.end();) {
         const Control::Ptr control = (*iterator).second.control.lock();
-        if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table()) ||
+        if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment()) ||
             !(*iterator).second.surface) {
             iterator = live_surface_registrations_.erase(iterator);
             continue;
@@ -412,7 +454,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         // Hidden/covered generations must not cause an endless idle rearm.
         registration.observed_epoch = snapshot.epoch;
         registration.observed_generation = snapshot.published_generation;
-        if (occluded_ || !(*control).visible.read() || !(*control).effectively_visible()) {
+        if (owned_occluded() || !(*control).visible.read() || !(*control).effectively_visible()) {
             // Retained painting owns these pixels until the next presentation.
             registration.placed = false;
             ++iterator;
@@ -432,7 +474,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             registration.pairing_waited = false;
         } else if (!registration.pairing_waited && registration.placed) {
             registration.pairing_waited = true;
-            metrics_.record_live_pairing_wait();
+            owned_metrics().record_live_pairing_wait();
             ++iterator;
             continue;
         }
@@ -445,7 +487,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         for (Control::Ptr ancestor = (*control).parent();
              ancestor && valid && !clip.empty();
              ancestor = (*ancestor).parent()) {
-            if (!(*ancestor).is_alive() || !detail::ControlTreeAccess::indexed_by(*ancestor, control_table()) ||
+            if (!(*ancestor).is_alive() || !detail::ControlTreeAccess::indexed_by(*ancestor, segment()) ||
                 !(*ancestor).visible.read()) {
                 valid = false;
                 break;
@@ -454,13 +496,36 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         }
         if (!valid || clip.empty()) registration.placed = false;
         if (valid && !clip.empty()) {
-            // Overlays crossing this clip, in tree order. Their pixels belong
-            // to retained painting, which also draws the live frame beneath;
-            // a new generation damages the share of them it changed (below).
+            // What is drawn above the surface in its own planes, kept while
+            // the cover key holds: a control painted after the live control
+            // covers its frame as an overlay does (the copy is no top plane).
+            const bool above_current = registration.above_known &&
+                registration.above_layout_pass == cover_key.layout_pass &&
+                registration.above_semantic_generation == cover_key.semantic_generation &&
+                registration.above_mutation_sequence == cover_key.mutation_sequence &&
+                registration.above_client_size == cover_key.client_size;
+            if (!above_current) {
+                registration.above_covers.clear();
+                collect_painted_above(*control, registration.above_covers);
+                registration.above_layout_pass = cover_key.layout_pass;
+                registration.above_semantic_generation = cover_key.semantic_generation;
+                registration.above_mutation_sequence = cover_key.mutation_sequence;
+                registration.above_client_size = cover_key.client_size;
+                registration.above_known = true;
+            }
+            // Covers crossing this clip: the overlays in tree order, then
+            // what paints above the surface. Their pixels belong to retained
+            // painting, which also draws the live frame beneath; a new
+            // generation damages the share of them it changed (below).
             std::vector<Rect> overlays;
             for (const Rect& overlay : overlay_rectangles) {
                 if (!Rect::intersection(clip, overlay).empty()) {
                     overlays.push_back(overlay);
+                }
+            }
+            for (const Rect& above : registration.above_covers) {
+                if (!Rect::intersection(clip, above).empty()) {
+                    overlays.push_back(above);
                 }
             }
             std::vector<Rect> clips{clip};
@@ -481,9 +546,9 @@ Window::take_live_surface_presentations(const bool include_unchanged,
             const bool sampled_this_epoch = registration.placed && registration.sampled_epoch == snapshot.epoch;
             if (sampled_this_epoch && snapshot.published_generation > registration.sampled_generation + 1U) {
                 const std::uint64_t skipped = snapshot.published_generation - registration.sampled_generation - 1U;
-                const std::uint64_t allowed = metrics_.expectation_thresholds().live_drain_skipped_frames;
+                const std::uint64_t allowed = owned_metrics().expectation_thresholds().live_drain_skipped_frames;
                 if (skipped > allowed) {
-                    metrics_.record_expectation_miss(HousekeepingExpectation::live_drain_kept_up, allowed, skipped);
+                    owned_metrics().record_expectation_miss(HousekeepingExpectation::live_drain_kept_up, allowed, skipped);
                 }
             }
             const bool same_generation =
@@ -528,7 +593,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                         destination, visible_clip, damage_limited, !content_behind});
                 }
                 if (content_behind && !clips.empty()) {
-                    metrics_.record_live_unpaired_presentation();
+                    owned_metrics().record_live_unpaired_presentation();
                     // Told once per required tag, by a task posted to this
                     // thread: the listener runs after this present, never
                     // inside it (a closed dispatcher refuses the post).

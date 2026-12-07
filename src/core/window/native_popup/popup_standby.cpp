@@ -1,7 +1,8 @@
 // Warm Popup windows (owner, 2026-11-08: APP_WINDOW_RULES_DESIGN Part S):
 // Window's show_popup_window family and the standby that keeps them.
 
-#include "../../surface_root/native_popup/popup_standby.hpp"
+#include "popup_standby.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../surface_root/access/surface_application_access.hpp"
 #include "../../surface_root/tool_tips/tool_tip_route.hpp"
@@ -95,24 +96,38 @@ stxlib::Optional<Rect> PopupStandby::work_area(const Point client_point) {
     return area;
 }
 
+bool PopupStandby::forward_key(const KeyEvent& event) {
+    Window* const shown = model(forward_slot_);
+    if (shown == nullptr || shown == &owner_) return false;
+    const bool handled = (*shown).dispatch_key(event);
+    return handled;
+}
+
+bool PopupStandby::forward_text(const TextInputEvent& event) {
+    Window* const shown = model(forward_slot_);
+    if (shown == nullptr || shown == &owner_) return false;
+    const bool handled = (*shown).dispatch_text(event);
+    return handled;
+}
+
 void PopupStandby::slot_closed(const std::size_t slot) {
     PopupSlot& entry = slots_[slot];
     const bool was_shown = entry.window && (*entry.window).shown();
     // The window object stays until the next show replaces it: this runs
     // inside its closed() emission.
-    if (was_shown) closed_.emit(slot);
+    if (was_shown) gui_forms::detail::call_out_last(closed_, slot);
 }
 
 } // namespace detail
 
 bool Window::popup_windows_available() const {
     const bool available =
-        detail::native_popup_refusal(application_window_, HostTransientKind::popup) == NativePopupRefusal::none;
+        detail::native_popup_refusal(owned_application_window(), HostTransientKind::popup) == NativePopupRefusal::none;
     return available;
 }
 
 bool Window::popup_windows_translucent() const {
-    const bool translucent = detail::native_popup_translucent(application_window_, *this);
+    const bool translucent = detail::native_popup_translucent(owned_application_window(), *this);
     return translucent;
 }
 
@@ -164,8 +179,8 @@ ShownPopupWindow Window::shown_popup_window(const std::size_t index) const {
         shown.bounds = *placed;
         return shown;
     }
-    if (index == maximum_popup_windows && tool_tips_) {
-        const detail::ShownSplash splash = (*tool_tips_).shown_splash();
+    if (index == maximum_popup_windows && owned_tool_tips()) {
+        const detail::ShownSplash splash = (*owned_tool_tips()).shown_splash();
         shown.model = splash.model;
         shown.bounds = splash.bounds;
     }
@@ -176,13 +191,13 @@ void Window::forward_input_to_popup_window(const stxlib::Optional<std::size_t> s
     require_root_thread("popup window");
     const std::size_t* const index = slot.value();
     if (index == nullptr) {
-        key_forward_standby_ = nullptr;
-        key_forward_slot_ = 0U;
+        owned_popup_input_forward() = nullptr;
         return;
     }
     if (*index >= maximum_popup_windows) throw std::out_of_range("GUI.Forms popup window slot is out of range");
-    key_forward_standby_ = &popup_standby();
-    key_forward_slot_ = *index;
+    detail::PopupStandby& standby = popup_standby();
+    standby.forward_slot(*index);
+    owned_popup_input_forward() = &standby;
 }
 
 stxlib::Optional<Rect> Window::popup_work_area(const Point client_point) {

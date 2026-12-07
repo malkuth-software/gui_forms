@@ -1,7 +1,8 @@
 #include "gui_forms/controls/dock_navigator.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../panel/details_columns.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
@@ -13,6 +14,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -55,6 +57,8 @@ DockNavigator::DockNavigator(StableId stable_id) : Control(std::move(stable_id))
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(PaintPlane::control);
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(DockNavigator));
 }
 
 DockNavigator::~DockNavigator() = default;
@@ -130,13 +134,13 @@ bool DockNavigator::choose() {
     if (panel.absent()) return false;
     const DockNavigatorChoice choice{(*panel.value()), list_};
     const Control::Ptr keep = shared_from_this();
-    chosen_.emit(choice);
+    gui_forms::detail::call_out_last(chosen_, choice);
     return true;
 }
 
 void DockNavigator::cancel() {
     const Control::Ptr keep = shared_from_this();
-    cancelled_.emit();
+    gui_forms::detail::call_out_last(cancelled_);
 }
 
 // -- layout --------------------------------------------------------------------
@@ -227,18 +231,22 @@ AnatomyStateSet DockNavigator::row_states(DockNavigatorList list, std::size_t in
 void DockNavigator::on_paint(Painter& painter, Rect) {
     const Rect surface = client_rectangle();
     const Layout placed = layout_for(Size{surface.width, surface.height});
+    const DockNavigator::Parts declared = parts();
     PartPaint part{};
     part.family = ControlVisualRole::panel;
     part.role = PartRole::face;
-    part.bounds = placed.face;
+    part.bounds = declared.face.bounds;
+    part.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, part);
     part.font = heading_font();
     part.role = PartRole::caption;
-    part.bounds = placed.tool_heading;
+    part.bounds = declared.tool_heading.bounds;
     part.text = lend_paint_text(tool_heading_text);
+    part.key.set(PartKey{"tool_heading", {}, {}});
     paint_part(painter, *this, part);
-    part.bounds = placed.document_heading;
+    part.bounds = declared.document_heading.bounds;
     part.text = lend_paint_text(document_heading_text);
+    part.key.set(PartKey{"document_heading", {}, {}});
     paint_part(painter, *this, part);
     part.font = row_font();
     part.family = ControlVisualRole::menu_item;
@@ -248,19 +256,25 @@ void DockNavigator::on_paint(Painter& painter, Rect) {
     for (const DockNavigatorList list : lists) {
         const std::vector<DockNavigatorEntry>& held = list_entries(list);
         for (std::size_t index = 0; index < held.size(); ++index) {
-            const Rect row = row_bounds(placed, list, index);
-            part.states = row_states(list, index);
+            const ItemParts entry = entry_item_parts(placed, list, index);
+            const std::size_t item = list == DockNavigatorList::tools ? index : list_entries(DockNavigatorList::tools).size() + index;
+            PartItemScope scope(painter, *this, PartItemIdentity{item, 0U}, entry.entry_face.bounds);
+            const std::string identity = entry_identity(list, held[index].panel);
+            part.states = entry.entry_face.drawn_state_set();
             part.role = PartRole::face;
-            part.bounds = row;
+            part.bounds = entry.entry_face.bounds;
             part.text = {};
+            part.key.set(PartKey{"entry_face", identity, stxlib::Optional<std::size_t>::of(index)});
             paint_part(painter, *this, part);
             part.role = PartRole::label;
-            part.bounds = entry_label_bounds(row);
+            part.bounds = entry.entry_label.bounds;
             details_detail::elide_to_width(painter, held[index].title, part.font, part.bounds.width, title);
             part.text = lend_paint_text(title);
+            part.key.set(PartKey{"entry_label", identity, stxlib::Optional<std::size_t>::of(index)});
             paint_part(painter, *this, part);
         }
     }
+    part.key.reset();
 }
 
 // -- input ---------------------------------------------------------------------
@@ -547,11 +561,21 @@ void DockNavigator::publish_realized_item_geometry(std::size_t item, std::span<P
     const Row row = realized_row(item);
     const Rect surface = client_rectangle();
     const Layout placed = layout_for(Size{surface.width, surface.height});
-    const Rect bounds = row_bounds(placed, row.list, row.index);
+    const ItemParts record = entry_item_parts(placed, row.list, row.index);
+    write_declared_parts(entry_parts, entry_part_fields, record, geometry);
+}
+
+DockNavigator::ItemParts DockNavigator::entry_item_parts(const Layout& placed, DockNavigatorList list,
+                                                         std::size_t index) const {
+    const Rect bounds = row_bounds(placed, list, index);
     ItemParts record{};
     record.entry_face = PartGeometry::from_bounds(bounds);
     record.entry_label = PartGeometry::from_bounds(entry_label_bounds(bounds));
-    write_declared_parts(entry_parts, entry_part_fields, record, geometry);
+    // Drawn in the row's states.
+    const AnatomyStateSet drawn_states = row_states(list, index);
+    record.entry_face.drawn_states.set(drawn_states);
+    record.entry_label.drawn_states.set(drawn_states);
+    return record;
 }
 
 std::vector<DockNavigator::Item> DockNavigator::realized_items() const {

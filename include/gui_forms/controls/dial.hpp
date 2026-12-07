@@ -97,7 +97,6 @@ private:
     [[nodiscard]] double ratio() const noexcept;
 
     bool tracking_{false};
-    bool focused_{false};
     // property_codemod begin Dial (tools/property_families/dial.json; generated, do not edit)
 public:
     // Dial's property table: RangeControl's entries, then its own.

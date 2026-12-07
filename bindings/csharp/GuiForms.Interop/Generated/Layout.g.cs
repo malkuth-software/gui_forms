@@ -1853,7 +1853,7 @@ public static unsafe class Layout
         {
             gf_automation_table value = default;
             byte* start = (byte*)&value;
-            failures += expect(output, "gf_automation_table size", sizeof(gf_automation_table), 160);
+            failures += expect(output, "gf_automation_table size", sizeof(gf_automation_table), 168);
             failures += expect(output, "gf_automation_table.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
             failures += expect(output, "gf_automation_table.abi_minor offset", (long)((byte*)&value.abi_minor - start), 4);
             failures += expect(output, "gf_automation_table.capability_built offset", (long)((byte*)&value.capability_built - start), 8);
@@ -1875,6 +1875,7 @@ public static unsafe class Layout
             failures += expect(output, "gf_automation_table.register_inspect_section offset", (long)((byte*)&value.register_inspect_section - start), 136);
             failures += expect(output, "gf_automation_table.unregister_inspect_section offset", (long)((byte*)&value.unregister_inspect_section - start), 144);
             failures += expect(output, "gf_automation_table.inspect_append offset", (long)((byte*)&value.inspect_append - start), 152);
+            failures += expect(output, "gf_automation_table.reply_cancelled offset", (long)((byte*)&value.reply_cancelled - start), 160);
         }
         {
             gf_windows_paint_endpoint_table value = default;

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
-#include "gui_forms/engine/theme_rules/theme_rules.hpp"
+#include "gui_forms/theme/theme_rules/theme_rules.hpp"
 #include "gui_forms/theme/types/control_visual_types.hpp"
 #include "gui_forms/host/compositor/window_backdrop.hpp"
 #include "gui_forms/resources/stock_icons/stock_icon_vectors.hpp"
@@ -460,6 +460,9 @@ struct GUI_FORMS_API ThemeSpacingTokens final {
                left.section == right.section;
     }
 };
+// The farthest a split seam's dotted grip reaches
+// (ThemeGeometryTokens::splitter_grip_reach), in logical units.
+inline constexpr double maximum_splitter_grip_reach = 256.0;
 struct GUI_FORMS_API ThemeGeometryTokens final {
     double compact_control_height{24.0};
     double control_height{30.0};
@@ -467,6 +470,11 @@ struct GUI_FORMS_API ThemeGeometryTokens final {
     double minimum_touch_target{40.0};
     double splitter_width{3.0};
     double splitter_hit_width{9.0};
+    // How near the pointer comes to a split seam before its dotted grip
+    // shows, in logical units: the dots are hidden beyond it and grow to
+    // full opacity on the seam. 0 keeps them hidden except while the seam
+    // is dragged or shows its focus cue. From 0 to 256.
+    double splitter_grip_reach{40.0};
     double navigation_extent{260.0};
     double navigation_minimum{120.0};
     double content_minimum{240.0};
@@ -483,6 +491,7 @@ struct GUI_FORMS_API ThemeGeometryTokens final {
                left.minimum_touch_target == right.minimum_touch_target &&
                left.splitter_width == right.splitter_width &&
                left.splitter_hit_width == right.splitter_hit_width &&
+               left.splitter_grip_reach == right.splitter_grip_reach &&
                left.navigation_extent == right.navigation_extent &&
                left.navigation_minimum == right.navigation_minimum &&
                left.content_minimum == right.content_minimum &&

@@ -784,7 +784,14 @@ ResponsiveTrackResolution ResponsiveTrackPanel::layout_children(
                     }
                 }
             }
-            if ((*owner).request_focus(fallback)) {
+            // The focus move runs focus handlers inside arrange (audit M5):
+            // the panel is pinned, and the layout stops here when a handler
+            // disposed it or took it from the window (or destroyed the
+            // window, which detaches its tree first).
+            const Control::Ptr pinned = weak_from_this().lock();
+            const bool moved = (*owner).request_focus(fallback);
+            if (!is_alive() || attached_window() != owner) return resolution;
+            if (moved) {
                 resolution = std::move(alternative);
             }
         }

@@ -21,7 +21,7 @@
 //
 // Internal to the business card; no Skia or host type appears here.
 
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 
 #include <cstddef>

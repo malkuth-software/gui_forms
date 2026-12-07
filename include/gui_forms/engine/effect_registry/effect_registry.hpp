@@ -19,10 +19,11 @@
 // that hosts it; it holds no reference to anything else.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/engine/effect/effect.hpp"
 #include "gui_forms/engine/effect_canvas/effect_canvas.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/events/input_events/input_events.hpp"
 #include "gui_forms/scheduler/types/scheduler_types.hpp"
 
@@ -96,7 +97,7 @@ template <typename Effect>
 void run(void* state, const void* view, const EffectFrame& frame, EffectCanvas& canvas) noexcept {
     using View = EffectView<typename Effect::parent_type>;
     const EffectRun<Effect, View> call{static_cast<Effect*>(state), static_cast<const View*>(view), &frame, &canvas};
-    detail::call_object_failing_fast("effect.run", call);
+    detail::call_out_last_gated("effect.run", call);
 }
 
 // Releases an EffectInstance's state storage, `size` bytes allocated at

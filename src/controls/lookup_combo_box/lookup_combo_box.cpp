@@ -1,13 +1,15 @@
 #include "gui_forms/controls/lookup_combo_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "lookup_combo_box_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 
@@ -19,6 +21,7 @@
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::lookup_combo_box;
@@ -161,6 +164,8 @@ public:
         const std::size_t end = std::min(shown.size(), first_ + visible);
         for (std::size_t position = first_; position < end; ++position) {
             const double y = header_height + row_height * static_cast<double>(position - first_);
+            PartItemScope scope(painter, *this, PartItemIdentity{position, 0U}, Rect{0.0, y, client.width, row_height});
+            if (scope.keep()) continue;
             const std::size_t* const highlighted_position = owner_.highlighted_.value();
             const bool highlighted = highlighted_position != nullptr && *highlighted_position == position;
             AnatomyStateSet row_states = states;
@@ -191,10 +196,13 @@ public:
 
     void on_mouse_wheel(MouseEventArgs& arguments) override {
         arguments.handled = true;
+        const std::size_t before = first_;
         if (arguments.wheel_delta.y > 0.0 && first_ > 0U) --first_;
         const std::size_t visible = visible_rows();
         if (arguments.wheel_delta.y < 0.0 && first_ + visible < owner_.filtered_.size()) ++first_;
-        invalidate(Dirty::paint);
+        // A pure move: the rows keep no hover and the highlight stays the
+        // owner's (stage C, 2.9). A wheel that moved nothing marks nothing.
+        if (first_ != before) mark_items_moved();
         Control::on_mouse_wheel(arguments);
     }
 
@@ -210,7 +218,8 @@ public:
             const double y = arguments.location.y - header_height;
             if (y >= 0.0) {
                 const std::size_t position = first_ + static_cast<std::size_t>(std::floor(y / row_height));
-                if (position < owner_.filtered_.size()) row_activated_.emit(position);
+                if (position < owner_.filtered_.size() && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                                                       row_activated_, position)) return;
             }
         }
         Control::on_mouse_up(arguments);
@@ -225,6 +234,8 @@ private:
 };
 
 LookupComboBox::LookupComboBox(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(LookupComboBox));
+    paint_declared_parts(typeid(LookupComboBox));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }
@@ -321,7 +332,7 @@ void LookupComboBox::refilter() {
 }
 
 FontSpec LookupComboBox::field_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.field);
+    const FontSpec font = text_font(product::typography(*this).field);
     return font;
 }
 
@@ -348,53 +359,53 @@ Size LookupComboBox::measure(Size available) {
 
 AnatomyStateSet LookupComboBox::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (hot_) states.insert(AnatomyState::hot);
     if (presentation_.is_open()) states.insert(AnatomyState::active_tool);
     return states;
 }
 
 void LookupComboBox::on_paint(Painter& painter, Rect) {
-    const Placement placed = placement();
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint well{.role = PartRole::well, .bounds = placed.well, .states = states,
+    const LookupComboBox::Parts declared = parts();
+    PartPaint well{.role = PartRole::well, .bounds = declared.well.bounds, .states = declared.well.drawn_state_set(),
                    .family = ControlVisualRole::editor};
     well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
-    PartPaint drop_down{.role = PartRole::actuator, .bounds = placed.actuator, .states = states,
+    PartPaint drop_down{.role = PartRole::actuator,
+                        .bounds = declared.actuator.bounds,
+                        .states = declared.actuator.drawn_state_set(),
                         .family = ControlVisualRole::choice};
     drop_down.key.set(PartKey{"actuator", {}, {}});
     paint_part(painter, *this, drop_down);
-    PartPaint disclosure{.role = PartRole::disclosure, .bounds = placed.glyph, .states = states,
+    PartPaint disclosure{.role = PartRole::disclosure,
+                         .bounds = declared.glyph.bounds,
+                         .states = declared.glyph.drawn_state_set(),
                          .family = ControlVisualRole::choice};
     disclosure.mark = presentation_.is_open() ? PartMark::arrow_up : PartMark::arrow_down;
+    disclosure.key.set(PartKey{"glyph", {}, {}});
     paint_part(painter, *this, disclosure);
     const std::string shown = shown_text();
-    PartPaint content{.role = PartRole::content, .bounds = placed.label, .states = states,
+    PartPaint content{.role = PartRole::content,
+                      .bounds = declared.label.bounds,
+                      .states = declared.label.drawn_state_set(),
                       .family = ControlVisualRole::editor};
     content.text = lend_paint_text(shown);
     content.font = field_font();
+    content.key.set(PartKey{"label", {}, {}});
     paint_part(painter, *this, content);
-    if (focused_ || presentation_.is_open()) {
-        PartPaint ring{.role = PartRole::focus, .bounds = placed.well, .states = states,
+    if (focused_in_surface() || presentation_.is_open()) {
+        PartPaint ring{.role = PartRole::focus,
+                       .bounds = declared.focus.bounds,
+                       .states = declared.focus.drawn_state_set(),
                        .family = ControlVisualRole::editor};
-        ring.states.insert(AnatomyState::focus_visible);
+        ring.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, ring);
     }
 }
 
 void LookupComboBox::on_mouse_move(MouseEventArgs& arguments) {
-    if (eligible_for_input() && !hot_) {
-        hot_ = true;
-        invalidate(Dirty::paint);
-    }
     Control::on_mouse_move(arguments);
 }
 
 void LookupComboBox::on_mouse_leave() {
-    if (eligible_for_input() && hot_) {
-        hot_ = false;
-        invalidate(Dirty::paint);
-    }
     Control::on_mouse_leave();
 }
 
@@ -534,9 +545,8 @@ void LookupComboBox::on_text_input(TextInputEvent& event) {
 }
 
 void LookupComboBox::on_focus_changed(bool focused) {
-    focused_ = focused;
     if (!focused) close_drop_down();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
 }
 
 void LookupComboBox::open_drop_down() {
@@ -573,8 +583,9 @@ void LookupComboBox::open_drop_down() {
     presentation_ = OverlayPresentation<DropDownOpening>::open(std::move(opening));
     const std::size_t* const highlighted = highlighted_.value();
     if (highlighted != nullptr) (*list).reveal(*highlighted);
-    invalidate(Dirty::paint | Dirty::semantics);
-    drop_down_changed_.emit(true);
+    invalidate(Dirty::semantics);
+    invalidate_states();
+    gui_forms::detail::call_out_last(drop_down_changed_, true);
 }
 
 void LookupComboBox::release_overlay() noexcept {
@@ -601,7 +612,7 @@ void LookupComboBox::close_drop_down() {
     filter_.clear();
     refilter();
     invalidate(Dirty::paint | Dirty::semantics);
-    drop_down_changed_.emit(false);
+    gui_forms::detail::call_out_last(drop_down_changed_, false);
 }
 
 void LookupComboBox::on_row_activated(std::size_t position) {
@@ -631,7 +642,7 @@ void LookupComboBox::on_overlay_revoked() {
     filter_.clear();
     refilter();
     invalidate(Dirty::paint | Dirty::semantics);
-    drop_down_changed_.emit(false);
+    gui_forms::detail::call_out_last(drop_down_changed_, false);
 }
 
 SemanticDescriptor LookupComboBox::semantic_descriptor() const {
@@ -673,7 +684,15 @@ void LookupComboBox::publish_part_geometry(std::span<PartGeometry> geometry) con
     record.label = PartGeometry::from_bounds(placed.label);
     record.actuator = PartGeometry::from_bounds(placed.actuator);
     record.glyph = PartGeometry::from_bounds(placed.glyph);
-    if (focused_ || presentation_.is_open()) record.focus = PartGeometry::from_bounds(placed.well);
+    if (focused_in_surface() || presentation_.is_open()) record.focus = PartGeometry::from_bounds(placed.well);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.well.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
+    record.actuator.drawn_states.set(drawn_states);
+    record.glyph.drawn_states.set(drawn_states);
+    AnatomyStateSet focus_states = drawn_states;
+    focus_states.insert(AnatomyState::focus_visible);
+    record.focus.drawn_states.set(focus_states);
     write_parts(anatomy(), lookup_part_fields, record, geometry);
 }
 
@@ -701,7 +720,7 @@ void LookupComboBox::prepare_write(const decltype(selected_key)&, std::string& i
 
 void LookupComboBox::written(const decltype(selected_key)&) {
     invalidate(Dirty::paint | Dirty::semantics);
-    selected_key_changed_.emit(selected_key.read());
+    gui_forms::detail::call_out_last(selected_key_changed_, selected_key.read());
 }
 
 void LookupComboBox::prepare_write(const decltype(display_column)&, RequestedIndex&) {

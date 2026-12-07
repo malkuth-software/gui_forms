@@ -7,6 +7,7 @@
 // margins its content shares with this one, and runs the solver.
 
 #include "gui_forms/controls/block_panel.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 
@@ -15,6 +16,7 @@
 #include "../out_of_flow.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -242,7 +244,7 @@ LineStrut BlockPanel::used_line_strut() const {
 FontSpec BlockPanel::resolved_font() const noexcept {
     const FontSpec* own = font.read().value();
     if (own != nullptr) return *own;
-    return effective_theme().structure().typography.field;
+    return product::typography(*this).field;
 }
 
 void BlockPanel::prepare_write(const decltype(font)&, stxlib::Optional<FontSpec>& incoming) {
@@ -602,8 +604,7 @@ Size BlockPanel::measure(Size available) {
     const double height = std::isfinite(available.height) ? available.height : practical_unbounded_extent;
     const Size bounded{std::clamp(width, 0.0, practical_unbounded_extent),
                        std::clamp(height, 0.0, practical_unbounded_extent)};
-    const Size measured = measure_intrinsic(layout_constraint_at_most(bounded));
-    return measured;
+    return detail::call_out_last_to(&BlockPanel::measure_intrinsic, *this, layout_constraint_at_most(bounded));
 }
 
 void BlockPanel::arrange(Rect final_bounds) {
@@ -762,5 +763,10 @@ void BlockPanel::written(const decltype(line_strut)&) {
 }
 
 // property_codemod end BlockPanel
+
+// The slots are offset by the exact scroll position (publish_slots).
+Point BlockPanel::scrolled_slot_shift(const Point position) const noexcept {
+    return Point{-position.x, -position.y};
+}
 
 } // namespace gui_forms

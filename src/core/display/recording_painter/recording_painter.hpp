@@ -1,6 +1,10 @@
 #pragma once
 
 #include "../chunk/display_chunk.hpp"
+#include "../extent/display_extent.hpp"
+#include "../paint_list/direct_emission.hpp"
+#include "../paint_list/paint_list_recording.hpp"
+#include "../paint_list/paint_list_writer.hpp"
 #include "gui_forms/resources/image_registry/image_registry.hpp"
 
 #include <cstddef>
@@ -13,14 +17,16 @@ namespace gui_forms::detail {
 
 class RecordingPainter final : public Painter {
 public:
-    explicit RecordingPainter(TextMetricsProvider* text_metrics = nullptr)
-        : text_metrics_(text_metrics) {}
+    explicit RecordingPainter(TextMetricsProvider* text_metrics = nullptr) noexcept {
+        begin(text_metrics, std::nullopt);
+    }
     // A recording to be replayed at `raster_scale`, the display scale its
     // window or snapshot draws at: draw_surface_material bakes a material
     // there as a part raster (material_raster.hpp). Without one it records
     // the material's layers.
-    RecordingPainter(TextMetricsProvider* text_metrics, DeviceScale raster_scale)
-        : raster_scale_(raster_scale), text_metrics_(text_metrics) {}
+    RecordingPainter(TextMetricsProvider* text_metrics, DeviceScale raster_scale) noexcept {
+        begin(text_metrics, raster_scale);
+    }
     void save() override;
     void restore() override;
     void translate(Point offset) override;
@@ -70,6 +76,15 @@ public:
     void fill_polygon(std::span<const Point> points, Color color, PolygonFillRule rule) override;
     void fill_path(PaintPathView path, Color color, PolygonFillRule rule) override;
     void stroke_path(PaintPathView path, const StrokeStyle& style) override;
+    // A shared path is recorded as its owner and spans, never copied
+    // (DisplayMarks::shared_path_owner); an ownerless one is copied as
+    // fill_path's.
+    void fill_shared_path(const SharedPaintPath& path, Color color, PolygonFillRule rule) override;
+    void stroke_shared_path(const SharedPaintPath& path, const StrokeStyle& style) override;
+    void clip_shared_path(const SharedPaintPath& path, PolygonFillRule rule) override;
+    // Recorded as the stops' gradient call with the ramp kept beside it
+    // (DisplayCommand::ramp_owner); an invalid ramp records the stops alone.
+    void fill_prepared_gradient(const PreparedGradientFill& fill) override;
     void fill_band(std::span<const Point> upper, std::span<const Point> lower, Color color) override;
     void fill_rects(std::span<const Rect> rects, Color color) override;
     void fill_rects_each(std::span<const Rect> rects, std::span<const Color> colors) override;
@@ -98,12 +113,12 @@ public:
         const LayoutAuthority expected, const Point baseline, const Color color) override;
     [[nodiscard]] Size measure_text_utf8(std::string_view text,
                                          FontSpec font) override;
-    // Every measurement goes to text_metrics_ when there is one, so the
+    // Every measurement goes to the text metrics provider when there is one, so the
     // recording measures as that provider does; without one it estimates
     // and names itself.
     [[nodiscard]] std::uint64_t measurement_identity() const noexcept override {
         const std::uint64_t identity =
-            text_metrics_ != nullptr ? (*text_metrics_).measurement_identity() : metrics_identity();
+            state_.text_metrics != nullptr ? (*state_.text_metrics).measurement_identity() : metrics_identity();
         return identity;
     }
     [[nodiscard]] TextExtent measure_text_extent_utf8(
@@ -137,6 +152,27 @@ public:
     // the replay that reads it decides.
     void draw_baked_surface_material(Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
                                      const std::shared_ptr<const PartRaster>& raster, double outset) override;
+    // The retained calls (K-2): recorded as the plain call records, the
+    // caller's cache kept on the command.
+    void fill_retained_linear_gradient(Rect rect, Point start, Point end, std::span<const GradientStop> stops,
+                                       GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void fill_retained_radial_gradient(Rect rect, Point center, Size radii, std::span<const GradientStop> stops,
+                                       GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_inset_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius,
+                                        double spread, Color color,
+                                        const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_oriented_text_utf8(Point origin, std::string_view text, FontSpec font, Color color,
+                                          TextOrientation orientation, double degrees,
+                                          const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin, double opacity,
+                                   const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination,
+                                          double opacity, const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_baked_surface_material(Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
+                                              const std::shared_ptr<const PartRaster>& raster, double outset,
+                                              const std::shared_ptr<RetainedDrawCache>& cache) override;
     // Records the group. One begun deeper than maximum_paint_group_depth is
     // refused by name: it is recorded as save() and clip_rect(bounds), drawn
     // without isolation, and counted in group_refusals(). end_group throws
@@ -144,7 +180,11 @@ public:
     // group are unbalanced; finish() throws for a group left open.
     void begin_group(const PaintGroup& group) override;
     void end_group() override;
-    [[nodiscard]] std::uint64_t group_refusals() const noexcept { return group_refusals_; }
+    // Isolated with its effect while within maximum_paint_group_depth (the
+    // replay's turn and clips are not known here); rasters at the raster
+    // scale, when the recording has one.
+    [[nodiscard]] PaintGroupSupport group_support() const override;
+    [[nodiscard]] std::uint64_t group_refusals() const noexcept { return state_.group_refusals; }
     // Records the transform group. One that is not valid, begun deeper than
     // maximum_paint_transform_depth or inside one refused is recorded as
     // save and clip_rect of an empty rectangle (it draws nothing) and
@@ -156,7 +196,7 @@ public:
     // group open inside it.
     void begin_transform(const PaintTransformGroup& group) override;
     void end_transform() override;
-    [[nodiscard]] std::uint64_t transform_refusals() const noexcept { return transform_refusals_; }
+    [[nodiscard]] std::uint64_t transform_refusals() const noexcept { return state_.transform_refusals; }
     // Refuses, from now on, image draws (draw_image, the region draws and
     // fill_image_pattern) naming a nonzero identity `images` does not hold:
     // a stale one, whose generation a replace or patch advanced, or a
@@ -164,9 +204,9 @@ public:
     // stale_image_draws(); first_stale_image() is the first one refused.
     // `images` is borrowed and must outlive the recording (the window's
     // registry, for a control's paint). Without it nothing is refused.
-    void refuse_stale_images(const ImageRegistry& images) noexcept { images_ = &images; }
-    [[nodiscard]] std::uint64_t stale_image_draws() const noexcept { return stale_image_draws_; }
-    [[nodiscard]] ImageId first_stale_image() const noexcept { return first_stale_image_; }
+    void refuse_stale_images(const ImageRegistry& images) noexcept { state_.images = &images; }
+    [[nodiscard]] std::uint64_t stale_image_draws() const noexcept { return state_.stale_image_draws; }
+    [[nodiscard]] ImageId first_stale_image() const noexcept { return state_.first_stale_image; }
     void draw_image_region(ImageId image, Rect source, Rect destination,
                            double opacity) override;
     void draw_image_region_sampled(ImageId image, Rect source,
@@ -179,10 +219,34 @@ public:
     [[nodiscard]] std::shared_ptr<const DisplayChunk> finish(
         std::uint64_t generation, PaintPlane plane, Rect logical_bounds);
 
+    // Leaves the recorder as a fresh one made with `text_metrics` and
+    // `raster_scale` would be (no commands, no inherited chunk, no saves,
+    // clips, groups, covers or counts, no refused-image registry, materials
+    // baked), keeping the capacity of its own storage (the three engines,
+    // E-3: the describe engine owns one recorder for specifying and one for
+    // presenting, reused for every control). The command list it holds is
+    // cleared, not released: a lent list must be released first.
+    void reset(TextMetricsProvider* text_metrics, DeviceScale raster_scale) noexcept;
+
     // Where the current coordinate origin lies in the recording control's
     // own coordinates: the sum of the translations in force (T2 E6, so that
     // the engine knows where a part it draws lands).
-    [[nodiscard]] Point origin() const noexcept { return origin_; }
+    [[nodiscard]] Point origin() const noexcept { return state_.origin; }
+
+    // The keeper the picture's list is written with (drawing sub-plan 11,
+    // PaintListWriter::set_keeper): set after the recording begins, cleared
+    // when the next begins; none keeps nothing.
+    void set_paint_keeper(PaintKeeper* keeper) noexcept { state_.keeper = keeper; }
+
+    // Where an emitter may write a finished product straight to this
+    // picture's list (drawing sub-plan 9, direct_emission.hpp): the side
+    // list's writer and the placement in force, the items to be placed at
+    // finish after every command recorded so far. No writer inside a paint group or a transform
+    // group, under a shaped clip, or under a clip whose extent is unknown:
+    // no item can be placed there in drawing order.
+    [[nodiscard]] DirectPaintTarget direct_target();
+    // Whether a live surface was drawn in this recording so far.
+    [[nodiscard]] bool live_surface_drawn() const noexcept { return state_.live_surface_drawn; }
 
     // Records that the commands so far leave `rect` opaque, whatever lay
     // beneath: an opaque solid fill of it was just drawn. The chunk keeps
@@ -210,7 +274,7 @@ public:
     // Off by default: a control's recording is the one that turns it on
     // (SurfaceRoot, unless the theme declares the control clear).
     static constexpr std::size_t maximum_automatic_cover_fills = 16U;
-    void set_automatic_cover(bool automatic) noexcept { automatic_cover_ = automatic; }
+    void set_automatic_cover(bool automatic) noexcept { state_.automatic_cover = automatic; }
 
     // Lets this recording keep the renderer caches of `previous`, the chunk
     // it replaces: the k-th horizontal text command recorded takes the cache
@@ -227,6 +291,36 @@ public:
     // when this one replaces it.
     void inherit_caches(std::shared_ptr<const DisplayChunk> previous);
 
+    // The specifying mode (structure refactor stage B, 2.3), used for a
+    // control's specification run: the surface root lends the control's
+    // retained command list for the run (adopt_commands) and takes it back
+    // after (release_commands), so its capacity is reused; the commands
+    // recorded so far (command_count) place each part entry the root stores
+    // instead of painting. With deferred materials, draw_surface_material
+    // records the call (the material as authored and its box, with no
+    // raster) instead of baking it, so that the presenting recording bakes
+    // it, or takes the previous chunk's raster by ordinal, when the run is
+    // replayed as calls (replay_specified_command); deferred_materials()
+    // counts those.
+    void adopt_commands(DisplayCommandList& storage) noexcept;
+    void release_commands(DisplayCommandList& storage) noexcept;
+    [[nodiscard]] std::size_t command_count() const noexcept { return commands_.size(); }
+    // Takes back a list release_commands gave out, its commands kept, while
+    // this recording holds none (structure refactor stage C, 2.9: an item
+    // piece's scope lends the recording the piece's own list and gives the
+    // control's back after it); `storage` is left empty.
+    void resume_commands(DisplayCommandList& storage) noexcept;
+    // Whether `rect`, in the current coordinates, lies wholly inside the
+    // clips in force (stage C, 2.9: a row specified wholly visible is not
+    // clip-dependent). False when a clip's extent is not known (one set
+    // inside a transform group).
+    [[nodiscard]] bool inside_clips(Rect rect) const noexcept;
+    void set_deferring_materials(bool deferring) noexcept { state_.deferring_materials = deferring; }
+    [[nodiscard]] std::size_t deferred_materials() const noexcept { return state_.deferred_materials; }
+    // Throws what finish would for a prepared text that failed to draw,
+    // for a specification run whose recording is not finished.
+    void require_prepared_text() const;
+
 private:
     // The cache the command `recorded` may take from the previous chunk
     // (inherit_caches): the one of the previous command at `ordinal` in
@@ -234,40 +328,18 @@ private:
     // Whether a draw of `image` is refused (refuse_stale_images), counting
     // it when it is.
     [[nodiscard]] bool refuses_image(ImageId image) noexcept;
+    // `image`'s revision in the recorder's registry (DisplayCommand::
+    // image_revision), or zero with none or for an image it does not hold.
+    [[nodiscard]] std::uint64_t image_revision_of(ImageId image) const noexcept;
     [[nodiscard]] std::shared_ptr<RetainedDrawCache> inherited_cache(
         const DisplayCommand& recorded, const std::vector<std::size_t>& previous_indices,
         std::size_t& ordinal) const;
+    // Gives `command` its cache (K-2): `caller`'s when it has one, else the
+    // previous chunk's command's at the ordinal (inherited_cache), else a
+    // new one; the ordinal counts the command either way.
+    void give_cache(DisplayCommand& command, const std::vector<std::size_t>& previous_indices, std::size_t& ordinal,
+                    const std::shared_ptr<RetainedDrawCache>& caller) const;
 
-    DisplayCommandList commands_;
-    // inherit_caches: the replaced chunk, the indices of its horizontal text
-    // and box-shadow commands in recording order, and how many of each this
-    // recording has recorded so far.
-    std::shared_ptr<const DisplayChunk> previous_;
-    std::vector<std::size_t> previous_text_;
-    std::vector<std::size_t> previous_shadows_;
-    std::vector<std::size_t> previous_materials_;
-    std::size_t text_ordinal_{};
-    std::size_t shadow_ordinal_{};
-    std::size_t material_ordinal_{};
-    // The display scale draw_surface_material bakes at, or none.
-    std::optional<DeviceScale> raster_scale_{};
-    std::uint64_t save_depth_{};
-    Point origin_{};
-    // A clip outside any save, which stays in force to the end.
-    bool clipped_{};
-    std::optional<Rect> opaque_cover_;
-    // Automatic covers (set_automatic_cover): whether they are on; whether
-    // a group since may show what is beneath (none then); the largest opaque
-    // fill drawn at the top level; and the first such fills, for a tiling,
-    // unless there were more than the limit.
-    bool automatic_cover_{};
-    bool automatic_cover_refused_{};
-    std::optional<Rect> largest_opaque_fill_{};
-    bool opaque_fills_overflowed_{};
-    std::vector<Rect> opaque_fills_;
-    // Whether a rounded fill's cross was noted: its arcs need a
-    // device-aligned placement (DisplayChunk::opaque_cover_seamed).
-    bool rounded_fill_noted_{};
     // Notes an opaque fill of `rect` in `color` toward the automatic cover.
     void note_opaque_fill(Rect rect, Color color);
     // Notes the straight cross of a rounded fill of `rect` whose largest
@@ -277,29 +349,145 @@ private:
     // has seams (DisplayChunk::opaque_cover_seamed).
     [[nodiscard]] bool automatic_cover_holds(Rect bounds, bool& seamed) const;
     // Each open paint or transform group's kind, the save depth at its
-    // beginning and the origin before it, innermost last; `group_depth_`
-    // and `transform_depth_` count the recorded (not refused) ones.
+    // beginning and the origin before it, innermost last; `group_depth`
+    // and `transform_depth` count the recorded (not refused) ones.
     enum class OpenScope : std::uint8_t { group, refused_group, transform, refused_transform };
     struct OpenGroup final {
         OpenScope kind{OpenScope::group};
         std::uint64_t save_depth{};
         Point origin{};
     };
-    std::vector<OpenGroup> open_groups_;
-    std::size_t group_depth_{};
-    std::uint64_t group_refusals_{};
-    std::size_t transform_depth_{};
-    std::size_t refused_transforms_open_{};
-    std::uint64_t transform_refusals_{};
-    // refuse_stale_images: the registry draws are checked against (null:
-    // none are), the draws refused and the first identity refused.
-    const ImageRegistry* images_{};
-    std::uint64_t stale_image_draws_{};
-    ImageId first_stale_image_{};
-    // The origin at each save in force, restored by its restore.
-    std::vector<Point> saved_origins_;
-    TextMetricsProvider* text_metrics_{};
-    std::optional<PreparedTextStatus> prepared_failure_{};
+    // The clips in force as one rectangle in the recording control's
+    // coordinates (inside_clips): whether any is set, whether one is of an
+    // unknown extent, and the state each open save keeps.
+    struct ClipState final {
+        Rect bounds{};
+        bool set{};
+        bool unknown{};
+        // A rounded or path clip is among them (direct_target refuses).
+        bool shaped{};
+    };
+    // Narrows the clip state by `rect`, in the current coordinates.
+    void note_clip(Rect rect) noexcept;
+
+    // Everything one recording owns but its storage (E-3): value-
+    // initialised whole when a recording begins (begin), so that a field
+    // added here is reset with the rest and no second list is kept.
+    struct State final {
+        // inherit_caches: the replaced chunk, and how many horizontal text,
+        // box-shadow and material commands this recording has recorded.
+        std::shared_ptr<const DisplayChunk> previous{};
+        std::size_t text_ordinal{};
+        std::size_t shadow_ordinal{};
+        std::size_t material_ordinal{};
+        // K-2: the inset shadows, gradients, part images and materials kept
+        // as calls recorded so far.
+        std::size_t inset_ordinal{};
+        std::size_t gradient_ordinal{};
+        std::size_t part_image_ordinal{};
+        std::size_t call_material_ordinal{};
+        // The display scale draw_surface_material bakes at, or none.
+        std::optional<DeviceScale> raster_scale{};
+        std::uint64_t save_depth{};
+        Point origin{};
+        // A clip outside any save, which stays in force to the end.
+        bool clipped{};
+        std::optional<Rect> opaque_cover{};
+        // Automatic covers (set_automatic_cover): whether they are on;
+        // whether a group since may show what is beneath (none then); the
+        // largest opaque fill drawn at the top level; whether there were
+        // more fills than the limit.
+        bool automatic_cover{};
+        bool automatic_cover_refused{};
+        std::optional<Rect> largest_opaque_fill{};
+        bool opaque_fills_overflowed{};
+        // Whether a rounded fill's cross was noted: its arcs need a
+        // device-aligned placement (DisplayChunk::opaque_cover_seamed).
+        bool rounded_fill_noted{};
+        std::size_t group_depth{};
+        std::uint64_t group_refusals{};
+        std::size_t transform_depth{};
+        std::size_t refused_transforms_open{};
+        std::uint64_t transform_refusals{};
+        // refuse_stale_images: the registry draws are checked against
+        // (null: none are), the draws refused and the first one refused.
+        const ImageRegistry* images{};
+        std::uint64_t stale_image_draws{};
+        ImageId first_stale_image{};
+        ClipState clip{};
+        TextMetricsProvider* text_metrics{};
+        std::optional<PreparedTextStatus> prepared_failure{};
+        // The specifying mode's materials kept as calls
+        // (set_deferring_materials).
+        bool deferring_materials{};
+        std::size_t deferred_materials{};
+        // Counted as the calls are recorded, for the chunk (DisplayChunk::
+        // state_commands, draws_live_surface, draws_prepared_text): the
+        // state calls (save, restore, translate, the clips), and whether a
+        // live surface or a prepared text was drawn.
+        std::size_t state_commands{};
+        bool live_surface_drawn{};
+        bool prepared_text_drawn{};
+        // set_paint_keeper.
+        PaintKeeper* keeper{};
+        // Whether direct_target opened the side writer in this recording.
+        bool side_open{};
+    };
+    // The storage a recording fills and the next one reuses: cleared when a
+    // recording begins, its capacity kept. clear() names every container
+    // declared here, beside the declarations.
+    struct Buffers final {
+        // inherit_caches: the indices of the replaced chunk's horizontal
+        // text, box-shadow and material commands in recording order.
+        std::vector<std::size_t> previous_text{};
+        std::vector<std::size_t> previous_shadows{};
+        std::vector<std::size_t> previous_materials{};
+        // K-2: the replaced chunk's inset shadows, gradients, part images
+        // (part rasters without a material, scaled ones) and materials kept
+        // as calls, in recording order.
+        std::vector<std::size_t> previous_inset_shadows{};
+        std::vector<std::size_t> previous_gradients{};
+        std::vector<std::size_t> previous_part_images{};
+        std::vector<std::size_t> previous_call_materials{};
+        // The first top-level opaque fills, for an automatic cover's tiling.
+        std::vector<Rect> opaque_fills{};
+        // The extent walk's level stack (display_commands_extent).
+        std::vector<DisplayExtentLevel> extent_levels{};
+        std::vector<OpenGroup> open_groups{};
+        // The origin and the clip state at each save in force.
+        std::vector<Point> saved_origins{};
+        std::vector<ClipState> saved_clips{};
+        // direct_target: where the side list's items go, in command order.
+        std::vector<RecordedSplice> splices{};
+
+        void clear() noexcept {
+            previous_text.clear();
+            previous_shadows.clear();
+            previous_materials.clear();
+            previous_inset_shadows.clear();
+            previous_gradients.clear();
+            previous_part_images.clear();
+            previous_call_materials.clear();
+            opaque_fills.clear();
+            extent_levels.clear();
+            open_groups.clear();
+            saved_origins.clear();
+            saved_clips.clear();
+            splices.clear();
+        }
+    };
+    // Begins a recording: the state value-initialised with `text_metrics`
+    // and `raster_scale`, the buffers and the command list cleared (the
+    // constructors and reset come through here).
+    void begin(TextMetricsProvider* text_metrics, std::optional<DeviceScale> raster_scale) noexcept;
+
+    DisplayCommandList commands_;
+    State state_{};
+    Buffers buffers_{};
+    // direct_target's side list and its writer (emplaced, which clears the
+    // list, at the first call of a recording; reset when one begins).
+    PaintList side_list_{};
+    std::optional<PaintListWriter> side_writer_{};
 };
 
 } // namespace gui_forms::detail

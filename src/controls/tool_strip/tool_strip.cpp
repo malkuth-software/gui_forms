@@ -1,4 +1,5 @@
 #include "gui_forms/controls/tool_strip.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../menu/menu_utilities.hpp"
 #include "strip_merge.hpp"
@@ -7,7 +8,7 @@
 #include "gui_forms/basic_controls.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -20,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <typeinfo>
 #include <unordered_set>
 #include <utility>
 
@@ -129,6 +131,7 @@ void ToolStrip::construct() {
     set_publishes_item_tool_tips(true);
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(PaintPlane::control);
+    paint_declared_parts(typeid(ToolStrip));
     overlay_ = std::make_unique<ContextMenu>(std::string(stable_id().value()) + ".menu");
     overlay_invoked_ = (*overlay_).item_invoked().subscribe(
         *this, Delegate<const MenuItemInvocation&>::bind<ToolStrip, &ToolStrip::on_overlay_item_invoked>(*this));
@@ -666,6 +669,22 @@ ToolStrip::ItemParts ToolStrip::item_parts(std::size_t index, Rect bounds) const
         const Rect label{x, bounds.y, measured.logical_size.width, bounds.height};
         parts.item_label = PartGeometry::from_bounds(strip_side(Rect::intersection(label, content), bounds, mirror));
     }
+    // Drawn states (stage C, 2.10): a split button's two actuators press
+    // apart, the face only for a press on it, the arrow only for a press on
+    // the arrow; the rest take the item's states.
+    const AnatomyStateSet states = item_states(index);
+    AnatomyStateSet face_states = states;
+    AnatomyStateSet arrow_states = states;
+    if (item.kind == ToolStripItemKind::split_button) {
+        if (pressed_zone_ != ItemZone::main) face_states.erase(AnatomyState::pressed);
+        if (pressed_zone_ != ItemZone::arrow) arrow_states.erase(AnatomyState::pressed);
+    }
+    parts.item_face.drawn_states.set(face_states);
+    parts.item_arrow.drawn_states.set(arrow_states);
+    parts.item_icon.drawn_states.set(states);
+    parts.item_label.drawn_states.set(states);
+    parts.item_arrow_glyph.drawn_states.set(states);
+    parts.item_focus.drawn_states.set(states);
     return parts;
 }
 
@@ -704,7 +723,6 @@ void ToolStrip::paint_item(Painter& painter, std::size_t index, Rect bounds) con
     // A hosted item's control paints itself.
     if (hosted(item.kind)) return;
     const ItemParts parts = item_parts(index, bounds);
-    const AnatomyStateSet states = item_states(index);
     if (item.kind == ToolStripItemKind::separator) {
         PartPaint rule;
         rule.role = PartRole::divider;
@@ -714,15 +732,8 @@ void ToolStrip::paint_item(Painter& painter, std::size_t index, Rect bounds) con
         paint_part(painter, *this, rule);
         return;
     }
-    // A split button's two actuators press apart: the face shows pressed
-    // only for a press on it, the arrow only for a press on the arrow.
-    AnatomyStateSet face_states = states;
-    AnatomyStateSet arrow_states = states;
-    if (item.kind == ToolStripItemKind::split_button) {
-        if (pressed_zone_ != ItemZone::main) face_states.erase(AnatomyState::pressed);
-        if (pressed_zone_ != ItemZone::arrow) arrow_states.erase(AnatomyState::pressed);
-    }
-    // Each part is keyed by its anatomy name and its item's stable ID (the
+    // A split button's two actuators press apart (item_parts' drawn
+    // states). Each part is keyed by its anatomy name and its item's stable ID (the
     // item's index where it has none), so that a theme's
     // `tool-strip::part(...)` rules select it. The ID is the item's own,
     // unchanged while the strip paints.
@@ -733,17 +744,17 @@ void ToolStrip::paint_item(Painter& painter, std::size_t index, Rect bounds) con
         part.role = PartRole::face;
         part.bounds = parts.item_face.bounds;
         part.key.set(PartKey{"item_face", item.stable_id, stxlib::Optional<std::size_t>::of(index)});
-        part.states = face_states;
+        part.states = parts.item_face.drawn_state_set();
         paint_part(painter, *this, part);
     }
     if (parts.item_arrow.present) {
         part.role = PartRole::actuator;
         part.bounds = parts.item_arrow.bounds;
         part.key.set(PartKey{"item_arrow", item.stable_id, stxlib::Optional<std::size_t>::of(index)});
-        part.states = arrow_states;
+        part.states = parts.item_arrow.drawn_state_set();
         paint_part(painter, *this, part);
     }
-    part.states = states;
+    part.states = parts.item_icon.drawn_state_set();
     if (parts.item_icon.present) {
         part.role = PartRole::icon;
         part.bounds = parts.item_icon.bounds;
@@ -782,8 +793,11 @@ void ToolStrip::on_paint(Painter& painter, Rect) {
     strip.family = ControlVisualRole::panel;
     strip.role = PartRole::face;
     strip.bounds = client_rectangle();
+    strip.states = strip_parts().face.drawn_state_set();
     strip.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, strip);
+    // The grips are static: drawn with no states.
+    strip.states = {};
     if (!placed.grip.empty()) {
         strip.role = PartRole::grip;
         strip.bounds = placed.grip;
@@ -791,7 +805,9 @@ void ToolStrip::on_paint(Painter& painter, Rect) {
         paint_part(painter, *this, strip);
     }
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (!placed.items[index].empty()) paint_item(painter, index, placed.items[index]);
+        if (placed.items[index].empty()) continue;
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, placed.items[index]);
+        paint_item(painter, index, placed.items[index]);
     }
     if (!placed.overflow_button.empty()) {
         PartPaint overflow;
@@ -854,7 +870,7 @@ void ToolStrip::focus_item(stxlib::Optional<std::size_t> index) {
     const std::size_t* const focused = index.value();
     if (!focused_ || focused == nullptr) return;
     const ToolStripItemFocus moved{std::string(stable_id().value()), items_[*focused].stable_id};
-    item_focus_changed_.emit(moved);
+    gui_forms::detail::call_out_last(item_focus_changed_, moved);
 }
 
 std::string ToolStrip::item_id_at(Point window_point) const {
@@ -911,7 +927,7 @@ void ToolStrip::click(std::size_t index) {
         static_cast<void>((*item.command).execute(stable_id().value()));
     }
     const ToolStripItemClick clicked{std::string(stable_id().value()), item.stable_id};
-    item_clicked_.emit(clicked);
+    gui_forms::detail::call_out_last(item_clicked_, clicked);
 }
 
 void ToolStrip::on_mouse_down(MouseEventArgs& arguments) {
@@ -1046,7 +1062,7 @@ void ToolStrip::on_focus_changed(bool focused) {
     const std::size_t* const hot = hot_index_.value();
     if (focused_ && hot != nullptr) {
         const ToolStripItemFocus moved{std::string(stable_id().value()), items_[*hot].stable_id};
-        item_focus_changed_.emit(moved);
+        gui_forms::detail::call_out_last(item_focus_changed_, moved);
     }
 }
 
@@ -1199,7 +1215,7 @@ void ToolStrip::on_overlay_item_invoked(const MenuItemInvocation& invocation) {
     if (open != nullptr) {
         if (*open >= items_.size()) return;
         const ToolStripDropDownInvocation chosen{strip_id, items_[*open].stable_id, invocation};
-        drop_down_item_invoked_.emit(chosen);
+        gui_forms::detail::call_out_last(drop_down_item_invoked_, chosen);
         return;
     }
     if (!overflow_open_) return;
@@ -1219,13 +1235,13 @@ void ToolStrip::on_overlay_item_invoked(const MenuItemInvocation& invocation) {
             if (!is_alive()) return;
         }
         const ToolStripItemClick clicked{strip_id, item_id};
-        item_clicked_.emit(clicked);
+        gui_forms::detail::call_out_last(item_clicked_, clicked);
         return;
     }
     for (const ToolStripItemSpec& item : items_) {
         if (has_menu(item.kind) && menu_contains(item.drop_down, invocation.item_id)) {
             const ToolStripDropDownInvocation chosen{strip_id, item.stable_id, invocation};
-            drop_down_item_invoked_.emit(chosen);
+            gui_forms::detail::call_out_last(drop_down_item_invoked_, chosen);
             return;
         }
     }
@@ -1413,6 +1429,7 @@ ToolStrip::Parts ToolStrip::strip_parts() const {
     Parts record;
     record.region = PartGeometry::from_bounds(surface);
     record.face = PartGeometry::from_bounds(surface);
+    record.face.drawn_states.set(anatomy_states());
     record.grip = PartGeometry::from_bounds(placed.grip);
     record.overflow_button = PartGeometry::from_bounds(placed.overflow_button);
     record.overflow_glyph = PartGeometry::from_bounds(

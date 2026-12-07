@@ -5,6 +5,7 @@
     "clip_rounded_rect_corners",
     "draw_baked_surface_material",
     "draw_box_shadow",
+    "draw_frame",
     "draw_glyph_runs",
     "draw_image",
     "draw_image_region",
@@ -16,7 +17,12 @@
     "draw_part_raster",
     "draw_part_raster_scaled",
     "draw_prepared_text",
+    "draw_retained_baked_surface_material",
     "draw_retained_box_shadow",
+    "draw_retained_inset_box_shadow",
+    "draw_retained_oriented_text_utf8",
+    "draw_retained_part_raster",
+    "draw_retained_part_raster_scaled",
     "draw_retained_text_utf8",
     "draw_rotated_glyph_runs",
     "draw_rotated_text_utf8",
@@ -40,10 +46,13 @@
     "fill_rect",
     "fill_rects",
     "fill_rects_each",
+    "fill_retained_linear_gradient",
+    "fill_retained_radial_gradient",
     "fill_rounded_rect",
     "fill_rounded_rect_corners",
     "image_draw_opacity",
-    "opaque_live_surface_cover",
+    "live_surface_cover",
+    "prepare_commands",
     "stroke_path",
     "stroke_polyline",
     "stroke_rect",
@@ -70,7 +79,7 @@
   "totals": {
     "exempt": {
       "files": 14,
-      "calls": 46
+      "calls": 45
     },
     "demo": {
       "files": 7,
@@ -151,7 +160,7 @@
     },
     "metrics_view/metrics_view.cpp": {
       "category": "exempt",
-      "calls": 5
+      "calls": 4
     },
     "panel/material_panel/material_panel.cpp": {
       "category": "exempt",

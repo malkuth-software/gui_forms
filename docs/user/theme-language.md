@@ -501,6 +501,22 @@ tables in integers, so a gradient has the same bytes on every host. This
 holds for every gradient the engine makes: material layers, the painter's
 gradient fills, GUI.Drawing brushes and the `duotone()` and `tritone()`
 tables. Hard stops, solid fills and `color-mix(in srgb, ...)` are unchanged.
+
+A gradient may name the space it mixes in, as CSS Color 4 writes it, at
+the start or the end of its first argument:
+`linear-gradient(to bottom in srgb, #c4cbd7, #1d2538)`,
+`radial-gradient(in srgb, red, blue)`. `in srgb` mixes premultiplied on the
+sRGB-encoded values, as CSS does by default; `in srgb-linear` is linear
+light, the default, and changes nothing. Any other space refuses the theme.
+The layer keeps the space and its own stops, and the engine's material
+kernel mixes them in it, exactly: each bake builds the layer's ramp once in
+that space, and every pixel mixes its two neighbouring stops as CSS does,
+to the byte (or between bytes, for a dithered material). Two routes draw a
+material's layers with a painter's gradient fills, which mix in linear
+light: a large part's wash, which an `in srgb` gradient leaves in the bake,
+and a minimal painter (one that neither records nor bakes), which draws an
+`in srgb` gradient with stops added between its own until its linear-light
+ramp is within a step of the sRGB ramp, within 32 stops.
 The ColorPicker's saturation and value field and its hue strip are not
 gradients: a picker must show the exact colour under the pointer, so they
 are drawn pixel by pixel from HSV.
@@ -620,12 +636,17 @@ There is no `transform-origin`: the centre is the only origin.
 A material's `clip-path` (`none`, `polygon()` or `path()`) draws only the
 inside of an outline: the face, its shadows, glows, filters and
 reflection alike. `polygon([nonzero | evenodd,] <x> <y>, ...)` takes three
-to 256 vertices, each a length or a percentage of the box (an em length
+to 8192 vertices, each a length or a percentage of the box (an em length
 refuses the theme, so the outline never follows the font).
 `path([nonzero | evenodd,] "<SVG path data>")` takes every SVG path
 command (`M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A`, `Z`), absolute or
-relative, in pixels from the box's top-left corner, up to 256 points
-after lowering. `S` and `T` become a cubic and a quadratic whose first
+relative, in pixels from the box's top-left corner, up to 8192 points
+after lowering: what one string can hold, since a string is at most 4096
+bytes (E505) and a byte of path data adds at most two points. A path past
+it is refused with E403 (value_out_of_range), the detail naming the limit. Written `path([nonzero | evenodd,] box <w> <h>, "...")`, the
+path is drawn on a `w` by `h` grid stretched over the box, so an icon's
+outline (`box 24 24`) fits any size. The path data is read by STXlib's
+path reader, the one the SVG reader uses. `S` and `T` become a cubic and a quadratic whose first
 control point is the previous curve's last one reflected about the
 current point, as in SVG. An arc becomes cubic curves by a fixed
 subdivision: SVG's conversion to a centre and sweep (radii enlarged when
@@ -1068,6 +1089,12 @@ applies the block for each query. Media types other than `all` and `screen`,
 `not`, `only` and `or` are errors; an unknown feature is a warning that
 skips the block. The conditions are evaluated per window.
 
+A rule never tests a size. A media feature of width, height, inline or
+block size, aspect ratio or orientation (with its `min-` and `max-` forms)
+is error E305 `size_test_not_admitted`, and so is `@container`. A control's
+look is chosen by its states and facts, never by its size, so that one
+resolution serves its layout and its painting.
+
 ## Colour schemes
 
 A theme declares the colour schemes it has variants for on `:root`:
@@ -1182,7 +1209,9 @@ and in dark a pressed command button or menu item is lighter than at rest.
 say, for a theme package with its own floor (below): `focus: dotted |
 solid <width>` (its focus ring, 0 to 8px), `pressed-offset: <x> <y>`
 (whether pressed content moves, -8 to 8px each), `scroll-arrows: auto |
-none`, and the compatibility colours controls outside the role model read:
+none`, `splitter-grip-reach: <length>` (how near the pointer comes before
+a split seam's dotted grip shows, 0 to 256px, 40px by default; 0 keeps it
+hidden), and the compatibility colours controls outside the role model read:
 `face`, `face-light`, `paper`, `border`, `dark-border`, `text`,
 `disabled-text`, `accent`, `accent-light`, `link`, `visited-link`. Another
 property is a warning; a value of the wrong kind refuses the sheet.
@@ -1249,9 +1278,25 @@ The header is the sheet's first item (`E207` elsewhere); its descriptors
 are strings, and `engine` is a bound as a manifest's (`">=0.3"`). The
 folder's top-level `.css` files are further sheets of the theme, loaded
 before the main file in filename order, or where an `@import "editor.css";`
-names one; its top-level `.png` files are images
-(`url("resource:wood.png")`); `icons/<identifier>.png` overrides one of the
-program's icons. `@import "<package>"` imports one of the program's own
+names one; its top-level `.png` and `.svg` files are images
+(`url("resource:wood.png")`); `icons/<identifier>.png` (or `.svg`) overrides
+one of the program's icons. An SVG file is read the way the property that
+names it uses it, not by the folder it sits in. Named by an image property
+(`background-image`, `border-image`, `mask-image`), it is drawn once, in its
+own colours, at twice its intrinsic size (at most 1024 pixels a side).
+Named in `@stock-icons`, it replaces one stock icon variant, keeps only its
+geometry and takes the icon's colours, as the stock icon would, so dark
+schemes and high contrast follow:
+
+```css
+@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }
+```
+
+Each declaration's name is the variant, `<style>-<grid>-<name>`: `outline`
+or `solid`, then 16, 20 or 24, then the icon's name. A variant the stock set
+does not hold warns `W501`, and a file that does not read as vectors, or
+draws nothing on the grid, warns `W503`; the stock icon stays. One file may
+serve both uses. Theme packages write the same at-rule. `@import "<package>"` imports one of the program's own
 theme packages. `compile_user_theme` compiles the files a host read.
 
 Under a program's own theme (the layered policy,

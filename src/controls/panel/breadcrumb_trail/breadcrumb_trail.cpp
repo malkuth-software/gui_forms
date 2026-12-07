@@ -3,7 +3,7 @@
 #include "../collection_control_utilities.hpp"
 #include "gui_forms/window.hpp"
 #include "../panel_anatomy.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include <vector>
@@ -53,6 +53,7 @@ BreadcrumbTrail::BreadcrumbTrail(StableId stable_id,
     visual_role = ControlVisualRole::editor;
     border_style = BorderStyle::sunken;
     focusable = true;
+    paint_declared_parts(typeid(BreadcrumbTrail));
 }
 
 void BreadcrumbTrail::initialize_control_tree() {
@@ -323,27 +324,25 @@ void BreadcrumbTrail::on_paint(Painter& painter, Rect damage) {
         return;
     }
     const FontSpec segment_font = text_font(font.read());
-    const double baseline = snap_text_baseline(std::max(
-        segment_font.size, committed_arranged_bounds().height * 0.5 + segment_font.size * 0.34));
+    const std::vector<Item> declared_items = realized_items();
     painter.save();
     painter.clip_rect(local_bounds());
     // Each segment's face and label, the chevrons between segments and the
-    // active segment's focus ring are parts the theme's engine draws. A
-    // segment is a command button's face, hot under the pointer or while
-    // active; the edit terminal is an accent button's. A disabled segment's
-    // parts are disabled.
-    AnatomyStateSet states = anatomy_states();
-    states.erase(AnatomyState::hot);
+    // active segment's focus ring are parts the theme's engine draws, at the
+    // rectangles and in the states the item declaration gives them
+    // (item_parts). A segment is a command button's face; the edit terminal
+    // is an accent button's.
     const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
     // Paint every overlapping face before its shared chevron. Drawing a
     // joint inside this loop lets the next face erase that joint because each
     // successor deliberately overlaps the preceding face by edge_overlap_.
     for (std::size_t index = 0; index < visible_items_.size(); ++index) {
         const VisibleItem& item = visible_items_[index];
-        const bool active = focused_ && visible_stable_id(item) == active_id_;
-        const bool hovered = holds(hovered_visible_, index);
-        AnatomyStateSet item_states = states;
-        if (hovered || active) item_states.insert(AnatomyState::hot);
+        // The face and label are the item's piece; the faces overlap their
+        // predecessors on purpose, and the pieces keep this order.
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, item.bounds);
+        const ItemParts& declared = declared_items[index].parts;
+        const std::string_view item_id = visible_stable_id(item);
         ControlVisualRole family = ControlVisualRole::command_button;
         std::string_view text{};
         if (item.kind == VisibleKind::edit) {
@@ -352,16 +351,15 @@ void BreadcrumbTrail::on_paint(Painter& painter, Rect damage) {
         } else if (item.kind == VisibleKind::overflow) {
             text = "…";
         } else {
-            const BreadcrumbSegment& segment = segments_[item.segment_index];
-            if (!segment.enabled) item_states.insert(AnatomyState::disabled);
-            text = segment.text;
+            text = segments_[item.segment_index].text;
         }
         PartPaint face;
         face.family = family;
         face.role = PartRole::face;
-        face.bounds = item.bounds;
-        face.states = item_states;
+        face.bounds = declared.segment.bounds;
+        face.states = declared.segment.drawn_state_set();
         face.corner_radius.set(0.0);
+        face.key.set(PartKey{"segment", item_id, stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, face);
         FontSpec item_font = segment_font;
         if (item.kind == VisibleKind::edit ||
@@ -369,54 +367,45 @@ void BreadcrumbTrail::on_paint(Painter& painter, Rect damage) {
              item.segment_index + 1U == segments_.size())) {
             item_font.weight = 700;
         }
-        const double text_width =
-            painter.measure_text_utf8(text, item_font).width;
-        // A segment's label starts 9 units in from its reading start: its
-        // left, or its right edge right to left.
-        const double segment_x = mirrored ? item.bounds.x + item.bounds.width - 9.0 - text_width : item.bounds.x + 9.0;
-        const double text_x = item.kind == VisibleKind::segment
-            ? std::max(item.bounds.x, segment_x)
-            : item.bounds.x + std::max(0.0,
-                (item.bounds.width - text_width) * 0.5);
+        if (text.empty()) continue;
         PartPaint label;
         label.family = family;
         label.role = PartRole::label;
-        label.states = item_states;
+        label.states = declared.segment_label.drawn_state_set();
         label.text = lend_paint_text(text);
         label.font = item_font;
-        paint_text_part_at(painter, *this, label, {text_x, baseline},
-                           std::max(0.0, item.bounds.x + item.bounds.width - text_x));
+        label.key.set(PartKey{"segment_label", item_id, stxlib::Optional<std::size_t>::of(index)});
+        label.bounds = declared.segment_label.drawn_bounds();
+        label.alignment = PartTextAlignment::start;
+        label.orientation = TextOrientation::horizontal;
+        paint_part(painter, *this, label);
     }
 
     // Chevrons and focus rings are the foreground geometry of the one
     // continuous location instrument, so no later face may cover them.
     for (std::size_t index = 0; index < visible_items_.size(); ++index) {
         const VisibleItem& item = visible_items_[index];
-        const bool active = focused_ && visible_stable_id(item) == active_id_;
+        const ItemParts& declared = declared_items[index].parts;
+        const std::string_view item_id = visible_stable_id(item);
+        const bool active = focused_ && item_id == active_id_;
         if (index + 1U < visible_items_.size()) {
-            // An 8-unit square on the overlap holds the chevron.
             // On the overlap at the item's reading end, pointing onward.
-            const double trailing_x = mirrored ? item.bounds.x + edge_overlap_ * 0.5
-                                               : item.bounds.x + item.bounds.width - edge_overlap_ * 0.5;
-            const double edge_x = std::floor(trailing_x);
-            const double middle = std::floor(item.bounds.y + item.bounds.height * 0.5);
             PartPaint chevron;
             chevron.family = ControlVisualRole::command_button;
             chevron.role = PartRole::disclosure;
             chevron.mark = mirrored ? PartMark::chevron_left : PartMark::chevron_right;
-            chevron.bounds = {edge_x - 4.0, middle - 4.0, 8.0, 8.0};
-            chevron.states = states;
+            chevron.bounds = declared.segment_cap.drawn_bounds();
+            chevron.states = declared.segment_cap.drawn_state_set();
+            chevron.key.set(PartKey{"segment_cap", item_id, stxlib::Optional<std::size_t>::of(index)});
             paint_part(painter, *this, chevron);
         }
         if (active) {
             PartPaint ring;
             ring.family = ControlVisualRole::command_button;
             ring.role = PartRole::focus;
-            ring.bounds = {item.bounds.x + 2.0, item.bounds.y + 2.0,
-                           std::max(0.0, item.bounds.width - 4.0),
-                           std::max(0.0, item.bounds.height - 4.0)};
-            ring.states = states;
-            ring.states.insert(AnatomyState::focus_visible);
+            ring.bounds = declared.segment_focus.drawn_bounds();
+            ring.states = declared.segment_focus.drawn_state_set();
+            ring.key.set(PartKey{"segment_focus", item_id, stxlib::Optional<std::size_t>::of(index)});
             paint_part(painter, *this, ring);
         }
     }
@@ -432,74 +421,56 @@ void BreadcrumbTrail::on_paint(Painter& painter, Rect damage) {
 // back to front, so each nose lies whole over its successor.
 void BreadcrumbTrail::paint_raised(Painter& painter) {
     const FontSpec segment_font = text_font(font.read());
-    const double baseline = snap_text_baseline(std::max(
-        segment_font.size, committed_arranged_bounds().height * 0.5 + segment_font.size * 0.34));
-    AnatomyStateSet states = anatomy_states();
-    states.erase(AnatomyState::hot);
+    const std::vector<Item> declared_items = realized_items();
     // Right to left each nose points left, over the segment to its left;
     // the label and ring are laid out from the left, then mirrored in the
-    // segment.
+    // segment (item_parts).
     const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
     painter.save();
     painter.clip_rect(local_bounds());
     for (std::size_t remaining = visible_items_.size(); remaining > 0U; --remaining) {
         const std::size_t index = remaining - 1U;
         const VisibleItem& item = visible_items_[index];
+        const ItemParts& declared = declared_items[index].parts;
+        const std::string_view item_id = visible_stable_id(item);
         const Rect bounds = item.bounds;
         if (bounds.width <= 0.0 || bounds.height <= 0.0) continue;
         const bool current = item.kind == VisibleKind::segment &&
             item.segment_index + 1U == segments_.size();
-        const bool active = focused_ && visible_stable_id(item) == active_id_;
+        const bool active = focused_ && item_id == active_id_;
         const bool terminal = item.kind == VisibleKind::edit;
         const double tip = terminal ? 0.0 : raised_point(bounds);
-        // The shoulder's distance from the reading start, as a left-to-right
-        // segment's x would be.
-        const double shoulder = bounds.x + bounds.width - tip;
-        AnatomyStateSet item_states = states;
-        if (holds(hovered_visible_, index) || active) item_states.insert(AnatomyState::hot);
-        if (holds(pressed_visible_, index)) item_states.insert(AnatomyState::pressed);
-        if (current) item_states.insert(AnatomyState::selected);
         std::string_view text = terminal ? "./" : "…";
-        if (item.kind == VisibleKind::segment) {
-            text = segments_[item.segment_index].text;
-            if (!segments_[item.segment_index].enabled) item_states.insert(AnatomyState::disabled);
-        }
+        if (item.kind == VisibleKind::segment) text = segments_[item.segment_index].text;
         const ControlVisualRole family = terminal ? ControlVisualRole::accent_button : ControlVisualRole::button;
         PartPaint face;
         face.family = family;
         face.role = PartRole::face;
-        face.bounds = bounds;
-        face.states = item_states;
+        face.bounds = declared.segment.bounds;
+        face.states = declared.segment.drawn_state_set();
         face.corner_radius.set(0.0);
         if (tip > 0.0) face.point.set(tip);
         face.point_leading = mirrored;
+        face.key.set(PartKey{"segment", item_id, stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, face);
         FontSpec item_font = segment_font;
         if (current || terminal) item_font.weight = 700;
-        const double left_padding = index == 0U || terminal ? 9.0 : edge_overlap_ + 5.0;
-        const double text_x = bounds.x + left_padding;
-        const Size measured = painter.measure_text_utf8(text, item_font);
-        const double box_height = std::max(measured.height, item_font.size * 1.2);
-        const double box_ascent = std::max(item_font.size, box_height * 0.82);
         PartPaint label;
         label.family = family;
         label.role = PartRole::label;
-        label.states = item_states;
+        label.states = declared.segment_label.drawn_state_set();
         label.text = lend_paint_text(text);
         label.font = item_font;
-        const Rect reading_label{text_x, baseline - box_ascent, std::max(0.0, shoulder - text_x - 2.0), box_height};
-        label.bounds = mirrored ? horizontally_mirrored(reading_label, bounds) : reading_label;
-        label.measured_text.set(measured);
+        label.bounds = declared.segment_label.drawn_bounds();
+        label.key.set(PartKey{"segment_label", item_id, stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, label);
         if (active) {
             PartPaint ring;
             ring.family = family;
             ring.role = PartRole::focus;
-            const Rect reading_ring{bounds.x + left_padding - 5.0, bounds.y,
-                                    std::max(0.0, shoulder - bounds.x - left_padding + 5.0), bounds.height};
-            ring.bounds = mirrored ? horizontally_mirrored(reading_ring, bounds) : reading_ring;
-            ring.states = item_states;
-            ring.states.insert(AnatomyState::focus_visible);
+            ring.bounds = declared.segment_focus.drawn_bounds();
+            ring.states = declared.segment_focus.drawn_state_set();
+            ring.key.set(PartKey{"segment_focus", item_id, stxlib::Optional<std::size_t>::of(index)});
             paint_part(painter, *this, ring);
         }
     }
@@ -826,6 +797,11 @@ std::string BreadcrumbTrail::realized_item_stable_id(std::size_t item) const {
 void BreadcrumbTrail::publish_realized_item_geometry(std::size_t item,
                                           std::span<PartGeometry> geometry) const {
     require_realized_item(item);
+    const ItemParts record = item_parts(item);
+    write_item_parts(anatomy().item_systems.front(), breadcrumb_trail_item_part_fields, record, geometry);
+}
+
+BreadcrumbTrail::ItemParts BreadcrumbTrail::item_parts(std::size_t item) const {
     ItemParts record;
 
     const VisibleItem& visible = visible_items_[item];
@@ -853,13 +829,83 @@ void BreadcrumbTrail::publish_realized_item_geometry(std::size_t item,
     record.segment = PartGeometry::from_bounds(bounds);
     record.segment_label = PartGeometry::from_bounds(Rect::intersection(label, bounds));
     // Every segment but the last ends in the chevron its successor overlaps.
-    if (item + 1U < visible_items_.size()) {
+    const bool capped = item + 1U < visible_items_.size();
+    if (capped) {
         const Rect cap{bounds.x + bounds.width - edge_overlap_, bounds.y + 2.0,
                        edge_overlap_, std::max(0.0, bounds.height - 4.0)};
         record.segment_cap = PartGeometry::from_bounds(cap);
     }
     record.segment_focus = PartGeometry::from_bounds(bounds);
-    write_item_parts(anatomy().item_systems.front(), breadcrumb_trail_item_part_fields, record, geometry);
+
+    // Where and in which states the paint draws them. A segment is hot
+    // under the pointer or while active, and a disabled segment's parts are
+    // disabled; the raised trail adds pressed and the current segment's
+    // selected. Labels sit on the trail's baseline.
+    const FontSpec segment_font = text_font(font.read());
+    const double baseline = snap_text_baseline(std::max(
+        segment_font.size, committed_arranged_bounds().height * 0.5 + segment_font.size * 0.34));
+    const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
+    const bool active = focused_ && visible_stable_id(visible) == active_id_;
+    AnatomyStateSet states = anatomy_states();
+    states.erase(AnatomyState::hot);
+    AnatomyStateSet item_states = states;
+    if (holds(hovered_visible_, item) || active) item_states.insert(AnatomyState::hot);
+    if (visible.kind == VisibleKind::segment && !segments_[visible.segment_index].enabled) {
+        item_states.insert(AnatomyState::disabled);
+    }
+    if (appearance.read() == BreadcrumbAppearance::raised) {
+        const bool current = visible.kind == VisibleKind::segment &&
+            visible.segment_index + 1U == segments_.size();
+        const bool terminal = visible.kind == VisibleKind::edit;
+        if (holds(pressed_visible_, item)) item_states.insert(AnatomyState::pressed);
+        if (current) item_states.insert(AnatomyState::selected);
+        const double tip = terminal ? 0.0 : raised_point(bounds);
+        // The shoulder's distance from the reading start, as a left-to-right
+        // segment's x would be.
+        const double shoulder = bounds.x + bounds.width - tip;
+        const double left_padding = item == 0U || terminal ? 9.0 : edge_overlap_ + 5.0;
+        const double label_x = bounds.x + left_padding;
+        const Size measured = resolve_text_layout_utf8(text, item_font).logical_size;
+        const double box_height = std::max(measured.height, item_font.size * 1.2);
+        const double box_ascent = std::max(item_font.size, box_height * 0.82);
+        const Rect reading_label{label_x, baseline - box_ascent, std::max(0.0, shoulder - label_x - 2.0), box_height};
+        record.segment_label.drawn.set(mirrored ? horizontally_mirrored(reading_label, bounds) : reading_label);
+        const Rect reading_ring{bounds.x + left_padding - 5.0, bounds.y,
+                                std::max(0.0, shoulder - bounds.x - left_padding + 5.0), bounds.height};
+        record.segment_focus.drawn.set(mirrored ? horizontally_mirrored(reading_ring, bounds) : reading_ring);
+        AnatomyStateSet ring_states = item_states;
+        ring_states.insert(AnatomyState::focus_visible);
+        record.segment_focus.drawn_states.set(ring_states);
+    } else {
+        // A segment's label starts 9 units in from its reading start: its
+        // left, or its right edge right to left; the label's line box on the
+        // baseline (paint_text_part_at's).
+        const double segment_x = mirrored ? bounds.x + bounds.width - 9.0 - text_width : bounds.x + 9.0;
+        const double label_x = visible.kind == VisibleKind::segment
+            ? std::max(bounds.x, segment_x)
+            : bounds.x + std::max(0.0, (bounds.width - text_width) * 0.5);
+        const double label_width = std::max(0.0, bounds.x + bounds.width - label_x);
+        const Size measured = resolve_text_layout_utf8(text, item_font).logical_size;
+        const double line_height = std::max(measured.height, item_font.size * 1.2);
+        const double ascent = std::max(item_font.size, line_height * 0.82);
+        record.segment_label.drawn.set(Rect{label_x, baseline - ascent, std::max(label_width, measured.width), line_height});
+        if (capped) {
+            // An 8-unit square on the overlap at the item's reading end.
+            const double trailing_x = mirrored ? bounds.x + edge_overlap_ * 0.5
+                                               : bounds.x + bounds.width - edge_overlap_ * 0.5;
+            record.segment_cap.drawn.set(Rect{std::floor(trailing_x) - 4.0,
+                                              std::floor(bounds.y + bounds.height * 0.5) - 4.0, 8.0, 8.0});
+            record.segment_cap.drawn_states.set(states);
+        }
+        record.segment_focus.drawn.set(Rect{bounds.x + 2.0, bounds.y + 2.0, std::max(0.0, bounds.width - 4.0),
+                                            std::max(0.0, bounds.height - 4.0)});
+        AnatomyStateSet ring_states = states;
+        ring_states.insert(AnatomyState::focus_visible);
+        record.segment_focus.drawn_states.set(ring_states);
+    }
+    record.segment.drawn_states.set(item_states);
+    record.segment_label.drawn_states.set(item_states);
+    return record;
 }
 
 AnatomyStateSet BreadcrumbTrail::realized_item_anatomy_states(std::size_t item) const {

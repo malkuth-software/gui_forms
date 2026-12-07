@@ -44,6 +44,26 @@ areas = ["core/surface_root", "core/window"]
 files = ["src/core/control/control/control_tree_access.hpp"]
 reason = "The root records' type, as root_records"
 
+# layout: the control's measure generation and layout revision (stage C,
+# 2.1). The control writes them; the control and the root read them.
+[[name]]
+name = "writable_layout_generations"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control"]
+reason = "Written by the control only"
+
+[[name]]
+name = "layout_generations"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control", "core/surface_root"]
+reason = "Read by the control and the surface root"
+
+[[name]]
+name = "LayoutGenerations"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/control", "core/surface_root"]
+reason = "The layout section's type, as layout_generations"
+
 # style: the control's paint-mark count and style revision. The control
 # writes them; the resolver reads them.
 [[name]]
@@ -58,6 +78,26 @@ declared_in = "include/gui_forms/tracker/record/record.hpp"
 areas = ["core/control", "core/resolver"]
 reason = "The style marks' type, as style_marks"
 
+# activity: what the resolver found of the window's activity in the
+# control's kept results (invalidation study C2).
+[[name]]
+name = "writable_activity_reading"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/resolver", "core/surface_root"]
+reason = "Written by the resolver as it keeps results; forgotten by the surface root at attach"
+
+[[name]]
+name = "may_read_activity"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/surface_root"]
+reason = "Read by the surface root at the settle of an activation mark"
+
+[[name]]
+name = "ActivityReading"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/resolver", "core/surface_root"]
+reason = "The activity reading's type"
+
 # resolver: the resolver's memo, an owned object the tracker does not know.
 [[name]]
 name = "resolver_slot"
@@ -68,15 +108,76 @@ reason = "Made, read and written by the resolver only"
 [[name]]
 name = "OwnedSlot"
 declared_in = "include/gui_forms/tracker/record/record.hpp"
-areas = ["core/resolver"]
-reason = "The resolver slot's type, as resolver_slot"
+areas = ["core/resolver", "core/tracker"]
+reason = "The resolver slot's and the parts slot's type: the resolver for its memo, the tracker's parts block for the specification"
+
+# parts: the control's retained specification (stage B). The tracker's
+# parts block (src/core/tracker/parts/) makes and reads it through the slot;
+# the surface root reaches it only through that block's typed functions.
+[[name]]
+name = "parts_slot"
+declared_in = "include/gui_forms/tracker/record/record.hpp"
+areas = ["core/tracker"]
+reason = "Made and read by the tracker's parts block only (specified_parts_of, ensure_specified_parts)"
+
+[[name]]
+name = "specified_parts_of"
+declared_in = "src/core/tracker/parts/specified_parts.hpp"
+areas = ["core/tracker", "core/surface_root", "core/window"]
+reason = "The retained specification is written by the root's specification pass and read by its presenter; the window's frame sequence (window_frame.cpp) runs the describe engine"
+
+[[name]]
+name = "ensure_specified_parts"
+declared_in = "src/core/tracker/parts/specified_parts.hpp"
+areas = ["core/tracker", "core/surface_root"]
+reason = "Made on first use by the root's specification pass"
+
+[[name]]
+name = "SpecifiedParts"
+declared_in = "src/core/tracker/parts/specified_parts.hpp"
+areas = ["core/tracker", "core/surface_root", "core/window"]
+reason = "The retained specification's type, as specified_parts_of"
+
+# presenter: what the presenter keeps per control (stage C, 2.7), held
+# sparsely by the segment beside the slot. The tracker's presenter block
+# makes and reads it through the segment's presenter object; the surface
+# root's presenting services reach it through that block's functions.
+[[name]]
+name = "presenter_object"
+declared_in = "include/gui_forms/tracker/segment/segment.hpp"
+areas = ["core/tracker"]
+reason = "Made and read by the tracker's presenter block only (presenter_records_of)"
+
+[[name]]
+name = "adopt_presenter_object"
+declared_in = "include/gui_forms/tracker/segment/segment.hpp"
+areas = ["core/tracker"]
+reason = "Made by the tracker's presenter block only (ensure_presenter_records)"
+
+[[name]]
+name = "presenter_records_of"
+declared_in = "src/core/tracker/presenter/presenter_records.hpp"
+areas = ["core/tracker", "core/surface_root"]
+reason = "Written and read by the surface root's presenting services"
+
+[[name]]
+name = "ensure_presenter_records"
+declared_in = "src/core/tracker/presenter/presenter_records.hpp"
+areas = ["core/tracker", "core/surface_root"]
+reason = "Made on first use by the presenting services"
+
+[[name]]
+name = "PresenterRecords"
+declared_in = "src/core/tracker/presenter/presenter_records.hpp"
+areas = ["core/tracker", "core/surface_root"]
+reason = "The presenter records' type"
 
 # The named conversions. ControlTreeAccess::record (the upcast) is not
 # restricted: holding a record gives no section by itself.
 [[name]]
 name = "control_of"
 declared_in = "src/core/control/control/control_tree_access.hpp"
-areas = ["core/surface_root", "core/window", "core/resolver"]
+areas = ["core/surface_root", "core/window", "core/resolver", "core/engine"]
 reason = "The one downcast from a record to its control, for code that got a record from a segment"
 
 [[name]]

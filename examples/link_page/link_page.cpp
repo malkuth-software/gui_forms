@@ -2,7 +2,7 @@
 
 #include <gui_forms/anatomy.hpp>
 #include <gui_forms/surface_root/surface_root.hpp>
-#include <gui_forms/theme/part_painting/part_painting.hpp>
+#include <gui_forms/engine/part_painting/part_painting.hpp>
 #include <gui_forms/types/painter/painter.hpp>
 #include <gui_forms/typography/types/typography_types.hpp>
 

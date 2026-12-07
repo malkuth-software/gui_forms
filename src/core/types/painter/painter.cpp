@@ -54,6 +54,15 @@ bool focus_inside_ellipse(Point center, Size radii, Point focus) noexcept {
     return std::isfinite(reach) && reach < 1.0;
 }
 
+bool focal_circle_inside_ellipse(Point center, Size radii, Point focus, double focus_radius) noexcept {
+    if (!(radii.width > 0.0) || !(radii.height > 0.0) || !(focus_radius >= 0.0) || !(focus_radius < 1.0)) return false;
+    const double across = (focus.x - center.x) / radii.width;
+    const double down = (focus.y - center.y) / radii.height;
+    const double room = 1.0 - focus_radius;
+    const double reach = across * across + down * down;
+    return std::isfinite(reach) && reach < room * room;
+}
+
 void Painter::clip_rounded_rect(Rect rect, double) {
     clip_rect(rect);
 }
@@ -261,6 +270,72 @@ void Painter::draw_retained_text_utf8(
     draw_text_utf8(origin, text, font, color);
 }
 
+bool Painter::prepare_commands(const FrameBatchItem&, double) {
+    // Deliberately inert: a painter that keeps no products has none to make.
+    return false;
+}
+
+void Painter::fill_retained_linear_gradient(const Rect rect, const Point start, const Point end,
+                                            const std::span<const GradientStop> stops,
+                                            const GradientSpreadMode spread,
+                                            const std::shared_ptr<RetainedDrawCache>&) {
+    if (spread == GradientSpreadMode::pad) {
+        fill_linear_gradient(rect, start, end, stops);
+        return;
+    }
+    fill_linear_gradient_spread(rect, start, end, stops, spread);
+}
+
+void Painter::fill_retained_radial_gradient(const Rect rect, const Point center, const Size radii,
+                                            const std::span<const GradientStop> stops,
+                                            const GradientSpreadMode spread,
+                                            const std::shared_ptr<RetainedDrawCache>&) {
+    if (spread == GradientSpreadMode::pad) {
+        fill_radial_gradient(rect, center, radii, stops);
+        return;
+    }
+    fill_radial_gradient_spread(rect, center, radii, stops, spread);
+}
+
+void Painter::draw_retained_inset_box_shadow(const Rect rect, const double corner_radius, const Point offset,
+                                             const double blur_radius, const double spread, const Color color,
+                                             const std::shared_ptr<RetainedDrawCache>&) {
+    draw_inset_box_shadow(rect, corner_radius, offset, blur_radius, spread, color);
+}
+
+void Painter::draw_retained_oriented_text_utf8(const Point origin, const std::string_view text,
+                                               const FontSpec font, const Color color,
+                                               const TextOrientation orientation, const double degrees,
+                                               const std::shared_ptr<RetainedDrawCache>& cache) {
+    if (degrees != 0.0) {
+        draw_rotated_text_utf8(origin, text, font, color, degrees);
+        return;
+    }
+    if (orientation != TextOrientation::horizontal) {
+        draw_turned_text_utf8(origin, text, font, color, orientation);
+        return;
+    }
+    draw_retained_text_utf8(origin, text, font, color, cache);
+}
+
+void Painter::draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, const Point origin,
+                                        const double opacity, const std::shared_ptr<RetainedDrawCache>&) {
+    draw_part_raster(raster, origin, opacity);
+}
+
+void Painter::draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster,
+                                               const Rect destination, const double opacity,
+                                               const std::shared_ptr<RetainedDrawCache>&) {
+    draw_part_raster_scaled(raster, destination, opacity);
+}
+
+void Painter::draw_retained_baked_surface_material(const Rect bounds,
+                                                   const std::shared_ptr<const SurfaceMaterial>& material,
+                                                   const std::shared_ptr<const PartRaster>& raster,
+                                                   const double outset, const std::shared_ptr<RetainedDrawCache>&) {
+    draw_baked_surface_material(bounds, material, raster, outset);
+}
+
 void Painter::draw_glyph_runs(const Point origin, const GlyphRunsView& view, const FontSpec font,
                               const Color color) {
     draw_text_utf8(origin, view.text, font, color);
@@ -425,9 +500,9 @@ ImageDrawOpacity Painter::image_draw_opacity(ImageId) const noexcept {
     return ImageDrawOpacity{};
 }
 
-Rect Painter::opaque_live_surface_cover(const std::shared_ptr<LiveSurface>&, Rect, double) {
-    // A painter that draws nothing, or cannot promise opaque coverage, hides
-    // nothing.
+Rect Painter::live_surface_cover(const std::shared_ptr<LiveSurface>&, Rect, double) {
+    // A painter that draws nothing, or cannot promise that the newest frame
+    // covers, hides nothing.
     const Rect nothing{};
     return nothing;
 }
@@ -456,6 +531,12 @@ void Painter::begin_group(const PaintGroup& group) {
     save();
     clip_rect(group.bounds);
     if (!(group.opacity > 0.0)) clip_rect(Rect{});
+}
+
+PaintGroupSupport Painter::group_support() const {
+    // A minimal painter neither isolates nor composites rasters.
+    const PaintGroupSupport support{};
+    return support;
 }
 
 void Painter::begin_transform(const PaintTransformGroup& group) {

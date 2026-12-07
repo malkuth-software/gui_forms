@@ -2,7 +2,7 @@
 
 #include "panel/panel_anatomy.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <algorithm>
 #include <array>

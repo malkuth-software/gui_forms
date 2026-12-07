@@ -1,4 +1,5 @@
 #include "gui_forms/controls/binding_navigator.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/window.hpp"
@@ -13,6 +14,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -74,6 +76,7 @@ BindingNavigator::BindingNavigator(StableId navigator_id) : ToolStrip(std::move(
     move_last_ = make_action(identity, "move-last", "Last");
     add_new_ = make_action(identity, "add-new", "Add");
     delete_ = make_action(identity, "delete", "Delete");
+    paint_declared_parts(typeid(BindingNavigator));
 }
 
 void BindingNavigator::initialize_control_tree() {
@@ -222,7 +225,7 @@ void BindingNavigator::on_add_new(const CommandInvocation&) {
     // The source is held across the handler, which may replace it.
     const std::shared_ptr<BindingSource> source = source_;
     BindingNavigatorAddNew request{std::string(stable_id().value()), std::nullopt};
-    adding_new_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), adding_new_, request)) return;
     if (!request.row || !is_alive() || !(*source).is_alive() || !(*source).allow_new()) return;
     const stxlib::Optional<std::size_t> index = (*source).add(std::move(*request.row));
     // A row the source's filter hides is added but not shown.

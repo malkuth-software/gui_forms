@@ -3,7 +3,7 @@
 #include "../../display/chunk/display_chunk.hpp"
 
 #include "gui_forms/engine/part_table/engine_part_table.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 
 #include <cstdint>

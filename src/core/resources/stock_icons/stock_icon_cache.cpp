@@ -1,7 +1,7 @@
 #include "stock_icon_cache.hpp"
 
 #include "gui_forms/control/control/control.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/resources/stock_icons/stock_alert_icon.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/types/painter/painter.hpp"
@@ -163,7 +163,8 @@ void paint_vectors(Painter& painter, const StockIconVectors& vectors, Rect squar
             StrokeStyle stroke{};
             stroke.color = drawn;
             stroke.width = layer.stroke_width * factor;
-            stroke.join = StrokeJoin::round;
+            stroke.join = layer.join;
+            stroke.miter_limit = layer.miter_limit;
             stroke.cap = layer.cap;
             painter.stroke_path(placed, stroke);
             break;

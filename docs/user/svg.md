@@ -1,9 +1,13 @@
 (svg)=
 # SVG
 
-GUI.Forms does not load SVG documents at run time yet: there is no control
-or call that reads an `.svg` file and draws it. An SVG reader is planned.
-SVG appears in GUI.Forms in two places today.
+GUI.Forms reads SVG with stx_svg, its own reader, into a flat drawing that
+draws with no further parse. `VectorDrawing::read` takes an SVG file's bytes
+and reports what it skipped (text, images, filters, patterns, markers,
+masks), so a program can drop and record them or refuse the file; a drawing
+paints through a `Painter`, rasterises into a buffer, or bakes into an image
+at a device scale. `VectorPack` holds many named drawings, written at build
+time and opened with no SVG parse. SVG appears in themes in three places.
 
 ## SVG path data in themes
 
@@ -16,8 +20,10 @@ clip-path: path(evenodd, "M 0 8 A 8 8 0 0 1 16 8 L 16 24 L 0 24 Z");
 
 `path()` takes every SVG path command (`M`, `L`, `H`, `V`, `C`, `S`, `Q`,
 `T`, `A`, `Z`), absolute or relative, in pixels from the box's top-left
-corner, up to 256 points after lowering, with the `nonzero` or `evenodd`
-fill rule. `S` and `T` reflect the previous control point as SVG does, and
+corner, up to 8192 points after lowering (two a byte of a theme string's
+4096), with the `nonzero` or `evenodd`
+fill rule. `path(box 24 24, "...")` draws it on a 24 by 24 grid
+stretched over the box instead. `S` and `T` reflect the previous control point as SVG does, and
 an arc becomes one to four cubic curves by SVG's own conversion to a centre
 and sweep. [The theme language](theme-language.md) gives the full rules.
 
@@ -25,13 +31,17 @@ and sweep. [The theme language](theme-language.md) gives the full rules.
 
 GUI.Forms' stock icons are Heroicons, whose SVG files are kept in the
 repository under `assets/icons/heroicons/`. They are not read at run time:
-at build time, the stock icon generator converts them into vector records
-in GUI.Forms' own format, embedded in the library and baked to rasters at
-launch. {src}`tools/stock_icon_codec.py` is the generator's reference
-implementation and test oracle. It admits only the subset of SVG that
-Heroicons uses (`svg`, `path` and `rect` elements, path commands `M` `L`
-`H` `V` `C` `S` `Q` `T` `A` `Z`, fills and strokes in `currentColor`) and
-refuses anything else, naming the file.
+at build time, the stock icon generator reads them with stx_svg into one
+drawing pack, embedded in the library and baked to rasters at launch. A
+file that does not read, or reads with anything skipped, stops the build,
+naming the file.
+
+## SVG files in themes
+
+A theme's SVG resource is read the way the property naming it uses it. An
+image property draws it in its own colours; `@stock-icons` replaces a stock
+icon variant with its geometry, recoloured as the stock icon would be. See
+[the theme language](theme-language.md).
 
 ## Reading SVG yourself
 

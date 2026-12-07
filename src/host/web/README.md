@@ -71,11 +71,11 @@ What a page cannot do is reported in `web_capabilities()`, not imitated:
 
 ```sh
 cmake -S . -B .build/web -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/emscripten.cmake \
-      -DGUI_FORMS_EMSDK=/path/to/emsdk-6.0.13 -DCMAKE_BUILD_TYPE=Release
+      -DGUI_FORMS_EMSDK=/path/to/emsdk-7.0.3 -DCMAKE_BUILD_TYPE=Release
 cmake --build .build/web --target gui_forms_application
 ```
 
-- The toolchain file pins emsdk 6.0.13.
+- The toolchain file pins emsdk 7.0.3 (clang 24.0.0git, libc++ 23.1.3).
 - It adds `-pthread -msimd128 -fwasm-exceptions` to every unit, the stx
   package's included.
 - stx_skia takes its WebAssembly baseline profile: SIMD128 through Skia's
@@ -99,7 +99,7 @@ cmake --build .build/web --target gui_forms_application
 - The allocator is Emscripten's own (no mimalloc on the web).
 - The emsdk root comes from `GUI_FORMS_EMSDK` (a cache entry or the
   environment) or `EMSDK`; nothing names a path. On the M4, STXlib's
-  integrator installs emsdk 6.0.13 once and supplies its root.
+  integrator installs emsdk 7.0.3 once and supplies its root.
 
 ## The page
 

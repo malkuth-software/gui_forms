@@ -6,7 +6,7 @@
 // resize registration, one pending bitset per kind of dirty work and one
 // bitset per scheduling mark (SlotMark).
 //
-// Owner: the surface root, one segment each (SurfaceRoot::control_table),
+// Owner: the surface root, one segment each (SurfaceRoot::segment),
 // which the segment names only as its SegmentOwner. Writer: the surface
 // root, while it attaches, detaches, marks and settles its controls.
 // Lifetime: the surface root's. A slot lives from the attach that assigns
@@ -20,17 +20,29 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/dirty.hpp"
-#include "gui_forms/engine/theme_rules/cascade_facts.hpp"
+#include "gui_forms/theme/theme_rules/cascade_facts.hpp"
 #include "gui_forms/presentation/presentation_types.hpp"
 #include "gui_forms/layout/resize_axes/resize_axes.hpp"
 #include "gui_forms/types/dirty_bitset/dirty_bitset.hpp"
+
+#include <stxlib/detail/batch_list.hpp>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <unordered_map>
 #include <vector>
+
+namespace gui_forms {
+class ApplicationResources;
+class Theme;
+} // namespace gui_forms
+
+namespace gui_forms::detail {
+class RecordingServices;
+} // namespace gui_forms::detail
 
 namespace gui_forms::detail::tracker {
 
@@ -89,6 +101,11 @@ enum class DirtyKind : std::uint8_t {
     // for the kinds in its pending touch's `subtree`. Reached by no Dirty
     // value; set by a touch that owes a subtree.
     subtree,
+    // A state mark (stage C, 2.6): the control's published states may have
+    // changed; the settle decides once, from its final state, whether that
+    // needs a paint mark, a remembered variant or nothing. Reached by no
+    // Dirty value; set by a touch that owes `states`.
+    states,
     count,
 };
 
@@ -110,6 +127,74 @@ enum class SlotMark : std::uint8_t {
 
 inline constexpr std::size_t slot_mark_count = static_cast<std::size_t>(SlotMark::count);
 
+// The work a frame owes a slot (the three engines, E-1): bitsets that
+// survive the settle and are walked by index, in slot order, by the frame's
+// engines (SurfaceRoot::prepare_frame). Who sets, clears and moves each is
+// listed at the bit; a slot's release clears every one.
+enum class FrameBit : std::uint8_t {
+    // The control's description is owed: set wherever its record's paint
+    // bit is set at the settle, and by the three causes that describe a
+    // control with no mark: its committed size changed at arrange, its
+    // frame scale changed, it was attached. Taken by the describe engine.
+    describe_owed,
+    // Owed, but the control is not shown (it or an ancestor is hidden or
+    // out of view): moved here from describe_owed by the describe engine,
+    // and back to describe_owed when a hidden or out_of_view bit of it or
+    // an ancestor clears, or when it ends its initialization.
+    describe_deferred,
+    // What the control's parts are made of changed (Dirty::style): set at
+    // the settle of a style mark and at attach; taken by the resolve engine.
+    resolve_owed,
+    // Present again: the control's chunk is recorded again from its
+    // retained specification, its routines not run (a transition step, an
+    // ambient frame, an engine input a part reads, a remembered variant
+    // made current). Set by SurfaceRoot::mark_present_again; taken by the
+    // present engine after describing.
+    present_owed,
+    // Owed to the next frame: a description (or a presentation, folded into
+    // a description) asked for while the engines describe, by a routine's
+    // mark that settles at once. Moved into describe_owed at the frame
+    // boundary (SurfaceRoot::advance_frame_bits: the start of take_damage,
+    // or of a paint no take_damage began), so that a routine marking its
+    // own control is described once a frame however often the frame is
+    // prepared, and a capture between frames does not describe it.
+    describe_next,
+    // How a presentation (present_owed) was asked for, set beside it by
+    // SurfaceRoot::mark_present_again and cleared for every slot by the
+    // present engine once it has presented (clear_frame_bits); never taken.
+    // present_explicit: with explicit regions only (engine parts' extents,
+    // placed as localized damage at the settle), so the present engine
+    // collects nothing more. present_whole: whole (an empty region), so it
+    // collects the old and new chunk's extents; it clears present_explicit.
+    // present_variant: a remembered variant made current (settle_states),
+    // collected only where the new chunk draws differently, unless also
+    // whole.
+    present_explicit,
+    present_whole,
+    present_variant,
+    count,
+};
+
+inline constexpr std::size_t frame_bit_count = static_cast<std::size_t>(FrameBit::count);
+// frame_kinds_ keeps one summary bit per frame bit in a byte.
+static_assert(frame_bit_count <= 8U, "FrameBit's summary is one byte");
+
+// What the surface keeps of whether a control is shown (E-1, decision 4),
+// written where each is known: a control is shown when no hidden bit is set
+// on it or on any ancestor and no out_of_view bit on it.
+enum class ShownBit : std::uint8_t {
+    // Its own visible is false, or its parent collapsed it: written by
+    // those writes (SurfaceRoot::refresh_hidden) and at attach.
+    hidden,
+    // Its visual bounds miss its clip in the kept draw order (every
+    // ancestor's child viewport): written by the draw order's build
+    // (SurfaceRoot::write_drawn_facts), from the entry the draw tests.
+    out_of_view,
+    count,
+};
+
+inline constexpr std::size_t shown_bit_count = static_cast<std::size_t>(ShownBit::count);
+
 // The surface's facts, held once in its segment's header for every control
 // the segment indexes: what a control reads of where it is shown. Written
 // by the surface root only, in the functions that change each fact
@@ -127,11 +212,30 @@ struct GUI_FORMS_API SurfaceFacts final {
     bool active{true};
     // Whether the focused control shows its focus cue.
     bool focus_cue_visible{};
+    // The surface's theme choice (stage C, 2.8): a control's chosen theme is
+    // its nearest own override, else the window's theme override, else the
+    // application theme of the window's resources (read live), else the
+    // default. Both observed: the window's overrides keep the override (the
+    // root writes it again at each change), and the resources outlive the
+    // window. Null for none.
+    const Theme* theme_override{};
+    const ApplicationResources* resources{};
     // The record of the surface's focused control, or null. Observed: the
     // root clears it before that control leaves the surface (detach,
     // dispose, forget), so it never names a record the segment does not
     // index.
     const Record* focused{};
+};
+
+// Whether a subtree mark changes only published states (stage C, 2.6): the
+// window's activity (activity) or a control's enablement (enablement), so
+// that a descendant whose type follows the framework's states may present
+// a remembered variant instead of running its routine. `none` for every
+// other subtree mark.
+enum class StateOnlyMark : std::uint8_t {
+    none,
+    activity,
+    enablement,
 };
 
 // The settlement a touch owes, kept per slot until the next settle (M0.2):
@@ -150,6 +254,14 @@ struct GUI_FORMS_API PendingTouch final {
     // The kinds the control and every descendant are marked with at the
     // settle (SurfaceRoot::mark_subtree_dirty), with the subtree's damage.
     Dirty subtree{Dirty::none};
+    // Whether that subtree mark changes only published states (stage C,
+    // 2.6). Touches merge to `none` unless every subtree mark merged was
+    // states-only; enablement wins over activity. Ignored without `subtree`.
+    StateOnlyMark subtree_states_only{StateOnlyMark::none};
+    // A state mark is owed (Control::invalidate_states, the framework's
+    // hover, focus and focus cue changes): decided at the settle
+    // (SurfaceRoot::settle_states). Touches merge by or.
+    bool states{};
 };
 
 // The segment of one surface root: one slot per indexed record, the
@@ -160,6 +272,12 @@ struct GUI_FORMS_API PendingTouch final {
 // Used only on the surface root's thread.
 class GUI_FORMS_API Segment final {
 public:
+    // Destroys an object of its maker's type; never throws.
+    using ObjectDestroy = void (*)(void* object) noexcept;
+    // One owned object of a type the segment does not know: only its maker
+    // reads it, converting the pointer back (static_cast from void*).
+    using SlotObject = std::unique_ptr<void, ObjectDestroy>;
+
     // A segment of no surface, for tests of the index alone.
     Segment() noexcept = default;
     // The segment of `owner`, which outlives it (the root holds it as a
@@ -187,6 +305,11 @@ public:
     // The surface's facts (SurfaceFacts); the owner writes them.
     [[nodiscard]] const SurfaceFacts& surface_facts() const noexcept { return facts_; }
     [[nodiscard]] SurfaceFacts& writable_surface_facts() noexcept { return facts_; }
+    // What part painting reaches of the owner while it records (stage C,
+    // 2.7; gui_forms/engine/recording/recording_services.hpp): set by the
+    // owner once, null for a segment of no surface.
+    [[nodiscard]] RecordingServices* recording_services() const noexcept { return recording_services_; }
+    void set_recording_services(RecordingServices* services) noexcept { recording_services_ = services; }
 
     // Gives `record`, whose control has runtime identity `runtime_id`
     // (RuntimeId::value), a slot: a released one first (most recently
@@ -225,6 +348,10 @@ public:
     // Appends the indices pending `kind` (see DirtyBitset::take) and clears
     // them.
     std::size_t take(DirtyKind kind, std::vector<std::uint32_t>& indices);
+    // The same into a batch list's incoming buffer. Throws std::bad_alloc,
+    // with the bits and the list as they were, when the list cannot hold
+    // them.
+    std::size_t take(DirtyKind kind, stxlib::detail::BatchList<std::uint32_t>& indices);
     // The record at a live index, as take() reports them; null for a
     // released one.
     [[nodiscard]] Record* record_at_index(std::uint32_t index) const noexcept;
@@ -238,6 +365,34 @@ public:
     // Resets `mark` for every slot; the capacity stays.
     void clear_marks(SlotMark mark) noexcept;
 
+    // A live slot's frame bits (FrameBit): set, reset and read one; a slot
+    // that is not live changes nothing and reads unset.
+    void set_frame_bit(Slot slot, FrameBit bit) noexcept;
+    void reset_frame_bit(Slot slot, FrameBit bit) noexcept;
+    [[nodiscard]] bool frame_bit(Slot slot, FrameBit bit) const noexcept;
+    // Whether any slot has `bit` set (one load).
+    [[nodiscard]] bool frame_bits_pending(FrameBit bit) const noexcept;
+    // Appends the indices with `bit` set (DirtyBitset::take) and clears
+    // them.
+    std::size_t take_frame_bits(FrameBit bit, std::vector<std::uint32_t>& indices);
+    // Clears `bit` for every slot; the capacity stays.
+    void clear_frame_bits(FrameBit bit) noexcept;
+    // A live slot's shown bits (ShownBit); a slot that is not live changes
+    // nothing and reads unset.
+    void set_shown_bit(Slot slot, ShownBit bit, bool value) noexcept;
+    [[nodiscard]] bool shown_bit(Slot slot, ShownBit bit) const noexcept;
+
+    // What the presenter keeps for a live slot (stage C, 2.7; src/core/
+    // tracker/presenter/presenter_records.hpp), held sparsely: only slots
+    // whose presenter kept something have one. Null for the others and for
+    // a slot that is not live. The slot's release destroys it.
+    [[nodiscard]] void* presenter_object(Slot slot) const noexcept;
+    // Gives a live slot its presenter object, destroying the one it held;
+    // a slot that is not live destroys `object` and keeps nothing. Throws
+    // std::bad_alloc (with `object` destroyed and the slot as it was) when
+    // there is no room for the entry.
+    void adopt_presenter_object(Slot slot, SlotObject object);
+
     // The resize registration of a live slot (ResizeAxes::none for others).
     [[nodiscard]] ResizeAxes resize_response(Slot slot) const noexcept;
     void set_resize_response(Slot slot, ResizeAxes axes) noexcept;
@@ -248,6 +403,8 @@ public:
 
 private:
     [[nodiscard]] bool live(Slot slot) const noexcept;
+    void refresh_pending_kinds() noexcept;
+    void refresh_frame_kinds() noexcept;
 
     // The surface that owns this segment (observed; it owns the segment).
     SegmentOwner* owner_{};
@@ -255,6 +412,9 @@ private:
     // advance_style_generation. 2^64 advances do not occur.
     mutable std::uint64_t style_generation_{1U};
     SurfaceFacts facts_{};
+    // The owner's presenting services (observed; the owner outlives the
+    // segment).
+    RecordingServices* recording_services_{};
     // By index: the record (null while released), its current generation,
     // the runtime identity it was assigned with, its resize registration
     // and its pending touch. The five have slot_count() elements.
@@ -266,7 +426,21 @@ private:
     // Released indices, reused last in, first out.
     std::vector<std::uint32_t> free_{};
     std::array<DirtyBitset, dirty_kind_count> pending_{};
+    // One summary bit per kind: bit k is set exactly when pending_[k] has a
+    // bit set, so the idle settle check (any_pending) is one load. Kept by
+    // touch (sets), take (clears the kind it empties) and release and
+    // forget (recomputed, refresh_pending_kinds).
+    std::uint8_t pending_kinds_{};
     std::array<DirtyBitset, slot_mark_count> marks_{};
+    std::array<DirtyBitset, frame_bit_count> frame_bits_{};
+    // Bit k is set exactly when frame_bits_[k] has a bit set, kept as
+    // pending_kinds_ is (set_frame_bit sets, take_frame_bits clears the bit
+    // it empties, reset_frame_bit and release recompute).
+    std::uint8_t frame_kinds_{};
+    std::array<DirtyBitset, shown_bit_count> shown_bits_{};
+    // Live index to its presenter object (presenter_object); an entry only
+    // for a slot whose presenter kept something, erased at release.
+    std::unordered_map<std::uint32_t, SlotObject> presenter_objects_{};
     // Runtime identity to live index; an entry per live slot, made at
     // assign and erased at release.
     std::unordered_map<std::uint64_t, std::uint32_t> runtime_indices_{};

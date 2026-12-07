@@ -1,8 +1,9 @@
 #pragma once
 
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/resources.hpp"
 #include "gui_forms/live_surface/frame/live_surface_frame.hpp"
+#include "gui_forms/types/extent/extent.hpp"
 #if defined(GUI_FORMS_PREPARED_TEXT)
 #include "gui_forms/prepared_text.hpp"
 #include "gui_forms/control.hpp"
@@ -38,6 +39,13 @@ public:
     // surface's pixels in their top-left overlap and is clear elsewhere; at
     // a new scale it is clear (carried_on_resize says which).
     bool resize(Size logical_size, double scale);
+    // Sizes the surface to `extent`'s device pixels exactly, at its scale;
+    // the logical size is theirs over the scale (RasterExtent). A host that
+    // holds its client area as device pixels (the X server's or Win32's
+    // word) sizes the raster through this entry, so no logical size is
+    // ceiled back to one more device pixel. Same result and same carrying
+    // as resize(Size, double); false for an empty extent.
+    bool resize(const detail::RasterExtent& extent);
     // Whether the current surface kept its predecessor's pixels when resize
     // replaced it: a host then repaints only what the resize exposed.
     [[nodiscard]] bool carried_on_resize() const noexcept;
@@ -64,11 +72,16 @@ public:
     // must abort. end_frame only restores canvas state, never publishes pixels.
     [[nodiscard]] PreparedTextStatus begin_prepared_frame(const Size logical_size,
         const double scale, DamageRegion& damage);
+    // As begin_prepared_frame(Size, double), at `extent`'s device pixels
+    // exactly (resize(const RasterExtent&)'s word): a host holding its
+    // client area in device pixels (Win32, the X server) begins through it.
+    [[nodiscard]] PreparedTextStatus begin_prepared_frame(const detail::RasterExtent& extent, DamageRegion& damage);
     [[nodiscard]] PreparedTextStatus commit_prepared_frame(const PaintReceipt receipt);
     void abort_prepared_frame() noexcept;
     [[nodiscard]] PaintReceipt prepared_front_receipt() const noexcept;
     [[nodiscard]] double prepared_front_scale() const noexcept;
     [[nodiscard]] bool prepared_front_matches(const Size logical_size, const double scale) const noexcept;
+    [[nodiscard]] bool prepared_front_matches(const detail::RasterExtent& extent) const noexcept;
     [[nodiscard]] PreparedTextPaintResult draw_prepared_text(const PreparedTextLayout& layout,
         const LayoutAuthority expected, const Point baseline, const Color color) override;
 #endif
@@ -124,6 +137,16 @@ public:
     // opacity), and under such a path clip a paint group that would isolate
     // draws directly, counted as a refusal (group_refusals).
     void clip_path(PaintPathView path, PolygonFillRule rule) override;
+    // A paint list's kept clip coverage, where the canvas maps the picture's
+    // device pixels to its own at the picture's scale (placed on the nearest
+    // whole pixel, as a part raster is): the composites follow it as
+    // their mask, and Skia's draws through it as a clip shader (its 8-bit
+    // copy, wrapped once per coverage and kept while the list holds it), so
+    // nothing is rasterised again. Elsewhere, or inside another path clip,
+    // as clip_path.
+    void clip_path_with_coverage(PaintPathView path, PolygonFillRule rule,
+                                 const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                                 double picture_scale) override;
     void fill_rect(Rect rect, Color color) override;
     void fill_rounded_rect(Rect rect, double radius, Color color) override;
     void stroke_rect(Rect rect, Color color, double width) override;
@@ -143,6 +166,14 @@ public:
         Rect rect, Point center, Size radii,
         std::span<const GradientStop> stops,
         GradientSpreadMode spread) override;
+    // The kept shader where the cache holds one made for these stops,
+    // geometry and spread (prepare_commands); else as the calls above.
+    void fill_retained_linear_gradient(Rect rect, Point start, Point end, std::span<const GradientStop> stops,
+                                       GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void fill_retained_radial_gradient(Rect rect, Point center, Size radii, std::span<const GradientStop> stops,
+                                       GradientSpreadMode spread,
+                                       const std::shared_ptr<RetainedDrawCache>& cache) override;
     void draw_box_shadow(Rect rect, double corner_radius, Point offset,
                          double blur_radius, double spread,
                          Color color) override;
@@ -154,6 +185,12 @@ public:
     void draw_inset_box_shadow(Rect rect, double corner_radius, Point offset,
                                double blur_radius, double spread,
                                Color color) override;
+    // A rounded hole's blurred complement kept per device scale and
+    // subpixel phase (prepare_commands), drawn under the same rounded clip;
+    // else as draw_inset_box_shadow.
+    void draw_retained_inset_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius,
+                                        double spread, Color color,
+                                        const std::shared_ptr<RetainedDrawCache>& cache) override;
     void draw_line(Point from, Point to, Color color, double width) override;
     // The batched marks draw as one Skia path per call (markers: one path,
     // built once, placed at each centre), antialiased; strokes take the
@@ -183,6 +220,9 @@ public:
     // origin, the radii scaled to 1) under a clip to the rectangle.
     void fill_focal_radial_gradient(Rect rect, Point center, Size radii, Point focus,
                                     std::span<const GradientStop> stops, GradientSpreadMode spread) override;
+    // A focal fill with a focal circle (SVG 2's fr) as the two-point
+    // conical shader from that circle; every other fill as the base's.
+    void fill_prepared_gradient(const PreparedGradientFill& fill) override;
     // As fill_rounded_rect and stroke_rounded_rect, with each corner's
     // radius; a corner of radius 0 stays square on both sides of a stroke.
     void fill_rounded_rect_corners(Rect rect, PaintCornerRadii radii, Color color) override;
@@ -199,6 +239,12 @@ public:
     // the engine's general (unhinted) placement. No coverage is retained.
     void draw_turned_text_utf8(Point origin, std::string_view text, FontSpec font, Color color,
                                TextOrientation orientation) override;
+    // Turned and rotated runs drawn from the coverage kept in the cache for
+    // the draw's map and phase (prepare_commands); else as the calls they
+    // replay.
+    void draw_retained_oriented_text_utf8(Point origin, std::string_view text, FontSpec font_spec, Color color,
+                                          TextOrientation orientation, double degrees,
+                                          const std::shared_ptr<RetainedDrawCache>& cache) override;
     [[nodiscard]] Size measure_text_utf8(std::string_view text,
                                          FontSpec font) override;
     [[nodiscard]] ResolvedTextLayout resolve_text_layout_utf8(
@@ -238,15 +284,16 @@ public:
     void draw_live_surface(const std::shared_ptr<LiveSurface> surface,
                            const Rect destination, const double opacity) override;
     // The device pixels whose centres lie inside `destination`, when the
-    // newest frame is opaque premultiplied BGRA, the opacity is one, the
-    // transform is a scale and translation and no soft (rounded) clip is in
-    // force: draw_live_surface_frame then writes each of them from the frame
-    // (a copy, or a source-mode draw without antialiasing). A frame
-    // published between this answer and the draw is drawn the same way
-    // unless the producer reconfigured the surface as not opaque meanwhile;
-    // its publication repaints the surface's area.
-    [[nodiscard]] Rect opaque_live_surface_cover(const std::shared_ptr<LiveSurface>& surface,
-                                                 Rect destination, double opacity) override;
+    // newest frame covers them (Painter::live_surface_cover): promised
+    // opaque premultiplied BGRA, so solid; at opacity one under a scale and
+    // translation, so draw_live_surface_frame replaces each of them from
+    // the frame (a copy, or a source-mode draw without antialiasing); no
+    // rounded, mask or path clip in force. A frame published between this
+    // answer and the draw is drawn the same way unless the producer stated
+    // it not promised opaque meanwhile; its publication repaints the
+    // surface's area.
+    [[nodiscard]] Rect live_surface_cover(const std::shared_ptr<LiveSurface>& surface, Rect destination,
+                                          double opacity) override;
     // From the decode (ResourcePixelResult::every_pixel_opaque) and the
     // image's alpha type; an image not synchronized is unknown.
     [[nodiscard]] ImageDrawOpacity image_draw_opacity(ImageId image) const noexcept override;
@@ -260,15 +307,30 @@ public:
     // As draw_part_raster, stretched over `destination` (E7r scale motion).
     void draw_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination,
                                  double opacity) override;
+    // Where the composites give way (draw_part_image), the image kept in
+    // the cache for this raster, destination, opacity and map
+    // (prepare_commands); else as the calls above.
+    void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin, double opacity,
+                                   const std::shared_ptr<RetainedDrawCache>& cache) override;
+    void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster, Rect destination,
+                                          double opacity, const std::shared_ptr<RetainedDrawCache>& cache) override;
     // The material kernel's raster of `material` (material_raster.hpp),
     // baked at the canvas's scale for this draw and composited as a part
     // raster; the layers where the canvas is rotated or skewed, its two
-    // scales differ, or the kernel does not bake the material.
+    // scales differ, the composites give way (a transform group that turns
+    // or scales, a path clip no mask describes: the bake could not be
+    // composited), or the kernel does not bake the material.
     void draw_surface_material(Rect bounds, const SurfaceMaterial& material) override;
     // The recorded raster where it was made at the canvas's scale, else as
     // draw_surface_material.
     void draw_baked_surface_material(Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
                                      const std::shared_ptr<const PartRaster>& raster, double outset) override;
+    // As draw_baked_surface_material, with the bake draw_surface_material
+    // would make kept in the cache for the canvas's scale
+    // (prepare_commands).
+    void draw_retained_baked_surface_material(Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
+                                              const std::shared_ptr<const PartRaster>& raster, double outset,
+                                              const std::shared_ptr<RetainedDrawCache>& cache) override;
     // Internal host seam: keep the coverage promise and sampled pixels in the
     // same read lease through rasterization, even during producer reconfigure.
     [[nodiscard]] bool draw_live_surface_frame(const LiveSurfaceFrame& frame,
@@ -288,12 +350,21 @@ public:
     // the clip in force when it began, as part rasters are composited.
     void begin_group(const PaintGroup& group) override;
     void end_group() override;
+    // Isolated with its effect within maximum_paint_group_depth over a
+    // canvas whose clips are recorded, neither path clipped nor turned;
+    // rasters at the surface's scale.
+    [[nodiscard]] PaintGroupSupport group_support() const override;
     // Paint groups drawn without isolation although they asked for it:
     // begun deeper than maximum_paint_group_depth, over a parent whose clips
     // or pixels are unknown, or whose isolation surface could not be
     // allocated. Each draws its content directly, clipped to its bounds,
     // without its opacity or composite.
     [[nodiscard]] std::uint64_t group_refusals() const noexcept;
+    // Path clips rasterised since the raster was made: each mask clip_path
+    // makes (once per path, shared by the composites and Skia's draws), and
+    // each path Skia's clip follows itself. A paint list's kept coverage
+    // (clip_path_with_coverage) rasterises nothing.
+    [[nodiscard]] std::uint64_t clip_rasterizations() const noexcept;
     // Transform groups (Painter::begin_transform). A translation is drawn as
     // translate(); any other valid map is concatenated onto the canvas
     // matrix under a save, and while it is in force the raster's direct
@@ -313,9 +384,49 @@ public:
     // Part rasters area-resampled (stxlib::conv, canon) to the map's
     // minimum scale before a draw through a non-translating map.
     [[nodiscard]] std::uint64_t transformed_resamples() const noexcept;
+    // Makes the products the chunk's retained commands keep (K-2: shaped
+    // text and its coverage, shadow masks, and the rest each retained call
+    // names) for the scale and phase the item places them at: the item is
+    // replayed, as draw_frame's default replays it, into a painter that
+    // draws nothing and fills each command's memo. Draws only read memos.
+    // True for a chunk item prepared (false for a group item, a null chunk
+    // or a scale that is not positive and finite).
+    bool prepare_commands(const FrameBatchItem& item, double device_scale) override;
+    // Generate (drawing plan, sub-plan 10): a batch holding paint items is
+    // drawn with the kernels where they draw an item as placed, level by
+    // level and the large levels on a thread pool, straight onto the frame
+    // surface's pixels; the rest (group effects, kinds the
+    // kernels do not draw) by Painter::draw_frame's default, in batch order
+    // (render/frame/frame_generate). A batch with none, or drawn while a
+    // group or transform is open or into a surface that cannot be
+    // addressed, is drawn by the default whole.
+    std::uint64_t draw_frame(const FrameBatch& batch) override;
+    // That preparing painter, begun for a frame at `device_scale` with no
+    // translation: the calls made on it fill their caches for drawing on
+    // this raster under the same calls. Valid until the next call to this
+    // or prepare_commands, and while the raster lives.
+    [[nodiscard]] Painter& retained_preparer(double device_scale);
+    // Retained draws that found their command's product absent or made for
+    // another scale or phase, and drew as they would without it.
+    [[nodiscard]] std::uint64_t retained_memo_misses() const noexcept;
 
 private:
+    // fill_focal_radial_gradient and the prepared focal fill, with its
+    // focal circle.
+    void fill_focal_circle(const PreparedGradientFill& fill);
     [[nodiscard]] bool apply_image_patch(const ImageResourceView& resource);
+    // synchronize_images: the registry's encoded images among `ids` and
+    // the named bundled images not held yet, decoded together on the frame
+    // generator's workers before the walk.
+    void decode_ahead(const ImageRegistry& registry, const std::vector<ImageId>& ids,
+                      const std::vector<ImageId>& bundled);
+    bool replace_surface(std::int32_t width, std::int32_t height, Size logical_size, double scale);
+#if defined(GUI_FORMS_PREPARED_TEXT)
+    // The prepared frame admitted (`status`): the route selected and the
+    // frame begun at `logical_size` and `scale`.
+    [[nodiscard]] PreparedTextStatus enter_prepared_frame(PreparedTextStatus status, Size logical_size, double scale,
+                                                          DamageRegion& damage);
+#endif
     friend struct SkiaLiveSurfaceTestAccess;
     friend struct SkiaCanvasTestAccess;
     struct Impl;
@@ -323,7 +434,7 @@ private:
     bool fail_next_live_image_{};
     // Tests only: fill_image_pattern always samples directly, so the kept
     // device tile can be compared with it; and the covers
-    // opaque_live_surface_cover has promised.
+    // live_surface_cover has promised.
     bool direct_patterns_{};
     std::uint64_t covers_promised_{};
     // stroke_path's trimmed sub-path (StrokeStyle::trim), cleared and

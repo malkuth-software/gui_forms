@@ -384,6 +384,31 @@ struct GUI_FORMS_API PartGeometry final {
     // decision T4-1).
     stxlib::Optional<Color> authored_background{};
     stxlib::Optional<Color> authored_foreground{};
+    // Where and in which states the class's paint routine draws the part,
+    // when that differs from what it publishes (structure refactor stage C,
+    // 2.10): set by the class's part declaration (publish_part_geometry,
+    // publish_realized_item_geometry) to what the routine computes, and
+    // read by the routine through drawn_bounds() and drawn_state_set(). Facts
+    // for the routine and the checked comparison only: no answer carries
+    // them (operator== ignores them, fill_part_geometry and
+    // fill_realized_item_geometry hand them to no caller).
+    stxlib::Optional<Rect> drawn{};
+    stxlib::Optional<AnatomyStateSet> drawn_states{};
+
+    // The rectangle the routine draws the part at: `drawn` when set, else
+    // `bounds`.
+    [[nodiscard]] Rect drawn_bounds() const noexcept {
+        const Rect* const set = drawn.value();
+        if (set != nullptr) return *set;
+        return bounds;
+    }
+    // The states the routine draws the part with: `drawn_states` when set,
+    // else `states`.
+    [[nodiscard]] AnatomyStateSet drawn_state_set() const noexcept {
+        const AnatomyStateSet* const set = drawn_states.value();
+        if (set != nullptr) return *set;
+        return states;
+    }
 
     // A part that is present exactly when `bounds` is not empty.
     [[nodiscard]] static constexpr PartGeometry from_bounds(Rect bounds) noexcept {

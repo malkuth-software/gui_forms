@@ -34,7 +34,9 @@
 #   (STXlib at stx's stxlib.lock commit),
 #   stx_zlib::stx_zlib, stx_png::stx_png, stx_raster3d::stx_raster3d,
 #   stx_rtf2md::stx_rtf2md, stx_fontpack::stx_fontpack and stx_fontpack::tool
-#   (the font pack's loader and packing tool) (and stx_vorbis's when asked);
+#   (the font pack's loader and packing tool), stx_svg::stx_svg and
+#   stx_svg::pack_tool (the SVG reader and its pack tool) (and stx_vorbis's
+#   when asked);
 #   stx_skia::swizzle and, with the renderer, stx_skia::stx_skia;
 # - GUI_FORMS_STX_PREFIX_DIR, the package's stx libraries (<package>/stx), which
 #   the SDK install copies whole (GUIFormsConfig finds the packages beside
@@ -98,6 +100,28 @@ set(GUI_FORMS_STX_SOURCE_DIR "")
 
 # Fetches the stx source at stx.lock's commit (or takes the local checkout)
 # into GUI_FORMS_STX_SOURCE_DIR; nothing is built here.
+# The last lines of a log (at most 60), so a CI job that cannot keep the
+# file still shows why the stx package failed.
+function(_gui_stx_log_tail log out)
+    set(tail "")
+    if(EXISTS "${log}")
+        file(STRINGS "${log}" lines)
+        list(LENGTH lines count)
+        set(first 0)
+        if(count GREATER 60)
+            math(EXPR first "${count} - 60")
+        endif()
+        if(count GREATER 0)
+            math(EXPR last "${count} - 1")
+            foreach(index RANGE ${first} ${last})
+                list(GET lines ${index} line)
+                string(APPEND tail "  ${line}\n")
+            endforeach()
+        endif()
+    endif()
+    set(${out} "${tail}" PARENT_SCOPE)
+endfunction()
+
 macro(_gui_stx_fetch_source)
     FetchContent_Declare(gui_forms_stx
         GIT_REPOSITORY https://github.com/${_gui_stx_repository}.git
@@ -245,14 +269,16 @@ ${_gui_stx_stamp}"
             RESULT_VARIABLE _gui_stx_result OUTPUT_FILE "${CMAKE_BINARY_DIR}/stx-configure.log"
             ERROR_FILE "${CMAKE_BINARY_DIR}/stx-configure.log")
         if(NOT _gui_stx_result EQUAL 0)
-            message(FATAL_ERROR "stx: package configure failed (${CMAKE_BINARY_DIR}/stx-configure.log)")
+            _gui_stx_log_tail("${CMAKE_BINARY_DIR}/stx-configure.log" _gui_stx_tail)
+            message(FATAL_ERROR "stx: package configure failed (${CMAKE_BINARY_DIR}/stx-configure.log); its last lines:\n${_gui_stx_tail}")
         endif()
         execute_process(
             COMMAND "${CMAKE_COMMAND}" --build "${_gui_stx_build}"
             RESULT_VARIABLE _gui_stx_result OUTPUT_FILE "${CMAKE_BINARY_DIR}/stx-build.log"
             ERROR_FILE "${CMAKE_BINARY_DIR}/stx-build.log")
         if(NOT _gui_stx_result EQUAL 0)
-            message(FATAL_ERROR "stx: package build failed (${CMAKE_BINARY_DIR}/stx-build.log)")
+            _gui_stx_log_tail("${CMAKE_BINARY_DIR}/stx-build.log" _gui_stx_tail)
+            message(FATAL_ERROR "stx: package build failed (${CMAKE_BINARY_DIR}/stx-build.log); its last lines:\n${_gui_stx_tail}")
         endif()
         # Each component into a prefix of its own, emptied first, so nothing
         # of an earlier package remains.
@@ -301,7 +327,7 @@ list(PREPEND CMAKE_PREFIX_PATH "${GUI_FORMS_STX_PREFIX_DIR}" "${GUI_FORMS_STX_BU
 # libraries and config: cp37's M4 tree built against stx-package-preview's
 # STXlib, without stxlib::mcp, while it built and stamped stx-package-cp37.
 # A cached directory outside this package is dropped and found again here.
-foreach(_gui_stx_found stxlib stx_zlib stx_png stx_raster3d stx_rtf2md stx_fontpack stx_vorbis stx_skia)
+foreach(_gui_stx_found stxlib stx_zlib stx_png stx_raster3d stx_rtf2md stx_fontpack stx_svg stx_vorbis stx_skia)
     if(DEFINED CACHE{${_gui_stx_found}_DIR})
         file(TO_CMAKE_PATH "${${_gui_stx_found}_DIR}" _gui_stx_found_dir)
         string(FIND "${_gui_stx_found_dir}/" "${_gui_stx_package}/" _gui_stx_found_at)
@@ -338,6 +364,7 @@ find_package(stx_png CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREF
 find_package(stx_raster3d CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 find_package(stx_rtf2md CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 find_package(stx_fontpack CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
+find_package(stx_svg CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 if(_gui_stx_with_vorbis)
     find_package(stx_vorbis CONFIG REQUIRED NO_DEFAULT_PATH PATHS "${GUI_FORMS_STX_PREFIX_DIR}")
 endif()

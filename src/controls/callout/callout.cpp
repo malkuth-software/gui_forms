@@ -1,4 +1,5 @@
 #include "gui_forms/controls/callout.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../dialog_presentation/provisional_child.hpp"
 
 #include "gui_forms/controls/button.hpp"
@@ -7,8 +8,9 @@
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -16,6 +18,7 @@
 #include <stdexcept>
 #include <string>
 #include <stxlib/optional.hpp>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -100,7 +103,8 @@ public:
         const Size client{final_bounds.width, final_bounds.height};
         for (const Control::Ptr& child : children) {
             if (!is_current_layout_child(child)) continue;
-            const Size wanted = (*child).measure(client);
+            Size wanted{};
+            if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure, *child, client)) return;
             AnchoredOverlayPlacement placement{};
             placement.preferred_size = wanted;
             placement.horizontal_alignment = OverlayHorizontalAlignment::start;
@@ -153,6 +157,7 @@ Callout::Callout(StableId stable_id) : Control(std::move(stable_id)) {
     text_label_ = make_control<Label>(StableId(prefix + ".text"));
     (*text_label_).text_wrapping = TextWrapping::word;
     (*text_label_).vertical_alignment = VerticalAlignment::start;
+    paint_declared_parts(typeid(Callout));
 }
 
 // add_child needs the shared owner, which make_control has made by now.
@@ -175,7 +180,7 @@ double Callout::card_width(Size available) const noexcept {
 }
 
 void Callout::sync_children() {
-    FontSpec title_font = text_font(effective_theme().structure().typography.control);
+    FontSpec title_font = text_font(product::typography(*this).control);
     title_font.weight = 600;
     title_font.size += title_size_increase;
     (*title_label_).font = stxlib::Optional<FontSpec>::of(title_font);
@@ -190,10 +195,16 @@ void Callout::measure_rows(double width) {
     const double title_width = std::max(0.0, inner_width - close_side - close_gap);
     const double text_width = title.read().empty() ? title_width : inner_width;
     rows_ = Rows{};
-    if (!title.read().empty()) rows_.title = std::ceil((*title_label_).measure(Size{title_width, 1.0e6}).height);
-    if (!text.read().empty()) rows_.text = std::ceil((*text_label_).measure(Size{text_width, 1.0e6}).height);
+    // Held: the callout's own labels and action button, library-made; their
+    // measure runs no application code.
+    if (!title.read().empty()) {
+        rows_.title = std::ceil(detail::call_out_held_to(&Control::measure, *title_label_, Size{title_width, 1.0e6}).height);
+    }
+    if (!text.read().empty()) {
+        rows_.text = std::ceil(detail::call_out_held_to(&Control::measure, *text_label_, Size{text_width, 1.0e6}).height);
+    }
     if (action_) {
-        const Size wanted = (*action_).measure(Size{inner_width, 1.0e6});
+        const Size wanted = detail::call_out_held_to(&Control::measure, *action_, Size{inner_width, 1.0e6});
         rows_.action = Size{std::min(inner_width, std::ceil(wanted.width)), std::ceil(wanted.height)};
     }
 }
@@ -264,23 +275,31 @@ void Callout::arrange(Rect final_bounds) {
 void Callout::on_paint(Painter& painter, Rect) {
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
+    const Callout::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
     PartPaint shadow{.role = PartRole::shadow, .bounds = placed.face, .states = states,
                      .family = ControlVisualRole::tool_tip};
+    // No anatomy part: keyed by a name the anatomy does not declare, so the
+    // checked comparison leaves it alone (stage C, 2.10).
+    shadow.key.set(PartKey{"shadow", {}, {}});
     paint_part(painter, *this, shadow);
-    PartPaint face{.role = PartRole::face, .bounds = placed.face, .states = states,
+    PartPaint face{.role = PartRole::face,
+                   .bounds = declared.face.bounds,
+                   .states = declared.face.drawn_state_set(),
                    .family = ControlVisualRole::tool_tip};
+    face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
     // The beak over the card's edge, towards the target.
-    PartPaint beak{.role = PartRole::beak, .bounds = placed.beak, .states = states,
+    PartPaint beak{.role = PartRole::beak,
+                   .bounds = declared.beak.bounds,
+                   .states = declared.beak.drawn_state_set(),
                    .family = ControlVisualRole::tool_tip};
     beak.mark = beak_down_ ? PartMark::arrow_down : PartMark::arrow_up;
     beak.key.set(PartKey{"beak", {}, {}});
     paint_part(painter, *this, beak);
-    AnatomyStateSet close_states = states;
-    if (hot_close_) close_states.insert(AnatomyState::hot);
-    if (pressed_close_) close_states.insert(AnatomyState::pressed);
-    PartPaint close_mark{.role = PartRole::glyph, .bounds = placed.close, .states = close_states,
+    PartPaint close_mark{.role = PartRole::glyph,
+                         .bounds = declared.close.bounds,
+                         .states = declared.close.drawn_state_set(),
                          .family = ControlVisualRole::tool_tip};
     close_mark.mark = PartMark::close;
     close_mark.key.set(PartKey{"close", {}, {}});
@@ -418,6 +437,13 @@ void Callout::publish_part_geometry(std::span<PartGeometry> geometry) const {
     if (hot_close_) record.close.states.insert(AnatomyState::hot);
     if (pressed_close_) record.close.states.insert(AnatomyState::pressed);
     if (action_) record.actuator = PartGeometry::from_bounds(placed.action);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.face.drawn_states.set(drawn_states);
+    record.beak.drawn_states.set(drawn_states);
+    AnatomyStateSet close_states = drawn_states;
+    if (hot_close_) close_states.insert(AnatomyState::hot);
+    if (pressed_close_) close_states.insert(AnatomyState::pressed);
+    record.close.drawn_states.set(close_states);
     write_parts(anatomy(), callout_part_fields, record, geometry);
 }
 
@@ -506,7 +532,7 @@ void Callout::on_action(ButtonBase&) {
     if (!presentation_.shown()) return;
     // Held across the handler and finish: see finish.
     const Control::Ptr retained = weak_from_this().lock();
-    action_clicked_.emit();
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), action_clicked_)) return;
     // The handler may have closed the callout already.
     if (presentation_.shown()) finish(CalloutCloseReason::action);
 }
@@ -525,7 +551,7 @@ void Callout::finish(CalloutCloseReason reason) {
     pressed_close_ = false;
     closing.dismantle(*this, FocusScopeCloseReason::explicit_close);
     target_.reset();
-    closed_.emit(reason);
+    gui_forms::detail::call_out_last(closed_, reason);
 }
 
 // A show whose scope was refused: the callout leaves its layer and the

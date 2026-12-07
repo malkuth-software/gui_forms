@@ -1,6 +1,8 @@
 #include "gui_forms/controls/master_detail_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../scrollable_control/scrollable_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <array>
 #include <algorithm>
@@ -28,8 +30,8 @@ bool valid_layout(const MasterDetailLayout& layout) noexcept {
            layout.master_extent >= layout.master_minimum;
 }
 
-MasterDetailLayout themed_master_detail_layout(const Theme& theme) noexcept {
-    const ThemeGeometryTokens& geometry = theme.structure().geometry;
+MasterDetailLayout themed_master_detail_layout(const ThemeStructureTokens& structure) noexcept {
+    const ThemeGeometryTokens& geometry = structure.geometry;
     return {Orientation::vertical,
             geometry.navigation_extent,
             geometry.splitter_width,
@@ -138,7 +140,7 @@ void MasterDetailView::configure_split() {
 
 MasterDetailLayout MasterDetailView::effective_master_detail_layout() const noexcept {
     return uses_theme_layout_
-        ? themed_master_detail_layout(effective_theme())
+        ? themed_master_detail_layout(product::structure(*this))
         : layout_;
 }
 
@@ -229,8 +231,10 @@ Size MasterDetailView::measure(Size available) {
     Size detail_desired;
     if (retained_master && (*retained_master).is_alive() &&
         (*retained_master).parent() == (*split_).first_panel()) {
-        master_desired = (*retained_master).measure(available);
-        if (!is_alive()) return {};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), master_desired, &Control::measure, *retained_master, available) ||
+            !is_alive()) {
+            return {};
+        }
         if (master_ != retained_master || !(*retained_master).is_alive() ||
             (*retained_master).parent() != (*split_).first_panel()) {
             master_desired = {};
@@ -239,8 +243,10 @@ Size MasterDetailView::measure(Size available) {
     }
     if (retained_detail && (*retained_detail).is_alive() &&
         (*retained_detail).parent() == (*split_).second_panel()) {
-        detail_desired = (*retained_detail).measure(available);
-        if (!is_alive()) return {};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), detail_desired, &Control::measure, *retained_detail, available) ||
+            !is_alive()) {
+            return {};
+        }
         if (detail_ != retained_detail || !(*retained_detail).is_alive() ||
             (*retained_detail).parent() != (*split_).second_panel()) {
             detail_desired = {};

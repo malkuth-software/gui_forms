@@ -139,6 +139,10 @@ private:
         double group_y{};
     };
     [[nodiscard]] std::vector<ItemEntry> item_entries() const;
+    // The item declaration of `entry` (a group header or a property row):
+    // what publish_realized_item_geometry publishes, with where and in
+    // which states on_paint draws each part as drawn facts.
+    [[nodiscard]] ItemParts entry_parts(const ItemEntry& entry) const;
     std::unique_ptr<Impl> impl_;
     Event<const PropertyValueChange&> value_changed_;
     Event<const PropertyValueChange&> value_committed_;

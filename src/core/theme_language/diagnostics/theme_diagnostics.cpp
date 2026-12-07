@@ -48,6 +48,7 @@ DiagnosticSeverity diagnostic_severity(DiagnosticCode code) noexcept {
     case DiagnosticCode::combinator_not_admitted:
     case DiagnosticCode::pseudo_class_not_admitted:
     case DiagnosticCode::attribute_selector_not_admitted:
+    case DiagnosticCode::size_test_not_admitted:
     case DiagnosticCode::value_syntax:
     case DiagnosticCode::value_wrong_kind:
     case DiagnosticCode::value_out_of_range:
@@ -80,6 +81,8 @@ DiagnosticSeverity diagnostic_severity(DiagnosticCode code) noexcept {
     case DiagnosticCode::lowered_sheet_too_large:
     case DiagnosticCode::too_many_keyframes:
     case DiagnosticCode::too_many_scoped_variables:
+    case DiagnosticCode::compile_work_exceeded:
+    case DiagnosticCode::too_many_relations:
     case DiagnosticCode::manifest_invalid:
     case DiagnosticCode::file_hash_mismatch:
     case DiagnosticCode::import_not_installed:
@@ -190,6 +193,7 @@ std::string_view diagnostic_code_name(DiagnosticCode code) noexcept {
     case DiagnosticCode::combinator_not_admitted: return "combinator_not_admitted";
     case DiagnosticCode::pseudo_class_not_admitted: return "pseudo_class_not_admitted";
     case DiagnosticCode::attribute_selector_not_admitted: return "attribute_selector_not_admitted";
+    case DiagnosticCode::size_test_not_admitted: return "size_test_not_admitted";
     case DiagnosticCode::value_syntax: return "value_syntax";
     case DiagnosticCode::value_wrong_kind: return "value_wrong_kind";
     case DiagnosticCode::value_out_of_range: return "value_out_of_range";
@@ -222,6 +226,8 @@ std::string_view diagnostic_code_name(DiagnosticCode code) noexcept {
     case DiagnosticCode::lowered_sheet_too_large: return "lowered_sheet_too_large";
     case DiagnosticCode::too_many_keyframes: return "too_many_keyframes";
     case DiagnosticCode::too_many_scoped_variables: return "too_many_scoped_variables";
+    case DiagnosticCode::compile_work_exceeded: return "compile_work_exceeded";
+    case DiagnosticCode::too_many_relations: return "too_many_relations";
     case DiagnosticCode::manifest_invalid: return "manifest_invalid";
     case DiagnosticCode::file_hash_mismatch: return "file_hash_mismatch";
     case DiagnosticCode::import_not_installed: return "import_not_installed";
@@ -335,8 +341,17 @@ void ThemeDiagnosticList::add(ThemeDiagnostic diagnostic) {
     }
     if (records_.size() < maximum_diagnostic_records) {
         records_.push_back(std::move(diagnostic));
-    } else {
-        ++dropped_;
+        return;
+    }
+    ++dropped_;
+    if (severity != DiagnosticSeverity::error) return;
+    // A full list gives its latest warning's place to an error, so the
+    // error refusing a sheet is never the one lost behind its warnings.
+    for (std::size_t index = records_.size(); index > 0U; --index) {
+        if (diagnostic_severity(records_[index - 1U].code) == DiagnosticSeverity::error) continue;
+        records_.erase(records_.begin() + static_cast<std::ptrdiff_t>(index - 1U));
+        records_.push_back(std::move(diagnostic));
+        return;
     }
 }
 

@@ -1,4 +1,5 @@
 #include "gui_forms/host/windowing/host_windowing.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../json/json_text/json_text.hpp"
 #include "gui_forms/host/windowing/desktop_coordinates.hpp"
@@ -592,13 +593,15 @@ void HostWindowing::report_frame(HostWindowId window, const HostWindowFrame& fra
     (*entry).frame.set(frame);
     ++snapshot_.frame_reports;
     const HostWindowFrameEvent event{window, frame};
-    frame_changed_.emit(event);
+    // The host's windowing outlives its windows (held); a handler may have
+    // destroyed the window, which is looked up again below.
+    detail::call_out_held(frame_changed_, event);
     // A handler may have destroyed the window; look it up again.
     WindowRecord* reported = record(window);
     if (reported == nullptr || snapshot_.shutdown) return;
     const HostWindowKindTraits traits = host_window_kind_traits((*reported).kind);
     if (window == primary_) {
-        if (!(*reported).minimized) follow_primary(*reported);
+        if (!(*reported).minimized()) follow_primary(*reported);
     } else if (traits.follows_main_window) {
         learn_offset(*reported);
     }
@@ -609,8 +612,8 @@ void HostWindowing::report_frame(HostWindowId window, const HostWindowFrame& fra
     WindowRecord* placed = record(window);
     // Only a window the adapter has finished creating (window_created): its
     // first frame is reported before its model can hear of a change.
-    if (placed == nullptr || snapshot_.shutdown || !(*placed).created || traits.floating || traits.popup ||
-        (*placed).minimized) {
+    if (placed == nullptr || snapshot_.shutdown || !(*placed).created() || traits.floating || traits.popup ||
+        (*placed).minimized()) {
         return;
     }
     fit_frame_to_work_area(window);
@@ -691,7 +694,7 @@ bool HostWindowing::policy_visible(HostWindowId window) const noexcept {
     const HostWindowKindTraits traits = host_window_kind_traits((*entry).kind);
     if (!traits.floating) return (*entry).requested_visible;
     const WindowRecord* primary = record(primary_);
-    const bool primary_minimized = primary != nullptr && (*primary).minimized;
+    const bool primary_minimized = primary != nullptr && (*primary).minimized();
     const bool hidden_by_inactivity = traits.hides_when_application_inactive &&
                                       !(*entry).shown_while_inactive && !snapshot_.application_active;
     const bool visible = (*entry).requested_visible && !hidden_by_inactivity && !primary_minimized;
@@ -702,11 +705,11 @@ void HostWindowing::apply_visibility(WindowRecord& entry) {
     if (!host_window_kind_traits(entry.kind).floating) return;
     const HostWindowId window = entry.id;
     const bool wanted = policy_visible(window);
-    if (wanted == entry.shown) return;
+    if (wanted == entry.shown()) return;
     const HostServiceStatus status = wanted ? show_impl(window) : hide_impl(window);
     WindowRecord* current = record(window);
     if (current == nullptr || !status.accepted()) return;
-    (*current).shown = wanted;
+    (*current).set_shown(wanted);
     if (wanted) ++snapshot_.policy_shows;
     else ++snapshot_.policy_hides;
 }
@@ -732,8 +735,8 @@ void HostWindowing::window_created(HostWindowId window, bool initially_visible) 
     WindowRecord* entry = record(window);
     if (entry == nullptr) return;
     (*entry).requested_visible = initially_visible;
-    (*entry).shown = false;
-    (*entry).created = true;
+    // Created, and not yet shown by the policy.
+    (*entry).state = WindowRecordState::hidden;
     const HostWindowKindTraits traits = host_window_kind_traits((*entry).kind);
     try {
         apply_visibility(*entry);
@@ -764,7 +767,7 @@ HostServiceStatus HostWindowing::set_visible(HostWindowId window, bool visible) 
     }
     const HostServiceStatus status = visible ? show_impl(window) : hide_impl(window);
     WindowRecord* current = record(window);
-    if (current != nullptr && status.accepted()) (*current).shown = visible;
+    if (current != nullptr && status.accepted()) (*current).set_shown(visible);
     if (!status.accepted()) ++snapshot_.rejected_requests;
     return status;
 }
@@ -789,8 +792,10 @@ void HostWindowing::report_application_active(bool active) {
 void HostWindowing::report_minimized(HostWindowId window, bool minimized) {
     if (stxlib::current_thread() != ui_thread_ || snapshot_.shutdown) return;
     WindowRecord* entry = record(window);
-    if (entry == nullptr || (*entry).minimized == minimized) return;
-    (*entry).minimized = minimized;
+    // Only a created window has a native window the OS can minimise; a
+    // window shown again after a minimise becomes shown.
+    if (entry == nullptr || !(*entry).created() || (*entry).minimized() == minimized) return;
+    (*entry).state = minimized ? WindowRecordState::minimized : WindowRecordState::shown;
     if (window == primary_) apply_floating_visibility();
 }
 
@@ -798,7 +803,8 @@ void HostWindowing::report_hidden_on_close(HostWindowId window) noexcept {
     WindowRecord* entry = record(window);
     if (entry == nullptr) return;
     (*entry).requested_visible = false;
-    (*entry).shown = false;
+    // Hidden, minimised or not (THROW_INVENTORY W8: minimized stayed set).
+    if ((*entry).created()) (*entry).state = WindowRecordState::hidden;
 }
 
 void HostWindowing::follow_primary(WindowRecord& primary) {
@@ -868,7 +874,7 @@ void HostWindowing::remember_policy_target(WindowRecord& follower, Point origin)
 void HostWindowing::learn_offset(WindowRecord& follower) {
     const HostWindowId follower_id = follower.id;
     const WindowRecord* main = record(follower.owner);
-    if (main == nullptr || (*main).frame.absent() || (*main).minimized) return;
+    if (main == nullptr || (*main).frame.absent() || (*main).minimized()) return;
     const HostWindowId primary_id = (*main).id;
     const HostWindowFrameResult main_now = frame_impl(primary_id);
     main = record(primary_id);

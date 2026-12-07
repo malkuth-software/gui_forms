@@ -92,7 +92,8 @@
       "hooks": "generated",
       "hand": [],
       "effects": "Dirty::paint | Dirty::semantics",
-      "sample": "true"
+      "sample": "true",
+      "states_only": true
     },
     {
       "name": "dialog_result",
@@ -146,7 +147,8 @@
       "hooks": "generated",
       "hand": [],
       "effects": "Dirty::paint | Dirty::semantics",
-      "sample": "true"
+      "sample": "true",
+      "states_only": true
     },
     {
       "name": "danger",

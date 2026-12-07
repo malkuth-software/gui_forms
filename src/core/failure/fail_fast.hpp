@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/diagnostics/fail_fast/fail_fast.hpp"
 #include "gui_forms/export/application_export.hpp"
@@ -148,6 +149,29 @@ void emit_failing_fast(const stxlib::Operation site, EventType& event, Arguments
     const FailingFastEmission<EventType> emission{&event};
     const stxlib::GateFrame frame{.operation = site};
     stxlib::invoke_callback_classified(fail_fast_classifier, frame, emission, arguments...);
+}
+
+// The call-out forms of emit_failing_fast (callback lifetimes; the
+// primitive is gui_forms/event/call_out/call_out.hpp): whether `caller`
+// survived the event's handlers, or (the tail form) nothing of the caller
+// used after them.
+template <typename EventType, typename... Arguments>
+[[nodiscard]] bool call_out_failing_fast(const CallOutCaller& caller, const stxlib::Operation site, EventType& event,
+                                         Arguments... arguments) noexcept {
+    emit_failing_fast(site, event, arguments...);
+    const bool survived = caller.survived();
+    return survived;
+}
+
+// The held form (call_out.hpp's held forms): the caller is held across it.
+template <typename EventType, typename... Arguments>
+void call_out_held_failing_fast(const stxlib::Operation site, EventType& event, Arguments... arguments) noexcept {
+    emit_failing_fast(site, event, arguments...);
+}
+
+template <typename EventType, typename... Arguments>
+void call_out_last_failing_fast(const stxlib::Operation site, EventType& event, Arguments... arguments) noexcept {
+    emit_failing_fast(site, event, arguments...);
 }
 
 } // namespace gui_forms::detail

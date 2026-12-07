@@ -1,6 +1,6 @@
 #include "gui_forms_demo/easing_preview.hpp"
 
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "easing_preview_ic_checks.hpp"
@@ -372,8 +372,10 @@ AnimationTickResult EasingPreview::on_frame_tick(FrameTime now) {
     invalidate(Dirty::semantics);
     invalidate(readout_bounds());
     for (std::size_t index = 0U; index < tracks_.size(); ++index) {
+        // With the marker's edge stroke's antialiased reach: at a fractional
+        // x the stroke reaches a pixel past the marker on either side.
         const Rect moved = Rect::united(marker_bounds(index, before), marker_bounds(index, after));
-        invalidate(moved);
+        invalidate(Rect{moved.x - 1.0, moved.y - 1.0, moved.width + 2.0, moved.height + 2.0});
     }
     return AnimationTickResult::damaged;
 }

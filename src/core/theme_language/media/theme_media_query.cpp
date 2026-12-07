@@ -3,6 +3,8 @@
 #include "../../failure/proven_calls.hpp"
 #include "../source_text/theme_source_text.hpp"
 
+#include <array>
+
 #include <algorithm>
 #include <cstdint>
 #include <optional>
@@ -21,6 +23,18 @@ enum class MediaFeature : std::uint8_t {
     minimum_resolution,
     maximum_resolution,
 };
+
+// Whether `name` is a media feature that tests a size (the size rule, stage
+// B 2.9): refused, not an unknown feature skipped with a warning.
+bool size_feature(std::string_view name) noexcept {
+    constexpr std::array<std::string_view, 12> sized{{"width", "height", "min-width", "max-width", "min-height",
+                                                     "max-height", "aspect-ratio", "min-aspect-ratio",
+                                                     "max-aspect-ratio", "orientation", "inline-size", "block-size"}};
+    for (const std::string_view feature : sized) {
+        if (equals_ascii_folded(name, feature)) return true;
+    }
+    return false;
+}
 
 std::optional<MediaFeature> media_feature(std::string_view name) noexcept {
     if (equals_ascii_folded(name, "prefers-color-scheme")) return MediaFeature::colour_scheme;
@@ -212,6 +226,7 @@ private:
             return fail(DiagnosticCode::value_form_not_admitted, name, "a nested media condition");
         }
         if (kind_at(name) != TokenKind::ident) return fail_with_text(DiagnosticCode::value_syntax, name);
+        if (size_feature(text_at(name))) return fail_with_text(DiagnosticCode::size_test_not_admitted, name);
         const std::optional<MediaFeature> feature = media_feature(text_at(name));
         ++next_;
         if (!feature) {

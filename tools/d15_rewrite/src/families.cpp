@@ -112,6 +112,7 @@ namespace {
         if (name == "unique_ptr") return Family::unique;
         if (name == "enable_shared_from_this") return Family::shared_from_this;
         return Family::none;
+    // Every stage is listed; a value outside the enumeration names no family.
     default:
         break;
     }
@@ -134,6 +135,7 @@ const char* stage_name(const Stage stage) noexcept {
     case Stage::v3_owned_text: return "V3";
     case Stage::v4_sequences: return "V4";
     case Stage::v5_ownership: return "V5";
+    // Every stage is listed; a value outside the enumeration prints as V?.
     default: break;
     }
     return "V?";
@@ -153,6 +155,7 @@ const char* family_name(const Family family) noexcept {
     case Family::weak: return "weak";
     case Family::unique: return "unique";
     case Family::shared_from_this: return "shared_from_this";
+    // Every family is listed; a value outside the enumeration prints as unknown.
     default: break;
     }
     return "unknown";
@@ -167,6 +170,7 @@ const char* entity_kind_name(const EntityKind kind) noexcept {
     case EntityKind::function_return: return "return";
     case EntityKind::alias: return "alias";
     case EntityKind::shared_base: return "shared_base";
+    // Every kind is listed; a value outside the enumeration prints as unknown.
     default: break;
     }
     return "unknown";
@@ -185,6 +189,7 @@ Stage family_stage(const Family family) noexcept {
     case Family::weak: return Stage::v5_ownership;
     case Family::unique: return Stage::v5_ownership;
     case Family::shared_from_this: return Stage::v5_ownership;
+    // Family::none, or a value outside the enumeration: the first stage.
     default: break;
     }
     return Stage::v1_optional;
@@ -203,6 +208,7 @@ const char* owned_name(const Family family) noexcept {
     case Family::weak: return "stxlib::Weak";
     case Family::unique: return "stxlib::Unique";
     case Family::shared_from_this: return "stxlib::SharedFromThis";
+    // Family::none, or a value outside the enumeration, has no stxlib spelling.
     default: break;
     }
     return "";
@@ -221,6 +227,7 @@ std::uint32_t family_includes(const Family family) noexcept {
     case Family::weak: return include_shared;
     case Family::unique: return include_unique;
     case Family::shared_from_this: return include_shared;
+    // Family::none, or a value outside the enumeration, needs no header.
     default: break;
     }
     return include_none;
@@ -291,6 +298,7 @@ bool is_owned_counterpart(const clang::QualType type, const Family family) {
     case Family::weak: return name == "Weak";
     case Family::unique: return name == "Unique";
     case Family::shared_from_this: return name == "SharedFromThis";
+    // Family::none, or a value outside the enumeration, names no stxlib type.
     default: break;
     }
     return false;

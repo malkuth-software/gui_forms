@@ -1,4 +1,5 @@
-# The Windows MSVC target, x86_64-pc-windows-msvc, compiled by the pinned
+# The Windows MSVC targets, x86_64-pc-windows-msvc (windows-x64) and
+# aarch64-pc-windows-msvc (windows-arm64, owner 2026-12-05), compiled by the pinned
 # LLVM 22 clang (never the MSVC compiler) and linked by lld-link (owner
 # decision, 2026-11-15). Pass to the provider and the consumer:
 #   -DCMAKE_TOOLCHAIN_FILE=.../llvm22-windows-msvc.cmake
@@ -36,15 +37,74 @@
 # stddef.h ahead of clang's. Neither INCLUDE nor LIB from the environment is
 # read once the roots are given.
 
-# Not a cross build: the host is Windows x64 and runs what this target
-# builds (the form compiler, the tests), so CMAKE_SYSTEM_NAME is left unset
-# (setting it would mark the build as cross compiling).
-set(GUI_FORMS_WINDOWS_TARGET "x86_64-pc-windows-msvc")
+# --- the architecture -------------------------------------------------------------
+# GUI_FORMS_WINDOWS_ARCH, x64 or arm64: the cache entry, else the
+# environment's GUI_FORMS_WINDOWS_ARCH or HARNESS_WINDOWS_ARCH (CI sets one
+# for every Windows job), else the host's native machine as the harness
+# recorded it (HARNESS_WINDOWS_NATIVE_ARCH; on an arm64 host the MSYS2 tools,
+# cmake.exe included, are x64 programs under emulation and cannot tell),
+# else x64. Environment variables as well as the cache entry, so that
+# try_compile's projects see the same target. No -march: windows-arm64 builds
+# clang's armv8-a, as our other arm64 targets (owner, 2026-12-05, D3).
+#
+# x64 is exactly what it was: CMAKE_SYSTEM_NAME stays unset (setting it
+# marks a build as cross compiling), and the host, Windows x64, runs what
+# this target builds (the form compiler, the tests); a cross build from
+# another host names the system in a wrapper (tools/own_runtime.py).
+# arm64 sets CMAKE_SYSTEM_PROCESSOR to ARM64, which the products branch on
+# (hardening, the import-library machine, Skia's trap), and so must set
+# CMAKE_SYSTEM_NAME too: CMake replaces a toolchain's processor with the
+# host's (AMD64 under emulation) unless the system is named
+# (CMakeDetermineSystem.cmake). On an arm64 Windows host the build is still
+# native: CMAKE_CROSSCOMPILING is set FALSE, and the host runs what it
+# builds.
+set(_gf_windows_arch "${GUI_FORMS_WINDOWS_ARCH}")
+foreach(_gf_arch_variable IN ITEMS GUI_FORMS_WINDOWS_ARCH HARNESS_WINDOWS_ARCH HARNESS_WINDOWS_NATIVE_ARCH)
+    if(NOT _gf_windows_arch AND DEFINED ENV{${_gf_arch_variable}})
+        set(_gf_windows_arch "$ENV{${_gf_arch_variable}}")
+    endif()
+endforeach()
+if(NOT _gf_windows_arch)
+    set(_gf_windows_arch "x64")
+endif()
+string(TOLOWER "${_gf_windows_arch}" _gf_windows_arch)
+if(_gf_windows_arch STREQUAL "x64")
+    set(GUI_FORMS_WINDOWS_TARGET "x86_64-pc-windows-msvc")
+elseif(_gf_windows_arch STREQUAL "arm64")
+    set(GUI_FORMS_WINDOWS_TARGET "aarch64-pc-windows-msvc")
+    set(CMAKE_SYSTEM_NAME Windows)
+    set(CMAKE_SYSTEM_PROCESSOR ARM64)
+    if(CMAKE_HOST_WIN32 AND "$ENV{HARNESS_WINDOWS_NATIVE_ARCH}" STREQUAL "arm64")
+        set(CMAKE_CROSSCOMPILING FALSE)
+        if(NOT DEFINED CMAKE_SYSTEM_VERSION)
+            set(CMAKE_SYSTEM_VERSION "${CMAKE_HOST_SYSTEM_VERSION}")
+        endif()
+    endif()
+else()
+    message(FATAL_ERROR "GUI_FORMS_WINDOWS_ARCH is x64 or arm64, not ${_gf_windows_arch}")
+endif()
+# The architecture's name in the Visual C++ and SDK library directories and
+# for llvm-lib /machine: (x64, arm64), and llvm-dlltool's -m.
+set(GUI_FORMS_WINDOWS_ARCH "${_gf_windows_arch}" CACHE STRING "The Windows target: x64 or arm64 (cmake/llvm22-windows-msvc.cmake)")
+set(GUI_FORMS_WINDOWS_MACHINE "${_gf_windows_arch}")
+if(_gf_windows_arch STREQUAL "arm64")
+    set(GUI_FORMS_WINDOWS_DLLTOOL_MACHINE "arm64")
+else()
+    set(GUI_FORMS_WINDOWS_DLLTOOL_MACHINE "i386:x86-64")
+endif()
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES GUI_FORMS_WINDOWS_ARCH)
 
 # CC/CXX names intentionally match ccache's content-checked compiler identity
-# (cmake/llvm22.cmake).
-find_program(_gf_clang NAMES clang REQUIRED)
-find_program(_gf_clangxx NAMES clang++ REQUIRED)
+# (cmake/llvm22.cmake). On a windows-arm64 host the harness restores LLVM's
+# own native arm64 LLVM 22.1.8 and names its bin directory in
+# GUI_FORMS_WINDOWS_LLVM_BIN (template_harness windows_toolchain.py), which is
+# searched first; elsewhere the variable is unset and PATH decides as before.
+set(_gf_llvm_hint "")
+if(DEFINED ENV{GUI_FORMS_WINDOWS_LLVM_BIN})
+    file(TO_CMAKE_PATH "$ENV{GUI_FORMS_WINDOWS_LLVM_BIN}" _gf_llvm_hint)
+endif()
+find_program(_gf_clang NAMES clang HINTS ${_gf_llvm_hint} REQUIRED)
+find_program(_gf_clangxx NAMES clang++ HINTS ${_gf_llvm_hint} REQUIRED)
 get_filename_component(_gf_llvm_bin "${_gf_clang}" DIRECTORY)
 # lld-link, in this order: a preset cache value (-D_gf_lld_link=<path>, or a
 # wrapper toolchain file's cache entry, as tools/own_runtime.py writes on a
@@ -144,22 +204,28 @@ else()
     file(TO_CMAKE_PATH "${_gf_program_files_x86}/Microsoft Visual Studio/Installer/vswhere.exe" _gf_vswhere)
     if(NOT EXISTS "${_gf_vswhere}")
         message(FATAL_ERROR "vswhere.exe not found at ${_gf_vswhere}: install Visual Studio with the "
-                            "x64 C++ tools, or set GUI_FORMS_MSVC_TOOLS_DIR")
+                            "${GUI_FORMS_WINDOWS_MACHINE} C++ tools, or set GUI_FORMS_MSVC_TOOLS_DIR")
+    endif()
+    if(GUI_FORMS_WINDOWS_MACHINE STREQUAL "arm64")
+        set(_gf_vc_component "Microsoft.VisualStudio.Component.VC.Tools.ARM64")
+    else()
+        set(_gf_vc_component "Microsoft.VisualStudio.Component.VC.Tools.x86.x64")
     endif()
     execute_process(
-        COMMAND "${_gf_vswhere}" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64
+        COMMAND "${_gf_vswhere}" -latest -products * -requires ${_gf_vc_component}
                 -property installationPath -utf8
         OUTPUT_VARIABLE _gf_vs_root OUTPUT_STRIP_TRAILING_WHITESPACE RESULT_VARIABLE _gf_vswhere_result)
     if(NOT _gf_vswhere_result EQUAL 0 OR NOT _gf_vs_root)
-        message(FATAL_ERROR "vswhere found no Visual Studio with the x64 C++ tools")
+        message(FATAL_ERROR "vswhere found no Visual Studio with the ${GUI_FORMS_WINDOWS_MACHINE} C++ tools")
     endif()
     file(TO_CMAKE_PATH "${_gf_vs_root}" _gf_vs_root)
     file(STRINGS "${_gf_vs_root}/VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt" _gf_vc_version LIMIT_COUNT 1)
     string(STRIP "${_gf_vc_version}" _gf_vc_version)
     set(_gf_vc_tools "${_gf_vs_root}/VC/Tools/MSVC/${_gf_vc_version}")
 endif()
-if(NOT EXISTS "${_gf_vc_tools}/include/vcruntime.h" OR NOT EXISTS "${_gf_vc_tools}/lib/x64/libvcruntime.lib")
-    message(FATAL_ERROR "No x64 Visual C++ tools at ${_gf_vc_tools}")
+if(NOT EXISTS "${_gf_vc_tools}/include/vcruntime.h"
+   OR NOT EXISTS "${_gf_vc_tools}/lib/${GUI_FORMS_WINDOWS_MACHINE}/libvcruntime.lib")
+    message(FATAL_ERROR "No ${GUI_FORMS_WINDOWS_MACHINE} Visual C++ tools at ${_gf_vc_tools}")
 endif()
 
 # --- the Windows SDK -----------------------------------------------------------
@@ -180,7 +246,7 @@ else()
     set(_gf_sdk_version "${_gf_sdk_product}.0")
 endif()
 if(NOT EXISTS "${_gf_sdk_root}/Include/${_gf_sdk_version}/um/windows.h"
-   OR NOT EXISTS "${_gf_sdk_root}/Lib/${_gf_sdk_version}/ucrt/x64/ucrt.lib")
+   OR NOT EXISTS "${_gf_sdk_root}/Lib/${_gf_sdk_version}/ucrt/${GUI_FORMS_WINDOWS_MACHINE}/ucrt.lib")
     message(FATAL_ERROR "No Windows SDK ${_gf_sdk_version} at ${_gf_sdk_root}")
 endif()
 set(GUI_FORMS_MSVC_TOOLS_DIR "${_gf_vc_tools}" CACHE PATH "Visual C++ tools (located by vswhere)" FORCE)
@@ -191,6 +257,16 @@ set(GUI_FORMS_WINDOWS_SDK_VERSION "${_gf_sdk_version}" CACHE STRING "Windows SDK
 set(_gf_roots "-Xmicrosoft-visualc-tools-root \"${_gf_vc_tools}\" -Xmicrosoft-windows-sdk-root \"${_gf_sdk_root}\" -Xmicrosoft-windows-sdk-version ${_gf_sdk_version}")
 set(CMAKE_C_FLAGS_INIT "${_gf_roots}")
 set(CMAKE_CXX_FLAGS_INIT "${_gf_roots}")
+# windows-arm64 keeps frame records: the arm64 ABI keeps the x29 chain for
+# fast stack walks, but clang omits frame pointers there (it counts on the
+# unwind data), and RtlCaptureStackBackTrace then returned only ntdll's
+# RtlUserThreadStart (STXlib's images_tests on windows-11-arm, run
+# 47604473048), so fail-fast traces showed no GUI.Forms frame. STXlib and
+# template_harness's llvm22-windows-arm64.cmake do the same.
+if(_gf_windows_arch STREQUAL "arm64")
+    string(APPEND CMAKE_C_FLAGS_INIT " -fno-omit-frame-pointer")
+    string(APPEND CMAKE_CXX_FLAGS_INIT " -fno-omit-frame-pointer")
+endif()
 # Resource scripts: CMake preprocesses them with clang and compiles them
 # with llvm-rc, passing the same flags to both, so the SDK's and the tools'
 # include directories are given as -I, which both read.
@@ -223,7 +299,7 @@ endif()
 if(NOT GUI_FORMS_LIBCXX_PREFIX AND DEFINED ENV{GUI_FORMS_LIBCXX_PREFIX})
     file(TO_CMAKE_PATH "$ENV{GUI_FORMS_LIBCXX_PREFIX}" GUI_FORMS_LIBCXX_PREFIX)
 endif()
-set(GUI_FORMS_LIBCXX_PREFIX "${GUI_FORMS_LIBCXX_PREFIX}" CACHE PATH "libc++ 22 for x86_64-pc-windows-msvc (static, vcruntime ABI)")
+set(GUI_FORMS_LIBCXX_PREFIX "${GUI_FORMS_LIBCXX_PREFIX}" CACHE PATH "libc++ 22 for ${GUI_FORMS_WINDOWS_TARGET} (static, vcruntime ABI)")
 if(GUI_FORMS_LIBCXX_PREFIX)
     if(NOT EXISTS "${GUI_FORMS_LIBCXX_PREFIX}/include/c++/v1/__config_site"
        OR NOT EXISTS "${GUI_FORMS_LIBCXX_PREFIX}/lib/libc++.lib")

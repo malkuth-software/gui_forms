@@ -1,4 +1,5 @@
 #include "gui_forms/controls/data_grid_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 #include "gui_forms/window/window.hpp"
 
@@ -35,6 +36,7 @@
 #include <stdexcept>
 #include <system_error>
 #include <unordered_set>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -211,7 +213,9 @@ struct DataGridView::SortCompareOrder final {
                                              .row_id2 = second.stable_id.value,
                                              .row1 = DataGridViewRowPosition{left},
                                              .row2 = DataGridViewRowPosition{right}};
-        (*grid).sort_compare_.emit(request);
+        // A comparison cannot stop a sort part way: a grid destroyed by the
+        // handler answers "equal" for the rest of it.
+        if (!detail::call_out(detail::CallOutCaller::of(*grid), (*grid).sort_compare_, request)) return 0;
         std::int32_t result = 0;
         if (request.handled) {
             result = result_sign(request.sort_result);
@@ -239,6 +243,8 @@ DataGridView::DataGridView(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(PaintPlane::control);
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(DataGridView));
     // The error glyphs are the grid's interface, not its data: each shows
     // its error text as a part tooltip (owner decision, 2026-11-02). Cells
     // and headers carry none.
@@ -533,7 +539,7 @@ DataGridView::FormattedCell DataGridView::formatted_cell(DataGridViewRowPosition
     request.column = column;
     request.value = stored_value(row, column);
     request.cell_style = inherited_cell_style(row, column);
-    cell_formatting_.emit(request);
+    if (!detail::call_out(detail::CallOutCaller::of(*this), cell_formatting_, request)) return FormattedCell{};
     // The handlers had the request alone; nothing of the grid is read again
     // here, so a handler that changed the grid leaves no dangling reference.
     FormattedCell result{};
@@ -656,7 +662,7 @@ bool DataGridView::set_cell_value(DataGridViewRowPosition row, std::size_t colum
     } else {
         cell_changed(key);
     }
-    cell_value_changed_.emit(changed);
+    gui_forms::detail::call_out_last(cell_value_changed_, changed);
     return true;
 }
 
@@ -1011,12 +1017,12 @@ void DataGridView::set_columns(std::vector<DataGridViewColumn> columns) {
     const std::uint64_t revision = structure_revision_;
     for (std::size_t index = former_names.size(); index > 0U; --index) {
         const DataGridViewColumnChangedEvent removed{index - 1U, former_names[index - 1U]};
-        column_removed_.emit(removed);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), column_removed_, removed)) return;
         if (!is_alive() || structure_revision_ != revision) return;
     }
     for (std::size_t index = 0U; index < columns_.size(); ++index) {
         const DataGridViewColumnChangedEvent added{index, columns_[index].name};
-        column_added_.emit(added);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), column_added_, added)) return;
         if (!is_alive() || structure_revision_ != revision) return;
     }
 }
@@ -1035,7 +1041,7 @@ void DataGridView::add_column(DataGridViewColumn column) {
     new_row_.cells.resize(columns_.size());
     structure_changed();
     const DataGridViewColumnChangedEvent added{columns_.size() - 1U, columns_.back().name};
-    column_added_.emit(added);
+    gui_forms::detail::call_out_last(column_added_, added);
 }
 
 void DataGridView::remove_column_at(std::size_t column) {
@@ -1064,7 +1070,7 @@ void DataGridView::remove_column_at(std::size_t column) {
     resizing_column_.reset();
     end_column_order();
     structure_changed();
-    column_removed_.emit(removed);
+    gui_forms::detail::call_out_last(column_removed_, removed);
 }
 
 void DataGridView::insert_column(std::size_t column, DataGridViewColumn inserted) {
@@ -1101,7 +1107,7 @@ void DataGridView::insert_column(std::size_t column, DataGridViewColumn inserted
     end_column_order();
     structure_changed();
     const DataGridViewColumnChangedEvent added{column, columns_[column].name};
-    column_added_.emit(added);
+    gui_forms::detail::call_out_last(column_added_, added);
 }
 
 void DataGridView::set_column_header_text(std::size_t column, std::string text) {
@@ -1224,7 +1230,8 @@ void DataGridView::set_column_display_index(std::size_t column, DataGridViewDisp
     structure_changed();
     for (const std::size_t changed : moved) {
         if (!is_alive()) return;
-        column_display_index_changed_.emit(changed);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         column_display_index_changed_, changed)) return;
     }
 }
 
@@ -1262,7 +1269,7 @@ void DataGridView::set_column_width(std::size_t column, double width) {
     columns_[column].width = width;
     columns_placed_changed();
     structure_changed();
-    column_width_changed_.emit(column);
+    gui_forms::detail::call_out_last(column_width_changed_, column);
 }
 
 void DataGridView::set_column_sort_glyph(std::size_t column, DataGridViewSortDirection direction) {
@@ -1417,14 +1424,14 @@ void DataGridView::clear_rows() {
 bool DataGridView::raise_rows_added(std::size_t position, std::size_t count) {
     if (count == 0U) return is_alive();
     const DataGridViewRowsChangedEvent added{DataGridViewRowPosition{position}, count};
-    rows_added_.emit(added);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), rows_added_, added)) return false;
     return is_alive();
 }
 
 bool DataGridView::raise_rows_removed(std::size_t position, std::size_t count) {
     if (count == 0U) return is_alive();
     const DataGridViewRowsChangedEvent removed{DataGridViewRowPosition{position}, count};
-    rows_removed_.emit(removed);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), rows_removed_, removed)) return false;
     return is_alive();
 }
 
@@ -1749,7 +1756,7 @@ void DataGridView::switch_row_order(DataGridViewRowOrderMode mode, DataGridViewR
     change.reason = reason;
     change.row_count = virtual_order_.count();
     change.changes = changes_this_pass_;
-    row_order_mode_changed_.emit(change);
+    gui_forms::detail::call_out_last(row_order_mode_changed_, change);
 }
 
 void DataGridView::refresh_rows() {
@@ -1971,7 +1978,7 @@ bool DataGridView::sort(std::size_t column, DataGridViewSortDirection direction)
     sorted_column_.set(column);
     sort_order_ = direction;
     rows_changed();
-    sorted_.emit();
+    gui_forms::detail::call_out_last(sorted_);
     return true;
 }
 
@@ -1996,7 +2003,7 @@ bool DataGridView::sort(const DataGridViewRowComparer& comparer) {
     sorted_column_.reset();
     sort_order_ = DataGridViewSortDirection::none;
     rows_changed();
-    sorted_.emit();
+    gui_forms::detail::call_out_last(sorted_);
     return true;
 }
 
@@ -2211,7 +2218,7 @@ void DataGridView::set_row_height_at(DataGridViewRowPosition row, double height)
     if (!row_heights_stale_ && row_heights_.count() == row_count()) row_heights_.set_height(row.value, height);
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     const DataGridViewRowEvent changed{DataGridViewRowId{row_id}, row};
-    row_height_changed_.emit(changed);
+    gui_forms::detail::call_out_last(row_height_changed_, changed);
 }
 
 void DataGridView::reset_row_height_at(DataGridViewRowPosition row) {
@@ -2226,7 +2233,7 @@ void DataGridView::reset_row_height_at(DataGridViewRowPosition row) {
     if (!row_heights_stale_ && row_heights_.count() == row_count()) row_heights_.set_height(row.value, row_height.read());
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     const DataGridViewRowEvent changed{DataGridViewRowId{row_id}, row};
-    row_height_changed_.emit(changed);
+    gui_forms::detail::call_out_last(row_height_changed_, changed);
 }
 
 void DataGridView::prepare_write(const decltype(font)&, FontSpec& incoming) {
@@ -2421,6 +2428,9 @@ void DataGridView::scroll_moved(const GridLayout& layout, std::size_t former_fir
     const bool copy = !rows_drawn_by_program();
     bool repainted = false;
     if (moved_y != 0.0) {
+        // A copied vertical scroll with no sideways move changes only which
+        // rows are shown and where (stage C, 2.9): the row bands stay.
+        if (copy && moved_x == 0.0) mark_items_moved();
         // The scrolling rows, with their row headers and the frozen
         // columns' cells, move up or down; the frozen rows stay.
         const Rect band = Rect::united(layout.data, layout.row_header_band.empty() ? layout.data : layout.row_header_band);
@@ -2669,7 +2679,7 @@ void DataGridView::select_column_from_header(std::size_t column, bool toggle) {
 void DataGridView::publish_selection(std::uint64_t before) {
     if (selection_revision_ == before) return;
     invalidate(Dirty::paint | Dirty::semantics);
-    selection_changed_.emit();
+    gui_forms::detail::call_out_last(selection_changed_);
 }
 
 // Selects the cells (or rows) of the rectangle the two cells span, as the
@@ -2740,7 +2750,8 @@ bool DataGridView::validate_row_change(const stxlib::Optional<CellKey>& target) 
     const DataGridViewRowEvent leaving = row_event(row_id);
     DataGridViewRowCancelEvent validating{leaving.row_id, leaving.row, false};
     changing_current_ = true;
-    row_validating_.emit(validating);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     row_validating_, validating)) return false;
     changing_current_ = false;
     const bool accepted = !validating.cancel && is_alive();
     return accepted;
@@ -2778,13 +2789,17 @@ void DataGridView::apply_current(stxlib::Optional<CellKey> cell, bool validated)
     const bool nested = changing_current_;
     changing_current_ = true;
     if (previous.present()) {
-        cell_leave_.emit(cell_event((*previous.value())));
-        if (row_changed && is_alive()) row_leave_.emit(row_event(((*previous.value())).row_id));
-        if (row_changed && validated && is_alive()) row_validated_.emit(row_event(((*previous.value())).row_id));
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         cell_leave_, cell_event((*previous.value())))) return;
+        if (row_changed && is_alive() && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                                      row_leave_, row_event(((*previous.value())).row_id))) return;
+        if (row_changed && validated && is_alive() && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                                                   row_validated_, row_event(((*previous.value())).row_id))) return;
     }
     bool settled = is_alive() && current_ == now;
     if (settled && now.present() && row_changed) {
-        row_enter_.emit(row_event(((*now.value())).row_id));
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         row_enter_, row_event(((*now.value())).row_id))) return;
         settled = is_alive() && current_ == now;
         if (settled && ((*now.value())).row_id == new_row_.stable_id.value && new_row_shown()) {
             fill_default_values();
@@ -2792,7 +2807,8 @@ void DataGridView::apply_current(stxlib::Optional<CellKey> cell, bool validated)
         }
     }
     if (settled && now.present()) {
-        cell_enter_.emit(cell_event((*now.value())));
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         cell_enter_, cell_event((*now.value())))) return;
         settled = is_alive() && current_ == now;
     }
     changing_current_ = nested;
@@ -3101,7 +3117,8 @@ bool DataGridView::begin_text_edit(std::string initial_text, bool select_all) {
     if (cell_read_only(cell.row, cell.column)) return false;
     const CellKey key = (*current_.value());
     DataGridViewCellCancelEvent request{DataGridViewRowId{key.row_id}, cell.row, cell.column, false};
-    cell_begin_edit_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     cell_begin_edit_, request)) return false;
     // A handler may cancel, or move the current cell or rows, or end the grid.
     if (request.cancel || !is_alive() || current_.absent() || !((*current_.value()) == key)) return false;
     const stxlib::Optional<DataGridViewCellAddress> moved = current_cell();
@@ -3121,7 +3138,8 @@ bool DataGridView::begin_text_edit(std::string initial_text, bool select_all) {
     set_child_layout(editor_, editor_parts.editor.bounds);
     const DataGridViewEditingControlShowingEvent showing{DataGridViewRowId{key.row_id}, (*moved.value()).row,
                                                          (*moved.value()).column, DataGridViewEditingControlKind::text_box};
-    editing_control_showing_.emit(showing);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     editing_control_showing_, showing)) return false;
     // A handler may end the edit, move the current cell or end the grid.
     if (!is_alive() || !editing_ || edit_kind_ != EditKind::text || current_.absent() || !((*current_.value()) == key)) return false;
     Window* const host = window();
@@ -3156,7 +3174,7 @@ void DataGridView::set_cell_dirty(bool dirty) {
     if (cell_dirty_ == dirty) return;
     cell_dirty_ = dirty;
     invalidate(Dirty::paint | Dirty::semantics);
-    current_cell_dirty_state_changed_.emit(dirty);
+    gui_forms::detail::call_out_last(current_cell_dirty_state_changed_, dirty);
 }
 
 void DataGridView::on_editor_text_changed(const std::string&) {
@@ -3197,7 +3215,7 @@ DataGridView::UserStore DataGridView::store_user_value(DataGridViewCellAddress c
     }
     DataGridViewDataErrorEvent error{DataGridViewRowId{key.row_id}, event_position(key.row_id), key.column,
                                      DataGridViewDataErrorContext::commit, formatted, true};
-    data_error_.emit(error);
+    if (!detail::call_out(detail::CallOutCaller::of(*this), data_error_, error)) return result;
     result.keep_edit = error.cancel;
     return result;
 }
@@ -3214,7 +3232,7 @@ DataGridView::CommitOutcome DataGridView::commit_text(const CellKey& key, DataGr
     parsing.column = key.column;
     parsing.formatted_value = text;
     parsing.cell_style = inherited_cell_style(at.row, key.column);
-    cell_parsing_.emit(parsing);
+    if (!detail::call_out(detail::CallOutCaller::of(*this), cell_parsing_, parsing)) return CommitOutcome::discarded;
     if (!is_alive() || !editing_) return CommitOutcome::discarded;
     // A handler may have moved rows; the edit stays on its row's ID.
     const stxlib::Optional<DataGridViewCellAddress> placed = address_of(key);
@@ -3250,7 +3268,8 @@ DataGridView::CommitOutcome DataGridView::commit_text(const CellKey& key, DataGr
         } else {
             DataGridViewDataErrorEvent error{DataGridViewRowId{key.row_id}, at.row, key.column,
                                              DataGridViewDataErrorContext::parsing, text, true};
-            data_error_.emit(error);
+            if (!detail::call_out(detail::CallOutCaller::of(*this),
+                                  data_error_, error)) return CommitOutcome::discarded;
             keep_edit = error.cancel;
             if (!is_alive() || !editing_ || !keep_edit) return CommitOutcome::discarded;
             edit_invalid_ = true;
@@ -3287,7 +3306,8 @@ bool DataGridView::commit_edit() {
     // A user's store always lands in a row (the new row is added first).
     if (outcome == CommitOutcome::stored) {
         cell_changed(key);
-        cell_value_changed_.emit(cell_event(key));
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         cell_value_changed_, cell_event(key))) return false;
     } else {
         values_changed();
     }
@@ -3327,7 +3347,8 @@ bool DataGridView::end_edit() {
     const std::string text((*editor_).text.read());
     DataGridViewCellValidatingEvent validating{DataGridViewRowId{key.row_id}, (*placed.value()).row, key.column, text,
                                                false};
-    cell_validating_.emit(validating);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     cell_validating_, validating)) return false;
     if (!is_alive() || !editing_) return !editing_;
     if (validating.cancel) {
         edit_invalid_ = true;
@@ -3350,11 +3371,12 @@ bool DataGridView::end_edit() {
     }
     finish_edit();
     const DataGridViewCellEvent ended = cell_event(key);
-    if (outcome == CommitOutcome::stored) cell_value_changed_.emit(ended);
+    if (outcome == CommitOutcome::stored && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                                         cell_value_changed_, ended)) return false;
     if (!is_alive()) return true;
-    cell_validated_.emit(ended);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), cell_validated_, ended)) return false;
     if (!is_alive()) return true;
-    cell_end_edit_.emit(ended);
+    gui_forms::detail::call_out_last(cell_end_edit_, ended);
     return true;
 }
 
@@ -3367,7 +3389,7 @@ void DataGridView::cancel_edit() {
     const stxlib::Optional<CellKey> cell = current_;
     finish_edit();
     const DataGridViewCellEvent ended = cell.present() ? cell_event((*cell.value())) : DataGridViewCellEvent{};
-    cell_end_edit_.emit(ended);
+    gui_forms::detail::call_out_last(cell_end_edit_, ended);
 }
 
 // Leaves edit mode: the editor hides, and keyboard focus returns to the grid
@@ -3385,7 +3407,7 @@ void DataGridView::finish_edit() {
     if (editor_) set_child_layout_collapsed(editor_, true);
     ending_edit_ = false;
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    if (was_dirty) current_cell_dirty_state_changed_.emit(false);
+    if (was_dirty) gui_forms::detail::call_out_last(current_cell_dirty_state_changed_, false);
 }
 
 void DataGridView::on_editor_focus(bool focused) {
@@ -3407,7 +3429,8 @@ bool DataGridView::open_choices() {
         return false;
     }
     DataGridViewCellCancelEvent request{DataGridViewRowId{key.row_id}, cell.row, cell.column, false};
-    cell_begin_edit_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     cell_begin_edit_, request)) return false;
     if (request.cancel || !is_alive() || current_.absent() || !((*current_.value()) == key)) return false;
     const stxlib::Optional<DataGridViewCellAddress> moved = current_cell();
     if (moved.absent()) return false;
@@ -3440,7 +3463,8 @@ bool DataGridView::open_choices() {
     invalidate(Dirty::paint | Dirty::semantics);
     const DataGridViewEditingControlShowingEvent showing{DataGridViewRowId{key.row_id}, at.row, at.column,
                                                          DataGridViewEditingControlKind::choice_list};
-    editing_control_showing_.emit(showing);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     editing_control_showing_, showing)) return false;
     if (!is_alive() || !editing_ || edit_kind_ != EditKind::choice || current_.absent() || !((*current_.value()) == key)) return false;
     (*choices_).preferred_width = std::max(bounds.width, 120.0);
     (*choices_).show(shared_from_this(), frame_to_outer(local_frame, Point{bounds.x, bounds.y + bounds.height}),
@@ -3449,7 +3473,7 @@ bool DataGridView::open_choices() {
         editing_ = false;
         edit_kind_ = EditKind::none;
         const DataGridViewCellEvent ended = cell_event(key);
-        cell_end_edit_.emit(ended);
+        gui_forms::detail::call_out_last(cell_end_edit_, ended);
         return false;
     }
     return true;
@@ -3477,7 +3501,7 @@ void DataGridView::on_choice_invoked(const MenuItemInvocation& invocation) {
     if (previous == value || !store_user_value(cell, value, items[*chosen.value()]).stored) return;
     cell_changed(key);
     const DataGridViewCellEvent changed = cell_event(key);
-    cell_value_changed_.emit(changed);
+    gui_forms::detail::call_out_last(cell_value_changed_, changed);
 }
 
 void DataGridView::on_choices_open_changed(bool open) {
@@ -3490,7 +3514,7 @@ void DataGridView::on_choices_open_changed(bool open) {
     if (!is_alive()) return;
     invalidate(Dirty::paint | Dirty::semantics);
     const DataGridViewCellEvent ended = cell.present() ? cell_event((*cell.value())) : DataGridViewCellEvent{};
-    cell_end_edit_.emit(ended);
+    gui_forms::detail::call_out_last(cell_end_edit_, ended);
 }
 
 bool DataGridView::drop_down_open() const noexcept {
@@ -3541,8 +3565,9 @@ bool DataGridView::toggle_check(DataGridViewCellAddress cell) {
     // A toggle of the new row reports the row it became.
     const DataGridViewCellEvent changed = cell_event(key);
     cell_changed(key);
-    cell_value_changed_.emit(changed);
-    cell_content_click_.emit(changed);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     cell_value_changed_, changed)) return false;
+    gui_forms::detail::call_out_last(cell_content_click_, changed);
     return true;
 }
 
@@ -3559,7 +3584,7 @@ void DataGridView::click_content(DataGridViewCellAddress cell) {
     if (kind == DataGridViewColumnKind::link && column.track_visited_state) {
         set_link_visited(cell.row, cell.column, true);
     }
-    cell_content_click_.emit(clicked);
+    gui_forms::detail::call_out_last(cell_content_click_, clicked);
 }
 
 // The current cell's own action: a check box toggles, a button clicks, a
@@ -3655,7 +3680,8 @@ void DataGridView::fill_default_values() {
     request.row_id = new_row_.stable_id;
     request.row = DataGridViewRowPosition{data_row_count()};
     request.values.resize(columns_.size());
-    default_values_needed_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     default_values_needed_, request)) return;
     if (!is_alive()) return;
     // A handler may give fewer or more values than columns.
     request.values.resize(columns_.size());
@@ -3754,7 +3780,7 @@ bool DataGridView::add_new_row() {
     // A bound row's rows_added came with the source's notification.
     if (raised_added && !raise_rows_added(position.value, 1U)) return false;
     const DataGridViewRowEvent added{DataGridViewRowId{row_id}, position};
-    user_added_row_.emit(added);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), user_added_row_, added)) return false;
     const bool present = is_alive() && find_row(row_id).present();
     return present;
 }
@@ -3783,7 +3809,7 @@ bool DataGridView::cancel_row_edit() {
     row_dirty_ = false;
     remove_row_by_id(row_id);
     if (!is_alive()) return true;
-    row_edit_cancelled_.emit(cancelled);
+    gui_forms::detail::call_out_last(row_edit_cancelled_, cancelled);
     return true;
 }
 
@@ -3805,14 +3831,16 @@ bool DataGridView::delete_selected_rows() {
         if (find_row(row_id).absent()) continue;
         const DataGridViewRowEvent target = row_event(row_id);
         DataGridViewRowCancelEvent deleting{target.row_id, target.row, false};
-        user_deleting_row_.emit(deleting);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         user_deleting_row_, deleting)) return false;
         if (!is_alive()) return true;
         if (deleting.cancel || find_row(row_id).absent()) continue;
         const DataGridViewRowEvent deleted = row_event(row_id);
         if (added_row_ == stxlib::Optional<gui_forms::String>::of(row_id)) added_row_.reset();
         remove_row_by_id(row_id);
         if (!is_alive()) return true;
-        user_deleted_row_.emit(deleted);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         user_deleted_row_, deleted)) return false;
         if (!is_alive()) return true;
     }
     return true;
@@ -3825,7 +3853,7 @@ std::string DataGridView::cell_error_text(DataGridViewRowPosition row, std::size
     std::string held = held_cell_error_text(row, column);
     if (row_source_ == DataGridViewRowSource::unbound) return held;
     DataGridViewCellErrorTextNeededEvent needed{DataGridViewRowId{row_id_text(row)}, row, column, held};
-    cell_error_text_needed_.emit(needed);
+    if (!detail::call_out(detail::CallOutCaller::of(*this), cell_error_text_needed_, needed)) return held;
     if (!validate_utf8(needed.error_text).valid()) return held;
     return needed.error_text;
 }
@@ -3833,7 +3861,7 @@ std::string DataGridView::cell_error_text(DataGridViewRowPosition row, std::size
 std::string DataGridView::cell_tool_tip_text(DataGridViewRowPosition row, std::size_t column) const {
     if (!show_cell_tool_tips.read()) return {};
     DataGridViewCellToolTipTextNeededEvent needed{DataGridViewRowId{row_id_text(row)}, row, column, std::string{}};
-    cell_tool_tip_text_needed_.emit(needed);
+    if (!detail::call_out(detail::CallOutCaller::of(*this), cell_tool_tip_text_needed_, needed)) return {};
     if (!validate_utf8(needed.tool_tip_text).valid()) return {};
     return needed.tool_tip_text;
 }
@@ -3869,7 +3897,7 @@ void DataGridView::set_cell_error_text(DataGridViewRowPosition row, std::size_t 
         cell_errors_[row_id].insert_or_assign(column, std::move(text));
     }
     values_changed();
-    cell_error_text_changed_.emit(cell_event(CellKey{row_id, column}));
+    gui_forms::detail::call_out_last(cell_error_text_changed_, cell_event(CellKey{row_id, column}));
 }
 
 std::string DataGridView::row_error_text(DataGridViewRowPosition row) const {
@@ -3877,7 +3905,7 @@ std::string DataGridView::row_error_text(DataGridViewRowPosition row) const {
     std::string held = held_row_error_text(row);
     if (row_source_ == DataGridViewRowSource::unbound) return held;
     DataGridViewRowErrorTextNeededEvent needed{DataGridViewRowId{row_id_text(row)}, row, held};
-    row_error_text_needed_.emit(needed);
+    if (!detail::call_out(detail::CallOutCaller::of(*this), row_error_text_needed_, needed)) return held;
     if (!validate_utf8(needed.error_text).valid()) return held;
     return needed.error_text;
 }
@@ -3899,7 +3927,7 @@ void DataGridView::set_row_error_text(DataGridViewRowPosition row, std::string t
     if (text.empty()) row_errors_.erase(row_id);
     else row_errors_.insert_or_assign(row_id, std::move(text));
     invalidate(Dirty::paint | Dirty::semantics);
-    row_error_text_changed_.emit(row_event(row_id));
+    gui_forms::detail::call_out_last(row_error_text_changed_, row_event(row_id));
 }
 
 // -- cell styles ---------------------------------------------------------------
@@ -4336,7 +4364,7 @@ void DataGridView::handle_pointer(PointerEvent& event) {
         if (target.zone == HitZone::row_header) {
             const std::string row_id = row_id_text(target.row);
             if (!click_row_header(target.row, gesture) || !is_alive() || find_row(row_id).absent()) return;
-            row_header_click_.emit(row_event(row_id));
+            gui_forms::detail::call_out_last(row_header_click_, row_event(row_id));
             return;
         }
         if (target.zone != HitZone::cell) return;
@@ -4395,7 +4423,8 @@ void DataGridView::handle_pointer(PointerEvent& event) {
             }
             const bool on_header = hit.zone == HitZone::column_header || hit.zone == HitZone::column_divider;
             if (on_header && hit.column == pressed) {
-                column_header_click_.emit(pressed);
+                if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                 column_header_click_, pressed)) return;
                 if (!is_alive() || pressed >= columns_.size()) return;
                 // The column selection modes select the column instead of
                 // sorting (Windows Forms refuses automatic sorting there).
@@ -4430,9 +4459,10 @@ void DataGridView::handle_pointer(PointerEvent& event) {
             if (at.absent() || released.zone != HitZone::cell || !(released.row == (*at.value()).row) || released.column != (*at.value()).column) {
                 return;
             }
-            cell_click_.emit(cell_event(pressed));
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             cell_click_, cell_event(pressed))) return;
             if (!is_alive() || !twice || find_row(pressed.row_id).absent() || pressed.column >= columns_.size()) return;
-            cell_double_click_.emit(cell_event(pressed));
+            gui_forms::detail::call_out_last(cell_double_click_, cell_event(pressed));
         }
     }
 }
@@ -4521,11 +4551,13 @@ bool DataGridView::raise_cell_mouse(const PointerEvent& event, Point local) {
         const MouseTarget left = hovered_target_;
         hovered_target_ = target;
         if (left.area != DataGridViewHitTestType::none) {
-            cell_mouse_leave_.emit(cell_mouse_event(left, event, local));
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             cell_mouse_leave_, cell_mouse_event(left, event, local))) return false;
             if (!is_alive()) return false;
         }
         if (target.area != DataGridViewHitTestType::none) {
-            cell_mouse_enter_.emit(cell_mouse_event(target, event, local));
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             cell_mouse_enter_, cell_mouse_event(target, event, local))) return false;
             if (!is_alive()) return false;
         }
     }
@@ -4535,23 +4567,30 @@ bool DataGridView::raise_cell_mouse(const PointerEvent& event, Point local) {
     }
     switch (action) {
         case PointerAction::move:
-            cell_mouse_move_.emit(cell_mouse_event(target, event, local));
+            if (!detail::call_out(detail::CallOutCaller::of(*this),
+                                  cell_mouse_move_, cell_mouse_event(target, event, local))) {
+                return false;
+            }
             break;
         case PointerAction::down:
             pressed_target_ = target;
             pressed_target_clicks_ = event.click_count;
-            cell_mouse_down_.emit(cell_mouse_event(target, event, local));
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             cell_mouse_down_, cell_mouse_event(target, event, local))) return false;
             break;
         case PointerAction::up: {
             const MouseTarget pressed = pressed_target_;
             const std::uint32_t clicks = pressed_target_clicks_;
             pressed_target_ = MouseTarget{};
             pressed_target_clicks_ = 0U;
-            cell_mouse_up_.emit(cell_mouse_event(target, event, local));
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             cell_mouse_up_, cell_mouse_event(target, event, local))) return false;
             if (!is_alive() || !(pressed == target)) break;
-            cell_mouse_click_.emit(cell_mouse_event(target, event, local));
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             cell_mouse_click_, cell_mouse_event(target, event, local))) return false;
             if (!is_alive() || clicks < 2U) break;
-            cell_mouse_double_click_.emit(cell_mouse_event(target, event, local));
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             cell_mouse_double_click_, cell_mouse_event(target, event, local))) return false;
             break;
         }
         case PointerAction::enter:
@@ -4921,7 +4960,7 @@ void DataGridView::on_window_focus_moved(const FocusedControlChange& change) {
     const std::string row_id = ((*current_.value())).row_id;
     if (find_row(row_id).absent()) return;
     if (!validate_row_change(stxlib::Optional<DataGridView::CellKey>::none()) || !is_alive()) return;
-    row_validated_.emit(row_event(row_id));
+    gui_forms::detail::call_out_last(row_validated_, row_event(row_id));
 }
 
 void DataGridView::on_focus_changed(bool focused) {
@@ -5204,7 +5243,8 @@ bool DataGridView::on_semantic_child_action(std::string_view id, SemanticAction 
         const stxlib::Optional<std::size_t> column = column_index(id.substr(column_prefix.size()));
         if (column.absent() || action != SemanticAction::press) return false;
         const std::string column_name(id.substr(column_prefix.size()));
-        column_header_click_.emit(*column.value());
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         column_header_click_, *column.value())) return false;
         // The click's handlers may have moved or removed the column: it is
         // found again by its name (A-gf-controls-02-F6).
         if (!is_alive()) return true;
@@ -5232,7 +5272,8 @@ bool DataGridView::on_semantic_child_action(std::string_view id, SemanticAction 
         const stxlib::Optional<std::size_t> focused_row = find_row(row_id);
         if (focused_row.absent()) return false;
         const bool clicked = click_row_header(DataGridViewRowPosition{*focused_row.value()}, SelectionGesture::replace);
-        if (clicked && is_alive() && find_row(row_id).present()) row_header_click_.emit(row_event(row_id));
+        if (clicked && is_alive() && find_row(row_id).present() && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                                                                row_header_click_, row_event(row_id))) return false;
         return clicked;
     }
     const stxlib::Optional<DataGridViewCellAddress> cell = cell_from_stable_id(id);

@@ -1,6 +1,7 @@
 #include "gui_forms/controls/splitter.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "../basic/number_text.hpp"
@@ -14,6 +15,7 @@
 #include <cstdio>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -52,6 +54,8 @@ Splitter::Splitter(StableId stable_id) : Control(std::move(stable_id)), drag_(*t
     drag_.callbacks.preview = Delegate<const DragTrackerFrame&>::bind<Splitter, &Splitter::preview_drag>(*this);
     drag_.callbacks.announce = Delegate<DragAnnouncementRequest&>::bind<Splitter, &Splitter::announce_drag>(*this);
     drag_.callbacks.finished = Delegate<const DragTrackerFrame&>::bind<Splitter, &Splitter::finish_drag>(*this);
+    paint_declared_parts(typeid(Splitter));
+    follow_framework_states(typeid(Splitter));
 }
 
 // The tracker, a member, ends a running session without calling back.
@@ -77,7 +81,7 @@ void Splitter::plan_drag(DragPlan& plan) {
     plan.value.keyboard_step = semantic_step;
     plan.container = resized.get();
     dragging_ = true;
-    invalidate(Dirty::paint);
+    invalidate_states();
 }
 
 void Splitter::preview_drag(const DragTrackerFrame& frame) {
@@ -89,7 +93,7 @@ void Splitter::preview_drag(const DragTrackerFrame& frame) {
         return;
     }
     SplitterMoveEvent move{pointer_in_parent(frame.pointer), frame.value};
-    splitter_moving_.emit(move);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), splitter_moving_, move)) return;
     if (!is_alive()) return;
     apply(*resized, clamped(move.split_position, *resized));
     previewed_ = true;
@@ -117,12 +121,12 @@ void Splitter::finish_drag(const DragTrackerFrame& frame) {
     dragging_ = false;
     previewed_ = false;
     drag_target_.reset();
-    invalidate(Dirty::paint);
+    invalidate_states();
     if (!resized || !(*resized).is_alive()) return;
     if (frame.end == DragEnd::free && frame.hit == DragHit::value) {
         const SplitterMoveEvent move{pointer_in_parent(frame.pointer), frame.value};
         apply(*resized, move.split_position);
-        splitter_moved_.emit(move);
+        gui_forms::detail::call_out_last(splitter_moved_, move);
         return;
     }
     if (previewed) apply(*resized, drag_start_extent_);
@@ -260,7 +264,7 @@ void Splitter::set_hot_from_pointer(bool inside) {
     if (hot) cursor = stxlib::Optional<CursorKind>::of(horizontal_axis() ? CursorKind::resize_horizontal : CursorKind::resize_vertical);
     if (hot_ != hot) {
         hot_ = hot;
-        invalidate(Dirty::paint);
+        invalidate_states();
     }
 }
 
@@ -338,11 +342,13 @@ AnatomyStateSet Splitter::anatomy_states() const {
 }
 
 void Splitter::on_paint(Painter& painter, Rect) {
+    const Splitter::Parts declared = parts();
     PartPaint face{};
     face.role = PartRole::face;
-    face.bounds = client_rectangle();
-    face.states = anatomy_states();
+    face.bounds = declared.face.bounds;
+    face.states = declared.face.drawn_state_set();
     face.family = ControlVisualRole::panel;
+    face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
 }
 
@@ -444,6 +450,7 @@ void Splitter::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record;
     record.region = PartGeometry::from_bounds(bounds);
     record.face = PartGeometry::from_bounds(bounds);
+    record.face.drawn_states.set(anatomy_states());
     write_parts(anatomy(), splitter_part_fields, record, geometry);
 }
 

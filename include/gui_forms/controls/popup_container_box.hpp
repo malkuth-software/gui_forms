@@ -147,8 +147,6 @@ private:
     Event<> popup_opened_;
     Event<const PopupClosed&> popup_closed_;
     bool shown_{};
-    bool hot_{};
-    bool focused_{};
     // property_codemod begin PopupContainerBox (tools/property_families/popup_container_box.json; generated, do not edit)
 public:
     // PopupContainerBox's property table: Control's entries, then its own.

@@ -1,8 +1,9 @@
 #include "gui_forms/controls/scrollable_control.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/property_binding_adapters.hpp"
 #include "scrolling_utilities.hpp"
 #include "scrollable_anatomy.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/window.hpp"
@@ -10,6 +11,7 @@
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../range_control/scroll_bar/scroll_bar_painting.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -36,6 +38,7 @@ ScrollableControl::ScrollableControl(StableId stable_id)
       vertical_scroll_(*this, ScrollOrientation::vertical),
       horizontal_glide_(*this, MotionCurve::follow()),
       vertical_glide_(*this, MotionCurve::follow()) {
+    paint_declared_parts(typeid(ScrollableControl));
     // A scrollable control paints only its scroll bars and their corner, at
     // its right and bottom edges, and update_scrollbars repaints those when
     // its viewport or content changes; the rest is its children's. So a
@@ -436,6 +439,30 @@ void ScrollableControl::invalidate_scroll_bar_ink(const Point moved) {
     }
 }
 
+Point ScrollableControl::scrolled_slot_shift(const Point position) const noexcept {
+    const double scale = surface_scale();
+    const Point rounded = scale > 0.0 ? Point{std::round(position.x * scale) / scale,
+                                              std::round(position.y * scale) / scale}
+                                      : position;
+    const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
+    return Point{mirrored ? rounded.x : -rounded.x, -rounded.y};
+}
+
+Point ScrollableControl::translate_scrolled_children(const Point before) {
+    const Point from = scrolled_slot_shift(before);
+    const Point to = scrolled_slot_shift(scroll_position_);
+    const Point moved{to.x - from.x, to.y - from.y};
+    painted_scroll_position_ = device_scroll_position();
+    if (moved == Point{}) return moved;
+    for (const Control::Ptr& child : children()) {
+        if (!child || !(*child).is_alive() || !(*child).visible.read() ||
+            (*child).dock.read() != DockStyle::none) continue;
+        const Rect placed = (*child).pending_layout_bounds();
+        set_child_layout(child, {placed.x + moved.x, placed.y + moved.y, placed.width, placed.height});
+    }
+    return moved;
+}
+
 // The scroll position rounded to whole device pixels, where the children are
 // placed (a scroll then moves their pixels exactly).
 Point ScrollableControl::device_scroll_position() const noexcept {
@@ -479,17 +506,28 @@ bool ScrollableControl::apply_axis_value(ScrollOrientation orientation,
         static_cast<void>(detail::SurfaceTreeAccess::report_if_arranging(
             *surface_root(), *this, LayoutDiagnosticCode::scroll_in_own_arrange));
     }
+    const Point before = scroll_position_;
     axis.value_ = next;
     if (orientation == ScrollOrientation::horizontal) scroll_position_.x = next;
     else scroll_position_.y = next;
     if (notify) scroll_state_ |= scroll_state_user_has_scrolled;
-    // The children this class arranges move by a copy of their pixels when
-    // the surface accepts one (arrange); otherwise the viewport repaints.
-    // The bars repaint now either way, which also asks the host for a frame.
-    Dirty effects = Dirty::arrange | Dirty::hit_test | Dirty::semantics | Dirty::accessibility;
+    // A scroll is a translation of placed content, not a layout input: the
+    // children move to their new origins at their size, which the layout
+    // pass places without arranging them or this control. Their pixels move
+    // by a copy the settle records when the surface accepts one
+    // (SurfaceRoot::owe_scroll_copy); otherwise the viewport repaints. The
+    // bars repaint now either way, which also asks the host for a frame.
+    Dirty effects = Dirty::hit_test | Dirty::semantics | Dirty::accessibility;
     const bool copy = scroll_copies_children() && (vscroll() || hscroll());
-    if (copy) scroll_copy_pending_ = true;
-    else effects |= Dirty::paint;
+    const Point moved = translate_scrolled_children(before);
+    if (copy && moved != Point{} && surface_root() != nullptr) {
+        detail::SurfaceTreeAccess::owe_scroll_copy(*surface_root(), *this, moved);
+        // The bars' ink over the viewport, where it is and where the copy
+        // moves it (repainted with the viewport when the copy is refused).
+        invalidate_scroll_bar_ink(moved);
+    } else if (!copy) {
+        effects |= Dirty::paint;
+    }
     invalidate(effects);
     if (copy) invalidate_scroll_bar_strips(viewport_rectangle_);
     on_scroll_position_changed();
@@ -725,7 +763,7 @@ void ScrollableControl::notify_scroll(ScrollOrientation orientation,
     ScrollEvent event{type, old_value, new_value, orientation};
     last_scroll_event_.set(event);
     ++scroll_event_revision_;
-    scroll_event_.emit(event);
+    gui_forms::detail::call_out_last(scroll_event_, event);
 }
 
 ScrollableControl::AxisGeometry ScrollableControl::axis_geometry(
@@ -744,7 +782,7 @@ ScrollableControl::AxisGeometry ScrollableControl::axis_geometry(
     // buttons share the bar (scroll_bar_detail draws no mark in a button
     // smaller than the mark) and the track is gone.
     const double button_extent =
-        effective_theme().structure().geometry.scroll_arrows ? scrollbar_button_extent_ : 0.0;
+        product::scroll_arrows(*this) ? scrollbar_button_extent_ : 0.0;
     if (orientation == ScrollOrientation::horizontal) {
         if (!horizontal_scroll_.visible_) return geometry;
         geometry.bar = {0.0, viewport_rectangle_.height,
@@ -1212,13 +1250,13 @@ void ScrollableControl::axis_properties_changed(
     if (previous_position != scroll_position_) on_scroll_position_changed();
 }
 
-// An axis is a scroll bar's parts, drawn by the theme's engine as ScrollBar
-// draws them: the trough, two arrow buttons with arrow marks and the thumb,
-// all disabled when the axis is.
-void ScrollableControl::paint_axis(Painter& painter,
-                                   ScrollOrientation orientation,
-                                   const AxisGeometry& geometry) const {
-    if (geometry.bar.empty()) return;
+struct ScrollableControl::AxisPress final {
+    ScrollBarPart pressed{ScrollBarPart::none};
+    ScrollBarPart hot{ScrollBarPart::none};
+    bool captured{};
+};
+
+ScrollableControl::AxisPress ScrollableControl::axis_press(ScrollOrientation orientation) const noexcept {
     const bool horizontal = orientation == ScrollOrientation::horizontal;
     const ScrollProperties& axis = horizontal ? horizontal_scroll_ : vertical_scroll_;
     // The bar part a ScrollPart of this axis is, for the shared drawing.
@@ -1236,52 +1274,76 @@ void ScrollableControl::paint_axis(Painter& painter,
         : PartMap{ScrollPart::vertical_first, ScrollPart::vertical_track_before,
                   ScrollPart::vertical_thumb, ScrollPart::vertical_track_after,
                   ScrollPart::vertical_last};
-    scroll_bar_detail::ScrollBarPaintParts parts;
-    parts.orientation = horizontal ? Orientation::horizontal : Orientation::vertical;
-    parts.bar = geometry.bar;
-    parts.track = geometry.track;
-    parts.decrement = geometry.first_button;
-    parts.increment = geometry.last_button;
-    parts.thumb = geometry.thumb;
-    parts.mirrored = horizontal && effective_layout_direction() == LayoutDirection::right_to_left;
-    // The bar takes only the disabled state from its control (a scrollable
-    // control's own states describe its content); the press and hover are
-    // its own parts'.
-    AnatomyStateSet bar_states{};
-    bar_states.insert(axis.enabled_ ? AnatomyState::normal : AnatomyState::disabled);
-    parts.states = bar_states;
+    AxisPress press;
     const bool dragging = dragging_orientation_ == stxlib::Optional<ScrollOrientation>::of(orientation);
     if (dragging) {
-        parts.pressed = ScrollBarPart::thumb;
+        press.pressed = ScrollBarPart::thumb;
     } else if (pressed_part_ == map.first) {
-        parts.pressed = ScrollBarPart::decrement_button;
+        press.pressed = ScrollBarPart::decrement_button;
     } else if (pressed_part_ == map.last) {
-        parts.pressed = ScrollBarPart::increment_button;
+        press.pressed = ScrollBarPart::increment_button;
     } else if (pressed_part_ == map.track_before) {
-        parts.pressed = ScrollBarPart::decrement_track;
+        press.pressed = ScrollBarPart::decrement_track;
     } else if (pressed_part_ == map.track_after) {
-        parts.pressed = ScrollBarPart::increment_track;
+        press.pressed = ScrollBarPart::increment_track;
     } else {
-        parts.pressed = ScrollBarPart::none;
+        press.pressed = ScrollBarPart::none;
     }
-    parts.thumb_captured = dragging;
+    press.captured = dragging;
     // A disabled axis shows no hover. (The pointer leaving this control,
     // onto a child or away, clears the hot part: handle_scroll_pointer.)
     if (!axis.enabled_) {
-        parts.hot = ScrollBarPart::none;
+        press.hot = ScrollBarPart::none;
     } else if (hot_part_ == map.first) {
-        parts.hot = ScrollBarPart::decrement_button;
+        press.hot = ScrollBarPart::decrement_button;
     } else if (hot_part_ == map.last) {
-        parts.hot = ScrollBarPart::increment_button;
+        press.hot = ScrollBarPart::increment_button;
     } else if (hot_part_ == map.track_before) {
-        parts.hot = ScrollBarPart::decrement_track;
+        press.hot = ScrollBarPart::decrement_track;
     } else if (hot_part_ == map.track_after) {
-        parts.hot = ScrollBarPart::increment_track;
+        press.hot = ScrollBarPart::increment_track;
     } else if (hot_part_ == map.thumb || (dragging && hot_part_ != ScrollPart::none)) {
-        parts.hot = ScrollBarPart::thumb;
+        press.hot = ScrollBarPart::thumb;
     } else {
-        parts.hot = ScrollBarPart::none;
+        press.hot = ScrollBarPart::none;
     }
+    return press;
+}
+
+// An axis is a scroll bar's parts, drawn by the theme's engine as ScrollBar
+// draws them: the trough, two arrow buttons with arrow marks and the thumb,
+// all disabled when the axis is. The track, buttons and thumb are drawn at
+// the rectangles and in the states the part declaration gives them.
+void ScrollableControl::paint_axis(Painter& painter,
+                                   ScrollOrientation orientation,
+                                   const AxisGeometry& geometry,
+                                   const Parts& declared) const {
+    if (geometry.bar.empty()) return;
+    const bool horizontal = orientation == ScrollOrientation::horizontal;
+    const ScrollProperties& axis = horizontal ? horizontal_scroll_ : vertical_scroll_;
+    const PartGeometry& track = horizontal ? declared.horizontal_track : declared.vertical_track;
+    const PartGeometry& decrement = horizontal ? declared.horizontal_decrement_arrow : declared.vertical_decrement_arrow;
+    const PartGeometry& increment = horizontal ? declared.horizontal_increment_arrow : declared.vertical_increment_arrow;
+    const PartGeometry& thumb = horizontal ? declared.horizontal_thumb : declared.vertical_thumb;
+    scroll_bar_detail::ScrollBarPaintParts parts;
+    parts.orientation = horizontal ? Orientation::horizontal : Orientation::vertical;
+    parts.bar = geometry.bar;
+    parts.track = track.bounds;
+    parts.decrement = decrement.bounds;
+    parts.increment = increment.bounds;
+    parts.thumb = thumb.bounds;
+    parts.mirrored = horizontal && effective_layout_direction() == LayoutDirection::right_to_left;
+    // The bar takes only the disabled state from its control (a scrollable
+    // control's own states describe its content); the press and hover are
+    // its own parts', in their drawn states.
+    AnatomyStateSet bar_states{};
+    bar_states.insert(axis.enabled_ ? AnatomyState::normal : AnatomyState::disabled);
+    parts.states = bar_states;
+    parts.part_states_given = true;
+    parts.track_states = track.drawn_state_set();
+    parts.decrement_states = decrement.drawn_state_set();
+    parts.increment_states = increment.drawn_state_set();
+    parts.thumb_states = thumb.drawn_state_set();
     // Styled as the stock bar of the same orientation, so that a theme's
     // `v-scroll-bar::part(thumb)` rules draw both kinds of bar alike.
     parts.control_type = horizontal ? std::string_view{"h_scroll_bar"} : std::string_view{"v_scroll_bar"};
@@ -1290,17 +1352,19 @@ void ScrollableControl::paint_axis(Painter& painter,
 }
 
 void ScrollableControl::on_paint_overlay(Painter& painter, Rect) {
+    const Parts declared = scrollable_parts();
     paint_axis(painter, ScrollOrientation::horizontal,
-               axis_geometry(ScrollOrientation::horizontal));
+               axis_geometry(ScrollOrientation::horizontal), declared);
     paint_axis(painter, ScrollOrientation::vertical,
-               axis_geometry(ScrollOrientation::vertical));
+               axis_geometry(ScrollOrientation::vertical), declared);
     if (hscroll() && vscroll()) {
         PartPaint corner;
         corner.family = ControlVisualRole::panel;
         corner.role = PartRole::face;
-        corner.bounds = {viewport_rectangle_.width, viewport_rectangle_.height,
-                         scrollbar_thickness_, scrollbar_thickness_};
+        corner.bounds = declared.scroll_corner.bounds;
+        corner.states = declared.scroll_corner.drawn_state_set();
         corner.corner_radius.set(0.0);
+        corner.key.set(PartKey{"scroll_corner", {}, {}});
         paint_part(painter, *this, corner);
     }
 }
@@ -1438,6 +1502,15 @@ ScrollableControl::Parts ScrollableControl::scrollable_parts() const {
         if (entry.part == pressed_part_) (*entry.geometry).states.insert(AnatomyState::pressed);
         if (entry.part == hot_part_) (*entry.geometry).states.insert(AnatomyState::hot);
     }
+    // The states each axis's bar parts are drawn with (paint_axis): the
+    // axis's enablement, with the press, capture and hover of the drawn
+    // bar moved onto the part they name.
+    set_axis_drawn_states(record.horizontal_track, record.horizontal_decrement_arrow,
+                          record.horizontal_increment_arrow, record.horizontal_thumb,
+                          horizontal_scroll_.enabled_, axis_press(ScrollOrientation::horizontal));
+    set_axis_drawn_states(record.vertical_track, record.vertical_decrement_arrow,
+                          record.vertical_increment_arrow, record.vertical_thumb,
+                          vertical_scroll_.enabled_, axis_press(ScrollOrientation::vertical));
     if (hscroll() && vscroll()) {
         const Rect corner{viewport_rectangle_.width, viewport_rectangle_.height,
                           scrollbar_thickness_, scrollbar_thickness_};
@@ -1445,6 +1518,24 @@ ScrollableControl::Parts ScrollableControl::scrollable_parts() const {
     }
     record.focus = PartGeometry::from_bounds(region);
     return record;
+}
+
+void ScrollableControl::set_axis_drawn_states(PartGeometry& track, PartGeometry& decrement,
+                                              PartGeometry& increment, PartGeometry& thumb,
+                                              bool axis_enabled, const AxisPress& press) {
+    AnatomyStateSet bar{};
+    bar.insert(axis_enabled ? AnatomyState::normal : AnatomyState::disabled);
+    const bool track_pressed = press.pressed == ScrollBarPart::decrement_track ||
+        press.pressed == ScrollBarPart::increment_track;
+    const bool track_hot = press.hot == ScrollBarPart::decrement_track ||
+        press.hot == ScrollBarPart::increment_track;
+    track.drawn_states.set(scroll_bar_detail::part_states(bar, track_pressed, false, track_hot));
+    decrement.drawn_states.set(scroll_bar_detail::part_states(bar, press.pressed == ScrollBarPart::decrement_button,
+                                                              false, press.hot == ScrollBarPart::decrement_button));
+    increment.drawn_states.set(scroll_bar_detail::part_states(bar, press.pressed == ScrollBarPart::increment_button,
+                                                              false, press.hot == ScrollBarPart::increment_button));
+    thumb.drawn_states.set(scroll_bar_detail::part_states(bar, press.pressed == ScrollBarPart::thumb, press.captured,
+                                                          press.hot == ScrollBarPart::thumb));
 }
 
 void ScrollableControl::publish_part_geometry(std::span<PartGeometry> geometry) const {
@@ -1455,6 +1546,9 @@ void ScrollableControl::publish_part_geometry(std::span<PartGeometry> geometry) 
     scrollable_detail::GroundParts ground{};
     const Rect arranged = committed_arranged_bounds();
     ground.face = PartGeometry::from_bounds(Rect{0.0, 0.0, arranged.width, arranged.height});
+    // Drawn with the control's states (on_paint, which computes the same
+    // set itself); published with none.
+    ground.face.drawn_states.set(anatomy_states());
     write_parts(anatomy(), scrollable_detail::ground_fields, ground, geometry);
 }
 
@@ -1475,12 +1569,11 @@ bool declares_ground(const ControlAnatomy& anatomy) noexcept {
 // ground: containers kept no face before they declared one, and a theme
 // must ask for it.
 bool ground_named_by_rule(const Control& control, const PartPaint& keyed) noexcept {
-    const ThemeEngine& engine = control.effective_theme().engine();
-    const ThemeEngine::PartPlan named = engine.plan(control, keyed);
+    const ThemeEngine::PartPlan named = product::part_plan(control, keyed);
     if (named.drawing != ThemeEngine::PartDrawing::primitive) return false;
     PartPaint unkeyed = keyed;
     unkeyed.key.reset();
-    const ThemeEngine::PartPlan broad = engine.plan(control, unkeyed);
+    const ThemeEngine::PartPlan broad = product::part_plan(control, unkeyed);
     if (broad.drawing != named.drawing || broad.resolution.primitive != named.resolution.primitive ||
         broad.resolution.level != named.resolution.level) {
         return true;

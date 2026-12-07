@@ -13,6 +13,7 @@
 // find its count at zero); each is a few words per registration.
 
 #include "abi_records.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "abi_tables.hpp"
 
 #include "../failure/abi_failure.hpp"
@@ -25,10 +26,12 @@
 #include "gui_forms/semantics/types/semantic_types.hpp"
 #include "gui_forms/window.hpp"
 
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <new>
 #include <stxlib/threads.hpp>
 #include <string>
 #include <string_view>
@@ -64,6 +67,7 @@ constexpr SlotIdentity reply_fail_slot{GF_TABLE_AUTOMATION, 15U};
 constexpr SlotIdentity register_section_slot{GF_TABLE_AUTOMATION, 16U};
 constexpr SlotIdentity unregister_section_slot{GF_TABLE_AUTOMATION, 17U};
 constexpr SlotIdentity inspect_append_slot{GF_TABLE_AUTOMATION, 18U};
+constexpr SlotIdentity reply_cancelled_slot{GF_TABLE_AUTOMATION, 19U};
 
 // The 1.6 sizes of the records: every field through release.
 constexpr std::uint32_t tool_size_1_6 = 104U;
@@ -177,6 +181,106 @@ void release_section(SectionAdapter& adapter) noexcept {
     if (adapter.release != nullptr) adapter.release(adapter.context);
 }
 
+// ---- the call tokens ----------------------------------------------------------------
+
+// A tool call's reply and an inspect request's text reach the C client as
+// tokens (audit H6: the token was the reply's address on the library's
+// stack, cast back and written through unchecked, so a tool answering after
+// its callback returned wrote into a dead frame). A token is an entry of
+// this table and the generation it was issued at, packed into the
+// pointer-sized value the ABI's void* carries: the entry's index in the low
+// token_index_bits, the generation above. Issued when the callback starts,
+// revoked when it returns; a slot given a token whose entry is not live at
+// that generation refuses it with GF_STATUS_STALE_HANDLE, as a stale
+// handle is refused. A generation is never reused: an entry whose
+// generation reaches the maximum is retired.
+constexpr std::size_t token_entries = 64U;
+constexpr unsigned token_index_bits = 6U;
+static_assert((std::size_t{1} << token_index_bits) == token_entries, "the index bits address every entry");
+constexpr std::uintptr_t maximum_token_generation = UINTPTR_MAX >> token_index_bits;
+
+struct TokenEntry final {
+    // What the live token names: a tool call's reply or an inspect text.
+    ModelToolReply* reply{};
+    ModelInspectText* text{};
+    // The generation last issued (0: never), and whether its token is live.
+    std::uintptr_t generation{};
+    bool live{};
+};
+
+// Calls run on the UI thread and, for an ANY_THREAD tool, off it, and a
+// token may be presented from any thread: every entry is read and written
+// under `lock`, and a slot writes through its token under it too, so the
+// revoke at the callback's return waits for a write in progress and no
+// write starts after it.
+struct TokenTable final {
+    stxlib::Mutex lock{};
+    std::array<TokenEntry, token_entries> entries{};
+};
+
+// Never destroyed, as adapters(). Made in static storage, so the first
+// call allocates nothing and cannot throw (TokenTable's construction is
+// noexcept): revoke_token, which TokenScope's destructor calls, throws
+// nothing.
+TokenTable& tokens() noexcept {
+    static_assert(__is_nothrow_constructible(TokenTable), "the token table is made without throwing");
+    alignas(TokenTable) static unsigned char storage[sizeof(TokenTable)];
+    static TokenTable* const held = ::new (static_cast<void*>(storage)) TokenTable();
+    return *held;
+}
+
+// Issues a token for `reply` or `text`; 0 when every entry is live or
+// retired (the call is then refused).
+std::uintptr_t issue_token(ModelToolReply* reply, ModelInspectText* text) {
+    TokenTable& table = tokens();
+    const stxlib::ScopedLock lock(table.lock);
+    for (std::size_t index = 0U; index < token_entries; ++index) {
+        TokenEntry& entry = table.entries[index];
+        if (entry.live || entry.generation == maximum_token_generation) continue;
+        entry.generation = entry.generation + 1U;
+        entry.live = true;
+        entry.reply = reply;
+        entry.text = text;
+        const std::uintptr_t token = (entry.generation << token_index_bits) | static_cast<std::uintptr_t>(index);
+        return token;
+    }
+    return 0U;
+}
+
+void revoke_token(const std::uintptr_t token) noexcept {
+    TokenTable& table = tokens();
+    const stxlib::ScopedLock lock(table.lock);
+    TokenEntry& entry = table.entries[token & (token_entries - 1U)];
+    if (!entry.live || entry.generation != (token >> token_index_bits)) return;
+    entry.live = false;
+    entry.reply = nullptr;
+    entry.text = nullptr;
+}
+
+// The live entry `token` names, or null; called under the table's lock.
+TokenEntry* live_entry(TokenTable& table, const void* token) {
+    const std::uintptr_t value = reinterpret_cast<std::uintptr_t>(token);
+    TokenEntry& entry = table.entries[value & (token_entries - 1U)];
+    if (!entry.live || entry.generation != (value >> token_index_bits)) return nullptr;
+    return &entry;
+}
+
+// Revokes a token on every exit of the callback that was lent it.
+class TokenScope final {
+public:
+    explicit TokenScope(std::uintptr_t token) noexcept : token_(token) {}
+    ~TokenScope() {
+        if (token_ != 0U) revoke_token(token_);
+    }
+    TokenScope(const TokenScope&) = delete;
+    TokenScope& operator=(const TokenScope&) = delete;
+    TokenScope(TokenScope&&) = delete;
+    TokenScope& operator=(TokenScope&&) = delete;
+
+private:
+    std::uintptr_t token_{};
+};
+
 // The registry's handler of every C tool.
 void tool_trampoline(void* context, const ModelToolCall& call, ModelToolReply& reply) {
     ToolAdapter& adapter = *static_cast<ToolAdapter*>(context);
@@ -190,8 +294,15 @@ void tool_trampoline(void* context, const ModelToolCall& call, ModelToolReply& r
     record.client_name = view_of(call.client_name == nullptr ? std::string_view{} : std::string_view(call.client_name));
     record.model_name = view_of(call.model_name == nullptr ? std::string_view{} : std::string_view(call.model_name));
     record.window_id = view_of(window_id_of(call.window));
-    record.reply = &reply;
-    adapter.call(adapter.context, &record);
+    const std::uintptr_t token = issue_token(&reply, nullptr);
+    if (token == 0U) {
+        reply.fail(ModelToolError::busy, "too many tool calls at once", nullptr);
+    } else {
+        const TokenScope lent(token);
+        record.reply = reinterpret_cast<void*>(token);
+        // Held: the reference taken above holds the adapter across the call.
+        gui_forms::detail::call_out_held_to(adapter.call, adapter.context, &record);
+    }
     if (drop_reference(adapter.references)) release_tool(adapter);
 }
 
@@ -204,8 +315,12 @@ void section_trampoline(void* context, const ModelInspectRequest& request, Model
     record.window_id = view_of(window_id_of(request.window));
     record.node_id = view_of(request.node == nullptr ? std::string_view{} : std::string_view((*request.node).stable_id));
     record.arguments_json = view_of(std::string_view(request.arguments_json, request.arguments_bytes));
-    record.text = &text;
-    adapter.inspect(adapter.context, &record);
+    const std::uintptr_t token = issue_token(nullptr, &text);
+    if (token != 0U) {
+        const TokenScope lent(token);
+        record.text = reinterpret_cast<void*>(token);
+        adapter.inspect(adapter.context, &record);
+    }
     if (drop_reference(adapter.references)) release_section(adapter);
 }
 
@@ -437,11 +552,14 @@ gf_status unregister_tool_body(gf_utf8_view name) {
         for (const std::unique_ptr<ToolAdapter>& candidate : held.tools) {
             if ((*candidate).registered && (*candidate).name == text) adapter = candidate.get();
         }
-        if (adapter == nullptr || !automation::unregister_model_tool(text.c_str())) {
-            return fail(GF_STATUS_NOT_FOUND, unregister_tool_slot, "no C tool has that name");
-        }
+        if (adapter == nullptr) return fail(GF_STATUS_NOT_FOUND, unregister_tool_slot, "no C tool has that name");
+        // Claimed: no other unregister finds it now.
         (*adapter).registered = false;
     }
+    // Outside the adapters' lock: the withdrawal waits for the tool's calls
+    // on other threads, whose handlers may register or withdraw C tools.
+    // The adapter was registered, so the registry has the tool.
+    static_cast<void>(automation::unregister_model_tool(text.c_str()));
     if (drop_reference((*adapter).references)) release_tool(*adapter);
     return GF_STATUS_OK;
 }
@@ -455,8 +573,14 @@ gf_status reply_text_body(void* reply, gf_utf8_view text) {
     std::string_view read{};
     const gf_status checked = read_text(text, reply_text_slot, read);
     if (checked != GF_STATUS_OK) return checked;
-    if (!(*static_cast<ModelToolReply*>(reply)).text(read.data(), read.size())) {
-        return fail(GF_STATUS_INVALID_ARGUMENT, reply_text_slot, "the reply failed already or is full");
+    TokenTable& table = tokens();
+    const stxlib::ScopedLock lock(table.lock);
+    TokenEntry* const entry = live_entry(table, reply);
+    if (entry == nullptr || (*entry).reply == nullptr) {
+        return fail(GF_STATUS_STALE_HANDLE, reply_text_slot, "the call's token is not live");
+    }
+    if (!(*(*entry).reply).text(read.data(), read.size())) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, reply_text_slot, "the reply is full");
     }
     return GF_STATUS_OK;
 }
@@ -470,7 +594,13 @@ gf_status reply_structured_body(void* reply, gf_utf8_view json) {
     std::string_view read{};
     const gf_status checked = read_text(json, reply_structured_slot, read);
     if (checked != GF_STATUS_OK) return checked;
-    if (!(*static_cast<ModelToolReply*>(reply)).structured(read.data(), read.size())) {
+    TokenTable& table = tokens();
+    const stxlib::ScopedLock lock(table.lock);
+    TokenEntry* const entry = live_entry(table, reply);
+    if (entry == nullptr || (*entry).reply == nullptr) {
+        return fail(GF_STATUS_STALE_HANDLE, reply_structured_slot, "the call's token is not live");
+    }
+    if (!(*(*entry).reply).structured(read.data(), read.size())) {
         return fail(GF_STATUS_INVALID_ARGUMENT, reply_structured_slot, "one JSON object, on a reply not failed");
     }
     return GF_STATUS_OK;
@@ -487,8 +617,13 @@ gf_status reply_image_body(void* reply, const std::uint8_t* bytes, std::uint64_t
     std::string mime{};
     const gf_status read = read_terminated(mime_type, reply_image_slot, mime);
     if (read != GF_STATUS_OK) return read;
-    if (!(*static_cast<ModelToolReply*>(reply))
-             .image(bytes, static_cast<std::size_t>(count), mime.empty() ? nullptr : mime.c_str())) {
+    TokenTable& table = tokens();
+    const stxlib::ScopedLock lock(table.lock);
+    TokenEntry* const entry = live_entry(table, reply);
+    if (entry == nullptr || (*entry).reply == nullptr) {
+        return fail(GF_STATUS_STALE_HANDLE, reply_image_slot, "the call's token is not live");
+    }
+    if (!(*(*entry).reply).image(bytes, static_cast<std::size_t>(count), mime.empty() ? nullptr : mime.c_str())) {
         return fail(GF_STATUS_INVALID_ARGUMENT, reply_image_slot, "an image/ type of at most 16 MiB");
     }
     return GF_STATUS_OK;
@@ -508,8 +643,13 @@ gf_status reply_fail_body(void* reply, gf_automation_tool_error error, gf_utf8_v
     gf_status read = read_terminated(message, reply_fail_slot, message_text);
     if (read == GF_STATUS_OK) read = read_terminated(hint, reply_fail_slot, hint_text);
     if (read != GF_STATUS_OK) return read;
-    (*static_cast<ModelToolReply*>(reply))
-        .fail(static_cast<ModelToolError>(error), message_text.c_str(), hint_text.c_str());
+    TokenTable& table = tokens();
+    const stxlib::ScopedLock lock(table.lock);
+    TokenEntry* const entry = live_entry(table, reply);
+    if (entry == nullptr || (*entry).reply == nullptr) {
+        return fail(GF_STATUS_STALE_HANDLE, reply_fail_slot, "the call's token is not live");
+    }
+    (*(*entry).reply).fail(static_cast<ModelToolError>(error), message_text.c_str(), hint_text.c_str());
     return GF_STATUS_OK;
 }
 
@@ -582,12 +722,36 @@ gf_status inspect_append_body(void* text, gf_utf8_view utf8) {
     std::string_view read{};
     const gf_status checked = read_text(utf8, inspect_append_slot, read);
     if (checked != GF_STATUS_OK) return checked;
-    static_cast<void>((*static_cast<ModelInspectText*>(text)).append(read.data(), read.size()));
+    TokenTable& table = tokens();
+    const stxlib::ScopedLock lock(table.lock);
+    TokenEntry* const entry = live_entry(table, text);
+    if (entry == nullptr || (*entry).text == nullptr) {
+        return fail(GF_STATUS_STALE_HANDLE, inspect_append_slot, "the request's token is not live");
+    }
+    static_cast<void>((*(*entry).text).append(read.data(), read.size()));
     return GF_STATUS_OK;
 }
 
 gf_status GF_CALL automation_inspect_append(void* text, gf_utf8_view utf8) noexcept {
     return call_slot(inspect_append_slot, inspect_append_body, text, utf8);
+}
+
+gf_status reply_cancelled_body(void* reply, std::uint32_t* cancelled) {
+    if (reply == nullptr || cancelled == nullptr) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, reply_cancelled_slot, "reply is a call's token; cancelled is required");
+    }
+    TokenTable& table = tokens();
+    const stxlib::ScopedLock lock(table.lock);
+    TokenEntry* const entry = live_entry(table, reply);
+    if (entry == nullptr || (*entry).reply == nullptr) {
+        return fail(GF_STATUS_STALE_HANDLE, reply_cancelled_slot, "the call's token is not live");
+    }
+    *cancelled = (*(*entry).reply).cancelled() ? 1U : 0U;
+    return GF_STATUS_OK;
+}
+
+gf_status GF_CALL automation_reply_cancelled(void* reply, std::uint32_t* cancelled) noexcept {
+    return call_slot(reply_cancelled_slot, reply_cancelled_body, reply, cancelled);
 }
 
 constexpr gf_automation_table table{
@@ -612,6 +776,7 @@ constexpr gf_automation_table table{
     .register_inspect_section = &automation_register_inspect_section,
     .unregister_inspect_section = &automation_unregister_inspect_section,
     .inspect_append = &automation_inspect_append,
+    .reply_cancelled = &automation_reply_cancelled,
 };
 
 } // namespace

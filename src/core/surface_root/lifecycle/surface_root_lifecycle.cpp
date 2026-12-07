@@ -84,9 +84,9 @@ void SurfaceRoot::release_tree() noexcept {
 SurfaceRoot::~SurfaceRoot() {
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         const Control::Ptr overlay_root = (*overlay).overlay();
-        if (overlay_root && detail::ControlTreeAccess::indexed_by(*overlay_root, control_table())) forget_destroyed_subtree(*overlay_root);
+        if (overlay_root && detail::ControlTreeAccess::indexed_by(*overlay_root, segment())) forget_destroyed_subtree(*overlay_root);
     }
-    if (root_ && detail::ControlTreeAccess::indexed_by(*root_, control_table())) forget_destroyed_subtree(*root_);
+    if (root_ && detail::ControlTreeAccess::indexed_by(*root_, segment())) forget_destroyed_subtree(*root_);
 }
 
 void SurfaceRoot::shutdown_dispatcher() noexcept {
@@ -99,32 +99,38 @@ void SurfaceRoot::shutdown_dispatcher() noexcept {
 }
 
 bool SurfaceRoot::resize_surface(Size client_size) {
-    if (client_size.width < 0.0 || client_size.height < 0.0) {
-        throw std::invalid_argument("GUI.Forms client size may not be negative");
+    // A client value: NaN, an infinity or a negative side is the caller's
+    // bug and throws (Window::resize is public); the model holds only an
+    // ExtentSize.
+    const std::optional<detail::ExtentSize> extent = detail::ExtentSize::of(client_size);
+    if (!extent) {
+        throw std::invalid_argument("GUI.Forms client size must be finite and not negative");
     }
-    if (client_size_ == client_size) {
+    if (client_extent_ == *extent) {
         return false;
     }
     // Pending touches place their damage in the client area they were made
     // in.
     settle_dirty();
-    const Rect old_bounds{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect old_bounds{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     const Rect new_bounds{0.0, 0.0, client_size.width, client_size.height};
     // What the root is handed changes with its slot, which the insets keep
     // apart from the client area's edges.
     const Rect old_slot = root_slot();
-    client_size_ = client_size;
+    client_extent_ = *extent;
     refresh_raster_cache_budget();
     const Rect new_slot = root_slot();
     const bool width_changed = old_slot.width != new_slot.width;
     const bool height_changed = old_slot.height != new_slot.height;
-    ++surface_epoch_;
+    ++frame_.surface_epoch;
     apply_client_resize(old_bounds, new_bounds, width_changed, height_changed);
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) {
             mark_subtree_dirty(*overlay_root, invalidation::bounds);
         }
     }
+    // Outsets that reach the window's edges follow its size (stage C, 2.2).
+    refresh_window_following_outsets(true);
     return true;
 }
 
@@ -205,8 +211,8 @@ Rect SurfaceRoot::visible_client_rectangle() const noexcept {
     const double top = std::max(band.top, safe_insets_.top);
     const double right = std::max(band.right, safe_insets_.right);
     const double bottom = std::max(band.bottom, safe_insets_.bottom);
-    const double width = client_size_.width - left - right;
-    const double height = client_size_.height - top - bottom;
+    const double width = client_extent_.width() - left - right;
+    const double height = client_extent_.height() - top - bottom;
     const Rect visible{left, top, width > 0.0 ? width : 0.0, height > 0.0 ? height : 0.0};
     return visible;
 }
@@ -222,7 +228,7 @@ void SurfaceRoot::set_safe_insets(SafeInsets insets) {
     const Rect old_slot = root_slot();
     safe_insets_ = insets;
     const Rect new_slot = root_slot();
-    add_damage_all_planes({0.0, 0.0, client_size_.width, client_size_.height});
+    add_damage_all_planes({0.0, 0.0, client_extent_.width(), client_extent_.height()});
     mark_child_layout_slot(*root_);
     mark_resized_measure(*root_, old_slot.width != new_slot.width, old_slot.height != new_slot.height);
 }
@@ -241,7 +247,7 @@ void SurfaceRoot::set_chrome_insets(Insets insets) {
     const Rect old_slot = root_slot();
     chrome_insets_ = insets;
     const Rect new_slot = root_slot();
-    add_damage_all_planes({0.0, 0.0, client_size_.width, client_size_.height});
+    add_damage_all_planes({0.0, 0.0, client_extent_.width(), client_extent_.height()});
     mark_child_layout_slot(*root_);
     mark_resized_measure(*root_, old_slot.width != new_slot.width, old_slot.height != new_slot.height);
 }
@@ -261,7 +267,7 @@ void SurfaceRoot::mark_resized_measure(Control& control, bool width_reaches, boo
     // add_dirty advances the measure generation, so a reached control's
     // cached measure answers (measure_for_layout) are not answered again.
     detail::ControlTreeAccess::add_dirty(control, Dirty::measure);
-    detail::ControlTreeAccess::subtree_dirty_(control) |= Dirty::measure;
+    detail::ControlTreeAccess::root_subtree_dirty(control) |= Dirty::measure;
     const bool child_width_reaches = width_reaches && detail::ControlTreeAccess::requested_bounds_(control).width <= 0.0;
     const bool child_height_reaches = height_reaches && detail::ControlTreeAccess::requested_bounds_(control).height <= 0.0;
     if (!child_width_reaches && !child_height_reaches) return;
@@ -279,14 +285,18 @@ bool SurfaceRoot::set_surface_scale(double scale) {
         return false;
     }
     scale_ = scale;
+    scale_settle_owed_ = true;
     publish_surface_facts();
     refresh_raster_cache_budget();
-    // A resolution media query may give the window another backdrop.
-    lower_theme_backdrop_chain();
+    // A resolution media query may give the window another backdrop. A
+    // backdrop_changed handler that destroyed the window: changed, and
+    // nothing more of it is touched.
+    if (!lower_theme_backdrop_chain()) return true;
     // The band is snapped to whole device pixels of the new scale.
     refresh_band();
-    ++surface_epoch_;
+    ++frame_.surface_epoch;
     mark_subtree_dirty(*root_, invalidation::conservative_subtree);
+    mark_draw_order_stale();
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) {
             mark_subtree_dirty(*overlay_root, invalidation::conservative_subtree);
@@ -296,7 +306,7 @@ bool SurfaceRoot::set_surface_scale(double scale) {
 }
 
 void SurfaceRoot::refresh_raster_cache_budget() noexcept {
-    engine_parts_.set_raster_cache_budget(raster_cache_budget_for(client_size_, scale_));
+    engine_parts_.set_raster_cache_budget(raster_cache_budget_for(client_extent_.size(), scale_));
 }
 
 bool valid_pointer_settings(const PointerSettings& settings) noexcept {
@@ -384,7 +394,8 @@ void SurfaceRoot::set_presentation_settings(PresentationSettings settings) {
     if (overrides_) effective = overridden_presentation(settings, (*overrides_).presentation);
     validate_presentation_settings(effective);
     presentation_base_ = settings;
-    apply_presentation(effective);
+    // Last: a presentation_changed handler may destroy the window.
+    static_cast<void>(apply_presentation(effective));
 }
 
 void SurfaceRoot::set_presentation_overrides(const PresentationOverrides& overrides) {
@@ -397,7 +408,8 @@ void SurfaceRoot::set_presentation_overrides(const PresentationOverrides& overri
     } else {
         edit_overrides().presentation = overrides;
     }
-    apply_presentation(effective);
+    // Last: a presentation_changed handler may destroy the window.
+    static_cast<void>(apply_presentation(effective));
 }
 
 void SurfaceRoot::set_host_presentation(PresentationSettings settings) {
@@ -409,9 +421,9 @@ void SurfaceRoot::set_host_presentation(PresentationSettings settings) {
     set_presentation_settings(settings);
 }
 
-void SurfaceRoot::apply_presentation(PresentationSettings settings) {
+bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     if (presentation_settings_ == settings) {
-        return;
+        return true;
     }
     const bool text_scale_changed =
         presentation_settings_.text_scale != settings.text_scale;
@@ -422,6 +434,15 @@ void SurfaceRoot::apply_presentation(PresentationSettings settings) {
     const bool transparency_switched =
         settings.reduced_transparency != presentation_settings_.reduced_transparency;
     const bool scheme_switched = settings.colour_scheme != presentation_settings_.colour_scheme;
+    // What draws (invalidation study C4): the text scale, high contrast,
+    // the motion and transparency settings, the scheme and the smallest
+    // content scale. The double-click time, the pointer and caret settings
+    // and sound draw nothing: a change of those alone marks no control.
+    const bool drawing_changed =
+        text_scale_changed || settings.high_contrast != presentation_settings_.high_contrast ||
+        settings.reduced_motion != presentation_settings_.reduced_motion ||
+        settings.ambient_motion != presentation_settings_.ambient_motion || transparency_switched ||
+        scheme_switched || settings.minimum_content_scale != presentation_settings_.minimum_content_scale;
     presentation_settings_ = settings;
     publish_surface_facts();
     // Transient overlays own geometry resolved for the opening text metrics.
@@ -433,10 +454,13 @@ void SurfaceRoot::apply_presentation(PresentationSettings settings) {
             (*overlays_.back()).disconnect();
         }
     }
-    mark_subtree_dirty(*root_, invalidation::conservative_subtree);
-    for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-        if (const Control::Ptr overlay_root = (*overlay).overlay()) {
-            mark_subtree_dirty(*overlay_root, invalidation::conservative_subtree);
+    if (drawing_changed) {
+        mark_subtree_dirty(*root_, invalidation::conservative_subtree);
+        mark_draw_order_stale();
+        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+            if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+                mark_subtree_dirty(*overlay_root, invalidation::conservative_subtree);
+            }
         }
     }
     // Reduced motion (GIVEN D2-1, design language §9.5): every value jumps
@@ -449,19 +473,23 @@ void SurfaceRoot::apply_presentation(PresentationSettings settings) {
     // Reduced transparency (stage T5, PLAN.md §4.5): glass draws flattened,
     // so every part that sampled the backplane is baked again.
     if (transparency_switched) damage_backplane_readers(nullptr);
-    presentation_changed_.emit(presentation_settings_);
+    if (!detail::call_out(call_out_caller(), presentation_changed_, presentation_settings_)) return false;
+    // Nothing drawn reads the input settings: no backdrop, theme or band
+    // follows them.
+    if (!drawing_changed) return true;
     // High contrast and reduced transparency withdraw a backdrop (stage T5).
-    refresh_backdrop();
+    if (!refresh_backdrop()) return false;
     // The theme for the new scheme: the application's where it has the
     // variant, else GUI.Forms' own (T4 theme variants). A handler above may
     // have changed the scheme again; the scheme in force decides.
-    if (scheme_switched && resources_) show_theme(scheme_theme(followed_theme()));
+    if (scheme_switched && resources_ && !show_theme(scheme_theme(followed_theme()))) return false;
     // The window's media changed: its rules may give another backdrop, or
     // another colour for a role in tint(). Where a theme shown above has
     // lowered it already, this changes nothing.
-    lower_theme_backdrop_chain();
+    if (!lower_theme_backdrop_chain()) return false;
     // High contrast, the scheme and the motion settings change the band.
     refresh_band();
+    return true;
 }
 
 const Theme& SurfaceRoot::application_theme() const noexcept {
@@ -504,9 +532,12 @@ void SurfaceRoot::set_theme(std::shared_ptr<const Theme> theme) {
 }
 
 void SurfaceRoot::apply_theme(const std::shared_ptr<const Theme>& theme) {
+    // A public entry (stage C, 2.5: the check its subtree mark made).
+    require_root_thread("theme application");
     // A window showing its own theme keeps it.
     if (overrides_ && (*overrides_).theme) return;
-    show_theme(scheme_theme(theme));
+    // Last: a theme_changed handler may destroy the window.
+    static_cast<void>(show_theme(scheme_theme(theme)));
 }
 
 std::shared_ptr<const Theme> SurfaceRoot::followed_theme() const {
@@ -523,12 +554,15 @@ void SurfaceRoot::set_theme_override(std::shared_ptr<const Theme> theme) {
         (*overrides_).theme = nullptr;
         release_empty_overrides();
     }
+    // The header's theme choice follows at once (stage C, 2.8).
+    publish_surface_facts();
     if (!resources_) return;
-    show_theme(scheme_theme(followed_theme()));
+    // Last: a theme_changed handler may destroy the window.
+    static_cast<void>(show_theme(scheme_theme(followed_theme())));
 }
 
-void SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
-    if (theme_ == shown) return;
+bool SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
+    if (theme_ == shown) return true;
     theme_ = shown;
     // Composite looks are compiled for the new theme here, before anything
     // resolves them (detail::CompositeLook::prepare).
@@ -543,7 +577,7 @@ void SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     damage_backplane_readers(nullptr);
     // The new theme's window backdrop chain first: the request below is
     // implied by it.
-    lower_theme_backdrop_chain();
+    if (!lower_theme_backdrop_chain()) return false;
     // The new theme's `window` band rule.
     refresh_band();
     // A window following its theme's backdrop request takes the new
@@ -551,11 +585,12 @@ void SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     // raised, so handlers see the grant the theme brings.
     if (!application_backdrop_request_) {
         backdrop_request_ = implied_backdrop_request();
-        refresh_backdrop();
+        if (!refresh_backdrop()) return false;
     }
     // Themes include structural spacing/geometry/type tokens as well as paint
     // recipes, so replacement must remeasure and re-hit-test inherited content.
     mark_subtree_dirty(*root_, invalidation::conservative_subtree);
+    mark_draw_order_stale();
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) {
             mark_subtree_dirty(*overlay_root,
@@ -567,25 +602,29 @@ void SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     // read it. They see this theme, after the handlers of the nested
     // emission have seen the newer one.
     const std::shared_ptr<const Theme> emitted = theme_;
-    theme_changed_.emit(*emitted);
+    const bool survived = detail::call_out(call_out_caller(), theme_changed_, *emitted);
+    return survived;
 }
 
 void SurfaceRoot::report_frame_moved() {
     require_root_thread("frame report");
-    frame_moved_.emit();
+    detail::call_out_last(frame_moved_);
 }
 
 void SurfaceRoot::announce_menu_opening() {
     require_root_thread("menu opening");
-    menu_opening_.emit();
+    detail::call_out_last(menu_opening_);
 }
 
 void SurfaceRoot::set_active(bool active) {
     require_root_thread("activation mutation");
     if (active_ == active) return;
     if (!active && host_services_ != nullptr) { (*host_services_).revoke_cursor_interaction(); }
-    // Deactivation gives a relative pointer back first (relative_pointer.hpp).
+    // Deactivation gives a relative pointer back first (relative_pointer.hpp);
+    // its ended handler may close and destroy this window.
+    const detail::CallOutCaller caller = call_out_caller();
     if (!active) static_cast<void>(end_relative_pointer(RelativePointerEnd::deactivated));
+    if (!caller.survived()) return;
     // Keys and buttons released while the window was inactive never reach
     // it: forget them, raising the held keys' releases (key_events.hpp).
     if (!active && interaction_) {
@@ -610,14 +649,16 @@ void SurfaceRoot::set_active(bool active) {
     }
     // The window's backplane material follows activation (E9-B).
     damage_backplane_readers(nullptr);
-    mark_subtree_dirty(*root_, Dirty::paint | Dirty::semantics);
+    // States only (stage C, 2.6): a following control may present a
+    // remembered variant written under the new activity.
+    mark_subtree_dirty(*root_, Dirty::paint | Dirty::semantics, detail::tracker::StateOnlyMark::activity);
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) {
-            mark_subtree_dirty(*overlay_root,
-                               Dirty::paint | Dirty::semantics);
+            mark_subtree_dirty(*overlay_root, Dirty::paint | Dirty::semantics,
+                               detail::tracker::StateOnlyMark::activity);
         }
     }
-    active_changed_.emit(active_);
+    if (!detail::call_out(call_out_caller(), active_changed_, active_)) return;
     // Reactivated (a modal window over it closed, or the platform gave it
     // back the keyboard): its last focused control takes focus again.
     if (active && active_ && root_) static_cast<void>(restore_focus());

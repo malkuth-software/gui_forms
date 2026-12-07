@@ -1,4 +1,5 @@
 #include "application_state.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "splashscreen_surface.hpp"
 #include "../surface_root/access/surface_lifetime_access.hpp"
 #include "../surface_root/access/surface_application_access.hpp"
@@ -79,7 +80,7 @@ public:
     HeldOperation(const HeldOperation&) = delete;
     HeldOperation& operator=(const HeldOperation&) = delete;
 
-    void invoke() const { detail::call_object_relaying("application.held_operation", action_); }
+    void invoke() const { detail::call_out_last_relaying("application.held_operation", action_); }
 
 private:
     detail::ApplicationWindowState& state_;
@@ -239,7 +240,8 @@ struct DirectRunReady final {
                     std::function<HostServiceStatus(std::string_view)> write_clipboard_text) const {
         (*state).request_close = request_close;
         if (inner) {
-            detail::call_object_relaying("application.direct_run_ready", inner, wake, request_close, show_dialog,
+            // The state is shared and held by this functor's caller: held.
+            detail::call_out_held_relaying("application.direct_run_ready", inner, wake, request_close, show_dialog,
                                          read_clipboard_text, write_clipboard_text);
         }
         if ((*state).ready || (*state).closed) return;
@@ -300,7 +302,7 @@ struct RunFrameRouter final {
         // A handler may close this window; keep the callable alive through
         // the call.
         const std::function<void(const HostWindowFrameEvent&)> handler = (*target).frame_changed;
-        detail::call_object_relaying("application.frame_changed", handler, event);
+        detail::call_out_last_relaying("application.frame_changed", handler, event);
     }
 };
 } // namespace
@@ -600,7 +602,7 @@ bool Application::request_open_files(std::vector<std::string> paths) {
     if (paths.empty() || paths.size() > maximum_pending_open_files - pending_open_files_.size()) return false;
     pending_open_files_.reserve(pending_open_files_.size() + paths.size());
     for (std::string& path : paths) pending_open_files_.push_back(std::move(path));
-    open_files_requested_.emit();
+    gui_forms::detail::call_out_last(open_files_requested_);
     return true;
 }
 
@@ -864,7 +866,7 @@ void restore_owner_focus(const detail::ApplicationRunState& run, std::string_vie
     for (std::size_t index = 0U; index < run.windows.size(); ++index) {
         const std::shared_ptr<detail::ApplicationWindowState> state = run.windows[index].state.lock();
         if (!state || (*state).closed || (*state).stable_id != owner_id) continue;
-        if ((*state).restore_focus) detail::call_object_relaying("application.restore_focus", (*state).restore_focus);
+        if ((*state).restore_focus) detail::call_out_last_relaying("application.restore_focus", (*state).restore_focus);
         return;
     }
 }

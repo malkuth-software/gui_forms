@@ -1,4 +1,5 @@
 #include "gui_forms/controls/task_dialog.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../frame_chrome/frame_chrome.hpp"
 #include "../dialog_presentation/provisional_child.hpp"
 
@@ -7,9 +8,10 @@
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -26,6 +28,7 @@
 #include <stxlib/optional.hpp>
 #include <stxlib/result.hpp>
 #include <stxlib/unique.hpp>
+#include <typeinfo>
 
 namespace gui_forms {
 
@@ -224,7 +227,8 @@ public:
         const std::vector<Control::Ptr> children = snapshot_layout_children();
         for (const Control::Ptr& child : children) {
             if (!is_current_layout_child(child)) continue;
-            const Size wanted = (*child).measure(available);
+            Size wanted{};
+            if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure, *child, available)) return;
             const double width = std::min(wanted.width, available.width);
             const double height = std::min(wanted.height, std::max(0.0, final_bounds.height));
             const Rect slot{std::floor((final_bounds.width - width) * 0.5),
@@ -255,6 +259,8 @@ public:
 } // namespace
 
 TaskDialog::TaskDialog(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(TaskDialog));
+    paint_declared_parts(typeid(TaskDialog));
     set_paint_plane(PaintPlane::overlay);
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }
@@ -369,7 +375,7 @@ void TaskDialog::set_page(TaskDialogPage page) {
     Window* const host = attached_window();
     const std::shared_ptr<Button> preferred = button(State::default_button_id(*this));
     if (host != nullptr && preferred) static_cast<void>((*host).request_focus(preferred));
-    navigated_.emit();
+    gui_forms::detail::call_out_last(navigated_);
 }
 
 void TaskDialog::clear_children_of_page() noexcept {
@@ -541,7 +547,7 @@ void TaskDialog::write_view(const decltype(expanded)&, bool incoming) {
     // The layer centres the dialog again at its new height.
     const Control::Ptr layer = presentation_.layer();
     if (layer) (*layer).invalidate(Dirty::arrange);
-    expanded_changed_.emit(incoming);
+    gui_forms::detail::call_out_last(expanded_changed_, incoming);
 }
 
 bool TaskDialog::read_view(const decltype(verification_checked)&) const {
@@ -589,7 +595,8 @@ bool TaskDialog::click(std::string_view button_id) {
     // A handler may drop the dialog's last other reference; it stays alive
     // for the checks below (A-gf-controls-13-F6).
     const Control::Ptr lifetime = weak_from_this().lock();
-    button_clicked_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     button_clicked_, request)) return false;
     // A handler may have navigated to another page or closed the dialog.
     if (!is_alive() || request.keep_open || !presentation_.shown()) return true;
     State::finish(*this, request.button_id);
@@ -603,7 +610,7 @@ void TaskDialog::on_expander(ButtonBase&) {
 void TaskDialog::on_verification(bool checked) {
     if (page_.verification_checked == checked) return;
     page_.verification_checked = checked;
-    verification_changed_.emit(checked);
+    gui_forms::detail::call_out_last(verification_changed_, checked);
 }
 
 void TaskDialog::on_radio(bool) {
@@ -615,7 +622,7 @@ void TaskDialog::on_radio(bool) {
         if (checked && !page_.radio_buttons[index].checked) newly_checked = page_.radio_buttons[index].stable_id;
         page_.radio_buttons[index].checked = checked;
     }
-    if (!newly_checked.empty()) state.radio_button_changed_.emit(newly_checked);
+    if (!newly_checked.empty()) gui_forms::detail::call_out_last(state.radio_button_changed_, newly_checked);
 }
 
 void TaskDialog::on_key_preview(KeyEvent& event) {
@@ -718,7 +725,8 @@ DialogPresentation TaskDialog::present_natively(Window& host, const Control::Ptr
     const Size client = host.client_size();
     const double margin = window_margin * effective_text_scale();
     const Size available{std::max(0.0, client.width - margin * 2.0), std::max(0.0, client.height - margin * 2.0)};
-    const Size wanted = measure(available);
+    Size wanted{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &TaskDialog::measure, *this, available)) return {};
     const double width = std::max(1.0, std::min(wanted.width, available.width));
     const double height = std::max(1.0, std::min(wanted.height, client.height));
     const Rect bounds{std::floor((client.width - width) * 0.5), std::max(0.0, std::floor((client.height - height) * 0.5)),
@@ -800,7 +808,7 @@ void TaskDialog::State::finish(TaskDialog& self, std::string button_id) {
                              self.input_text()};
     closing.dismantle(self, FocusScopeCloseReason::explicit_close);
     (*self.state_).result_.set(outcome);
-    self.closed_.emit(outcome);
+    gui_forms::detail::call_out_last(self.closed_, outcome);
 }
 
 void TaskDialog::on_dispose() noexcept {
@@ -845,12 +853,14 @@ TaskDialog::Layout TaskDialog::layout(double width) const {
     const double text_width = std::max(0.0, width - text_x - inset);
     const double unbounded = std::numeric_limits<double>::max();
     if (state.heading_) {
-        const double height = (*state.heading_).measure({text_width, unbounded}).height;
+        // Held: the dialog's own text parts, library-made Labels; their
+        // measure runs no application code.
+        const double height = detail::call_out_held_to(&Control::measure, *state.heading_, Size{text_width, unbounded}).height;
         parts.heading = PartGeometry::from_bounds({text_x, y, text_width, height});
         y += height + gap;
     }
     if (state.text_) {
-        const double height = (*state.text_).measure({text_width, unbounded}).height;
+        const double height = detail::call_out_held_to(&Control::measure, *state.text_, Size{text_width, unbounded}).height;
         parts.text = PartGeometry::from_bounds({text_x, y, text_width, height});
         y += height + gap;
     }
@@ -881,7 +891,8 @@ TaskDialog::Layout TaskDialog::layout(double width) const {
             {button_x, y, std::max(0.0, text_x + text_width - button_x), row});
         y += row + gap * 0.5;
         if (expanded.read() && state.expanded_text_) {
-            const double height = (*state.expanded_text_).measure({text_width, unbounded}).height;
+            const double height =
+                detail::call_out_held_to(&Control::measure, *state.expanded_text_, Size{text_width, unbounded}).height;
             parts.expanded_text = PartGeometry::from_bounds({text_x, y, text_width, height});
             y += height + gap;
         }
@@ -929,7 +940,7 @@ TaskDialog::Layout TaskDialog::layout(double width) const {
             note_x = inset + side + icon_gap * 0.5 * scale;
         }
         const double note_width = std::max(0.0, width - note_x - inset);
-        const double height = (*state.footnote_).measure({note_width, unbounded}).height;
+        const double height = detail::call_out_held_to(&Control::measure, *state.footnote_, Size{note_width, unbounded}).height;
         const double band = std::max(height, has_note_icon ? footnote_icon_size * scale : 0.0) + note_inset * 2.0;
         parts.footnote_band = PartGeometry::from_bounds({0.0, y, width, band});
         parts.footnote = PartGeometry::from_bounds({note_x, y + note_inset, note_width, height});
@@ -984,14 +995,13 @@ void TaskDialog::paint_icon(Painter& painter, TaskDialogIcon icon, const PartGeo
     if (standard.name.empty()) return;
     ControlVisualContext context = visual_context();
     if (context.surface != ControlSurfaceState::disabled) context.surface = standard.surface;
-    const Color colour = effective_theme().resolve(ControlVisualRole::panel, context).glyph;
+    const Color colour = product::floor_recipe(*this, ControlVisualRole::panel, context).glyph;
     const ImageId image = stock_icon_image(standard.name, StockIconStyle::solid);
     paint_stock_icon(painter, *this, image, place.bounds, colour);
 }
 
 void TaskDialog::on_paint(Painter& painter, Rect) {
-    const Layout placed = layout(client_rectangle().width);
-    const Parts& parts = placed.parts;
+    const TaskDialog::Parts parts = (*this).parts();
     // The face and the caption band are the in-window frames' shared
     // chrome (frame_chrome.hpp), as an MDI document frame's.
     frame_chrome::FrameChromePaint chrome{};
@@ -1002,6 +1012,10 @@ void TaskDialog::on_paint(Painter& painter, Rect) {
         chrome.label = parts.caption.bounds;
         chrome.title = page_.caption;
     }
+    // The chrome's pieces are keyed outside the anatomy (frame_face and the
+    // rest): the shared chrome names no part of this dialog's.
+    chrome.keyed = true;
+    chrome.caption_key = "caption_band";
     frame_chrome::paint_frame_chrome(painter, *this, chrome);
     PartPaint part;
     part.font = text_font(font_);
@@ -1010,8 +1024,10 @@ void TaskDialog::on_paint(Painter& painter, Rect) {
         part.role = PartRole::icon;
         part.bounds = parts.icon_image.bounds;
         part.image = page_.icon_image;
+        part.key.set(PartKey{"icon_image", {}, {}});
         paint_part(painter, *this, part);
         part.image = {};
+        part.key.reset();
     } else {
         paint_icon(painter, page_.icon, parts.icon_image);
     }
@@ -1020,19 +1036,28 @@ void TaskDialog::on_paint(Painter& painter, Rect) {
         part.bounds = parts.expander_glyph.bounds;
         part.mark = expanded.read() ? PartMark::chevron_down : PartMark::chevron_right;
         if (expanded.read()) part.states.insert(AnatomyState::open);
+        part.key.set(PartKey{"expander_glyph", {}, {}});
         paint_part(painter, *this, part);
         part.mark = PartMark::none;
         part.states = {};
+        part.key.reset();
     }
     part.role = PartRole::face;
     part.bounds = parts.button_band.bounds;
+    part.states = parts.button_band.drawn_state_set();
+    part.key.set(PartKey{"button_band", {}, {}});
     paint_part(painter, *this, part);
+    part.states = {};
     part.role = PartRole::divider;
     part.bounds = parts.button_divider.bounds;
+    part.key.set(PartKey{"button_divider", {}, {}});
     paint_part(painter, *this, part);
+    part.key.reset();
     if (parts.footnote_band.present) {
         part.role = PartRole::face;
         part.bounds = parts.footnote_band.bounds;
+        part.states = parts.footnote_band.drawn_state_set();
+        part.key.set(PartKey{"footnote_band", {}, {}});
         paint_part(painter, *this, part);
         paint_icon(painter, page_.footnote_icon, parts.footnote_icon);
     }
@@ -1143,6 +1168,8 @@ const ControlAnatomy& TaskDialog::anatomy() const noexcept {
 void TaskDialog::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record = layout(client_rectangle().width).parts;
     if (expanded.read()) record.expander_glyph.states.insert(AnatomyState::open);
+    record.button_band.drawn_states.set(anatomy_states());
+    record.footnote_band.drawn_states.set(anatomy_states());
     write_parts(anatomy(), task_dialog_part_fields, record, geometry);
 }
 

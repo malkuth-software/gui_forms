@@ -79,6 +79,10 @@ enum class SyntaxNodeKind : std::uint8_t {
     seed_rule,
     // `@structure { ... }`: a floor's structure (SheetStructure).
     structure_rule,
+    // `@stock-icons { <style>-<grid>-<name>: url("resource:<file>.svg"); }`
+    // (SheetStockIcon): the stock icon variants the sheet's SVG resources
+    // replace. Content: the empty prelude.
+    stock_icons_rule,
 };
 
 [[nodiscard]] std::string_view syntax_node_kind_name(SyntaxNodeKind kind) noexcept;
@@ -120,6 +124,15 @@ struct SyntaxNode final {
 // before its loop.
 struct ThemeSyntaxTree final {
     std::vector<SyntaxNode> nodes{};
+};
+
+// A sheet's tokens and tree as one compilation made them, kept to compile
+// the sheet again with more text after it (ThemeCompileInput::prefix_parse,
+// P12b): `bytes` is the length of the text they cover.
+struct ThemeSheetParse final {
+    ThemeTokenBuffer tokens{};
+    ThemeSyntaxTree tree{};
+    std::size_t bytes{};
 };
 
 enum class ParseOutcome : std::uint8_t {

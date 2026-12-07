@@ -1,4 +1,6 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/application/user_themes/user_themes.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
@@ -7,10 +9,11 @@
 #include "gui_forms/window.hpp"
 
 #include "../../control/control/inline_restyle.hpp"
-#include "../../theme/theme_compiler/control_inline_style.hpp"
+#include "../../engine/theme_compiler/control_inline_style.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/access/surface_resource_access.hpp"
 #include "gui_forms/resources/image_atlas/image_atlas.hpp"
+#include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 
 #include <stxlib/optional.hpp>
@@ -26,6 +29,20 @@
 #include <vector>
 
 namespace gui_forms {
+
+namespace detail {
+
+// The resources' lifetime cell: names the resources until their destructor
+// clears it, so a call-out into a window (whose handler may destroy the
+// last window holding the resources) can tell afterwards whether the
+// resources survived (call_out.hpp's rule: nothing of the caller is read
+// after a call-out that destroyed it).
+struct ResourcesLifetime final {
+    const ApplicationResources* resources{};
+};
+
+} // namespace detail
+
 namespace {
 // Whether `window` is in `windows`.
 bool listed(const std::vector<SurfaceRoot*>& windows, const SurfaceRoot* window) noexcept {
@@ -40,9 +57,23 @@ ApplicationResources::ApplicationResources(ImageRegistryLimits limits)
     : ui_thread_(stxlib::current_thread()),
       images_(limits),
       theme_(default_theme()),
-      program_theme_(theme_) {}
+      program_theme_(theme_),
+      lifetime_(detail::make_library_shared<detail::ResourcesLifetime>()) {
+    (*lifetime_).resources = this;
+    // The stock icon set is loaded here, at a point every program reaches
+    // before it shows anything, never on a lookup. A pack that does not load
+    // is a broken build, and this constructor is no exception edge
+    // (STXC-EXC): the refusal is kept for the program to read, and the
+    // lookups answer with no vectors, which their callers handle.
+    const StockIconLoad load = load_stock_icons();
+    if (!load.loaded) stock_icons_refusal_ = load.refusal;
+}
 
-ApplicationResources::~ApplicationResources() = default;
+ApplicationResources::~ApplicationResources() {
+    // A call-out walking the windows reads this before anything of the
+    // resources (show_theme_in_windows).
+    (*lifetime_).resources = nullptr;
+}
 
 void ApplicationResources::require_access(const char* operation) const {
     if (check_access()) return;
@@ -94,6 +125,14 @@ void ApplicationResources::detach(SurfaceRoot& window) noexcept {
 }
 
 void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
+    if (!install_theme(std::move(theme))) return;
+    // A theme that follows the host's accent takes it at once when the host
+    // has already reported one; then the windows are told, last.
+    static_cast<void>(install_host_accent_theme());
+    static_cast<void>(show_theme_in_windows());
+}
+
+bool ApplicationResources::install_theme(std::shared_ptr<const Theme> theme) {
     require_access("theme mutation");
     if (!theme) throw std::invalid_argument("application theme may not be null");
     if ((*theme).definition().rule_set != ThemeRuleSet::program) {
@@ -102,9 +141,9 @@ void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
     // A user theme replacing the program's stays in force.
     if (user_theme_ != nullptr && user_theme_policy_ == UserThemePolicy::replaces_program_sheet) {
         program_theme_ = std::move(theme);
-        return;
+        return false;
     }
-    if (theme_ == theme) return;
+    if (theme_ == theme) return false;
     std::vector<detail::InlineRestyle> restyles{};
     std::vector<ThemeCompileDiagnostic> diagnostics{};
     for (SurfaceRoot* const window : windows_) {
@@ -115,25 +154,36 @@ void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
     detail::SurfaceResourceAccess::commit_inline_restyles(restyles);
     theme_ = std::move(theme);
     program_theme_ = theme_;
-    // A window's theme_changed handler may create or destroy windows; walk a
-    // copy of the list and skip windows that left it meanwhile.
+    return true;
+}
+
+bool ApplicationResources::show_theme_in_windows() {
+    // A window's theme_changed handler may create or destroy windows (walk
+    // a copy of the list and skip windows that left it meanwhile), and may
+    // destroy the last window holding these resources: the lifetime cell is
+    // read after every call-out, before anything of this object.
+    const std::shared_ptr<const detail::ResourcesLifetime> lifetime = lifetime_;
     const std::vector<SurfaceRoot*> windows = windows_;
     for (std::size_t index = 0U; index < windows.size(); ++index) {
+        if ((*lifetime).resources == nullptr) return false;
+        // The theme in force now: a handler may have set a newer one, which
+        // its nested walk already showed.
         if (listed(windows_, windows[index])) detail::SurfaceResourceAccess::apply_theme(*windows[index], theme_);
     }
-    // A theme that follows the host's accent takes it at once when the host
-    // has already reported one (the rebuilt theme's own set_theme does not
-    // follow again).
-    if (!following_host_accent_) follow_host_accent();
+    const bool survived = (*lifetime).resources != nullptr;
+    return survived;
 }
 
 void ApplicationResources::set_automatic_colour_scheme(bool automatic) {
     require_access("automatic colour scheme");
     if (automatic_colour_scheme_ == automatic) return;
     automatic_colour_scheme_ = automatic;
-    // A handler of a window's change may create or destroy windows.
+    // A handler of a window's change may create or destroy windows, and the
+    // last window holding these resources (show_theme_in_windows).
+    const std::shared_ptr<const detail::ResourcesLifetime> lifetime = lifetime_;
     const std::vector<SurfaceRoot*> windows = windows_;
     for (std::size_t index = 0U; index < windows.size(); ++index) {
+        if ((*lifetime).resources == nullptr) return;
         if (listed(windows_, windows[index])) detail::SurfaceResourceAccess::follow_host_colour_scheme(*windows[index], automatic);
     }
 }
@@ -143,19 +193,19 @@ void ApplicationResources::set_automatic_colour_scheme(bool automatic) {
 void ApplicationResources::note_system_colour_hints(const SystemColourHints& hints) {
     if (system_colour_hints_ == hints) return;
     system_colour_hints_ = hints;
-    follow_host_accent();
     const SystemColourHints current = system_colour_hints_;
-    system_colour_hints_changed_.emit(current);
+    if (install_host_accent_theme() && !show_theme_in_windows()) return;
+    gui_forms::detail::call_out_last(system_colour_hints_changed_, current);
 }
 
 // A program theme derived from an accent that follows the host (lodestone,
 // candy, gui.material; ThemeDefinition::accent_seeding) is rebuilt from the host's accent:
 // the shade of its derivation nearest the system accent, candy keeping its
 // tint. Nothing happens while the host reports no accent.
-void ApplicationResources::follow_host_accent() {
-    if (!program_theme_ || system_colour_hints_.accent.absent()) return;
+bool ApplicationResources::install_host_accent_theme() {
+    if (!program_theme_ || system_colour_hints_.accent.absent()) return false;
     const ThemeAccentSeeding seeding = (*program_theme_).definition().accent_seeding;
-    if (!seeding.follows_host || seeding.derivation == ThemeAccentDerivation::none) return;
+    if (!seeding.follows_host || seeding.derivation == ThemeAccentDerivation::none) return false;
     std::shared_ptr<const Theme> rebuilt{};
     if (seeding.derivation == ThemeAccentDerivation::candy) {
         rebuilt = build_candy_theme(host_accent_candy(system_colour_hints_, seeding.tint_strength)).build.theme;
@@ -164,17 +214,15 @@ void ApplicationResources::follow_host_accent() {
     } else {
         rebuilt = build_perceptual_theme(host_accent_seed(system_colour_hints_)).build.theme;
     }
-    if (!rebuilt) return;
+    if (!rebuilt) return false;
     // A rebuilt theme the windows refuse (an inline style that does not
     // compile against it) leaves the theme in force.
-    following_host_accent_ = true;
     try {
-        set_theme(std::move(rebuilt));
+        const bool installed = install_theme(std::move(rebuilt));
+        return installed;
     } catch (const std::invalid_argument&) {
-        following_host_accent_ = false;
-        return;
+        return false;
     }
-    following_host_accent_ = false;
 }
 
 bool ApplicationResources::theme_variant_missing_reported(std::string_view theme_id,
@@ -366,7 +414,7 @@ ImageLoadResult ApplicationResources::replace_png(ImageId image, std::span<const
     ImageLoadResult result = images_.replace_png(image, encoded);
     if (result) {
         for (std::size_t index = 0U; index < windows_.size(); ++index) {
-            detail::SurfaceResourceAccess::repaint_for_image_replacement(*windows_[index]);
+            detail::SurfaceResourceAccess::repaint_for_image_replacement(*windows_[index], image);
         }
     }
     return result;
@@ -433,7 +481,7 @@ bool ApplicationResources::remove_image(ImageId image) {
     require_access("PNG resource removal");
     if (!images_.remove(image)) return false;
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        detail::SurfaceResourceAccess::repaint_for_image_removal(*windows_[index]);
+        detail::SurfaceResourceAccess::repaint_for_image_removal(*windows_[index], image);
     }
     return true;
 }

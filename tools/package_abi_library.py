@@ -41,7 +41,7 @@ MANIFEST_NAME: str = "gf_abi.json"
 LICENSES_DIRECTORY: str = "licenses/"
 NOTICES_NAME: str = "THIRD_PARTY_NOTICES.md"
 DESCRIPTION_SCHEMA: int = 1
-PLATFORMS: tuple[str, ...] = ("macos-arm64", "windows-x64", "linux-x64", "linux-arm64")
+PLATFORMS: tuple[str, ...] = ("macos-arm64", "windows-x64", "windows-arm64", "linux-x64", "linux-arm64")
 # The time every entry carries, so two packagings of one build are equal.
 FIXED_TIME: tuple[int, int, int, int, int, int] = (2026, 1, 1, 0, 0, 0)
 

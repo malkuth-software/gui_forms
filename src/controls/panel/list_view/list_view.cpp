@@ -1,4 +1,5 @@
 #include "gui_forms/controls/list_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../collection_control_utilities.hpp"
 #include "../cut_off_text/cut_off_text_reveal.hpp"
@@ -9,7 +10,7 @@
 #include "gui_forms/controls/v_scroll_bar.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -208,6 +209,7 @@ ListView::ListView(StableId stable_id)
     : Control(std::move(stable_id)), reveal_(std::make_unique<detail::CutOffTextRevealer>()) {
     focusable = true;
     set_paint_plane(PaintPlane::control);
+    paint_declared_parts(typeid(ListView));
 }
 
 ListView::~ListView() {}
@@ -520,7 +522,7 @@ void ListView::toggle_check(std::size_t index) {
     ListViewItemCheck check{std::string(stable_id().value()), index, item.stable_id, item.checked,
                             !item.checked, false};
     const Control::Ptr lifetime = shared_from_this();
-    item_checking_.emit(check);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), item_checking_, check)) return;
     // A handler may cancel, dispose the view or replace its items.
     if (!is_alive() || check.cancel || index >= item_count()) return;
     if (!source_) {
@@ -528,7 +530,7 @@ void ListView::toggle_check(std::size_t index) {
         items_[index].checked = check.new_value;
     }
     invalidate(Dirty::paint | Dirty::semantics);
-    item_checked_.emit(check);
+    gui_forms::detail::call_out_last(item_checked_, check);
 }
 
 void ListView::prepare_write(const decltype(multi_select)&, bool&) {
@@ -745,7 +747,7 @@ void ListView::activate(std::size_t index) {
     ListViewItem scratch;
     const ListViewItem& item = item_at(index, scratch);
     const ListViewItemActivation activation{std::string(stable_id().value()), index, item.stable_id};
-    item_activated_.emit(activation);
+    gui_forms::detail::call_out_last(item_activated_, activation);
 }
 
 // -- scrolling ---------------------------------------------------------------
@@ -809,9 +811,17 @@ void ListView::set_top_line(std::size_t line) {
         top_header_ = false;
         advance_layout_revision();
     }
+    // With no hot item the scroll moves the items and changes none: the
+    // items specified before may be kept at their new places.
+    const bool hot_item = hot_index_.present();
     hot_index_.reset();
     conceal_cut_off_text();
-    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    if (hot_item) {
+        invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    } else {
+        invalidate(Dirty::hit_test | Dirty::semantics);
+        mark_items_moved();
+    }
     const Layout scrolled = layout();
     place_label_editor(scrolled);
     sync_scroll_bars(scrolled);
@@ -1715,36 +1725,43 @@ void ListView::paint_shown(Painter& painter, const Layout& placed, PartPaint par
 }
 
 void ListView::paint_column(Painter& painter, const Layout& placed, std::size_t column) {
-    const Rect cell = column_cell(placed, column);
-    const ColumnParts parts = column_parts(placed, column, cell);
-    const AnatomyStateSet states = column_states(column);
+    const ColumnParts parts = declared_column_parts(placed, column);
+    const std::string column_id = column_identity(stable_id().value(), columns_[column].stable_id);
+    const stxlib::Optional<std::size_t> column_index = stxlib::Optional<std::size_t>::of(column);
     PartPaint part;
     part.font = text_font(font.read());
-    part.states = states;
     // Header cells are flat at rest and show a plate when hot or pressed:
     // the menu_item family's look.
     part.family = ControlVisualRole::menu_item;
     part.role = PartRole::face;
-    part.bounds = parts.column_header.bounds;
+    part.bounds = parts.column_header.drawn_bounds();
+    part.states = parts.column_header.drawn_state_set();
+    part.key.set(PartKey{"column_header", column_id, column_index});
     paint_shown(painter, placed, part);
     part.role = PartRole::label;
-    part.bounds = parts.column_label.bounds;
+    part.bounds = parts.column_label.drawn_bounds();
+    part.states = parts.column_label.drawn_state_set();
     part.alignment = text_alignment(columns_[column].alignment);
     details_detail::elide_to_width(painter, columns_[column].text, part.font, part.bounds.width, paint_text_);
     part.text = lend_paint_text(paint_text_);
+    part.key.set(PartKey{"column_label", column_id, column_index});
     paint_shown(painter, placed, part);
     part.text = {};
     part.alignment = PartTextAlignment::start;
-    if (parts.sort_glyph.present) {
+    if (!parts.sort_glyph.drawn_bounds().empty()) {
         part.role = PartRole::glyph;
-        part.bounds = parts.sort_glyph.bounds;
+        part.bounds = parts.sort_glyph.drawn_bounds();
+        part.states = parts.sort_glyph.drawn_state_set();
         part.mark = sort_order_ == ListViewSortOrder::ascending ? PartMark::arrow_up : PartMark::arrow_down;
+        part.key.set(PartKey{"sort_glyph", column_id, column_index});
         paint_shown(painter, placed, part);
         part.mark = PartMark::none;
     }
     part.family = ControlVisualRole::panel;
     part.role = PartRole::divider;
-    part.bounds = parts.column_divider.bounds;
+    part.bounds = parts.column_divider.drawn_bounds();
+    part.states = parts.column_divider.drawn_state_set();
+    part.key.set(PartKey{"column_divider", column_id, column_index});
     paint_shown(painter, placed, part);
     // column_grip is the divider's drag zone. The divider is its visible
     // sign; painting the grip role would draw grip dots at every divider.
@@ -1760,27 +1777,38 @@ bool ListView::model_unchanged(std::uint64_t revision) const noexcept {
 // the owner-draw mode, after the plate and before the focus cue.
 bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t index) {
     const ListViewItem& item = item_at(index, paint_item_);
-    const Rect cell = item_bounds(placed, index);
-    const ItemParts parts = item_parts(placed, index, cell);
+    // From the item retrieved here: a virtual source is asked once a row.
+    const ItemParts parts = declared_item_parts(placed, index, item.checked);
+    // The item's states, for the owner-draw request and the image state; the
+    // parts read theirs from the declaration.
     const AnatomyStateSet states = item_states(index, item.checked);
+    // The view's own copy of the identity: the key's text stays valid while
+    // a handler replaces the items.
+    paint_stable_id_ = item.stable_id;
+    const stxlib::Optional<std::size_t> item_index = stxlib::Optional<std::size_t>::of(index);
     PartPaint part;
     part.font = text_font(font.read());
-    part.states = states;
     part.family = ControlVisualRole::selection;
     part.role = PartRole::face;
-    part.bounds = parts.item_face.bounds;
+    part.bounds = parts.item_face.drawn_bounds();
+    part.states = parts.item_face.drawn_state_set();
+    part.key.set(PartKey{"item_face", paint_stable_id_, item_index});
     paint_shown(painter, placed, part);
-    if (parts.check_well.present) {
+    if (!parts.check_well.drawn_bounds().empty()) {
         part.family = ControlVisualRole::choice;
         part.role = PartRole::well;
-        part.bounds = parts.check_well.bounds;
+        part.bounds = parts.check_well.drawn_bounds();
+        part.states = parts.check_well.drawn_state_set();
+        part.key.set(PartKey{"check_well", paint_stable_id_, item_index});
         paint_shown(painter, placed, part);
         // An unchecked box shows no mark: an indicator without a mark
         // would paint a plate.
         if (states.contains(AnatomyState::checked)) {
             part.role = PartRole::indicator;
-            part.bounds = parts.check.bounds;
+            part.bounds = parts.check.drawn_bounds();
+            part.states = parts.check.drawn_state_set();
             part.mark = PartMark::check;
+            part.key.set(PartKey{"check", paint_stable_id_, item_index});
             paint_shown(painter, placed, part);
             part.mark = PartMark::none;
         }
@@ -1792,9 +1820,9 @@ bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t in
         // The handlers see the identity through the view's own copy, which
         // stays valid for the whole raise even when one of them replaces
         // the items.
-        paint_stable_id_ = item.stable_id;
-        const Rect content = parts.icon.present ? Rect::united(parts.icon.bounds, parts.text.bounds)
-                                                : parts.text.bounds;
+        const Rect content = !parts.icon.drawn_bounds().empty()
+            ? Rect::united(parts.icon.drawn_bounds(), parts.text.drawn_bounds())
+            : parts.text.drawn_bounds();
         ItemContentPaint request{.painter = painter,
                                  .index = index,
                                  .column = 0U,
@@ -1807,22 +1835,26 @@ bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t in
         default_content = raise_item_content_paint(draw_item_content_, request);
         if (!model_unchanged(revision)) return false;
     }
-    if (default_content && parts.icon.present && !item.image_key.empty()) {
+    if (default_content && !parts.icon.drawn_bounds().empty() && !item.image_key.empty()) {
         const std::shared_ptr<ImageList>& images =
             view.read() == ListViewView::large_icon || view.read() == ListViewView::tile ? large_image_list.read() : small_image_list.read();
         const double density = surface_scale();
         const ImageListResolution resolved = (*images).resolve(item.image_key, image_state(states), density);
         if (resolved) {
             part.role = PartRole::icon;
-            part.bounds = parts.icon.bounds;
+            part.bounds = parts.icon.drawn_bounds();
+            part.states = parts.icon.drawn_state_set();
             part.image = resolved.image;
+            part.key.set(PartKey{"icon", paint_stable_id_, item_index});
             paint_shown(painter, placed, part);
             part.image = {};
         }
     }
     part.role = PartRole::content;
-    part.bounds = parts.text.bounds;
+    part.bounds = parts.text.drawn_bounds();
+    part.states = parts.text.drawn_state_set();
     part.alignment = view.read() == ListViewView::large_icon ? PartTextAlignment::center : PartTextAlignment::start;
+    part.key.set(PartKey{"text", paint_stable_id_, item_index});
     if (default_content) {
         details_detail::elide_to_width(painter, item.text, part.font, part.bounds.width, paint_text_);
         part.text = lend_paint_text(paint_text_);
@@ -1833,19 +1865,16 @@ bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t in
         AnatomyStateSet sub_states;
         if (states.contains(AnatomyState::selected)) sub_states.insert(AnatomyState::selected);
         if (states.contains(AnatomyState::disabled)) sub_states.insert(AnatomyState::disabled);
-        part.states = sub_states;
         for (std::size_t column = 1; column < columns_.size(); ++column) {
             if (!column_visible(placed, column)) continue;
-            const Rect header = column_cell(placed, column);
-            const Rect sub_cell{header.x, cell.y, header.width, cell.height};
-            const SubItemParts sub = sub_item_parts(placed, index, column, sub_cell);
+            const SubItemParts sub = declared_sub_item_parts(placed, index, column, item.checked);
             if (owner_drawn) {
                 ItemContentPaint request{.painter = painter,
                                          .index = index,
                                          .column = column,
                                          .stable_id = paint_stable_id_,
-                                         .content = details_detail::shown_rect(sub.sub_item_text.bounds, placed.well,
-                                                                               placed.mirrored),
+                                         .content = details_detail::shown_rect(sub.sub_item_text.drawn_bounds(),
+                                                                               placed.well, placed.mirrored),
                                          .states = sub_states,
                                          .font = part.font,
                                          .text = item_content_text(*this, ControlVisualRole::selection, sub_states)};
@@ -1854,20 +1883,24 @@ bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t in
                 if (!model_unchanged(revision)) return false;
                 if (!sub_default) continue;
             }
-            part.bounds = sub.sub_item_text.bounds;
+            part.bounds = sub.sub_item_text.drawn_bounds();
+            part.states = sub.sub_item_text.drawn_state_set();
             part.alignment = text_alignment(columns_[column].alignment);
             details_detail::elide_to_width(painter, column_text(item, column), part.font, part.bounds.width,
                                            paint_text_);
             part.text = lend_paint_text(paint_text_);
+            const std::string sub_id = sub_item_identity(paint_stable_id_, columns_[column].stable_id);
+            part.key.set(PartKey{"sub_item_text", sub_id, item_index});
             paint_shown(painter, placed, part);
             part.text = {};
         }
-        part.states = states;
         part.alignment = PartTextAlignment::start;
     }
     if (view.read() == ListViewView::tile && !paint_tile_lines(painter, placed, index, parts, states)) return false;
     part.role = PartRole::focus;
-    part.bounds = parts.cell_focus.bounds;
+    part.bounds = parts.cell_focus.drawn_bounds();
+    part.states = parts.cell_focus.drawn_state_set();
+    part.key.set(PartKey{"cell_focus", paint_stable_id_, item_index});
     paint_shown(painter, placed, part);
     return true;
 }
@@ -1879,7 +1912,7 @@ bool ListView::paint_tile_lines(Painter& painter, const Layout& placed, std::siz
                                 const ItemParts& parts, AnatomyStateSet states) {
     const ListViewItem& item = item_at(index, paint_item_);
     const std::size_t lines = tile_line_count(item, columns_.size(), placed.tile_lines);
-    const Rect first = parts.text.bounds;
+    const Rect first = parts.text.drawn_bounds();
     PartPaint part;
     part.font = text_font(font.read());
     part.states = states;
@@ -1909,6 +1942,9 @@ bool ListView::paint_tile_lines(Painter& painter, const Layout& placed, std::siz
         details_detail::elide_to_width(painter, column_text(item, column), part.font, bounds.width, paint_text_);
         part.bounds = bounds;
         part.text = lend_paint_text(paint_text_);
+        // A piece of the item's text with no anatomy part of its own:
+        // keyed outside the anatomy, by the item and its column.
+        part.key.set(PartKey{"tile_line", paint_stable_id_, stxlib::Optional<std::size_t>::of(column)});
         paint_shown(painter, placed, part);
         part.text = {};
     }
@@ -1917,16 +1953,19 @@ bool ListView::paint_tile_lines(Painter& painter, const Layout& placed, std::siz
 
 // A group header line: the header's text, bold, over a rule.
 void ListView::paint_group(Painter& painter, const Layout& placed, std::size_t band) {
-    const GroupParts parts = group_parts(placed, band, placed.viewport);
+    const GroupParts parts = declared_group_parts(placed, band);
     const std::size_t group = placed.bands[band].group;
+    const std::string group_id = group_identity(group);
+    const stxlib::Optional<std::size_t> band_index = stxlib::Optional<std::size_t>::of(band);
     PartPaint part;
     FontSpec header_font = text_font(font.read());
     header_font.weight = 700;
     part.font = header_font;
-    if (!effectively_enabled()) part.states.insert(AnatomyState::disabled);
     part.family = ControlVisualRole::panel;
     part.role = PartRole::caption;
-    part.bounds = parts.group_caption.bounds;
+    part.bounds = parts.group_caption.drawn_bounds();
+    part.states = parts.group_caption.drawn_state_set();
+    part.key.set(PartKey{"group_caption", group_id, band_index});
     part.alignment = group < groups_.size() ? text_alignment(groups_[group].header_alignment)
                                             : PartTextAlignment::start;
     details_detail::elide_to_width(painter, group_header(group), part.font, part.bounds.width, paint_text_);
@@ -1934,8 +1973,92 @@ void ListView::paint_group(Painter& painter, const Layout& placed, std::size_t b
     paint_shown(painter, placed, part);
     part.text = {};
     part.role = PartRole::divider;
-    part.bounds = parts.group_divider.bounds;
+    part.bounds = parts.group_divider.drawn_bounds();
+    part.states = parts.group_divider.drawn_state_set();
+    part.key.set(PartKey{"group_divider", group_id, band_index});
     paint_shown(painter, placed, part);
+}
+
+ListView::ItemParts ListView::declared_item_parts(const Layout& placed, std::size_t index) const {
+    ListViewItem scratch;
+    const ListViewItem& item = item_at(index, scratch);
+    const ItemParts record = declared_item_parts(placed, index, item.checked);
+    return record;
+}
+
+ListView::ItemParts ListView::declared_item_parts(const Layout& placed, std::size_t index, const bool checked) const {
+    ItemParts record = item_parts(placed, index, placed.viewport);
+    // Drawn clipped to the row's own cell, in the item's states.
+    const ItemParts drawn = item_parts(placed, index, item_bounds(placed, index));
+    const AnatomyStateSet states = item_states(index, checked);
+    record.cell.drawn.set(drawn.cell.bounds);
+    record.item_face.drawn.set(drawn.item_face.bounds);
+    record.check_well.drawn.set(drawn.check_well.bounds);
+    record.check.drawn.set(drawn.check.bounds);
+    record.icon.drawn.set(drawn.icon.bounds);
+    record.text.drawn.set(drawn.text.bounds);
+    record.cell_focus.drawn.set(drawn.cell_focus.bounds);
+    record.cell.drawn_states.set(states);
+    record.item_face.drawn_states.set(states);
+    record.check_well.drawn_states.set(states);
+    record.check.drawn_states.set(states);
+    record.icon.drawn_states.set(states);
+    record.text.drawn_states.set(states);
+    record.cell_focus.drawn_states.set(states);
+    return record;
+}
+
+ListView::SubItemParts ListView::declared_sub_item_parts(const Layout& placed, std::size_t index,
+                                                         std::size_t column) const {
+    ListViewItem scratch;
+    const ListViewItem& item = item_at(index, scratch);
+    const SubItemParts record = declared_sub_item_parts(placed, index, column, item.checked);
+    return record;
+}
+
+ListView::SubItemParts ListView::declared_sub_item_parts(const Layout& placed, std::size_t index,
+                                                         std::size_t column, const bool checked) const {
+    SubItemParts record = sub_item_parts(placed, index, column, placed.viewport);
+    // Drawn clipped to its own cell (the column's header across the row),
+    // selected and disabled as its item is.
+    const Rect cell = item_bounds(placed, index);
+    const Rect header = column_cell(placed, column);
+    const SubItemParts drawn = sub_item_parts(placed, index, column, Rect{header.x, cell.y, header.width, cell.height});
+    const AnatomyStateSet item_drawn_states = item_states(index, checked);
+    AnatomyStateSet sub_states;
+    if (item_drawn_states.contains(AnatomyState::selected)) sub_states.insert(AnatomyState::selected);
+    if (item_drawn_states.contains(AnatomyState::disabled)) sub_states.insert(AnatomyState::disabled);
+    record.sub_item_cell.drawn.set(drawn.sub_item_cell.bounds);
+    record.sub_item_text.drawn.set(drawn.sub_item_text.bounds);
+    record.sub_item_cell.drawn_states.set(sub_states);
+    record.sub_item_text.drawn_states.set(sub_states);
+    return record;
+}
+
+ListView::ColumnParts ListView::declared_column_parts(const Layout& placed, std::size_t column) const {
+    ColumnParts record = column_parts(placed, column, placed.header);
+    // Drawn clipped to its own cell, in the column's states.
+    const ColumnParts drawn = column_parts(placed, column, column_cell(placed, column));
+    const AnatomyStateSet states = column_states(column);
+    record.column_header.drawn.set(drawn.column_header.bounds);
+    record.column_label.drawn.set(drawn.column_label.bounds);
+    record.sort_glyph.drawn.set(drawn.sort_glyph.bounds);
+    record.column_divider.drawn.set(drawn.column_divider.bounds);
+    record.column_header.drawn_states.set(states);
+    record.column_label.drawn_states.set(states);
+    record.sort_glyph.drawn_states.set(states);
+    record.column_divider.drawn_states.set(states);
+    return record;
+}
+
+ListView::GroupParts ListView::declared_group_parts(const Layout& placed, std::size_t band) const {
+    GroupParts record = group_parts(placed, band, placed.viewport);
+    // Drawn disabled while the view is.
+    AnatomyStateSet states;
+    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    record.group_caption.drawn_states.set(states);
+    record.group_divider.drawn_states.set(states);
+    return record;
 }
 
 // The header lines among the visible lines, in order.
@@ -1979,20 +2102,18 @@ ListView::GroupParts ListView::group_parts(const Layout& placed, std::size_t ban
 
 void ListView::on_paint(Painter& painter, Rect) {
     const Layout placed = layout();
-    AnatomyStateSet control_states;
-    if (focused_ && surface_focus_cue_visible()) {
-        control_states.insert(AnatomyState::focus_visible);
-    }
     PartPaint well;
     well.family = ControlVisualRole::editor;
     well.role = PartRole::well;
     well.bounds = placed.well;
+    well.key.set(PartKey{"well", {}, {}});
     paint_shown(painter, placed, well);
     if (!placed.header.empty()) {
         PartPaint header;
         header.family = ControlVisualRole::panel;
         header.role = PartRole::face;
         header.bounds = placed.header;
+        header.key.set(PartKey{"header", {}, {}});
         paint_shown(painter, placed, header);
         painter.save();
         painter.clip_rect(details_detail::shown_rect(placed.header, placed.well, placed.mirrored));
@@ -2012,7 +2133,17 @@ void ListView::on_paint(Painter& painter, Rect) {
         for (std::size_t position = first_realized(placed); position < end; ++position) {
             // An owner-draw handler that changed the model ends this paint;
             // the change has already asked for the next one.
-            if (!paint_item(painter, placed, index_at(placed, position))) {
+            const std::size_t index = index_at(placed, position);
+            const Rect cell = details_detail::shown_rect(item_bounds(placed, index), placed.well, placed.mirrored);
+            // The item is its piece; the scope closes before the restore
+            // below pops the viewport's clip.
+            bool finished = true;
+            {
+                PartItemScope scope(painter, *this, PartItemIdentity{index, model_revision_}, cell);
+                if (scope.keep()) continue;
+                finished = paint_item(painter, placed, index);
+            }
+            if (!finished) {
                 painter.restore();
                 return;
             }
@@ -2026,6 +2157,7 @@ void ListView::on_paint(Painter& painter, Rect) {
             bar.role = PartRole::drop;
             bar.bounds = mark;
             bar.states.insert(AnatomyState::drop_accepted);
+            bar.key.set(PartKey{"insertion_mark", {}, {}});
             paint_shown(painter, placed, bar);
         }
         painter.restore();
@@ -2035,6 +2167,7 @@ void ListView::on_paint(Painter& painter, Rect) {
         corner.family = ControlVisualRole::panel;
         corner.role = PartRole::face;
         corner.bounds = placed.corner;
+        corner.key.set(PartKey{"scroll_corner", {}, {}});
         paint_shown(painter, placed, corner);
     }
     // With no item to carry the focus cue, the view itself shows it.
@@ -2043,7 +2176,8 @@ void ListView::on_paint(Painter& painter, Rect) {
         focus.family = ControlVisualRole::editor;
         focus.role = PartRole::focus;
         focus.bounds = placed.well;
-        focus.states = control_states;
+        focus.states = parts().focus.drawn_state_set();
+        focus.key.set(PartKey{"focus", {}, {}});
         paint_shown(painter, placed, focus);
     }
 }
@@ -2281,13 +2415,13 @@ void ListView::finish_column_resize() {
     invalidate(Dirty::paint | Dirty::semantics);
     if (column >= columns_.size() || columns_[column].width == resize_start_width_) return;
     const ListViewColumnWidthChange change{std::string(stable_id().value()), column, columns_[column].width};
-    column_width_changed_.emit(change);
+    gui_forms::detail::call_out_last(column_width_changed_, change);
 }
 
 void ListView::request_column_click(std::size_t column) {
     if (column >= columns_.size()) return;
     const ListViewColumnClick click{std::string(stable_id().value()), column, columns_[column].stable_id};
-    column_click_.emit(click);
+    gui_forms::detail::call_out_last(column_click_, click);
 }
 
 void ListView::handle_pointer(PointerEvent& event) {
@@ -2845,7 +2979,8 @@ bool ListView::begin_label_edit(std::size_t index) {
     request.list_id = std::string(stable_id().value());
     request.index = index;
     request.item_id = item_id;
-    before_label_edit_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     before_label_edit_, request)) return false;
     if (request.cancel || !is_alive() || !label_edit.read() || label_edit_index_.present()) return false;
     // A handler may have changed the items: the edit begins only on the item
     // it was asked for, still shown at `index`.
@@ -2878,7 +3013,7 @@ void ListView::end_label_edit() {
     ListViewLabelEdit ended = label_edit_event(stxlib::Optional<gui_forms::String>::of(label));
     close_label_editor();
     if (!is_alive()) return;
-    after_label_edit_.emit(ended);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), after_label_edit_, ended)) return;
     if (!is_alive() || ended.cancel) return;
     if (source_) {
         // The application stored the label; the view retrieves it again.
@@ -2900,7 +3035,7 @@ void ListView::cancel_label_edit() {
     ListViewLabelEdit ended = label_edit_event(stxlib::Optional<gui_forms::String>::none());
     close_label_editor();
     if (!is_alive()) return;
-    after_label_edit_.emit(ended);
+    gui_forms::detail::call_out_last(after_label_edit_, ended);
 }
 
 void ListView::close_label_editor() {
@@ -3298,6 +3433,11 @@ void ListView::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.insertion_mark = PartGeometry::from_bounds(insertion_mark_bounds(placed));
     if (record.insertion_mark.present) record.insertion_mark.states.insert(AnatomyState::drop_accepted);
     record.label_editor = PartGeometry::from_bounds(label_editor_bounds(placed));
+    // The view's own focus cue (drawn while no item shows) is focus
+    // visible while focused with the cue.
+    AnatomyStateSet focus_states;
+    if (focused_ && surface_focus_cue_visible()) focus_states.insert(AnatomyState::focus_visible);
+    record.focus.drawn_states.set(focus_states);
     if (placed.mirrored) details_detail::mirror_record(list_view_part_fields, record, placed.well);
     write_parts(anatomy(), list_view_part_fields, record, geometry);
 }
@@ -3401,19 +3541,19 @@ void ListView::publish_realized_item_geometry(std::size_t item, std::span<PartGe
     const RealizedSlot slot = realized_slot(placed, item);
     const ItemSystemDeclaration& system = anatomy().item_systems[slot.system.value];
     if (slot.system == item_system) {
-        ItemParts record = item_parts(placed, slot.index, placed.viewport);
+        ItemParts record = declared_item_parts(placed, slot.index);
         if (placed.mirrored) details_detail::mirror_record(list_view_item_part_fields, record, placed.well);
         write_item_parts(system, list_view_item_part_fields, record, geometry);
     } else if (slot.system == sub_item_system) {
-        SubItemParts record = sub_item_parts(placed, slot.index, slot.column, placed.viewport);
+        SubItemParts record = declared_sub_item_parts(placed, slot.index, slot.column);
         if (placed.mirrored) details_detail::mirror_record(list_view_sub_item_part_fields, record, placed.well);
         write_item_parts(system, list_view_sub_item_part_fields, record, geometry);
     } else if (slot.system == group_system) {
-        GroupParts record = group_parts(placed, slot.index, placed.viewport);
+        GroupParts record = declared_group_parts(placed, slot.index);
         if (placed.mirrored) details_detail::mirror_record(list_view_group_part_fields, record, placed.well);
         write_item_parts(system, list_view_group_part_fields, record, geometry);
     } else {
-        ColumnParts record = column_parts(placed, slot.column, placed.header);
+        ColumnParts record = declared_column_parts(placed, slot.column);
         if (placed.mirrored) details_detail::mirror_record(list_view_column_part_fields, record, placed.well);
         write_item_parts(system, list_view_column_part_fields, record, geometry);
     }

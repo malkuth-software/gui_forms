@@ -57,12 +57,18 @@ void scheduled_wake_on_main(void* context) {
 // inside it: Timers, motion and the idle frames that make finish tiles
 // would stall until the nested loop ended. A perform request is serviced
 // at any depth.
-void scheduled_wake_fired(void* context) {
+void scheduled_wake_fired_steps(void* context) {
     const WeakViewWork& source = *static_cast<WeakViewWork*>(context);
     GUIFormsView* const view = source.view;
     if (view == nil) return;
     WeakViewWork* const work = new WeakViewWork{view};
     post_main_work(work, &scheduled_wake_on_main);
+}
+
+// A dispatch callback: through the fail-fast boundary, as every AppKit
+// entry is (it allocates the posted work).
+void scheduled_wake_fired(void* context) {
+    gui_forms::detail::call_failing_fast("macos.scheduled_wake_fired", &scheduled_wake_fired_steps, context);
 }
 
 void release_weak_view_work(void* context) {
@@ -346,6 +352,8 @@ void link_view_categories() noexcept {
         _selectedRange = NSMakeRange(NSNotFound, 0);
         _displayLink = nil;
         _hostOccluded = NO;
+        _appKitVisible = NO;
+        _firstShowPhase = MacFirstShowPhase::none;
         _presentColorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
         _wakeSource = dispatch_source_create(
             DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
@@ -382,6 +390,9 @@ void link_view_categories() noexcept {
 #endif
         const bool fonts_ready = _raster.register_bundled_fonts(bundle_font_set());
         (*_model).set_text_metrics_provider(fonts_ready ? &_raster : nullptr);
+        // The outer band is composed at present time (owner ruling,
+        // 2026-12-04; presentFrame:...), once the painter renders its strips.
+        (*_model).set_band_presented(true);
         (*_model).set_framebuffer_painter(fonts_ready ? &_raster : nullptr);
         (*_model).metrics().set_renderer(
             fonts_ready
@@ -414,8 +425,8 @@ void link_view_categories() noexcept {
     const NSRect bounds = self.bounds;
     const double scale = self.window == nil ? 1.0 : self.window.backingScaleFactor;
     const HostDispatchResult result = [self dispatchHostPayload:
-        HostAttachEvent{GFSize{std::max(1.0, bounds.size.width),
-                               std::max(1.0, bounds.size.height)}, scale}
+        HostAttachEvent{GFSize{std::max(0.0, bounds.size.width),
+                               std::max(0.0, bounds.size.height)}, scale}
                                timestampNanoseconds:host_now_nanoseconds()];
     if (!result.accepted()) return NO;
     _hostAttached = YES;
@@ -611,9 +622,25 @@ void link_view_categories() noexcept {
 }
 
 - (void)notifyOcclusion:(BOOL)occluded {
+    _appKitVisible = occluded == YES ? NO : YES;
+    // An ordered first show ends with AppKit's next report, visible or not:
+    // from then on AppKit's visibility is the window's.
+    if (_firstShowPhase == MacFirstShowPhase::ordered) {
+        _firstShowPhase = MacFirstShowPhase::none;
+    }
+    [self refreshOcclusion];
+}
+
+- (void)refreshOcclusion {
     if (_hostAttached == NO) return;
-    static_cast<void>([self dispatchHostPayload:HostOcclusionEvent{occluded == YES}
-                               timestampNanoseconds:host_now_nanoseconds()]);
+    const bool showing = _firstShowPhase == MacFirstShowPhase::waiting || _firstShowPhase == MacFirstShowPhase::due ||
+                         _firstShowPhase == MacFirstShowPhase::ordered;
+    const BOOL occluded = _appKitVisible == YES || showing ? NO : YES;
+    if (occluded == _hostOccluded) return;
+    const HostDispatchResult reported = [self dispatchHostPayload:HostOcclusionEvent{occluded == YES}
+                                              timestampNanoseconds:host_now_nanoseconds()];
+    // Refused (a closed session phase): the view keeps what the model has.
+    if (!reported.accepted()) return;
     _hostOccluded = occluded;
     if (occluded == YES) {
         [self stopDisplayLink];
@@ -639,21 +666,29 @@ void link_view_categories() noexcept {
     [self collectDamage];
 }
 
-// Reports the native window's full-screen state (HostWindowStateEvent;
-// owner, 2026-11-08: the window outer band) after attach and when AppKit
-// enters or leaves full screen. The session then asks for the corners
+// Reports the native window's state (HostWindowStateEvent; owner,
+// 2026-11-08: the window outer band; 2026-12-04: derived whole from AppKit
+// on each report) after attach and when AppKit miniaturizes, deminiaturizes,
+// enters or leaves full screen: minimized while miniaturized, full_screen
+// in full screen, else normal (AppKit's zoom is not reported as a
+// placement: it reshapes no corner). The session then asks for the corners
 // again, which macOS reports square in full screen and unknown in a titled
-// window (apply_window_corners_impl).
-// A refused report is tried again on the next change.
+// window (apply_window_corners_impl). A refused report is tried again on
+// the next change.
 - (void)notifyWindowState {
     if (_hostAttached == NO || self.window == nil) return;
-    const BOOL fullScreen = ([self.window styleMask] & NSWindowStyleMaskFullScreen) != 0 ? YES : NO;
-    if (_windowStateReported == YES && _reportedFullScreen == fullScreen) return;
-    const HostDispatchResult reported = [self dispatchHostPayload:gui_forms::HostWindowStateEvent{fullScreen == YES}
+    NSWindow* const window = self.window;
+    gui_forms::NativeWindowState state = gui_forms::NativeWindowState::normal;
+    if (window.isMiniaturized) {
+        state = gui_forms::NativeWindowState::minimized;
+    } else if (([window styleMask] & NSWindowStyleMaskFullScreen) != 0) {
+        state = gui_forms::NativeWindowState::full_screen;
+    }
+    if (_reportedWindowState == state) return;
+    const HostDispatchResult reported = [self dispatchHostPayload:gui_forms::HostWindowStateEvent{state}
                                               timestampNanoseconds:host_now_nanoseconds()];
     if (!reported.accepted()) return;
-    _windowStateReported = YES;
-    _reportedFullScreen = fullScreen;
+    _reportedWindowState = state;
     [self notifySafeInsets];
     [self collectDamage];
 }
@@ -926,7 +961,7 @@ void link_view_categories() noexcept {
     // and a posted show finds nothing due (first_frame_show.hpp). The model
     // is not told of occlusion: its session is shutting down.
     static_cast<void>(_firstShow.cancel());
-    _firstShowDue = NO;
+    _firstShowPhase = MacFirstShowPhase::none;
     [self stopDisplayLink];
     // No compositor report reaches a session that is shutting down.
     [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:self];

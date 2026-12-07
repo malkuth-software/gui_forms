@@ -5,7 +5,7 @@
 #include "gui_forms/theme/perception/perception.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
-#include "../theme_compiler/built_in_theme.hpp"
+#include "../../engine/theme_compiler/built_in_theme.hpp"
 #include "../theme_compiler/content_parts_sheet.hpp"
 #include "glossy_messenger_sheets.hpp"
 #include "theme_packages.hpp"

@@ -1,4 +1,5 @@
 #include "gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "ribbon_tool_tip_layer/ribbon_tool_tip_layer.hpp"
 #include "ribbon_tool_tip_bubble.hpp"
@@ -375,7 +376,15 @@ void RibbonToolTip::target_pointer(const std::shared_ptr<Control>& target, const
     const bool same_pending = pending_target_.lock() == target && pending_item_ == item_id;
     const bool same_visible = visible_target_.lock() == target && visible_item_ == item_id;
     if (same_pending || same_visible) return;
-    if (pending_target_.lock() == target || visible_target_.lock() == target) hide();
+    if (pending_target_.lock() == target || visible_target_.lock() == target) {
+        // hide raises the hide event (audit M6): a handler may destroy this
+        // tooltip or change its mappings, so the entry is found again.
+        const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
+        hide();
+        if (!caller.survived()) return;
+        entry = find_entry(*target);
+        if (entry == nullptr) return;
+    }
     if (find_content(*entry, item_id) != nullptr) schedule_show(target, item_id, false);
 }
 
@@ -397,7 +406,14 @@ void RibbonToolTip::strip_focus(const std::shared_ptr<Control>& target, const st
     if (find_content(*entry, shown_id) == nullptr) shown_id.clear();
     const bool same_visible = visible_target_.lock() == target && visible_item_ == shown_id;
     if (same_visible) return;
-    if (pending_target_.lock() == target || visible_target_.lock() == target) hide();
+    if (pending_target_.lock() == target || visible_target_.lock() == target) {
+        // As in target_pointer (audit M6): the entry is found again.
+        const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
+        hide();
+        if (!caller.survived()) return;
+        entry = find_entry(*target);
+        if (entry == nullptr) return;
+    }
     if (find_content(*entry, shown_id) != nullptr) schedule_show(target, shown_id, true);
 }
 
@@ -523,7 +539,7 @@ void RibbonToolTip::show_now(const std::shared_ptr<Control>& target, const std::
     }
     const RibbonToolTipEvent change{std::string((*target).stable_id().value()), item_id, resolved, true,
                                     keyboard_initiated};
-    visibility_changed_.emit(change);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), visibility_changed_, change)) return;
     if (auto_pop_delay.read().count() > 0) arm(auto_pop_delay.read(), PendingAction::auto_hide);
 }
 
@@ -566,7 +582,7 @@ void RibbonToolTip::close_overlay(bool emit_change) {
     if (emit_change && was_visible && target) {
         const RibbonToolTipEvent change{std::string((*target).stable_id().value()), item_id, std::move(content),
                                         false, keyboard_initiated_};
-        visibility_changed_.emit(change);
+        gui_forms::detail::call_out_last(visibility_changed_, change);
     }
 }
 
@@ -582,7 +598,7 @@ void RibbonToolTip::overlay_revoked() {
     if (target) {
         const RibbonToolTipEvent change{std::string((*target).stable_id().value()), item_id, std::move(content),
                                         false, keyboard_initiated_};
-        visibility_changed_.emit(change);
+        gui_forms::detail::call_out_last(visibility_changed_, change);
     }
 }
 
@@ -596,7 +612,7 @@ bool RibbonToolTip::request_help() {
                                            shown_content_.help_topic};
     // The help surface the application opens replaces the tooltip.
     hide();
-    help_requested_.emit(request);
+    gui_forms::detail::call_out_last(help_requested_, request);
     return true;
 }
 

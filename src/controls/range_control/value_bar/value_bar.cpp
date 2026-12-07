@@ -1,4 +1,5 @@
 #include "gui_forms/controls/value_bar.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../range_control_rendering.hpp"
 #include "value_text.hpp"
@@ -6,9 +7,10 @@
 #include "../../../core/theme/contrast/theme_contrast.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/host/services/host_services.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,6 +19,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 using namespace range_control_detail;
@@ -102,7 +105,7 @@ void ValueBarScrub::end_scrub(ScrubEnd end, double value) {
     bar.invalidate(Dirty::paint | Dirty::semantics);
     if (end != ScrubEnd::committed) return;
     const double committed = bar.value.read();
-    if (committed != start_) bar.value_committed_.emit(committed);
+    if (committed != start_) gui_forms::detail::call_out_last(bar.value_committed_, committed);
 }
 
 // The value as the bar shows it, written without allocating.
@@ -113,6 +116,8 @@ std::size_t ValueBarScrub::describe_scrub(double value, std::span<char> out) con
 }
 
 ValueBar::ValueBar(StableId stable_id) : RangeControl(std::move(stable_id)) {
+    follow_framework_states(typeid(ValueBar));
+    paint_declared_parts(typeid(ValueBar));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::resize_horizontal);
     scrub_ = std::make_unique<ValueBarScrub>(*this);
@@ -216,7 +221,7 @@ bool ValueBar::commit_value(double requested, RangeAction action) {
     static_cast<void>(set_value_from_input(requested, action));
     const double after = value.read();
     if (after == before) return false;
-    value_committed_.emit(after);
+    gui_forms::detail::call_out_last(value_committed_, after);
     return true;
 }
 
@@ -511,6 +516,24 @@ void ValueBar::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.overrange = PartGeometry::from_bounds(overrange_bounds());
     if (edit_defect_ != ValueTextDefect::none) record.validation = PartGeometry::from_bounds(track);
     record.focus = PartGeometry::from_bounds(track);
+    // Every part is drawn in the control's states, the fill selected and
+    // the focus ring focus visible.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.track.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
+    record.value.drawn_states.set(drawn_states);
+    record.decrement_arrow.drawn_states.set(drawn_states);
+    record.increment_arrow.drawn_states.set(drawn_states);
+    record.decrement_glyph.drawn_states.set(drawn_states);
+    record.increment_glyph.drawn_states.set(drawn_states);
+    record.overrange.drawn_states.set(drawn_states);
+    record.validation.drawn_states.set(drawn_states);
+    AnatomyStateSet lit = drawn_states;
+    lit.insert(AnatomyState::selected);
+    record.fill.drawn_states.set(lit);
+    AnatomyStateSet focus_states = drawn_states;
+    focus_states.insert(AnatomyState::focus_visible);
+    record.focus.drawn_states.set(focus_states);
     write_parts(anatomy(), value_bar_part_fields, record, geometry);
 }
 
@@ -541,16 +564,15 @@ ValueBar::States ValueBar::states() const {
 // -- painting -----------------------------------------------------------------
 
 Color ValueBar::over_fill_text_colour(AnatomyStateSet states) const {
-    const Theme& theme = effective_theme();
     const ControlVisualContext context = part_visual_context(*this, states);
-    const ResolvedControlRecipe label_recipe = theme.resolve(*this, ControlVisualRole::editor, context, states, "label");
+    const ResolvedControlRecipe label_recipe = product::part_recipe(*this, ControlVisualRole::editor, context, states, "label");
     const stxlib::Optional<Color> authored = label_recipe.recipe().fill_text;
     if (authored.present()) return *authored.value();
     AnatomyStateSet fill_states = states;
     fill_states.insert(AnatomyState::selected);
     const ControlVisualContext fill_context = part_visual_context(*this, fill_states);
     const ResolvedControlRecipe fill_recipe =
-        theme.resolve(*this, ControlVisualRole::progress, fill_context, fill_states, "fill");
+        product::part_recipe(*this, ControlVisualRole::progress, fill_context, fill_states, "fill");
     const Color text = fill_recipe.recipe().text;
     return text;
 }
@@ -559,28 +581,28 @@ Color ValueBar::over_fill_text_colour(AnatomyStateSet states) const {
 // centred without a label. The half over the track is keyed (the theme's
 // `::part(label)` and `::part(value)` rules style it); the half over the
 // fill is drawn unkeyed in `over_fill`, as an authored foreground.
-void ValueBar::paint_texts(Painter& painter, AnatomyStateSet states, stxlib::Optional<Color> over_fill) const {
-    const FontSpec font = text_font(effective_theme().structure().typography.field);
+void ValueBar::paint_texts(Painter& painter, const Parts& declared, stxlib::Optional<Color> over_fill) const {
+    const FontSpec font = text_font(product::typography(*this).field);
     const std::string shown = formatted_value();
-    const Rect content = content_bounds();
     const std::string& name = label.read();
     PartPaint text;
     text.family = ControlVisualRole::editor;
     text.role = PartRole::label;
-    text.bounds = content;
-    text.states = states;
+    text.bounds = declared.value.bounds;
+    text.states = declared.value.drawn_state_set();
     text.font = font;
     text.authored_foreground = over_fill;
     if (!name.empty()) {
         text.text = lend_paint_text(name);
         text.alignment = PartTextAlignment::start;
-        if (over_fill.absent()) text.key.set(PartKey{"label", {}, {}});
+        // Drawn again in the fill's ink over the fill: the same part, told
+        // apart by the item.
+        text.key.set(over_fill.absent() ? PartKey{"label", {}, {}} : PartKey{"label", "over_fill", {}});
         paint_part(painter, *this, text);
     }
     text.text = lend_paint_text(shown);
     text.alignment = name.empty() ? PartTextAlignment::center : PartTextAlignment::end;
-    text.key.reset();
-    if (over_fill.absent()) text.key.set(PartKey{"value", {}, {}});
+    text.key.set(over_fill.absent() ? PartKey{"value", {}, {}} : PartKey{"value", "over_fill", {}});
     paint_part(painter, *this, text);
 }
 
@@ -589,33 +611,35 @@ void ValueBar::paint_texts(Painter& painter, AnatomyStateSet states, stxlib::Opt
 // the validation mark of a refused edit and the focus cue. While the
 // editor is open it covers the content and the texts are not drawn.
 void ValueBar::on_paint(Painter& painter, Rect) {
+    const ValueBar::Parts declared = parts();
+    // The control's states, for the arrows' showing and the over-fill ink;
+    // the parts read theirs from the declaration.
     const AnatomyStateSet states = anatomy_states();
     const bool field = presentation.read() == ValueBarStyle::field;
-    const Rect track = track_bounds();
+    const Rect track = declared.track.bounds;
     PartPaint track_part;
     track_part.family = ControlVisualRole::editor;
     track_part.role = PartRole::track;
     track_part.bounds = track;
-    track_part.states = states;
+    track_part.states = declared.track.drawn_state_set();
     track_part.key.set(PartKey{"track", {}, {}});
     paint_part(painter, *this, track_part);
-    const Rect fill = fill_bounds();
+    const Rect fill = declared.fill.bounds;
     if (!field) {
         PartPaint fill_part;
         fill_part.family = ControlVisualRole::progress;
         fill_part.role = PartRole::fill;
         fill_part.bounds = fill;
-        fill_part.states = states;
-        fill_part.states.insert(AnatomyState::selected);
+        fill_part.states = declared.fill.drawn_state_set();
         fill_part.key.set(PartKey{"fill", {}, {}});
         paint_part(painter, *this, fill_part);
-        const Rect marker = overrange_bounds();
+        const Rect marker = declared.overrange.bounds;
         if (!marker.empty()) {
             PartPaint overrange_part;
             overrange_part.family = ControlVisualRole::progress;
             overrange_part.role = PartRole::indicator;
             overrange_part.bounds = marker;
-            overrange_part.states = states;
+            overrange_part.states = declared.overrange.drawn_state_set();
             overrange_part.key.set(PartKey{"overrange", {}, {}});
             paint_part(painter, *this, overrange_part);
         }
@@ -624,18 +648,19 @@ void ValueBar::on_paint(Painter& painter, Rect) {
         const double split = field ? track.x : fill.right();
         painter.save();
         painter.clip_rect(Rect{split, track.y, std::max(0.0, track.right() - split), track.height});
-        paint_texts(painter, states, stxlib::Optional<Color>::none());
+        paint_texts(painter, declared, stxlib::Optional<Color>::none());
         painter.restore();
         if (!field && !fill.empty()) {
             painter.save();
             painter.clip_rect(fill);
-            paint_texts(painter, states, stxlib::Optional<Color>::of(over_fill_text_colour(states)));
+            paint_texts(painter, declared, stxlib::Optional<Color>::of(over_fill_text_colour(states)));
             painter.restore();
         }
     }
-    const bool arrows_shown = field && !editing_ && (states.contains(AnatomyState::hot) || focused_);
+    const bool arrows_shown = field && !editing_ && (states.contains(AnatomyState::hot) || focused_in_surface());
     if (arrows_shown) {
-        const std::array<Rect, 2> arrows{decrement_bounds(), increment_bounds()};
+        const std::array<const PartGeometry*, 2> arrows{&declared.decrement_arrow, &declared.increment_arrow};
+        const std::array<const PartGeometry*, 2> glyphs{&declared.decrement_glyph, &declared.increment_glyph};
         const std::array<PartMark, 2> marks{PartMark::arrow_left, PartMark::arrow_right};
         const std::array<std::string_view, 2> arrow_names{"decrement_arrow", "increment_arrow"};
         const std::array<std::string_view, 2> glyph_names{"decrement_glyph", "increment_glyph"};
@@ -643,12 +668,14 @@ void ValueBar::on_paint(Painter& painter, Rect) {
             PartPaint arrow;
             arrow.family = ControlVisualRole::button;
             arrow.role = PartRole::actuator;
-            arrow.bounds = arrows[index];
-            arrow.states = states;
+            arrow.bounds = (*arrows[index]).bounds;
+            arrow.states = (*arrows[index]).drawn_state_set();
             arrow.key.set(PartKey{arrow_names[index], {}, {}});
             paint_part(painter, *this, arrow);
             arrow.role = PartRole::glyph;
             arrow.mark = marks[index];
+            arrow.bounds = (*glyphs[index]).bounds;
+            arrow.states = (*glyphs[index]).drawn_state_set();
             arrow.key.set(PartKey{glyph_names[index], {}, {}});
             paint_part(painter, *this, arrow);
         }
@@ -657,18 +684,17 @@ void ValueBar::on_paint(Painter& painter, Rect) {
         PartPaint validation;
         validation.family = ControlVisualRole::editor;
         validation.role = PartRole::validation;
-        validation.bounds = track;
-        validation.states = states;
+        validation.bounds = declared.validation.bounds;
+        validation.states = declared.validation.drawn_state_set();
         validation.key.set(PartKey{"validation", {}, {}});
         paint_part(painter, *this, validation);
     }
-    if (focused_ && !editing_) {
+    if (focused_in_surface() && !editing_) {
         PartPaint focus;
         focus.family = ControlVisualRole::editor;
         focus.role = PartRole::focus;
-        focus.bounds = track;
-        focus.states = states;
-        focus.states.insert(AnatomyState::focus_visible);
+        focus.bounds = declared.focus.bounds;
+        focus.states = declared.focus.drawn_state_set();
         focus.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, focus);
     }
@@ -678,16 +704,17 @@ void ValueBar::on_paint(Painter& painter, Rect) {
 // colour over the track's face, and the fill text colour over the fill's
 // face (the fill over the track).
 ValueBarContrast ValueBar::fill_text_contrast() const {
-    const Theme& theme = effective_theme();
+    // The theme for its own contrast measurement; the recipes are the product's.
+    const Theme& theme = product::theme_of(*this);
     const AnatomyStateSet states = anatomy_states();
     const ControlVisualContext context = part_visual_context(*this, states);
-    const ResolvedControlRecipe label_recipe = theme.resolve(*this, ControlVisualRole::editor, context, states, "label");
-    const ResolvedControlRecipe track_recipe = theme.resolve(*this, ControlVisualRole::editor, context, states, "track");
+    const ResolvedControlRecipe label_recipe = product::part_recipe(*this, ControlVisualRole::editor, context, states, "label");
+    const ResolvedControlRecipe track_recipe = product::part_recipe(*this, ControlVisualRole::editor, context, states, "track");
     AnatomyStateSet fill_states = states;
     fill_states.insert(AnatomyState::selected);
     const ControlVisualContext fill_context = part_visual_context(*this, fill_states);
     const ResolvedControlRecipe fill_recipe =
-        theme.resolve(*this, ControlVisualRole::progress, fill_context, fill_states, "fill");
+        product::part_recipe(*this, ControlVisualRole::progress, fill_context, fill_states, "fill");
     const Color over_fill = over_fill_text_colour(states);
     const detail::FillTextContrast measured = detail::measure_fill_text_contrast(
         theme, context, ControlVisualRole::progress, label_recipe.recipe().text, track_recipe.recipe().material,
@@ -840,8 +867,8 @@ void ValueBar::on_key_down(KeyEventArgs& arguments) {
 }
 
 void ValueBar::on_focus_changed(bool focused) {
-    focused_ = focused;
-    invalidate(Dirty::paint | Dirty::semantics);
+    static_cast<void>(focused);
+    invalidate(Dirty::semantics);
 }
 
 bool ValueBar::begin_keyboard_drag() {

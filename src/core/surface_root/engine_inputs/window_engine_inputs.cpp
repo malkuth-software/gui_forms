@@ -12,10 +12,14 @@
 #include "../../display/recording_painter/recording_painter.hpp"
 #include "../overlay/overlay_attachment.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <new>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 #include <stxlib/optional.hpp>
 #include <vector>
 
@@ -78,6 +82,9 @@ stxlib::Optional<double> SurfaceRoot::published_value(std::string_view name) con
 }
 
 SurfaceRoot::EnginePaintPlace SurfaceRoot::engine_paint_place(const Control& control, const Painter& painter) const {
+    // Asked during a specification run, the engine is painting at once (an
+    // effect instance, a part past the bound): noted (stage B, 2.4).
+    if (specifying_parts_ != nullptr) note_specification_painted_at_once();
     EnginePaintPlace place{};
     const Painter* const recorder = recording_painter_;
     if (recording_control_ != nullptr && recorder == &painter) {
@@ -92,6 +99,12 @@ SurfaceRoot::EnginePaintPlace SurfaceRoot::engine_paint_place(const Control& con
 
 void SurfaceRoot::note_engine_paint(PartRecordHandle handle, std::uint64_t inputs_read, const Control& painted_by,
                                Rect extent) {
+    if (detail::ControlTreeAccess::indexed_by(painted_by, segment())) {
+        const detail::tracker::Slot slot = detail::ControlTreeAccess::link_slot(painted_by);
+        const PartOwnerKey owner{slot.index, slot.generation};
+        engine_parts_.note_paint(handle, inputs_read, painted_by.stable_id().value(), owner, extent);
+        return;
+    }
     engine_parts_.note_paint(handle, inputs_read, painted_by.stable_id().value(), extent);
 }
 
@@ -108,11 +121,23 @@ void SurfaceRoot::note_engine_pointer(const PointerEvent& event) {
 }
 
 bool SurfaceRoot::damage_engine_part(const EnginePartRecord& record, EngineDamage& damage) {
-    const Control::Ptr recorded_by = find(record.painted_by);
-    if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, control_table()) || !(*recorded_by).is_alive()) return false;
+    // By the painting control's slot when the paint gave it (stage B, 2.4),
+    // else by its stable ID.
+    Control::Ptr recorded_by{};
+    if (record.painted_by_owner_known) {
+        const detail::tracker::Slot slot{record.painted_by_owner.index, record.painted_by_owner.generation};
+        detail::tracker::Record* const held = segment_.record_at(slot);
+        if (held != nullptr) recorded_by = detail::ControlTreeAccess::control_of(*held).shared_from_this();
+    } else {
+        recorded_by = find(record.painted_by);
+    }
+    if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, segment()) || !(*recorded_by).is_alive()) return false;
     const Rect extent = Rect::intersection(record.extent, (*recorded_by).client_rectangle());
     if (extent.empty()) return false;
-    (*recorded_by).invalidate(extent);
+    // A presenting mark (stage B, 2.4): the recording control is recorded
+    // again from its specification, its routines not run; with retained
+    // presenting off, or nothing to present from, today's invalidate(extent).
+    mark_present_again(*recorded_by, extent);
     damage.parts = damage.parts + 1U;
     damage.area = damage.area + extent.area();
     return true;
@@ -134,19 +159,34 @@ void SurfaceRoot::damage_engine_readers(std::uint64_t inputs, bool hot_only) {
 void SurfaceRoot::damage_backplane_readers(const Rect* damage) {
     backplane_generation_ = backplane_generation_ + 1U;
     EngineDamage damaged{};
-    for (std::size_t slot = 0; slot < engine_parts_.slot_count(); ++slot) {
+    // The readers alone (EnginePartTable::backplane_reader_slots), not
+    // every slot: a page's first layout damages once per resized control.
+    // Damage never makes or releases records.
+    for (const std::uint32_t slot : engine_parts_.backplane_reader_slots()) {
         const EnginePartRecord* const record = engine_parts_.record_in_slot(slot);
         if (record == nullptr || !(*record).reads_backplane) continue;
         if (damage != nullptr) {
             const Control::Ptr recorded_by = find((*record).painted_by);
-            if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, control_table())) continue;
+            if (!recorded_by || !detail::ControlTreeAccess::indexed_by(*recorded_by, segment())) continue;
             const Rect extent = frame_to_outer(local_frame_of(*recorded_by), (*record).extent);
             if (Rect::intersection(extent, *damage).empty()) continue;
+        }
+        // Damaged by a description (the backplane's chunk collected): the
+        // reader is presented after the backplane plane's descriptions and
+        // the window's image, in this frame, rather than the next
+        // (describe_next; present_backplane_readers).
+        if (describing_now()) {
+            if (std::find(backplane_readers_owed_.begin(), backplane_readers_owed_.end(), slot) ==
+                backplane_readers_owed_.end()) {
+                backplane_readers_owed_.push_back(slot);
+            }
+            continue;
         }
         static_cast<void>(damage_engine_part(*record, damaged));
     }
     if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
 }
+
 
 void SurfaceRoot::damage_pattern_waiters(PatternGeneration generation) {
     switch (generation) {
@@ -164,18 +204,55 @@ void SurfaceRoot::damage_pattern_waiters(PatternGeneration generation) {
         if (damaged.parts > 0U) metrics_.record_engine_input_damage(damaged.parts, damaged.area);
         return;
     }
-    case PatternGeneration::made_unrecorded:
-        // A part without a record drew a ground and recorded no place:
-        // every control repaints, and glass sees the backplane again.
-        mark_subtree_dirty(*root_, invalidation::paint_only);
-        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-            if (const Control::Ptr overlay_root = (*overlay).overlay()) mark_subtree_dirty(*overlay_root, invalidation::paint_only);
+    case PatternGeneration::made_unrecorded: {
+        // A raster without a record drew a ground (invalidation study C7):
+        // the controls recorded drawing one repaint, the backplane is drawn
+        // again if it drew one, and glass sees the backplane again. Only a
+        // drawer that could not be recorded repaints every control.
+        if (pattern_drawers_unknown_) {
+            mark_subtree_dirty(*root_, invalidation::paint_only);
+            for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+                if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+                    mark_subtree_dirty(*overlay_root, invalidation::paint_only);
+                }
+            }
+        } else {
+            for (const std::string& stable_id : pattern_drawers_) {
+                const Control::Ptr drawer = find(stable_id);
+                if (drawer && detail::ControlTreeAccess::indexed_by(*drawer, segment())) {
+                    mark_dirty(*drawer, invalidation::paint_only);
+                }
+            }
         }
+        if (backplane_awaits_pattern_) {
+            add_damage_all_planes(Rect{0.0, 0.0, client_extent_.width(), client_extent_.height()});
+            touch_paint();
+        }
+        pattern_drawers_.clear();
+        pattern_drawers_unknown_ = false;
+        backplane_awaits_pattern_ = false;
         damage_backplane_readers(nullptr);
         return;
     }
+    }
     // A generation outside the enumeration repaints nothing.
     return;
+}
+
+void SurfaceRoot::note_pattern_drawer(const Control* drawer) {
+    if (drawer == nullptr || pattern_drawers_.size() >= maximum_pattern_drawers) {
+        pattern_drawers_unknown_ = true;
+        return;
+    }
+    const std::string_view stable_id = detail::ControlTreeAccess::stable_id_(*drawer).value();
+    for (const std::string& noted : pattern_drawers_) {
+        if (noted == stable_id) return;
+    }
+    try {
+        pattern_drawers_.emplace_back(stable_id);
+    } catch (const std::bad_alloc&) {
+        pattern_drawers_unknown_ = true;
+    }
 }
 
 void SurfaceRoot::damage_finish_tile_waiters() {

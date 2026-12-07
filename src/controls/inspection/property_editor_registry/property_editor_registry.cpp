@@ -1,4 +1,5 @@
 #include "gui_forms/inspection/property_editor_registry/property_editor_registry.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/controls/color_value_editor.hpp"
@@ -45,7 +46,7 @@ struct NumericEditorCommitRelay final {
         // The commit handler is the inspector's client: called behind the
         // fail-fast gate, as an event handler is.
         BindingValue committed_value{value};
-        detail::call_object_failing_fast("property_editor.committed", committed, committed_value);
+        detail::call_out_last_gated("property_editor.committed", committed, committed_value);
     }
 };
 
@@ -88,7 +89,7 @@ struct FlagsEditorCommitRelay final {
         // The commit handler is the inspector's client: called behind the
         // fail-fast gate, as an event handler is.
         BindingValue committed_value{value};
-        detail::call_object_failing_fast("property_editor.committed", committed, committed_value);
+        detail::call_out_last_gated("property_editor.committed", committed, committed_value);
     }
 };
 
@@ -131,7 +132,7 @@ struct ColorEditorCommitRelay final {
         // The commit handler is the inspector's client: called behind the
         // fail-fast gate, as an event handler is.
         BindingValue committed_value{value};
-        detail::call_object_failing_fast("property_editor.committed", committed, committed_value);
+        detail::call_out_last_gated("property_editor.committed", committed, committed_value);
     }
 };
 
@@ -318,7 +319,8 @@ std::optional<PropertyEditorBinding> PropertyEditorRegistry::create(
     // passes on to create's caller (PropertyGrid reports it through
     // edit_failed); anything else fails fast.
     std::optional<gui_forms::PropertyEditorBinding> result =
-        detail::call_object_relaying("property_editor.factory", (*found).second, request);
+        detail::call_out_held_relaying("property_editor.factory", (*found).second, request);
+    // (The registry is a value its caller holds across the factory: held.)
     if (!result) return {};
     if (!(*result).control || !(*(*result).control).is_alive() ||
         (*(*result).control).parent() || ((*(*result).control).attached_window() != nullptr) ||

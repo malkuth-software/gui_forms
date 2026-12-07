@@ -14,6 +14,11 @@ enum class ComponentState : std::uint32_t {
     alive = 0xA5A55A5AU,
     disposing = 0x3C3CC3C3U,
     disposed = 0x69699696U,
+    // Debug builds only (callback lifetimes, poisoning): written by the
+    // destructor as its last act, so a use of a destroyed component that
+    // reads its state (is_alive, component_state, dispose) fails fast at
+    // the use while the storage is not yet reused.
+    destroyed = 0xF00F0FF0U,
 };
 
 } // namespace gui_forms

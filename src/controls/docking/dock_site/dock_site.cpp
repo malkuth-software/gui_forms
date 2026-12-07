@@ -7,8 +7,9 @@
 #include "../../panel/details_columns.hpp"
 
 #include "gui_forms/delegate.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -23,6 +24,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -113,6 +115,8 @@ DockSite::DockSite(StableId stable_id, DockWorkspace& workspace, DockSiteId floa
       flyout_slide_(*this, MotionCurve::timed(flyout_slide_duration, MotionEasing::linear), 1.0) {
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(PaintPlane::control);
+    // Its routines draw the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(DockSite));
     stamp_motion_.set_listener(MotionListener::bind<DockSite, &DockSite::on_drag_motion>(*this));
     tile_fade_.set_listener(MotionListener::bind<DockSite, &DockSite::on_drag_motion>(*this));
     flyout_slide_.set_listener(MotionListener::bind<DockSite, &DockSite::on_slide_motion>(*this));
@@ -329,10 +333,54 @@ DockNodeId DockSite::site_root() const {
     return (*site).root;
 }
 
+namespace {
+
+// Clears DockSite::realize's flags when it leaves (DockSite::realize).
+class RealizingReset final {
+public:
+    RealizingReset(bool* const realizing, bool* const again) noexcept : realizing_(realizing), again_(again) {}
+    RealizingReset(const RealizingReset&) = delete;
+    RealizingReset& operator=(const RealizingReset&) = delete;
+    RealizingReset(RealizingReset&&) = delete;
+    RealizingReset& operator=(RealizingReset&&) = delete;
+    ~RealizingReset() {
+        if (realizing_ == nullptr) return;
+        *realizing_ = false;
+        *again_ = false;
+    }
+    // The site is gone: its flags are not touched.
+    void abandon() noexcept { realizing_ = nullptr; }
+
+private:
+    bool* realizing_;
+    bool* again_;
+};
+
+} // namespace
+
 // Brings the views in line with the site's tree: one per stack in tree
 // order, reused by node identity, each holding its stack's panels.
 void DockSite::realize() {
-    if (workspace_ == nullptr || !is_alive()) return;
+    if (realizing_) {
+        realize_again_ = true;
+        return;
+    }
+    realizing_ = true;
+    // Cleared at the end, and when a pass throws (the site is then alive),
+    // so later realizes are not deferred forever; abandoned when a pass
+    // reports the site destroyed.
+    RealizingReset reset{&realizing_, &realize_again_};
+    do {
+        realize_again_ = false;
+        if (!realize_pass()) {
+            reset.abandon();
+            return;
+        }
+    } while (realize_again_);
+}
+
+bool DockSite::realize_pass() {
+    if (workspace_ == nullptr || !is_alive()) return true;
     const DockLayout& layout = (*workspace_).layout();
     // Frames give their content back before any stack view takes it.
     const bool frames = document_frames_shown();
@@ -396,13 +444,21 @@ void DockSite::realize() {
     for (StackSlot& slot : stacks_) remove_slot(slot);
     stacks_ = std::move(next);
     std::size_t child_index = 0U;
+    std::vector<DockNodeId> realized{};
+    realized.reserve(stacks_.size());
     for (StackSlot& slot : stacks_) {
         if (!slot.in_flyout) {
             static_cast<void>(set_child_index_from_top((*slot.view).runtime_id(), child_index));
             ++child_index;
         }
-        sync_pages(slot, *layout.find_node(slot.stack));
+        realized.push_back(slot.stack);
     }
+    // Each stack by its node: syncing one raises its page set's events,
+    // whose handlers are application code (audit M8).
+    for (const DockNodeId stack : realized) {
+        if (!sync_pages(stack)) return false;
+    }
+    if (workspace_ == nullptr) return true;
     // The document frames stack below the stack views.
     if (frames) realize_frames(child_index);
     // The drag layer paints over every stack.
@@ -411,10 +467,20 @@ void DockSite::realize() {
     sync_frame_buttons_on_strip();
     update_focus_regions();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    return true;
 }
 
-void DockSite::sync_pages(StackSlot& slot, const DockNode& node) {
-    PageView& view = *slot.view;
+bool DockSite::sync_pages(const DockNodeId stack) {
+    if (workspace_ == nullptr) return true;
+    const StackSlot* const found_slot = slot_for(stack);
+    const DockNode* const found_node = (*workspace_).layout().find_node(stack);
+    if (found_slot == nullptr || found_node == nullptr || !(*found_slot).view) return true;
+    // The node is copied and the view held: the page set's events run
+    // application code, which may change the layout or replace stacks_.
+    const DockNode node = *found_node;
+    const std::shared_ptr<StackView> held = (*found_slot).view;
+    const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
+    PageView& view = *held;
     PageSet& pages = view.pages();
     syncing_ = true;
     {
@@ -426,7 +492,7 @@ void DockSite::sync_pages(StackSlot& slot, const DockNode& node) {
             const PageId page = pages.record_at(PagePosition{position}).id;
             const DockPanelId panel(page.value);
             if (std::find(node.panels.begin(), node.panels.end(), panel) == node.panels.end() ||
-                dragged_out(slot.stack, panel)) {
+                dragged_out(stack, panel)) {
                 static_cast<void>(pages.remove(page));
             }
         }
@@ -435,7 +501,7 @@ void DockSite::sync_pages(StackSlot& slot, const DockNode& node) {
         std::size_t shown = 0U;
         for (std::size_t index = 0; index < node.panels.size(); ++index) {
             const DockPanelId& panel = node.panels[index];
-            if (dragged_out(slot.stack, panel)) continue;
+            if (dragged_out(stack, panel)) continue;
             const std::size_t place_index = shown;
             ++shown;
             const PageId page{panel.value};
@@ -461,13 +527,18 @@ void DockSite::sync_pages(StackSlot& slot, const DockNode& node) {
             }
         }
         if (!node.panels.empty() && node.selected < node.panels.size() &&
-            !dragged_out(slot.stack, node.panels[node.selected])) {
+            !dragged_out(stack, node.panels[node.selected])) {
             const PageId selected{node.panels[node.selected].value};
             static_cast<void>(pages.select(selected, PageSelectionCause::programmatic));
         }
         batch.close();
     }
+    if (!caller.survived()) return false;
     syncing_ = false;
+    // The slot again by its node: the events may have realized the site.
+    StackSlot* const again = slot_for(stack);
+    if (workspace_ == nullptr || again == nullptr || (*again).view != held) return true;
+    StackSlot& slot = *again;
     const stxlib::Optional<DockPanelId> panel = selected_panel(slot);
     set_slot_title(slot, panel.present() ? (*workspace_).panel_title((*panel.value())) : std::string{});
     // A tool stack shows its tabs only with two or more panels; behind side
@@ -482,6 +553,7 @@ void DockSite::sync_pages(StackSlot& slot, const DockNode& node) {
         strip.visible = strip_shown;
         view.invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test);
     }
+    return true;
 }
 
 // The selected panel of a stack being shown gets its content, created by
@@ -490,22 +562,25 @@ void DockSite::sync_pages(StackSlot& slot, const DockNode& node) {
 // makes (show_panel, activate_panel, hide_panel, add_panels) realizes the
 // site again, which replaces stacks_. The view is held across the
 // factory, and the content is given only if the stack's slot still holds
-// that view (A-gf-controls-03-F2).
-void DockSite::supply_content(DockNodeId stack) {
+// that view (A-gf-controls-03-F2). Whether the site survived the factory.
+bool DockSite::supply_content(DockNodeId stack) {
     const StackSlot* const slot = slot_for(stack);
     if (workspace_ == nullptr || slot == nullptr || !(*slot).view || ((*slot).collapsed && !(*slot).in_flyout)) {
-        return;
+        return true;
     }
     const stxlib::Optional<DockPanelId> panel = selected_panel(*slot);
-    if (panel.absent()) return;
+    if (panel.absent()) return true;
     const std::shared_ptr<StackView> view = (*slot).view;
     const PageId page{((*panel.value())).value};
-    if ((*view).page_content(page)) return;
+    if ((*view).page_content(page)) return true;
+    const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
     const Control::Ptr content = (*workspace_).create_panel_content((*panel.value()));
-    if (!content) return;
+    if (!caller.survived()) return false;
+    if (!content || workspace_ == nullptr) return true;
     const StackSlot* const after = slot_for(stack);
-    if (after == nullptr || (*after).view != view) return;
+    if (after == nullptr || (*after).view != view) return true;
     static_cast<void>((*view).set_page_content(page, content));
+    return true;
 }
 
 // The stacks are the window's F6 regions in tree order, where the site's
@@ -594,11 +669,19 @@ void DockSite::on_layout_changed(const DockLayoutChange&) {
     if (flyout_panel().present()) {
         StackSlot* const slot = slot_for(flyout_stack_id());
         if (slot != nullptr && (*slot).in_flyout) {
+            const DockNodeId stack = (*slot).stack;
+            const std::shared_ptr<StackView> held = (*slot).view;
+            const DockPanelId shown = flyout_panel().take();
+            const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
             syncing_ = true;
-            static_cast<void>((*(*slot).view).pages().select(PageId{(flyout_panel().take()).value}, PageSelectionCause::programmatic));
+            static_cast<void>((*held).pages().select(PageId{shown.value}, PageSelectionCause::programmatic));
+            // The selection's handlers are application code (audit M8).
+            if (!caller.survived()) return;
             syncing_ = false;
-            set_slot_title(*slot, (*workspace_).panel_title(flyout_panel().take()));
-            supply_content(flyout_stack_id());
+            StackSlot* const again = slot_for(stack);
+            if (again == nullptr || (*again).view != held || workspace_ == nullptr) return;
+            set_slot_title(*again, (*workspace_).panel_title(shown));
+            if (!supply_content(stack)) return;
             place_flyout();
         }
     }
@@ -668,7 +751,8 @@ void DockSite::on_view_selection(DockNodeId stack, const PageSelectionChange& ch
 
 void DockSite::on_view_content(DockNodeId stack, const PageContentRequest&) {
     if (syncing_) return;
-    supply_content(stack);
+    // Nothing of the site is used after it.
+    static_cast<void>(supply_content(stack));
 }
 
 // A document tab's close (the accessibility action until the document
@@ -768,7 +852,7 @@ void DockSite::focus_panel(const DockPanelId& panel) {
         return;
     }
     if ((*slot).collapsed && !(*slot).in_flyout) return;
-    supply_content(location.stack);
+    if (!supply_content(location.stack)) return;
     // The factory may have edited the layout: the slot is found again.
     slot = slot_for(location.stack);
     if (slot == nullptr || !(*slot).view) return;
@@ -923,23 +1007,36 @@ void DockSite::on_detaching_from_window(SurfaceRoot& former_window) noexcept {
 // The flyout takes the stack's view (it needs StackView, defined here); the
 // rest of auto-hide is in dock_site_auto_hide.cpp.
 void DockSite::move_view_to_flyout(StackSlot& slot) {
-    const Control::Ptr view = slot.view;
-    static_cast<void>(remove_child((*view).runtime_id()));
+    // The slot is named by its node from here: flyout_adopt and the
+    // selection raise events whose handlers are application code, and a
+    // layout edit they make replaces stacks_ (audit M8).
+    const DockNodeId stack = slot.stack;
+    const std::shared_ptr<StackView> held = slot.view;
+    const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
+    static_cast<void>(remove_child((*held).runtime_id()));
     slot.in_flyout = true;
-    flyout_adopt(view);
-    const std::shared_ptr<PageStrip>& strip = (*slot.view).strip();
+    flyout_adopt(held);
+    if (!caller.survived()) return;
+    const std::shared_ptr<PageStrip> strip = (*held).strip();
     if (strip && (*strip).visible.read()) (*strip).visible = false;
+    if (!flyout_panel().present()) return;
+    const DockPanelId shown = flyout_panel().take();
     // The side tab chose the panel: the view shows it without a layout edit.
     syncing_ = true;
-    static_cast<void>((*slot.view).pages().select(PageId{(flyout_panel().take()).value}, PageSelectionCause::programmatic));
+    static_cast<void>((*held).pages().select(PageId{shown.value}, PageSelectionCause::programmatic));
+    if (!caller.survived()) return;
     syncing_ = false;
-    set_slot_title(slot, (*workspace_).panel_title(flyout_panel().take()));
-    supply_content(slot.stack);
+    StackSlot* const again = slot_for(stack);
+    if (again == nullptr || (*again).view != held || workspace_ == nullptr) return;
+    set_slot_title(*again, (*workspace_).panel_title(shown));
+    // Nothing of the site is used after it.
+    static_cast<void>(supply_content(stack));
 }
 
 void DockSite::move_view_to_site(StackSlot& slot) {
     Control* const flyout_root = flyout_root_ptr();
     if (!slot.in_flyout || flyout_root == nullptr || !slot.view) return;
+    const DockNodeId stack = slot.stack;
     const Control::Ptr view = (*flyout_root).remove_child((*slot.view).runtime_id());
     slot.in_flyout = false;
     if (view) {
@@ -947,8 +1044,7 @@ void DockSite::move_view_to_site(StackSlot& slot) {
         set_child_layout_collapsed(view, true);
     }
     if (workspace_ == nullptr) return;
-    const DockNode* const node = (*workspace_).layout().find_node(slot.stack);
-    if (node != nullptr) sync_pages(slot, *node);
+    if (!sync_pages(stack)) return;
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
@@ -1218,9 +1314,7 @@ DockSite::PreviousPass DockSite::begin_layout_pass() {
 void DockSite::hold_out_dragged_page() {
     if (drag_.phase != DockDragPhase::dragging || !drag_.panel_only || drag_.page_held_out) return;
     drag_.page_held_out = true;
-    StackSlot* const source = slot_for(drag_.source_stack);
-    const DockNode* const node = (*workspace_).layout().find_node(drag_.source_stack);
-    if (source != nullptr && node != nullptr) sync_pages(*source, *node);
+    static_cast<void>(sync_pages(drag_.source_stack));
 }
 
 // The side strips' bands come off the edges first: those of the auto-hidden
@@ -1320,12 +1414,16 @@ void DockSite::finish_layout_pass(const PreviousPass& previous, Size surface, bo
     std::vector<DockNodeId> shown_stacks;
     shown_stacks.reserve(stacks_.size());
     for (const StackSlot& slot : stacks_) shown_stacks.push_back(slot.stack);
-    for (const DockNodeId stack : shown_stacks) supply_content(stack);
+    for (const DockNodeId stack : shown_stacks) {
+        if (!supply_content(stack)) return;
+    }
     // The frames' content likewise, over their documents copied first.
     std::vector<DockPanelId> framed{};
     framed.reserve(frames_.size());
     for (const FrameSlot& slot : frames_) framed.push_back(slot.panel);
-    for (const DockPanelId& panel : framed) supply_frame_content(panel);
+    for (const DockPanelId& panel : framed) {
+        if (!supply_frame_content(panel)) return;
+    }
     if (drag_layer_) set_child_layout(drag_layer_, Rect{0.0, 0.0, surface.width, surface.height});
     if (drag_.phase == DockDragPhase::dragging) plan_drag_targets();
     if (drag_.phase == DockDragPhase::settling) place_settle_target();
@@ -1511,7 +1609,7 @@ void DockSite::on_paint(Painter& painter, Rect) {
     part.font = caption_font();
     part.family = ControlVisualRole::panel;
     part.role = PartRole::well;
-    part.bounds = document_area_;
+    part.bounds = parts().document_area.bounds;
     // The workspace's area colour (DockBackColor) is the well's authored
     // background; the theme engine paints it (and withdraws it under high
     // contrast).
@@ -1525,7 +1623,7 @@ void DockSite::on_paint(Painter& painter, Rect) {
         const SeamParts parts = seam_parts(seam);
         const std::string& item = seams_[seam].item;
         part.family = ControlVisualRole::panel;
-        part.states = seam_states(seam);
+        part.states = parts.seam_bar.drawn_state_set();
         part.role = PartRole::seam;
         part.bounds = parts.seam_bar.bounds;
         part.key.set(PartKey{"seam_bar", item, {}});
@@ -1541,6 +1639,7 @@ void DockSite::on_paint(Painter& painter, Rect) {
     for (std::size_t index = 0; index < stacks_.size(); ++index) {
         const StackSlot& slot = stacks_[index];
         if (slot.collapsed || slot.kind != DockNodeKind::tool_stack || slot.caption.empty()) continue;
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, slot.caption);
         paint_caption(painter, *this, slot, index, Point{});
     }
 }
@@ -1549,8 +1648,7 @@ void DockSite::on_paint(Painter& painter, Rect) {
 // `offset` into the surface's (the site's own, or the flyout's).
 void DockSite::paint_caption(Painter& painter, const Control& surface, const StackSlot& slot, std::size_t index,
                              Point offset) const {
-    const CaptionGeometry placed = caption_geometry(slot.caption, slot.pin_visible, slot.close_visible);
-    const AnatomyStateSet states = stack_states(slot);
+    const StackParts declared = stack_parts(slot, index);
     // The stack item's identity: its node's, so that each part carries its
     // anatomy name (the `stack` item system's) and theme rules reach it.
     const std::string& item = slot.item;
@@ -1560,25 +1658,25 @@ void DockSite::paint_caption(Painter& painter, const Control& surface, const Sta
     // and the line are the default theme's (T4, decision DK-41); today's
     // panel recipe draws its selected face.
     part.family = ControlVisualRole::panel;
-    part.states = states;
+    part.states = declared.caption.drawn_state_set();
     part.role = PartRole::face;
-    part.bounds = moved(placed.caption, offset);
+    part.bounds = moved(declared.caption.drawn_bounds(), offset);
     part.key.set(PartKey{"caption", item, {}});
     paint_part(painter, surface, part);
-    if (states.contains(AnatomyState::current)) {
+    if (declared.caption.drawn_state_set().contains(AnatomyState::current)) {
         part.role = PartRole::keyline;
-        part.bounds = moved(placed.accent, offset);
+        part.bounds = moved(declared.caption_accent.drawn_bounds(), offset);
         part.key.set(PartKey{"caption_accent", item, {}});
         part.accent.set(AccentIndex{0U});
         paint_part(painter, surface, part);
         part.accent.reset();
     }
     part.role = PartRole::chip;
-    part.bounds = moved(placed.key, offset);
+    part.bounds = moved(declared.caption_key.drawn_bounds(), offset);
     part.key.set(PartKey{"caption_key", item, {}});
     paint_part(painter, surface, part);
     part.role = PartRole::caption;
-    part.bounds = moved(placed.label, offset);
+    part.bounds = moved(declared.caption_label.drawn_bounds(), offset);
     part.key.set(PartKey{"caption_label", item, {}});
     // The title as refresh_caption_text left it: whole, or shortened with
     // an ellipsis.
@@ -1589,7 +1687,7 @@ void DockSite::paint_caption(Painter& painter, const Control& surface, const Sta
     // mark in the caption's muted ink. A sheet hides it with a transparent
     // ink, `dock-site::part(caption-grip) { muted-color: transparent; }`
     // (owner, 2026-11-11).
-    const Rect grip = caption_grip(slot, placed);
+    const Rect grip = declared.caption_grip.drawn_bounds();
     if (!grip.empty()) {
         part.role = PartRole::grip;
         part.bounds = moved(grip, offset);
@@ -1599,21 +1697,24 @@ void DockSite::paint_caption(Painter& painter, const Control& surface, const Sta
     // The buttons: flat at rest with a plate when hot (the menu-item family,
     // as the tool strip's).
     const std::array<Zone, 3> zones{Zone::menu, Zone::pin, Zone::close};
-    const std::array<Rect, 3> buttons{placed.menu, placed.pin, placed.close};
-    const std::array<Rect, 3> glyphs{placed.menu_glyph, placed.pin_glyph, placed.close_glyph};
+    const std::array<const PartGeometry*, 3> buttons{&declared.caption_menu, &declared.caption_pin,
+                                                     &declared.caption_close};
+    const std::array<const PartGeometry*, 3> glyphs{&declared.caption_menu_glyph, &declared.caption_pin_glyph,
+                                                    &declared.caption_close_glyph};
     const std::array<PartMark, 3> marks{PartMark::chevron_down, PartMark::pin, PartMark::close};
     const std::array<std::string_view, 3> button_names{"caption_menu", "caption_pin", "caption_close"};
     const std::array<std::string_view, 3> glyph_names{"caption_menu_glyph", "caption_pin_glyph", "caption_close_glyph"};
     part.family = ControlVisualRole::menu_item;
     for (std::size_t button = 0; button < zones.size(); ++button) {
-        if (buttons[button].empty()) continue;
-        part.states = button_states(index, zones[button]);
+        if ((*buttons[button]).drawn_bounds().empty()) continue;
+        part.states = (*buttons[button]).drawn_state_set();
         part.role = PartRole::actuator;
-        part.bounds = moved(buttons[button], offset);
+        part.bounds = moved((*buttons[button]).drawn_bounds(), offset);
         part.key.set(PartKey{button_names[button], item, {}});
         paint_part(painter, surface, part);
         part.role = PartRole::glyph;
-        part.bounds = moved(glyphs[button], offset);
+        part.bounds = moved((*glyphs[button]).drawn_bounds(), offset);
+        part.states = (*glyphs[button]).drawn_state_set();
         part.mark = marks[button];
         part.key.set(PartKey{glyph_names[button], item, {}});
         paint_part(painter, surface, part);
@@ -2553,7 +2654,10 @@ bool DockSite::open_navigator(DockNavigatorList list, std::int32_t direction, Mo
     const std::size_t row = direction >= 0 ? std::min<std::size_t>(1U, count - 1U) : count - 1U;
     static_cast<void>(navigator.select(shown_list, row));
     navigator.release_modifier = release;
-    const Size wanted = navigator.measure(Size{absolute_bounds().width, absolute_bounds().height});
+    // Held: the site's own navigator, library-made; its measure runs no
+    // application code.
+    const Size wanted =
+        detail::call_out_held_to(&Control::measure, navigator, Size{absolute_bounds().width, absolute_bounds().height});
     const Rect absolute = absolute_bounds();
     const Rect placed = centred(absolute, wanted.width, wanted.height);
     navigator.set_requested_bounds(placed);
@@ -3010,6 +3114,8 @@ void DockSite::publish_part_geometry(std::span<PartGeometry> geometry) const {
         record.drag_stamp = PartGeometry::from_bounds(drag_.stamp);
         record.drag_stamp_label = PartGeometry::from_bounds(drag_label_bounds());
         if (drag_.picture.present()) record.drag_stamp_image = PartGeometry::from_bounds(drag_image_bounds());
+        // Without a picture the content well stands in, drawn there.
+        record.drag_stamp_image.drawn.set(drag_image_bounds());
     }
     const stxlib::Optional<DockDropTarget> target = drag_target();
     if (target.present()) {
@@ -3029,6 +3135,13 @@ void DockSite::publish_part_geometry(std::span<PartGeometry> geometry) const {
         if (hot_.zone == Zone::grip) grip.insert(AnatomyState::hot);
         if (grip_captured_) grip.insert(AnatomyState::captured);
         record.flyout_grip = with_states(placed.grip, grip, flyout_grip_states);
+        // Drawn on the flyout, in its coordinates; the grip in all its
+        // states.
+        const Point offset{-placed.revealed.x, -placed.revealed.y};
+        record.flyout_shadow.drawn.set(moved(placed.full, offset));
+        record.flyout_face.drawn.set(moved(placed.full, offset));
+        record.flyout_grip.drawn.set(moved(placed.grip, offset));
+        record.flyout_grip.drawn_states.set(grip);
     }
     write_parts(anatomy(), site_part_fields, record, geometry);
 }
@@ -3048,6 +3161,10 @@ DockSite::SeamParts DockSite::seam_parts(std::size_t seam) const {
     const double length = std::min(seam_grip_length, horizontal ? slot.bar.height : slot.bar.width);
     const Rect grip = horizontal ? centred(slot.bar, slot.bar.width, length) : centred(slot.bar, length, slot.bar.height);
     record.seam_grip = PartGeometry::from_bounds(grip);
+    // Drawn in the seam's states.
+    const AnatomyStateSet drawn_states = seam_states(seam);
+    record.seam_bar.drawn_states.set(drawn_states);
+    record.seam_grip.drawn_states.set(drawn_states);
     return record;
 }
 
@@ -3056,6 +3173,11 @@ DockSite::StackParts DockSite::stack_parts(const StackSlot& slot, std::size_t in
     record.stack_area = PartGeometry::from_bounds(slot.bounds);
     if (slot.kind != DockNodeKind::tool_stack || slot.caption.empty()) return record;
     const CaptionGeometry placed = caption_geometry(slot.caption, pin_shown(slot), close_shown(slot));
+    // Drawn from the caption's last refresh (its cached button flags),
+    // which equals the live layout whenever those are current; the buttons
+    // in their zones' states unfiltered.
+    const CaptionGeometry drawn = caption_geometry(slot.caption, slot.pin_visible, slot.close_visible);
+    const AnatomyStateSet drawn_states = stack_states(slot);
     record.caption = PartGeometry::from_bounds(placed.caption);
     if (stack_current(slot)) record.caption_accent = PartGeometry::from_bounds(placed.accent);
     record.caption_key = PartGeometry::from_bounds(placed.key);
@@ -3070,6 +3192,28 @@ DockSite::StackParts DockSite::stack_parts(const StackSlot& slot, std::size_t in
     record.caption_pin_glyph = with_states(placed.pin_glyph, pin, pin_glyph_states);
     record.caption_close = with_states(placed.close, close, close_button_states);
     record.caption_close_glyph = with_states(placed.close_glyph, close, glyph_states);
+    record.caption.drawn.set(drawn.caption);
+    record.caption_accent.drawn.set(drawn.accent);
+    record.caption_key.drawn.set(drawn.key);
+    record.caption_label.drawn.set(drawn.label);
+    record.caption_grip.drawn.set(caption_grip(slot, drawn));
+    record.caption_menu.drawn.set(drawn.menu);
+    record.caption_menu_glyph.drawn.set(drawn.menu_glyph);
+    record.caption_pin.drawn.set(drawn.pin);
+    record.caption_pin_glyph.drawn.set(drawn.pin_glyph);
+    record.caption_close.drawn.set(drawn.close);
+    record.caption_close_glyph.drawn.set(drawn.close_glyph);
+    record.caption.drawn_states.set(drawn_states);
+    record.caption_accent.drawn_states.set(drawn_states);
+    record.caption_key.drawn_states.set(drawn_states);
+    record.caption_label.drawn_states.set(drawn_states);
+    record.caption_grip.drawn_states.set(drawn_states);
+    record.caption_menu.drawn_states.set(menu);
+    record.caption_menu_glyph.drawn_states.set(menu);
+    record.caption_pin.drawn_states.set(pin);
+    record.caption_pin_glyph.drawn_states.set(pin);
+    record.caption_close.drawn_states.set(close);
+    record.caption_close_glyph.drawn_states.set(close);
     return record;
 }
 
@@ -3139,15 +3283,24 @@ void DockSite::publish_realized_item_geometry(std::size_t item, std::span<PartGe
     const std::size_t first_tile = seams_.size() + visible_stack_count();
     if (item >= first_tile) {
         const TileSlot tile = tile_at(item - first_tile);
-        TileParts record{};
-        record.tile = PartGeometry::from_bounds(tile.bounds);
-        record.tile_glyph = PartGeometry::from_bounds(tile_glyph_bounds(tile.bounds));
+        const TileParts record = tile_item_parts(tile);
         write_declared_parts(tile_parts_declared, tile_part_fields, record, geometry);
         return;
     }
     const std::size_t index = visible_stack_at(item - seams_.size());
     const StackParts record = stack_parts(stacks_[index], index);
     write_declared_parts(stack_parts_declared, stack_part_fields, record, geometry);
+}
+
+DockSite::TileParts DockSite::tile_item_parts(const TileSlot& tile) const {
+    TileParts record{};
+    record.tile = PartGeometry::from_bounds(tile.bounds);
+    record.tile_glyph = PartGeometry::from_bounds(tile_glyph_bounds(tile.bounds));
+    // Drawn in the tile's states.
+    const AnatomyStateSet drawn_states = tile_states(tile);
+    record.tile.drawn_states.set(drawn_states);
+    record.tile_glyph.drawn_states.set(drawn_states);
+    return record;
 }
 
 std::vector<DockSite::Seam> DockSite::realized_seams() const {

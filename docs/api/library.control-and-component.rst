@@ -246,6 +246,8 @@ Related types
      - Where the control sits across its layout region's inline axis (CSS justify-self).
    * - :cpp:class:`KeywordsCapability <gui_forms::KeywordsCapability>`
      - The control's help index keywords: ';' separates keywords and ',' a keyword from its subkeyword.
+   * - :cpp:class:`LayoutAuditRun <gui_forms::LayoutAuditRun>`
+     -  
    * - :cpp:class:`LayoutConstraint <gui_forms::LayoutConstraint>`
      - A measure query on both axes.
    * - :cpp:class:`LayoutDiagnostic <gui_forms::LayoutDiagnostic>`
@@ -2766,6 +2768,26 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: LayoutAuditRun final
+
+   ``#include <gui_forms/layout/diagnostics/layout_diagnostics.hpp>`` (:src:`source <include/gui_forms/layout/diagnostics/layout_diagnostics.hpp>`)
+
+   .. cpp:member:: std::string stable_id
+
+   .. cpp:member:: std::uint64_t runtime_id
+
+   .. cpp:member:: LayoutAuditKind kind
+
+      Default: ``{LayoutAuditKind::arrange}``.
+
+   .. cpp:member:: Size before
+
+      The control's arranged size before and after the run.
+
+   .. cpp:member:: Size after
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: LayoutConstraint final
 
    ``#include <gui_forms/layout/types/layout_types.hpp>`` (:src:`source <include/gui_forms/layout/types/layout_types.hpp>`)
@@ -3137,6 +3159,17 @@ Related types
    One declared part as published: its geometry in the control's local coordinate space after layout, and its own active states. ``present`` is false when the part does not exist in the control's current configuration (a track bar's fill in the classic style); ``bounds`` is then empty. Presence does not depend on transient state: a focus part is present while the control is unfocused. ``states`` holds only states the part's declaration lists, and no custom states.
 
 
+   .. rubric:: Properties
+
+   .. cpp:function:: Rect drawn_bounds() const noexcept
+
+      The rectangle the routine draws the part at: ``drawn`` when set, else ``bounds``.
+
+   .. cpp:function:: AnatomyStateSet drawn_state_set() const noexcept
+
+      The states the routine draws the part with: ``drawn_states`` when set, else ``states``.
+
+
    .. rubric:: Methods
 
    .. cpp:function:: static constexpr PartGeometry from_bounds(Rect bounds) noexcept
@@ -3162,6 +3195,12 @@ Related types
       The colours the application authored for the part, or none (PartPaint::authored_background and authored_foreground; owner decision T4-1).
 
    .. cpp:member:: stxlib::Optional<Color> authored_foreground
+
+   .. cpp:member:: stxlib::Optional<Rect> drawn
+
+      Where and in which states the class's paint routine draws the part, when that differs from what it publishes (structure refactor stage C, 2.10): set by the class's part declaration (publish_part_geometry, publish_realized_item_geometry) to what the routine computes, and read by the routine through drawn_bounds() and drawn_state_set(). Facts for the routine and the checked comparison only: no answer carries them (operator== ignores them, fill_part_geometry and fill_realized_item_geometry hand them to no caller).
+
+   .. cpp:member:: stxlib::Optional<AnatomyStateSet> drawn_states
 
 .. cpp:namespace:: gui_forms
 
@@ -3850,6 +3889,8 @@ Enumerations
 
    .. cpp:enumerator:: disposed
 
+   .. cpp:enumerator:: destroyed
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: ContentAlignment
@@ -4209,6 +4250,16 @@ Enumerations
    .. cpp:enumerator:: space_around
 
    .. cpp:enumerator:: space_evenly
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: LayoutAuditKind
+
+   ``#include <gui_forms/layout/diagnostics/layout_diagnostics.hpp>`` (:src:`source <include/gui_forms/layout/diagnostics/layout_diagnostics.hpp>`)
+
+   .. cpp:enumerator:: measure
+
+   .. cpp:enumerator:: arrange
 
 .. cpp:namespace:: gui_forms
 
@@ -4815,13 +4866,89 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr TypeTag<stxlib::Optional<CursorKind>> optional_cursor_kind
 
+.. cpp:namespace:: gui_forms::product
+
+``#include <gui_forms/control/product/resolved_product.hpp>`` (:src:`source <include/gui_forms/control/product/resolved_product.hpp>`)
+
+.. cpp:function:: const ControlVisualRecipe& floor_recipe(const Control& control, ControlVisualRole role, ControlVisualContext context) noexcept
+
+   --- A part's look in a state. The family's recipe in ``context`` before any rule (Theme::resolve(role, context)): the floor a control's own drawing reads.
+
+.. cpp:function:: ResolvedControlRecipe part_recipe(const Control& control, ControlVisualRole role, ControlVisualContext context)
+
+   The control's recipe for ``role`` with its rules in place (Theme::resolve(control, ...)), in ``context``'s states, or in ``states``, for a named part, with another control type's rules, for an item.
+
+.. cpp:function:: ResolvedControlRecipe part_recipe(const Control& control, ControlVisualRole role, ControlVisualContext context, AnatomyStateSet states)
+
+.. cpp:function:: ResolvedControlRecipe part_recipe(const Control& control, ControlVisualRole role, ControlVisualContext context, AnatomyStateSet states, std::string_view part)
+
+.. cpp:function:: ResolvedControlRecipe part_recipe(const Control& control, ControlVisualRole role, ControlVisualContext context, AnatomyStateSet states, std::string_view part, std::string_view control_type)
+
+.. cpp:function:: ThemeEngine::PartPlan part_plan(const Control& control, const PartPaint& part)
+
+   The engine's plan for a part before it is painted (ThemeEngine::plan): a decision a control makes from what its theme would draw.
+
+.. cpp:function:: ResolvedFont part_font(const Control& control, FontSpec own) noexcept
+
+   The control's primary font with its rules' font fields (Theme:: resolve_font), or a named part's in ``states``.
+
+.. cpp:function:: ResolvedFont part_font(const Control& control, FontSpec own, std::string_view part, AnatomyStateSet states) noexcept
+
+.. cpp:function:: CanvasLook canvas_look(const Control& control, ControlVisualContext context)
+
+   A drawing canvas's look (resolve_canvas_look) in ``context``, or an item's.
+
+.. cpp:function:: CanvasLook canvas_look(const Control& control, ControlVisualContext context, const CanvasItem& item)
+
+.. cpp:function:: void make_current(const Control& control)
+
+   --- Control-wide answers. The resolve engine's step for one control (structure refactor E-3): its kept resolutions made current for what its parts are made of now (a table filled under older content marks is cleared), its style place made again where it is stale, and its clarity kept, before any routine runs. The recipes and plans themselves are filled at first use and kept.
+
+.. cpp:function:: bool declares_clarity(const Control& control) noexcept
+
+   Whether the control's rules declare it clear (Theme::declares_clarity).
+
+.. cpp:function:: std::shared_ptr<const PaintGroupEffect> content_effect(const Control& control)
+
+   The content effect its rules give it (Theme::control_content_effect).
+
+.. cpp:function:: bool rules_use_ancestors(const Control& control) noexcept
+
+   Whether any of its theme's rules match through ancestors.
+
+.. cpp:function:: stxlib::Optional<ThemeRoleColours> application_role(const Control& control, std::string_view name, const MediaFacts& media) noexcept
+
+   An application colour role's colours as its theme declares them for ``media`` (Theme::application_role).
+
+.. cpp:function:: const ThemeTypographyTokens& typography(const Control& control) noexcept
+
+   --- Theme-wide values.
+
+.. cpp:function:: const ThemeStructureTokens& structure(const Control& control) noexcept
+
+.. cpp:function:: bool scroll_arrows(const Control& control) noexcept
+
+   Whether the theme's scroll bars have arrow buttons taking room.
+
+.. cpp:function:: Color accent_colour(const Control& control, AccentIndex index) noexcept
+
+   The accent ramp's colour at ``index`` (wrapping), and the ramp's size.
+
+.. cpp:function:: std::size_t accent_ramp_size(const Control& control) noexcept
+
+.. cpp:function:: const BasicControlStyle& basic_style(const Control& control) noexcept
+
+.. cpp:function:: const Theme& theme_of(const Control& control) noexcept
+
+   --- The theme itself, for what is the theme area's own work and not a look: compiling a control's own sheets against it, measuring contrast, and as the identity a kept result is keyed by. Never read a look from it.
+
 .. cpp:namespace:: gui_forms
 
 ``#include <gui_forms/control/stable_id/stable_id.hpp>`` (:src:`source <include/gui_forms/control/stable_id/stable_id.hpp>`)
 
 .. cpp:function:: constexpr bool valid_stable_id(std::string_view value) noexcept
 
-   Whether ``value`` is a stable ID: one or more segments separated by '.', each one or more runs of lowercase ASCII letters and digits joined by single '-' ([a-z0-9]+(-[a-z0-9]+)*). The dots are hierarchy; theme selectors and locale files name controls by these segments.
+   Whether ``value`` is a stable ID: one or more segments separated by '.', each one or more runs of lowercase ASCII letters and digits joined by single '-' ([a-z0-9]+(-[a-z0-9]+)\*). The dots are hierarchy; theme selectors and locale files name controls by these segments.
 
 .. cpp:namespace:: gui_forms
 
@@ -4894,6 +5021,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_layout_diagnostics
 
    The most records a window keeps; later ones are counted. Value: ``1000U``.
+
+.. cpp:var:: constexpr std::size_t maximum_layout_runs
+
+   The most runs a window's audit keeps between takes; later ones are counted (SurfaceRoot::dropped_layout_runs). Value: ``100000U``.
 
 .. cpp:var:: constexpr std::size_t maximum_containing_block_dependents
 

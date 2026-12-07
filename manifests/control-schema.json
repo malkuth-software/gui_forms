@@ -9,7 +9,7 @@
     "part_roles": ["region", "shadow", "face", "edge", "keyline", "perimeter", "sheen", "seam", "divider", "caption", "cap", "well", "track", "fill", "thumb", "actuator", "indicator", "activity", "glyph", "icon", "label", "content", "caret", "disclosure", "grip", "chip", "focus", "preselect", "selection", "validation", "drop", "image", "plot", "graticule", "trace", "axis", "tick", "tick_label", "grid_major", "grid_minor", "legend", "legend_entry", "marker", "crosshair", "annotation", "color_scale", "series", "arc", "needle", "beak", "scrim", "node", "header", "port", "link", "lamp", "marquee"],
     "states": ["normal", "hot", "pressed", "captured", "focused", "focus_visible", "preselect", "selected", "checked", "indeterminate", "current", "active_tool", "enabled", "disabled", "unavailable", "read_only", "invalid", "pending", "open", "closed", "expanding", "collapsing", "interrupted", "drop_accepted", "drop_rejected", "key", "secondary_participating", "drag_proximate", "deactivated", "high_contrast", "reduced_motion"],
     "custom_states": ["modified", "pinned"],
-    "marks": ["check", "indeterminate", "radio_dot", "toggle_knob", "arrow_up", "arrow_down", "arrow_left", "arrow_right", "chevron_down", "chevron_right", "close", "grip_dots", "dialog_launcher", "more", "overflow", "customize", "pin", "dock_shape", "underline", "pencil", "asterisk", "error", "search", "information", "warning", "success", "chevron_left", "minimize", "maximize", "restore"],
+    "marks": ["check", "indeterminate", "radio_dot", "toggle_knob", "arrow_up", "arrow_down", "arrow_left", "arrow_right", "chevron_down", "chevron_right", "close", "grip_dots", "dialog_launcher", "more", "overflow", "customize", "pin", "dock_shape", "underline", "pencil", "asterisk", "error", "search", "information", "warning", "success", "chevron_left", "minimize", "maximize", "restore", "ellipsis", "music", "music_off", "speaker", "speaker_off", "motion", "motion_off", "gear", "back"],
     "engine_inputs": ["pointer_x", "pointer_y", "time_in_state", "display_scale", "text_scale"],
     "values": ["accent_index", "text_orientation", "dock_region", "content_color", "authored_color", "text_tone", "pointed_face", "part_profile", "arc_angles", "text_angle"],
     "families": ["window", "panel", "card", "button", "accent_button", "command_button", "choice", "editor", "menu_item", "selection", "progress", "tool_tip", "link", "visited_link", "notice", "badge"],
@@ -536,6 +536,7 @@
         {"name": "region", "role": "region", "composed_from": null, "states": []},
         {"name": "face", "role": "face", "composed_from": null, "states": []},
         {"name": "icon", "role": "icon", "composed_from": null, "states": []},
+        {"name": "glyph", "role": "glyph", "composed_from": null, "states": []},
         {"name": "label", "role": "label", "composed_from": null, "states": []},
         {"name": "preselect", "role": "preselect", "composed_from": null, "states": []},
         {"name": "focus", "role": "focus", "composed_from": null, "states": []}

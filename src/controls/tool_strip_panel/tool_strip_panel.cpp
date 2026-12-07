@@ -1,7 +1,8 @@
 #include "gui_forms/controls/tool_strip_panel.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/status_strip.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include <algorithm>
@@ -12,6 +13,7 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -31,7 +33,8 @@ bool status_strip(const ToolStrip& strip) noexcept {
 // its measured width in a column. Non-finite or negative answers count as
 // zero.
 double strip_thickness(ToolStrip& strip, bool vertical, Size available) {
-    const Size measured = strip.measure(available);
+    // Held: a free function holding nothing; the panel holds `strip`.
+    const Size measured = detail::call_out_held_to(&Control::measure, strip, available);
     double thickness = vertical ? measured.width : measured.height;
     if (!std::isfinite(thickness) || thickness < 0.0) thickness = 0.0;
     return thickness;
@@ -40,6 +43,8 @@ double strip_thickness(ToolStrip& strip, bool vertical, Size available) {
 } // namespace
 
 ToolStripPanel::ToolStripPanel(StableId stable_id, ToolStripPanelEdge initial_edge) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(ToolStripPanel));
+    paint_declared_parts(typeid(ToolStripPanel));
     edge = initial_edge;
     set_paint_plane(PaintPlane::control);
 }
@@ -258,7 +263,10 @@ void ToolStripPanel::on_paint(Painter& painter, Rect) {
     PartPaint face;
     face.family = ControlVisualRole::panel;
     face.role = PartRole::face;
-    face.bounds = client_rectangle();
+    const ToolStripPanel::Parts declared = parts();
+    face.bounds = declared.face.bounds;
+    face.states = declared.face.drawn_state_set();
+    face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
 }
 
@@ -303,6 +311,7 @@ void ToolStripPanel::publish_part_geometry(std::span<PartGeometry> geometry) con
     Parts record;
     record.region = PartGeometry::from_bounds(client_rectangle());
     record.face = PartGeometry::from_bounds(client_rectangle());
+    record.face.drawn_states.set(anatomy_states());
     write_parts(anatomy(), tool_strip_panel_part_fields, record, geometry);
 }
 

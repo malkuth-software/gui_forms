@@ -1,5 +1,7 @@
 #include "../support/drawing_support.hpp"
 
+namespace gui_drawing {
+
 HatchBrush::HatchBrush(HatchStyle style, Color foreground, Color background)
     : style_(style), foreground_(foreground), background_(background) {
     require_enum(style, 5U, "hatch style");

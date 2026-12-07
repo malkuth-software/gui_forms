@@ -316,11 +316,15 @@ private:
         OverlayToken overlay{};
     };
     OverlayPresentation<PopupShown> popup_presentation_{};
-    // A popup or pick layer closed from inside its own event stays alive
-    // here until the next open or the system's end.
-    std::shared_ptr<AnchoredOverlayLayer> retired_layer_{};
-    std::shared_ptr<HelpBook> retired_book_{};
-    std::shared_ptr<detail::HelpPickLayer> retired_pick_{};
+    // A popup or pick layer closed, perhaps from inside its own event (whose
+    // frames are still on the stack), stays alive until the window's next
+    // dispatcher turn (retire posts its release there), never only until the
+    // next open: an application handler running inside the popup book's
+    // event may open another popup (audit M9). Here only when the release
+    // could not be posted (no window); released with the next posted release
+    // or at the system's end.
+    void retire(Window* window, Control::Ptr first, Control::Ptr second);
+    std::vector<Control::Ptr> retired_{};
     // What's This help mode while active: the pick layer, its lease (the
     // scope begun while opening) and the window it covers.
     struct PickShown final {

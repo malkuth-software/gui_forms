@@ -1,4 +1,5 @@
 #include "gui_forms/feedback/semantic_feedback/semantic_feedback.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "gui_forms/window.hpp"
@@ -57,7 +58,11 @@ SemanticFeedbackRecord SemanticFeedback::emit(SemanticFeedbackKind kind) {
     (*window).verify_access("semantic feedback emission");
     // The clock may be the application's: its std::exception reaches the
     // caller (relayed through the gate).
-    std::uint64_t timestamp = detail::call_object_relaying("semantic_feedback.clock", clock_);
+    std::uint64_t timestamp = 0U;
+    if (!detail::call_out_relaying_for(detail::CallOutCaller::of(*this),
+                                       timestamp, "semantic_feedback.clock", clock_)) {
+        return SemanticFeedbackRecord{};
+    }
     if (timestamp <= last_timestamp_) timestamp = last_timestamp_ + 1U;
     last_timestamp_ = timestamp;
 
@@ -82,7 +87,7 @@ SemanticFeedbackRecord SemanticFeedback::emit(SemanticFeedbackKind kind) {
     // The local record, not records_.back(): a handler that emits again,
     // clears the history or lowers its bound reallocates or shrinks
     // records_ while later handlers still read the record.
-    emitted_.emit(record);
+    gui_forms::detail::call_out_last(emitted_, record);
     return record;
 }
 

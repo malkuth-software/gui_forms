@@ -9,7 +9,7 @@ gui_forms::SurfaceRoot
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: SurfaceRoot : public LibraryAllocated, public detail::tracker::SegmentOwner
+.. cpp:class:: SurfaceRoot : public LibraryAllocated, public detail::tracker::SegmentOwner, private detail::RecordingServices
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
@@ -114,6 +114,11 @@ gui_forms::SurfaceRoot
          Everything the window overrides, or null when it overrides nothing (no record is allocated until the first override).
 
       **invalidation_overlay_setting** : ``stxlib::Optional<bool>``, read-only
+
+      **band_presented_requested** : ``bool``, read-only
+
+      **band_presented** : ``bool``
+         Whether the band is composed at present time now and draws anything: the host composes it (compose_band) into every present that reaches band_device_strips. UI thread.
 
       **blend_study_setting** : ``stxlib::Optional<BlendStudyMode>``, read-only
 
@@ -374,16 +379,35 @@ gui_forms::SurfaceRoot
 
       **dropped_layout_diagnostics** : ``std::uint64_t``, read-only
 
+      **layout_audit** : ``bool``
+
+      **dropped_layout_runs** : ``std::uint64_t``, read-only
+
       **overflow_records** : ``stxlib::View<OverflowRecord>``, read-only
-         The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow_* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
+         The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow\_\* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
 
       **dropped_overflow_records** : ``std::uint64_t``, read-only
 
       **unanswered_overflow_count** : ``std::size_t``, read-only
          The records whose answer is not carried out. The guarantee's evidence: a window whose every overflow is answered reports zero.
 
-      **control_table** : ``detail::tracker::Segment``, read-only
+      **segment** : ``detail::tracker::Segment``, read-only
          The segment (property-capabilities study, decision 6), for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
+
+      **frame_holes** : ``std::uint64_t``, read-only
+         How many times the draw walk found a control the engines should have described and did not (a hole; repaired at the next frame).
+
+      **frame_stale_texts** : ``std::uint64_t``, read-only
+         How many times a control's description came out with a stale prepared text twice in a row (it is then not owed again until it is next marked).
+
+      **frame_plan** : ``detail::FramePlan*``, read-only
+         The window's plan (drawing plan, sub-plan 2), for inspection and tests (src/core/display/frame_plan/frame_plan.hpp): null before the first frame that gathered from it. Current after such a frame.
+
+      **frame_draw_counts** : ``FrameDrawCounts``, read-only
+         What the last completed paint pass drew (FrameDrawCounts).
+
+      **frame_engine_counts** : ``FrameEngineCounts``, read-only
+         What the frame's engines did when the frame was last prepared, for inspection and the cost benchmarks.
 
       **containing_block_watch_count** : ``std::size_t``, read-only
 
@@ -489,18 +513,22 @@ gui_forms::SurfaceRoot
         - The control attached to the window with ``stable_id`` (stage B, B.3: a runtime-loaded form's controls, a rule's target), as find() gives it but with the reason when there is none.
       * - :cpp:func:`create_framebuffer <gui_forms::SurfaceRoot::create_framebuffer>`
         -  
-      * - :cpp:func:`snapshot_control <gui_forms::SurfaceRoot::snapshot_control>`
-        - A picture of a control and its descendants as last laid out: their retained painting is replayed, every paint plane in order, into an offscreen framebuffer of the host's own CPU raster at the given scale, and the pixels are registered as one of the window's images (premultiplied BGRA).
-      * - :cpp:func:`capture_window <gui_forms::SurfaceRoot::capture_window>`
-        - The whole window as it presents itself (owner request 2026-11-09): its backplane (the theme's window material, cleared where a non-opaque backdrop is granted), every paint plane of its content, its in-surface overlays unless ``options`` leaves them out, and its outer band, replayed from the retained display after any pending layout into an offscreen framebuffer of the host's own CPU raster, as snapshot_control does.
-      * - :cpp:func:`capture_control <gui_forms::SurfaceRoot::capture_control>`
-        - One control and its descendants as the window presents them (owner request 2026-11-11, the theme palette): after any pending layout, the backplane (unless ``options`` leaves it out) and every paint plane of the subtree over the control's bounds grown by ``options.margin`` and clipped to the window, replayed into an offscreen framebuffer of the window's CPU raster, as capture_window does; the capture owns its pixels (no image is registered, unlike snapshot_control).
       * - :cpp:func:`invalidation_overlay_enabled <gui_forms::SurfaceRoot::invalidation_overlay_enabled>`
         - Whether the overlay is on now, after the process switch's last change.
       * - :cpp:func:`invalidation_overlay <gui_forms::SurfaceRoot::invalidation_overlay>`
         - The window's outlines while the overlay is on, for its host to composite at present time (InvalidationOverlay::compose); null while it is off.
       * - :cpp:func:`record_presented_area <gui_forms::SurfaceRoot::record_presented_area>`
         - Records an area the host presented without a paint of the window's (a live frame, external content), with its cause and source, while the overlay is on; nothing while it is off.
+      * - :cpp:func:`note_overlay_redraw <gui_forms::SurfaceRoot::note_overlay_redraw>`
+        - Notes an area the host asked to draw only to present the overlay again (its fade: the areas outlines cover now and covered at the last tick), while the overlay is on.
+      * - :cpp:func:`take_band_presentation <gui_forms::SurfaceRoot::take_band_presentation>`
+        - The areas the band changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, with the band composed while band_presented() (without it, once the band draws nothing).
+      * - :cpp:func:`band_device_strips <gui_forms::SurfaceRoot::band_device_strips>`
+        - The band's strips in whole device pixels at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>` in a frame of ``width`` by ``height`` (the corners' reach included where the host rounds the window), apart from one another: the areas a present composes the band in.
+      * - :cpp:func:`compose_band <gui_forms::SurfaceRoot::compose_band>`
+        - Composes the band source-over onto ``target`` (a copy of what the window presents, premultiplied BGRA) at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, inside ``clip`` only.
+      * - :cpp:func:`compose_band_region <gui_forms::SurfaceRoot::compose_band_region>`
+        - As compose_band, onto ``region``: a copy of only the pixels at ``placed`` (device pixels) of a ``frame_width`` by ``frame_height`` frame, ``region``'s first row and column being ``placed``'s top left.
       * - :cpp:func:`reset_blend_study <gui_forms::SurfaceRoot::reset_blend_study>`
         - Zeroes the frames, the last frame and the sums.
       * - :cpp:func:`release_control_snapshot <gui_forms::SurfaceRoot::release_control_snapshot>`
@@ -537,12 +565,8 @@ gui_forms::SurfaceRoot
         - Runs pending measure and arrange passes now, even inside an update scope.
       * - :cpp:func:`flush <gui_forms::SurfaceRoot::flush>`
         - The same as :cpp:func:`perform_layout <gui_forms::SurfaceRoot::perform_layout>`.
-      * - :cpp:func:`paint <gui_forms::SurfaceRoot::paint>`
-        - Paints pending damage with a :cpp:class:`Painter <gui_forms::Painter>`.
       * - :cpp:func:`notify_presented <gui_forms::SurfaceRoot::notify_presented>`
         - Preferred host release.
-      * - :cpp:func:`take_damage <gui_forms::SurfaceRoot::take_damage>`
-        - Runs pending layout, then returns and clears the accumulated damage of every paint plane.
       * - :cpp:func:`take_scroll_copies <gui_forms::SurfaceRoot::take_scroll_copies>`
         - Appends the copies recorded since the last take to ``copies``, in the order recorded, and forgets them.
       * - :cpp:func:`request_scroll_copy <gui_forms::SurfaceRoot::request_scroll_copy>`
@@ -679,8 +703,14 @@ gui_forms::SurfaceRoot
         - The value published under a name, or none.
       * - :cpp:func:`clear_layout_diagnostics <gui_forms::SurfaceRoot::clear_layout_diagnostics>`
         -  
+      * - :cpp:func:`take_layout_runs <gui_forms::SurfaceRoot::take_layout_runs>`
+        - The runs recorded since the last take, oldest first, and empties the record.
       * - :cpp:func:`overflow_owner <gui_forms::SurfaceRoot::overflow_owner>`
         - The control a record names, while it is attached to this window; empty otherwise.
+      * - :cpp:func:`draw_order <gui_forms::SurfaceRoot::draw_order>`
+        - The kept draw order of ``plane`` (D-2), for inspection and tests: the root tree's entries in drawing order.
+      * - :cpp:func:`draw_order_hot <gui_forms::SurfaceRoot::draw_order_hot>`
+        - Its hot rows (D-2b), at the same indices.
       * - :cpp:func:`containing_block_dependent_count <gui_forms::SurfaceRoot::containing_block_dependent_count>`
         - Containing-block dependencies (PLAN section 3.3), for inspection: how many containers resolved an absolutely positioned child's containing block through ``watched`` (the block's control, or one between it and the container), the number of controls watched, and how many times a watched control over maximum_containing_block_dependents marked its whole subtree for arrange instead.
       * - :cpp:func:`visual_inspection_snapshot <gui_forms::SurfaceRoot::visual_inspection_snapshot>`
@@ -699,8 +729,6 @@ gui_forms::SurfaceRoot
         -  
       * - :cpp:func:`set_theme_override <gui_forms::SurfaceRoot::set_theme_override>`
         - Shows :cpp:func:`theme <gui_forms::SurfaceRoot::theme>` in this window alone, whatever its resources' theme (ApplicationResources::set_theme no longer reaches it); null returns to the resources' theme.
-      * - :cpp:func:`set_framebuffer_painter <gui_forms::SurfaceRoot::set_framebuffer_painter>`
-        - Native host borrows its painter until shutdown; clear before destroying it.
       * - :cpp:func:`set_invalidation_overlay <gui_forms::SurfaceRoot::set_invalidation_overlay>`
         - The invalidation overlay (owner request 2026-11-09; see invalidation_overlay.hpp).
       * - :cpp:func:`set_blend_study <gui_forms::SurfaceRoot::set_blend_study>`
@@ -852,6 +880,16 @@ gui_forms::SurfaceRoot
       Everything the window overrides, or null when it overrides nothing (no record is allocated until the first override).
 
    .. cpp:function:: stxlib::Optional<bool> invalidation_overlay_setting() const noexcept
+
+   .. cpp:function:: bool band_presented_requested() const noexcept
+
+   .. cpp:function:: bool band_presented() const noexcept
+
+      Whether the band is composed at present time now and draws anything: the host composes it (compose_band) into every present that reaches band_device_strips. UI thread.
+
+   .. cpp:function:: void set_band_presented(bool presented)
+
+      The outer band composed at present time (owner ruling, 2026-12-04): a host that opts in draws the band over a copy of its raster as it presents, the way it draws the invalidation overlay, and the window's paint leaves the band out of the raster. A change of the band alone (a flash's phase, a cycle's or a march's or a sweep's frame, a new colour) then paints nothing: its strips are kept for take_band_presentation and a paint wake asks the host to present them again. In force only while a framebuffer painter is installed (set_framebuffer_painter), which renders the strips. A change of whether it is in force damages the strips once, so the raster gains or loses the band. Window::capture_window draws the band either way. UI thread.
 
    .. cpp:function:: stxlib::Optional<BlendStudyMode> blend_study_setting() const noexcept
 
@@ -1212,9 +1250,17 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: std::uint64_t dropped_layout_diagnostics() const noexcept
 
+   .. cpp:function:: bool layout_audit() const noexcept
+
+   .. cpp:function:: void set_layout_audit(bool on)
+
+      The layout audit (LayoutAuditRun): while on, each measure and arrange the layout pass calls is recorded, up to maximum_layout_runs between takes. Turning it on or off empties the record. Root thread.
+
+   .. cpp:function:: std::uint64_t dropped_layout_runs() const noexcept
+
    .. cpp:function:: stxlib::View<OverflowRecord> overflow_records() const& noexcept
 
-      The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow_* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
+      The overflows this window knows of now (stage VA), one record per viewport owner and kind of overflow, in the order they appeared: at most maximum_overflow_records, later ones counted in dropped_overflow_records(). Each layout flush checks the owners it arranged and their parents, and the root against its slot: a record is added when an overflow appears (LayoutDiagnosticCode:: content_overflow is recorded and MetricsSnapshot::overflow\_\* count it), replaced when its answer, cause or applied scale changes (recorded and counted again), updated silently when only its extents change, and removed when the content fits again, or its owner is hidden, collapsed or leaves the window. The view is valid until the next layout flush. UI thread.
 
    .. cpp:function:: std::uint64_t dropped_overflow_records() const noexcept
 
@@ -1222,9 +1268,29 @@ gui_forms::SurfaceRoot
 
       The records whose answer is not carried out. The guarantee's evidence: a window whose every overflow is answered reports zero.
 
-   .. cpp:function:: const detail::tracker::Segment& control_table() const& noexcept
+   .. cpp:function:: const detail::tracker::Segment& segment() const& noexcept
 
       The segment (property-capabilities study, decision 6), for inspection: each attached control's slot, the controls touched since the last settle and the containers' resize registrations. Borrowed from this root.
+
+   .. cpp:function:: std::uint64_t frame_holes() const noexcept
+
+      How many times the draw walk found a control the engines should have described and did not (a hole; repaired at the next frame).
+
+   .. cpp:function:: std::uint64_t frame_stale_texts() const noexcept
+
+      How many times a control's description came out with a stale prepared text twice in a row (it is then not owed again until it is next marked).
+
+   .. cpp:function:: const detail::FramePlan* frame_plan() const noexcept
+
+      The window's plan (drawing plan, sub-plan 2), for inspection and tests (src/core/display/frame_plan/frame_plan.hpp): null before the first frame that gathered from it. Current after such a frame.
+
+   .. cpp:function:: FrameDrawCounts frame_draw_counts() const noexcept
+
+      What the last completed paint pass drew (FrameDrawCounts).
+
+   .. cpp:function:: FrameEngineCounts frame_engine_counts() const noexcept
+
+      What the frame's engines did when the frame was last prepared, for inspection and the cost benchmarks.
 
    .. cpp:function:: std::size_t containing_block_watch_count() const noexcept
 
@@ -1387,28 +1453,6 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: std::unique_ptr<PaintFramebuffer> create_framebuffer(Size logical_size, double scale)
 
-   .. cpp:function:: stxlib::Optional<ControlSnapshot> snapshot_control(const Control::Ptr& control, double scale)
-
-      A picture of a control and its descendants as last laid out: their
-      retained painting is replayed, every paint plane in order, into an
-      offscreen framebuffer of the host's own CPU raster at the given scale,
-      and the pixels are registered as one of the window's images
-      (premultiplied BGRA). Areas the subtree does not paint stay
-      transparent. Returns the image, its logical size, scale and pixel size,
-      or none without a framebuffer painter (headless windows), during a
-      paint, for a control of another window or not shown, or a scale outside
-      (0, 8]. It costs one replay of the subtree and one copy of its pixels;
-      the image lives until :cpp:func:`release_control_snapshot <gui_forms::SurfaceRoot::release_control_snapshot>` or the window's end.
-      The docking drag's stamp uses it.
-
-   .. cpp:function:: std::optional<WindowCapture> capture_window(const WindowCaptureOptions& options = {})
-
-      The whole window as it presents itself (owner request 2026-11-09): its backplane (the theme's window material, cleared where a non-opaque backdrop is granted), every paint plane of its content, its in-surface overlays unless ``options`` leaves them out, and its outer band, replayed from the retained display after any pending layout into an offscreen framebuffer of the host's own CPU raster, as snapshot_control does. What the host composites outside the window's pixels (the system backdrop, native frame and shadow) is not drawn. Callable whenever the window is not painting, at any time after the host attached, so a screenshot or a test needs no timer. None, changing nothing, while no framebuffer painter is installed (a headless window, a host whose fonts are not ready), during a paint, for an empty window, for a scale outside (0, 8], or when the framebuffer refuses. Cost: one replay of the window into ceil(width * scale) by ceil(height * scale) pixels and one copy of them; chunks the replay had to rebuild damage the window for its next paint, and at another scale every control is recorded afresh at it, as snapshot_control says. While it records and replays, the window is painting, as in paint: an ImageAtlas fill made by a paint callback is deferred and written when the capture ends (so the capture shows the slot's old pixels and the next paint or capture the new ones), and input dispatched meanwhile is deferred. On the UI thread (std::logic_error elsewhere).
-
-   .. cpp:function:: std::optional<WindowCapture> capture_control(const Control::Ptr& control, const ControlCaptureOptions& options = {})
-
-      One control and its descendants as the window presents them (owner request 2026-11-11, the theme palette): after any pending layout, the backplane (unless ``options`` leaves it out) and every paint plane of the subtree over the control's bounds grown by ``options.margin`` and clipped to the window, replayed into an offscreen framebuffer of the window's CPU raster, as capture_window does; the capture owns its pixels (no image is registered, unlike snapshot_control). The in-surface overlays a control of the subtree owns are drawn over it unless ``options`` leaves them out (exhibit gap E3); siblings, ancestors' own paint and other overlays are not drawn. ``logical_size`` is the area's size. None, changing nothing, while no framebuffer painter is installed (a headless window without an OffscreenAttachment, a host whose fonts are not ready), during a paint, for a control of another window or not shown, for an empty area, for a scale outside (0, 8] or a refused margin, or when the framebuffer refuses. Cost: one replay of the subtree into the area's device pixels and one copy of them; rebuilt chunks and other scales as snapshot_control says. The window is painting while it records and replays, as capture_window says. On the UI thread (std::logic_error elsewhere).
-
    .. cpp:function:: bool invalidation_overlay_enabled() noexcept
 
       Whether the overlay is on now, after the process switch's last change. UI thread.
@@ -1420,6 +1464,26 @@ gui_forms::SurfaceRoot
    .. cpp:function:: void record_presented_area(Rect bounds, InvalidationCause cause, std::string_view source)
 
       Records an area the host presented without a paint of the window's (a live frame, external content), with its cause and source, while the overlay is on; nothing while it is off. UI thread.
+
+   .. cpp:function:: void note_overlay_redraw(Rect bounds)
+
+      Notes an area the host asked to draw only to present the overlay again (its fade: the areas outlines cover now and covered at the last tick), while the overlay is on. Such a draw is meant to copy, not paint; where it paints anyway, the painted rectangles inside a noted area are not taken for host exposes, so the overlay never records outlines of its own redraws and its fade ends. Kept until the next paint's attribution. Nothing while the overlay is off. UI thread.
+
+   .. cpp:function:: DamageRegion take_band_presentation()
+
+      The areas the band changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, with the band composed while band_presented() (without it, once the band draws nothing). Empty while the band is painted into the raster. UI thread.
+
+   .. cpp:function:: std::array<DevicePixelRect, 4> band_device_strips(double scale, std::uint32_t width, std::uint32_t height) const noexcept
+
+      The band's strips in whole device pixels at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>` in a frame of ``width`` by ``height`` (the corners' reach included where the host rounds the window), apart from one another: the areas a present composes the band in. All empty while band_presented() is false. UI thread.
+
+   .. cpp:function:: void compose_band(const InvalidationOverlayTarget& target, double scale, DevicePixelRect clip)
+
+      Composes the band source-over onto ``target`` (a copy of what the window presents, premultiplied BGRA) at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, inside ``clip`` only. The strips are rendered through the framebuffer painter once a change and kept. Nothing while band_presented() is false. UI thread.
+
+   .. cpp:function:: void compose_band_region(const InvalidationOverlayTarget& region, DevicePixelRect placed, std::uint32_t frame_width, std::uint32_t frame_height, double scale)
+
+      As compose_band, onto ``region``: a copy of only the pixels at ``placed`` (device pixels) of a ``frame_width`` by ``frame_height`` frame, ``region``'s first row and column being ``placed``'s top left. The strips are those of the whole frame; only their part inside ``placed`` is composed. A host presents its interior straight from its raster and sends only the band's strips through a strip-sized scratch (Windows start-up, no full-frame copy). Nothing when ``region`` is smaller than ``placed``. UI thread.
 
    .. cpp:function:: void reset_blend_study() noexcept
 
@@ -1496,16 +1560,6 @@ gui_forms::SurfaceRoot
 
       The same as :cpp:func:`perform_layout <gui_forms::SurfaceRoot::perform_layout>`.
 
-   .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, Rect requested_damage = {})
-
-      Paints pending damage with a :cpp:class:`Painter <gui_forms::Painter>`. Native hosts call it; tests can
-      call it with their own painter.
-
-   .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, std::span<const Rect> requested_damage)
-
-      Paints pending damage with a :cpp:class:`Painter <gui_forms::Painter>`. Native hosts call it; tests can
-      call it with their own painter.
-
    .. cpp:function:: bool notify_presented(PaintReceipt receipt, std::uint64_t duration_nanoseconds = 0U)
 
       Preferred host release. Returns false for a duplicate, out-of-order, or replaced-epoch receipt and never advances the presentation revision in that case.
@@ -1517,16 +1571,6 @@ gui_forms::SurfaceRoot
    .. cpp:function:: void notify_presented(std::uint64_t duration_nanoseconds = 0U)
 
       Synchronous compatibility spelling. It acknowledges the latest complete receipt in the current epoch; asynchronous/native hosts must use the exact-receipt overload above.
-
-   .. cpp:function:: DamageRegion take_damage()
-
-      Runs pending layout, then returns and clears the accumulated damage of
-      every paint plane.
-
-   .. cpp:function:: DamageRegion take_damage(PaintPlane plane)
-
-      Runs pending layout, then returns and clears the accumulated damage of
-      every paint plane.
 
    .. cpp:function:: void take_scroll_copies(std::vector<ScrollCopy>& copies)
 
@@ -1845,9 +1889,21 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: void clear_layout_diagnostics() noexcept
 
+   .. cpp:function:: std::vector<LayoutAuditRun> take_layout_runs()
+
+      The runs recorded since the last take, oldest first, and empties the record.
+
    .. cpp:function:: Control::Ptr overflow_owner(const OverflowRecord& record) const
 
       The control a record names, while it is attached to this window; empty otherwise.
+
+   .. cpp:function:: std::span<const detail::DrawEntry> draw_order(PaintPlane plane) const noexcept
+
+      The kept draw order of ``plane`` (D-2), for inspection and tests: the root tree's entries in drawing order. Current after a frame was prepared.
+
+   .. cpp:function:: std::span<const detail::DrawHot> draw_order_hot(PaintPlane plane) const noexcept
+
+      Its hot rows (D-2b), at the same indices.
 
    .. cpp:function:: std::size_t containing_block_dependent_count(RuntimeId watched) const noexcept
 
@@ -1906,10 +1962,6 @@ gui_forms::SurfaceRoot
 
       Shows :cpp:func:`theme <gui_forms::SurfaceRoot::theme>` in this window alone, whatever its resources' theme (ApplicationResources::set_theme no longer reaches it); null returns to the resources' theme. Root thread.
 
-   .. cpp:function:: void set_framebuffer_painter(Painter* painter)
-
-      Native host borrows its painter until shutdown; clear before destroying it. Created framebuffers own their rendering state independently of the host.
-
    .. cpp:function:: void set_invalidation_overlay(stxlib::Optional<bool> enabled)
 
       The invalidation overlay (owner request 2026-11-09; see invalidation_overlay.hpp). The window's own setting: on, off, or none to follow the process switch (set_invalidation_overlay_default, read from GUI_FORMS_DEBUG_INVALIDATION at first). Turning it off drops the outlines; turning it on records from the next damage. Neither damages the window. UI thread.
@@ -1955,6 +2007,22 @@ gui_forms::SurfaceRoot
 
    .. rubric:: Extension points
 
+   .. cpp:function:: static detail::ExtentSize checked_client_extent(Size client_size)
+
+      *Protected.*
+
+   .. cpp:function:: detail::CallOutCaller call_out_caller() const noexcept
+
+      *Protected.*
+
+      The root as a call-out's caller (call_out.hpp): survived while the window that presents it now has not been destroyed.
+
+   .. cpp:function:: void set_native_window_state(NativeWindowState state)
+
+      *Protected.*
+
+      The native window's state as the host reported it (Window::report_native_window_state): minimized rests the window as occlusion does (occluded\_ is derived from both).
+
    .. cpp:function:: bool resize_surface(Size client_size)
 
       *Protected.*
@@ -1988,6 +2056,334 @@ gui_forms::SurfaceRoot
       *Protected.*
 
       The owner's teardown of the tree, on the root's thread: stops paint and host wakes, tells the controls everything (popups, accelerators, focus scopes, the motion clock and frame requests go; the tree is detached) while the dispatcher still accepts their posts, then shuts the dispatcher down, cancelling what they posted.
+
+   .. cpp:function:: void require_root_thread(std::string_view operation)
+
+      *Protected.*
+
+      The primitives the derived roots call (layer order, ruling C): Window and SubSurface are not the root's friends; what their own code needs of the root is named here. Their frame code reaches the root through detail::SurfaceFrameAccess instead. std::logic_error naming ``operation``, counted as a wrong-thread rejection, off the root's thread.
+
+   .. cpp:function:: void add_damage_all_planes(Rect damage)
+
+      *Protected.*
+
+   .. cpp:function:: void attach_subtree(const Control::Ptr& control, const Control::WeakPtr& parent)
+
+      *Protected.*
+
+   .. cpp:function:: bool eligible(const Control::Ptr& control) const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: void refresh_band()
+
+      *Protected.*
+
+      Resolves the band against its declaration and appearance, the theme's ``window`` rule, the presentation (high contrast, motion), the scale and full screen. A changed reserved width lays the window out again (the whole client area is damaged and the root marked, as for set_chrome_insets); otherwise a changed drawn colour or corner damages the four strips only. Arms the flash wake while a flash runs and disconnects it otherwise. Root thread; does nothing on a root with no Window.
+
+   .. cpp:function:: void damage_band_strips(Insets widths)
+
+      *Protected.*
+
+      Damages the four strips of a band ``widths`` wide along the client area's edges, in the overlay plane (the band is drawn after it), and asks for a paint.
+
+   .. cpp:function:: detail::ModelSignState& model_sign_state()
+
+      *Protected.*
+
+      The in-use sign's state, made on first use (out of memory throws std::bad_alloc).
+
+   .. cpp:function:: bool refresh_backdrop()
+
+      *Protected.*
+
+      Resolves the grant from the request, the compositor state, the declaration and the presentation settings, applies a changed backdrop through the host services, and raises backdrop_changed when it changed. False when a handler of it destroyed the window (call_out.hpp).
+
+   .. cpp:function:: bool apply_presentation(PresentationSettings settings)
+
+      *Protected.*
+
+      Puts ``settings``, valid, in force (presentation_settings\_), with every consequence: remeasure, motion, backdrop, the scheme's theme and presentation_changed. False when a handler it raised destroyed the window (call_out.hpp): nothing of it may be touched then.
+
+   .. cpp:function:: KeyBindings& held_key_bindings()
+
+      *Protected.*
+
+      The table the window holds, else the application's it reads; made (one allocation) for a window with neither, which then holds it. Used to seed or share a table.
+
+   .. cpp:function:: bool lower_theme_backdrop_chain()
+
+      *Protected.*
+
+      The theme's chain for this window (Theme::window_backdrop_chain), put in force unless the application set its own. False when a backdrop_changed handler destroyed the window.
+
+   .. cpp:function:: detail::InteractionState& interaction_state()
+
+      *Protected.*
+
+      The input state, made on first use (a window that sees no input allocates none).
+
+   .. cpp:function:: void gather_veil_surfaces(detail::ModelSignState& sign)
+
+      *Protected.*
+
+      The AI-mode veil (Window::set_model_veil, model_veil.cpp): gathers the control surfaces it stripes; damages them when it shows or hides; and paints its still stripes over the application's planes, clipped to each painted rectangle.
+
+   .. cpp:function:: void damage_veil(const detail::ModelSignState& sign)
+
+      *Protected.*
+
+   .. cpp:function:: Rect paint_damage_bounds_of(const Control& control) const
+
+      *Protected.*
+
+   .. cpp:function:: void touch_paint() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: Rect absolute_bounds_of(const Control& control) const
+
+      *Protected.*
+
+   .. cpp:function:: Rect absolute_child_viewport_of(const Control& control) const
+
+      *Protected.*
+
+      :cpp:func:`control <gui_forms::SurfaceRoot::control>`'s child viewport in window coordinates.
+
+   .. cpp:function:: HostServices*& owned_host_services() noexcept
+
+      *Protected.*
+
+      The root's own state the derived roots read and write with it, one accessor per member (``owned_`` and the member's name). Root thread, as the member's own documentation says.
+
+   .. cpp:function:: HostServices* owned_host_services() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: stxlib::Unique<detail::ModelSignState>& owned_model_sign() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const stxlib::Unique<detail::ModelSignState>& owned_model_sign() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::unique_ptr<detail::ToolTipRoute>& owned_tool_tips() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::unique_ptr<detail::ToolTipRoute>& owned_tool_tips() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: detail::ExtentSize& owned_client_extent() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const detail::ExtentSize& owned_client_extent() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::shared_ptr<ApplicationResources>& owned_resources() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::shared_ptr<ApplicationResources>& owned_resources() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::shared_ptr<detail::WindowLifetime>& owned_lifetime() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::shared_ptr<detail::WindowLifetime>& owned_lifetime() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: WindowBackdropRequest& owned_backdrop_request() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const WindowBackdropRequest& owned_backdrop_request() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: PresentationSettings& owned_presentation_settings() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const PresentationSettings& owned_presentation_settings() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: Control::Ptr& owned_root() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const Control::Ptr& owned_root() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: PresentationSettings& owned_presentation_base() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const PresentationSettings& owned_presentation_base() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::shared_ptr<KeyBindings>& owned_inherited_key_bindings() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::shared_ptr<KeyBindings>& owned_inherited_key_bindings() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: detail::LendingPointer<Window>& owned_presenting_window() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const detail::LendingPointer<Window>& owned_presenting_window() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::shared_ptr<const std::atomic<bool>>& owned_application_tool_tips_shown() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::shared_ptr<const std::atomic<bool>>& owned_application_tool_tips_shown() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: Metrics& owned_metrics() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const Metrics& owned_metrics() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::unique_ptr<detail::AlertRoute>& owned_alerts() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::unique_ptr<detail::AlertRoute>& owned_alerts() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::shared_ptr<const Theme>& owned_theme() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::shared_ptr<const Theme>& owned_theme() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::uint64_t& owned_semantic_generation() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::uint64_t& owned_semantic_generation() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::uint64_t& owned_layout_pass_sequence() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::uint64_t& owned_layout_pass_sequence() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::uint64_t& owned_mutation_sequence() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::uint64_t& owned_mutation_sequence() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: bool& owned_occluded() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const bool& owned_occluded() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: double& owned_content_wash() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const double& owned_content_wash() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: std::weak_ptr<detail::ApplicationWindowState>& owned_application_window() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const std::weak_ptr<detail::ApplicationWindowState>& owned_application_window() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: detail::PopupInputForward*& owned_popup_input_forward() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: detail::PopupInputForward* owned_popup_input_forward() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: bool& owned_active() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const bool& owned_active() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: bool& owned_focus_wraps() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const bool& owned_focus_wraps() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: Control::WeakPtr& owned_focused() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const Control::WeakPtr& owned_focused() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: bool layout_flush_running() const noexcept
+
+      *Protected.*
+
+      Whether the layout flush is running, for the derived roots' teardown checks.
+
+   .. cpp:function:: BandRecord& owned_band() noexcept
+
+      *Protected.*
+
+      The owned\_ accessors of the two members whose types are declared with them above (as the protected primitives' owned\_ accessors).
+
+   .. cpp:function:: const BandRecord& owned_band() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: OverlayList& owned_overlays() noexcept
+
+      *Protected.*
+
+   .. cpp:function:: const OverlayList& owned_overlays() const noexcept
+
+      *Protected.*
 
    .. cpp:member:: constexpr std::size_t focus_target_depth
 

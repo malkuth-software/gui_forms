@@ -25,6 +25,7 @@
 #include "../../../core/drawing/drawing_replay/drawing_paint_path.hpp"
 #include "../raster/skia_paint_path.hpp"
 #include "../../../core/image/png_writer.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 #include "../../../core/text/composite/text_composite.hpp"
 #include "../../text/glyph_run/glyph_run_raster.hpp"
 #include "../../text/shaping/text_shape_engine.hpp"
@@ -780,7 +781,9 @@ public:
         : bitmap_(&bitmap), token_(token) {}
     ~BitmapUnlock() {
         if (bitmap_ != nullptr) {
-            try { (*bitmap_).unlock(token_); } catch (...) {}
+            // A destructor: an unlock that throws ends the process at the
+            // fail-fast gate (STXC-EXC).
+            gui_forms::detail::call_failing_fast("skia_executor.bitmap_unlock", &Bitmap::unlock, *bitmap_, token_);
         }
     }
     void release() {

@@ -1,4 +1,5 @@
 #include "gui_forms/controls/menu_strip.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
 #include "../menu_utilities.hpp"
@@ -8,7 +9,7 @@
 #include "gui_forms/basic_controls.hpp"
 #include "gui_forms/detail/bound_member_function.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "menu_strip_ic_checks.hpp"
@@ -25,6 +26,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string_view>
+#include <typeinfo>
 #include <unordered_set>
 #include <utility>
 
@@ -178,6 +180,7 @@ MenuStrip::MenuStrip(StableId stable_id)
     overlay_changed_ = (*overlay_).open_changed().subscribe(
         *this, Delegate<bool>::bind<
             MenuStrip, &MenuStrip::on_overlay_open_changed>(*this));
+    paint_declared_parts(typeid(MenuStrip));
 }
 
 void MenuStrip::on_overlay_item_invoked(
@@ -198,7 +201,7 @@ void MenuStrip::on_overlay_item_invoked(
     MenuStripInvocation forwarded{
         std::string(stable_id().value()),
         items_[*active].stable_id, invocation};
-    item_invoked_.emit(forwarded);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), item_invoked_, forwarded)) return;
     // A command chosen from a menu entered from the keyboard gives the
     // focus back, unless a handler moved it or dropped the strip.
     if (is_alive() && focused_ && !focus_return_.expired()) leave_menu_bar();
@@ -469,47 +472,42 @@ void MenuStrip::set_hot(stxlib::Optional<std::size_t> index) {
 }
 
 void MenuStrip::on_paint(Painter& painter, Rect) {
-    const Rect surface{0.0, 0.0, committed_arranged_bounds().width,
-                      committed_arranged_bounds().height};
+    const MenuStrip::Parts declared = parts();
+    const std::vector<Item> declared_items = realized_items();
     // The strip's face and each item's plate are parts (the menu_strip
     // anatomy's `face` and `menu_item`), so a theme's `menu-strip::part(...)`
     // rules select them; an item is keyed by its stable ID.
     PartPaint face;
     face.family = ControlVisualRole::panel;
     face.role = PartRole::face;
-    face.bounds = surface;
+    face.bounds = declared.face.bounds;
+    face.states = declared.face.drawn_state_set();
     face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
     PartPaint rule;
     rule.family = ControlVisualRole::panel;
     rule.role = PartRole::divider;
-    rule.bounds = {0.0, std::max(0.0, surface.height - 1.5), surface.width, 1.0};
+    rule.bounds = declared.divider.bounds;
+    rule.key.set(PartKey{"divider", {}, {}});
     paint_part(painter, *this, rule);
-    const std::vector<Rect> bounds = item_bounds();
     const bool cues = keyboard_cues_shown();
-    for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (!items_[index].visible) continue;
-        const Rect item = bounds[index];
+    // The realized items are the visible ones, in model order.
+    for (const Item& entry : declared_items) {
+        const std::size_t index = entry.index;
+        const Rect item = entry.parts.menu_focus.bounds;
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, item);
+        const stxlib::Optional<std::size_t> item_index = stxlib::Optional<std::size_t>::of(index);
         const bool active = holds(active_index_, index);
-        const bool hot = holds(hot_index_, index);
         const bool selected = selected_item_id_ == items_[index].stable_id;
-        // An open item shows pressed.
-        AnatomyStateSet plate_states;
-        if (hot) plate_states.insert(AnatomyState::hot);
-        if (active) plate_states.insert(AnatomyState::pressed);
-        if (selected) plate_states.insert(AnatomyState::selected);
-        if (focused_ && hot) plate_states.insert(AnatomyState::focus_visible);
-        if (!items_[index].enabled) plate_states.insert(AnatomyState::disabled);
         // Painted in every state, keyed by the item: the built-in rule's
         // dithered bulge is flat at rest and rises while the item is hot,
         // and an open (pressed) or selected item shows the plate.
         PartPaint plate;
         plate.family = ControlVisualRole::menu_item;
         plate.role = PartRole::face;
-        plate.bounds = {item.x + 1.0, 1.0, item.width - 2.0,
-                        std::max(0.0, item.height - 2.0)};
-        plate.states = plate_states;
-        plate.key.set(PartKey{"menu_item", items_[index].stable_id, stxlib::Optional<std::size_t>::of(index)});
+        plate.bounds = entry.parts.menu_item.bounds;
+        plate.states = entry.parts.menu_item.drawn_state_set();
+        plate.key.set(PartKey{"menu_item", items_[index].stable_id, item_index});
         paint_part(painter, *this, plate);
         FontSpec item_font = text_font(font.read());
         if (active || selected) {
@@ -521,11 +519,18 @@ void MenuStrip::on_paint(Painter& painter, Rect) {
         PartPaint label;
         label.family = ControlVisualRole::menu_item;
         label.role = PartRole::label;
-        label.states = plate_states;
+        label.states = entry.parts.menu_label.drawn_state_set();
         label.text = lend_paint_text(text);
         label.font = item_font;
         const double baseline = item.y + std::max(item_font.size, item.height * 0.5 + item_font.size * 0.35);
-        paint_text_part_at(painter, *this, label, {text_x, baseline}, std::max(0.0, item.x + item.width - text_x));
+        // Drawn in its baseline line box (the item declaration's drawn
+        // rectangle).
+        label.bounds = entry.parts.menu_label.drawn_bounds();
+        label.alignment = PartTextAlignment::start;
+        label.orientation = TextOrientation::horizontal;
+        label.key.set(PartKey{"menu_label", items_[index].stable_id, item_index});
+        // As paint_text_part_at, an empty text draws nothing.
+        if (!text.empty()) paint_part(painter, *this, label);
         if (!cues || !use_mnemonic.read()) continue;
         // The keyboard cue: the mnemonic's scalar underlined, in the
         // label's ink (the menu_item family's glyph colour).
@@ -540,21 +545,25 @@ void MenuStrip::on_paint(Painter& painter, Rect) {
         underline.family = ControlVisualRole::menu_item;
         underline.role = PartRole::glyph;
         underline.mark = PartMark::underline;
-        underline.states = plate_states;
+        underline.states = entry.parts.menu_item.drawn_state_set();
         underline.bounds = {text_x + before, baseline + 1.5, std::max(1.0, through - before), 1.0};
+        // No anatomy part: keyed outside the anatomy (stage C, 2.10).
+        underline.key.set(PartKey{"cue_underline", items_[index].stable_id, item_index});
         paint_part(painter, *this, underline);
     }
     const std::size_t* const hot_item = hot_index_.value();
     if (focused_ && active_index_.absent() && hot_item != nullptr) {
-        const Rect item = bounds[*hot_item];
-        PartPaint ring;
-        ring.family = ControlVisualRole::menu_item;
-        ring.role = PartRole::focus;
-        ring.bounds = {item.x + 2.0, 2.0, std::max(0.0, item.width - 4.0),
-                       std::max(0.0, item.height - 4.0)};
-        ring.states.insert(AnatomyState::hot);
-        ring.states.insert(AnatomyState::focus_visible);
-        paint_part(painter, *this, ring);
+        for (const Item& entry : declared_items) {
+            if (entry.index != *hot_item) continue;
+            PartPaint ring;
+            ring.family = ControlVisualRole::menu_item;
+            ring.role = PartRole::focus;
+            ring.bounds = entry.parts.menu_focus.drawn_bounds();
+            ring.states = entry.parts.menu_focus.drawn_state_set();
+            const stxlib::Optional<std::size_t> ring_index = stxlib::Optional<std::size_t>::of(entry.index);
+            ring.key.set(PartKey{"menu_focus", items_[entry.index].stable_id, ring_index});
+            paint_part(painter, *this, ring);
+        }
     }
     if (!frame_buttons_) return;
     // A maximized MDI child's buttons, in the in-window frames' shared
@@ -571,7 +580,7 @@ void MenuStrip::on_paint(Painter& painter, Rect) {
         if (!effectively_enabled()) states.insert(AnatomyState::disabled);
         const Rect mark{button.x + (button.width - glyph) * 0.5, button.y + (button.height - glyph) * 0.5, glyph,
                         glyph};
-        frame_chrome::paint_frame_button(painter, *this, button, mark, glyphs[index], states);
+        frame_chrome::paint_frame_button(painter, *this, button, mark, glyphs[index], states, true);
     }
 }
 
@@ -632,7 +641,8 @@ void MenuStrip::on_mouse_up(MouseEventArgs& arguments) {
         if (frame_button_at(arguments.location) == pressed && effectively_enabled()) {
             const Control::Ptr lifetime = shared_from_this();
             const MenuStripFrameButton button = static_cast<MenuStripFrameButton>(pressed - 1U);
-            frame_button_pressed_.emit(button);
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             frame_button_pressed_, button)) return;
         }
     }
     Control::on_mouse_up(arguments);
@@ -936,7 +946,7 @@ bool MenuStrip::on_semantic_child_action(std::string_view id,
             const std::string button_id = std::string(stable_id().value()) + "." + std::string(frame_button_names[index]);
             if (id != button_id) continue;
             const Control::Ptr lifetime = shared_from_this();
-            frame_button_pressed_.emit(frame_buttons[index]);
+            gui_forms::detail::call_out_last(frame_button_pressed_, frame_buttons[index]);
             return true;
         }
     }
@@ -1104,6 +1114,7 @@ void MenuStrip::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record;
     record.region = PartGeometry::from_bounds(surface);
     record.face = PartGeometry::from_bounds(surface);
+    record.face.drawn_states.set(anatomy_states());
     // The one-unit rule along the strip's bottom.
     const Rect rule{0.0, std::max(0.0, surface.height - 1.5), surface.width, 1.0};
     record.divider = PartGeometry::from_bounds(Rect::intersection(rule, surface));
@@ -1168,6 +1179,29 @@ void MenuStrip::publish_realized_item_geometry(std::size_t item,
     record.menu_item = PartGeometry::from_bounds(face);
     record.menu_label = PartGeometry::from_bounds(Rect::intersection(label, bounds));
     record.menu_focus = PartGeometry::from_bounds(bounds);
+    // Drawn facts (stage C, 2.10): the label in its baseline line box; the
+    // plate and label with the item's states; the hot item's focus ring
+    // inset by two units, hot with the cue.
+    const double baseline = bounds.y + std::max(item_font.size, bounds.height * 0.5 + item_font.size * 0.35);
+    const Size measured = resolve_text_layout_utf8(display, item_font).logical_size;
+    const double line_height = std::max(measured.height, item_font.size * 1.2);
+    const double ascent = std::max(item_font.size, line_height * 0.82);
+    const double label_width = std::max(0.0, bounds.x + bounds.width - text_x);
+    record.menu_label.drawn.set(Rect{text_x, baseline - ascent, std::max(label_width, measured.width), line_height});
+    AnatomyStateSet plate_states;
+    if (holds(hot_index_, index)) plate_states.insert(AnatomyState::hot);
+    if (holds(active_index_, index)) plate_states.insert(AnatomyState::pressed);
+    if (selected_item_id_ == items_[index].stable_id) plate_states.insert(AnatomyState::selected);
+    if (focused_ && holds(hot_index_, index)) plate_states.insert(AnatomyState::focus_visible);
+    if (!items_[index].enabled) plate_states.insert(AnatomyState::disabled);
+    record.menu_item.drawn_states.set(plate_states);
+    record.menu_label.drawn_states.set(plate_states);
+    record.menu_focus.drawn.set(Rect{bounds.x + 2.0, 2.0, std::max(0.0, bounds.width - 4.0),
+                                     std::max(0.0, bounds.height - 4.0)});
+    AnatomyStateSet ring_states;
+    ring_states.insert(AnatomyState::hot);
+    ring_states.insert(AnatomyState::focus_visible);
+    record.menu_focus.drawn_states.set(ring_states);
     write_item_parts(anatomy().item_systems.front(), menu_strip_item_part_fields, record, geometry);
 }
 

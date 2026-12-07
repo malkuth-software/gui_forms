@@ -1,4 +1,5 @@
 #include "gui_forms/controls/range_control.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "range_control_rendering.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -187,7 +188,7 @@ bool RangeControl::set_value_from_input(double requested, RangeAction action) {
     const RangeScrollEvent event{current, next, action};
     value_ = next;
     invalidate(Dirty::paint | Dirty::semantics);
-    scroll_.emit(event);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), scroll_, event)) return false;
     if (is_alive()) {
         on_value_changed();
     }

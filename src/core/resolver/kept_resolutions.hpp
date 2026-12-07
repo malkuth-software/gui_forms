@@ -6,12 +6,16 @@
 // resolves once.
 //
 // What a result depends on, and how a kept one is known to be current:
-// - the control's own facts. Every change to them marks Dirty::paint on the
-//   control (its count of such marks, tracker::StyleMarks::paint_marks in
-//   its record), and a table filled under another count is cleared before
-//   it is read. So are the
-//   inherited inputs (visibility, enabling, colours), by the process's
-//   inherited generation. Another control's paint marks clear nothing here;
+// - the control's own facts. Every change to what its parts are made of
+//   marks Dirty::style on the control (its count of such marks, tracker::
+//   StyleMarks::content_marks in its record), and a table filled under
+//   another count is cleared before it is read; a paint mark of a state or
+//   a value leaves the table (an entry is keyed by states and part size).
+//   So are the inherited inputs (visibility, enabling, colours), by the
+//   process's inherited generation. Another control's marks clear nothing
+//   here. Under published checking every kept answer used is compared with
+//   a fresh one (check_kept_recipe, check_kept_plan), which names a write
+//   that changed what parts are made of without marking style;
 // - where the control stands: the context above it (style_place.hpp),
 //   which each entry holds, or, where no context serves the resolving
 //   rules, the root's style generation (its segment's);
@@ -24,6 +28,32 @@
 //   type; for a plan the part's role, family and size), held per entry.
 // A control outside a root has no place: its table stands on the process's
 // style epoch.
+//
+// Whether a kept result reads the window's activity (invalidation study C2):
+// each entry made in a resting state (no hover, press, pending or invalid
+// surface) is resolved once more with the deactivated state flipped, and
+// holds whether the two differ (reads_activity). An entry that reads its
+// ancestors' states reads activity through them. publish_activity_reading
+// writes the table's answer into the control's record (tracker::
+// ActivityReading), which the surface root reads at the settle of an
+// activation mark.
+//
+// When a table is written (settle-time resolutions): only inside its
+// root's resolution writing scope (SurfaceTreeAccess::resolution_writing),
+// which a frame sequence holds open (detail::FrameState::
+// resolution_writing), and which the root's settle and layout flush open
+// wherever they run, between frames too: the damage bounds and the layout
+// a settle decides read through the resolver, and what they resolve is
+// written. In a frame, the settle's resolve pass
+// (write_settled_resolutions, from product::make_current for each control
+// owing its resolution) writes again every key the control's table held,
+// under the facts as they are now, with its clarity and its primary font;
+// the frame's describe and paint write what they ask first. A read outside
+// the scope never writes: it takes a current entry, or resolves fresh,
+// keeps nothing, and is counted in its root's metrics
+// (MetricsSnapshot::fresh_resolutions, note_fresh_resolution), which names
+// a key the settle is missing. A control outside a root keeps its table on
+// the process's style epoch as before: no settle runs for it.
 //
 // Ownership: the control's tracker record owns its table, in the record's
 // resolver slot (tracker::resolver_slot), which ends with the control. Only
@@ -99,6 +129,8 @@ struct KeptRecipe final {
     bool reads_ancestor_states{};
     std::vector<AnatomyStateSet> ancestor_states;
     ResolvedControlRecipe recipe;
+    // The recipe differs with the window's activity (the header).
+    bool reads_activity{};
 };
 
 struct KeptPlan final {
@@ -118,6 +150,8 @@ struct KeptPlan final {
     bool reads_ancestor_states{};
     std::vector<AnatomyStateSet> ancestor_states;
     ThemeEngine::PartPlan plan{};
+    // The plan differs with the window's activity (the header).
+    bool reads_activity{};
 };
 
 // At most this many entries of each kind; a full table is cleared, not
@@ -127,7 +161,7 @@ inline constexpr std::size_t maximum_kept_plans = 32U;
 
 struct KeptResolutions final {
 public:
-    // What the entries were made under: the control's root, its paint
+    // What the entries were made under: the control's root, its content
     // marks, the inherited generation, and outside a root the style epoch.
     const SurfaceRoot* root{};
     std::uint64_t marks{};
@@ -137,7 +171,21 @@ public:
     StylePlace place{};
     std::vector<KeptRecipe> recipes;
     std::vector<KeptPlan> plans;
+    // A full table was cleared under these facts while an entry read the
+    // window's activity (publish_activity_reading): what was painted from
+    // it may still show.
+    bool cleared_reads_activity{};
 };
+
+// Clears `entries` of a full table, remembering in `kept` whether one read
+// the window's activity.
+template <typename Entries>
+void clear_full_entries(KeptResolutions& kept, Entries& entries) noexcept {
+    for (const typename Entries::value_type& entry : entries) {
+        if (entry.reads_activity || entry.reads_ancestor_states) kept.cleared_reads_activity = true;
+    }
+    entries.clear();
+}
 
 // `control`'s table, made on first use, cleared when what it was filled
 // under has moved.
@@ -145,6 +193,48 @@ public:
 // `control`'s table as it is, made empty on first use (in the record's
 // resolver slot), without the check kept_resolutions_of makes.
 [[nodiscard]] KeptResolutions& kept_storage_of(const Control& control);
+
+// `control`'s table if it holds one made under the facts that stand now,
+// else null; it neither makes nor clears a table (a read outside the
+// writing scope).
+[[nodiscard]] const KeptResolutions* current_kept_resolutions(const Control& control);
+// Whether the resolver keeps what it resolves for `control` now: its root's
+// resolution writing scope is open, or it has no root.
+[[nodiscard]] bool resolution_writing(const Control& control) noexcept;
+// A read of `control` that found no entry the settle wrote and resolved
+// fresh: counted in its root's metrics, and at each new power of two the
+// key is reported (`kind` is recipe, plan, font or clarity). Nothing for a
+// control outside a root.
+void note_fresh_resolution(const Control& control, std::string_view kind, std::string_view part,
+                           std::string_view control_type, AnatomyStateSet states) noexcept;
+// The settle's resolve pass for `control` (product::make_current), inside
+// the writing scope: every key its table held (recipes and plans of its
+// effective theme) is resolved again under
+// the facts now and kept, with its clarity and, once asked, its primary
+// text font.
+void write_settled_resolutions(const Control& control);
+
+// Under published checking: fails fast, naming `control` and the entry,
+// when a kept recipe or plan differs from the one resolved fresh in the
+// same facts (a write changed what parts are made of without marking
+// Dirty::style). Called only under published checking.
+void check_kept_recipe(const Control& control, const KeptRecipe& entry, const ResolvedControlRecipe& fresh);
+void check_kept_plan(const Control& control, const KeptPlan& entry, const ThemeEngine::PartPlan& fresh);
+
+// Whether two recipes or two plans are the same result (what the checks
+// above compare).
+[[nodiscard]] bool same_recipe(const ResolvedControlRecipe& left, const ResolvedControlRecipe& right) noexcept;
+[[nodiscard]] bool same_plan(const ThemeEngine::PartPlan& left, const ThemeEngine::PartPlan& right) noexcept;
+// Whether the window's activity can enter a result resolved under `states`
+// (no hover, press, pending or invalid state shows over it).
+[[nodiscard]] bool activity_shows(AnatomyStateSet states) noexcept;
+// `states` with the deactivated state flipped.
+[[nodiscard]] AnatomyStateSet with_activity_flipped(AnatomyStateSet states) noexcept;
+// Writes into `control`'s record whether its table `kept` (current) reads
+// the window's activity: free only when it holds at least one entry and no
+// entry reads it (KeptRecipe::reads_activity, KeptPlan::reads_activity, or
+// an ancestor-reading entry). Root thread.
+void publish_activity_reading(const Control& control, const KeptResolutions& kept) noexcept;
 
 // Where `control` is shown and stands, for an entry `rules` resolved.
 [[nodiscard]] KeptPlacement kept_placement_of(const Control& control, const CompiledThemeRules& rules);

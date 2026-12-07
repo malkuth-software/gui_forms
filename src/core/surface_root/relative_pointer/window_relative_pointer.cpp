@@ -110,7 +110,7 @@ Rect SurfaceRoot::relative_pointer_area(const Control& owner) const {
     for (std::size_t index = 0; index < relative_pointer_.region_count; ++index) {
         area = rect_union(area, relative_pointer_.regions[index]);
     }
-    const Rect window{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect window{0.0, 0.0, client_extent_.width(), client_extent_.height()};
     const Rect clipped = rect_clip(area, window);
     return clipped;
 }
@@ -129,7 +129,7 @@ RelativePointerGrant SurfaceRoot::begin_relative_pointer(const Control::Ptr& own
         grant.result = RelativePointerResult::invalid_request;
         return grant;
     }
-    if (!owner || !detail::ControlTreeAccess::indexed_by(*owner, control_table()) || !eligible(owner)) {
+    if (!owner || !detail::ControlTreeAccess::indexed_by(*owner, segment()) || !eligible(owner)) {
         grant.result = RelativePointerResult::detached;
         return grant;
     }
@@ -247,7 +247,7 @@ bool SurfaceRoot::end_relative_pointer(RelativePointerEnd reason) {
         RelativePointerEnded ended{};
         ended.reason = reason;
         metrics_.record_callback_emitted();
-        (*detail::ControlTreeAccess::relative_pointer_events_(*owner)).relative_pointer_ended.emit(ended);
+        detail::call_out_last((*detail::ControlTreeAccess::relative_pointer_events_(*owner)).relative_pointer_ended, ended);
     }
     return true;
 }
@@ -323,16 +323,18 @@ void SurfaceRoot::resume_relative_pointer() {
     break_pointer_sequences();
 }
 
-void SurfaceRoot::raise_relative_sample(const Control::Ptr& owner, RelativePointerEventArgs& arguments,
+bool SurfaceRoot::raise_relative_sample(const Control::Ptr& owner, RelativePointerEventArgs& arguments,
                                         Point window_position) {
     // The owner's own coordinates, through its window frame (stage VA).
     arguments.position = (*owner).point_from_window(window_position);
     arguments.mode = relative_pointer_.grant.mode;
     ++relative_pointer_.samples;
     metrics_.record_callback_emitted();
-    if (detail::ControlTreeAccess::relative_pointer_events_(*owner)) {
-        (*detail::ControlTreeAccess::relative_pointer_events_(*owner)).relative_pointer.emit(arguments);
-    }
+    if (!detail::ControlTreeAccess::relative_pointer_events_(*owner)) return true;
+    const bool survived = detail::call_out(call_out_caller(),
+                                           (*detail::ControlTreeAccess::relative_pointer_events_(*owner)).relative_pointer,
+                                           arguments);
+    return survived;
 }
 
 bool SurfaceRoot::relative_pointer_takes_pointer(const PointerEvent& event) {
@@ -355,7 +357,7 @@ bool SurfaceRoot::relative_pointer_takes_pointer(const PointerEvent& event) {
             arguments.delta = Point{event.position.x - (*previous.value()).x, event.position.y - (*previous.value()).y};
             arguments.modifiers = event.modifiers;
             arguments.timestamp_nanoseconds = event.timestamp_nanoseconds;
-            raise_relative_sample(owner, arguments, event.position);
+            if (!raise_relative_sample(owner, arguments, event.position)) return true;
         }
         if (until_release_ends && relative_pointer_.active) {
             static_cast<void>(end_relative_pointer(RelativePointerEnd::press_released));
@@ -384,7 +386,7 @@ bool SurfaceRoot::relative_pointer_takes_pointer(const PointerEvent& event) {
             arguments.delta = Point{event.position.x - (*previous.value()).x, event.position.y - (*previous.value()).y};
             arguments.modifiers = event.modifiers;
             arguments.timestamp_nanoseconds = event.timestamp_nanoseconds;
-            raise_relative_sample(owner, arguments, event.position);
+            if (!raise_relative_sample(owner, arguments, event.position)) return true;
         }
         return true;
     }
@@ -399,7 +401,7 @@ bool SurfaceRoot::relative_pointer_takes_pointer(const PointerEvent& event) {
         const Point at = relative_pointer_.grant.mode == RelativePointerMode::locked
                              ? relative_pointer_.virtual_position
                              : event.position;
-        raise_relative_sample(owner, arguments, at);
+        if (!raise_relative_sample(owner, arguments, at)) return true;
         if (until_release_ends && relative_pointer_.active) {
             static_cast<void>(end_relative_pointer(RelativePointerEnd::press_released));
         }
@@ -415,7 +417,7 @@ bool SurfaceRoot::relative_pointer_takes_pointer(const PointerEvent& event) {
         const Point at = relative_pointer_.grant.mode == RelativePointerMode::locked
                              ? relative_pointer_.virtual_position
                              : event.position;
-        raise_relative_sample(owner, arguments, at);
+        if (!raise_relative_sample(owner, arguments, at)) return true;
         return true;
     }
     case PointerAction::enter:
@@ -441,7 +443,7 @@ bool SurfaceRoot::relative_pointer_takes_key(const KeyEvent& event) {
 
 bool SurfaceRoot::dispatch_relative_motion(const HostRelativeMotionEvent& event) {
     require_root_thread("relative pointer motion");
-    if (in_paint_) {
+    if (routines_running()) {
         return defer_input(DeferredInput{event});
     }
     if (!relative_pointer_.active || relative_pointer_.suspended) return false;
@@ -488,7 +490,7 @@ bool SurfaceRoot::dispatch_relative_motion(const HostRelativeMotionEvent& event)
     arguments.unaccelerated = event.unaccelerated;
     arguments.timestamp_nanoseconds =
         event.timestamp_nanoseconds != 0U ? event.timestamp_nanoseconds : nanoseconds_of(input_now());
-    raise_relative_sample(owner, arguments, at);
+    static_cast<void>(raise_relative_sample(owner, arguments, at));
     return true;
 }
 

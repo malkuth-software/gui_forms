@@ -43,8 +43,8 @@ public:
     // ic: HostDispatchError::non_monotonic_sequence, unchanged. Requires (phase != phase_constructed or attach != 0 or
     // ic: shutdown != 0) and (phase != phase_attached or attach == 0) and (phase != phase_close_authorized or closed !=
     // ic: 0 or shutdown != 0 or passive_terminal != 0) and (phase != phase_closed or shutdown != 0), else returns
-    // ic: HostDispatchError::invalid_lifecycle, unchanged. Requires finite(width) and finite(height) and width > 0 and
-    // ic: height > 0, else returns HostDispatchError::invalid_geometry, unchanged. Requires finite(scale) and scale >
+    // ic: HostDispatchError::invalid_lifecycle, unchanged. Requires finite(width) and finite(height) and width >= 0 and
+    // ic: height >= 0, else returns HostDispatchError::invalid_geometry, unchanged. Requires finite(scale) and scale >
     // ic: 0, else returns HostDispatchError::invalid_geometry, unchanged. When several refusals apply:
     // ic: dispatch_sequence, then dispatch_order, then the state refusal, then dispatch_lifecycle, then dispatch_size,
     // ic: then dispatch_scale. Fails wrong_thread (off the thread that constructed the session

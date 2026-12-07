@@ -11,6 +11,7 @@
 // reports what was copied (stage DP).
 
 #include "macos_view.hpp"
+#include "../../../host/draw/draw_reentry_guard.hpp"
 #include "../application/macos_main_work.hpp"
 #include "../application/macos_values.hpp"
 
@@ -34,6 +35,27 @@ namespace {
 void run_overlay_timer_tick(GUIFormsOverlayTimerTarget* object, NSTimer* sender) {
     [object answerTick:sender];
 }
+
+#if !defined(GUI_FORMS_HIGH_INTEGRITY)
+// The front raster as a PNG (frame files and the frame capture): through the
+// raster's own encoder, or, while the window composes its outer band at
+// present time (owner ruling, 2026-12-04), with the band composed over a
+// copy, as presentFrame:... showed it.
+std::vector<std::byte> encode_presented_raster(gui_forms::Window* model, const SkiaRaster& raster, double scale) {
+    if (model == nullptr || !(*model).band_presented() || raster.pixels() == nullptr || raster.pixel_width() == 0U ||
+        raster.pixel_height() == 0U) {
+        return raster.encode_png();
+    }
+    gui_forms::image::PngEncodeInput input{};
+    input.width = raster.pixel_width();
+    input.height = raster.pixel_height();
+    input.row_bytes = raster.row_bytes();
+    input.pixels = std::span<const std::byte>(static_cast<const std::byte*>(raster.pixels()), raster.byte_size());
+    input.order = gui_forms::image::PngChannelOrder::bgra;
+    input.alpha = gui_forms::image::PngSourceAlpha::premultiplied;
+    return gui_forms::host::detail::encode_presented_frame(*model, scale, input);
+}
+#endif
 } // namespace
 
 @implementation GUIFormsOverlayTimerTarget
@@ -131,6 +153,9 @@ using gui_forms::host::macos::MacPresentedFrame;
     if (!_model) {
         return;
     }
+    // A nested event loop inside the draw would replace the lists this draw
+    // indexes (audit M4): the second entry fails fast.
+    const gui_forms::host::DrawReentryGuard reentry(_drawing, "macos.draw_retained_rect");
     std::optional<MacCpuScope> cpuScope{};
     if (_cpuAttribution.enabled) cpuScope.emplace(_cpuAttribution, 0U);
     const std::chrono::steady_clock::time_point started =
@@ -320,8 +345,33 @@ using gui_forms::host::macos::MacPresentedFrame;
     // as it stands, and this draw prepares and paints nothing. A resize, a
     // scale change, a reallocated backing or a discarded candidate fails the
     // predicate and repaints.
-    const bool copyOnly = gui_forms::detail::copy_only_draw(
-        reuse, !_pendingDamage.empty() || copiesPending, !_pendingLivePresentations.empty());
+    // A draw the overlay's fade asked for presents the overlay again over
+    // the front: it paints nothing, so it neither costs a paint nor records
+    // the outlines it fades as fresh exposes.
+    bool withinFade = !_overlayFadeAreas.empty() && !occludedCopy;
+    for (NSInteger index = 0; index < drawnCount && withinFade; ++index) {
+        const NSRect rect = drawnRects[index];
+        const GFRect dirty{rect.origin.x, rect.origin.y, rect.size.width, rect.size.height};
+        withinFade = gui_forms::detail::inside_overlay_fade(
+            dirty, std::span<const GFRect>(_overlayFadeAreas.data(), _overlayFadeAreas.size()));
+    }
+    if (drawnCount == 0) {
+        withinFade = withinFade &&
+                     gui_forms::detail::inside_overlay_fade(
+                         nativeDamage, std::span<const GFRect>(_overlayFadeAreas.data(), _overlayFadeAreas.size()));
+    }
+    const bool damagePending = !_pendingDamage.empty() || copiesPending;
+    const bool livePending = !_pendingLivePresentations.empty();
+    const bool copyOnly = gui_forms::detail::copy_only_draw(reuse, damagePending, livePending) ||
+                          gui_forms::detail::overlay_fade_draw(reuse, damagePending, livePending, withinFade);
+    // A fade draw that must paint after all (the front is not held) still
+    // records no outline of its own: the window is told which areas the
+    // fade asked for.
+    if (withinFade && !copyOnly) {
+        for (const GFRect area : _overlayFadeAreas) (*_model).note_overlay_redraw(area);
+    }
+    // Once the ticks have stopped, the last tick's areas have been drawn.
+    if (_overlayTimer == nil) _overlayFadeAreas.clear();
     if (copyOnly) _uncoveredDamage.clear();
     if (reusableRaster && !copyOnly) {
         // Paint the gathered set, not AppKit's coalesced request: outside the
@@ -573,58 +623,89 @@ using gui_forms::host::macos::MacPresentedFrame;
     bool presented = false;
     std::uint64_t copyNanoseconds = 0U;
     const void* pixels = _raster.pixels();
-    // The invalidation overlay at present time: the dirty rectangle's pixels
-    // are copied into a scratch frame and the outlines composited there, and
-    // that frame is drawn instead of the raster. AppKit clips the draw to the
-    // dirty rectangles, so the scratch frame's pixels outside them are never
-    // shown. The raster is never drawn on, so the overlay damages nothing.
-    // Off, this is one relaxed load.
+    // The invalidation overlay at present time: the pixels of the
+    // rectangles AppKit draws are copied into a scratch frame and the
+    // outlines composited there, and that frame is drawn instead of the
+    // raster. AppKit clips the draw to those rectangles, so the scratch
+    // frame's pixels outside them are never shown. The raster is never drawn
+    // on, so the overlay damages nothing. Off, this is one relaxed load.
     gui_forms::InvalidationOverlay* const overlay = (*_model).invalidation_overlay();
     // The blend study's heat map (blend_study.hpp) is composited the same
     // way, beneath the outlines; off, its view's mode is off.
     const gui_forms::BlendHeatMapView heatMap = (*_model).blend_heat_map();
     const bool showsHeatMap = heatMap.mode == gui_forms::BlendStudyMode::overdraw_heat_map ||
                               heatMap.mode == gui_forms::BlendStudyMode::blend_heat_map;
-    if ((overlay != nullptr || showsHeatMap) && pixels != nullptr && _rasterHasContent == YES &&
+    // The outer band too (owner ruling, 2026-12-04): the paint leaves it out
+    // of the raster, and a draw that reaches its strips composes it, beneath
+    // the heat map and the outlines.
+    const bool composesBand = (*_model).band_presented();
+    if ((overlay != nullptr || showsHeatMap || composesBand) && pixels != nullptr && _rasterHasContent == YES &&
         presentationSize.width > 0.0) {
         const std::size_t frameBytes = _raster.byte_size();
         const std::int32_t frameWidth = static_cast<std::int32_t>(_raster.pixel_width());
         const std::int32_t frameHeight = static_cast<std::int32_t>(_raster.pixel_height());
         const std::size_t rowBytes = _raster.row_bytes();
         const double frameScale = static_cast<double>(frameWidth) / presentationSize.width;
-        if (_overlayScratch.size() != frameBytes) _overlayScratch.assign(frameBytes, std::byte{0});
-        // The dirty rectangle in device pixels, outward (the view is flipped,
-        // so its rows are the raster's).
-        gui_forms::DevicePixelRect box{};
-        box.left = std::clamp<std::int32_t>(
-            static_cast<std::int32_t>(std::floor(dirtyRect.origin.x * frameScale)), 0, frameWidth);
-        box.top = std::clamp<std::int32_t>(
-            static_cast<std::int32_t>(std::floor(dirtyRect.origin.y * frameScale)), 0, frameHeight);
-        box.right = std::clamp<std::int32_t>(
-            static_cast<std::int32_t>(std::ceil((dirtyRect.origin.x + dirtyRect.size.width) * frameScale)),
-            box.left, frameWidth);
-        box.bottom = std::clamp<std::int32_t>(
-            static_cast<std::int32_t>(std::ceil((dirtyRect.origin.y + dirtyRect.size.height) * frameScale)),
-            box.top, frameHeight);
-        const std::byte* const source = static_cast<const std::byte*>(pixels);
-        const std::size_t rowOffset = static_cast<std::size_t>(box.left) * 4U;
-        const std::size_t rowLength = static_cast<std::size_t>(box.right - box.left) * 4U;
-        for (std::int32_t y = box.top; y < box.bottom; ++y) {
-            const std::size_t offset = static_cast<std::size_t>(y) * rowBytes + rowOffset;
-            std::memcpy(_overlayScratch.data() + offset, source + offset, rowLength);
+        // Each rectangle AppKit draws in device pixels, outward (the view is
+        // flipped, so its rows are the raster's); the dirty rectangle when
+        // AppKit names none. Not their bounding box: a band's four strips
+        // span the whole window.
+        _presentBoxes.clear();
+        const NSInteger drawnCount = plan.drawn_count;
+        const NSInteger boxCount = drawnCount == 0 ? 1 : drawnCount;
+        for (NSInteger index = 0; index < boxCount; ++index) {
+            const NSRect rect = drawnCount == 0 ? dirtyRect : plan.drawn_rects[index];
+            gui_forms::DevicePixelRect box{};
+            box.left = std::clamp<std::int32_t>(
+                static_cast<std::int32_t>(std::floor(rect.origin.x * frameScale)), 0, frameWidth);
+            box.top = std::clamp<std::int32_t>(
+                static_cast<std::int32_t>(std::floor(rect.origin.y * frameScale)), 0, frameHeight);
+            box.right = std::clamp<std::int32_t>(
+                static_cast<std::int32_t>(std::ceil((rect.origin.x + rect.size.width) * frameScale)),
+                box.left, frameWidth);
+            box.bottom = std::clamp<std::int32_t>(
+                static_cast<std::int32_t>(std::ceil((rect.origin.y + rect.size.height) * frameScale)),
+                box.top, frameHeight);
+            if (box.right > box.left && box.bottom > box.top) _presentBoxes.push_back(box);
         }
-        gui_forms::InvalidationOverlayTarget target{};
-        target.pixels = std::span<std::byte>(_overlayScratch);
-        target.width = static_cast<std::uint32_t>(frameWidth);
-        target.height = static_cast<std::uint32_t>(frameHeight);
-        target.row_bytes = rowBytes;
-        if (showsHeatMap) gui_forms::compose_blend_heat_map(target, heatMap, box);
-        if (overlay != nullptr) {
+        // The band alone needs the scratch frame only where a box reaches a
+        // strip; elsewhere the raster is drawn as it is.
+        bool needsScratch = overlay != nullptr || showsHeatMap;
+        if (!needsScratch && composesBand) {
+            const std::array<gui_forms::DevicePixelRect, 4> strips = (*_model).band_device_strips(
+                frameScale, static_cast<std::uint32_t>(frameWidth), static_cast<std::uint32_t>(frameHeight));
+            for (const gui_forms::DevicePixelRect& box : _presentBoxes) {
+                for (const gui_forms::DevicePixelRect& strip : strips) {
+                    const bool meets = strip.right > strip.left && strip.bottom > strip.top &&
+                                       box.left < strip.right && strip.left < box.right &&
+                                       box.top < strip.bottom && strip.top < box.bottom;
+                    needsScratch = needsScratch || meets;
+                }
+            }
+        }
+        if (needsScratch && !_presentBoxes.empty()) {
+            if (_overlayScratch.size() != frameBytes) _overlayScratch.assign(frameBytes, std::byte{0});
+            gui_forms::InvalidationOverlayTarget target{};
+            target.pixels = std::span<std::byte>(_overlayScratch);
+            target.width = static_cast<std::uint32_t>(frameWidth);
+            target.height = static_cast<std::uint32_t>(frameHeight);
+            target.row_bytes = rowBytes;
+            const std::byte* const source = static_cast<const std::byte*>(pixels);
             const gui_forms::InvalidationClock::time_point now = gui_forms::InvalidationClock::now();
-            (*overlay).expire(now);
-            (*overlay).compose(target, frameScale, now, box);
+            if (overlay != nullptr) (*overlay).expire(now);
+            for (const gui_forms::DevicePixelRect& box : _presentBoxes) {
+                const std::size_t rowOffset = static_cast<std::size_t>(box.left) * 4U;
+                const std::size_t rowLength = static_cast<std::size_t>(box.right - box.left) * 4U;
+                for (std::int32_t y = box.top; y < box.bottom; ++y) {
+                    const std::size_t offset = static_cast<std::size_t>(y) * rowBytes + rowOffset;
+                    std::memcpy(_overlayScratch.data() + offset, source + offset, rowLength);
+                }
+                if (composesBand) (*_model).compose_band(target, frameScale, box);
+                if (showsHeatMap) gui_forms::compose_blend_heat_map(target, heatMap, box);
+                if (overlay != nullptr) (*overlay).compose(target, frameScale, now, box);
+            }
+            pixels = _overlayScratch.data();
         }
-        pixels = _overlayScratch.data();
     }
     // Native exposure/snapshot callbacks can precede unocclusion. The model
     // intentionally declines painting then; the last complete raster is still
@@ -814,10 +895,15 @@ using gui_forms::host::macos::MacPresentedFrame;
     const std::uint64_t liveElapsed = copiedArea <= 0.0 ? 0U :
         static_cast<std::uint64_t>(static_cast<double>(elapsedNanoseconds) * liveArea / copiedArea);
     if (presented) {
-        if (receipt.present() &&
-            (*_model).notify_presented(*receipt.value(), elapsedNanoseconds - liveElapsed,
-                                       retainedCopied)) {
-            _pendingDamage.clear();
+        if (receipt.present()) {
+            const bool accepted = (*_model).notify_presented(*receipt.value(), elapsedNanoseconds - liveElapsed,
+                                                             retainedCopied);
+            const gui_forms::PaintLeaseSnapshot lease = (*_model).paint_lease_snapshot();
+            if (gui_forms::detail::presented_paint_settles(accepted, (*receipt.value()).rendered_revision,
+                                                           (*receipt.value()).surface_epoch,
+                                                           lease.presented_revision, lease.surface_epoch)) {
+                _pendingDamage.clear();
+            }
         }
     }
     if (liveFramesCopied != 0U) {
@@ -899,8 +985,9 @@ using gui_forms::host::macos::MacPresentedFrame;
     // The buffer fits the longest text this format writes.
     static_cast<void>(std::snprintf(name, sizeof name, "/frame_%04zu.png", trace.captured));
     const std::string path = trace.capture_directory + name;
-    const std::vector<std::byte> encoded = _raster.encode_png();
-    if (gui_forms::host::detail::complete_frame_capture(path, encoded, self.window == nil ? 1.0 : self.window.backingScaleFactor)) ++trace.captured;
+    const double captureScale = self.window == nil ? 1.0 : self.window.backingScaleFactor;
+    const std::vector<std::byte> encoded = encode_presented_raster(_model.get(), _raster, captureScale);
+    if (gui_forms::host::detail::complete_frame_capture(path, encoded, captureScale)) ++trace.captured;
 #endif
 }
 
@@ -926,9 +1013,10 @@ using gui_forms::host::macos::MacPresentedFrame;
     // The front raster is the presented framebuffer: premultiplied BGRA8 that
     // CGContextDrawImage copied above. Encode it through the private Skia
     // adapter seam and report through the shared portable contract.
-    const std::vector<std::byte> encoded = _raster.encode_png();
+    const double captureScale = self.window == nil ? 1.0 : self.window.backingScaleFactor;
+    const std::vector<std::byte> encoded = encode_presented_raster(_model.get(), _raster, captureScale);
     _frameCaptureSaved = gui_forms::host::detail::complete_frame_capture(
-        _frameCapturePath, encoded, self.window == nil ? 1.0 : self.window.backingScaleFactor) ? YES : NO;
+        _frameCapturePath, encoded, captureScale) ? YES : NO;
     post_perform_close(self.window);
 #endif
 }
@@ -1013,15 +1101,20 @@ using gui_forms::host::macos::MacPresentedFrame;
         (*overlay).fill_regions(scale, static_cast<std::uint32_t>(std::ceil(width)),
                                 static_cast<std::uint32_t>(std::ceil(height)), _overlayRegions);
     }
+    // The areas asked for are kept, so that the draws they cause present
+    // the overlay again and paint nothing (decideDrawReuse:).
+    _overlayFadeAreas.clear();
     for (const gui_forms::DevicePixelRect& region : _overlayRegions) {
-        [self setNeedsDisplayInRect:NSMakeRect(region.left / scale, region.top / scale,
-                                               (region.right - region.left) / scale,
-                                               (region.bottom - region.top) / scale)];
+        const NSRect area = NSMakeRect(region.left / scale, region.top / scale, (region.right - region.left) / scale,
+                                       (region.bottom - region.top) / scale);
+        _overlayFadeAreas.push_back(GFRect{area.origin.x, area.origin.y, area.size.width, area.size.height});
+        [self setNeedsDisplayInRect:area];
     }
     for (const gui_forms::DevicePixelRect& region : _overlayDrawn) {
-        [self setNeedsDisplayInRect:NSMakeRect(region.left / scale, region.top / scale,
-                                               (region.right - region.left) / scale,
-                                               (region.bottom - region.top) / scale)];
+        const NSRect area = NSMakeRect(region.left / scale, region.top / scale, (region.right - region.left) / scale,
+                                       (region.bottom - region.top) / scale);
+        _overlayFadeAreas.push_back(GFRect{area.origin.x, area.origin.y, area.size.width, area.size.height});
+        [self setNeedsDisplayInRect:area];
     }
     _overlayDrawn.swap(_overlayRegions);
     // With no outline left nothing fades: the areas drawn at the last tick

@@ -9,6 +9,7 @@
 #include "../panel_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "picture_box_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -30,6 +31,7 @@ PictureBox::PictureBox(StableId stable_id) : Panel(std::move(stable_id)) {
     visual_role = ControlVisualRole::editor;
     // Media: contained with no floor (stage VA, section 8).
     viewport_fit = media_viewport_fit;
+    paint_declared_parts(typeid(PictureBox));
 }
 
 bool PictureBox::shows_media_content() const noexcept { return true; }
@@ -131,7 +133,7 @@ void PictureBox::on_paint(Painter& painter, Rect) {
     if (is_stock_icon_image(image.read())) {
         // A stock icon in the theme's glyph colour for the box's role, so
         // dark schemes and high contrast follow.
-        const Color colour = effective_theme().resolve(visual_role.read(), visual_context()).glyph;
+        const Color colour = product::floor_recipe(*this, visual_role.read(), visual_context()).glyph;
         paint_stock_icon(painter, *this, image.read(), destination, colour, image_opacity.read());
         return;
     }

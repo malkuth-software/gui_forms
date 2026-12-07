@@ -2,6 +2,7 @@
 // kernel, the keyboard stepping and the session's state machine.
 
 #include "drag_engine.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
 
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
@@ -1283,7 +1284,7 @@ void DragEngine::raise(Event<const DragInteraction&> DragInteractionEvents::*whi
         interaction.value = interaction.has_value ? selection_.value : 0.0;
     }
     Event<const DragInteraction&>& event = (*events).*which;
-    event.emit(interaction);
+    gui_forms::detail::call_out_last(event, interaction);
 }
 
 void DragEngine::select(const DragSelection& selection, DragTraceEvent event) {

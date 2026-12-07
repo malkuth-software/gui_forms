@@ -330,6 +330,12 @@ gui_forms::FlexPanel
 
       *Protected.*
 
+   .. cpp:function:: Point scrolled_slot_shift(Point position) const noexcept override
+
+      *Protected.*
+
+      Slots are published at the exact scroll position (publish_slots).
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
 
    .. cpp:member:: constexpr std::size_t flex_panel_property_count

@@ -129,7 +129,7 @@ gui_forms::(anonymous namespace)::collect_main_stacks @ src/controls/docking/doc
 
 gui_forms::CompositeEvaluator::argument_name @ src/controls/composite_control/composite_evaluator.cpp
 
-gui_forms::(anonymous namespace)::paint_part_clipped @ src/core/theme/part_painting/part_painting.cpp
+gui_forms::(anonymous namespace)::paint_part_clipped @ src/core/engine/part_painting/part_painting.cpp
 
 gui_forms::PropertyGrid::Impl::replace_at @ src/controls/panel/property_grid/property_grid.cpp
 
@@ -251,10 +251,10 @@ gui_forms::Control::measure_for_layout @ src/core/control/control/control.cpp
 gui_forms::(anonymous namespace)::measure_child_cached @ src/core/control/control/control.cpp
 gui_forms::Control::measure @ src/core/control/control/control.cpp
 
-gui_forms::(anonymous namespace)::paint_profiled_part @ src/core/theme/part_painting/part_painting.cpp
-gui_forms::(anonymous namespace)::paint_pointed_part @ src/core/theme/part_painting/part_painting.cpp
-gui_forms::(anonymous namespace)::paint_part_clipped @ src/core/theme/part_painting/part_painting.cpp
-gui_forms::paint_part @ src/core/theme/part_painting/part_painting.cpp
+gui_forms::(anonymous namespace)::paint_profiled_part @ src/core/engine/part_painting/part_painting.cpp
+gui_forms::(anonymous namespace)::paint_pointed_part @ src/core/engine/part_painting/part_painting.cpp
+gui_forms::(anonymous namespace)::paint_part_clipped @ src/core/engine/part_painting/part_painting.cpp
+gui_forms::paint_part @ src/core/engine/part_painting/part_painting.cpp
 
 gui_forms::layout_style::(anonymous namespace)::read_calc_factor @ src/core/layout/style_reader/layout_style_reader.cpp
 gui_forms::layout_style::(anonymous namespace)::read_calc_product @ src/core/layout/style_reader/layout_style_reader.cpp
@@ -275,11 +275,11 @@ gui_forms::Control::restore_to_previous_parent @ src/core/control/control/contro
 gui_forms::Control::attach_child @ src/core/control/control/control.cpp
 gui_forms::Control::add_child @ src/core/control/control/control.cpp
 
-gui_forms::SurfaceRoot::forward_to_popup @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::PopupStandby::forward_key @ src/core/window/native_popup/popup_standby.cpp
 gui_forms::SurfaceRoot::dispatch_key_in_frame @ src/core/surface_root/surface_root_tree.cpp
 gui_forms::SurfaceRoot::dispatch_key @ src/core/surface_root/surface_root_tree.cpp
 
-gui_forms::SurfaceRoot::forward_to_popup @ src/core/surface_root/surface_root_tree.cpp
+gui_forms::PopupStandby::forward_text @ src/core/window/native_popup/popup_standby.cpp
 gui_forms::SurfaceRoot::dispatch_text_in_frame @ src/core/surface_root/surface_root_tree.cpp
 gui_forms::SurfaceRoot::dispatch_text @ src/core/surface_root/surface_root_tree.cpp
 

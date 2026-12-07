@@ -1,4 +1,5 @@
 #include "gui_forms/controls/masked_text_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../input_control_utilities.hpp"
 #include "../panel_anatomy.hpp"
@@ -50,6 +51,7 @@ MaskedTextBox::MaskedTextBox(StableId stable_id, std::string initial_mask)
     set_tool_tip_presentation(ToolTipPresentation::field_hint);
     border_style = BorderStyle::none;
     published_text_ = text.read();
+    paint_declared_parts(typeid(MaskedTextBox));
 }
 
 MaskedTextBox::~MaskedTextBox() {
@@ -221,7 +223,7 @@ void MaskedTextBox::filter_value(TextEdit& edit) {
 
 void MaskedTextBox::reject(MaskEditResult result, std::string_view text) {
     const MaskInputRejection rejection{result.position, result.hint, std::string(text)};
-    mask_input_rejected_.emit(rejection);
+    gui_forms::detail::call_out_last(mask_input_rejected_, rejection);
 }
 
 void MaskedTextBox::propose(TextEdit& edit, MaskedTextProvider candidate, MaskPosition caret) {
@@ -531,8 +533,8 @@ MaskValidation MaskedTextBox::run_validation() {
     validation.text = text.read();
     validation.mask_completed = provider_.mask_completed();
     if (!validator_) return validation;
-    validator_(validation);
-    type_validation_completed_.emit(validation);
+    if (!detail::call_out_to(detail::CallOutCaller::of(*this), validator_, validation)) return validation;
+    gui_forms::detail::call_out_last(type_validation_completed_, validation);
     return validation;
 }
 
@@ -620,14 +622,12 @@ bool MaskedTextBox::editor_shows_published_value() const {
 
 SemanticTextResult MaskedTextBox::on_semantic_text_layout(SemanticTextLayout& layout) {
     if (!editor_shows_published_value()) return SemanticTextResult::no_text;
-    const SemanticTextResult result = (*editor_).on_semantic_text_layout(layout);
-    return result;
+    return detail::call_out_last_to(&Control::on_semantic_text_layout, *editor_, layout);
 }
 
 SemanticTextResult MaskedTextBox::on_set_semantic_text_selection(SemanticTextSelection selection) {
     if (!editor_shows_published_value()) return SemanticTextResult::no_text;
-    const SemanticTextResult result = (*editor_).on_set_semantic_text_selection(selection);
-    return result;
+    return detail::call_out_last_to(&Control::on_set_semantic_text_selection, *editor_, selection);
 }
 
 // -- anatomy -----------------------------------------------------------------------

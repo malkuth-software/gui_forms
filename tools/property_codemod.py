@@ -77,6 +77,9 @@ Config keys are the study's (section 15.2) plus these, all optional:
              require_mutable and before the compare (`incoming` is the incoming value).
              "written_effects": the dirty mask a generated written touches
              when it differs from the descriptor's (table.effects).
+             "states_only": true writes the mask's paint part as
+             Control::invalidate_states() (a state-only change, structure
+             refactor stage C, 2.6) and the rest as invalidate(<rest>).
              "traits": "hand" when the value type's PropertyValueTraits are
              written by hand elsewhere.
 Shared enumerations: an enumeration value type that more than one family's
@@ -117,6 +120,7 @@ PROPERTY_KEYS = {
     "name", "capability", "value", "initial", "comment", "getter", "setter", "clear", "field", "event",
     "on_changed", "localizable", "table", "hooks", "storage", "effects", "thunks", "hand",
     "comment_generated", "prepare", "written_effects", "traits", "sample", "coerce", "restore",
+    "states_only",
 }
 TOP_KEYS = {
     "family", "declaring", "header", "source", "capabilities_header", "properties", "step", "shared",
@@ -248,6 +252,10 @@ def validate(config):
             errors.append(f"{label}: hand work listed but hooks are not 'hand'")
         if prop.get("hooks") not in ("hand", "generated"):
             errors.append(f"{label}: hooks must be 'hand' or 'generated'")
+        if prop.get("states_only"):
+            states_mask = written_mask(prop) or ""
+            if "Dirty::paint" not in states_mask or (prop.get("table") or {}).get("subtree"):
+                errors.append(f"{label}: 'states_only' needs a written mask with Dirty::paint and no subtree")
         if prop.get("table") is not None and prop.get("effects"):
             errors.append(f"{label}: 'effects' with a table (use table.effects or written_effects)")
         if prop.get("storage", "cell") not in ("cell", "view"):
@@ -1191,7 +1199,17 @@ def generated_hooks(config, prop):
     lines += ["}", "", f"void {declaring}::written(const decltype({member})&) {{"]
     mask = written_mask(prop)
     table = prop.get("table") or {}
-    if mask:
+    if mask and prop.get("states_only"):
+        # A state-only change (structure refactor stage C, 2.6): the paint
+        # part of the mask is Control::invalidate_states(), the rest an
+        # ordinary invalidate.
+        rest = [part.strip() for part in mask.split("|") if part.strip() and part.strip() != "Dirty::paint"]
+        lines.append("    // A state-only change (stage C, 2.6): the routines read it in step with")
+        lines.append("    // the published states.")
+        if rest:
+            lines.append(f"    invalidate({' | '.join(rest)});")
+        lines.append("    invalidate_states();")
+    elif mask:
         if table.get("subtree"):
             lines.append(f"    invalidate_subtree({mask});")
         else:

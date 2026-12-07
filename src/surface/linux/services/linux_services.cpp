@@ -336,8 +336,8 @@ void place_for_start_position(NativeWindow &window, FormStartPosition position) 
       around_height = attributes.height;
     }
   }
-  const int width = window.device_width;
-  const int height = window.device_height;
+  const int width = static_cast<int>(window.reported.width);
+  const int height = static_cast<int>(window.reported.height);
   const int x = around_x + (around_width - width) / 2;
   const int y = around_y + (around_height - height) / 2;
   XSizeHints hints{};
@@ -512,7 +512,7 @@ HostServiceStatus Services::set_relative_pointer_impl(const HostRelativePointerR
     XFlush(display);
     return {};
   }
-  const double scale = window_.scale;
+  const double scale = window_.scale();
   ::Window confine_to = window_.xid;
   if (request.mode == RelativePointerMode::confined) {
     const int x = device_coordinate(std::floor(request.confine.x * scale));
@@ -573,7 +573,7 @@ void Services::release_relative_pointer() noexcept {
 
 HostServiceStatus Services::warp_pointer_impl(Point position) {
   Display *const display = window_.runtime.display;
-  const double scale = window_.scale;
+  const double scale = window_.scale();
   const int x = device_coordinate(std::round(position.x * scale));
   const int y = device_coordinate(std::round(position.y * scale));
   XWarpPointer(display, None, window_.xid, 0, 0, 0, 0, x, y);
@@ -638,7 +638,7 @@ HostServiceStatus Services::open_url_impl(std::string_view url_utf8) {
 void Services::relative_raw_motion(Point raw, Point accelerated, std::uint64_t timestamp) {
   if (!relative_.active)
     return;
-  const double scale = window_.scale;
+  const double scale = window_.scale();
   const Point device = relative_.raw_motion ? raw : accelerated;
   HostRelativeMotionEvent motion{};
   motion.delta = Point{device.x / scale, device.y / scale};

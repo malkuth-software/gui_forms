@@ -182,7 +182,7 @@ gui_forms::Window
 
    :Inherited:
 
-      From :cpp:class:`SurfaceRoot <gui_forms::SurfaceRoot>`: properties :cpp:func:`check_access <gui_forms::SurfaceRoot::check_access>`, :cpp:func:`invoke_required <gui_forms::SurfaceRoot::invoke_required>`, :cpp:func:`presenting_window <gui_forms::SurfaceRoot::presenting_window>`, :cpp:func:`window_ref <gui_forms::SurfaceRoot::window_ref>`, :cpp:func:`dispatcher <gui_forms::SurfaceRoot::dispatcher>`, :cpp:func:`dispatcher_snapshot <gui_forms::SurfaceRoot::dispatcher_snapshot>`, :cpp:func:`metrics_snapshot <gui_forms::SurfaceRoot::metrics_snapshot>`, :cpp:func:`root <gui_forms::SurfaceRoot::root>`, :cpp:func:`client_size <gui_forms::SurfaceRoot::client_size>`, :cpp:func:`root_slot <gui_forms::SurfaceRoot::root_slot>`, :cpp:func:`content_rect <gui_forms::SurfaceRoot::content_rect>`, :cpp:func:`chrome_insets <gui_forms::SurfaceRoot::chrome_insets>`, :cpp:func:`safe_insets <gui_forms::SurfaceRoot::safe_insets>`, :cpp:func:`visible_client_rectangle <gui_forms::SurfaceRoot::visible_client_rectangle>`, :cpp:func:`root_frame <gui_forms::SurfaceRoot::root_frame>`, :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, :cpp:func:`presentation_settings <gui_forms::SurfaceRoot::presentation_settings>`, :cpp:func:`presentation_base <gui_forms::SurfaceRoot::presentation_base>`, :cpp:func:`presentation_overrides <gui_forms::SurfaceRoot::presentation_overrides>`, :cpp:func:`overrides <gui_forms::SurfaceRoot::overrides>`, :cpp:func:`invalidation_overlay_setting <gui_forms::SurfaceRoot::invalidation_overlay_setting>`, :cpp:func:`blend_study_setting <gui_forms::SurfaceRoot::blend_study_setting>`, :cpp:func:`blend_study_mode <gui_forms::SurfaceRoot::blend_study_mode>`, :cpp:func:`blend_study_snapshot <gui_forms::SurfaceRoot::blend_study_snapshot>`, :cpp:func:`blend_heat_map <gui_forms::SurfaceRoot::blend_heat_map>`, :cpp:func:`text_metrics_provider <gui_forms::SurfaceRoot::text_metrics_provider>`, :cpp:func:`theme <gui_forms::SurfaceRoot::theme>`, :cpp:func:`application_theme <gui_forms::SurfaceRoot::application_theme>`, :cpp:func:`theme_fallback <gui_forms::SurfaceRoot::theme_fallback>`, :cpp:func:`user_theme_rules <gui_forms::SurfaceRoot::user_theme_rules>`, :cpp:func:`theme_ptr <gui_forms::SurfaceRoot::theme_ptr>`, :cpp:func:`inline_with_theme_reported <gui_forms::SurfaceRoot::inline_with_theme_reported>`, :cpp:func:`resources <gui_forms::SurfaceRoot::resources>`, :cpp:func:`active <gui_forms::SurfaceRoot::active>`, :cpp:func:`non_opaque_declared <gui_forms::SurfaceRoot::non_opaque_declared>`, :cpp:func:`content_surface_declared <gui_forms::SurfaceRoot::content_surface_declared>`, :cpp:func:`compositor_state <gui_forms::SurfaceRoot::compositor_state>`, :cpp:func:`backdrop_request <gui_forms::SurfaceRoot::backdrop_request>`, :cpp:func:`backdrop_grant <gui_forms::SurfaceRoot::backdrop_grant>`, :cpp:func:`backdrop_chain <gui_forms::SurfaceRoot::backdrop_chain>`, :cpp:func:`backdrop_chain_resolution <gui_forms::SurfaceRoot::backdrop_chain_resolution>`, :cpp:func:`backplane_material <gui_forms::SurfaceRoot::backplane_material>`, :cpp:func:`backplane_colour <gui_forms::SurfaceRoot::backplane_colour>`, :cpp:func:`host_services <gui_forms::SurfaceRoot::host_services>`, :cpp:func:`key_map <gui_forms::SurfaceRoot::key_map>`, :cpp:func:`key_bindings <gui_forms::SurfaceRoot::key_bindings>`, :cpp:func:`paint_lease_snapshot <gui_forms::SurfaceRoot::paint_lease_snapshot>`, :cpp:func:`scroll_copies_supported <gui_forms::SurfaceRoot::scroll_copies_supported>`, :cpp:func:`needs_frame <gui_forms::SurfaceRoot::needs_frame>`, :cpp:func:`next_wake <gui_forms::SurfaceRoot::next_wake>`, :cpp:func:`next_settling_wake <gui_forms::SurfaceRoot::next_settling_wake>`, :cpp:func:`needs_settling_frame <gui_forms::SurfaceRoot::needs_settling_frame>`, :cpp:func:`occluded <gui_forms::SurfaceRoot::occluded>`, :cpp:func:`display_timing <gui_forms::SurfaceRoot::display_timing>`, :cpp:func:`wants_display_frames <gui_forms::SurfaceRoot::wants_display_frames>`, :cpp:func:`image_resources <gui_forms::SurfaceRoot::image_resources>`, :cpp:func:`image_resource_snapshot <gui_forms::SurfaceRoot::image_resource_snapshot>`, :cpp:func:`last_press_trace <gui_forms::SurfaceRoot::last_press_trace>`, :cpp:func:`focused_control <gui_forms::SurfaceRoot::focused_control>`, :cpp:func:`active_control <gui_forms::SurfaceRoot::active_control>`, :cpp:func:`pointer_location <gui_forms::SurfaceRoot::pointer_location>`, :cpp:func:`focus_cue_visible <gui_forms::SurfaceRoot::focus_cue_visible>`, :cpp:func:`validation_snapshot <gui_forms::SurfaceRoot::validation_snapshot>`, :cpp:func:`focus_scope_depth <gui_forms::SurfaceRoot::focus_scope_depth>`, :cpp:func:`active_focus_scope_root <gui_forms::SurfaceRoot::active_focus_scope_root>`, :cpp:func:`focus_regions <gui_forms::SurfaceRoot::focus_regions>`, :cpp:func:`accept_button <gui_forms::SurfaceRoot::accept_button>`, :cpp:func:`cancel_button <gui_forms::SurfaceRoot::cancel_button>`, :cpp:func:`dialog_key_snapshot <gui_forms::SurfaceRoot::dialog_key_snapshot>`, :cpp:func:`dialog_result <gui_forms::SurfaceRoot::dialog_result>`, :cpp:func:`captured_control <gui_forms::SurfaceRoot::captured_control>`, :cpp:func:`captured_pointer_id <gui_forms::SurfaceRoot::captured_pointer_id>`, :cpp:func:`relative_pointer_owner <gui_forms::SurfaceRoot::relative_pointer_owner>`, :cpp:func:`relative_pointer_support <gui_forms::SurfaceRoot::relative_pointer_support>`, :cpp:func:`pointer_release_regions <gui_forms::SurfaceRoot::pointer_release_regions>`, :cpp:func:`relative_pointer_snapshot <gui_forms::SurfaceRoot::relative_pointer_snapshot>`, :cpp:func:`tool_tips_shown_setting <gui_forms::SurfaceRoot::tool_tips_shown_setting>`, :cpp:func:`tool_tips_shown <gui_forms::SurfaceRoot::tool_tips_shown>`, :cpp:func:`tool_tip_settings <gui_forms::SurfaceRoot::tool_tip_settings>`, :cpp:func:`tool_tip_visible <gui_forms::SurfaceRoot::tool_tip_visible>`, :cpp:func:`tool_tip_target <gui_forms::SurfaceRoot::tool_tip_target>`, :cpp:func:`tool_tip_item_id <gui_forms::SurfaceRoot::tool_tip_item_id>`, :cpp:func:`tool_tip_text <gui_forms::SurfaceRoot::tool_tip_text>`, :cpp:func:`pressed_control <gui_forms::SurfaceRoot::pressed_control>`, :cpp:func:`hovered_control <gui_forms::SurfaceRoot::hovered_control>`, :cpp:func:`gesture_input_requested <gui_forms::SurfaceRoot::gesture_input_requested>`, :cpp:func:`interaction_snapshot <gui_forms::SurfaceRoot::interaction_snapshot>`, :cpp:func:`deferred_input_snapshot <gui_forms::SurfaceRoot::deferred_input_snapshot>`, :cpp:func:`engine_parts <gui_forms::SurfaceRoot::engine_parts>`, :cpp:func:`motion_clock <gui_forms::SurfaceRoot::motion_clock>`, :cpp:func:`drag_engine_if_made <gui_forms::SurfaceRoot::drag_engine_if_made>`, :cpp:func:`layout_diagnostics <gui_forms::SurfaceRoot::layout_diagnostics>`, :cpp:func:`dropped_layout_diagnostics <gui_forms::SurfaceRoot::dropped_layout_diagnostics>`, :cpp:func:`overflow_records <gui_forms::SurfaceRoot::overflow_records>`, :cpp:func:`dropped_overflow_records <gui_forms::SurfaceRoot::dropped_overflow_records>`, :cpp:func:`unanswered_overflow_count <gui_forms::SurfaceRoot::unanswered_overflow_count>`, :cpp:func:`control_table <gui_forms::SurfaceRoot::control_table>`, :cpp:func:`containing_block_watch_count <gui_forms::SurfaceRoot::containing_block_watch_count>`, :cpp:func:`containing_block_subtree_arranges <gui_forms::SurfaceRoot::containing_block_subtree_arranges>`, :cpp:func:`semantic_generation <gui_forms::SurfaceRoot::semantic_generation>`, :cpp:func:`layout_pass_sequence <gui_forms::SurfaceRoot::layout_pass_sequence>`; events :cpp:func:`presentation_changed <gui_forms::SurfaceRoot::presentation_changed>`, :cpp:func:`theme_changed <gui_forms::SurfaceRoot::theme_changed>`, :cpp:func:`active_changed <gui_forms::SurfaceRoot::active_changed>`, :cpp:func:`frame_moved <gui_forms::SurfaceRoot::frame_moved>`, :cpp:func:`menu_opening <gui_forms::SurfaceRoot::menu_opening>`, :cpp:func:`backdrop_changed <gui_forms::SurfaceRoot::backdrop_changed>`, :cpp:func:`focused_control_changed <gui_forms::SurfaceRoot::focused_control_changed>`, :cpp:func:`help_requested <gui_forms::SurfaceRoot::help_requested>`, :cpp:func:`key_down <gui_forms::SurfaceRoot::key_down>`, :cpp:func:`key_press <gui_forms::SurfaceRoot::key_press>`, :cpp:func:`key_state_changed <gui_forms::SurfaceRoot::key_state_changed>`, :cpp:func:`key_up <gui_forms::SurfaceRoot::key_up>`, :cpp:func:`dialog_result_changed <gui_forms::SurfaceRoot::dialog_result_changed>`, :cpp:func:`focus_scope_changed <gui_forms::SurfaceRoot::focus_scope_changed>`, :cpp:func:`pointer_capture_changed <gui_forms::SurfaceRoot::pointer_capture_changed>`, :cpp:func:`control_availability_changed <gui_forms::SurfaceRoot::control_availability_changed>`, :cpp:func:`tool_tip_visibility_changed <gui_forms::SurfaceRoot::tool_tip_visibility_changed>`; methods :cpp:func:`add_focus_region <gui_forms::SurfaceRoot::add_focus_region>`, :cpp:func:`announce_menu_opening <gui_forms::SurfaceRoot::announce_menu_opening>`, :cpp:func:`append_interactions <gui_forms::SurfaceRoot::append_interactions>`, :cpp:func:`begin_focus_scope <gui_forms::SurfaceRoot::begin_focus_scope>`, :cpp:func:`begin_invoke <gui_forms::SurfaceRoot::begin_invoke>`, :cpp:func:`begin_relative_pointer <gui_forms::SurfaceRoot::begin_relative_pointer>`, :cpp:func:`begin_update <gui_forms::SurfaceRoot::begin_update>`, :cpp:func:`cancel_drag <gui_forms::SurfaceRoot::cancel_drag>`, :cpp:func:`cancel_frame_requests <gui_forms::SurfaceRoot::cancel_frame_requests>`, :cpp:func:`capture_control <gui_forms::SurfaceRoot::capture_control>`, :cpp:func:`capture_pointer <gui_forms::SurfaceRoot::capture_pointer>`, :cpp:func:`capture_window <gui_forms::SurfaceRoot::capture_window>`, :cpp:func:`clear_key_bindings <gui_forms::SurfaceRoot::clear_key_bindings>`, :cpp:func:`clear_layout_diagnostics <gui_forms::SurfaceRoot::clear_layout_diagnostics>`, :cpp:func:`command_target <gui_forms::SurfaceRoot::command_target>`, :cpp:func:`containing_block_dependent_count <gui_forms::SurfaceRoot::containing_block_dependent_count>`, :cpp:func:`control <gui_forms::SurfaceRoot::control>`, :cpp:func:`control_focused <gui_forms::SurfaceRoot::control_focused>`, :cpp:func:`create_framebuffer <gui_forms::SurfaceRoot::create_framebuffer>`, :cpp:func:`declare_content_surface <gui_forms::SurfaceRoot::declare_content_surface>`, :cpp:func:`declare_non_opaque <gui_forms::SurfaceRoot::declare_non_opaque>`, :cpp:func:`dispatch_context_request <gui_forms::SurfaceRoot::dispatch_context_request>`, :cpp:func:`dispatch_drag <gui_forms::SurfaceRoot::dispatch_drag>`, :cpp:func:`dispatch_gesture <gui_forms::SurfaceRoot::dispatch_gesture>`, :cpp:func:`dispatch_host_hover <gui_forms::SurfaceRoot::dispatch_host_hover>`, :cpp:func:`dispatch_key <gui_forms::SurfaceRoot::dispatch_key>`, :cpp:func:`dispatch_pointer <gui_forms::SurfaceRoot::dispatch_pointer>`, :cpp:func:`dispatch_relative_motion <gui_forms::SurfaceRoot::dispatch_relative_motion>`, :cpp:func:`dispatch_text <gui_forms::SurfaceRoot::dispatch_text>`, :cpp:func:`drag_engine <gui_forms::SurfaceRoot::drag_engine>`, :cpp:func:`drain_posted_work <gui_forms::SurfaceRoot::drain_posted_work>`, :cpp:func:`end_focus_scope <gui_forms::SurfaceRoot::end_focus_scope>`, :cpp:func:`end_relative_pointer <gui_forms::SurfaceRoot::end_relative_pointer>`, :cpp:func:`fill_line_break_opportunities_utf8 <gui_forms::SurfaceRoot::fill_line_break_opportunities_utf8>`, :cpp:func:`find <gui_forms::SurfaceRoot::find>`, :cpp:func:`flush <gui_forms::SurfaceRoot::flush>`, :cpp:func:`focus_target_of <gui_forms::SurfaceRoot::focus_target_of>`, :cpp:func:`hide_tool_tip <gui_forms::SurfaceRoot::hide_tool_tip>`, :cpp:func:`hit_test <gui_forms::SurfaceRoot::hit_test>`, :cpp:func:`invalidation_overlay <gui_forms::SurfaceRoot::invalidation_overlay>`, :cpp:func:`invalidation_overlay_enabled <gui_forms::SurfaceRoot::invalidation_overlay_enabled>`, :cpp:func:`invoke <gui_forms::SurfaceRoot::invoke>`, :cpp:func:`is_key_down <gui_forms::SurfaceRoot::is_key_down>`, :cpp:func:`load_bgra32_premultiplied <gui_forms::SurfaceRoot::load_bgra32_premultiplied>`, :cpp:func:`load_png <gui_forms::SurfaceRoot::load_png>`, :cpp:func:`measure_text_extent_utf8 <gui_forms::SurfaceRoot::measure_text_extent_utf8>`, :cpp:func:`metrics <gui_forms::SurfaceRoot::metrics>`, :cpp:func:`metrics_snapshot <gui_forms::SurfaceRoot::metrics_snapshot>`, :cpp:func:`model_cursor <gui_forms::SurfaceRoot::model_cursor>`, :cpp:func:`motion_clock <gui_forms::SurfaceRoot::motion_clock>`, :cpp:func:`mouse_event_arguments <gui_forms::SurfaceRoot::mouse_event_arguments>`, :cpp:func:`move_focus <gui_forms::SurfaceRoot::move_focus>`, :cpp:func:`move_focus_region <gui_forms::SurfaceRoot::move_focus_region>`, :cpp:func:`note_presentation_completed <gui_forms::SurfaceRoot::note_presentation_completed>`, :cpp:func:`notify_presented <gui_forms::SurfaceRoot::notify_presented>`, :cpp:func:`offer_accelerators <gui_forms::SurfaceRoot::offer_accelerators>`, :cpp:func:`open_overlay <gui_forms::SurfaceRoot::open_overlay>`, :cpp:func:`overflow_owner <gui_forms::SurfaceRoot::overflow_owner>`, :cpp:func:`paint <gui_forms::SurfaceRoot::paint>`, :cpp:func:`patch_bgra32_premultiplied <gui_forms::SurfaceRoot::patch_bgra32_premultiplied>`, :cpp:func:`perform_layout <gui_forms::SurfaceRoot::perform_layout>`, :cpp:func:`perform_semantic_action <gui_forms::SurfaceRoot::perform_semantic_action>`, :cpp:func:`poll_frame_schedule <gui_forms::SurfaceRoot::poll_frame_schedule>`, :cpp:func:`publish_value <gui_forms::SurfaceRoot::publish_value>`, :cpp:func:`published_value <gui_forms::SurfaceRoot::published_value>`, :cpp:func:`raise_alert <gui_forms::SurfaceRoot::raise_alert>`, :cpp:func:`rebind_key_command <gui_forms::SurfaceRoot::rebind_key_command>`, :cpp:func:`record_presented_area <gui_forms::SurfaceRoot::record_presented_area>`, :cpp:func:`register_accelerator <gui_forms::SurfaceRoot::register_accelerator>`, :cpp:func:`release_control_snapshot <gui_forms::SurfaceRoot::release_control_snapshot>`, :cpp:func:`release_pointer <gui_forms::SurfaceRoot::release_pointer>`, :cpp:func:`remove_image <gui_forms::SurfaceRoot::remove_image>`, :cpp:func:`replace_bgra32_premultiplied <gui_forms::SurfaceRoot::replace_bgra32_premultiplied>`, :cpp:func:`replace_png <gui_forms::SurfaceRoot::replace_png>`, :cpp:func:`report_frame_moved <gui_forms::SurfaceRoot::report_frame_moved>`, :cpp:func:`request_backdrop <gui_forms::SurfaceRoot::request_backdrop>`, :cpp:func:`request_content_scroll <gui_forms::SurfaceRoot::request_content_scroll>`, :cpp:func:`request_focus <gui_forms::SurfaceRoot::request_focus>`, :cpp:func:`request_help <gui_forms::SurfaceRoot::request_help>`, :cpp:func:`request_scroll_copy <gui_forms::SurfaceRoot::request_scroll_copy>`, :cpp:func:`request_tool_tip <gui_forms::SurfaceRoot::request_tool_tip>`, :cpp:func:`reset_activity_metrics <gui_forms::SurfaceRoot::reset_activity_metrics>`, :cpp:func:`reset_blend_study <gui_forms::SurfaceRoot::reset_blend_study>`, :cpp:func:`reset_presentation_estimate <gui_forms::SurfaceRoot::reset_presentation_estimate>`, :cpp:func:`resolve_command <gui_forms::SurfaceRoot::resolve_command>`, :cpp:func:`resolve_text_layout_utf8 <gui_forms::SurfaceRoot::resolve_text_layout_utf8>`, :cpp:func:`restore_focus <gui_forms::SurfaceRoot::restore_focus>`, :cpp:func:`restore_key_command <gui_forms::SurfaceRoot::restore_key_command>`, :cpp:func:`route_command <gui_forms::SurfaceRoot::route_command>`, :cpp:func:`rules <gui_forms::SurfaceRoot::rules>`, :cpp:func:`schedule_paint <gui_forms::SurfaceRoot::schedule_paint>`, :cpp:func:`schedule_ui_timer <gui_forms::SurfaceRoot::schedule_ui_timer>`, :cpp:func:`semantic_snapshot <gui_forms::SurfaceRoot::semantic_snapshot>`, :cpp:func:`semantic_text_layout <gui_forms::SurfaceRoot::semantic_text_layout>`, :cpp:func:`set_blend_study <gui_forms::SurfaceRoot::set_blend_study>`, :cpp:func:`set_command_target <gui_forms::SurfaceRoot::set_command_target>`, :cpp:func:`set_dispatch_wake_handler <gui_forms::SurfaceRoot::set_dispatch_wake_handler>`, :cpp:func:`set_framebuffer_painter <gui_forms::SurfaceRoot::set_framebuffer_painter>`, :cpp:func:`set_gesture_input <gui_forms::SurfaceRoot::set_gesture_input>`, :cpp:func:`set_input_time_source <gui_forms::SurfaceRoot::set_input_time_source>`, :cpp:func:`set_invalidation_overlay <gui_forms::SurfaceRoot::set_invalidation_overlay>`, :cpp:func:`set_paint_wake_handler <gui_forms::SurfaceRoot::set_paint_wake_handler>`, :cpp:func:`set_schedule_wake_handler <gui_forms::SurfaceRoot::set_schedule_wake_handler>`, :cpp:func:`set_semantic_text_selection <gui_forms::SurfaceRoot::set_semantic_text_selection>`, :cpp:func:`set_text_scale <gui_forms::SurfaceRoot::set_text_scale>`, :cpp:func:`set_theme_override <gui_forms::SurfaceRoot::set_theme_override>`, :cpp:func:`share_key_bindings <gui_forms::SurfaceRoot::share_key_bindings>`, :cpp:func:`shares_resources_with <gui_forms::SurfaceRoot::shares_resources_with>`, :cpp:func:`show_tool_tip <gui_forms::SurfaceRoot::show_tool_tip>`, :cpp:func:`shutdown_dispatcher <gui_forms::SurfaceRoot::shutdown_dispatcher>`, :cpp:func:`snapshot_control <gui_forms::SurfaceRoot::snapshot_control>`, :cpp:func:`take_damage <gui_forms::SurfaceRoot::take_damage>`, :cpp:func:`take_scroll_copies <gui_forms::SurfaceRoot::take_scroll_copies>`, :cpp:func:`text_input_caret <gui_forms::SurfaceRoot::text_input_caret>`, :cpp:func:`update_bgra32_premultiplied <gui_forms::SurfaceRoot::update_bgra32_premultiplied>`, :cpp:func:`validate_children <gui_forms::SurfaceRoot::validate_children>`, :cpp:func:`validate_control <gui_forms::SurfaceRoot::validate_control>`, :cpp:func:`verify_access <gui_forms::SurfaceRoot::verify_access>`, :cpp:func:`visual_inspection_snapshot <gui_forms::SurfaceRoot::visual_inspection_snapshot>`, :cpp:func:`warp_pointer <gui_forms::SurfaceRoot::warp_pointer>`, :cpp:func:`withdraw_alert <gui_forms::SurfaceRoot::withdraw_alert>`, :cpp:func:`withdraw_tool_tip_request <gui_forms::SurfaceRoot::withdraw_tool_tip_request>`, :cpp:func:`withdraw_value <gui_forms::SurfaceRoot::withdraw_value>`.
+      From :cpp:class:`SurfaceRoot <gui_forms::SurfaceRoot>`: properties :cpp:func:`check_access <gui_forms::SurfaceRoot::check_access>`, :cpp:func:`invoke_required <gui_forms::SurfaceRoot::invoke_required>`, :cpp:func:`presenting_window <gui_forms::SurfaceRoot::presenting_window>`, :cpp:func:`window_ref <gui_forms::SurfaceRoot::window_ref>`, :cpp:func:`dispatcher <gui_forms::SurfaceRoot::dispatcher>`, :cpp:func:`dispatcher_snapshot <gui_forms::SurfaceRoot::dispatcher_snapshot>`, :cpp:func:`metrics_snapshot <gui_forms::SurfaceRoot::metrics_snapshot>`, :cpp:func:`root <gui_forms::SurfaceRoot::root>`, :cpp:func:`client_size <gui_forms::SurfaceRoot::client_size>`, :cpp:func:`root_slot <gui_forms::SurfaceRoot::root_slot>`, :cpp:func:`content_rect <gui_forms::SurfaceRoot::content_rect>`, :cpp:func:`chrome_insets <gui_forms::SurfaceRoot::chrome_insets>`, :cpp:func:`safe_insets <gui_forms::SurfaceRoot::safe_insets>`, :cpp:func:`visible_client_rectangle <gui_forms::SurfaceRoot::visible_client_rectangle>`, :cpp:func:`root_frame <gui_forms::SurfaceRoot::root_frame>`, :cpp:func:`scale <gui_forms::SurfaceRoot::scale>`, :cpp:func:`presentation_settings <gui_forms::SurfaceRoot::presentation_settings>`, :cpp:func:`presentation_base <gui_forms::SurfaceRoot::presentation_base>`, :cpp:func:`presentation_overrides <gui_forms::SurfaceRoot::presentation_overrides>`, :cpp:func:`overrides <gui_forms::SurfaceRoot::overrides>`, :cpp:func:`invalidation_overlay_setting <gui_forms::SurfaceRoot::invalidation_overlay_setting>`, :cpp:func:`band_presented_requested <gui_forms::SurfaceRoot::band_presented_requested>`, :cpp:func:`band_presented <gui_forms::SurfaceRoot::band_presented>`, :cpp:func:`blend_study_setting <gui_forms::SurfaceRoot::blend_study_setting>`, :cpp:func:`blend_study_mode <gui_forms::SurfaceRoot::blend_study_mode>`, :cpp:func:`blend_study_snapshot <gui_forms::SurfaceRoot::blend_study_snapshot>`, :cpp:func:`blend_heat_map <gui_forms::SurfaceRoot::blend_heat_map>`, :cpp:func:`text_metrics_provider <gui_forms::SurfaceRoot::text_metrics_provider>`, :cpp:func:`theme <gui_forms::SurfaceRoot::theme>`, :cpp:func:`application_theme <gui_forms::SurfaceRoot::application_theme>`, :cpp:func:`theme_fallback <gui_forms::SurfaceRoot::theme_fallback>`, :cpp:func:`user_theme_rules <gui_forms::SurfaceRoot::user_theme_rules>`, :cpp:func:`theme_ptr <gui_forms::SurfaceRoot::theme_ptr>`, :cpp:func:`inline_with_theme_reported <gui_forms::SurfaceRoot::inline_with_theme_reported>`, :cpp:func:`resources <gui_forms::SurfaceRoot::resources>`, :cpp:func:`active <gui_forms::SurfaceRoot::active>`, :cpp:func:`non_opaque_declared <gui_forms::SurfaceRoot::non_opaque_declared>`, :cpp:func:`content_surface_declared <gui_forms::SurfaceRoot::content_surface_declared>`, :cpp:func:`compositor_state <gui_forms::SurfaceRoot::compositor_state>`, :cpp:func:`backdrop_request <gui_forms::SurfaceRoot::backdrop_request>`, :cpp:func:`backdrop_grant <gui_forms::SurfaceRoot::backdrop_grant>`, :cpp:func:`backdrop_chain <gui_forms::SurfaceRoot::backdrop_chain>`, :cpp:func:`backdrop_chain_resolution <gui_forms::SurfaceRoot::backdrop_chain_resolution>`, :cpp:func:`backplane_material <gui_forms::SurfaceRoot::backplane_material>`, :cpp:func:`backplane_colour <gui_forms::SurfaceRoot::backplane_colour>`, :cpp:func:`host_services <gui_forms::SurfaceRoot::host_services>`, :cpp:func:`key_map <gui_forms::SurfaceRoot::key_map>`, :cpp:func:`key_bindings <gui_forms::SurfaceRoot::key_bindings>`, :cpp:func:`paint_lease_snapshot <gui_forms::SurfaceRoot::paint_lease_snapshot>`, :cpp:func:`scroll_copies_supported <gui_forms::SurfaceRoot::scroll_copies_supported>`, :cpp:func:`needs_frame <gui_forms::SurfaceRoot::needs_frame>`, :cpp:func:`next_wake <gui_forms::SurfaceRoot::next_wake>`, :cpp:func:`next_settling_wake <gui_forms::SurfaceRoot::next_settling_wake>`, :cpp:func:`needs_settling_frame <gui_forms::SurfaceRoot::needs_settling_frame>`, :cpp:func:`occluded <gui_forms::SurfaceRoot::occluded>`, :cpp:func:`display_timing <gui_forms::SurfaceRoot::display_timing>`, :cpp:func:`wants_display_frames <gui_forms::SurfaceRoot::wants_display_frames>`, :cpp:func:`image_resources <gui_forms::SurfaceRoot::image_resources>`, :cpp:func:`image_resource_snapshot <gui_forms::SurfaceRoot::image_resource_snapshot>`, :cpp:func:`last_press_trace <gui_forms::SurfaceRoot::last_press_trace>`, :cpp:func:`focused_control <gui_forms::SurfaceRoot::focused_control>`, :cpp:func:`active_control <gui_forms::SurfaceRoot::active_control>`, :cpp:func:`pointer_location <gui_forms::SurfaceRoot::pointer_location>`, :cpp:func:`focus_cue_visible <gui_forms::SurfaceRoot::focus_cue_visible>`, :cpp:func:`validation_snapshot <gui_forms::SurfaceRoot::validation_snapshot>`, :cpp:func:`focus_scope_depth <gui_forms::SurfaceRoot::focus_scope_depth>`, :cpp:func:`active_focus_scope_root <gui_forms::SurfaceRoot::active_focus_scope_root>`, :cpp:func:`focus_regions <gui_forms::SurfaceRoot::focus_regions>`, :cpp:func:`accept_button <gui_forms::SurfaceRoot::accept_button>`, :cpp:func:`cancel_button <gui_forms::SurfaceRoot::cancel_button>`, :cpp:func:`dialog_key_snapshot <gui_forms::SurfaceRoot::dialog_key_snapshot>`, :cpp:func:`dialog_result <gui_forms::SurfaceRoot::dialog_result>`, :cpp:func:`captured_control <gui_forms::SurfaceRoot::captured_control>`, :cpp:func:`captured_pointer_id <gui_forms::SurfaceRoot::captured_pointer_id>`, :cpp:func:`relative_pointer_owner <gui_forms::SurfaceRoot::relative_pointer_owner>`, :cpp:func:`relative_pointer_support <gui_forms::SurfaceRoot::relative_pointer_support>`, :cpp:func:`pointer_release_regions <gui_forms::SurfaceRoot::pointer_release_regions>`, :cpp:func:`relative_pointer_snapshot <gui_forms::SurfaceRoot::relative_pointer_snapshot>`, :cpp:func:`tool_tips_shown_setting <gui_forms::SurfaceRoot::tool_tips_shown_setting>`, :cpp:func:`tool_tips_shown <gui_forms::SurfaceRoot::tool_tips_shown>`, :cpp:func:`tool_tip_settings <gui_forms::SurfaceRoot::tool_tip_settings>`, :cpp:func:`tool_tip_visible <gui_forms::SurfaceRoot::tool_tip_visible>`, :cpp:func:`tool_tip_target <gui_forms::SurfaceRoot::tool_tip_target>`, :cpp:func:`tool_tip_item_id <gui_forms::SurfaceRoot::tool_tip_item_id>`, :cpp:func:`tool_tip_text <gui_forms::SurfaceRoot::tool_tip_text>`, :cpp:func:`pressed_control <gui_forms::SurfaceRoot::pressed_control>`, :cpp:func:`hovered_control <gui_forms::SurfaceRoot::hovered_control>`, :cpp:func:`gesture_input_requested <gui_forms::SurfaceRoot::gesture_input_requested>`, :cpp:func:`interaction_snapshot <gui_forms::SurfaceRoot::interaction_snapshot>`, :cpp:func:`deferred_input_snapshot <gui_forms::SurfaceRoot::deferred_input_snapshot>`, :cpp:func:`engine_parts <gui_forms::SurfaceRoot::engine_parts>`, :cpp:func:`motion_clock <gui_forms::SurfaceRoot::motion_clock>`, :cpp:func:`drag_engine_if_made <gui_forms::SurfaceRoot::drag_engine_if_made>`, :cpp:func:`layout_diagnostics <gui_forms::SurfaceRoot::layout_diagnostics>`, :cpp:func:`dropped_layout_diagnostics <gui_forms::SurfaceRoot::dropped_layout_diagnostics>`, :cpp:func:`layout_audit <gui_forms::SurfaceRoot::layout_audit>`, :cpp:func:`dropped_layout_runs <gui_forms::SurfaceRoot::dropped_layout_runs>`, :cpp:func:`overflow_records <gui_forms::SurfaceRoot::overflow_records>`, :cpp:func:`dropped_overflow_records <gui_forms::SurfaceRoot::dropped_overflow_records>`, :cpp:func:`unanswered_overflow_count <gui_forms::SurfaceRoot::unanswered_overflow_count>`, :cpp:func:`segment <gui_forms::SurfaceRoot::segment>`, :cpp:func:`frame_holes <gui_forms::SurfaceRoot::frame_holes>`, :cpp:func:`frame_stale_texts <gui_forms::SurfaceRoot::frame_stale_texts>`, :cpp:func:`frame_plan <gui_forms::SurfaceRoot::frame_plan>`, :cpp:func:`frame_draw_counts <gui_forms::SurfaceRoot::frame_draw_counts>`, :cpp:func:`frame_engine_counts <gui_forms::SurfaceRoot::frame_engine_counts>`, :cpp:func:`containing_block_watch_count <gui_forms::SurfaceRoot::containing_block_watch_count>`, :cpp:func:`containing_block_subtree_arranges <gui_forms::SurfaceRoot::containing_block_subtree_arranges>`, :cpp:func:`semantic_generation <gui_forms::SurfaceRoot::semantic_generation>`, :cpp:func:`layout_pass_sequence <gui_forms::SurfaceRoot::layout_pass_sequence>`; events :cpp:func:`presentation_changed <gui_forms::SurfaceRoot::presentation_changed>`, :cpp:func:`theme_changed <gui_forms::SurfaceRoot::theme_changed>`, :cpp:func:`active_changed <gui_forms::SurfaceRoot::active_changed>`, :cpp:func:`frame_moved <gui_forms::SurfaceRoot::frame_moved>`, :cpp:func:`menu_opening <gui_forms::SurfaceRoot::menu_opening>`, :cpp:func:`backdrop_changed <gui_forms::SurfaceRoot::backdrop_changed>`, :cpp:func:`focused_control_changed <gui_forms::SurfaceRoot::focused_control_changed>`, :cpp:func:`help_requested <gui_forms::SurfaceRoot::help_requested>`, :cpp:func:`key_down <gui_forms::SurfaceRoot::key_down>`, :cpp:func:`key_press <gui_forms::SurfaceRoot::key_press>`, :cpp:func:`key_state_changed <gui_forms::SurfaceRoot::key_state_changed>`, :cpp:func:`key_up <gui_forms::SurfaceRoot::key_up>`, :cpp:func:`dialog_result_changed <gui_forms::SurfaceRoot::dialog_result_changed>`, :cpp:func:`focus_scope_changed <gui_forms::SurfaceRoot::focus_scope_changed>`, :cpp:func:`pointer_capture_changed <gui_forms::SurfaceRoot::pointer_capture_changed>`, :cpp:func:`control_availability_changed <gui_forms::SurfaceRoot::control_availability_changed>`, :cpp:func:`tool_tip_visibility_changed <gui_forms::SurfaceRoot::tool_tip_visibility_changed>`; methods :cpp:func:`add_focus_region <gui_forms::SurfaceRoot::add_focus_region>`, :cpp:func:`announce_menu_opening <gui_forms::SurfaceRoot::announce_menu_opening>`, :cpp:func:`append_interactions <gui_forms::SurfaceRoot::append_interactions>`, :cpp:func:`band_device_strips <gui_forms::SurfaceRoot::band_device_strips>`, :cpp:func:`begin_focus_scope <gui_forms::SurfaceRoot::begin_focus_scope>`, :cpp:func:`begin_invoke <gui_forms::SurfaceRoot::begin_invoke>`, :cpp:func:`begin_relative_pointer <gui_forms::SurfaceRoot::begin_relative_pointer>`, :cpp:func:`begin_update <gui_forms::SurfaceRoot::begin_update>`, :cpp:func:`cancel_drag <gui_forms::SurfaceRoot::cancel_drag>`, :cpp:func:`cancel_frame_requests <gui_forms::SurfaceRoot::cancel_frame_requests>`, :cpp:func:`capture_pointer <gui_forms::SurfaceRoot::capture_pointer>`, :cpp:func:`clear_key_bindings <gui_forms::SurfaceRoot::clear_key_bindings>`, :cpp:func:`clear_layout_diagnostics <gui_forms::SurfaceRoot::clear_layout_diagnostics>`, :cpp:func:`command_target <gui_forms::SurfaceRoot::command_target>`, :cpp:func:`compose_band <gui_forms::SurfaceRoot::compose_band>`, :cpp:func:`compose_band_region <gui_forms::SurfaceRoot::compose_band_region>`, :cpp:func:`containing_block_dependent_count <gui_forms::SurfaceRoot::containing_block_dependent_count>`, :cpp:func:`control <gui_forms::SurfaceRoot::control>`, :cpp:func:`control_focused <gui_forms::SurfaceRoot::control_focused>`, :cpp:func:`create_framebuffer <gui_forms::SurfaceRoot::create_framebuffer>`, :cpp:func:`declare_content_surface <gui_forms::SurfaceRoot::declare_content_surface>`, :cpp:func:`declare_non_opaque <gui_forms::SurfaceRoot::declare_non_opaque>`, :cpp:func:`dispatch_context_request <gui_forms::SurfaceRoot::dispatch_context_request>`, :cpp:func:`dispatch_drag <gui_forms::SurfaceRoot::dispatch_drag>`, :cpp:func:`dispatch_gesture <gui_forms::SurfaceRoot::dispatch_gesture>`, :cpp:func:`dispatch_host_hover <gui_forms::SurfaceRoot::dispatch_host_hover>`, :cpp:func:`dispatch_key <gui_forms::SurfaceRoot::dispatch_key>`, :cpp:func:`dispatch_pointer <gui_forms::SurfaceRoot::dispatch_pointer>`, :cpp:func:`dispatch_relative_motion <gui_forms::SurfaceRoot::dispatch_relative_motion>`, :cpp:func:`dispatch_text <gui_forms::SurfaceRoot::dispatch_text>`, :cpp:func:`drag_engine <gui_forms::SurfaceRoot::drag_engine>`, :cpp:func:`drain_posted_work <gui_forms::SurfaceRoot::drain_posted_work>`, :cpp:func:`draw_order <gui_forms::SurfaceRoot::draw_order>`, :cpp:func:`draw_order_hot <gui_forms::SurfaceRoot::draw_order_hot>`, :cpp:func:`end_focus_scope <gui_forms::SurfaceRoot::end_focus_scope>`, :cpp:func:`end_relative_pointer <gui_forms::SurfaceRoot::end_relative_pointer>`, :cpp:func:`fill_line_break_opportunities_utf8 <gui_forms::SurfaceRoot::fill_line_break_opportunities_utf8>`, :cpp:func:`find <gui_forms::SurfaceRoot::find>`, :cpp:func:`flush <gui_forms::SurfaceRoot::flush>`, :cpp:func:`focus_target_of <gui_forms::SurfaceRoot::focus_target_of>`, :cpp:func:`hide_tool_tip <gui_forms::SurfaceRoot::hide_tool_tip>`, :cpp:func:`hit_test <gui_forms::SurfaceRoot::hit_test>`, :cpp:func:`invalidation_overlay <gui_forms::SurfaceRoot::invalidation_overlay>`, :cpp:func:`invalidation_overlay_enabled <gui_forms::SurfaceRoot::invalidation_overlay_enabled>`, :cpp:func:`invoke <gui_forms::SurfaceRoot::invoke>`, :cpp:func:`is_key_down <gui_forms::SurfaceRoot::is_key_down>`, :cpp:func:`load_bgra32_premultiplied <gui_forms::SurfaceRoot::load_bgra32_premultiplied>`, :cpp:func:`load_png <gui_forms::SurfaceRoot::load_png>`, :cpp:func:`measure_text_extent_utf8 <gui_forms::SurfaceRoot::measure_text_extent_utf8>`, :cpp:func:`metrics <gui_forms::SurfaceRoot::metrics>`, :cpp:func:`metrics_snapshot <gui_forms::SurfaceRoot::metrics_snapshot>`, :cpp:func:`model_cursor <gui_forms::SurfaceRoot::model_cursor>`, :cpp:func:`motion_clock <gui_forms::SurfaceRoot::motion_clock>`, :cpp:func:`mouse_event_arguments <gui_forms::SurfaceRoot::mouse_event_arguments>`, :cpp:func:`move_focus <gui_forms::SurfaceRoot::move_focus>`, :cpp:func:`move_focus_region <gui_forms::SurfaceRoot::move_focus_region>`, :cpp:func:`note_overlay_redraw <gui_forms::SurfaceRoot::note_overlay_redraw>`, :cpp:func:`note_presentation_completed <gui_forms::SurfaceRoot::note_presentation_completed>`, :cpp:func:`notify_presented <gui_forms::SurfaceRoot::notify_presented>`, :cpp:func:`offer_accelerators <gui_forms::SurfaceRoot::offer_accelerators>`, :cpp:func:`open_overlay <gui_forms::SurfaceRoot::open_overlay>`, :cpp:func:`overflow_owner <gui_forms::SurfaceRoot::overflow_owner>`, :cpp:func:`patch_bgra32_premultiplied <gui_forms::SurfaceRoot::patch_bgra32_premultiplied>`, :cpp:func:`perform_layout <gui_forms::SurfaceRoot::perform_layout>`, :cpp:func:`perform_semantic_action <gui_forms::SurfaceRoot::perform_semantic_action>`, :cpp:func:`poll_frame_schedule <gui_forms::SurfaceRoot::poll_frame_schedule>`, :cpp:func:`publish_value <gui_forms::SurfaceRoot::publish_value>`, :cpp:func:`published_value <gui_forms::SurfaceRoot::published_value>`, :cpp:func:`raise_alert <gui_forms::SurfaceRoot::raise_alert>`, :cpp:func:`rebind_key_command <gui_forms::SurfaceRoot::rebind_key_command>`, :cpp:func:`record_presented_area <gui_forms::SurfaceRoot::record_presented_area>`, :cpp:func:`register_accelerator <gui_forms::SurfaceRoot::register_accelerator>`, :cpp:func:`release_control_snapshot <gui_forms::SurfaceRoot::release_control_snapshot>`, :cpp:func:`release_pointer <gui_forms::SurfaceRoot::release_pointer>`, :cpp:func:`remove_image <gui_forms::SurfaceRoot::remove_image>`, :cpp:func:`replace_bgra32_premultiplied <gui_forms::SurfaceRoot::replace_bgra32_premultiplied>`, :cpp:func:`replace_png <gui_forms::SurfaceRoot::replace_png>`, :cpp:func:`report_frame_moved <gui_forms::SurfaceRoot::report_frame_moved>`, :cpp:func:`request_backdrop <gui_forms::SurfaceRoot::request_backdrop>`, :cpp:func:`request_content_scroll <gui_forms::SurfaceRoot::request_content_scroll>`, :cpp:func:`request_focus <gui_forms::SurfaceRoot::request_focus>`, :cpp:func:`request_help <gui_forms::SurfaceRoot::request_help>`, :cpp:func:`request_scroll_copy <gui_forms::SurfaceRoot::request_scroll_copy>`, :cpp:func:`request_tool_tip <gui_forms::SurfaceRoot::request_tool_tip>`, :cpp:func:`reset_activity_metrics <gui_forms::SurfaceRoot::reset_activity_metrics>`, :cpp:func:`reset_blend_study <gui_forms::SurfaceRoot::reset_blend_study>`, :cpp:func:`reset_presentation_estimate <gui_forms::SurfaceRoot::reset_presentation_estimate>`, :cpp:func:`resolve_command <gui_forms::SurfaceRoot::resolve_command>`, :cpp:func:`resolve_text_layout_utf8 <gui_forms::SurfaceRoot::resolve_text_layout_utf8>`, :cpp:func:`restore_focus <gui_forms::SurfaceRoot::restore_focus>`, :cpp:func:`restore_key_command <gui_forms::SurfaceRoot::restore_key_command>`, :cpp:func:`route_command <gui_forms::SurfaceRoot::route_command>`, :cpp:func:`rules <gui_forms::SurfaceRoot::rules>`, :cpp:func:`schedule_paint <gui_forms::SurfaceRoot::schedule_paint>`, :cpp:func:`schedule_ui_timer <gui_forms::SurfaceRoot::schedule_ui_timer>`, :cpp:func:`semantic_snapshot <gui_forms::SurfaceRoot::semantic_snapshot>`, :cpp:func:`semantic_text_layout <gui_forms::SurfaceRoot::semantic_text_layout>`, :cpp:func:`set_blend_study <gui_forms::SurfaceRoot::set_blend_study>`, :cpp:func:`set_command_target <gui_forms::SurfaceRoot::set_command_target>`, :cpp:func:`set_dispatch_wake_handler <gui_forms::SurfaceRoot::set_dispatch_wake_handler>`, :cpp:func:`set_gesture_input <gui_forms::SurfaceRoot::set_gesture_input>`, :cpp:func:`set_input_time_source <gui_forms::SurfaceRoot::set_input_time_source>`, :cpp:func:`set_invalidation_overlay <gui_forms::SurfaceRoot::set_invalidation_overlay>`, :cpp:func:`set_paint_wake_handler <gui_forms::SurfaceRoot::set_paint_wake_handler>`, :cpp:func:`set_schedule_wake_handler <gui_forms::SurfaceRoot::set_schedule_wake_handler>`, :cpp:func:`set_semantic_text_selection <gui_forms::SurfaceRoot::set_semantic_text_selection>`, :cpp:func:`set_text_scale <gui_forms::SurfaceRoot::set_text_scale>`, :cpp:func:`set_theme_override <gui_forms::SurfaceRoot::set_theme_override>`, :cpp:func:`share_key_bindings <gui_forms::SurfaceRoot::share_key_bindings>`, :cpp:func:`shares_resources_with <gui_forms::SurfaceRoot::shares_resources_with>`, :cpp:func:`show_tool_tip <gui_forms::SurfaceRoot::show_tool_tip>`, :cpp:func:`shutdown_dispatcher <gui_forms::SurfaceRoot::shutdown_dispatcher>`, :cpp:func:`take_band_presentation <gui_forms::SurfaceRoot::take_band_presentation>`, :cpp:func:`take_layout_runs <gui_forms::SurfaceRoot::take_layout_runs>`, :cpp:func:`take_scroll_copies <gui_forms::SurfaceRoot::take_scroll_copies>`, :cpp:func:`text_input_caret <gui_forms::SurfaceRoot::text_input_caret>`, :cpp:func:`update_bgra32_premultiplied <gui_forms::SurfaceRoot::update_bgra32_premultiplied>`, :cpp:func:`validate_children <gui_forms::SurfaceRoot::validate_children>`, :cpp:func:`validate_control <gui_forms::SurfaceRoot::validate_control>`, :cpp:func:`verify_access <gui_forms::SurfaceRoot::verify_access>`, :cpp:func:`visual_inspection_snapshot <gui_forms::SurfaceRoot::visual_inspection_snapshot>`, :cpp:func:`warp_pointer <gui_forms::SurfaceRoot::warp_pointer>`, :cpp:func:`withdraw_alert <gui_forms::SurfaceRoot::withdraw_alert>`, :cpp:func:`withdraw_tool_tip_request <gui_forms::SurfaceRoot::withdraw_tool_tip_request>`, :cpp:func:`withdraw_value <gui_forms::SurfaceRoot::withdraw_value>`.
 
    .. rubric:: Methods
 
@@ -200,8 +200,8 @@ gui_forms::Window
         - The window outer band (owner, 2026-11-08; gui_forms/presentation/band/ window_band.hpp).
       * - :cpp:func:`undeclare_band <gui_forms::Window::undeclare_band>`
         - Removes the band and its reservation; the window is laid out again.
-      * - :cpp:func:`report_full_screen <gui_forms::Window::report_full_screen>`
-        - Host-only: the native window entered or left full screen.
+      * - :cpp:func:`report_native_window_state <gui_forms::Window::report_native_window_state>`
+        - Host-only: the native window's state (HostWindowStateEvent).
       * - :cpp:func:`notify_live_presented <gui_forms::Window::notify_live_presented>`
         - Records one live-surface frame the host copied to the screen.
       * - :cpp:func:`declare_presentation <gui_forms::Window::declare_presentation>`
@@ -250,6 +250,16 @@ gui_forms::Window
         - Binds the document area (a DockSite calls it when it attaches), or unbinds it (when it leaves; nothing for another area).
       * - :cpp:func:`unbind_document_area <gui_forms::Window::unbind_document_area>`
         -  
+      * - :cpp:func:`snapshot_control <gui_forms::Window::snapshot_control>`
+        - A picture of a control and its descendants as last laid out: their retained painting is replayed, every paint plane in order, into an offscreen framebuffer of the host's own CPU raster at the given scale, and the pixels are registered as one of the window's images (premultiplied BGRA).
+      * - :cpp:func:`capture_window <gui_forms::Window::capture_window>`
+        - The whole window as it presents itself (owner request 2026-11-09): its backplane (the theme's window material, cleared where a non-opaque backdrop is granted), every paint plane of its content, its in-surface overlays unless ``options`` leaves them out, and its outer band, replayed from the retained display after any pending layout into an offscreen framebuffer of the host's own CPU raster, as snapshot_control does.
+      * - :cpp:func:`capture_control <gui_forms::Window::capture_control>`
+        - One control and its descendants as the window presents them (owner request 2026-11-11, the theme palette): after any pending layout, the backplane (unless ``options`` leaves it out) and every paint plane of the subtree over the control's bounds grown by ``options.margin`` and clipped to the window, replayed into an offscreen framebuffer of the window's CPU raster, as capture_window does; the capture owns its pixels (no image is registered, unlike snapshot_control).
+      * - :cpp:func:`paint <gui_forms::Window::paint>`
+        - Paints pending damage with a :cpp:class:`Painter <gui_forms::Painter>`.
+      * - :cpp:func:`take_damage <gui_forms::Window::take_damage>`
+        - Runs pending layout, then returns and clears the accumulated damage of every paint plane.
       * - :cpp:func:`set_scale <gui_forms::Window::set_scale>`
         -  
       * - :cpp:func:`set_band_appearance <gui_forms::Window::set_band_appearance>`
@@ -262,6 +272,8 @@ gui_forms::Window
         -  
       * - :cpp:func:`set_system_border_colour <gui_forms::Window::set_system_border_colour>`
         - The platform's own window border in ``colour``, or the system's colour for none (HostServices::apply_system_border_colour: Windows 11 colours its border, other hosts have none to colour).
+      * - :cpp:func:`set_framebuffer_painter <gui_forms::Window::set_framebuffer_painter>`
+        - Painting, damage and the captures: the frame sequence the presenting surfaces share (src/core/window/frame/frame_sequence.hpp), which the window's entry points forward to.
 
    .. seealso::
 
@@ -339,7 +351,7 @@ gui_forms::Window
    event was queued.
 
    An open :cpp:class:`UpdateScope <gui_forms::UpdateScope>` defers only layout. Every change still records its
-   paint damage immediately, and ``take_damage`` and ``paint`` inside a scope work
+   paint damage immediately, and :cpp:func:`take_damage <gui_forms::Window::take_damage>` and :cpp:func:`paint <gui_forms::Window::paint>` inside a scope work
    with the last committed geometry.
 
    .. rubric:: Examples
@@ -624,9 +636,9 @@ gui_forms::Window
 
       Removes the band and its reservation; the window is laid out again. Does nothing for an undeclared band. UI thread.
 
-   .. cpp:function:: void report_full_screen(bool full_screen)
+   .. cpp:function:: void report_native_window_state(NativeWindowState state)
 
-      Host-only: the native window entered or left full screen. A band declared WindowBandFullScreen::hides gives up its reservation in full screen (a layout each way). UI thread.
+      Host-only: the native window's state (HostWindowStateEvent). A band declared WindowBandFullScreen::hides gives up its reservation in full screen (a layout each way); a minimized window rests as an occluded one (no motion, resting timers, no paint) whatever the host's occlusion report says. UI thread.
 
    .. cpp:function:: void notify_live_presented(std::uint64_t duration_nanoseconds, PresentedArea presented)
 
@@ -710,6 +722,48 @@ gui_forms::Window
 
    .. cpp:function:: void unbind_document_area(const WindowDocumentArea& area) noexcept
 
+   .. cpp:function:: stxlib::Optional<ControlSnapshot> snapshot_control(const Control::Ptr& control, double scale)
+
+      A picture of a control and its descendants as last laid out: their
+      retained painting is replayed, every paint plane in order, into an
+      offscreen framebuffer of the host's own CPU raster at the given scale,
+      and the pixels are registered as one of the window's images
+      (premultiplied BGRA). Areas the subtree does not paint stay
+      transparent. Returns the image, its logical size, scale and pixel size,
+      or none without a framebuffer painter (headless windows), during a
+      paint, for a control of another window or not shown, or a scale outside
+      (0, 8]. It costs one replay of the subtree and one copy of its pixels;
+      the image lives until ``release_control_snapshot`` or the window's end.
+      The docking drag's stamp uses it.
+
+   .. cpp:function:: std::optional<WindowCapture> capture_window(const WindowCaptureOptions& options = {})
+
+      The whole window as it presents itself (owner request 2026-11-09): its backplane (the theme's window material, cleared where a non-opaque backdrop is granted), every paint plane of its content, its in-surface overlays unless ``options`` leaves them out, and its outer band, replayed from the retained display after any pending layout into an offscreen framebuffer of the host's own CPU raster, as snapshot_control does. What the host composites outside the window's pixels (the system backdrop, native frame and shadow) is not drawn. Callable whenever the window is not painting, at any time after the host attached, so a screenshot or a test needs no timer. None, changing nothing, while no framebuffer painter is installed (a headless window, a host whose fonts are not ready), during a paint, for an empty window, for a scale outside (0, 8], or when the framebuffer refuses. Cost: one replay of the window into ceil(width \* scale) by ceil(height \* scale) pixels and one copy of them; chunks the replay had to rebuild damage the window for its next paint, and at another scale every control is recorded afresh at it, as snapshot_control says. While it records and replays, the window is painting, as in paint: an ImageAtlas fill made by a paint callback is deferred and written when the capture ends (so the capture shows the slot's old pixels and the next paint or capture the new ones), and input dispatched meanwhile is deferred. On the UI thread (std::logic_error elsewhere).
+
+   .. cpp:function:: std::optional<WindowCapture> capture_control(const Control::Ptr& control, const ControlCaptureOptions& options = {})
+
+      One control and its descendants as the window presents them (owner request 2026-11-11, the theme palette): after any pending layout, the backplane (unless ``options`` leaves it out) and every paint plane of the subtree over the control's bounds grown by ``options.margin`` and clipped to the window, replayed into an offscreen framebuffer of the window's CPU raster, as capture_window does; the capture owns its pixels (no image is registered, unlike snapshot_control). The in-surface overlays a control of the subtree owns are drawn over it unless ``options`` leaves them out (exhibit gap E3); siblings, ancestors' own paint and other overlays are not drawn. ``logical_size`` is the area's size. None, changing nothing, while no framebuffer painter is installed (a headless window without an OffscreenAttachment, a host whose fonts are not ready), during a paint, for a control of another window or not shown, for an empty area, for a scale outside (0, 8] or a refused margin, or when the framebuffer refuses. Cost: one replay of the subtree into the area's device pixels and one copy of them; rebuilt chunks and other scales as snapshot_control says. The window is painting while it records and replays, as capture_window says. On the UI thread (std::logic_error elsewhere).
+
+   .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, Rect requested_damage = {})
+
+      Paints pending damage with a :cpp:class:`Painter <gui_forms::Painter>`. Native hosts call it; tests can
+      call it with their own painter.
+
+   .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, std::span<const Rect> requested_damage)
+
+      Paints pending damage with a :cpp:class:`Painter <gui_forms::Painter>`. Native hosts call it; tests can
+      call it with their own painter.
+
+   .. cpp:function:: DamageRegion take_damage()
+
+      Runs pending layout, then returns and clears the accumulated damage of
+      every paint plane.
+
+   .. cpp:function:: DamageRegion take_damage(PaintPlane plane)
+
+      Runs pending layout, then returns and clears the accumulated damage of
+      every paint plane.
+
    .. cpp:function:: void set_scale(double scale)
 
    .. cpp:function:: void set_band_appearance(const WindowBandAppearance& appearance)
@@ -730,6 +784,10 @@ gui_forms::Window
 
       The platform's own window border in ``colour``, or the system's colour for none (HostServices::apply_system_border_colour: Windows 11 colours its border, other hosts have none to colour). Applied now when a host is attached, and again when one attaches. UI thread.
 
+   .. cpp:function:: void set_framebuffer_painter(Painter* painter)
+
+      Painting, damage and the captures: the frame sequence the presenting surfaces share (src/core/window/frame/frame_sequence.hpp), which the window's entry points forward to. Native host borrows its painter until shutdown; clear before destroying it. Created framebuffers own their rendering state independently of the host.
+
    .. cpp:member:: constexpr std::size_t maximum_popup_windows
 
       Warm Popup windows (owner, 2026-11-08: APP_WINDOW_RULES_DESIGN Part S; menus are Popups). Slot ``slot`` (below maximum_popup_windows; a menu uses its depth) is one passive popup-kind host window, opened hidden on the slot's first show and kept, hidden between shows, for this window's life. show_popup_window shows ``content`` (a live detached root) as its whole client at ``bounds`` (this window's client coordinates, kept inside the monitor's work area), replacing content already shown there; move_popup_window moves it; hide_popup_window hides it and takes the content out. A Popup never takes the focus: keys reach this window, and the control that opened the popup forwards them to popup_window_model(slot), the model while the slot shows (else null). False when the run cannot (no run, a host without popup windows, a host refusal): the caller opens an overlay instead. popup_window_closed() is raised with the slot when the host closes a slot that shows. std::out_of_range for a slot out of range. UI thread. Default: ``8U``.
@@ -744,7 +802,7 @@ gui_forms::Window
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Form``. Members declared here and by the counterpart: 272 supported, 0 deferred, 13 excluded, 137 unclassified; 282 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Form``. Members declared here and by the counterpart: 289 supported, 0 deferred, 13 excluded, 137 unclassified; 299 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1313,6 +1371,14 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
      - supported
    * - property
      - GUI.Forms-only
+     - ``band_presented``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``band_presented_requested``
+     - supported
+   * - property
+     - GUI.Forms-only
      - ``band_snapshot``
      - supported
    * - property
@@ -1342,7 +1408,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
    * - property
      - GUI.Forms-only
      - ``check_access``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``chrome``
@@ -1374,10 +1440,6 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
    * - property
      - GUI.Forms-only
      - ``content_wash``
-     - supported
-   * - property
-     - GUI.Forms-only
-     - ``control_table``
      - supported
    * - property
      - GUI.Forms-only
@@ -1425,6 +1487,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
      - supported
    * - property
      - GUI.Forms-only
+     - ``dropped_layout_runs``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
      - ``dropped_overflow_records``
      - unclassified (untested)
    * - property
@@ -1447,6 +1513,26 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
      - GUI.Forms-only
      - ``focused_control``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``frame_draw_counts``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``frame_engine_counts``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``frame_holes``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``frame_plan``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``frame_stale_texts``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``gesture_input_requested``
@@ -1506,6 +1592,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
    * - property
      - GUI.Forms-only
      - ``last_press_trace``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``layout_audit``
      - supported
    * - property
      - GUI.Forms-only
@@ -1649,6 +1739,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
      - supported
    * - property
      - GUI.Forms-only
+     - ``segment``
+     - supported
+   * - property
+     - GUI.Forms-only
      - ``semantic_generation``
      - supported
    * - property
@@ -1750,7 +1844,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
    * - event
      - GUI.Forms-only
      - ``active_changed``
-     - unclassified (untested)
+     - supported
    * - event
      - GUI.Forms-only
      - ``backdrop_changed``
@@ -1841,6 +1935,10 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
      - supported
    * - method
      - GUI.Forms-only
+     - ``band_device_strips``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``begin_cursor_hidden``
      - supported
    * - method
@@ -1894,6 +1992,14 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
    * - method
      - GUI.Forms-only
      - ``command_target``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``compose_band``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``compose_band_region``
      - supported
    * - method
      - GUI.Forms-only
@@ -1970,6 +2076,14 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
    * - method
      - GUI.Forms-only
      - ``drain_posted_work``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``draw_order``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``draw_order_hot``
      - supported
    * - method
      - GUI.Forms-only
@@ -2070,7 +2184,11 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
    * - method
      - GUI.Forms-only
      - ``note_live_surface_presented``
-     - unclassified (untested)
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``note_overlay_redraw``
+     - supported
    * - method
      - GUI.Forms-only
      - ``note_presentation_completed``
@@ -2185,11 +2303,11 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
      - supported
    * - method
      - GUI.Forms-only
-     - ``report_full_screen``
+     - ``report_live_surface_shown``
      - supported
    * - method
      - GUI.Forms-only
-     - ``report_live_surface_shown``
+     - ``report_native_window_state``
      - supported
    * - method
      - GUI.Forms-only
@@ -2377,7 +2495,15 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 272 support
      - supported
    * - method
      - GUI.Forms-only
+     - ``take_band_presentation``
+     - supported
+   * - method
+     - GUI.Forms-only
      - ``take_damage``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``take_layout_runs``
      - supported
    * - method
      - GUI.Forms-only

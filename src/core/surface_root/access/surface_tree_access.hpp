@@ -63,16 +63,67 @@ public:
     // a fact of its segment's header (style_place.hpp).
     [[nodiscard]] static StyleRows& style_rows(const SurfaceRoot& root);
     [[nodiscard]] static std::uint64_t style_generation(const SurfaceRoot& root) noexcept {
-        const std::uint64_t generation = root.control_table_.style_generation();
+        const std::uint64_t generation = root.segment_.style_generation();
         return generation;
     }
     static void advance_style_generation(const SurfaceRoot& root) noexcept {
-        root.control_table_.advance_style_generation();
+        root.segment_.advance_style_generation();
+    }
+    // Whether the root's resolution writing scope is open: a frame sequence
+    // runs on it (detail::FrameState::resolution_writing), or the root is
+    // settling its marks or laying out (settle_dirty, the layout flush),
+    // wherever they run from. The resolver keeps what it resolves for the
+    // root's controls only then. The settle is where GUI.Forms decides: the
+    // damage bounds a paint mark places read the control's outsets, and a
+    // layout measures with its fonts, so what those reads resolve is what
+    // the settle writes, between frames too (an input's hit test, a
+    // metrics read and a geometry read each settle first).
+    [[nodiscard]] static bool resolution_writing(const SurfaceRoot& root) noexcept {
+        if (root.frame_.resolution_writing > 0U) return true;
+        const bool settling = root.frame_phases_.within(detail::FramePhase::settling) ||
+                              root.frame_phases_.within(detail::FramePhase::laying_out);
+        return settling;
+    }
+    // Counts a read of `root`'s control that found no resolution the settle
+    // wrote (MetricsSnapshot::fresh_resolutions); true when the count
+    // reached a new power of two, where the caller reports the key
+    // (report_fresh_resolution).
+    [[nodiscard]] static bool note_fresh_resolution(const SurfaceRoot& root) noexcept {
+        const bool report = root.metrics_.record_fresh_resolution();
+        return report;
+    }
+    static void report_fresh_resolution(const SurfaceRoot& root, const std::string_view kind,
+                                        const std::string_view control, const std::string_view key) noexcept {
+        root.metrics_.report_fresh_resolution(kind, control, key);
+    }
+    // Whether the root is in a paint pass (paint, or a capture's lease): the
+    // specification pass and presenting, where published states are read in
+    // place of the virtual (Control::published_anatomy_states).
+    [[nodiscard]] static bool painting(const SurfaceRoot& root) noexcept {
+        const bool result = root.routines_running();
+        return result;
+    }
+    // The window's draw order changed (D-2): a child list reordered, a
+    // content effect set (Control).
+    static void draw_order_changed(SurfaceRoot& root) noexcept { root.mark_draw_order_stale(); }
+    // A control's own content effect was set (Control::set_content_effect):
+    // what the group spreads over is damaged (SurfaceRoot::damage_content_effect).
+    static void content_effect_changed(SurfaceRoot& root, const Control& control) {
+        root.damage_content_effect(control);
+    }
+    // A control ended its initialization (Control::end_init): what was
+    // deferred for it while it was initializing is owed again (E-3).
+    static void end_initialization(SurfaceRoot& root, Control& control) noexcept { root.restore_deferred(control); }
+    // Whether the root is presenting (stage C, 2.3): after the handover, where
+    // no control code may run (Control::check_not_presenting).
+    [[nodiscard]] static bool presenting(const SurfaceRoot& root) noexcept {
+        const bool result = root.presenting_now();
+        return result;
     }
     // Whether the root is telling controls of an attach or a detach, when the
     // tree may not change.
     [[nodiscard]] static bool in_lifecycle_notification(const SurfaceRoot& root) noexcept {
-        const bool result = root.in_lifecycle_notification_;
+        const bool result = root.frame_phases_.within(FramePhase::lifecycle_notification);
         return result;
     }
 
@@ -102,10 +153,24 @@ public:
     static void mark_paint_dirty(SurfaceRoot& root, Control& control, Rect local_damage) {
         root.mark_paint_dirty(control, local_damage);
     }
-    static void mark_subtree_dirty(SurfaceRoot& root, Control& control, Dirty dirty) {
-        root.mark_subtree_dirty(control, dirty);
+    static void mark_subtree_dirty(SurfaceRoot& root, Control& control, Dirty dirty,
+                                   tracker::StateOnlyMark states_only) {
+        root.mark_subtree_dirty(control, dirty, states_only);
     }
-    static void mark_child_layout_slot(SurfaceRoot& root, Control& control) { root.mark_child_layout_slot(control); }
+    // Control::invalidate_states (stage C, 2.6): a state mark, decided at the settle.
+    static void mark_states(SurfaceRoot& root, Control& control) { root.mark_states(control); }
+    // Control::mark_items_moved (stage C, 2.9).
+    static void mark_items_moved(SurfaceRoot& root, Control& control) { root.mark_items_moved(control); }
+    // Control::scroll_content (stage C, 2.9): its copy moved the control's
+    // pixels; the bands it marks next are the copy's (null when done).
+    static void note_scroll_copied(SurfaceRoot& root, Control& control) { root.note_scroll_copied(control); }
+    static void set_scroll_bands(SurfaceRoot& root, const Control* control) noexcept { root.scroll_bands_ = control; }
+    static void owe_scroll_copy(SurfaceRoot& root, Control& scroller, Point moved) {
+        root.owe_scroll_copy(scroller, moved);
+    }
+    static void mark_child_layout_slot(SurfaceRoot& root, Control& control, bool moved_only) {
+        root.mark_child_layout_slot(control, moved_only);
+    }
     // SurfaceRoot::refuse_arrange_outside_slot: Control::arrange and
     // arrange_self ask it first and change nothing when it refuses.
     [[nodiscard]] static bool refuse_arrange_outside_slot(SurfaceRoot& root, const Control& control) noexcept {
@@ -138,8 +203,8 @@ public:
     static void list_layout_deferred(SurfaceRoot& root, Control& control) noexcept {
         root.list_layout_deferred(control);
     }
-    static void settle_dirty(SurfaceRoot& root) { root.settle_dirty(); }
-    static void ensure_layout(SurfaceRoot& root, bool read_barrier) { root.ensure_layout(read_barrier); }
+    // The one settle behind a control's reads (stage C, 2.4; SurfaceRoot::settle_for_read).
+    static void settle_for_read(SurfaceRoot& root, ReadSettle kind) { root.settle_for_read(kind); }
     [[nodiscard]] static Rect absolute_bounds_of(const SurfaceRoot& root, const Control& control) {
         const Rect result = root.absolute_bounds_of(control);
         return result;

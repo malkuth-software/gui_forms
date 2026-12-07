@@ -507,6 +507,12 @@ gui_forms::ScrollableControl
 
       True for a control that paints content of its own at the scroll position (a text box's lines), which a copy of its children's pixels would not move: its scrolls repaint the viewport. False by default: the scroll position moves only the children this class arranges.
 
+   .. cpp:function:: virtual Point scrolled_slot_shift(Point position) const noexcept
+
+      *Protected.*
+
+      What a scroll position adds to an unscrolled child slot, as this control's arrange places its children: by default the position rounded to whole device pixels, negated (mirrored across under right to left). A scroll is a translation (docs/user/retained-layout.md): each placed child moves by the difference between the shifts at the old and the new position, at its size, and the layout pass places it without arranging it or this control. A derived control that publishes its children's slots at another offset overrides this.
+
    .. cpp:function:: virtual Size painted_content_extent() const noexcept
 
       *Protected.*
@@ -619,7 +625,7 @@ gui_forms::ScrollableControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 18 supported, 0 deferred, 0 excluded, 19 unclassified; 18 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 18 supported, 0 deferred, 0 excluded, 20 unclassified; 19 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -777,4 +783,8 @@ Counterpart: ``ScrollableControl``. Members declared here and by the counterpart
    * - method
      - GUI.Forms-only
      - ``scrollable_control_property_entries``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``scrolled_slot_shift``
      - unclassified (untested)

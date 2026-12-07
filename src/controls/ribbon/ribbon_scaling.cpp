@@ -8,7 +8,8 @@
 
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -258,7 +259,7 @@ Ribbon::ScalingKey Ribbon::current_scaling_key() const {
     ScalingKey key;
     key.content = content_generation_;
     key.text_scale = effective_text_scale();
-    key.theme = &effective_theme();
+    key.theme = &product::theme_of(*this);
     const Window* const host = attached_window();
     key.provider = host != nullptr ? (*host).text_metrics_provider() : nullptr;
     key.font = font.read();
@@ -904,8 +905,17 @@ void Ribbon::scroll_groups(bool forward) {
     } else {
         return;
     }
+    // A pure move (stage C, 2.9) unless what was hot lies in a group: the
+    // scroll buttons' own look is outside the groups and specified again.
+    const bool hot_in_group = hot_.kind == Hit::Kind::command || hot_.kind == Hit::Kind::launcher ||
+                              hot_.kind == Hit::Kind::group_button;
     hot_ = Hit{};
-    invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    if (hot_in_group) {
+        invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    } else {
+        invalidate(Dirty::arrange | Dirty::hit_test | Dirty::semantics);
+        mark_items_moved();
+    }
 }
 
 bool Ribbon::group_collapsed(const Layout& placed, std::size_t group) const noexcept {

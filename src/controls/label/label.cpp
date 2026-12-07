@@ -1,6 +1,6 @@
 #include "gui_forms/controls/label.hpp"
 #include "horizontal_alignment_property.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "../basic/basic_control_rendering.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
@@ -8,6 +8,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../platform/stxlib_bridge.hpp"
 #include "label_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -19,6 +20,7 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::label;
@@ -82,13 +84,15 @@ std::shared_ptr<const PropertyEnumDescriptor> label_detail::horizontal_alignment
 }
 
 Label::Label(StableId stable_id, std::string initial_text) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(Label));
+    paint_declared_parts(typeid(Label));
     text = std::move(initial_text);
 }
 
 FontSpec Label::resolved_font() const noexcept {
     const FontSpec* own = font.read().value();
     if (own != nullptr) return *own;
-    const ThemeTypographyTokens& typography = effective_theme().structure().typography;
+    const ThemeTypographyTokens& typography = product::typography(*this);
     switch (text_style_role.read()) {
     case TextStyleRole::body: return typography.field;
     case TextStyleRole::control: return typography.control;
@@ -107,7 +111,7 @@ Color Label::foreground() const {
     const Color* own = fore_color.read().value();
     if (own != nullptr) return *own;
     const ResolvedControlRecipe resolved =
-        effective_theme().resolve(*this, ControlVisualRole::panel, visual_context());
+        product::part_recipe(*this, ControlVisualRole::panel, visual_context());
     const Color theme_text = resolved.recipe().text;
     return theme_text;
 }
@@ -404,6 +408,9 @@ void Label::paint_label_text(Painter& painter, const std::string_view shown) con
     line.authored_foreground = fore_color.read();
     for (std::size_t index = 0; index < layout.lines.size(); ++index) {
         line.text = lend_paint_text(layout.lines[index]);
+        // Each laid line is a piece of the label part (its declared
+        // rectangle is the block), told apart by its line.
+        line.key.set(PartKey{"label", {}, stxlib::Optional<std::size_t>::of(index)});
         paint_text_part_at(painter, *this, line, layout.origins[index], layout.widths[index]);
     }
 }

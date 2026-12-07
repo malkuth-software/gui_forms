@@ -1,4 +1,5 @@
 #include "gui_forms/pages/page_set/page_set.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -517,7 +518,8 @@ PageEditStatus PageSet::select(const PageId& id, PageSelectionCause cause) {
     const std::shared_ptr<bool> alive = alive_;
     {
         SelectingScope scope(*this);
-        selecting_.emit_delivering(selecting);
+        // The page set's own alive flag is its survival check (below): held.
+        detail::call_out_held_delivering(selecting_, selecting);
     }
     if (!*alive || selecting.cancel) {
         return PageEditStatus::selection_cancelled;
@@ -583,9 +585,10 @@ void PageSet::drain_notifications() {
     for (std::size_t index = 0U; index < notifications_.size(); ++index) {
         const Notification notification = notifications_[index];
         if (notification.kind == Notification::Kind::pages) {
-            pages_changed_.emit_delivering(notification.pages);
+            // The alive flag below is the set's survival check: held.
+            detail::call_out_held_delivering(pages_changed_, notification.pages);
         } else {
-            selected_page_changed_.emit_delivering(notification.selection);
+            detail::call_out_held_delivering(selected_page_changed_, notification.selection);
         }
         if (!*alive) {
             return;

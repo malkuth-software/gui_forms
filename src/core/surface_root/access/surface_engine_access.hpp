@@ -19,6 +19,7 @@
 // are static and keep nothing.
 
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "../../display/paint_list/direct_emission.hpp"
 
 #include <array>
 #include <cstddef>
@@ -47,11 +48,35 @@ public:
         const stxlib::Optional<PartRecordHandle> result = root.note_engine_part(control, key, states);
         return result;
     }
+    // Stores a part as an entry of the specification being run, when one is
+    // (SurfaceRoot::store_specified_part).
+    [[nodiscard]] static bool store_specified_part(SurfaceRoot& root, const Painter& painter, const Control& control,
+                                                   const PartPaint& part) {
+        const bool stored = root.store_specified_part(painter, control, part);
+        return stored;
+    }
+    // The root as a call-out's caller (SurfaceRoot::call_out_caller).
+    [[nodiscard]] static detail::CallOutCaller call_out_caller(const SurfaceRoot& root) noexcept {
+        return root.call_out_caller();
+    }
     // Where a part drawn with `painter` lands (SurfaceRoot::engine_paint_place).
     [[nodiscard]] static PaintPlace paint_place(const SurfaceRoot& root, const Control& control,
                                                 const Painter& painter) {
         const PaintPlace result = root.engine_paint_place(control, painter);
         return result;
+    }
+    // Where a product the engine finished may be written as an item
+    // (drawing sub-plan 9, SurfaceRoot::engine_direct_target): no writer
+    // when it must be drawn through `painter`.
+    [[nodiscard]] static DirectPaintTarget direct_target(const SurfaceRoot& root, const Control& control,
+                                                         const Painter& painter) {
+        const DirectPaintTarget result = root.engine_direct_target(control, painter);
+        return result;
+    }
+    // The window's keeper (drawing sub-plan 11, SurfaceRoot::paint_keeper).
+    [[nodiscard]] static PaintKeeper& paint_keeper(SurfaceRoot& root) {
+        PaintKeeper& keeper = root.paint_keeper();
+        return keeper;
     }
     // What a keyed part's paint read and where it was drawn.
     static void note_paint(SurfaceRoot& root, PartRecordHandle handle, std::uint64_t inputs_read,

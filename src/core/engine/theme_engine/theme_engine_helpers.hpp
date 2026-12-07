@@ -5,7 +5,7 @@
 // them as the engine's painting does.
 
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 
 namespace gui_forms {

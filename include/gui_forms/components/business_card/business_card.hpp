@@ -316,8 +316,12 @@ private:
     // Paints the face (`front`) or the back of the card laid out as
     // `placed`, moved by `offset`; `keyed` gives each part its engine key
     // (false for the offscreen faces, which are drawn statically).
-    void paint_face(Painter& painter, const Layout& placed, Point offset, bool front, bool keyed) const;
-    void paint_turned(Painter& painter, const Layout& placed);
+    // `declared`, when not null, is the card's part declaration, whose
+    // drawn rectangles and states the keyed parts take (null for the
+    // offscreen faces).
+    void paint_face(Painter& painter, const Layout& placed, Point offset, bool front, bool keyed,
+                    const Parts* declared = nullptr) const;
+    void paint_turned(Painter& painter, const Layout& placed, const Parts& declared);
     void paint_remarks(Painter& painter);
     // Paints both faces offscreen (the host's renderer); false, keeping
     // none, where the window lends no offscreen renderer.

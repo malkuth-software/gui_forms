@@ -3,8 +3,9 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
 #include "group_box_anatomy.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <array>
 #include <algorithm>
@@ -19,9 +20,11 @@ namespace gui_forms {
 GroupBox::GroupBox(StableId stable_id, std::string initial_text) : Panel(std::move(stable_id)) {
     border_style = BorderStyle::none;
     text = std::move(initial_text);
+    paint_declared_parts(typeid(GroupBox));
 }
 
 void GroupBox::on_paint(Painter& painter, Rect) {
+    const GroupBox::Parts declared = parts();
     const Rect bounds = local_bounds();
     const FontSpec caption_font = text_font(font.read());
     const std::string caption = caption_text();
@@ -39,6 +42,8 @@ void GroupBox::on_paint(Painter& painter, Rect) {
         ground.bounds = {0.0, rule_y, bounds.width, std::max(0.0, bounds.height - rule_y)};
         ground.corner_radius.set(0.0);
         ground.authored_background.set(background());
+        // No anatomy part: keyed outside the anatomy.
+        ground.key.set(PartKey{"ground", {}, {}});
         paint_part(painter, *this, ground);
     } else if (face_selected_by_rule()) {
         // A theme rule that selects the face (G3) draws it over the frame,
@@ -47,7 +52,7 @@ void GroupBox::on_paint(Painter& painter, Rect) {
         face.family = ControlVisualRole::panel;
         face.role = PartRole::face;
         face.key.set(PartKey{"face", {}, {}});
-        face.bounds = {0.0, rule_y, bounds.width, std::max(0.0, bounds.height - rule_y)};
+        face.bounds = declared.face.drawn_bounds();
         paint_part(painter, *this, face);
     }
     const Rect gap = caption_bounds();
@@ -58,7 +63,7 @@ void GroupBox::on_paint(Painter& painter, Rect) {
     // a Windows group box. Not in high contrast, where the rule is one line.
     const AnatomyStateSet states = anatomy_states();
     const ControlVisualContext context = part_visual_context(*this, states);
-    const ControlVisualRecipe& panel = effective_theme().resolve(ControlVisualRole::panel, context);
+    const ControlVisualRecipe& panel = product::floor_recipe(*this, ControlVisualRole::panel, context);
     const MaterialBorderEdges& edges = panel.material.border_edges;
     const bool etched = edges.top.present() && edges.bottom.present() && !context.high_contrast;
     const double inset = etched ? 2.0 : 1.0;
@@ -77,8 +82,12 @@ void GroupBox::on_paint(Painter& painter, Rect) {
     rule.family = ControlVisualRole::panel;
     rule.role = PartRole::keyline;
     if (etched) rule.authored_foreground.set((*edges.top.value()).color);
-    for (const Rect& side : sides) {
-        rule.bounds = side;
+    // The rules are the edge part's pieces, keyed by their index (the
+    // checked comparison compares no indexed key; the edge is published as
+    // the whole frame).
+    for (std::size_t side = 0U; side < sides.size(); ++side) {
+        rule.bounds = sides[side];
+        rule.key.set(PartKey{"edge", {}, stxlib::Optional<std::size_t>::of(side)});
         paint_part(painter, *this, rule);
     }
     if (etched) {
@@ -92,8 +101,9 @@ void GroupBox::on_paint(Painter& painter, Rect) {
             {1.0, top + 1.0, 1.0, std::max(0.0, height - 2.0)},
             {right + 1.0, top, 1.0, height + 1.0},
         }};
-        for (const Rect& side : lights) {
-            rule.bounds = side;
+        for (std::size_t side = 0U; side < lights.size(); ++side) {
+            rule.bounds = lights[side];
+            rule.key.set(PartKey{"edge", {}, stxlib::Optional<std::size_t>::of(sides.size() + side)});
             paint_part(painter, *this, rule);
         }
     }
@@ -102,12 +112,16 @@ void GroupBox::on_paint(Painter& painter, Rect) {
     label.role = PartRole::caption;
     // The `caption` part, so a theme's `::part(caption) { color }` colours it.
     label.key.set(PartKey{"caption", {}, {}});
-    label.states = states;
+    label.states = declared.caption.drawn_state_set();
     label.text = lend_paint_text(caption);
     label.font = caption_font;
-    // Four units into the caption's gap, which caption_bounds mirrors.
-    const Point caption_origin{gap.x + 4.0, std::max(caption_font.size, rule_y + caption_font.size * 0.36)};
-    paint_text_part_at(painter, *this, label, caption_origin, std::max(0.0, gap.width - 4.0));
+    // Four units into the caption's gap, on the caption's baseline: the line
+    // box the declaration gives.
+    if (caption.empty()) return;
+    label.bounds = declared.caption.drawn_bounds();
+    label.alignment = PartTextAlignment::start;
+    label.orientation = TextOrientation::horizontal;
+    paint_part(painter, *this, label);
 }
 
 bool GroupBox::mnemonic_matches(char32_t character) const noexcept {
@@ -182,6 +196,20 @@ void GroupBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.face = PartGeometry::from_bounds(bounds);
     record.edge = PartGeometry::from_bounds(frame);
     record.caption = PartGeometry::from_bounds(caption_bounds());
+    // Where and in which states on_paint draws them: a face a theme rule
+    // selects below the rule line; the caption's line box four units into
+    // its gap on the caption's baseline, in the control's states.
+    record.face.drawn.set(Rect{0.0, rule_y, bounds.width, std::max(0.0, bounds.height - rule_y)});
+    const Rect gap = caption_bounds();
+    const std::string caption = caption_text();
+    const Point caption_origin{gap.x + 4.0, std::max(caption_font.size, rule_y + caption_font.size * 0.36)};
+    const double caption_width = std::max(0.0, gap.width - 4.0);
+    const Size measured = resolve_text_layout_utf8(caption, caption_font).logical_size;
+    const double line_height = std::max(measured.height, caption_font.size * 1.2);
+    const double ascent = std::max(caption_font.size, line_height * 0.82);
+    record.caption.drawn.set(Rect{caption_origin.x, caption_origin.y - ascent, std::max(caption_width, measured.width),
+                                  line_height});
+    record.caption.drawn_states.set(anatomy_states());
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), group_box_detail::extra_fields, record, geometry);
 }

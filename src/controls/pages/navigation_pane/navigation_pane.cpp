@@ -1,9 +1,10 @@
 #include "gui_forms/controls/navigation_pane.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/page_view.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/failure/fail_fast.hpp"
@@ -20,6 +21,7 @@
 #include <span>
 #include <stdexcept>
 #include <string_view>
+#include <typeinfo>
 #include <system_error>
 #include <unordered_set>
 #include <utility>
@@ -239,6 +241,8 @@ NavigationPane::NavigationPane(StableId stable_id) : Control(std::move(stable_id
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(PaintPlane::control);
+    // Its routines draw the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(NavigationPane));
     // The pane sizes itself: its width follows collapsing (measure).
     auto_size = true;
     const std::string prefix((*this).stable_id().value());
@@ -537,7 +541,7 @@ NavigationPaneRestore NavigationPane::apply_state(const NavigationPaneState& sav
 
 void NavigationPane::notify_state() {
     const NavigationPaneState current = state();
-    state_changed_.emit(current);
+    gui_forms::detail::call_out_last(state_changed_, current);
 }
 
 // -- the set's events -----------------------------------------------------------
@@ -815,6 +819,11 @@ NavigationPane::PageButtonParts NavigationPane::button_parts(const TabSlot& slot
     const double end = bounds.x + bounds.width - button_padding * scale;
     const Rect label{x, bounds.y, std::max(0.0, end - x), bounds.height};
     parts.nav_page_label = PartGeometry::from_bounds(label);
+    // Drawn in the tab's states.
+    const AnatomyStateSet drawn_states = tab_states(slot.position);
+    parts.nav_page_face.drawn_states.set(drawn_states);
+    parts.nav_page_icon.drawn_states.set(drawn_states);
+    parts.nav_page_label.drawn_states.set(drawn_states);
     return parts;
 }
 
@@ -828,6 +837,11 @@ NavigationPane::PageIconParts NavigationPane::icon_parts(const TabSlot& slot) co
     } else {
         parts.nav_overflow_label = PartGeometry::from_bounds(bounds);
     }
+    // Drawn in the tab's states.
+    const AnatomyStateSet drawn_states = tab_states(slot.position);
+    parts.nav_overflow_face.drawn_states.set(drawn_states);
+    parts.nav_overflow_icon.drawn_states.set(drawn_states);
+    parts.nav_overflow_label.drawn_states.set(drawn_states);
     return parts;
 }
 
@@ -951,38 +965,45 @@ void NavigationPane::set_stop(const Target& target) {
 // -- paint ---------------------------------------------------------------------------
 
 void NavigationPane::paint_tab(Painter& painter, const TabSlot& slot) const {
-    const AnatomyStateSet states = tab_states(slot.position);
     const std::string text = page_text(slot.position);
+    const std::string_view tab_id = pages_.record_at(PagePosition{slot.position}).id.value;
+    const stxlib::Optional<std::size_t> tab_index = stxlib::Optional<std::size_t>::of(slot.position);
     PartPaint part{};
     part.family = ControlVisualRole::menu_item;
-    part.states = states;
     part.font = label_font();
     if (slot.kind == NavigationPaneItemKind::large_button) {
         const PageButtonParts parts = button_parts(slot);
+        part.states = parts.nav_page_face.drawn_state_set();
         part.role = PartRole::face;
         part.bounds = parts.nav_page_face.bounds;
+        part.key.set(PartKey{"nav_page_face", tab_id, tab_index});
         paint_part(painter, *this, part);
         if (parts.nav_page_icon.present) {
             part.role = PartRole::icon;
             part.bounds = parts.nav_page_icon.bounds;
             part.image = page_image(slot.position);
+            part.key.set(PartKey{"nav_page_icon", tab_id, tab_index});
             paint_part(painter, *this, part);
             part.image = {};
         }
         part.role = PartRole::label;
         part.bounds = parts.nav_page_label.bounds;
         part.text = lend_paint_text(text);
+        part.key.set(PartKey{"nav_page_label", tab_id, tab_index});
         paint_part(painter, *this, part);
         return;
     }
     const PageIconParts parts = icon_parts(slot);
+    part.states = parts.nav_overflow_face.drawn_state_set();
     part.role = PartRole::face;
     part.bounds = parts.nav_overflow_face.bounds;
+    part.key.set(PartKey{"nav_overflow_face", tab_id, tab_index});
     paint_part(painter, *this, part);
     if (parts.nav_overflow_icon.present) {
         part.role = PartRole::icon;
         part.bounds = parts.nav_overflow_icon.bounds;
         part.image = page_image(slot.position);
+        part.key.set(PartKey{"nav_overflow_icon", tab_id, tab_index});
         paint_part(painter, *this, part);
         return;
     }
@@ -991,131 +1012,151 @@ void NavigationPane::paint_tab(Painter& painter, const TabSlot& slot) const {
     part.bounds = parts.nav_overflow_label.bounds;
     part.alignment = PartTextAlignment::center;
     part.text = lend_paint_text(initial);
+    part.key.set(PartKey{"nav_overflow_label", tab_id, tab_index});
     paint_part(painter, *this, part);
 }
 
 void NavigationPane::on_paint(Painter& painter, Rect) {
     const Layout& placed = layout();
+    const NavigationPane::Parts declared = parts();
     const std::string title = selected_text();
     PartPaint part{};
     part.family = ControlVisualRole::panel;
     if (placed.collapsed) {
         part.role = PartRole::face;
-        part.bounds = placed.collapsed_bar;
+        part.bounds = declared.collapsed_bar.bounds;
+        part.key.set(PartKey{"collapsed_bar", {}, {}});
         paint_part(painter, *this, part);
     } else {
         part.role = PartRole::face;
-        part.bounds = placed.header;
+        part.bounds = declared.header.bounds;
+        part.key.set(PartKey{"header", {}, {}});
         paint_part(painter, *this, part);
         const stxlib::Optional<std::size_t> selected = selected_position();
         if (!placed.header_icon.empty() && selected.present()) {
             part.role = PartRole::icon;
-            part.bounds = placed.header_icon;
+            part.bounds = declared.header_icon.bounds;
             part.image = page_image(*selected.value());
+            part.key.set(PartKey{"header_icon", {}, {}});
             paint_part(painter, *this, part);
             part.image = {};
         }
         part.role = PartRole::caption;
-        part.bounds = placed.header_label;
+        part.bounds = declared.header_label.bounds;
         part.font = header_font();
         part.text = lend_paint_text(title);
+        part.key.set(PartKey{"header_label", {}, {}});
         paint_part(painter, *this, part);
         part.text = {};
         part.role = PartRole::well;
-        part.bounds = placed.content;
+        part.bounds = declared.content.bounds;
+        part.key.set(PartKey{"content", {}, {}});
         paint_part(painter, *this, part);
-        Target grip_target{};
-        grip_target.kind = TargetKind::grip;
         part.role = PartRole::face;
-        part.bounds = placed.grip_bar;
-        part.states = target_states(grip_target);
+        part.bounds = declared.grip_bar.bounds;
+        part.states = declared.grip_bar.drawn_state_set();
+        part.key.set(PartKey{"grip_bar", {}, {}});
         paint_part(painter, *this, part);
         part.role = PartRole::grip;
-        part.bounds = placed.grip;
+        part.bounds = declared.grip.bounds;
+        part.states = declared.grip.drawn_state_set();
+        part.key.set(PartKey{"grip", {}, {}});
         paint_part(painter, *this, part);
         part.states = {};
         part.role = PartRole::face;
-        part.bounds = placed.button_area;
+        part.bounds = declared.button_area.bounds;
+        part.key.set(PartKey{"button_area", {}, {}});
         paint_part(painter, *this, part);
-        part.bounds = placed.overflow_area;
+        part.bounds = declared.overflow_area.bounds;
+        part.key.set(PartKey{"overflow_area", {}, {}});
         paint_part(painter, *this, part);
     }
-    for (const TabSlot& slot : placed.tabs) paint_tab(painter, slot);
+    for (const TabSlot& slot : placed.tabs) {
+        PartItemScope scope(painter, *this, PartItemIdentity{slot.position, 0U}, slot.bounds);
+        paint_tab(painter, slot);
+    }
 
     // The header's collapse button (the bar's expand button when collapsed).
-    Target collapse_target{};
-    collapse_target.kind = TargetKind::collapse;
     PartPaint button{};
     button.family = ControlVisualRole::menu_item;
     button.role = PartRole::actuator;
-    button.bounds = placed.collapse_button;
-    button.states = target_states(collapse_target);
+    button.bounds = declared.collapse_button.bounds;
+    button.states = declared.collapse_button.drawn_state_set();
+    button.key.set(PartKey{"collapse_button", {}, {}});
     paint_part(painter, *this, button);
     button.role = PartRole::glyph;
-    button.bounds = placed.collapse_glyph;
+    button.bounds = declared.collapse_glyph.bounds;
+    button.states = declared.collapse_glyph.drawn_state_set();
     button.mark = placed.collapsed ? PartMark::arrow_right : PartMark::arrow_left;
+    button.key.set(PartKey{"collapse_glyph", {}, {}});
     paint_part(painter, *this, button);
     if (placed.collapsed) {
         // The title, turned to read bottom to top (owner decision DK-42),
         // ending at the top of its space.
-        Target caption_target{};
-        caption_target.kind = TargetKind::caption;
         PartPaint caption{};
         caption.family = ControlVisualRole::menu_item;
         caption.role = PartRole::label;
-        caption.bounds = placed.collapsed_label;
-        caption.states = target_states(caption_target);
+        caption.bounds = declared.collapsed_label.bounds;
+        caption.states = declared.collapsed_label.drawn_state_set();
         caption.font = header_font();
         caption.text = lend_paint_text(title);
         caption.orientation = TextOrientation::bottom_to_top;
         caption.alignment = PartTextAlignment::end;
+        caption.key.set(PartKey{"collapsed_label", {}, {}});
         paint_part(painter, *this, caption);
     } else {
-        Target configure_target{};
-        configure_target.kind = TargetKind::configure;
         button.role = PartRole::actuator;
-        button.bounds = placed.configure_button;
-        button.states = target_states(configure_target);
+        button.bounds = declared.configure_button.bounds;
+        button.states = declared.configure_button.drawn_state_set();
         button.mark = PartMark::none;
+        button.key.set(PartKey{"configure_button", {}, {}});
         paint_part(painter, *this, button);
         button.role = PartRole::glyph;
-        button.bounds = placed.configure_glyph;
+        button.bounds = declared.configure_glyph.bounds;
+        button.states = declared.configure_glyph.drawn_state_set();
         button.mark = PartMark::customize;
+        button.key.set(PartKey{"configure_glyph", {}, {}});
         paint_part(painter, *this, button);
     }
-    const Target stop = stop_.kind == TargetKind::none ? default_stop(placed) : stop_;
     PartPaint focus{};
     focus.family = ControlVisualRole::panel;
     focus.role = PartRole::focus;
-    focus.bounds = target_bounds(placed, stop);
-    if (focused_ && surface_focus_cue_visible()) focus.states.insert(AnatomyState::focus_visible);
+    focus.bounds = declared.focus.bounds;
+    focus.states = declared.focus.drawn_state_set();
+    focus.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, focus);
 }
 
 // Paints the overlay's surface into its own root; its content panel paints
 // itself above.
 void NavigationPane::paint_flyout(Painter& painter, const Control& surface) const {
-    const FlyoutLayout placed = flyout_layout();
+    const NavigationPane::Parts declared = parts();
     PartPaint part{};
     part.family = ControlVisualRole::panel;
     part.role = PartRole::shadow;
-    part.bounds = placed.face;
+    part.bounds = declared.overlay_shadow.drawn_bounds();
     part.corner_radius.set(0.0);
+    part.key.set(PartKey{"overlay_shadow", {}, {}});
     paint_part(painter, surface, part);
     part.corner_radius.reset();
     part.role = PartRole::face;
+    part.bounds = declared.overlay_face.drawn_bounds();
+    part.key.set(PartKey{"overlay_face", {}, {}});
     paint_part(painter, surface, part);
-    part.bounds = placed.header;
+    part.bounds = declared.overlay_header.drawn_bounds();
+    part.key.set(PartKey{"overlay_header", {}, {}});
     paint_part(painter, surface, part);
     const std::string title = selected_text();
     part.role = PartRole::caption;
-    part.bounds = placed.label;
+    part.bounds = declared.overlay_label.drawn_bounds();
     part.font = header_font();
     part.text = lend_paint_text(title);
+    part.key.set(PartKey{"overlay_label", {}, {}});
     paint_part(painter, surface, part);
     part.text = {};
     part.role = PartRole::well;
-    part.bounds = placed.content;
+    part.bounds = declared.overlay_content.drawn_bounds();
+    part.key.set(PartKey{"overlay_content", {}, {}});
     paint_part(painter, surface, part);
 }
 
@@ -1457,7 +1498,7 @@ bool NavigationPane::open_overlay() {
     }
     (*presentation_.open_state()).lease.scope = started;
     invalidate(Dirty::paint | Dirty::semantics);
-    overlay_open_changed_.emit(true);
+    gui_forms::detail::call_out_last(overlay_open_changed_, true);
     return true;
 }
 
@@ -1534,7 +1575,7 @@ void NavigationPane::release_overlay(FocusScopeCloseReason reason) noexcept {
     if (!is_alive()) return;
     invalidate_if_alive(Dirty::arrange | Dirty::paint | Dirty::semantics);
     // An overlay closed while it opened never reported opening.
-    if (was_open) detail::emit_failing_fast("navigation_pane.release_overlay", overlay_open_changed_, false);
+    if (was_open) detail::call_out_last_failing_fast("navigation_pane.release_overlay", overlay_open_changed_, false);
 }
 
 // -- the configure menu ------------------------------------------------------------
@@ -1620,7 +1661,7 @@ void NavigationPane::on_menu_item_invoked(const MenuItemInvocation& invocation) 
     }
     if (item == prefix + ".options") {
         const NavigationPaneOptionsRequest request{prefix};
-        options_requested_.emit(request);
+        gui_forms::detail::call_out_last(options_requested_, request);
         return;
     }
     const std::string page_prefix = prefix + ".page.";
@@ -1971,18 +2012,27 @@ void NavigationPane::publish_part_geometry(std::span<PartGeometry> geometry) con
     target.kind = TargetKind::collapse;
     record.collapse_button = part_with_states(placed.collapse_button, target_states(target), button_states);
     record.collapse_glyph = part_with_states(placed.collapse_glyph, target_states(target), button_states);
+    // The buttons, grip and turned caption are drawn in their target's
+    // states unfiltered.
+    record.collapse_button.drawn_states.set(target_states(target));
+    record.collapse_glyph.drawn_states.set(target_states(target));
     record.content = PartGeometry::from_bounds(placed.content);
     target.kind = TargetKind::grip;
     record.grip_bar = part_with_states(placed.grip_bar, target_states(target), grip_states);
     record.grip = part_with_states(placed.grip, target_states(target), grip_states);
+    record.grip_bar.drawn_states.set(target_states(target));
+    record.grip.drawn_states.set(target_states(target));
     record.button_area = PartGeometry::from_bounds(placed.button_area);
     record.overflow_area = PartGeometry::from_bounds(placed.overflow_area);
     target.kind = TargetKind::configure;
     record.configure_button = part_with_states(placed.configure_button, target_states(target), configure_states);
     record.configure_glyph = part_with_states(placed.configure_glyph, target_states(target), configure_states);
+    record.configure_button.drawn_states.set(target_states(target));
+    record.configure_glyph.drawn_states.set(target_states(target));
     record.collapsed_bar = PartGeometry::from_bounds(placed.collapsed_bar);
     target.kind = TargetKind::caption;
     record.collapsed_label = part_with_states(placed.collapsed_label, target_states(target), caption_states);
+    record.collapsed_label.drawn_states.set(target_states(target));
     if (presentation_.is_open()) {
         const FlyoutLayout overlay = flyout_layout();
         const Point overlay_origin = point_from_window(Point{overlay.window_bounds.x, overlay.window_bounds.y});
@@ -1993,9 +2043,19 @@ void NavigationPane::publish_part_geometry(std::span<PartGeometry> geometry) con
         record.overlay_header = PartGeometry::from_bounds(offset_rect(overlay.header, dx, dy));
         record.overlay_label = PartGeometry::from_bounds(offset_rect(overlay.label, dx, dy));
         record.overlay_content = PartGeometry::from_bounds(offset_rect(overlay.content, dx, dy));
+        // Drawn on the flyout, in its own coordinates.
+        record.overlay_shadow.drawn.set(overlay.face);
+        record.overlay_face.drawn.set(overlay.face);
+        record.overlay_header.drawn.set(overlay.header);
+        record.overlay_label.drawn.set(overlay.label);
+        record.overlay_content.drawn.set(overlay.content);
     }
     const Target stop = stop_.kind == TargetKind::none ? default_stop(placed) : stop_;
     record.focus = PartGeometry::from_bounds(target_bounds(placed, stop));
+    // The focus cue shows while focused with the cue.
+    AnatomyStateSet focus_states{};
+    if (focused_ && surface_focus_cue_visible()) focus_states.insert(AnatomyState::focus_visible);
+    record.focus.drawn_states.set(focus_states);
     write_parts(anatomy(), navigation_pane_part_fields, record, geometry);
 }
 

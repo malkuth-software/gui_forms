@@ -1,11 +1,12 @@
 #include "glass_primitive.hpp"
 
+#include "../kernel/backplane_read.hpp"
 #include "../kernel/box_blur.hpp"
 #include "../kernel/pixel_kernel.hpp"
 #include "../material/material_bake_policy.hpp"
 #include "../material/material_primitive.hpp"
 
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
@@ -76,21 +77,13 @@ struct Blurred final {
     std::size_t stride{};
 };
 
-// Blurs `backplane` (the destination grown by 3 × half on every side)
-// through `work` (prepared for the backplane's pixels, four lanes), and
-// says where the result lies.
-Blurred blur_backplane(const PartRaster& backplane, std::uint32_t half, BoxBlurWork& work) noexcept {
-    const std::span<const std::uint8_t> bytes = backplane.pixels();
-    const std::size_t columns = backplane.extent().width;
-    const std::size_t rows = backplane.extent().height;
+// Blurs the backplane lent to `target` under the destination grown by
+// 3 × half on every side (`columns` × `rows` pixels) through `work`
+// (prepared for those pixels, four lanes), and says where the result lies.
+Blurred blur_backplane(const PrimitiveTarget& target, std::size_t columns, std::size_t rows, std::uint32_t half,
+                       BoxBlurWork& work) noexcept {
     const std::size_t stride = columns * lanes;
-    for (std::size_t row = 0U; row < rows; ++row) {
-        const std::size_t read = row * backplane.row_bytes();
-        const std::size_t write = row * stride;
-        for (std::size_t element = 0U; element < stride; ++element) {
-            work.first[write + element] = bytes[read + element];
-        }
-    }
+    copy_backplane_lanes(target, columns, rows, std::span<std::uint32_t>(work.first), stride);
     blur_three_boxes(work, columns, rows, lanes, half);
     return Blurred{work.first, stride};
 }
@@ -100,10 +93,13 @@ double unit_lane(std::uint32_t value) noexcept {
     return unit;
 }
 
-// The backplane's own pixel under destination pixel (column, row), unblurred.
-Unit backplane_pixel(const PartRaster& backplane, std::size_t margin, std::size_t column, std::size_t row) noexcept {
+// The backplane's own pixel, unblurred, under destination pixel (column, row), `margin`
+// pixels into the rectangle lent to `target`.
+Unit backplane_pixel(const PrimitiveTarget& target, std::size_t margin, std::size_t column, std::size_t row) noexcept {
+    const PartRaster& backplane = *target.backplane;
     const std::span<const std::uint8_t> bytes = backplane.pixels();
-    const std::size_t at = (row + margin) * backplane.row_bytes() + (column + margin) * lanes;
+    const std::size_t at =
+        backplane_offset(backplane, target.backplane_column, target.backplane_row, column + margin, row + margin);
     const Unit pixel{unit_lane(bytes[at + 2U]), unit_lane(bytes[at + 1U]), unit_lane(bytes[at]),
                      unit_lane(bytes[at + 3U])};
     return pixel;
@@ -245,18 +241,17 @@ void GlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primi
     const std::uint32_t half = glass_box_half(parameters.values[glass_blur].number, scale);
     const std::size_t margin = static_cast<std::size_t>(half) * 3U;
     const bool flattened = target.reduced_transparency;
-    bool fits = false;
-    if (target.backplane != nullptr && target.backplane_margin == margin) {
-        const PartRaster& backplane = *target.backplane;
-        fits = backplane.extent().width == width + margin * 2U && backplane.extent().height == height + margin * 2U;
-    }
+    // The window's image, lent at this destination's place in it.
+    const bool fits = target.backplane_margin == margin && backplane_lent(target);
+    const std::size_t grown_columns = width + margin * 2U;
+    const std::size_t grown_rows = height + margin * 2U;
     BoxBlurWork work{};
     Blurred blurred{};
     bool sampled = false;
     if (fits && !flattened) {
         try {
-            prepare_box_blur(work, (*target.backplane).extent().width, (*target.backplane).extent().height, lanes);
-            blurred = blur_backplane(*target.backplane, half, work);
+            prepare_box_blur(work, grown_columns, grown_rows, lanes);
+            blurred = blur_backplane(target, grown_columns, grown_rows, half, work);
             sampled = true;
         } catch (const std::exception&) {
             // std::bad_alloc or std::length_error: no backdrop is sampled.
@@ -302,7 +297,7 @@ void GlassPrimitive::fill(const PrimitiveParameterBlock& parameters, const Primi
                 if (filtered) pixel = colour_staged(filter, table, pixel);
             }
             if (flattened_over_backplane) {
-                pixel = backplane_pixel(*target.backplane, margin, column, row);
+                pixel = backplane_pixel(target, margin, column, row);
                 if (filtered) pixel = colour_staged(filter, table, pixel);
             }
             if (!material_layers) blend_over(pixel, over);

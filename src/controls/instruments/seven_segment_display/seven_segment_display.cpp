@@ -1,7 +1,7 @@
 #include "gui_forms/controls/seven_segment_display.hpp"
 
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "seven_segment_display_ic_checks.hpp"
 
@@ -13,6 +13,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::seven_segment_display;
@@ -151,7 +152,11 @@ std::uint8_t seven_segment_pattern(char32_t character) noexcept {
     return (*found).segments;
 }
 
-SevenSegmentDisplay::SevenSegmentDisplay(StableId stable_id) : Control(std::move(stable_id)) {}
+SevenSegmentDisplay::SevenSegmentDisplay(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(SevenSegmentDisplay));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(SevenSegmentDisplay));
+}
 
 std::vector<SevenSegmentCell> SevenSegmentDisplay::reading_cells() const {
     const std::string& reading = text.read();
@@ -260,8 +265,9 @@ Size SevenSegmentDisplay::measure(Size available) {
 
 void SevenSegmentDisplay::on_paint(Painter& painter, Rect) {
     const Rect client = client_rectangle();
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint plot{.role = PartRole::plot, .bounds = client, .states = states, .family = ControlVisualRole::editor};
+    const SevenSegmentDisplay::Parts declared = parts();
+    PartPaint plot{.role = PartRole::plot, .bounds = declared.plot.bounds, .states = declared.plot.drawn_state_set(),
+                   .family = ControlVisualRole::editor};
     plot.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, *this, plot);
 
@@ -269,12 +275,17 @@ void SevenSegmentDisplay::on_paint(Painter& painter, Rect) {
     const CellMetrics metrics = cell_metrics(Size{client.width, client.height});
     if (!(metrics.height > 0.0)) return;
     const bool ghosts = ghost_segments.read();
-    AnatomyStateSet lit_states = states;
-    lit_states.insert(AnatomyState::selected);
-    PartPaint bar{.role = PartRole::trace, .states = lit_states, .family = ControlVisualRole::progress};
+    // The bars and dots are pieces of the trace (lit) and the graticule
+    // (ghosts), whose rectangles are the cells' frames: each piece is keyed
+    // by its part under the piece name "segment", with its running index.
+    PartPaint bar{.role = PartRole::trace, .states = declared.trace.drawn_state_set(),
+                  .family = ControlVisualRole::progress};
     bar.corner_radius.set(metrics.thickness * 0.5);
-    PartPaint ghost{.role = PartRole::graticule, .states = states, .family = ControlVisualRole::progress};
+    PartPaint ghost{.role = PartRole::graticule, .states = declared.graticule.drawn_state_set(),
+                    .family = ControlVisualRole::progress};
     ghost.corner_radius.set(metrics.thickness * 0.5);
+    std::size_t lit_pieces = 0U;
+    std::size_t ghost_pieces = 0U;
     double x = metrics.left;
     for (const SevenSegmentCell& cell : shown) {
         if (cell.colon) {
@@ -284,6 +295,8 @@ void SevenSegmentDisplay::on_paint(Painter& painter, Rect) {
                                              metrics.top + metrics.height * 0.7 - metrics.thickness * 0.5};
             for (const double row : rows) {
                 bar.bounds = Rect{dot_x, row, metrics.thickness, metrics.thickness};
+                bar.key.set(PartKey{"trace", "segment", stxlib::Optional<std::size_t>::of(lit_pieces)});
+                ++lit_pieces;
                 paint_part(painter, *this, bar);
             }
             x += metrics.colon_width + metrics.gap;
@@ -295,9 +308,13 @@ void SevenSegmentDisplay::on_paint(Painter& painter, Rect) {
             const bool lit = (cell.segments & (1U << segment)) != 0U;
             if (lit) {
                 bar.bounds = bars[segment];
+                bar.key.set(PartKey{"trace", "segment", stxlib::Optional<std::size_t>::of(lit_pieces)});
+                ++lit_pieces;
                 paint_part(painter, *this, bar);
             } else if (ghosts) {
                 ghost.bounds = bars[segment];
+                ghost.key.set(PartKey{"graticule", "segment", stxlib::Optional<std::size_t>::of(ghost_pieces)});
+                ++ghost_pieces;
                 paint_part(painter, *this, ghost);
             }
         }
@@ -306,9 +323,13 @@ void SevenSegmentDisplay::on_paint(Painter& painter, Rect) {
                          metrics.top + metrics.height - metrics.thickness, metrics.thickness, metrics.thickness};
         if (cell.point) {
             bar.bounds = point;
+            bar.key.set(PartKey{"trace", "segment", stxlib::Optional<std::size_t>::of(lit_pieces)});
+            ++lit_pieces;
             paint_part(painter, *this, bar);
         } else if (ghosts) {
             ghost.bounds = point;
+            ghost.key.set(PartKey{"graticule", "segment", stxlib::Optional<std::size_t>::of(ghost_pieces)});
+            ++ghost_pieces;
             paint_part(painter, *this, ghost);
         }
         x += metrics.digit_width + metrics.gap;
@@ -354,6 +375,15 @@ void SevenSegmentDisplay::publish_part_geometry(std::span<PartGeometry> geometry
     }
     record.trace = PartGeometry::from_bounds(lit);
     if (ghost_segments.read()) record.graticule = PartGeometry::from_bounds(all);
+    // Drawn in the readout's states, the lit bars also selected (the
+    // ghosts' states are set also while the part is absent: ghosts are drawn
+    // only while it is present).
+    const AnatomyStateSet drawn_states = anatomy_states();
+    AnatomyStateSet lit_states = drawn_states;
+    lit_states.insert(AnatomyState::selected);
+    record.plot.drawn_states.set(drawn_states);
+    record.trace.drawn_states.set(lit_states);
+    record.graticule.drawn_states.set(drawn_states);
     write_parts(anatomy(), seven_segment_part_fields, record, geometry);
 }
 

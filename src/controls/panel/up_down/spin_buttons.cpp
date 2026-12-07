@@ -1,7 +1,8 @@
 #include "spin_buttons.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/basic_controls.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -45,6 +46,8 @@ SpinPartGeometry spin_part_geometry(const SpinButtons& spin) {
 SpinButtons::SpinButtons(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = false;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::hand);
+    // Its routine draws nothing (its owner paints the halves).
+    follow_framework_states(typeid(SpinButtons));
 }
 
 AnatomyStateSet SpinButtons::half_states(SpinHalf half) const noexcept {
@@ -124,7 +127,7 @@ void SpinButtons::handle_pointer(PointerEvent& event) {
     if (event.action == PointerAction::down && half != SpinHalf::none) {
         show(half, half);
         const std::int32_t step = half == SpinHalf::upper ? 1 : -1;
-        stepped_.emit(step);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), stepped_, step)) return;
         event.handled = true;
     } else if (event.action == PointerAction::up) {
         show(half, SpinHalf::none);

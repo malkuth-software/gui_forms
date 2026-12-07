@@ -1,5 +1,6 @@
 #include "basic_control_rendering.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -34,7 +35,7 @@ public:
 
     [[nodiscard]] double resolve(const std::string_view text) {
         if (text.size() > maximum_key_bytes) {
-            const double width = detail::call_object_failing_fast("text.width_resolver", resolver_, text);
+            const double width = detail::call_out_last_gated("text.width_resolver", resolver_, text);
             return width;
         }
         for (std::size_t index = 0U; index < count_; ++index) {
@@ -44,7 +45,8 @@ public:
         }
         // Resolve before replacing a key: provider failure leaves this cache
         // coherent. Copy only the live key; unused fixed storage is never read.
-        const double width = detail::call_object_failing_fast("text.width_resolver", resolver_, text);
+        // The cache is a value its painter holds across the resolve: held.
+        const double width = detail::call_out_held_gated("text.width_resolver", resolver_, text);
         Entry& entry = entries_[next_];
         std::copy(text.begin(), text.end(), entry.bytes.begin());
         entry.length = text.size();
@@ -177,6 +179,39 @@ std::string elide_text_end(Painter& painter, std::string_view text, FontSpec fon
         candidate.assign(text.substr(0U, end));
         candidate.append(ellipsis);
         if (painter.measure_text_utf8(candidate, font).width <= maximum_width) {
+            fitting = middle;
+        } else {
+            too_long = middle;
+        }
+    }
+    const std::size_t end = store.utf8_offset(GraphemeIndex(fitting)).value();
+    candidate.assign(text.substr(0U, end));
+    candidate.append(ellipsis);
+    return candidate;
+}
+
+std::string elide_text_end(const Control& measurer, std::string_view text, FontSpec font,
+                           const double maximum_width) {
+    if (text.empty() || maximum_width <= 0.0) return {};
+    if (measurer.measure_text_extent_utf8(text, font).logical_size.width <= maximum_width) {
+        return std::string(text);
+    }
+    constexpr std::string_view ellipsis = "…";
+    if (measurer.measure_text_extent_utf8(ellipsis, font).logical_size.width > maximum_width) {
+        return {};
+    }
+    // The painter overload's search, with the control's measurement.
+    const TextStore store(text);
+    std::size_t fitting = 0U;
+    std::size_t too_long = store.grapheme_count().value();
+    std::string candidate;
+    candidate.reserve(text.size() + ellipsis.size());
+    while (too_long - fitting > 1U) {
+        const std::size_t middle = fitting + (too_long - fitting) / 2U;
+        const std::size_t end = store.utf8_offset(GraphemeIndex(middle)).value();
+        candidate.assign(text.substr(0U, end));
+        candidate.append(ellipsis);
+        if (measurer.measure_text_extent_utf8(candidate, font).logical_size.width <= maximum_width) {
             fitting = middle;
         } else {
             too_long = middle;

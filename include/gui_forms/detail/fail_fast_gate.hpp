@@ -194,4 +194,15 @@ std::invoke_result_t<Target&, std::remove_reference_t<Arguments>&...> call_objec
     }
 }
 
+// Library code behind the fail-fast gate: a noexcept boundary around a
+// library functor that runs no application code (a read of the library's
+// own state). Not a call-out, so tools/check_call_outs.py does not take it;
+// a target that can run application code (an event, a handler, a callback
+// the application supplied) goes through gui_forms/event/call_out/call_out.hpp.
+template <typename Target, typename... Arguments>
+std::invoke_result_t<Target&, Arguments&...> call_library_failing_fast(const GateSite site, Target& target,
+                                                                       Arguments&... arguments) noexcept {
+    return call_object_failing_fast(site, target, arguments...);
+}
+
 } // namespace gui_forms::detail

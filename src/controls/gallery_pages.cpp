@@ -1,4 +1,5 @@
 #include "gallery_pages.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/binding/binding/binding.hpp"
 #include "gui_forms/binding/binding_schema/binding_schema.hpp"
@@ -511,7 +512,7 @@ bool attach_gallery_window(Window& window, const ApplicationWindowHandle& handle
     if (!context || !handle.active() || stable_id.empty() || (*context).main_window.active()) return false;
     (*context).main_window = handle;
     (*context).main_window_id = std::string(stable_id);
-    (*context).window_attached.emit((*context).main_window, (*context).main_window_id);
+    gui_forms::detail::call_out_last((*context).window_attached, (*context).main_window, (*context).main_window_id);
     return true;
 }
 

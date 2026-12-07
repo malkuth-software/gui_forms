@@ -1,5 +1,7 @@
 #pragma once
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/types/published_checking/published_checking.hpp"
 #include "gui_forms/types/runtime_id/runtime_id.hpp"
 #include "gui_forms/tracker/record/record.hpp"
 #include "gui_forms/types/cursor_image/cursor_image.hpp"
@@ -19,7 +21,7 @@
 #include "gui_forms/dispatcher.hpp"
 #include "gui_forms/dispatcher/dispatch_owner/dispatch_owner.hpp"
 #include "gui_forms/dirty.hpp"
-#include "gui_forms/engine/theme_rules/cascade_facts.hpp"
+#include "gui_forms/theme/theme_rules/cascade_facts.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/events.hpp"
 #include "gui_forms/host/types/host_locale/host_locale.hpp"
@@ -53,6 +55,7 @@
 #include <string_view>
 #include <tuple>
 #include <type_traits>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -73,10 +76,7 @@ struct ThemeCompileDiagnostic;
 class ThemeCompileResult;
 class ThemeOverrides;
 class CompiledThemeRules;
-class ContainerControl;
 class CommandTarget;
-class ErrorProvider;
-class HelpProvider;
 class Binding;
 class ControlBindingsCollection;
 class PropertyLink;
@@ -100,15 +100,18 @@ GUI_FORMS_API void set_layout_keeping(bool keeping) noexcept;
 // control's ancestors: for tests that compare kept results with fresh ones.
 GUI_FORMS_API void set_resolution_keeping(bool keeping) noexcept;
 [[nodiscard]] GUI_FORMS_API bool resolution_keeping() noexcept;
-// Whether every read of an answer the framework sampled from a control's
-// virtuals (its type constants, tracker::TypeConstants) also asks the
-// virtual and ends the process, naming the control's type and the
-// question, when the two differ; off by default. For tests: the suite runs
-// once with it on. It is also on when the environment variable
-// GUI_FORMS_PUBLISHED_CHECKING is set at the first query (not in a
-// high-integrity build).
-GUI_FORMS_API void set_published_checking(bool checking) noexcept;
-[[nodiscard]] GUI_FORMS_API bool published_checking() noexcept;
+// set_published_checking and published_checking: gui_forms/types/published_checking.
+// What a control's getter or layout entry needs settled before it reads
+// (structure refactor stage C, 2.4; SurfaceRoot::settle_for_read,
+// reached through SurfaceTreeAccess::settle_for_read): its
+// marks (the pending touches settled; off the root's thread nothing is
+// done and the stored value is read), its geometry (the layout read
+// barrier: ensure_layout(true)), or a layout now (ensure_layout(false)).
+enum class ReadSettle : std::uint8_t {
+    marks,
+    geometry,
+    layout_now,
+};
 struct DispatcherState;
 struct ControlInlineStyle;
 struct ControlThemeSheet;
@@ -136,7 +139,7 @@ public:
 private:
     template <std::size_t... Indexes>
     void emit(std::index_sequence<Indexes...>) {
-        (*event_).emit(std::get<Indexes>(values_)...);
+        gui_forms::detail::call_out_last((*event_), std::get<Indexes>(values_)...);
     }
 
     EventType* event_{};
@@ -958,8 +961,13 @@ public:
     [[nodiscard]] Dirty dirty() const;
     [[nodiscard]] Dirty subtree_dirty() const;
     // This control's slot in its surface root's segment, for
-    // inspection (SurfaceRoot::control_table); unassigned while detached.
+    // inspection (SurfaceRoot::segment); unassigned while detached.
     [[nodiscard]] detail::tracker::Slot surface_slot() const noexcept { return detail::tracker::link_of(*this).slot; }
+    // The plane this control draws on (control by default). A window draws
+    // one whole plane after another (backplane, control, overlay), each
+    // control in its own plane's pass. A child does not take its parent's
+    // plane: a child of an overlay-plane control must set the overlay plane
+    // itself, or it draws beneath its parent.
     [[nodiscard]] PaintPlane paint_plane() const noexcept { return detail::tracker::own_facts(*this).paint_plane; }
     void set_paint_plane(PaintPlane plane);
     [[nodiscard]] stxlib::Optional<DisplayChunkInfo> display_chunk_info() const noexcept;
@@ -1312,6 +1320,14 @@ public:
     // Bounded decoration may paint outside arranged bounds without changing
     // layout or hit testing. Parents still clip descendants to their client
     // rectangle. The compositor uses these outsets for damage and replay.
+    // The contract for an override (stage C, 2.2): the answer is published,
+    // sampled by the root at the control's marks, at its arrange and after
+    // its routines run, and read from the sample while painting; so it may
+    // change only together with a mark on the control (an invalidate of
+    // any kind) or with its arranged size, never on a state of its own that
+    // changes without one. Under published checking a painting read compares
+    // the sample with the answer and fails fast on a difference. A type
+    // whose answer depends on the window declares outsets_follow_window.
     [[nodiscard]] virtual Insets visual_outsets() const noexcept;
     // One ambient frame of the window's motion clock, for a control that
     // enlisted itself (MotionClock::enlist_control_ambient): advance what
@@ -1640,6 +1656,15 @@ protected:
     virtual void on_enter();
     virtual void on_got_focus();
     virtual void on_lost_focus();
+    // The settle's scale step: called once after the window's scale changed
+    // to `scale`, at the next settle and before its layout pass, on every
+    // control of the tree and its overlays (parents before children). A
+    // control rebakes what it drew for the old scale here (pack images,
+    // rasters) and swaps it in, children included; arrange only positions.
+    // A child added here is reached in the same step. The default does
+    // nothing. Application code: the window calls it through the call-out
+    // primitive (call_out.hpp), as it calls on_enter.
+    virtual void on_scale_settled(double scale);
     virtual void on_leave();
     virtual void on_validating(ControlValidationEvent& event);
     virtual void on_validated();
@@ -1655,7 +1680,9 @@ protected:
     virtual void on_drag_leave(DragEvent& event);
     // Runs in the window's layout pass right after arrange placed the
     // control and its children, under the same rules as arrange. It raises
-    // no event yet.
+    // no event yet. It may release controls; destroying the window from
+    // here (or from any callback of the layout pass) fails fast
+    // (Window::~Window).
     virtual void on_layout();
     // Paints the control's background, before its owned decorations and
     // on_paint: the base paints the back colour and the authored surface.
@@ -1727,6 +1754,82 @@ protected:
     void set_tool_tip_presentation(ToolTipPresentation presentation) noexcept {
         tool_tip_presentation_ = presentation;
     }
+    // Declares that this type follows the framework's states (structure
+    // refactor stage B, 2.6): what its paint routines draw depends only on
+    // its own state and on three facts the framework keeps, pointer over
+    // (hot), focused and the focus cue (focus_visible). Then a hover, focus
+    // or cue change shows a specification the control already wrote in
+    // those states, if it has one, without running its routines again.
+    // A type may declare it only when its routines, and everything they and
+    // visual_outsets call, read pointer over and focus from the framework's
+    // facts (base_anatomy_states, focused_in_surface,
+    // surface_focus_cue_visible) and never from members its own handlers
+    // keep; its pointer and focus handlers do not invalidate paint; and its
+    // routines read no clock and run no application code. Call it from the
+    // constructor with the declaring class's own type, typeid(Class): the
+    // declaration holds only for an object of exactly that type, so that a
+    // class derived from it (an application's, whose routines may read
+    // anything) does not follow unless it declares so itself. It is a type
+    // constant, sampled when a surface first indexes the control. Off by
+    // default.
+    void follow_framework_states(const std::type_info& declaring_type) noexcept {
+        following_type_ = &declaring_type;
+    }
+    // Declares that this type's visual_outsets depend on the window: its
+    // client size, and this control's place in it (stage C, 2.2). The root
+    // then marks the control's paint when the client size changes and
+    // samples its outsets again after each layout flush. Call it from the
+    // constructor with the declaring class's own type, as
+    // follow_framework_states. A type constant; off by default.
+    // Declines the enablement half of following (stage C, 2.6): a type that
+    // follows the framework's states but whose look on an enablement change
+    // is not a function of its states alone (Button restarts its danger
+    // glow) has every enablement change marked paint. Call it from the
+    // constructor; a type constant (TypeConstants::follows_enablement).
+    void decline_enablement_following() noexcept { enablement_declined_ = true; }
+    // Declares that this type's paint routine reads each part's rectangle
+    // and states from its part declaration (parts(), drawn_bounds(),
+    // drawn_state_set()) and keys every part it draws (stage C, 2.10). Under
+    // published checking each part entry its specification stores is then
+    // compared with the declaration, and an unkeyed one fails. Call it from
+    // the constructor with the declaring class's own type, as
+    // follow_framework_states. A type constant; off by default.
+    void paint_declared_parts(const std::type_info& declaring_type) noexcept {
+        declared_parts_type_ = &declaring_type;
+    }
+    // State-only mark (stage C, 2.6): this control's published states
+    // changed (its anatomy_states answer) and nothing else its routines
+    // read did. Recorded on the control's pending touch and decided once at
+    // the settle, from the control's final state: for a type that follows
+    // the framework's states, with a current specification, unchanged states
+    // cost nothing, states a remembered specification was written under
+    // present it (no routine run), and new states are a paint mark whose
+    // specification is remembered; any other control gets a paint mark.
+    // Several state changes before the settle (a click's release and check)
+    // are one decision. Detached, or while being initialized, it is
+    // invalidate(Dirty::paint). A change that starts a motion, or that any
+    // routine reads besides the states, is a paint mark.
+    void invalidate_states();
+    // Items moved (stage C, 2.9): a scroll changed only which of this list's
+    // items are shown and where, not any item's content, states or width. A
+    // paint mark, in whose specification the routine may keep the rows it
+    // specified before (PartItemScope::keep), unless any other paint mark
+    // comes with it. Detached, or with retained presenting or item pieces
+    // off, it is invalidate(Dirty::paint).
+    void mark_items_moved();
+    void outsets_follow_window(const std::type_info& declaring_type) noexcept {
+        window_outsets_type_ = &declaring_type;
+    }
+    // The window frame from committed geometry (stage C, 2.2): this
+    // control's frame in its window as the last finished layout placed it,
+    // never forcing the layout read barrier (window_frame does). For an
+    // override of visual_outsets, which the root samples while laying out
+    // and painting. Detached: composed up the chain, as window_frame.
+    [[nodiscard]] ScaleFrame committed_window_frame() const noexcept;
+    // Whether the framework's pointer-over fact (base_anatomy_states' hot)
+    // holds for this control: the root sets it before the control's enter
+    // and leave handlers run. False while no segment indexes the control.
+    [[nodiscard]] bool pointer_over_in_surface() const noexcept;
     // The hint a typed-text field paints in light grey while it has focus,
     // is empty and has no placeholder: its own tooltip text, else that of
     // the nearest enclosing field_hint control it edits for (a
@@ -1780,6 +1883,9 @@ protected:
     // and hit testing are clipped to the local child viewport, letting a
     // retained scroll container reserve its bars without a platform HWND.
     virtual void on_paint_overlay(Painter& painter, Rect local_damage);
+    // Published as visual_outsets is (stage C, 2.2), under the same
+    // contract: the answer may change only together with a mark on the
+    // control or inside its arrange.
     [[nodiscard]] virtual Rect child_viewport_rectangle() const noexcept {
         return client_rectangle();
     }
@@ -1846,7 +1952,7 @@ protected:
     [[nodiscard]] LayoutKey layout_key() const;
     // Called after writing a field a kept layout reads that is neither a
     // property cell nor a collection cell, before the next layout read.
-    void advance_layout_revision() noexcept { ++layout_revision_; }
+    void advance_layout_revision() noexcept { ++detail::tracker::writable_layout_generations(*this).layout_revision; }
 
 private:
     friend struct detail::StateFlipAccess;
@@ -1861,14 +1967,16 @@ private:
     [[nodiscard]] const Theme& chosen_theme() const noexcept;
     // Writes W404 for `property` of this control.
     void warn_inline_colour(std::string_view property) const;
-    // W405 clear_control_paints_face, once per control: a control declared
-    // clear painted a full-face fill of its own.
-    void warn_clear_face() const noexcept;
-    // After the control's classes or inline style change: resolves the
-    // primary font again, and returns Dirty::layout where it resolves
-    // differently from the last answer (a font is a layout input), else
-    // Dirty::none.
-    [[nodiscard]] Dirty refresh_text_font() noexcept;
+    // Writes W405 clear_control_paints_face: a control declared clear
+    // painted a full-face fill of its own. Once per control: the presenter
+    // keeps whether it was written, in its slot of the record (stage C, 2.7).
+    void write_clear_face_warning() const noexcept;
+    // After the control's classes or inline style change: advances the
+    // control's style revision and generation. The caller's style mark
+    // owes the font: its settle resolves the primary font again and marks
+    // the layout where it differs from the last answer (a font is a layout
+    // input; SurfaceRoot::settle_touch). Nothing resolves at the write.
+    void refresh_text_font() noexcept;
     // Resolves the theme's content effect for the control again
     // (Theme::control_content_effect) into theme_content_effect_, keeping
     // the shared effect where the new one is equal. Called by the window
@@ -2033,6 +2141,9 @@ private:
     // own dirtiness goes through here so the measure cache cannot outlive
     // the invalidation that made it stale.
     void add_dirty(Dirty dirty) noexcept;
+    // Advances the paint-mark count for a paint kind and, for a style kind,
+    // the content-mark count and the process's style epoch.
+    void note_paint_and_content_marks(Dirty added) noexcept;
     void advance_measure_generation() noexcept;
     void set_provider_error(std::uint64_t provider_id, std::string error);
     void clear_provider_error(std::uint64_t provider_id);
@@ -2269,6 +2380,42 @@ private:
     void sample_type_constants() noexcept;
     [[nodiscard]] const detail::tracker::TypeConstants& checked_type_constants() const noexcept;
     [[nodiscard]] detail::tracker::TypeConstants asked_type_constants() const noexcept;
+    // The published states (tracker::Own::states, stage B 2.5): sampled
+    // from anatomy_states() and the paint facts by the root at the settle of
+    // a paint mark and at its hover and focus changes that mark no paint
+    // (ControlTreeAccess::sample_published_states). Read by
+    // published_anatomy_states: inside the paint pass the sample, outside
+    // it, or while none is held, the virtual; with published checking on,
+    // a sample read in the paint pass is compared with the virtual and a
+    // difference fails fast. A sample that throws leaves none held.
+    void sample_published_states();
+    [[nodiscard]] AnatomyStateSet published_anatomy_states() const;
+    // A remembered variant made current (stage B, 2.6): its sample becomes
+    // the published states, the routines not run.
+    void adopt_published_states(AnatomyStateSet states) noexcept;
+    // The geometry reports (tracker::Own::visual_outsets, child_viewport;
+    // stage C, 2.2): sampled from effective_visual_outsets() and
+    // child_viewport_rectangle() by the root (ControlTreeAccess::
+    // sample_geometry_reports) and by arrange_self when it commits bounds.
+    // Read by published_visual_outsets and published_child_viewport: in the
+    // paint pass the sample, outside it, or while none is held, the
+    // virtuals; with published checking on, a sample read in the paint pass
+    // is compared with the virtual and a difference fails fast.
+    void sample_geometry_reports() noexcept;
+    // Published checking at the handover (stage C, 2.3): fails fast when a
+    // published fact held (the states, the outsets, the child viewport)
+    // differs from the virtual's answer now, in the words the paint pass's
+    // own checks use.
+    void check_published_facts() const;
+    // Under published checking, fails fast naming `hook` when this
+    // control's root is presenting (stage C, 2.3): the root's call sites of
+    // control code (ControlTreeAccess's hooks) are wrapped with it.
+    void check_not_presenting(std::string_view hook) const noexcept;
+    [[nodiscard]] Insets published_visual_outsets() const noexcept;
+    [[nodiscard]] Rect published_child_viewport() const noexcept;
+    // invalidate_subtree's work, with the subtree mark's states-only kind
+    // (stage C, 2.6: written(enabled) marks enablement).
+    void invalidate_subtree_marked(Dirty dirty, detail::tracker::StateOnlyMark states_only);
     // The facts in the header of the segment that indexes this control, or
     // null while none does.
     [[nodiscard]] const detail::tracker::SurfaceFacts* surface_facts() const noexcept;
@@ -2276,8 +2423,22 @@ private:
     // style generation of the segment that indexes this control advances.
     // Nothing for a control no segment indexes.
     void advance_style_generation() const noexcept;
+    // The type declarations (CONTROL_SIZE.md): the three type pointers
+    // together, then the lone bools, so they pack into 32 bytes.
+    // The type follow_framework_states named, or null; the control follows
+    // when it is the control's own dynamic type (sampled into
+    // tracker::TypeConstants::follows_framework_states).
+    const std::type_info* following_type_{};
+    // The type paint_declared_parts named, or null (sampled into
+    // tracker::TypeConstants::paints_declared_parts).
+    const std::type_info* declared_parts_type_{};
+    // The type outsets_follow_window named, or null; sampled, as
+    // following_type_, into tracker::TypeConstants::outsets_follow_window.
+    const std::type_info* window_outsets_type_{};
     // Control::set_gesture_input; counted by the root it is attached to.
     bool gesture_input_{};
+    // decline_enablement_following was called.
+    bool enablement_declined_{};
     // dispatcher_mutex_ guards dispatcher_state_: BeginInvoke reads it from a
     // worker while the UI thread attaches or detaches this control.
     mutable Mutex dispatcher_mutex_;
@@ -2300,7 +2461,10 @@ private:
     // each: the root's count of arranges it called (RootRecords::
     // arrange_calls) and the control's mark of that count when
     // Control::arrange ran (Own::dock_arrange_mark).
-    Dirty dirty_{Dirty::layout | Dirty::paint | Dirty::hit_test | Dirty::semantics};
+    // The dirty marks and the layout transaction are the root's records
+    // (RootRecords::dirty, layout_suspend_depth, layout_deferred, the two
+    // request revisions); the measure generation and the layout revision
+    // are the record's layout section (stage C, 2.1).
     // The paint plane, in two halves: the control's authored plane
     // (Own::paint_plane) and the plane the root placed it on
     // (RootRecords::placed_plane).
@@ -2338,7 +2502,8 @@ private:
     bool fore_color_warned_{};
     // The last answer resolved_text_font gave from the theme, and the font
     // it was asked with. It is not consulted to answer: every ask resolves.
-    // refresh_text_font compares a new answer with it to report a change.
+    // A style mark's settle compares a new answer with it to report a
+    // change (ControlTreeAccess::text_font_changed).
     // `answered` is false until the theme answers, and after code takes
     // the font (set_font_from_code).
     struct LastTextFont final {
@@ -2347,7 +2512,6 @@ private:
         ResolvedFont resolved{};
     };
     mutable LastTextFont last_text_font_{};
-    mutable bool clear_face_warned_{};
     bool font_from_code_{};
     std::vector<OwnerDecorationRecipe> owned_decorations_;
     std::unique_ptr<ActiveBorderState> active_border_{};
@@ -2437,17 +2601,10 @@ private:
     static constexpr std::size_t measure_cache_capacity = 4U;
     std::array<MeasureCacheEntry, measure_cache_capacity> measure_cache_{};
     std::size_t measure_cache_next_general_slot_{2U};
-    std::uint64_t measure_generation_{1U};
     // The window layout pass in which this control last answered a miss,
     // and how many misses it answered in that pass.
     std::uint64_t measure_pass_sequence_{};
     std::uint64_t measure_pass_callbacks_{};
-    std::uint32_t layout_suspend_depth_{};
-    bool layout_deferred_{};
-    std::uint64_t layout_requested_revision_{};
-    std::uint64_t layout_committed_revision_{};
-    // Advanced by every invalidation and by advance_layout_revision (LayoutKey).
-    std::uint64_t layout_revision_{};
 
     enum class RegisteredProperty : std::uint8_t {
         name,
@@ -2776,7 +2933,7 @@ private:
         // registration's callable is application code, gated as one.
         template <typename Value>
         void operator()(const Value&) const {
-            detail::call_object_failing_fast("control.property_changed", changed);
+            detail::call_out_last_gated("control.property_changed", changed);
         }
     };
 

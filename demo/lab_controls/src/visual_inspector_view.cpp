@@ -1,5 +1,5 @@
 #include "gui_forms_demo/visual_inspector_view.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include "gui_forms/window.hpp"
 #include "basic/basic_control_rendering.hpp"

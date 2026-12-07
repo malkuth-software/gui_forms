@@ -39,6 +39,10 @@ on:
         description: Run the whole suite under ASan, UBSan and LSan (the Sanitizers job runs only when requested)
         type: boolean
         default: false
+      run_thread_sanitizer:
+        description: Build the tsan test cache for gui_forms_tests' ThreadSanitizer run (also on every checkpoint pull request)
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -122,6 +126,8 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_harness_shims.py
           # The pinned, patched macOS linker's wiring (cmake/llvm22.cmake, the SDK, CI).
           python3 -B -m unittest discover -s tools -p test_pinned_macos_linker.py
+          # The macOS 15 SDK pin's wiring (the harness's rule, the SDK, CI's Xcode).
+          python3 -B -m unittest discover -s tools -p test_pinned_macos_sdk.py
       - name: Check scanner fixtures and corrected authoring scope
         if: steps.nightly.outputs.run != 'false' && steps.covered.outputs.covered != 'true'
         run: |
@@ -199,6 +205,10 @@ jobs:
           # the tracker's section names stay in their areas (manifests/tracker_sections.toml).
           python3 -B -m unittest discover -s tools -p test_check_layers.py
           python3 -B tools/check_layers.py check --table manifests/layers.toml --baseline manifests/layers_baseline.json
+          # Structure refactor stage B: controls read their look from the product, never from the theme
+          # (manifests/theme_ask_allowance.json, Control::effective_theme's own lines, only shrinks).
+          python3 -B -m unittest discover -s tools -p test_check_theme_asks.py
+          python3 -B tools/check_theme_asks.py check
           # The restructure's codegen comparison (P3, run by the integrator on two builds):
           # its parsing of llvm-objdump and llvm-nm text.
           python3 -B -m unittest discover -s tools -p test_compare_codegen.py
@@ -213,6 +223,14 @@ jobs:
           # carries `// stxc-wait: <class> <reason>` (manifests/wait_baseline.txt only shrinks).
           python3 -B -m unittest discover -s tools -p test_check_wait_rules.py
           python3 -B tools/check_wait_rules.py --baseline manifests/wait_baseline.txt --exclude 'src/abi/conformance/*' --exclude '*_fixture.inc' src tools
+          # The ABI handle gate (audit H6's class): every handle the C ABI hands out is a
+          # generation-checked identity; every void* in the headers is classified.
+          python3 -B -m unittest discover -s tools -p test_check_abi_handles.py
+          python3 -B tools/check_abi_handles.py
+          # The iteration-append gate (audit H1's class): no member list is changed while a
+          # loop holds an iterator into it (manifests/iteration_append_baseline.txt only shrinks).
+          python3 -B -m unittest discover -s tools -p test_check_iteration_appends.py
+          python3 -B tools/check_iteration_appends.py --baseline manifests/iteration_append_baseline.txt src
           # Theme variants stage B: the colour relocation instrument.
           python3 -B -m unittest discover -s tools -p test_relocate_colours.py
           python3 -B -m unittest discover -s tools -p test_generate_library_docs.py
@@ -243,6 +261,10 @@ jobs:
           python3 -B -m unittest discover -s tools -p test_check_state_agreement.py
           python3 -B tools/check_state_agreement.py src | tail -n 1
           python3 -B tools/check_lifetime_rules.py include src lab demo examples tools
+          # Callback lifetimes (2026-12-05, option c): application code runs only
+          # through the call-out primitive; there is no baseline, every raw site fails.
+          python3 -B -m unittest discover -s tools -p test_check_call_outs.py
+          python3 -B tools/check_call_outs.py
           # D15 (decision 6a): the standard-library rules, STXlib's check_std_rules
           # copied at 60dea8f; tools/std_rules_allowance.txt only shrinks.
           python3 -B -m unittest discover -s tools -p test_check_std_rules.py
@@ -369,6 +391,131 @@ jobs:
           name: ${{ steps.record.outputs.artifact }}
           path: .ci/tree-receipt/receipt.json
           retention-days: 30
+  # STXC F5: the whole suite under ThreadSanitizer. This job builds the
+  # instrumented tree (tools/abi_tsan.py: -fsanitize=thread, Release at -O1
+  # with line tables) and publishes it as the tsan test cache; gui_forms_tests'
+  # thread-sanitizer job runs every test against it in eight shards, each
+  # within 30 minutes, every ThreadSanitizer report fatal to its test, and
+  # reports the failures and every test over a minute
+  # (gui_forms_tests tools/abi_tsan.py, tools/sanitizer/tsan.supp). STXlib's
+  # tsan legs are the model (its ci.yml). It runs only on a dispatch with
+  # run_thread_sanitizer, and publishes the cache under the commit it ran
+  # on. Sanitizer jobs do not run on a checkpoint pull request (owner,
+  # 2026-12-06: they run on their own pull request or elsewhere, never on
+  # the merge-stacked one).
+  # Clang 22 against libc++ 22, as every Linux job (cmake/llvm22.cmake).
+  thread-sanitizer:
+    name: Thread sanitizer (Linux, TSan)
+    needs: house-style
+    if: github.event_name == 'workflow_dispatch' && inputs.run_thread_sanitizer
+    runs-on: ubuntu-24.04
+    # 50, the owner's line, as the Sanitizers job: one instrumented tree,
+    # built whole (the tests link its libraries and programs). Not measured
+    # yet; if a cold build does not fit, split the build, do not raise this.
+    timeout-minutes: 50
+    continue-on-error: true
+    permissions:
+      contents: write
+      actions: read
+    env:
+      CC: clang
+      CXX: clang++
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+      # The head commit on a pull request (the commit the cache is published
+      # under); the run's own commit otherwise.
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      # template_harness beside gui_forms, at the commit gui_forms/harness.lock
+      # pins: the shared CI tools and checkers (docs/building/template-harness.md).
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Name the Linux package cache
+        id: linux-image
+        run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: linux-packages
+        with:
+          path: ${{ runner.temp }}/apt-archives
+          key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
+          restore-keys: |
+            linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+            linux-debs-v1-toolkit-${{ runner.arch }}-
+      - name: Install Linux dependencies
+        timeout-minutes: 20
+        run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - name: Configure compiler cache
+        run: |
+          {
+            echo "CCACHE_DIR=$PWD/.ccache"
+            echo "CCACHE_BASEDIR=$PWD"
+            echo "CCACHE_COMPILERCHECK=content"
+            # As the Sanitizers job and native-platform.yml (its comment there).
+            echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale"
+            echo "CCACHE_MAXSIZE=2G"
+            echo "GUI_FORMS_JOB_START=$(date +%s)"
+          } >> "$GITHUB_ENV"
+      # Pull requests restore and never save (as the Sanitizers job: a large
+      # entry per run evicts the other caches); main and checkpoint
+      # dispatches save.
+      - uses: actions/cache/restore@v4
+        id: tsan-cache
+        with:
+          path: |
+            .ccache
+          key: gui-tsan-v1-${{ hashFiles('gui_forms/stx.lock') }}-${{ github.event.pull_request.head.sha || github.sha }}
+          restore-keys: |
+            gui-tsan-v1-${{ hashFiles('gui_forms/stx.lock') }}-
+            gui-tsan-v1-
+      - name: Identify and verify LLVM release compiler
+        id: compiler
+        run: python template_harness/harness/compiler_identity.py
+      - name: Select the Linux runtime prefix
+        id: linux-runtime
+        run: |
+          directory="$(python template_harness/harness/linux_runtime_manifest.py --directory-name)"
+          echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/$directory" >> "$GITHUB_ENV"
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .build/toolchain/${{ steps.linux-runtime.outputs.directory }}
+          key: gui-linux-runtimes-v1-${{ steps.linux-runtime.outputs.directory }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_linux_runtimes.py', 'template_harness/harness/linux_runtime_manifest.py', 'template_harness/harness/macos_runtime_manifest.py') }}
+      - name: Build the static Linux runtimes
+        run: |
+          if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
+            python template_harness/harness/build_linux_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
+          fi
+          python template_harness/harness/linux_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
+      - name: Build under ThreadSanitizer and pack the tsan test cache
+        run: |
+          ccache --zero-stats
+          python gui_forms/tools/abi_tsan.py --pack-only --jobs 4
+      - name: Publish the tsan test cache for this commit
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/checkpoint/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          for archive in .build/native-linux-x64/gui-forms-tsan-cache/gui_forms_test_cache-*.tar.gz; do
+            python gui_forms/tools/test_cache.py publish --archive "$archive" --commit "$COMMIT" --repository "$GITHUB_REPOSITORY"
+          done
+      - name: Report cache statistics
+        if: always()
+        run: ccache --show-stats --verbose
+      - name: Keep only the compiler cache entries this build used
+        if: success() && github.event_name != 'pull_request'
+        run: python template_harness/harness/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
+      - uses: actions/cache/save@v4
+        if: success() && github.event_name != 'pull_request'
+        with:
+          path: |
+            .ccache
+          key: ${{ steps.tsan-cache.outputs.cache-primary-key }}
   # House style section 1: memory errors and undefined behaviour are defects,
   # tests included. The tree builds under AddressSanitizer,
   # UndefinedBehaviorSanitizer and LeakSanitizer into the sanitize test
@@ -629,13 +776,15 @@ jobs:
   # runner's four cores (gui_forms #501, job 143451295569: 45m30s with 20 %
   # hits after an STXlib bump), over the 30-minute budget. About 100 of those
   # minutes are the objects the build-time tools link (core, controls,
-  # drawing), which need no generated header. On a pull request two jobs
+  # drawing), which need no generated header. On a pull request three jobs
   # configure the same tree (tools/ci_build.py --compile-shard, the same
-  # options, paths and compiler) and each compiles half of those objects
+  # options, paths and compiler) and each compiles a third of those objects
   # into its compiler cache (tools/ci_compile_shard.py); native-linux-x64
-  # adds both caches to its own (native-platform.yml shard_caches) and
-  # compiles only the rest. Expected cold: a shard about 19 minutes (setup
-  # 3, configure with the stx package 3, compiles 12.5, packing 1), then the
+  # adds their caches to its own (native-platform.yml shard_caches) and
+  # compiles only the rest. Three shards since step 13: with two, a cold
+  # build after an stx.lock move reached 513 of 586 objects in the 18-minute
+  # step. Expected cold: a shard about 16 minutes (setup 3, configure with
+  # the stx package 3, compiles about 9, packing 1), then the
   # build job about 22 (setup and configure 4, the other 50 minutes of
   # compiles 13, examples and packing 5). Warm, a shard is about 5 minutes
   # of hits, which the build job then waits for. A shard is only a head
@@ -645,7 +794,7 @@ jobs:
   # such job per platform. Pushes, merge groups, the schedule and dispatches
   # restore validated caches or measure cold builds, and run no shards.
   compile-shards-linux-x64:
-    name: compile-shard (linux-x64, ${{ matrix.shard }}/2)
+    name: compile-shard (linux-x64, ${{ matrix.shard }}/3)
     needs: [house-style, changes]
     if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
@@ -654,7 +803,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     permissions:
       contents: read
       actions: read
@@ -745,7 +894,7 @@ jobs:
           GUI_FORMS_STX_PACKAGE_RESTORED: ${{ steps.stx-package.outputs.cache-hit }}
         run: |
           ccache --zero-stats
-          python gui_forms/tools/ci_build.py --jobs 4 --compile-shard "${{ matrix.shard }}/2"
+          python gui_forms/tools/ci_build.py --jobs 4 --compile-shard "${{ matrix.shard }}/3"
           ccache --show-stats
       # This shard's working set only (hits and new entries), after a failed
       # compile too: ccache stores no failed compile.
@@ -1028,6 +1177,195 @@ jobs:
       contents: write
       actions: read
 
+  # windows-arm64 (owner, 2026-12-05, the windows-arm64 study; work/refactor
+  # DECISIONS.md): aarch64-pc-windows-msvc on STXlib's own runtime, shipped
+  # as separate windows-arm64 packages. D7: these two jobs run on checkpoint
+  # pull requests (head checkpoint/*), on the daily schedule and by hand
+  # until they are green, then on every pull request. Until then no job
+  # needs them (publish, devkit-dispatch and the deployment jobs wait for
+  # the four other platforms only), so a red new target blocks nothing.
+  #
+  # The native job (stage (b)): the same native-platform.yml as every other
+  # platform, on GitHub's windows-11-arm runner, the test gate. The harness
+  # restores the x64 CLANG64 tree, whose programs run under Windows' x64
+  # emulation, and on this arm64 host also LLVM's own aarch64-pc-windows-msvc
+  # 22.1.8 release, sha256-pinned (template_harness harness/
+  # windows_llvm_native.json), which compiles natively. Its test cache feeds
+  # gui_forms_tests' windows-arm64 rows. It packages no toolchain: the
+  # published tree is the x64 one, which native-windows-x64 packages.
+  native-windows-arm64:
+    name: native (windows-11-arm, windows-arm64, msys2 {0})
+    needs: [house-style, changes]
+    if: needs.house-style.outputs.due != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'checkpoint/'))
+    uses: ./.github/workflows/native-platform.yml
+    with:
+      runner: windows-11-arm
+      platform: windows-arm64
+      shell: 'msys2 {0}'
+      force_validation: ${{ inputs.force_validation == true || inputs.cold_build == true || github.event_name == 'schedule' }}
+      cold_build: ${{ inputs.cold_build == true }}
+      package_windows_toolchain: false
+      docs_only: ${{ needs.changes.outputs.docs_only == 'true' }}
+    permissions:
+      contents: write
+      actions: read
+
+  # The cross job (stage (a)): the windows-2022 x64 runner compiles and links
+  # the whole tree for aarch64-pc-windows-msvc with the restored x64 CLANG64
+  # clang (built with every LLVM target) and runs nothing it built
+  # (tools/ci_build.py --compile-only). It is not a native-platform.yml call:
+  # that workflow's names (job, artifacts, receipts) are one per platform,
+  # and native-windows-arm64 holds windows-arm64's.
+  #
+  # A cross build cannot run its build-time tools (cmake/HostTools.cmake), so
+  # it takes them from native-windows-x64's build of the same tree: the x64
+  # test cache, whose build/ and prefix/ hold the tool programs, found by
+  # file name (GUI_FORMS_HOST_TOOLS_DIR). Its own compiler cache, stx package
+  # and own runtime are keyed apart from the native job's (windows-arm64-
+  # cross): the x64 clang's identity differs from the native one's.
+  native-windows-arm64-cross:
+    name: native-cross (windows-2022, windows-arm64)
+    needs: [house-style, changes, native-windows-x64]
+    if: ${{ !cancelled() && needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && needs.native-windows-x64.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'checkpoint/')) }}
+    runs-on: windows-2022
+    # As native-platform.yml: 30 minutes is the budget, over 50 a problem.
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GUI_FORMS_RUNNER: windows-2022
+      HARNESS_WINDOWS_ARCH: arm64
+      OBJCXX: clang++
+      CC: clang
+      CXX: clang++
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CMAKE_OBJCXX_COMPILER_LAUNCHER: ccache
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-python@v5
+        id: toolchain-python
+        with:
+          python-version: '3.14'
+          update-environment: false
+      - name: Restore the published Windows toolchain without MSYS2 mirrors
+        id: toolchain
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOLCHAIN_PYTHON: ${{ steps.toolchain-python.outputs.python-path }}
+        run: '"$TOOLCHAIN_PYTHON" template_harness/harness/windows_toolchain.py restore'
+      - uses: msys2/setup-msys2@v2
+        if: steps.toolchain.outputs.restored != 'true'
+        with:
+          msystem: CLANG64
+          update: true
+          path-type: inherit
+          install: ${{ steps.toolchain.outputs.packages }}
+      - name: Identify and verify LLVM release compiler
+        id: compiler
+        run: python template_harness/harness/compiler_identity.py
+      - name: Configure compiler cache
+        run: |
+          cache_dir="$(cygpath -m "$PWD/.ccache")"
+          cache_base="$(cygpath -m "$PWD")"
+          echo "CCACHE_DIR=$cache_dir" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$cache_base" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+          echo "GUI_FORMS_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v4
+        id: objects
+        if: inputs.cold_build != true
+        with:
+          path: .ccache
+          key: gui-objects-v2-windows-arm64-cross-${{ steps.compiler.outputs.identity }}-${{ github.sha }}
+          restore-keys: |
+            gui-objects-v2-windows-arm64-cross-${{ steps.compiler.outputs.identity }}-
+      # The x64 build-time tools of this tree (above).
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.native-windows-x64.outputs.test-cache-run }}
+          name: gui-forms-test-cache-windows-x64
+          path: .ci/host-test-cache
+      - name: Unpack the x64 build-time tools
+        run: |
+          set -eu
+          mkdir -p .ci/host-tools
+          for archive in .ci/host-test-cache/gui_forms_test_cache-windows-x64.tar.gz; do
+            tar -xzf "$archive" -C .ci/host-tools
+          done
+          folders=""
+          for folder in $(find .ci/host-tools -type f \( -name gui_forms_stock_icon_generator.exe -o -name stx_fontpack.exe \
+              -o -name gui_forms_form_compiler.exe -o -name gui_forms_form_compiler_lab.exe -o -name gui_forms_theme_check.exe \
+              -o -name gui_forms_lamp_keys.exe \) -exec dirname {} \; | sort -u); do
+            folders="${folders:+$folders;}$(cygpath -m "$PWD/$folder")"
+          done
+          [ -n "$folders" ] || { echo "::error::the x64 test cache holds none of the build-time tools"; exit 1; }
+          echo "Host tools: $folders"
+          echo "GUI_FORMS_CROSS_HOST_TOOLS=$folders" >> "$GITHUB_ENV"
+      # STXlib's own runtime and libc++ for aarch64-pc-windows-msvc
+      # (tools/own_runtime.py reads HARNESS_WINDOWS_ARCH; its stamp, and so
+      # the key, names the architecture).
+      - name: Name the own runtime's cache key
+        id: own-runtime-key
+        run: python gui_forms/tools/own_runtime.py key --github-output
+      - uses: actions/cache/restore@v4
+        id: own-runtime
+        with:
+          path: .ci/own-runtime
+          key: gui-own-runtime-v2-${{ steps.compiler.outputs.identity }}-${{ steps.own-runtime-key.outputs.key }}
+      - name: Build STXlib's own runtime and libc++ for the Windows target
+        id: own-runtime-build
+        run: python gui_forms/tools/own_runtime.py build --out .ci/own-runtime --jobs 4 --github-env
+      - uses: actions/cache/save@v4
+        if: steps.own-runtime-build.outcome == 'success' && steps.own-runtime.outputs.cache-hit != 'true'
+        with:
+          path: .ci/own-runtime
+          key: ${{ steps.own-runtime.outputs.cache-primary-key }}
+      - uses: actions/cache/restore@v4
+        id: stx-package
+        with:
+          path: .ci/stx-package
+          key: gui-stx-package-v1-windows-arm64-cross-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22-windows-msvc.cmake', 'gui_forms/cmake/llvm22-windows-msvc-own.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+      - name: Cross-compile the toolkit for aarch64-pc-windows-msvc
+        env:
+          GUI_FORMS_STX_PACKAGE_DIR: ${{ github.workspace }}/.ci/stx-package
+          GUI_FORMS_STX_PACKAGE_RESTORED: ${{ steps.stx-package.outputs.cache-hit }}
+        run: |
+          ccache --zero-stats
+          python gui_forms/tools/ci_build.py --jobs 4 --compile-only --defer-gates --host-tools "$GUI_FORMS_CROSS_HOST_TOOLS"
+          ccache --show-stats
+      - name: Report the build's phases
+        if: always()
+        run: python gui_forms/tools/ninja_phases.py .build/native-windows-arm64/gui-forms --title "windows-arm64 cross build" --out "$GITHUB_STEP_SUMMARY"
+      # Saved after a passing build only (tools/test_workflow_cache_saves.py).
+      - name: Keep this build's working set of the compiler cache
+        if: inputs.cold_build != true
+        run: python gui_forms/tools/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
+      - uses: actions/cache/save@v4
+        if: inputs.cold_build != true
+        with:
+          path: .ccache
+          key: ${{ steps.objects.outputs.cache-primary-key }}
+      - uses: actions/cache/save@v4
+        if: steps.stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package/gui-forms-stx-package.stamp') != ''
+        with:
+          path: .ci/stx-package
+          key: ${{ steps.stx-package.outputs.cache-primary-key }}
+
   # The deployment build (release.yml: the shipped arithmetic, its test cache,
   # the C ABI library and the source SDK), one platform each, built from that
   # platform's native objects as soon as its native job passes. The
@@ -1069,6 +1407,9 @@ jobs:
     # As release.yml's deployment job, so the compile commands and with them
     # the cache keys are the same.
     env:
+      # macOS builds use the macOS 15 SDK (owner ruling, 2026-12-04); the image's
+      # default Xcode may move to 26, so name Xcode 16.4 (SDK 15.5) explicitly.
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
       GUI_FORMS_RUNNER: macos-15
       BUILD_DIR: .build/native-macos-arm64/gui-forms
       OBJCXX: clang++

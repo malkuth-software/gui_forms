@@ -45,7 +45,7 @@ Types
    * - :cpp:class:`ContentFrameSink <gui_forms::ContentFrameSink>`
      - The consumer's end of a content channel (ContentSurface::open_content): a handle any thread may hold, copy and call, for as long as it likes.
    * - :cpp:class:`ContentLayoutTransform <gui_forms::ContentLayoutTransform>`
-     - An affine map from a layout's own coordinates to the editor's local coordinates, for text the consumer draws turned, scaled or sheared (a rotated card's text, say): local.x = xx * x + xy * y + dx and local.y = yx * x + yy * y + dy.
+     - An affine map from a layout's own coordinates to the editor's local coordinates, for text the consumer draws turned, scaled or sheared (a rotated card's text, say): local.x = xx \* x + xy \* y + dx and local.y = yx \* x + yy \* y + dy.
    * - :cpp:class:`ContentPixelRect <gui_forms::ContentPixelRect>`
      - A rectangle of a frame in whole device pixels: x and y are the top-left pixel, width and height the extent.
    * - :cpp:class:`ContentPixelSize <gui_forms::ContentPixelSize>`
@@ -704,7 +704,7 @@ Types
 
    ``#include <gui_forms/content/types/content_types.hpp>`` (:src:`source <include/gui_forms/content/types/content_types.hpp>`)
 
-   One finished frame, described by the consumer for one publish call (ContentFrameSink::publish). ``pixels`` is borrowed for the call only: the sink copies what it accepts into its own buffer before it returns, and reads nothing else. Rows run top to bottom, ``row_bytes`` apart; a row holds width pixels of ``pixel_format`` and may be followed by padding the sink never reads. The last row need not carry padding: ``pixels`` must hold at least row_bytes * (height - 1) + width * 4 bytes.
+   One finished frame, described by the consumer for one publish call (ContentFrameSink::publish). ``pixels`` is borrowed for the call only: the sink copies what it accepts into its own buffer before it returns, and reads nothing else. Rows run top to bottom, ``row_bytes`` apart; a row holds width pixels of ``pixel_format`` and may be followed by padding the sink never reads. The last row need not carry padding: ``pixels`` must hold at least row_bytes \* (height - 1) + width \* 4 bytes.
 
    .. cpp:member:: std::uint32_t width
 
@@ -783,14 +783,14 @@ Types
 
    ``#include <gui_forms/content/editing/content_text_layout.hpp>`` (:src:`source <include/gui_forms/content/editing/content_text_layout.hpp>`)
 
-   An affine map from a layout's own coordinates to the editor's local coordinates, for text the consumer draws turned, scaled or sheared (a rotated card's text, say): local.x = xx * x + xy * y + dx and local.y = yx * x + yy * y + dy. The shape is that of a painter transform (rotation, scale, shear and translation), so a consumer that draws through one passes the same numbers here. Perspective and warps are not affine; for them the consumer submits boxes already mapped, as bounding boxes. The default is the identity.
+   An affine map from a layout's own coordinates to the editor's local coordinates, for text the consumer draws turned, scaled or sheared (a rotated card's text, say): local.x = xx \* x + xy \* y + dx and local.y = yx \* x + yy \* y + dy. The shape is that of a painter transform (rotation, scale, shear and translation), so a consumer that draws through one passes the same numbers here. Perspective and warps are not affine; for them the consumer submits boxes already mapped, as bounding boxes. The default is the identity.
 
 
    .. rubric:: Properties
 
    .. cpp:function:: double determinant() const noexcept
 
-      xx * yy - xy * yx: zero for a map that flattens the plane, which a layout refuses.
+      xx \* yy - xy \* yx: zero for a map that flattens the plane, which a layout refuses.
 
    .. cpp:function:: bool axis_aligned() const noexcept
 
@@ -1637,11 +1637,11 @@ Types
 
    .. cpp:function:: void draw_string_in_rect(std::string_view utf8, const Font& font, const SolidBrush& brush, RectF layout, const StringFormat& format)
 
-      The string laid out in ``layout`` (gd_* ABI 0.5, the flame graph demonstrator's D2). Lines break at newlines only. Each line is placed across the box by the format's alignment (start, center, end) and the block of lines down it by its line alignment, with the same side bearing an origin-placed string has. A line wider than the box is trimmed by the format's trimming: character and word cut it at the last code point or word that fits, the ellipsis forms add U+2026 after the cut, and ellipsis_path is taken as ellipsis_character; with none it runs on. The text is clipped to the box (within the clip in force) unless the format has the no-clip flag (0x4000). ``layout`` is finite with a non-negative width and height. Records one draw_string.
+      The string laid out in ``layout`` (gd\_\* ABI 0.5, the flame graph demonstrator's D2). Lines break at newlines only. Each line is placed across the box by the format's alignment (start, center, end) and the block of lines down it by its line alignment, with the same side bearing an origin-placed string has. A line wider than the box is trimmed by the format's trimming: character and word cut it at the last code point or word that fits, the ellipsis forms add U+2026 after the cut, and ellipsis_path is taken as ellipsis_character; with none it runs on. The text is clipped to the box (within the clip in force) unless the format has the no-clip flag (0x4000). ``layout`` is finite with a non-negative width and height. Records one draw_string.
 
    .. cpp:function:: void draw_strings(const Font& font, const StringFormat& format, std::span<const TextItem> items)
 
-      Strings in one font and format, each in its own colour at its own origin (gd_* ABI 0.5, the flame graph demonstrator's D3): one draw_string per item, in order. 1 through maximum_text_items items, each bounded valid UTF-8 at a finite origin; the whole list is validated, and that its commands fit maximum_commands, before anything is recorded.
+      Strings in one font and format, each in its own colour at its own origin (gd\_\* ABI 0.5, the flame graph demonstrator's D3): one draw_string per item, in order. 1 through maximum_text_items items, each bounded valid UTF-8 at a finite origin; the whole list is validated, and that its commands fit maximum_commands, before anything is recorded.
 
    .. cpp:function:: void draw_string_rotated(std::string_view utf8, const Font& font, const SolidBrush& brush, PointF origin, double degrees, const StringFormat& format)
 
@@ -1725,11 +1725,11 @@ Types
 
    .. cpp:function:: void reset()
 
-      Empties the recording for reuse (gd_* ABI 0.5, the flame graph demonstrator's D4): the commands, the saved states (their tokens are no longer valid) and the state in force (no transform, no clip, default quality) are cleared and the recorder reopens. The command storage is kept for the next frame. Throws on a disposed recorder.
+      Empties the recording for reuse (gd\_\* ABI 0.5, the flame graph demonstrator's D4): the commands, the saved states (their tokens are no longer valid) and the state in force (no transform, no clip, default quality) are cleared and the recorder reopens. The command storage is kept for the next frame. Throws on a disposed recorder.
 
    .. cpp:function:: void frame_into(GraphicsRecorder& target, double scale, RectF device_clip) const
 
-      Fills ``target`` with this recording as drawn on a surface of ``scale`` device pixels per unit, inside ``device_clip`` (device pixels): each command's transform is followed by the scale, and its clip (device pixels already) is scaled and intersected with device_clip, or is device_clip where it had none. target's commands are replaced, their storage reused, and target is left open with no saved states and the default state in force; this recording is unchanged. For drawing a recording in logical units into a scaled, damage-limited target (the gd_* bridge, recorder_paint_target). Throws std::invalid_argument for target being this recording, a scale that is not finite and positive, or a clip that is not finite with a non-negative size, leaving target unchanged. A throw while copying (out of memory, or a scaled clip that is no longer finite) leaves target's commands unspecified but its state reset only on success.
+      Fills ``target`` with this recording as drawn on a surface of ``scale`` device pixels per unit, inside ``device_clip`` (device pixels): each command's transform is followed by the scale, and its clip (device pixels already) is scaled and intersected with device_clip, or is device_clip where it had none. target's commands are replaced, their storage reused, and target is left open with no saved states and the default state in force; this recording is unchanged. For drawing a recording in logical units into a scaled, damage-limited target (the gd\_\* bridge, recorder_paint_target). Throws std::invalid_argument for target being this recording, a scale that is not finite and positive, or a clip that is not finite with a non-negative size, leaving target unchanged. A throw while copying (out of memory, or a scaled clip that is no longer finite) leaves target's commands unspecified but its state reset only on success.
 
    .. cpp:function:: void set_transform(Matrix transform)
 
@@ -1774,7 +1774,7 @@ Types
 
    .. cpp:member:: constexpr std::size_t maximum_band_samples
 
-      Gapped and per-element marks (gd_* ABI 0.4, the plot demonstrator's gaps G2 to G4). Each records commands of the kinds above, so replay and the trace need no new command kind. Each validates its whole input, and that the commands it records fit maximum_commands, before it records anything; a refusal records nothing. A break is a point with a NaN coordinate. An infinite coordinate is refused, as for the batched commands. The most samples fill_band takes: its polygon holds two points per sample, within GraphicsPath::maximum_elements. Default: ``maximum_batch_elements / 2U``.
+      Gapped and per-element marks (gd\_\* ABI 0.4, the plot demonstrator's gaps G2 to G4). Each records commands of the kinds above, so replay and the trace need no new command kind. Each validates its whole input, and that the commands it records fit maximum_commands, before it records anything; a refusal records nothing. A break is a point with a NaN coordinate. An infinite coordinate is refused, as for the batched commands. The most samples fill_band takes: its polygon holds two points per sample, within GraphicsPath::maximum_elements. Default: ``maximum_batch_elements / 2U``.
 
 .. cpp:namespace:: gui_drawing
 
@@ -2711,7 +2711,7 @@ Types
 
    .. cpp:function:: std::uint64_t publish(Rect damage = {}, std::uint64_t content_tag = 0U)
 
-      Validates epoch, slot, and buffer identity under the mutex, clips/defaults damage, advances generation, releases producer ownership, then invokes copied best-effort wakes outside the mutex.
+      Validates epoch, slot, and buffer identity under the mutex, clips/defaults damage, advances generation, releases producer ownership, then invokes the best-effort wakes outside the mutex from the wake list's lock-free snapshot.
 
    .. cpp:function:: void abandon() noexcept
 
@@ -3123,7 +3123,7 @@ Types
 
    ``#include <gui_forms/drawing/brush/radial_gradient_brush.hpp>`` (:src:`source <include/gui_forms/drawing/brush/radial_gradient_brush.hpp>`)
 
-   A radial gradient (owner, 2026-11-16: added to the drawing table before the seal). The colour at a point is the blend's colour at the offset t whose circle passes through it: the circle of radius t * radius centred at focus + t * (center - focus). Position 0 is the focus, position 1 the circle of ``radius`` about ``center``; with the focus at the centre (the default) t is the distance from the centre over the radius. The circle may be an ellipse (set_radii, owner 2026-11-16): ``radius`` across and ``radius_y`` down, every circle above then the ellipse of those radii scaled by t. Past position 1 the wrap mode repeats the blend (tile), reflects it (the three flips) or holds its last colour (clamp, the default). The blend holds 2 through 4096 colours at ascending positions from 0 to 1, as LinearGradientBrush::set_interpolation_colors requires; the default is ``center_color`` to ``edge_color``. Colours interpolate premultiplied, in sRGB-encoded values, as every gradient does (the blending rule).
+   A radial gradient (owner, 2026-11-16: added to the drawing table before the seal). The colour at a point is the blend's colour at the offset t whose circle passes through it: the circle of radius t \* radius centred at focus + t \* (center - focus). Position 0 is the focus, position 1 the circle of ``radius`` about ``center``; with the focus at the centre (the default) t is the distance from the centre over the radius. The circle may be an ellipse (set_radii, owner 2026-11-16): ``radius`` across and ``radius_y`` down, every circle above then the ellipse of those radii scaled by t. Past position 1 the wrap mode repeats the blend (tile), reflects it (the three flips) or holds its last colour (clamp, the default). The blend holds 2 through 4096 colours at ascending positions from 0 to 1, as LinearGradientBrush::set_interpolation_colors requires; the default is ``center_color`` to ``edge_color``. Colours interpolate premultiplied, in sRGB-encoded values, as every gradient does (the blending rule).
 
 
    .. rubric:: Construction
@@ -4586,7 +4586,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::uint64_t content_frame_extent_bytes(std::uint32_t width, std::uint32_t height, std::uint64_t row_bytes) noexcept
 
-   The pixel bytes a frame of ``width`` by ``height`` with ``row_bytes`` occupies: row_bytes * (height - 1) + width * 4. Zero when the product does not fit in 64 bits or either axis is zero (callers check validate_content_frame first).
+   The pixel bytes a frame of ``width`` by ``height`` with ``row_bytes`` occupies: row_bytes \* (height - 1) + width \* 4. Zero when the product does not fit in 64 bits or either axis is zero (callers check validate_content_frame first).
 
 .. cpp:function:: std::string_view content_surface_status_name(ContentSurfaceStatus status) noexcept
 

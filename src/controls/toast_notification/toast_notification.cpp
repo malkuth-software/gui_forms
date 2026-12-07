@@ -1,4 +1,5 @@
 #include "gui_forms/components/toast_notification/toast_notification.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
@@ -141,13 +142,13 @@ void ToastNotification::on_notification_event(const HostDesktopNotificationEvent
     forget_notification();
     switch (event.action) {
     case HostDesktopNotificationAction::activated:
-        activated_.emit();
+        gui_forms::detail::call_out_last(activated_);
         return;
     case HostDesktopNotificationAction::dismissed:
-        dismissed_.emit();
+        gui_forms::detail::call_out_last(dismissed_);
         return;
     case HostDesktopNotificationAction::failed:
-        failed_.emit();
+        gui_forms::detail::call_out_last(failed_);
         return;
     }
     // An action outside the enumeration raises nothing.

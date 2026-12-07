@@ -1,9 +1,11 @@
 #include "splitter_grip.hpp"
 #include "gui_forms/window.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <new>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -21,6 +23,28 @@ constexpr double rest_actuator_extent = 28.0;
 constexpr Point engaged_shadow_offset{0.0, 2.0};
 constexpr double engaged_shadow_blur = 3.0;
 constexpr double engaged_shadow_reach = engaged_shadow_blur * 3.0;
+// The dotted grip: the grip_dots mark's two-unit dots on a four-unit pitch,
+// one column (row) on the seam's centre line. A seam without a collapse tab
+// has one run of five dots at its middle; one with a tab has a run of three
+// either side, clear of the tab at its engaged extent.
+constexpr double grip_dot_pitch = 4.0;
+constexpr double grip_dot_cross = 3.0;
+constexpr double grip_dots_alone = 5.0;
+constexpr double grip_dots_flanking = 3.0;
+constexpr double grip_dots_tab_gap = 4.0;
+
+// A run of `dots` dots: its extent along the seam.
+constexpr double grip_run_extent(const double dots) noexcept {
+    return grip_dot_pitch * dots - 1.0;
+}
+
+// A run of dots `extent` long from `start` along the seam, its column
+// (row) at `cross`.
+Rect grip_run(const bool vertical, const double cross, const double start, const double extent) noexcept {
+    const Rect run = vertical ? Rect{cross, start, grip_dot_cross, extent}
+                              : Rect{start, cross, extent, grip_dot_cross};
+    return run;
+}
 
 AnimationSpec seam_transition_spec(FrameInterval duration) {
     AnimationSpec specification;
@@ -50,6 +74,7 @@ void SplitterGrip::set_visible_geometry(double origin, double width) {
     visible_origin_ = origin;
     visible_width_ = width;
     invalidate(Dirty::paint);
+    note_owner_states();
 }
 
 void SplitterGrip::set_collapse_appearance(SplitFixedPanel panel,
@@ -58,6 +83,7 @@ void SplitterGrip::set_collapse_appearance(SplitFixedPanel panel,
     collapse_panel_ = panel;
     collapsed_ = collapsed;
     invalidate(Dirty::paint | Dirty::semantics | Dirty::accessibility);
+    note_owner_states();
 }
 
 void SplitterGrip::set_dragging(const bool dragging) {
@@ -65,6 +91,7 @@ void SplitterGrip::set_dragging(const bool dragging) {
     dragging_ = dragging;
     retarget_transition();
     invalidate(Dirty::paint);
+    note_owner_states();
 }
 
 void SplitterGrip::set_actuator_pressed(const bool pressed) {
@@ -124,6 +151,17 @@ SplitSeamState SplitterGrip::seam_state() const noexcept {
     return SplitSeamState::idle;
 }
 
+void SplitterGrip::note_owner_states() {
+    // Only a SplitContainer makes a grip; its friendship opens invalidate_states.
+    if (const Control::Ptr owner = parent()) static_cast<SplitContainer&>(*owner).invalidate_states();
+}
+
+void SplitterGrip::arrange(const Rect final_bounds) {
+    const bool had_actuator = !actuator_bounds().empty();
+    Control::arrange(final_bounds);
+    if (!actuator_bounds().empty() != had_actuator) note_owner_states();
+}
+
 Rect SplitterGrip::actuator_bounds() const noexcept {
     return actuator_bounds(presented_actuator_.width,
                            presented_actuator_.height);
@@ -171,6 +209,7 @@ void SplitterGrip::handle_pointer(PointerEvent& event) {
     hot_ = hot;
     retarget_transition();
     invalidate(Dirty::paint);
+    note_owner_states();
 }
 
 // The mouse raisers hand the target phase to handle_pointer, whose
@@ -219,6 +258,7 @@ void SplitterGrip::on_focus_changed(bool focused) {
     focused_ = focused;
     retarget_transition();
     invalidate(invalidation::focus);
+    note_owner_states();
 }
 
 void SplitterGrip::on_focus_cue_changed(bool) {
@@ -298,10 +338,146 @@ void SplitterGrip::on_attached_to_window() {
     transition_active_ = false;
 }
 
+void SplitterGrip::on_attachment_committed() noexcept {
+    Control::on_attachment_committed();
+    // The topmost ancestor is the surface's root, whose pointer preview
+    // sees every pointer event outside overlays: over the panels, leaving
+    // them and leaving the window. Found through parent links (noexcept);
+    // a grip with no parent is not under a root.
+    Control::Ptr root = parent();
+    if (!root) return;
+    while (const Control::Ptr above = (*root).parent()) root = above;
+    if (observed_root_.lock() == root) return;
+    root_pointer_.disconnect();
+    observed_root_.reset();
+    pointer_.reset();
+    // The subscription allocates; without it the dots stay hidden, as at
+    // rest.
+    try {
+        root_pointer_ = (*root).pointer_preview_observed().subscribe(
+            *this, Delegate<const PointerEvent&>::bind<SplitterGrip, &SplitterGrip::on_root_pointer>(*this));
+    } catch (const std::bad_alloc&) {
+        return;
+    } catch (const std::length_error&) {
+        return;
+    } catch (const std::overflow_error&) {
+        // The component's revocation order is spent: no subscription, as above.
+        return;
+    }
+    observed_root_ = root;
+}
+
 void SplitterGrip::on_detached_from_window() noexcept {
     transition_frames_.stop();
     transition_active_ = false;
+    root_pointer_.disconnect();
+    observed_root_.reset();
+    pointer_.reset();
     Control::on_detached_from_window();
+}
+
+void SplitterGrip::on_root_pointer(const PointerEvent& event) {
+    if (event.action == PointerAction::wheel) return;
+    stxlib::Optional<Point> next{};
+    if (event.action != PointerAction::leave) next = hit_point_from_window(event.position);
+    if (next == pointer_) return;
+    // Recorded, and the dots marked when the pointer was or is within
+    // reach; their opacity is decided when they are painted.
+    const double reach = grip_reach();
+    const stxlib::Optional<double> before = pointer_seam_distance(pointer_);
+    const stxlib::Optional<double> after = pointer_seam_distance(next);
+    pointer_ = next;
+    const bool was_near = before.present() && *before.value() < reach;
+    const bool is_near = after.present() && *after.value() < reach;
+    if (!was_near && !is_near) return;
+    Rect runs[2]{};
+    const std::size_t count = grip_dot_runs(runs);
+    for (std::size_t run = 0; run < count; ++run) {
+        invalidate({runs[run].x - 1.0, runs[run].y - 1.0, runs[run].width + 2.0, runs[run].height + 2.0});
+    }
+}
+
+double SplitterGrip::grip_reach() const noexcept {
+    const double reach = product::structure(*this).geometry.splitter_grip_reach;
+    return reach;
+}
+
+stxlib::Optional<double> SplitterGrip::pointer_seam_distance(
+    const stxlib::Optional<Point>& local) const noexcept {
+    if (local.absent()) return stxlib::Optional<double>::none();
+    const Point point = *local.value();
+    const Rect bounds{0.0, 0.0, committed_arranged_bounds().width,
+                      committed_arranged_bounds().height};
+    // The seam runs the grip's whole length; across it, the visible band.
+    Rect seam{};
+    if (orientation_ == Orientation::vertical) {
+        seam = {visible_origin_, 0.0, visible_width_, bounds.height};
+    } else {
+        seam = {0.0, visible_origin_, bounds.width, visible_width_};
+    }
+    const double dx = std::max({seam.x - point.x, 0.0, point.x - (seam.x + seam.width)});
+    const double dy = std::max({seam.y - point.y, 0.0, point.y - (seam.y + seam.height)});
+    return stxlib::Optional<double>::of(std::sqrt(dx * dx + dy * dy));
+}
+
+std::size_t SplitterGrip::grip_dot_runs(Rect (&runs)[2]) const noexcept {
+    const Rect bounds{0.0, 0.0, committed_arranged_bounds().width,
+                      committed_arranged_bounds().height};
+    const bool vertical = orientation_ == Orientation::vertical;
+    const double length = vertical ? bounds.height : bounds.width;
+    const double middle = std::floor(length * 0.5);
+    // Two of the column's three units lie on the dots (the mark insets one).
+    const double cross = std::floor(visible_origin_ + visible_width_ * 0.5) - 2.0;
+    if (collapse_panel_ == SplitFixedPanel::none) {
+        const double extent = grip_run_extent(grip_dots_alone);
+        if (extent > length) return 0U;
+        runs[0] = grip_run(vertical, cross, std::floor(middle - extent * 0.5), extent);
+        return 1U;
+    }
+    const double extent = grip_run_extent(grip_dots_flanking);
+    const double clear = std::ceil(expanded_actuator_extent * 0.5) + grip_dots_tab_gap;
+    if (middle - clear - extent < 0.0 || middle + clear + extent > length) return 0U;
+    runs[0] = grip_run(vertical, cross, middle - clear - extent, extent);
+    runs[1] = grip_run(vertical, cross, middle + clear, extent);
+    return 2U;
+}
+
+double SplitterGrip::grip_dot_opacity() const noexcept {
+    const SplitSeamState state = seam_state();
+    if (state == SplitSeamState::disabled) return 0.0;
+    if (state == SplitSeamState::dragging ||
+        (state == SplitSeamState::focused && surface_focus_cue_visible())) {
+        return 1.0;
+    }
+    const double reach = grip_reach();
+    const stxlib::Optional<double> distance = pointer_seam_distance(pointer_);
+    if (distance.absent() || !(reach > 0.0)) return 0.0;
+    // Smoothstep from the reach to the seam: no edge where the dots appear.
+    const double closeness = std::clamp(1.0 - *distance.value() / reach, 0.0, 1.0);
+    return closeness * closeness * (3.0 - 2.0 * closeness);
+}
+
+void SplitterGrip::paint_grip_dots(Painter& painter, const AnatomyStateSet& states) {
+    const double opacity = grip_dot_opacity();
+    if (!(opacity > 0.0)) return;
+    Rect runs[2]{};
+    const std::size_t count = grip_dot_runs(runs);
+    if (count == 0U) return;
+    PartPaint dots;
+    dots.family = ControlVisualRole::panel;
+    dots.role = PartRole::grip;
+    dots.mark = PartMark::grip_dots;
+    dots.states = states;
+    const Rect group = count == 1U ? runs[0] : Rect::united(runs[0], runs[1]);
+    const bool fading = opacity < 1.0;
+    if (fading) painter.begin_group(PaintGroup{.bounds = group, .opacity = opacity});
+    static constexpr std::string_view run_names[2]{"before", "after"};
+    for (std::size_t run = 0; run < count; ++run) {
+        dots.bounds = runs[run];
+        dots.key.set(PartKey{"grip_dots", count == 1U ? std::string_view{} : run_names[run], {}});
+        paint_part(painter, *this, dots);
+    }
+    if (fading) painter.end_group();
 }
 
 void SplitterGrip::advance_animation(FrameTime now) {
@@ -388,6 +564,10 @@ void SplitterGrip::on_paint(Painter& painter, Rect) {
                                                                   : band.bounds.height;
     band.frame = thickness < 2.0 ? PartFrame::none : PartFrame::drawn;
     paint_part(painter, *this, band);
+    // The dotted grip on the band, shown as the pointer nears.
+    AnatomyStateSet dot_states = states;
+    if (engaged()) dot_states.insert(AnatomyState::hot);
+    paint_grip_dots(painter, dot_states);
     if (collapse_panel_ == SplitFixedPanel::none) return;
 
     const bool expanded_grip = engaged();

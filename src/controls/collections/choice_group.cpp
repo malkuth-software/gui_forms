@@ -1,7 +1,8 @@
 #include "gui_forms/controls/choice_group.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../panel/panel_anatomy.hpp"
@@ -14,8 +15,11 @@
 #include <limits>
 #include <memory>
 #include <stdexcept>
+#include <span>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -29,12 +33,29 @@ constexpr PropertyEnumerationSource choice_group_presentation_enum = &property_e
 // units.
 constexpr double segment_inset = 2.0;
 
+// Sets the drawn facts of the part `name` of `anatomy` in a published
+// record (stage C, 2.10). A name the anatomy lacks sets nothing.
+void set_drawn_part(std::span<PartGeometry> geometry, const ControlAnatomy& anatomy, std::string_view name, Rect drawn,
+                    AnatomyStateSet states) {
+    const stxlib::Optional<PartIndex> found = find_part(anatomy, name);
+    const PartIndex* const index = found.value();
+    if (index == nullptr || (*index).value >= geometry.size()) return;
+    PartGeometry& part = geometry[(*index).value];
+    part.drawn.set(drawn);
+    part.drawn_states.set(states);
+}
+
 // One item. In the buttons presentation it paints as a command button; as
 // a segment it paints only its label (and a hover wash and focus ring) in
 // the choice family, over the group's track and selection indicator.
 class ChoiceButton final : public Button {
 public:
-    explicit ChoiceButton(StableId id) : Button(std::move(id)) {}
+    explicit ChoiceButton(StableId id) : Button(std::move(id)) {
+        // As Button (stage B, SB-9): the group paints the indicator under it.
+        follow_framework_states(typeid(ChoiceButton));
+        // Its routine draws the parts its declaration gives (stage C, 2.10).
+        paint_declared_parts(typeid(ChoiceButton));
+    }
     SemanticDescriptor semantic_descriptor() const override {
         SemanticDescriptor descriptor = Button::semantic_descriptor();
         descriptor.role = SemanticRole::radio_button;
@@ -53,27 +74,46 @@ public:
             return;
         }
         const Rect bounds = local_bounds();
-        const AnatomyStateSet states = anatomy_states();
+        const Button::Parts declared = parts();
         // The selected segment shows the group's indicator; another shows a
         // wash while hot or pressed.
         if (!selected.read() && (hovered_visual() || pressed_visual())) {
-            PartPaint wash{.role = PartRole::face, .bounds = bounds, .states = states,
-                           .family = ControlVisualRole::choice};
+            PartPaint wash{.role = PartRole::face, .bounds = declared.face.drawn_bounds(),
+                           .states = declared.face.drawn_state_set(), .family = ControlVisualRole::choice};
+            wash.key.set(PartKey{"face", {}, {}});
             paint_part(painter, *this, wash);
         }
         const std::string shown = text.read();
-        PartPaint label{.role = PartRole::label, .bounds = bounds, .states = states,
-                        .family = ControlVisualRole::choice};
+        PartPaint label{.role = PartRole::label, .bounds = declared.label.drawn_bounds(),
+                        .states = declared.label.drawn_state_set(), .family = ControlVisualRole::choice};
         label.text = lend_paint_text(shown);
         label.font = text_font(font.read());
         label.alignment = PartTextAlignment::center;
+        label.key.set(PartKey{"label", {}, {}});
         paint_part(painter, *this, label);
         if (focus_cue_visible() && bounds.width > 4.0 && bounds.height > 4.0) {
-            PartPaint ring{.role = PartRole::focus, .bounds = {1.5, 1.5, bounds.width - 3.0, bounds.height - 3.0},
-                           .states = states, .family = ControlVisualRole::choice};
-            ring.states.insert(AnatomyState::focus_visible);
+            PartPaint ring{.role = PartRole::focus, .bounds = declared.focus.drawn_bounds(),
+                           .states = declared.focus.drawn_state_set(), .family = ControlVisualRole::choice};
+            ring.key.set(PartKey{"focus", {}, {}});
             paint_part(painter, *this, ring);
         }
+    }
+
+protected:
+    // A segment draws its wash and label over the whole button and its
+    // focus ring inset 1.5 units, all in its states (the ring with
+    // focus_visible), not the push button Button declares: Button's
+    // declaration with these drawn facts.
+    void publish_part_geometry(std::span<PartGeometry> geometry) const override {
+        Button::publish_part_geometry(geometry);
+        if (!segment_) return;
+        const Rect bounds = local_bounds();
+        const AnatomyStateSet states = anatomy_states();
+        AnatomyStateSet ring = states;
+        ring.insert(AnatomyState::focus_visible);
+        set_drawn_part(geometry, anatomy(), "face", bounds, states);
+        set_drawn_part(geometry, anatomy(), "label", bounds, states);
+        set_drawn_part(geometry, anatomy(), "focus", Rect{1.5, 1.5, bounds.width - 3.0, bounds.height - 3.0}, ring);
     }
 
 private:
@@ -126,6 +166,8 @@ void ChoiceGroup::refresh_tab_stop() {
 ChoiceGroup::ChoiceGroup(StableId id) : Panel(std::move(id)) {
     focusable = false;
     tab_stop = false;
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(ChoiceGroup));
 }
 ChoiceGroup::~ChoiceGroup() = default;
 
@@ -312,7 +354,7 @@ void ChoiceGroup::activate_item(const std::int32_t id) {
         // input handling (A-gf-controls-11-F8). The write validates again.
         if (selected != selected_index.read() && !local_selection_accepted(selected)) return;
         selected_index = selected;
-        if (is_alive() && revision_ == revision) activated_.emit(selected);
+        if (is_alive() && revision_ == revision) gui_forms::detail::call_out_last(activated_, selected);
         return;
     }
 }
@@ -368,15 +410,15 @@ void ChoiceGroup::arrange(const Rect bounds) {
 void ChoiceGroup::on_paint(Painter& painter, Rect local_damage) {
     Panel::on_paint(painter, local_damage);
     if (presentation.read() != ChoiceGroupPresentation::segmented) return;
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint track{.role = PartRole::track, .bounds = local_bounds(), .states = states,
+    const ChoiceGroup::Parts declared = parts();
+    PartPaint track{.role = PartRole::track, .bounds = declared.track.bounds, .states = declared.track.drawn_state_set(),
                     .family = ControlVisualRole::choice};
+    track.key.set(PartKey{"track", {}, {}});
     paint_part(painter, *this, track);
-    const Rect indicator = selection_bounds();
+    const Rect indicator = declared.selection.bounds;
     if (indicator.empty()) return;
-    PartPaint selection{.role = PartRole::selection, .bounds = indicator, .states = states,
-                        .family = ControlVisualRole::choice};
-    selection.states.insert(AnatomyState::selected);
+    PartPaint selection{.role = PartRole::selection, .bounds = indicator,
+                        .states = declared.selection.drawn_state_set(), .family = ControlVisualRole::choice};
     // A keyed part, so that the engine may move the indicator between
     // segments (and does not when motion is reduced).
     selection.key.set(PartKey{"selection", {}, {}});
@@ -472,6 +514,12 @@ void ChoiceGroup::publish_part_geometry(std::span<PartGeometry> geometry) const 
     if (presentation.read() == ChoiceGroupPresentation::segmented) {
         record.track = PartGeometry::from_bounds(local_bounds());
         record.selection = PartGeometry::from_bounds(selection_bounds());
+        // Drawn in the group's states, the selection also selected.
+        const AnatomyStateSet drawn_states = anatomy_states();
+        record.track.drawn_states.set(drawn_states);
+        AnatomyStateSet selected_states = drawn_states;
+        selected_states.insert(AnatomyState::selected);
+        record.selection.drawn_states.set(selected_states);
     }
     write_parts(anatomy(), segmented_fields, record, geometry);
 }

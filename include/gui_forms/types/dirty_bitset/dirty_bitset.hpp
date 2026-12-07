@@ -11,6 +11,8 @@
 
 #include "gui_forms/export/application_export.hpp"
 
+#include <stxlib/detail/batch_list.hpp>
+
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -34,6 +36,12 @@ public:
     // them. `indices` is the caller's storage, reused across flushes; it is
     // not emptied first. Returns how many were appended.
     std::size_t take(std::vector<std::uint32_t>& indices);
+    // The same into a batch list's incoming buffer (the settle's, audit H1's
+    // class). Reserves room for every set index first: throws std::bad_alloc,
+    // with the bits and the list as they were, when it cannot.
+    std::size_t take(stxlib::detail::BatchList<std::uint32_t>& indices);
+    // How many indices are set.
+    [[nodiscard]] std::size_t count() const noexcept;
     // Clears every bit; the capacity stays.
     void clear() noexcept;
 

@@ -1,5 +1,5 @@
 #include "gui_forms/controls/text_block.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 
 #include "line_wrapping.hpp"
@@ -8,6 +8,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../platform/stxlib_bridge.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -20,6 +21,7 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -76,19 +78,21 @@ constexpr PropertySpec text_block_fore_color_spec{
 
 TextBlock::TextBlock(StableId stable_id, std::string initial_text)
     : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(TextBlock));
+    paint_declared_parts(typeid(TextBlock));
     text = std::move(initial_text);
 }
 
 FontSpec TextBlock::resolved_font() const noexcept {
     const FontSpec* own = font.read().value();
     if (own != nullptr) return *own;
-    return effective_theme().structure().typography.field;
+    return product::typography(*this).field;
 }
 
 Color TextBlock::foreground() const noexcept {
     const Color* own = fore_color.read().value();
     if (own != nullptr) return *own;
-    return effective_theme().resolve(ControlVisualRole::panel, visual_context()).text;
+    return product::floor_recipe(*this, ControlVisualRole::panel, visual_context()).text;
 }
 
 BindingValue TextBlock::font_property_value() const {
@@ -336,6 +340,9 @@ void TextBlock::on_paint(Painter& painter, Rect) {
         const Point origin{client.x + inset.left + line_x(line, content_width),
                            snap_text_baseline(client.y + top + metrics.baseline)};
         part.text = lend_paint_text(run_text.substr(line.begin_byte, line.end_byte - line.begin_byte));
+        // Each line is a piece of the text part (its declared rectangle is
+        // the box the lines fill), told apart by its line.
+        part.key.set(PartKey{"text", {}, stxlib::Optional<std::size_t>::of(index)});
         paint_text_part_at(painter, *this, part, origin, line.width);
     }
 }

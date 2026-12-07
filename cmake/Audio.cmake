@@ -73,6 +73,11 @@ target_include_directories(gui_forms_audio PUBLIC
     PRIVATE "${_gui_audio_projection}" "${gui_forms_miniaudio_SOURCE_DIR}")
 target_compile_definitions(gui_forms_audio PRIVATE MA_NO_DECODING MA_NO_ENCODING
     MA_NO_RESOURCE_MANAGER MA_NO_GENERATION MA_ENABLE_ONLY_SPECIFIC_BACKENDS)
+# miniaudio picks its atomics by _MSC_VER, which clang defines on the msvc
+# targets too, and its MSVC arm64 path returns a value from a void function
+# (ma_atomic_flag_clear_explicit). Clang has the GCC __atomic builtins on
+# every target, so miniaudio's own selector is set to them.
+target_compile_definitions(gui_forms_audio PRIVATE $<$<CXX_COMPILER_ID:Clang>:MA_ATOMIC_MODERN_GCC>)
 # Its locks, threads and file reads are STXlib's, and load_ogg takes an
 # stxlib::StopToken (the shield, 2026-11-22), so STXlib is public. Its
 # buffers come from GUI.Forms' library seam (GUIForms::Memory), not the

@@ -1,5 +1,7 @@
 #include "../support/drawing_support.hpp"
 
+namespace gui_drawing {
+
 Region::Region(RectF rectangle) {
     require_finite(rectangle, "region rectangle");
     if (!rectangle.empty()) value_.rectangles.push_back(rectangle);

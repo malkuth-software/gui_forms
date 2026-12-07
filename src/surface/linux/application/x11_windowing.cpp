@@ -99,8 +99,8 @@ HostWindowAdmission X11Windowing::open(LinuxApplicationWindow entry,
   }
   // A popup is where the program put it, before it is first mapped.
   if (popup.present()) {
-    const Rect content{((*popup.value())).origin.x, ((*popup.value())).origin.y, (*window).size.width,
-                       (*window).size.height};
+    const Rect content{((*popup.value())).origin.x, ((*popup.value())).origin.y, (*window).size().width,
+                       (*window).size().height};
     static_cast<void>((*window).request_frame(content));
   }
   if (!runtime) {

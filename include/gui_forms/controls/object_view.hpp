@@ -274,6 +274,18 @@ private:
     [[nodiscard]] std::size_t realized_column_count() const noexcept;
     [[nodiscard]] std::size_t realized_column_index(std::size_t position) const;
     [[nodiscard]] ColumnParts column_parts(std::size_t column) const;
+    // The item declarations of a row (item `index`, in the model) and of a
+    // column header, in reading order before a row is mirrored for
+    // publishing (a column's published bounds are mirrored already): what
+    // each publishes, with where and in which states the paint draws the
+    // parts it reads from them as drawn facts (in reading order, mirrored
+    // where they are drawn, by paint_shown).
+    [[nodiscard]] ItemParts declared_row_parts(std::size_t index) const;
+    // Sets `record`'s name and secondary text drawn facts: their first line
+    // boxes as the routine lays them out with the control's measurement
+    // (icons and list views).
+    void declare_item_text(std::size_t index, ItemParts& record) const;
+    [[nodiscard]] ColumnParts declared_column_parts(std::size_t column) const;
     [[nodiscard]] AnatomyStateSet column_states(std::size_t column) const;
     void clamp_horizontal_offset() noexcept;
     void reveal_header();
@@ -339,9 +351,11 @@ private:
     [[nodiscard]] bool paint_item_image(
         Painter& painter, const ObjectViewItem& item,
         std::size_t index, bool selected, Rect destination_bounds);
+    // The item's stand-in glyph, its pieces keyed glyph with `item_id` and
+    // each piece's index.
     void paint_glyph(Painter& painter, Rect bounds, ObjectGlyph glyph,
-                     bool enabled) const;
-    void paint_focus_ring_part(Painter& painter, Rect bounds) const;
+                     bool enabled, std::string_view item_id) const;
+    void paint_focus_ring_part(Painter& painter, Rect bounds, AnatomyStateSet states, PartKey key) const;
     // Right to left (Control::right_to_left) the view keeps its layout in
     // reading order and mirrors it once at its edges, as ListView does
     // (details_columns.hpp): every part it paints, clips to, publishes or

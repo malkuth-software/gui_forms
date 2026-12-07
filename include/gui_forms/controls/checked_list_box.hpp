@@ -88,6 +88,11 @@ protected:
 private:
     // on_mouse_down's handling: ListBox's, then the pressed item's toggle.
     void toggle_on_press(MouseEventArgs& arguments);
+    // The item declaration of realized item `item` (in range): ListBox's
+    // row, label and focus with the check box placed in the row as
+    // published, and where and in which states paint_row_adornment draws
+    // the box and its mark as drawn facts.
+    [[nodiscard]] ItemParts checked_item_parts(std::size_t item) const;
     std::vector<CheckState> check_states_;
     Event<ItemCheckEvent&> item_checking_;
     Event<std::size_t, CheckState> item_check_state_changed_;

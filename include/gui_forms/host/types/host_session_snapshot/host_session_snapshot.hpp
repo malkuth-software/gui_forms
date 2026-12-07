@@ -34,9 +34,14 @@ struct GUI_FORMS_API HostSessionSnapshot final {
     std::uint64_t model_input_events{};
     std::uint64_t user_input_held{};
     std::uint32_t modal_depth{};
+    // Read from phase when the session makes the snapshot
+    // (HostSession::snapshot): attached while phase is attached or
+    // close_authorized, shutdown while it is shutdown.
     bool attached{};
     bool active{};
     bool occluded{};
+    // A closed event was accepted (kept through shutdown, which the phase
+    // alone does not say).
     bool closed{};
     bool shutdown{};
 

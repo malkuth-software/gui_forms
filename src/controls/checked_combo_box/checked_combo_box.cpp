@@ -5,8 +5,9 @@
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/controls/checked_list_box.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -23,6 +24,7 @@
 
 #include <stxlib/result.hpp>
 #include <stxlib/unique.hpp>
+#include <typeinfo>
 
 namespace gui_forms {
 
@@ -109,6 +111,8 @@ void validate_items(const std::vector<CheckedComboItem>& items) {
 } // namespace
 
 CheckedComboBox::CheckedComboBox(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(CheckedComboBox));
+    paint_declared_parts(typeid(CheckedComboBox));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }
@@ -234,7 +238,8 @@ bool CheckedComboBox::show_drop_down() {
             *this, Delegate<>::bind<CheckedComboBox, &CheckedComboBox::on_overlay_revoked>(*this));
     }
     dropped_down_ = true;
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     static_cast<void>((*host).request_focus(state.list_));
     if (!is_alive()) return true;
     publish_change(drop_down_changed_, true);
@@ -247,7 +252,8 @@ bool CheckedComboBox::close_drop_down() {
     const bool return_focus = focus_within_list();
     dropped_down_ = false;
     release_overlay();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     Window* const host = attached_window();
     if (return_focus && host != nullptr) static_cast<void>((*host).request_focus(retained));
     if (!is_alive()) return true;
@@ -295,21 +301,20 @@ void CheckedComboBox::on_overlay_revoked() {
     if (state.layer_) (*state.layer_).clear_content();
     state.list_.reset();
     state.layer_.reset();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     publish_change(drop_down_changed_, false);
 }
 
 void CheckedComboBox::on_detached_from_window() noexcept {
     dropped_down_ = false;
     release_overlay();
-    hot_ = false;
-    focused_ = false;
 }
 
 // -- layout and painting ------------------------------------------------------------------------------
 
 FontSpec CheckedComboBox::field_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.field);
+    const FontSpec font = text_font(product::typography(*this).field);
     return font;
 }
 
@@ -344,20 +349,28 @@ Size CheckedComboBox::measure(Size available) {
 // tone while none is checked.
 void CheckedComboBox::on_paint(Painter& painter, Rect) {
     State& state = *state_;
-    const Placement placed = placement();
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint well{.role = PartRole::well, .bounds = placed.well, .states = states,
+    const CheckedComboBox::Parts declared = parts();
+    PartPaint well{.role = PartRole::well, .bounds = declared.well.bounds, .states = declared.well.drawn_state_set(),
                    .family = ControlVisualRole::editor};
+    well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
-    PartPaint drop_down{.role = PartRole::actuator, .bounds = placed.actuator, .states = states,
+    PartPaint drop_down{.role = PartRole::actuator,
+                        .bounds = declared.actuator.bounds,
+                        .states = declared.actuator.drawn_state_set(),
                         .family = ControlVisualRole::choice};
+    drop_down.key.set(PartKey{"actuator", {}, {}});
     paint_part(painter, *this, drop_down);
-    PartPaint disclosure{.role = PartRole::disclosure, .bounds = placed.glyph, .states = states,
+    PartPaint disclosure{.role = PartRole::disclosure,
+                         .bounds = declared.glyph.bounds,
+                         .states = declared.glyph.drawn_state_set(),
                          .family = ControlVisualRole::choice};
     disclosure.mark = dropped_down_ ? PartMark::arrow_up : PartMark::arrow_down;
+    disclosure.key.set(PartKey{"glyph", {}, {}});
     paint_part(painter, *this, disclosure);
     state.paint_text_ = text();
-    PartPaint content{.role = PartRole::content, .bounds = placed.label, .states = states,
+    PartPaint content{.role = PartRole::content,
+                      .bounds = declared.label.bounds,
+                      .states = declared.label.drawn_state_set(),
                       .family = ControlVisualRole::editor};
     if (state.paint_text_.empty()) {
         state.paint_text_ = placeholder_text.read();
@@ -365,32 +378,26 @@ void CheckedComboBox::on_paint(Painter& painter, Rect) {
     }
     content.text = lend_paint_text(state.paint_text_);
     content.font = field_font();
+    content.key.set(PartKey{"label", {}, {}});
     paint_part(painter, *this, content);
-    PartPaint ring{.role = PartRole::focus, .bounds = placed.well, .states = states,
+    PartPaint ring{.role = PartRole::focus, .bounds = declared.focus.bounds, .states = declared.focus.drawn_state_set(),
                    .family = ControlVisualRole::editor};
+    ring.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, ring);
 }
 
 // -- input ------------------------------------------------------------------------------------------
 
 void CheckedComboBox::on_focus_changed(bool focused) {
-    focused_ = focused;
-    invalidate(Dirty::paint | Dirty::semantics);
+    static_cast<void>(focused);
+    invalidate(Dirty::semantics);
 }
 
 void CheckedComboBox::on_mouse_move(MouseEventArgs& arguments) {
-    if (eligible_for_input() && !hot_) {
-        hot_ = true;
-        invalidate(Dirty::paint);
-    }
     Control::on_mouse_move(arguments);
 }
 
 void CheckedComboBox::on_mouse_leave() {
-    if (hot_) {
-        hot_ = false;
-        invalidate(Dirty::paint);
-    }
     Control::on_mouse_leave();
 }
 
@@ -476,11 +483,8 @@ const ControlAnatomy& CheckedComboBox::anatomy() const noexcept {
 
 AnatomyStateSet CheckedComboBox::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (hot_) states.insert(AnatomyState::hot);
     states.insert(dropped_down_ ? AnatomyState::open : AnatomyState::closed);
     if (dropped_down_) states.insert(AnatomyState::pressed);
-    if (focused_) states.insert(AnatomyState::focused);
-    if (focused_ && surface_focus_cue_visible()) states.insert(AnatomyState::focus_visible);
     return states;
 }
 
@@ -493,6 +497,12 @@ void CheckedComboBox::publish_part_geometry(std::span<PartGeometry> geometry) co
     record.actuator = PartGeometry::from_bounds(placed.actuator);
     record.glyph = PartGeometry::from_bounds(placed.glyph);
     record.focus = PartGeometry::from_bounds(placed.well);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.well.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
+    record.actuator.drawn_states.set(drawn_states);
+    record.glyph.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
     write_parts(anatomy(), checked_combo_part_fields, record, geometry);
 }
 

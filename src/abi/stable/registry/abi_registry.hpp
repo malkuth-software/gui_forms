@@ -139,10 +139,14 @@ public:
     SubscriptionBinding& operator=(const SubscriptionBinding&) = delete;
 
     // Calls the callback with the source's current identity as sender.
-    void emit(const gf_value* payload) noexcept;
+    // Only from the binding's forwarder, which is itself a handler of the
+    // GUI.Forms event: the C callback runs inside that event's call-out
+    // (gui_forms/event/call_out/call_out.hpp), whose caller checks its own
+    // survival, and the forwarder uses nothing after it.
+    void raise_callback(const gf_value* payload) noexcept;
     // Calls the callback with event, whose payload and fields the caller
-    // filled, after setting its sender and name.
-    void emit(gf_event& event) noexcept;
+    // filled, after setting its sender and name (as above).
+    void raise_callback(gf_event& event) noexcept;
     void disarm() noexcept;
 
 private:

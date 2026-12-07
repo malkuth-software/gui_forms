@@ -66,6 +66,9 @@ struct GUI_FORMS_API MetricsSnapshot {
     // Arranges that changed a control's size, after its first, along an
     // axis its children's layout follows (Control::layout_resize_response).
     std::uint64_t resize_relayouts{};
+    // Controls the layout pass placed at a moved slot of the same size
+    // without calling their arrange (a scroll, a sibling's shift).
+    std::uint64_t layout_placements{};
     std::uint64_t paint_invalidations_consumed{};
     std::uint64_t display_chunks_rebuilt{};
     std::uint64_t display_chunks_reused{};
@@ -262,6 +265,13 @@ struct GUI_FORMS_API MetricsSnapshot {
     // replace or a generation-advancing patch returns the identity that
     // replaces the one passed in.
     std::uint64_t stale_image_refusals{};
+    // Reads of a control's resolution (a recipe, a part plan, its font or
+    // its clarity) that found none the settle wrote, resolved fresh and
+    // kept nothing. The settle writes every resolution its controls' reads
+    // use, so in normal use this stays 0; a count names a key the settle
+    // is missing (the diagnostic line gui-forms-diagnostic=fresh_resolution
+    // gives it), which is fixed in the settle.
+    std::uint64_t fresh_resolutions{};
     // Host font lookups in this process that found no bundled font directory
     // (bundled_font_diagnostics, read when the snapshot is taken): nonzero
     // means some window drew no bundled text; bundled_font_refusal says why.

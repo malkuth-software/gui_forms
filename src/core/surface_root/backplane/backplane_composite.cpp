@@ -1,6 +1,6 @@
 #include "backplane_composite.hpp"
 
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 
 #include <algorithm>
 #include <array>
@@ -108,6 +108,9 @@ Rect translated(Rect rect, Point offset) noexcept {
 
 std::uint64_t composite_backplane_chunk(const DisplayChunk& chunk, Point origin, Rect clip,
                                         const BackplaneRegion& region, const PartRasterView& image) noexcept {
+    // The recorded state calls followed on a stack: where the current
+    // coordinates lie in the window (`offset`), the clip and opacity in
+    // force, whether a transform other than a translation is open.
     std::array<CompositeState, maximum_composite_depth> saved{};
     std::size_t depth = 0U;
     CompositeState state{origin, clip, 1.0};
@@ -189,5 +192,6 @@ std::uint64_t composite_backplane_chunk(const DisplayChunk& chunk, Point origin,
     }
     return skipped;
 }
+
 
 } // namespace gui_forms::detail

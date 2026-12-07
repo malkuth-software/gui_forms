@@ -1,10 +1,11 @@
 #include "gui_forms/controls/quick_access_toolbar.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../scrollable_control/scrolling_utilities.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -16,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <typeinfo>
 #include <unordered_set>
 #include <utility>
 
@@ -56,6 +58,7 @@ QuickAccessToolbar::QuickAccessToolbar(StableId stable_id) : ToolStrip(std::move
     placement_command_ = gui_forms::detail::make_library_shared<Command>(prefix + ".customize.placement",
                                                    placement_row_text(placement.read()));
     rebuild_menu();
+    paint_declared_parts(typeid(QuickAccessToolbar));
 }
 
 QuickAccessToolbar::~QuickAccessToolbar() {
@@ -181,7 +184,7 @@ void QuickAccessToolbar::set_command_shown(std::string_view command_id, bool sho
     rebuild_items();
     rebuild_menu();
     const QuickAccessToolbarCustomization change{std::string(stable_id().value()), id, shown};
-    customized_.emit(change);
+    gui_forms::detail::call_out_last(customized_, change);
 }
 
 void QuickAccessToolbar::rebuild_items() {
@@ -238,7 +241,7 @@ void QuickAccessToolbar::prepare_write(const decltype(placement)&, QuickAccessTo
 void QuickAccessToolbar::written(const decltype(placement)&) {
     rebuild_menu();
     const QuickAccessToolbarPlacementChange change{std::string(stable_id().value()), placement.read()};
-    placement_changed_.emit(change);
+    gui_forms::detail::call_out_last(placement_changed_, change);
 }
 
 // -- customize menu ------------------------------------------------------------
@@ -317,18 +320,19 @@ void QuickAccessToolbar::on_menu_invoked(const MenuItemInvocation& invocation) {
 
 void QuickAccessToolbar::on_paint(Painter& painter, Rect local_damage) {
     ToolStrip::on_paint(painter, local_damage);
-    const CustomizeGeometry geometry = customize_geometry();
-    if (geometry.button.empty()) return;
+    const QuickAccessToolbar::Parts declared = parts();
+    if (declared.customize_button.bounds.empty()) return;
     PartPaint customize;
     customize.family = ControlVisualRole::menu_item;
     customize.role = PartRole::actuator;
-    customize.bounds = geometry.button;
-    if (customize_hot_) customize.states.insert(AnatomyState::hot);
-    if (customize_open_) customize.states.insert(AnatomyState::open);
+    customize.bounds = declared.customize_button.bounds;
+    customize.states = declared.customize_button.drawn_state_set();
+    customize.key.set(PartKey{"customize_button", {}, {}});
     paint_part(painter, *this, customize);
     customize.role = PartRole::glyph;
-    customize.bounds = geometry.glyph;
+    customize.bounds = declared.customize_glyph.bounds;
     customize.mark = PartMark::customize;
+    customize.key.set(PartKey{"customize_glyph", {}, {}});
     paint_part(painter, *this, customize);
 }
 

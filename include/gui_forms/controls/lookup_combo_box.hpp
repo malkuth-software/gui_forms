@@ -175,8 +175,6 @@ private:
         SubscriptionToken activation{};
     };
     OverlayPresentation<DropDownOpening> presentation_{};
-    bool focused_{false};
-    bool hot_{false};
     Event<const std::string&> selected_key_changed_;
     Event<bool> drop_down_changed_;
     // property_codemod begin LookupComboBox (tools/property_families/lookup_combo_box.json; generated, do not edit)

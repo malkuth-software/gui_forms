@@ -3,7 +3,7 @@
 #include "../text_editing/text_editing_engine.hpp"
 #include "gui_forms/detail/algorithm/binary_search.hpp"
 #include "gui_forms/window.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/types/string/string.hpp"
 
 #include <stxlib/optional.hpp>
@@ -657,6 +657,8 @@ void RichTextBox::paint_piece(Painter& painter, const Row& row, const Piece& pie
     const double right = inks.origin.x + boundary_x(row, Utf8Offset(piece.end));
     text.text = (*editing_).text().substr(piece.start, piece.end - piece.start);
     text.font = set.font;
+    // A run is a piece of the content.
+    text.key.set(PartKey{"content", "run", {}});
     paint_text_part_at(painter, *this, text, {left, baseline}, std::max(0.0, right - left));
     PartPaint rule;
     rule.family = text.family;
@@ -664,6 +666,8 @@ void RichTextBox::paint_piece(Painter& painter, const Row& row, const Piece& pie
     rule.mark = PartMark::underline;
     rule.states = text.states;
     rule.authored_foreground = text.authored_foreground;
+    // No anatomy part: keyed outside the anatomy.
+    rule.key.set(PartKey{"text_rule", "run", {}});
     if (set.style.underline || set.link) {
         rule.bounds = {left, baseline + 1.0, std::max(0.0, right - left), 1.0};
         paint_part(painter, *this, rule);
@@ -685,6 +689,7 @@ Rect RichTextBox::paint_rows(Painter& painter) {
         rebuild_rows(layout_width_ >= 0.0 ? layout_width_ : std::max(1.0, text_rectangle().width));
         layout_client_ = {-1.0, -1.0};
     }
+    const RichTextBox::Parts declared = parts();
     const Rect viewport = text_rectangle();
     const Point offset = scroll_offset();
     const bool themed = !has_background_override() && !has_style_override();
@@ -703,9 +708,12 @@ Rect RichTextBox::paint_rows(Painter& painter) {
         const Row& row = rows_[index];
         if (row.y - offset.y > viewport.height) break;
         const double top = inks.origin.y + row.y;
+        const stxlib::Optional<std::size_t> row_index = stxlib::Optional<std::size_t>::of(index);
         // Code is shaded by a chip; a run's own background is an authored
-        // ground on a fill (T4-1).
+        // ground on a fill (T4-1). Neither is an anatomy part: keyed outside
+        // the anatomy, by row.
         PartPaint shade;
+        shade.key.set(PartKey{"code_shade", "row", row_index});
         shade.family = ControlVisualRole::panel;
         shade.role = PartRole::chip;
         shade.states = states;
@@ -726,6 +734,7 @@ Rect RichTextBox::paint_rows(Painter& painter) {
                 ground.states = states;
                 ground.corner_radius.set(0.0);
                 ground.authored_background.set(rgb_color((*set.style.background.value())));
+                ground.key.set(PartKey{"run_ground", "row", row_index});
                 paint_part(painter, *this, ground);
             } else if (set.style.code && !row.code_block) {
                 shade.bounds = fill;
@@ -739,9 +748,10 @@ Rect RichTextBox::paint_rows(Painter& painter) {
             plate.family = ControlVisualRole::selection;
             plate.role = PartRole::selection;
             plate.bounds = {inks.origin.x + ((*band.value())).x, inks.origin.y + ((*band.value())).y, ((*band.value())).width, ((*band.value())).height};
-            plate.states = states;
-            plate.states.insert(AnatomyState::selected);
+            plate.states = declared.selection.drawn_state_set();
             if (!themed) plate.authored_background.set(style().accent);
+            // A piece of the selection: one plate per row.
+            plate.key.set(PartKey{"selection", "row", row_index});
             paint_part(painter, *this, plate);
         }
         if (band.absent()) {
@@ -782,6 +792,8 @@ Rect RichTextBox::paint_rows(Painter& painter) {
             cue.states = states;
             cue.text = lend_paint_text(hint);
             cue.font = text_font(font.read());
+            // No anatomy part: keyed outside the anatomy.
+            cue.key.set(PartKey{"hint", {}, {}});
             paint_text_part_at(painter, *this, cue, baseline, viewport.width);
         }
     }
@@ -795,8 +807,9 @@ Rect RichTextBox::paint_rows(Painter& painter) {
             PartPaint caret_part;
             caret_part.family = ControlVisualRole::editor;
             caret_part.role = PartRole::caret;
-            caret_part.bounds = caret;
-            caret_part.states = states;
+            caret_part.bounds = declared.caret.drawn_bounds();
+            caret_part.states = declared.caret.drawn_state_set();
+            caret_part.key.set(PartKey{"caret", {}, {}});
             caret_part.authored_foreground = inks.authored_text;
             paint_part(painter, *this, caret_part);
         }

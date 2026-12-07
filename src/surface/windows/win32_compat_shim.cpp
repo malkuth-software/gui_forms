@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
@@ -299,58 +300,85 @@ bool try_dib32_srccopy(HDC destination, int destination_x, int destination_y,
         return false;
     }
 
-    int copy_width = width;
-    int copy_height = height;
-    if (destination_x < destination_clip.left) {
-        const int delta = destination_clip.left - destination_x;
-        destination_x += delta;
-        source_x += delta;
+    // The clamps run in 64 bits (audit H7: in int, an extreme source or
+    // destination coordinate overflowed them, and BitBlt(dc, 2000, 0, 10, 10,
+    // dc, INT_MIN + 50, 0, SRCCOPY) on a 1,000-pixel section left a positive
+    // width with a destination far outside it, which the memmove below
+    // followed). Every term is an int widened, so no sum of two or three
+    // of them overflows 64 bits.
+    std::int64_t to_x = destination_x;
+    std::int64_t to_y = destination_y;
+    std::int64_t from_x = source_x;
+    std::int64_t from_y = source_y;
+    std::int64_t copy_width = width;
+    std::int64_t copy_height = height;
+    const std::int64_t clip_left = destination_clip.left;
+    const std::int64_t clip_top = destination_clip.top;
+    const std::int64_t clip_right = destination_clip.right;
+    const std::int64_t clip_bottom = destination_clip.bottom;
+    if (to_x < clip_left) {
+        const std::int64_t delta = clip_left - to_x;
+        to_x += delta;
+        from_x += delta;
         copy_width -= delta;
     }
-    if (destination_y < destination_clip.top) {
-        const int delta = destination_clip.top - destination_y;
-        destination_y += delta;
-        source_y += delta;
+    if (to_y < clip_top) {
+        const std::int64_t delta = clip_top - to_y;
+        to_y += delta;
+        from_y += delta;
         copy_height -= delta;
     }
-    copy_width = (std::min)(copy_width,
-        static_cast<int>(destination_clip.right) - destination_x);
-    copy_height = (std::min)(copy_height,
-        static_cast<int>(destination_clip.bottom) - destination_y);
-
-    if (destination_x < 0) {
-        source_x -= destination_x;
-        copy_width += destination_x;
-        destination_x = 0;
+    copy_width = (std::min)(copy_width, clip_right - to_x);
+    copy_height = (std::min)(copy_height, clip_bottom - to_y);
+    if (to_x < 0) {
+        from_x -= to_x;
+        copy_width += to_x;
+        to_x = 0;
     }
-    if (destination_y < 0) {
-        source_y -= destination_y;
-        copy_height += destination_y;
-        destination_y = 0;
+    if (to_y < 0) {
+        from_y -= to_y;
+        copy_height += to_y;
+        to_y = 0;
     }
-    if (source_x < 0) {
-        destination_x -= source_x;
-        copy_width += source_x;
-        source_x = 0;
+    if (from_x < 0) {
+        to_x -= from_x;
+        copy_width += from_x;
+        from_x = 0;
     }
-    if (source_y < 0) {
-        destination_y -= source_y;
-        copy_height += source_y;
-        source_y = 0;
+    if (from_y < 0) {
+        to_y -= from_y;
+        copy_height += from_y;
+        from_y = 0;
     }
-    copy_width = (std::min)(copy_width,
-        static_cast<int>(destination_section.dsBm.bmWidth) - destination_x);
-    copy_width = (std::min)(copy_width,
-        static_cast<int>(source_section.dsBm.bmWidth) - source_x);
-    copy_height = (std::min)(copy_height,
-        std::abs(static_cast<int>(destination_section.dsBm.bmHeight)) -
-            destination_y);
-    copy_height = (std::min)(copy_height,
-        std::abs(static_cast<int>(source_section.dsBm.bmHeight)) - source_y);
+    const std::int64_t destination_width = destination_section.dsBm.bmWidth;
+    const std::int64_t source_width = source_section.dsBm.bmWidth;
+    const std::int64_t destination_height = std::abs(static_cast<std::int64_t>(destination_section.dsBm.bmHeight));
+    const std::int64_t source_height = std::abs(static_cast<std::int64_t>(source_section.dsBm.bmHeight));
+    copy_width = (std::min)(copy_width, destination_width - to_x);
+    copy_width = (std::min)(copy_width, source_width - from_x);
+    copy_height = (std::min)(copy_height, destination_height - to_y);
+    copy_height = (std::min)(copy_height, source_height - from_y);
     if (copy_width <= 0 || copy_height <= 0) {
         *result = TRUE;
         return true;
     }
+    // Before any pointer arithmetic: a rectangle that leaves either section
+    // copies nothing, as real GDI copies nothing outside its bitmaps. The
+    // clamps above keep every copy inside both; this states it where the
+    // pointers are formed.
+    const bool inside_destination = to_x >= 0 && to_y >= 0 && to_x + copy_width <= destination_width &&
+                                    to_y + copy_height <= destination_height;
+    const bool inside_source = from_x >= 0 && from_y >= 0 && from_x + copy_width <= source_width &&
+                               from_y + copy_height <= source_height;
+    if (!inside_destination || !inside_source) {
+        *result = TRUE;
+        return true;
+    }
+    // Inside both sections, every value now fits an int.
+    destination_x = static_cast<int>(to_x);
+    destination_y = static_cast<int>(to_y);
+    source_x = static_cast<int>(from_x);
+    source_y = static_cast<int>(from_y);
 
     const std::size_t copy_bytes =
         static_cast<std::size_t>(copy_width) * 4U;
@@ -363,20 +391,21 @@ bool try_dib32_srccopy(HDC destination, int destination_x, int destination_y,
         std::byte* destination_first =
             logical_dib_row(destination_section, destination_y);
         std::byte* destination_last =
-            logical_dib_row(destination_section, destination_y + copy_height - 1);
+            logical_dib_row(destination_section, destination_y + static_cast<int>(copy_height) - 1);
         std::byte* source_first = logical_dib_row(source_section, source_y);
         std::byte* source_last =
-            logical_dib_row(source_section, source_y + copy_height - 1);
+            logical_dib_row(source_section, source_y + static_cast<int>(copy_height) - 1);
         std::memmove((std::min)(destination_first, destination_last),
                      (std::min)(source_first, source_last),
                      copy_bytes * static_cast<std::size_t>(copy_height));
         *result = TRUE;
         return true;
     }
+    const int rows = static_cast<int>(copy_height);
     const bool reverse = destination_y > source_y &&
-        destination_y < source_y + copy_height;
-    for (int index = 0; index < copy_height; ++index) {
-        const int row = reverse ? copy_height - 1 - index : index;
+        destination_y < source_y + rows;
+    for (int index = 0; index < rows; ++index) {
+        const int row = reverse ? rows - 1 - index : index;
         std::byte* destination_row =
             logical_dib_row(destination_section, destination_y + row) +
             static_cast<std::size_t>(destination_x) * 4U;

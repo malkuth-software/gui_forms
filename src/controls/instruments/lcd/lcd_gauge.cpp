@@ -2,7 +2,7 @@
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "lcd_backlight_property.hpp"
 #include "lcd_controls_shared.hpp"
@@ -22,6 +22,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -109,7 +110,10 @@ std::vector<detail::LcdScaleMark> scale_marks(std::vector<double> ratios, double
 
 } // namespace
 
-LcdGauge::LcdGauge(StableId stable_id) : GaugeBase(std::move(stable_id)) {}
+LcdGauge::LcdGauge(StableId stable_id) : GaugeBase(std::move(stable_id)) {
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(LcdGauge));
+}
 
 bool LcdGauge::same_scale(const ScaleKey& left, const ScaleKey& right) noexcept {
     const bool same = left.extent == right.extent && left.scale == right.scale && left.sweep == right.sweep &&
@@ -265,8 +269,9 @@ bool LcdGauge::refresh_scale(const ScaleKey& key) {
 }
 
 void LcdGauge::paint_plain(Painter& painter, Rect client) {
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint plot{.role = PartRole::plot, .bounds = client, .states = states, .family = ControlVisualRole::progress};
+    const LcdGauge::Parts declared = parts();
+    PartPaint plot{.role = PartRole::plot, .bounds = declared.face.bounds, .states = declared.face.drawn_state_set(),
+                   .family = ControlVisualRole::progress};
     plot.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, plot);
     const std::string shown = value_text();
@@ -275,6 +280,9 @@ void LcdGauge::paint_plain(Painter& painter, Rect client) {
     caption.text = lend_paint_text(shown);
     caption.font = value_font(std::max(8.0, std::min(client.height * 0.25, 18.0)));
     caption.alignment = PartTextAlignment::center;
+    // The plain look's reading is no part of the anatomy: keyed by what it
+    // draws (stage C, 2.10).
+    caption.key.set(PartKey{"reading_text", {}, {}});
     paint_part(painter, *this, caption);
 }
 
@@ -324,18 +332,18 @@ void LcdGauge::on_paint(Painter& painter, Rect) {
     // them in one raster; then the needle as a sprite over its box, its
     // shadows and the glass over it. Only the needle reads the value, so a
     // new value draws the needle's box alone.
-    const AnatomyStateSet states = anatomy_states();
+    const LcdGauge::Parts declared = parts();
     PartGeneratorInputs face_inputs =
         detail::lcd_lamp_inputs(level_, settings.film, lamp_color.read(), 0.0, lamp_moving_);
     face_inputs.content = stack_content_;
-    detail::paint_lcd_layer(painter, *this, PartRole::plot, "face", client, states, face_inputs);
+    detail::paint_lcd_layer(painter, *this, PartRole::plot, "face", declared.face.bounds, declared.face.drawn_state_set(),
+                            face_inputs);
     if (box.width == 0U || box.height == 0U) return;
     PartGeneratorInputs needle_inputs =
         detail::lcd_lamp_inputs(level_, settings.film, lamp_color.read(), ratio, lamp_moving_);
     needle_inputs.content = needle_placement_;
-    const Rect sprite{client.x + static_cast<double>(box.left) / scale, client.y + static_cast<double>(box.top) / scale,
-                      static_cast<double>(box.width) / scale, static_cast<double>(box.height) / scale};
-    detail::paint_lcd_layer(painter, *this, PartRole::indicator, "needle", sprite, states, needle_inputs);
+    detail::paint_lcd_layer(painter, *this, PartRole::indicator, "needle", declared.needle.drawn_bounds(),
+                            declared.needle.drawn_state_set(), needle_inputs);
 }
 
 // A gauge takes no input: the pointer reaches whatever lies beneath it.
@@ -365,6 +373,23 @@ void LcdGauge::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.needle = PartGeometry::from_bounds(
         Rect{client.x + placed.pivot_x - hub, client.y + placed.pivot_y - hub, hub * 2.0, hub * 2.0});
     record.glass = PartGeometry::from_bounds(client);
+    // Drawn: the needle as the sprite over its pixel box at the surface
+    // scale and the theme's needle settings, as on_paint places it; face
+    // and needle in the gauge's states.
+    const Settings settings = resolve_settings();
+    const double device = surface_scale();
+    const DeviceExtent extent = detail::lcd_device_extent(Size{client.width, client.height}, device);
+    if (extent.width != 0U && extent.height != 0U) {
+        const engine_lcd::LcdGaugeGeometry drawn_geometry = engine_lcd::lcd_gauge_geometry(extent, settings.needle.sweep);
+        const engine_lcd::LcdPixelBox box =
+            engine_lcd::lcd_needle_box(settings.needle, drawn_geometry, ratio_of(value.read()), extent);
+        record.needle.drawn.set(Rect{client.x + static_cast<double>(box.left) / device,
+                                     client.y + static_cast<double>(box.top) / device,
+                                     static_cast<double>(box.width) / device, static_cast<double>(box.height) / device});
+    }
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.face.drawn_states.set(drawn_states);
+    record.needle.drawn_states.set(drawn_states);
     write_parts(anatomy(), lcd_gauge_part_fields, record, geometry);
 }
 

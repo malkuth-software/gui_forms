@@ -129,6 +129,29 @@ PreparedTextStatus PreparedSkiaFrame::begin(const Size size, const double scale,
     }
     const int width = static_cast<int>(width_value);
     const int height = static_cast<int>(height_value);
+    return begin_pixels(width, height, size, scale, damage);
+}
+bool PreparedSkiaFrame::matches(const detail::RasterExtent& extent) const noexcept {
+    const DeviceExtent device = extent.device();
+    const bool result = front_ && static_cast<std::uint32_t>((*front_).width()) == device.width &&
+                        static_cast<std::uint32_t>((*front_).height()) == device.height &&
+                        extent.scale().value() == front_scale_;
+    return result;
+}
+PreparedTextStatus PreparedSkiaFrame::begin(const detail::RasterExtent& extent, DamageRegion& damage) {
+    if (stxlib::current_thread() != executor_) return PreparedTextStatus::wrong_executor;
+    if (active_) return PreparedTextStatus::busy;
+    const DeviceExtent device = extent.device();
+    const double scale = extent.scale().value();
+    if (device.width == 0U || device.height == 0U || scale < 0.5 || scale > 4.0) {
+        return PreparedTextStatus::invalid_geometry;
+    }
+    if (device.width > 16384U || device.height > 16384U) return PreparedTextStatus::budget_exceeded;
+    return begin_pixels(static_cast<int>(device.width), static_cast<int>(device.height), extent.logical().size(),
+                        scale, damage);
+}
+PreparedTextStatus PreparedSkiaFrame::begin_pixels(const int width, const int height, const Size size,
+                                                   const double scale, DamageRegion& damage) {
     const std::size_t count = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
     if (count > pixel_limit) return PreparedTextStatus::budget_exceeded;
     try {
@@ -154,7 +177,8 @@ PreparedTextStatus PreparedSkiaFrame::begin(const Size size, const double scale,
             const Rect clipped = Rect::intersection(rect, extent);
             bounded_damage.add(clipped);
         }
-        const bool reuse = matches(size, scale) && front_authorities_.current() && !bounded_damage.empty() && !full_damage(bounded_damage, size);
+        const bool same_front = matches(size, scale) && (*front_).width() == width && (*front_).height() == height;
+        const bool reuse = same_front && front_authorities_.current() && !bounded_damage.empty() && !full_damage(bounded_damage, size);
         candidate_authorities_.clear();
         SkCanvas& target = *(*candidate_).getCanvas();
         target.restoreAll();

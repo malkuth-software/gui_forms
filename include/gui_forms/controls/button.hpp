@@ -52,6 +52,11 @@ public:
         PartGeometry region;
         PartGeometry face;
         PartGeometry icon;
+        // A mark the button's painter draws in place of an image
+        // (PartRole::glyph, PartPaint::mark): a derived button such as
+        // PlaySuite's command capsule keys it "glyph", so a theme reaches it
+        // as `button::part(glyph)`. It shares the icon's slot.
+        PartGeometry glyph;
         PartGeometry label;
         PartGeometry preselect;
         PartGeometry focus;

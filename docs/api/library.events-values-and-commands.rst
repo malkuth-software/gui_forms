@@ -241,7 +241,7 @@ Related types
 
    ``#include <gui_forms/event/delegate/delegate.hpp>`` (:src:`source <include/gui_forms/event/delegate/delegate.hpp>`)
 
-   A Delegate binds invocation only. It neither owns nor extends the lifetime of its target; Event subscription and Component revocation remain separate. Binding stores one object/context pointer and one compile-time-selected thunk. The target is application code: the thunk calls it behind the fail-fast gate (gui_forms/detail/fail_fast_gate.hpp, site "delegate.callback"), so an exception leaving it is reported and ends the process instead of unwinding into the library frame that invoked the delegate (STXC A5, class (b)). Invoking a delegate therefore never throws, and allocates nothing. Where the caller's contract gives an exception a channel (a BackgroundWorker's work, a binding's format or parse handler, a Value's validating handler), the caller invokes through call_delivering instead, and a std::exception from the target comes back to it to deliver there.
+   A Delegate binds invocation only. It neither owns nor extends the lifetime of its target; Event subscription and Component revocation remain separate. Binding stores one object/context pointer and one compile-time-selected thunk. The target is application code: the thunk calls it behind the fail-fast gate (gui_forms/detail/fail_fast_gate.hpp, site "delegate.callback"), so an exception leaving it is reported and ends the process instead of unwinding into the library frame that invoked the delegate (STXC A5, class (b)). Invoking a delegate therefore never throws, and allocates nothing. Where the caller's contract gives an exception a channel (a BackgroundWorker's work, a binding's format or parse handler, a Value's validating handler), the caller invokes through call_delivering instead, and a std::exception from the target comes back to it to deliver there. Invoking a delegate is itself a call-out (gui_forms/event/call_out/ call_out.hpp): the library passes its caller's token (``delegate(caller, arguments...)``), and the call returns, [[nodiscard]], whether that caller survived the target, so the compiler holds every raise to the check. A site that cannot continue returns through its declared edge. The caller-less form is for application code and for a caller that the target cannot destroy (CallOutCaller::held_by_caller); it returns true.
 
 
    .. rubric:: Construction
@@ -255,9 +255,11 @@ Related types
 
    .. cpp:function:: template <typename Object, void (Object::*Method)(Arguments...) const> static constexpr Delegate bind(const Object& object) noexcept
 
-   .. cpp:function:: void call_delivering(std::exception_ptr& delivered, Arguments... arguments) const noexcept
+   .. cpp:function:: template <std::same_as<detail::CallOutCaller> Caller> bool call_delivering(const Caller& caller, std::exception_ptr& delivered, Arguments... arguments) const noexcept
 
-      As operator(), but a std::exception the target throws is kept in ``delivered`` (passed empty) for the caller to deliver through its contract's channel; any other exception still fails fast.
+      As the call, but a std::exception the target throws is kept in ``delivered`` (passed empty) for the caller to deliver through its contract's channel; any other exception still fails fast.
+
+   .. cpp:function:: bool call_delivering(std::exception_ptr& delivered, Arguments... arguments) const noexcept
 
    .. cpp:type:: Thunk = void (*)(void*, std::exception_ptr*, Arguments...) noexcept
 

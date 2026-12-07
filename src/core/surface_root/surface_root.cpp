@@ -8,6 +8,7 @@
 #include "requests/alert_route.hpp"
 
 #include "../dispatcher/state/dispatcher_state.hpp"
+#include "../failure/fail_fast.hpp"
 // The constructor destroys its built members if a later one throws, so every
 // member held through a forward-declared type must be complete here.
 #include "tool_tips/tool_tip_presenter.hpp"
@@ -31,13 +32,26 @@ template <std::size_t Size, std::size_t Alignment>
 const std::int32_t detail::SurfaceRootLayout<Size, Alignment>::marker = 1;
 template struct detail::SurfaceRootLayout<sizeof(SurfaceRoot), alignof(SurfaceRoot)>;
 
+// The client area a root is made with: a client value, so NaN, an infinity
+// or a negative side throws as resize_surface does.
+detail::ExtentSize SurfaceRoot::checked_client_extent(const Size client_size) {
+    const std::optional<detail::ExtentSize> extent = detail::ExtentSize::of(client_size);
+    if (!extent) {
+        throw std::invalid_argument("GUI.Forms client size must be finite and not negative");
+    }
+    return *extent;
+}
+
 SurfaceRoot::SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationResources> resources)
     : root_thread_(stxlib::current_thread()),
       dispatcher_state_(gui_forms::detail::make_library_shared<detail::DispatcherState>(root_thread_)),
-      root_(std::move(root)), client_size_(client_size),
+      root_(std::move(root)), client_extent_(checked_client_extent(client_size)),
       theme_(resources ? (*resources).theme_ptr() : default_theme()),
       resources_(std::move(resources)),
       lifetime_(gui_forms::detail::make_library_shared<detail::WindowLifetime>()) {
+    // Part painting reaches the root's presenting services through its
+    // segment's header (stage C, 2.7).
+    segment_.set_recording_services(this);
     // A theme with no light variant shows GUI.Forms' own light theme.
     if (resources_) theme_ = scheme_theme((*resources_).theme_ptr());
     // The part raster cache is sized for the client area it starts with.
@@ -46,7 +60,7 @@ SurfaceRoot::SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<Ap
 }
 
 void SurfaceRoot::publish_surface_facts() noexcept {
-    detail::tracker::SurfaceFacts& facts = control_table_.writable_surface_facts();
+    detail::tracker::SurfaceFacts& facts = segment_.writable_surface_facts();
     if (!(facts.presentation == presentation_settings_)) {
         facts.presentation = presentation_settings_;
         ++facts.presentation_serial;
@@ -55,10 +69,13 @@ void SurfaceRoot::publish_surface_facts() noexcept {
     facts.scale = scale_;
     facts.active = active_;
     facts.focus_cue_visible = focus_cue_visible_;
+    // The theme choice (stage C, 2.8).
+    facts.theme_override = overrides_ != nullptr && (*overrides_).theme ? (*overrides_).theme.get() : nullptr;
+    facts.resources = resources_.get();
 }
 
 void SurfaceRoot::note_focused_record(const Control* const focused) noexcept {
-    detail::tracker::SurfaceFacts& facts = control_table_.writable_surface_facts();
+    detail::tracker::SurfaceFacts& facts = segment_.writable_surface_facts();
     facts.focused = focused == nullptr ? nullptr : &detail::ControlTreeAccess::record(*focused);
 }
 
@@ -76,7 +93,18 @@ WindowRef SurfaceRoot::window_ref() const {
 }
 
 bool SurfaceRoot::check_access() const noexcept {
+    check_root_poison();
     return stxlib::current_thread() == root_thread_;
+}
+
+void SurfaceRoot::check_root_poison() const noexcept {
+#if !defined(NDEBUG)
+    if (root_poison_.code != RootPoison::alive) {
+        detail::fail_fast("surface_root.poison", root_poison_.code == RootPoison::destroyed
+                                                     ? "a window or surface root was used after its destruction"
+                                                     : "a window or surface root's storage is not a live root");
+    }
+#endif
 }
 
 void SurfaceRoot::verify_access(std::string_view operation) {
@@ -84,6 +112,7 @@ void SurfaceRoot::verify_access(std::string_view operation) {
 }
 
 void SurfaceRoot::require_root_thread(std::string_view operation) {
+    check_root_poison();
     if (stxlib::current_thread() == root_thread_) {
         return;
     }

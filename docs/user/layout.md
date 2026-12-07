@@ -443,11 +443,18 @@ The window enforces this in every build:
   `scroll_in_own_arrange`.
 - Finding the control under the pointer for a tooltip reads the kept
   layout and flushes none.
+- Nothing lays out while the frame describes or draws. A geometry read then
+  reads the committed geometry, and a layout mark waits for the next frame
+  ([The order of a frame](retained-tree.md#the-order-of-a-frame)).
 
 Each of these is recorded once per control in `layout_diagnostics()`
 (an error naming the control's stable identity) and written once to the
 standard error stream as `gui-forms: layout diagnostic <code>: control
 '<id>'`. A control that trips one breaks the rules above; fix the control.
+
+[Retained-mode layout](retained-layout.md) says what a layout depends on,
+how the window places a moved control without arranging it, and how a
+control keeps a long text layout.
 
 To prove it in your own tests, call `measure_pointer_motion`
 (`gui_forms/layout/diagnostics/pointer_motion_probe.hpp`): open the largest

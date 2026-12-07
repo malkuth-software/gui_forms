@@ -4,11 +4,14 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "metrics_view_ic_checks.hpp"
 
+#include <stxlib/numeric_text.hpp>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <sstream>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace gui_forms {
@@ -50,6 +53,37 @@ std::string MetricsView::metrics_text() const {
     return text.str();
 }
 
+namespace {
+
+// Appends a count in decimal, then its label.
+void append_count(std::string& text, const std::uint64_t value, const char* const label) {
+    const stxlib::text::NumberText number = stxlib::text::to_text(value);
+    const stxlib::TextView digits = number.view();
+    text.append(digits.data(), digits.count());
+    text += label;
+}
+
+} // namespace
+
+std::string MetricsView::frame_text() const {
+    if (window() == nullptr) return std::string{};
+    const FrameDrawCounts drawn = (*window()).frame_draw_counts();
+    if (!drawn.through_plan) return "Frame: drawn through the transaction";
+    std::string text = "Frame: ";
+    append_count(text, drawn.gathered_items, " items · ");
+    append_count(text, drawn.runs, " runs · ");
+    append_count(text, drawn.dropped_calls, " calls left out · ");
+    append_count(text, drawn.kernel_items, " by kernel · ");
+    append_count(text, drawn.by_call_items, " by call · ");
+    append_count(text, drawn.window_chunk_commands, " window commands · ");
+    append_count(text, drawn.hidden_items, " hidden (");
+    append_count(text, static_cast<std::uint64_t>(std::round(drawn.hidden_area)), " px) · ");
+    append_count(text, drawn.levels, " levels · ");
+    append_count(text, drawn.runs_to_workers, " on workers · ");
+    append_count(text, drawn.dropped_items, " dropped");
+    return text;
+}
+
 void MetricsView::on_paint(Painter& painter, Rect) {
     const Rect bounds{0.0, 0.0, committed_arranged_bounds().width,
                       committed_arranged_bounds().height};
@@ -71,12 +105,13 @@ void MetricsView::on_paint(Painter& painter, Rect) {
         ? painted : painted.substr(0U, split);
     const std::string second = split == std::string::npos
         ? std::string{} : painted.substr(split + 3U);
-    painter.draw_text_utf8({16.0 * s, 48.0 * s}, first,
-                           effective_font({FontRole::content, 11.0, 400, false}),
-                           style_.face);
-    if (!second.empty()) {
-        painter.draw_text_utf8({16.0 * s, 68.0 * s}, second,
-                               effective_font({FontRole::content, 11.0, 400, false}),
+    // The figures in two lines and the frame's line, each in its own row; an
+    // empty line leaves its row blank.
+    const std::array<std::string, 3> lines{first, second, frame_text()};
+    for (std::size_t row = 0U; row < lines.size(); ++row) {
+        if (lines[row].empty()) continue;
+        const double y = 48.0 + 20.0 * static_cast<double>(row);
+        painter.draw_text_utf8({16.0 * s, y * s}, lines[row], effective_font({FontRole::content, 11.0, 400, false}),
                                style_.face);
     }
 }

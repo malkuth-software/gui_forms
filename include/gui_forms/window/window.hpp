@@ -36,6 +36,9 @@ class Application;
 namespace detail {
 // A window's toasts (src/core/window/toasts/toast_presenter.hpp).
 class ToastPresenter;
+// A window's warm Popup windows (src/core/window/native_popup/popup_standby.hpp),
+// held only by pointer here.
+class PopupStandby;
 }
 
 // A top-level window: a SurfaceRoot (its control tree, thread and
@@ -117,10 +120,12 @@ public:
     // host, host_attached is false and only the window's own fields are
     // filled. UI thread.
     [[nodiscard]] WindowShapingReport shaping_report() const;
-    // Host-only: the native window entered or left full screen. A band
+    // Host-only: the native window's state (HostWindowStateEvent). A band
     // declared WindowBandFullScreen::hides gives up its reservation in full
-    // screen (a layout each way). UI thread.
-    void report_full_screen(bool full_screen);
+    // screen (a layout each way); a minimized window rests as an occluded
+    // one (no motion, resting timers, no paint) whatever the host's
+    // occlusion report says. UI thread.
+    void report_native_window_state(NativeWindowState state);
     // The corners this window asks its host for (owner, 2026-11-08, answer
     // 4): sent at once while a host is attached, and when one attaches. The
     // band follows what the host reports (band_snapshot().corners), not the
@@ -129,7 +134,7 @@ public:
     // a value outside the enumeration, changing nothing. UI thread.
     void set_corner_preference(WindowCornerPreference preference);
     [[nodiscard]] WindowCornerPreference corner_preference() const noexcept {
-        return band_.corner_preference;
+        return owned_band().corner_preference;
     }
 
     // Records one live-surface frame the host copied to the screen. Live
@@ -437,6 +442,98 @@ public:
     // The bound area, or null.
     [[nodiscard]] WindowDocumentArea* document_area() const noexcept { return document_area_; }
 
+    // Painting, damage and the captures: the frame sequence the presenting
+    // surfaces share (src/core/window/frame/frame_sequence.hpp), which the
+    // window's entry points forward to.
+    // Native host borrows its painter until shutdown; clear before destroying it.
+    // Created framebuffers own their rendering state independently of the host.
+    void set_framebuffer_painter(Painter* painter);
+    // A picture of a control and its descendants as the window last laid
+    // them out (stage DK phase D3: the drag stamp, owner decision D1): the
+    // subtree's retained display chunks are replayed, every paint plane in
+    // order, into an offscreen framebuffer of the host's own CPU raster at
+    // `scale` device pixels per logical unit, and the pixels are registered
+    // as one of this window's images (its application's, where it shares
+    // ApplicationResources; premultiplied BGRA). The in-surface overlays a
+    // control of the subtree owns (an ErrorProvider's icons, an open
+    // drop-down; exhibit gap E3) are drawn over it, clipped to its bounds.
+    // Areas the subtree does not paint stay transparent; the window's
+    // backplane is not drawn.
+    // None, changing nothing, while no framebuffer painter is installed (a
+    // headless window, a host whose fonts are not ready), during a paint,
+    // for a control of another window or not shown, for a scale outside
+    // (0, 8], or when the framebuffer or the image registry refuses.
+    // Cost: one replay of the subtree into ceil(width * scale) by
+    // ceil(height * scale) pixels and one copy of them into the registry;
+    // chunks the replay had to rebuild damage the window for its next paint;
+    // at another scale than the window's every control is recorded afresh
+    // at `scale` (exhibit gap E2) and the retained chunks are untouched.
+    // The image lives until release_control_snapshot or the window's end.
+    // The window is painting while it records and replays, as
+    // capture_window says.
+    [[nodiscard]] stxlib::Optional<ControlSnapshot> snapshot_control(const Control::Ptr& control, double scale);
+    // The whole window as it presents itself (owner request 2026-11-09):
+    // its backplane (the theme's window material, cleared where a
+    // non-opaque backdrop is granted), every paint plane of its content,
+    // its in-surface overlays unless `options` leaves them out, and its
+    // outer band, replayed from the retained display after any pending
+    // layout into an offscreen framebuffer of the host's own CPU raster,
+    // as snapshot_control does. What the host composites outside the
+    // window's pixels (the system backdrop, native frame and shadow) is not
+    // drawn. Callable whenever the window is not painting, at any time
+    // after the host attached, so a screenshot or a test needs no timer.
+    // None, changing nothing, while no framebuffer painter is installed (a
+    // headless window, a host whose fonts are not ready), during a paint,
+    // for an empty window, for a scale outside (0, 8], or when the
+    // framebuffer refuses. Cost: one replay of the window into
+    // ceil(width * scale) by ceil(height * scale) pixels and one copy of
+    // them; chunks the replay had to rebuild damage the window for its next
+    // paint, and at another scale every control is recorded afresh at it,
+    // as snapshot_control says. While it records and replays, the window is painting, as in
+    // paint: an ImageAtlas fill made by a paint callback is deferred and
+    // written when the capture ends (so the capture shows the slot's old
+    // pixels and the next paint or capture the new ones), and input
+    // dispatched meanwhile is deferred. On the UI thread (std::logic_error
+    // elsewhere).
+    [[nodiscard]] std::optional<WindowCapture> capture_window(const WindowCaptureOptions& options = {});
+    // One control and its descendants as the window presents them (owner
+    // request 2026-11-11, the theme palette): after any pending layout, the
+    // backplane (unless `options` leaves it out) and every paint plane of
+    // the subtree over the control's bounds grown by `options.margin` and
+    // clipped to the window, replayed into an offscreen framebuffer of the
+    // window's CPU raster, as capture_window does; the capture owns its
+    // pixels (no image is registered, unlike snapshot_control). The
+    // in-surface overlays a control of the subtree owns are drawn over it
+    // unless `options` leaves them out (exhibit gap E3); siblings,
+    // ancestors' own paint and other overlays are not drawn. `logical_size` is
+    // the area's size. None, changing nothing, while no framebuffer
+    // painter is installed (a headless window without an
+    // OffscreenAttachment, a host whose fonts are not ready), during a
+    // paint, for a control of another window or not shown, for an empty
+    // area, for a scale outside (0, 8] or a refused margin, or when the
+    // framebuffer refuses. Cost: one replay of the subtree into the area's
+    // device pixels and one copy of them; rebuilt chunks and other scales
+    // as snapshot_control says. The window is painting while it
+    // records and replays, as capture_window says. On the UI thread
+    // (std::logic_error elsewhere).
+    [[nodiscard]] std::optional<WindowCapture> capture_control(const Control::Ptr& control,
+                                                             const ControlCaptureOptions& options = {});
+    // Returns an exact presentation receipt only when a complete candidate
+    // replay remains current for its surface epoch. Ignoring the result is
+    // valid for renderer-neutral inspection; a native host must require it.
+    stxlib::Optional<PaintReceipt> paint(
+        Painter& painter, Rect requested_damage = {});
+    // Damage-preserving paint (stage DP): one lease and one receipt for a
+    // bounded set of rectangles, each painted under its own clip so pixels
+    // between them are untouched. Rectangles that overlap or nearly touch are
+    // merged first; more than DamageRegion::maximum_rectangles collapse to
+    // their bounds. An empty set paints the accumulated damage rectangles
+    // rather than their bounding box.
+    stxlib::Optional<PaintReceipt> paint(
+        Painter& painter, std::span<const Rect> requested_damage);
+    [[nodiscard]] DamageRegion take_damage();
+    [[nodiscard]] DamageRegion take_damage(PaintPlane plane);
+
 private:
     friend struct WindowTextCapability<Window>;
     friend struct WindowIconCapability<Window>;
@@ -450,8 +547,6 @@ private:
     friend struct WindowStartPositionCapability<Window>;
     friend struct WindowShowInTaskbarCapability<Window>;
     friend struct WindowMinimumSizeCapability<Window>;
-    // SurfaceRoot::set_framebuffer_painter calls notice_framebuffer_available.
-    friend class SurfaceRoot;
     // The capabilities' hooks, chosen by the cell's type.
     void prepare_write(const decltype(text)& cell, std::string& incoming);
     void written(const decltype(text)& cell);
@@ -553,6 +648,14 @@ private:
         Rect placed_destination{};
         Rect placed_clip{};
         std::vector<Rect> placed_overlays{};
+        // The paint bounds of what is drawn above the surface in its own
+        // planes (collect_painted_above), kept while the cover key holds.
+        std::vector<Rect> above_covers{};
+        std::uint64_t above_layout_pass{};
+        std::uint64_t above_semantic_generation{};
+        std::uint64_t above_mutation_sequence{};
+        Size above_client_size{};
+        bool above_known{};
         LiveSurfaceWakeConnection idle_wake{};
         std::uint64_t observed_epoch{};
         std::uint64_t observed_generation{};
@@ -567,12 +670,20 @@ private:
     };
     using LiveSurfaceRegistrationMap =
         std::unordered_map<std::uint64_t, LiveSurfaceRegistration>;
-    // A framebuffer painter was attached (SurfaceRoot::set_framebuffer_painter):
+    // A framebuffer painter was attached (set_framebuffer_painter):
     // posts LiveSurfacePairingListener::live_surface_framebuffer_available to
     // every registration's listener.
     void notice_framebuffer_available();
     void collect_visible_overlay_rectangles(
         const Control::Ptr& control, std::vector<Rect>& rectangles) const;
+    // The window pixels drawn above `live`'s surface outside the overlay
+    // plane: the paint bounds of its descendants and of every control that
+    // paints after it (the later siblings of it and of each ancestor, with
+    // their subtrees). Overlay-plane controls are left to the overlay
+    // rectangles. A live frame's copy leaves these pixels to retained
+    // painting, as it leaves an overlay's.
+    void collect_painted_above(const Control& live, std::vector<Rect>& rectangles) const;
+    void collect_painted_subtree(const Control& control, std::vector<Rect>& rectangles) const;
     // The window pixels an overlay attachment (a menu, a tooltip, a drop-
     // down) covers: its root's paint bounds, shadow included, and any
     // descendant's that leave them (owner ruling D6: the live lane is

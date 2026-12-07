@@ -51,6 +51,8 @@ struct RingLighting final {
 
 // Paints every dot of `ring` for `owner` with `states` (the owner's anatomy
 // states; a lit dot adds selected). Nothing for an empty ring or count 0.
+// Each dot is a piece of its part (the owner publishes the ring's square),
+// keyed by the part's name with the dot's index.
 void paint_ring(Painter& painter, const Control& owner, const RingPlacement& ring, const RingLighting& lighting,
                 AnatomyStateSet states);
 

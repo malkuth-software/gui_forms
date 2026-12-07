@@ -220,6 +220,7 @@ void reply_tool(void* context, const ModelToolCall& call, ModelToolReply& reply)
     const ToolFailure* const failure = made.failure_value();
     if (failure != nullptr) {
         reply.fail((*failure).error, (*failure).message.c_str(), (*failure).hint.c_str());
+        static_cast<void>(reply.text((*failure).text.data(), (*failure).text.size()));
         return;
     }
     const ToolSuccess* const success = made.success_value();

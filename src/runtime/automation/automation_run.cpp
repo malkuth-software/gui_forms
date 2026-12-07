@@ -3,6 +3,7 @@
 
 #include "../../core/application/application_state.hpp"
 #include "../../core/host/session/session_directory.hpp"
+#include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/allocation/library_memory/program_allocator.hpp"
 #include "gui_forms/automation/marks/automation_marks.hpp"
@@ -195,6 +196,7 @@ bool read_launch_argument(std::string_view argument, const std::string* next, Au
     if (argument == "--mcp-fcfs") launch.fcfs = true;
     if (argument == "--mcp-appearance-review") launch.appearance_review = true;
     if (argument == "--mcp-socket") launch.print_socket = true;
+    if (argument == "--mcp-diagnostics") launch.diagnostics = true;
     if (argument == "--help") launch.print_help = true;
     if (argument == "--mcp-help") {
         launch.print_mcp_help = true;
@@ -238,6 +240,7 @@ AutomationLaunch read_automation_launch() {
     const std::string variable = environment_value("GUI_FORMS_MCP");
     if (variable == "shared") launch.shared = true;
     if (variable == "fcfs") launch.fcfs = true;
+    if (environment_value("GUI_FORMS_MCP_DIAGNOSTICS") == "1") launch.diagnostics = true;
     // Both asked: shared, the launch that asks the user.
     if (launch.shared) launch.fcfs = false;
 #endif
@@ -283,6 +286,14 @@ ControlSettings control_settings(const AutomationLaunch& launch) noexcept {
     return settings;
 }
 
+// The core's settings: the defaults, with the diagnostics sections served
+// in a release build when the launch opted in.
+AutomationSettings core_settings(const AutomationLaunch& launch) noexcept {
+    AutomationSettings settings{};
+    settings.diagnostics = launch.diagnostics;
+    return settings;
+}
+
 } // namespace
 
 // ---- the run ----------------------------------------------------------------------
@@ -308,7 +319,8 @@ stxlib::Duration stxlib_interval(const FrameInterval interval) noexcept {
 } // namespace
 
 AutomationRun::AutomationRun(AutomationLaunch launch)
-    : launch_(std::move(launch)), control_(control_settings(launch_), &presenter_), core_(control_) {
+    : launch_(std::move(launch)), control_(control_settings(launch_), &presenter_),
+      core_(control_, core_settings(launch_)) {
     presenter_.bind_control(&control_);
     presenter_.set_unsigned(launch_.appearance_review);
     presenter_.set_console_log(&console_log_);
@@ -652,7 +664,8 @@ void AutomationRun::stdio_ended() noexcept {
     // session ends and control returns to the user; the program stays up
     // for the command folder and the socket. A connection on either that
     // is live keeps its session: only the stdio client's work is dropped.
-    if (connections_.load() > 0) {
+    // A client attaching counts as live from its accept (AttachSessionGate).
+    if (session_gate_.stdio_end_outcome() == StdioEndOutcome::drop_model_work) {
         core_.drop_model_work();
         return;
     }
@@ -801,7 +814,36 @@ AttachProgram AutomationRun::attach_program() {
     return program;
 }
 
+namespace {
+
+// Releases a connection begin_attached counted when the attach returns
+// without serving (a refusal, or an exception through it). Dismissed once
+// the attach completed. Owner: begin_attached's frame.
+class AttachRefusal final {
+public:
+    explicit AttachRefusal(AutomationRun& run) noexcept : run_(run) {}
+    AttachRefusal(const AttachRefusal&) = delete;
+    AttachRefusal& operator=(const AttachRefusal&) = delete;
+    AttachRefusal(AttachRefusal&&) = delete;
+    AttachRefusal& operator=(AttachRefusal&&) = delete;
+    ~AttachRefusal() {
+        if (!dismissed_) run_.attach_refused();
+    }
+    void dismiss() noexcept { dismissed_ = true; }
+
+private:
+    AutomationRun& run_;
+    bool dismissed_{};
+};
+
+} // namespace
+
 bool AutomationRun::begin_attached(const AttachClient& client, const CallStop* stop, std::string& refusal) {
+    // Live from here, before its session begins: a stdio end the UI thread
+    // runs while it attaches drops the stdio client's work and leaves the
+    // session to it (AttachSessionGate). A refusal below releases it.
+    session_gate_.attaching();
+    AttachRefusal release(*this);
     // A client that connects as soon as the socket appears waits for the
     // first window, as standard input's does (serving starts after the
     // first window's ready callback); the server's stop ends the wait.
@@ -823,8 +865,17 @@ bool AutomationRun::begin_attached(const AttachClient& client, const CallStop* s
         refusal = std::string("the program could not take the connection: ") + failure.what();
         return false;
     }
-    connections_.fetch_add(1);
+    release.dismiss();
     return true;
+}
+
+void AutomationRun::attach_refused() noexcept {
+    // The last live client was refused after standard input ended: the
+    // stdio end's rule, deferred while it attached, ends the session now.
+    if (!session_gate_.refused()) return;
+    // post_stdio_ended posts to a live window and returns when there is
+    // none; what it throws (an allocation) is a defect, stopped at the gate.
+    gui_forms::detail::call_failing_fast("automation.attach_refused", &AutomationRun::post_stdio_ended, *this);
 }
 
 bool AutomationRun::serve_attached(McpTransport& transport, std::string& error) {
@@ -858,7 +909,7 @@ void AutomationRun::end_attached(const McpTransport* transport) noexcept {
             break;
         }
     }
-    if (connections_.fetch_sub(1) != 1) return;
+    if (!session_gate_.ended()) return;
     const WindowDispatcher dispatcher = home_dispatcher();
     if (!dispatcher.window_alive()) return;
     try {
@@ -907,6 +958,7 @@ std::string console_reply(const ToolReply& reply) {
     std::string text = "error: " + std::string(tool_error_name(failure.error)) + ": " + failure.message;
     if (!failure.hint.empty()) text += "\nhint: " + failure.hint;
     if (!failure.detail_json.empty()) text += "\n" + failure.detail_json;
+    if (!failure.text.empty()) text += "\n" + failure.text;
     return text;
 }
 
@@ -1202,8 +1254,12 @@ void require_library_allocator_if_asked() {
                                    "  --mcp-help [path]\n"
                                    "                  print the help tree (the top, a group, one tool by dotted path,\n"
                                    "                  a topic) and exit, connecting to nothing\n"
+                                   "  --mcp-diagnostics\n"
+                                   "                  serve inspect's diagnostics (versions, frame, parts) in a\n"
+                                   "                  release build; a debug build always serves them\n"
                                    "  --help          print this and exit\n"
-                                   "GUI_FORMS_MCP_ATTACH=0 turns the socket off.\n"
+                                   "GUI_FORMS_MCP_ATTACH=0 turns the socket off; GUI_FORMS_MCP_DIAGNOSTICS=1 is\n"
+                                   "--mcp-diagnostics.\n"
                                    "\n"
                                    "More: https://gui-forms.readthedocs.io/en/latest/user/talk-to-a-program.html\n",
                                    identity.c_str()));

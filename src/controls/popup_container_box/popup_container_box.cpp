@@ -1,11 +1,13 @@
 #include "gui_forms/controls/popup_container_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -20,6 +22,7 @@
 
 #include <stxlib/result.hpp>
 #include <stxlib/unique.hpp>
+#include <typeinfo>
 
 namespace gui_forms {
 
@@ -96,6 +99,8 @@ bool valid_extent(double extent) noexcept {
 } // namespace
 
 PopupContainerBox::PopupContainerBox(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(PopupContainerBox));
+    paint_declared_parts(typeid(PopupContainerBox));
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }
@@ -137,8 +142,12 @@ bool PopupContainerBox::show_popup() {
     const Rect field = absolute_bounds();
     Size size = popup_size_;
     if (size.width <= 0.0 || size.height <= 0.0) {
-        const Size desired = (*content_).measure(Size{maximum_popup_extent, maximum_popup_extent});
-        if (!is_alive()) return false;
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *content_,
+                                  Size{maximum_popup_extent, maximum_popup_extent}) ||
+            !is_alive()) {
+            return false;
+        }
         if (size.width <= 0.0) size.width = std::min(maximum_popup_extent, std::ceil(desired.width));
         if (size.height <= 0.0) size.height = std::min(maximum_popup_extent, std::ceil(desired.height));
     }
@@ -157,7 +166,8 @@ bool PopupContainerBox::show_popup() {
             *this, Delegate<>::bind<PopupContainerBox, &PopupContainerBox::on_overlay_revoked>(*this));
     }
     shown_ = true;
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     // The content takes the focus when it can (its focus target, or
     // itself); otherwise the field keeps it.
     static_cast<void>((*host).request_focus(content_));
@@ -172,7 +182,8 @@ bool PopupContainerBox::close_popup(PopupCloseReason reason) {
     const bool return_focus = focus_within_popup();
     shown_ = false;
     release_overlay();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     Window* const host = attached_window();
     if (return_focus && host != nullptr) static_cast<void>((*host).request_focus(retained));
     if (!is_alive()) return true;
@@ -222,7 +233,8 @@ void PopupContainerBox::on_overlay_revoked() {
     overlay_revoked_.disconnect();
     if (state.layer_) (*state.layer_).clear_content();
     state.layer_.reset();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::semantics);
+    invalidate_states();
     const PopupClosed closed{PopupCloseReason::cancelled};
     publish_change(popup_closed_, closed);
 }
@@ -230,14 +242,12 @@ void PopupContainerBox::on_overlay_revoked() {
 void PopupContainerBox::on_detached_from_window() noexcept {
     shown_ = false;
     release_overlay();
-    hot_ = false;
-    focused_ = false;
 }
 
 // -- layout and painting ------------------------------------------------------------------------------
 
 FontSpec PopupContainerBox::field_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.field);
+    const FontSpec font = text_font(product::typography(*this).field);
     return font;
 }
 
@@ -269,48 +279,50 @@ Size PopupContainerBox::measure(Size available) {
 }
 
 void PopupContainerBox::on_paint(Painter& painter, Rect) {
-    const Placement placed = placement();
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint well{.role = PartRole::well, .bounds = placed.well, .states = states,
+    const PopupContainerBox::Parts declared = parts();
+    PartPaint well{.role = PartRole::well, .bounds = declared.well.bounds, .states = declared.well.drawn_state_set(),
                    .family = ControlVisualRole::editor};
+    well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
-    PartPaint drop_down{.role = PartRole::actuator, .bounds = placed.actuator, .states = states,
+    PartPaint drop_down{.role = PartRole::actuator,
+                        .bounds = declared.actuator.bounds,
+                        .states = declared.actuator.drawn_state_set(),
                         .family = ControlVisualRole::choice};
+    drop_down.key.set(PartKey{"actuator", {}, {}});
     paint_part(painter, *this, drop_down);
-    PartPaint disclosure{.role = PartRole::disclosure, .bounds = placed.glyph, .states = states,
+    PartPaint disclosure{.role = PartRole::disclosure,
+                         .bounds = declared.glyph.bounds,
+                         .states = declared.glyph.drawn_state_set(),
                          .family = ControlVisualRole::choice};
     disclosure.mark = shown_ ? PartMark::arrow_up : PartMark::arrow_down;
+    disclosure.key.set(PartKey{"glyph", {}, {}});
     paint_part(painter, *this, disclosure);
-    PartPaint content{.role = PartRole::content, .bounds = placed.label, .states = states,
+    PartPaint content{.role = PartRole::content,
+                      .bounds = declared.label.bounds,
+                      .states = declared.label.drawn_state_set(),
                       .family = ControlVisualRole::editor};
     content.text = lend_paint_text(text.read());
     content.font = field_font();
+    content.key.set(PartKey{"label", {}, {}});
     paint_part(painter, *this, content);
-    PartPaint ring{.role = PartRole::focus, .bounds = placed.well, .states = states,
+    PartPaint ring{.role = PartRole::focus, .bounds = declared.focus.bounds, .states = declared.focus.drawn_state_set(),
                    .family = ControlVisualRole::editor};
+    ring.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, ring);
 }
 
 // -- input ------------------------------------------------------------------------------------------
 
 void PopupContainerBox::on_focus_changed(bool focused) {
-    focused_ = focused;
-    invalidate(Dirty::paint | Dirty::semantics);
+    static_cast<void>(focused);
+    invalidate(Dirty::semantics);
 }
 
 void PopupContainerBox::on_mouse_move(MouseEventArgs& arguments) {
-    if (eligible_for_input() && !hot_) {
-        hot_ = true;
-        invalidate(Dirty::paint);
-    }
     Control::on_mouse_move(arguments);
 }
 
 void PopupContainerBox::on_mouse_leave() {
-    if (hot_) {
-        hot_ = false;
-        invalidate(Dirty::paint);
-    }
     Control::on_mouse_leave();
 }
 
@@ -402,11 +414,8 @@ const ControlAnatomy& PopupContainerBox::anatomy() const noexcept {
 
 AnatomyStateSet PopupContainerBox::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (hot_) states.insert(AnatomyState::hot);
     states.insert(shown_ ? AnatomyState::open : AnatomyState::closed);
     if (shown_) states.insert(AnatomyState::pressed);
-    if (focused_) states.insert(AnatomyState::focused);
-    if (focused_ && surface_focus_cue_visible()) states.insert(AnatomyState::focus_visible);
     return states;
 }
 
@@ -419,6 +428,12 @@ void PopupContainerBox::publish_part_geometry(std::span<PartGeometry> geometry) 
     record.actuator = PartGeometry::from_bounds(placed.actuator);
     record.glyph = PartGeometry::from_bounds(placed.glyph);
     record.focus = PartGeometry::from_bounds(placed.well);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.well.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
+    record.actuator.drawn_states.set(drawn_states);
+    record.glyph.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
     write_parts(anatomy(), popup_container_part_fields, record, geometry);
 }
 

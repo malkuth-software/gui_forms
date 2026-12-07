@@ -1,4 +1,5 @@
 #include "gui_forms/controls/form_layout.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../panel_anatomy.hpp"
 #include "../../label/horizontal_alignment_property.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -116,7 +117,9 @@ double FormLayout::caption_column(Size available) const {
     double widest = 0.0;
     for (const Row& row : rows_) {
         if (!shown_control(row)) continue;
-        const Size measured = (*row.caption).measure(available);
+        // Held: the row's caption, a library-made Label; its measure runs
+        // no application code.
+        const Size measured = detail::call_out_held_to(&Control::measure, *row.caption, available);
         widest = std::max(widest, measured.width);
     }
     return widest;
@@ -126,10 +129,12 @@ double FormLayout::row_height(const Row& row, double width) const {
     const Control::Ptr control = shown_control(row);
     if (!control) return 0.0;
     const double unbounded = std::numeric_limits<double>::infinity();
-    const Size caption_size = (*row.caption).measure({unbounded, unbounded});
+    // Held: the row's caption, a library-made Label.
+    const Size caption_size = detail::call_out_held_to(&Control::measure, *row.caption, Size{unbounded, unbounded});
     double control_height = row.height;
     if (control_height <= 0.0) {
-        const Size measured = (*control).measure({width, unbounded});
+        Size measured{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), measured, &Control::measure, *control, Size{width, unbounded})) return 0.0;
         control_height = measured.height;
     }
     const double result = std::max(caption_size.height, control_height);

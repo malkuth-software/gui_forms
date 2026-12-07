@@ -153,9 +153,10 @@ private:
     [[nodiscard]] engine_light::LampColour lit_colour() const noexcept;
     // The lens drawn as the theme's: the dark lens, then the lit lens over
     // it at the current power, clipped to the lens.
-    void paint_theme_lens(Painter& painter, const Placement& placed, AnatomyStateSet states);
+    // Rectangles and states from the part declaration (`declared`).
+    void paint_theme_lens(Painter& painter, const Parts& declared);
     // The lens composited from `bake` at the current power.
-    void paint_baked_lens(Painter& painter, const Placement& placed, AnatomyStateSet states,
+    void paint_baked_lens(Painter& painter, const Parts& declared,
                           std::shared_ptr<const engine_light::LightPlanes> bake);
     // The failing lamp's seed (engine_light::lamp_fault_flicker): a hash
     // of the stable id, so captures and tests repeat.
@@ -188,9 +189,8 @@ private:
     AnimationTimer sparkle_timer_;
     stxlib::Optional<FrameTime> sparkle_since_{};
     engine_light::LampGlints glints_{};
-    // The baked lens's last composite, kept between paints; released when
-    // the lamp leaves its window.
-    engine_light::LightPlaneRaster baked_lens_{};
+    // The baked lens's last composite is the presenter's, in its slot of the
+    // lamp's record (stage C, 2.7), released when the lamp leaves its window.
     // property_codemod begin IndicatorLamp (tools/property_families/indicator_lamp.json; generated, do not edit)
 public:
     // IndicatorLamp's property table: Control's entries, then its own.

@@ -30,6 +30,7 @@
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
 #include "gui_forms/theme/theme/resolved_font.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -77,18 +78,32 @@ struct StylePlace final {
     std::uint64_t subject_look{};
     std::uint64_t subject_inline{};
     std::string subject_type;
-    // The control's clarity and primary text font as the theme last gave
-    // them under this place. Each is a cascade of the control's own facts
-    // under the context above it, so they stand while the place does. They
-    // are forgotten when the place is made again, when a new style
-    // generation finds no context serving it (its ancestors are then read
-    // themselves), and when the window's media or the control's look or
-    // inline style are other rules than they were answered under.
+    // The control's clarity and text fonts as the theme last gave them
+    // under this place. Each is a cascade of the control's own facts under
+    // the context above it, so they stand while the place does. They are
+    // forgotten when the place is made again, when a new style generation
+    // finds no context serving it (its ancestors are then read themselves),
+    // and when the window's media or the control's look or inline style are
+    // other rules than they were answered under (forget_answers).
     bool clarity_known{};
     bool clarity{};
-    bool font_known{};
-    FontSpec font_own{};
-    ResolvedFont font{};
+    // One text font asked for: the own font it was asked with, and the
+    // theme's answer where `known`. A control may ask with more than one own
+    // font (a banner's bold title and its message): each is kept, so that
+    // neither asking replaces the other's answer.
+    struct KeptFont final {
+        FontSpec own{};
+        ResolvedFont font{};
+        bool known{};
+    };
+    static constexpr std::size_t kept_font_capacity = 4U;
+    // The own fonts asked for, the first `fonts_asked` entries: the
+    // settle's resolve pass writes each again (write_settled_resolutions).
+    // Never forgotten with the answers; past the capacity, the oldest entry
+    // gives its place to the new own font (fonts_next).
+    std::array<KeptFont, kept_font_capacity> fonts{};
+    std::uint8_t fonts_asked{};
+    std::uint8_t fonts_next{};
     MediaFacts answers_media{};
     std::uint64_t answers_look{};
     std::uint64_t answers_inline{};
@@ -118,16 +133,30 @@ public:
     // `effective`.
     [[nodiscard]] static KeptPlaceKey key_of(const Control& control, const Theme& effective,
                                              const CompiledThemeRules& rules);
-    // The control's clarity (Theme::declares_clarity) and primary text font
+    // The control's clarity (Theme::declares_clarity) and text font
     // (Theme::resolve_font for `own`) as kept with its place: false where
     // none is kept, or the control has no place. keep_ records an answer
     // just resolved. None of them fails: where a place cannot be had,
     // nothing is kept. Only the control's effective theme keeps and reads
-    // these answers (theme_resolution.cpp).
+    // these answers (theme_resolution.cpp). The kept_ reads change nothing
+    // (an answer kept under other media, look or inline style is not
+    // found); keep_ is called only inside the resolution writing scope
+    // (kept_resolutions.hpp).
+    // Forgets the clarity and every kept font answer, leaving the own
+    // fonts asked for.
+    static void forget_answers(StylePlace& place) noexcept;
+    // The entry kept for `own`, or null.
+    [[nodiscard]] static StylePlace::KeptFont* font_entry(StylePlace& place, const FontSpec& own) noexcept;
+    // The entry for `own`, taking a place for it where none is kept.
+    [[nodiscard]] static StylePlace::KeptFont& font_entry_for(StylePlace& place, const FontSpec& own) noexcept;
     [[nodiscard]] static bool kept_clarity(const Control& control, bool& clear) noexcept;
     static void keep_clarity(const Control& control, bool clear) noexcept;
     [[nodiscard]] static bool kept_font(const Control& control, const FontSpec& own, ResolvedFont& resolved) noexcept;
     static void keep_font(const Control& control, const FontSpec& own, const ResolvedFont& resolved) noexcept;
+    // A read of a text font outside the writing scope: the font it named
+    // (`own`) is a key the settle writes from now on (StylePlace::fonts);
+    // no answer is kept.
+    static void ask_font(const Control& control, const FontSpec& own) noexcept;
     // rules.resolve(facts) and rules.resolve_recipe_fields(facts) for a
     // part of `control`: the kept row where the control has a place, else
     // a fresh cascade into `scratch`. `facts` are the part's without
@@ -149,6 +178,9 @@ private:
     // window's media and the control's look and inline style; null where
     // it has no place.
     [[nodiscard]] static StylePlace* answers_of(const Control& control);
+    // Whether the place's kept answers were made under the window's media
+    // and the control's look and inline style as they are now.
+    [[nodiscard]] static bool answers_stand(const StylePlace& place, const Control& control);
     // The subject `facts` name under the control's place, with the facts'
     // ancestors attached where the subject or its cascade reads them; null
     // where the control has no place (the ancestors are attached then too).

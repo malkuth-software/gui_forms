@@ -27,6 +27,23 @@
 #include "macos_view_diagnostics.hpp"
 #include "macos_presentation.hpp"
 
+#include <cstdint>
+#include <optional>
+
+// Where the first-frame show stands (THROW_INVENTORY W6), one value in
+// place of the due flag beside the gate: none (no show under way, or it
+// ended), waiting (the gate holds the window off screen while the model
+// draws it), due (the gate released it and the view has not ordered it
+// front yet), ordered (ordered front, AppKit has not yet reported it
+// visible). While waiting, due or ordered the model draws the window
+// whatever AppKit's occlusion says (refreshOcclusion).
+enum class MacFirstShowPhase : std::uint8_t {
+    none,
+    waiting,
+    due,
+    ordered,
+};
+
 // Nullability: every object pointer in the declarations below is non-null
 // unless marked nullable. The pointer ivars are nil until the view sets
 // them up and again once it releases them (the runtime zeroes ivars), so
@@ -76,14 +93,22 @@ NS_ASSUME_NONNULL_BEGIN
     // probe enabled it.
     std::unique_ptr<MacDrawTrace> _drawTrace;
     CADisplayLink* _Nullable _displayLink;
+    // The occlusion the session last accepted (refreshOcclusion): written
+    // only from an accepted dispatch, so the view never believes the model
+    // occluded when the session refused to tell it.
     BOOL _hostOccluded;
-    // The full-screen state the session last accepted (notifyWindowState).
-    BOOL _windowStateReported;
-    BOOL _reportedFullScreen;
+    // AppKit's visibility as last notified (windowDidChangeOcclusionState:,
+    // and attach): the one input occlusion is derived from, with the first
+    // show's phase.
+    BOOL _appKitVisible;
+    // The window state the session last accepted (notifyWindowState).
+    std::optional<gui_forms::NativeWindowState> _reportedWindowState;
     // The safe insets the session last accepted (notifySafeInsets; stage VA).
     BOOL _safeInsetsReported;
     gui_forms::SafeInsets _reportedSafeInsets;
     std::vector<LiveSurfacePresentation> _pendingLivePresentations;
+    // drawRetainedRect: is running (gui_forms::host::DrawReentryGuard).
+    bool _drawing;
     // Objective-C++ constructs these vectors empty with the view. Reuse storage
     // across ticks; immutable leases survive producer reconfiguration until
     // this pass has finished consuming their pixels.
@@ -174,23 +199,31 @@ NS_ASSUME_NONNULL_BEGIN
     // those they covered at the last fade tick, and the fade timer, nil
     // while nothing shows. The timer retains a weak proxy, not the view.
     std::vector<std::byte> _overlayScratch;
+    // The device boxes of the rectangles a present draws, when it composes
+    // in the scratch frame (the overlay, the heat map, the band), reused.
+    std::vector<gui_forms::DevicePixelRect> _presentBoxes;
     std::vector<gui_forms::DevicePixelRect> _overlayRegions;
     std::vector<gui_forms::DevicePixelRect> _overlayDrawn;
+    // The logical areas the overlay's last fade tick asked AppKit to draw
+    // (answerInvalidationOverlayTick): a draw inside them presents the
+    // overlay again and paints nothing (overlay_fade_draw).
+    std::vector<GFRect> _overlayFadeAreas;
     NSTimer* _Nullable _overlayTimer;
     // The first-frame show gate (gui_forms/host/windowing/first_frame_show.hpp):
     // the window stays off screen until a frame is presented or the ceiling
     // passes. What the show does, fixed by the request: make the window key
     // (else only order it front), activate the application, and the owner
     // the window is re-attached to as a child before it is ordered front
-    // (observing; nil for none). _firstShowDue: a show the gate returned
-    // and the view has not performed yet; _firstShowDisplaying: the view is
-    // inside its own display of the hidden window, so a present there leaves
-    // the show to that display's caller.
+    // (observing; nil for none). _firstShowPhase: where the show stands
+    // (MacFirstShowPhase); _firstShowDisplaying: the view is inside its own
+    // display of the hidden window, so a present there leaves the show to
+    // that display's caller (a reentry guard of that call, not a state of
+    // the show).
     gui_forms::FirstFrameShowGate _firstShow;
     BOOL _firstShowTakesKey;
     BOOL _firstShowActivates;
     __weak NSWindow* _Nullable _firstShowParent;
-    BOOL _firstShowDue;
+    MacFirstShowPhase _firstShowPhase;
     BOOL _firstShowDisplaying;
 }
 - (instancetype)initWithModel:(std::unique_ptr<Window>)model
@@ -208,7 +241,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)notifyClosed;
 - (void)notifyClosedWithReason:(HostCloseReason)reason;
 - (void)notifyActivation:(BOOL)active;
+// AppKit's occlusion changed (or attach read it): the input the model's
+// occlusion is derived from (refreshOcclusion).
 - (void)notifyOcclusion:(BOOL)occluded;
+// Derives the model's occlusion from AppKit's visibility and the first
+// show's phase and reports it when it differs from what the session last
+// accepted.
+- (void)refreshOcclusion;
 // The native window moved on the screen, or began a move or a live resize:
 // what is placed against it from outside (a menu's Popup windows) closes
 // (SurfaceRoot::report_frame_moved). The window delegate decides when; a

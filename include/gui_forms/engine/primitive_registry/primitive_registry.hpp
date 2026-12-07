@@ -4,7 +4,7 @@
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/engine/part_generator/part_generator.hpp"
 #include "gui_forms/engine/part_shape/part_shape.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/surface_material/procedural_fill/procedural_fill.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
@@ -71,6 +71,13 @@ struct GUI_FORMS_API PrimitiveParameterDeclaration final {
 // `preparation_per_device_pixel` for each device pixel of the part's box; it
 // runs once per part geometry, not once per frame. Budgets are checked
 // against these at load (E4).
+// The most declared operations one bake of a part may cost, its device
+// pixels times the descriptor's per_device_pixel plus fixed (audit M34):
+// about a second of work at the declared rates. A part past it keeps the
+// built-in recipe. Only the material primitive bounded its bake before;
+// every other primitive drew a part of any size up to 16,384 pixels square.
+inline constexpr std::uint64_t maximum_bake_operations = 1073741824U;
+
 struct GUI_FORMS_API PrimitiveCost final {
     std::uint32_t per_device_pixel{};
     std::uint32_t fixed{};
@@ -241,10 +248,14 @@ struct GUI_FORMS_API LentImageVariants final {
 // The backplane (E9-B, owner 2026-10-22). A primitive that samples the
 // window's style backplane (glass) says how far past the part it reads
 // (EnginePrimitive::backplane_margin). The engine lends the backplane
-// plane alone, never the control plane, in `backplane`: an image at the
-// target's scale covering the destination grown by `backplane_margin`
-// device pixels on every side, so destination pixel (x, y) lies over its
-// pixel (x + margin, y + margin). `backplane_generation` is the backplane's
+// plane alone, never the control plane, in `backplane`: the window's one
+// image at the target's scale, in which the destination grown by
+// `backplane_margin` device pixels on every side starts at
+// (`backplane_column`, `backplane_row`), so destination pixel (x, y) lies
+// over its pixel (column + x + margin, row + y + margin). That rectangle
+// may reach past the image's edges (a part beyond the window); the reader
+// then takes the nearest edge pixel (kernel/backplane_read.hpp), which no
+// shown pixel reads. `backplane_generation` is the backplane's
 // damage generation the image was made at; a raster drawn from it is
 // current only while the generation is. `backplane` is borrowed, as
 // `material` is, and null when the window lends none: the primitive then
@@ -267,8 +278,13 @@ struct GUI_FORMS_API PrimitiveTarget final {
     const PartRaster* backplane{};
     std::uint32_t backplane_margin{};
     std::uint64_t backplane_generation{};
-    // The backplane image's top-left pixel in the window's device pixels.
+    // The top-left pixel of the destination grown by the margin, in the
+    // window's device pixels.
     Point backplane_origin{};
+    // Where that rectangle starts in `backplane`, in its pixels; either may
+    // be negative.
+    std::int64_t backplane_column{};
+    std::int64_t backplane_row{};
     bool reduced_transparency{};
     // The control's inputs to the part's generator (PartPaint::generator,
     // part_generator.hpp), or null; borrowed, as `material` is. The part
@@ -431,8 +447,8 @@ public:
     [[nodiscard]] virtual PartShape shape(const PrimitiveParameterBlock& parameters) const noexcept;
 
     // How far inside a part of `logical` size, at display `scale` and the
-    // window's `text_scale`, its text may begin (E8, T1's hand-off: text is
-    // published as a layout slot, ThemeEngine::text_slot). In logical
+    // window's `text_scale`, its text may begin (E8, T1's hand-off: the
+    // slot a layout may lay the part's text in). In logical
     // units; the slot inside them lies within the shape the primitive
     // draws. None unless the primitive says otherwise. `parameters` match
     // the declarations; `logical` and `scale` are positive and finite.
@@ -485,6 +501,12 @@ public:
     // target in range and parameters that match the declarations.
     [[nodiscard]] virtual bool accepts(const PrimitiveParameterBlock& parameters,
                                        const PrimitiveTarget& target) const noexcept;
+    // Whether a bake of this target stays within maximum_bake_operations
+    // by the descriptor's declared cost, and the primitive accepts it: what
+    // the engine asks before it allocates a part's raster, and rasterize
+    // asks again. Every primitive is bounded, not only those that say so
+    // in accepts (audit M34).
+    [[nodiscard]] bool admits(const PrimitiveParameterBlock& parameters, const PrimitiveTarget& target) const noexcept;
 
     // The strongest dither, no stronger than the lent material's own
     // (blue noise, then the ordered table, then none), at which this

@@ -312,7 +312,10 @@ void ImageAtlas::damage_users(std::uint32_t slot, bool whole) {
         entry.area = Rect{};
         if (!control || !(*control).is_alive()) continue;
         if (whole) {
-            (*control).invalidate(Dirty::paint);
+            // The atlas's contract: a release or an eviction repaints each
+            // user whole (its client area as a localized mark, which also
+            // owes its description), not only where it drew the slot.
+            (*control).invalidate((*control).client_rectangle());
         } else {
             (*control).invalidate(area);
         }

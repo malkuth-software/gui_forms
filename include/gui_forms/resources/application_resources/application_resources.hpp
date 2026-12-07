@@ -28,6 +28,11 @@ class ThemeLibrary;
 class Window;
 class SurfaceRoot;
 class SubSurface;
+namespace detail {
+class SurfaceFrameAccess;
+// The resources' lifetime cell (application_resources.cpp).
+struct ResourcesLifetime;
+}
 struct DeferredThemeRequest;
 struct ThemeCompileOptions;
 struct ThemePackage;
@@ -88,7 +93,17 @@ struct LightPlanes;
 // the windows' UI thread.
 class GUI_FORMS_API ApplicationResources final {
 public:
+    // Loads the stock icon set (load_stock_icons) first, where no earlier
+    // resources have. A pack that does not load (a broken build) is no
+    // exception: the refusal is kept (stock_icons_refusal) and every stock
+    // icon lookup answers with the result its callers already handle, no
+    // vectors (stock_icon_vectors gives null: a theme's replacement still
+    // draws, a stock icon without one draws nothing).
     explicit ApplicationResources(ImageRegistryLimits limits = {});
+    // Why the stock icon set did not load (static text), or empty when it
+    // did.
+    [[nodiscard]] std::string_view stock_icons_refusal() const& noexcept { return stock_icons_refusal_; }
+    std::string_view stock_icons_refusal() const&& = delete;
     ~ApplicationResources();
     ApplicationResources(const ApplicationResources&) = delete;
     ApplicationResources& operator=(const ApplicationResources&) = delete;
@@ -276,6 +291,9 @@ private:
     friend class Window;
     friend class SubSurface;
     friend class SurfaceRoot;
+    // The frame sequence fills deferred atlases after its pass
+    // (apply_deferred_image_fills).
+    friend class detail::SurfaceFrameAccess;
     // Writes its backing image in place (registry) and refuses fills during
     // a paint (painting).
     friend class ImageAtlas;
@@ -303,7 +321,19 @@ private:
     void adopt_locale(HostLocale locale);
     // A window's host reported `hints` (Window::set_compositor_state).
     void note_system_colour_hints(const SystemColourHints& hints);
-    void follow_host_accent();
+    // Installs `theme` as the program theme without telling the windows (no
+    // call-out): compiles the windows' inline styles against it and commits
+    // them. Returns whether the theme the windows show changed.
+    bool install_theme(std::shared_ptr<const Theme> theme);
+    // A program theme derived from an accent that follows the host,
+    // rebuilt from the host's accent and installed (install_theme); false
+    // when nothing changed or the windows refuse it.
+    bool install_host_accent_theme();
+    // Each window takes the theme in force (SurfaceRoot::apply_theme, whose
+    // theme_changed handler may destroy windows and, with the last one
+    // holding these resources, the resources). Returns whether the
+    // resources survived; the caller reads nothing of itself otherwise.
+    [[nodiscard]] bool show_theme_in_windows();
     // Window's consumer-scoped operations reach the registry directly.
     [[nodiscard]] ImageRegistry& registry() noexcept { return images_; }
 
@@ -322,8 +352,8 @@ private:
     bool automatic_colour_scheme_{};
     SystemColourHints system_colour_hints_{};
     Event<const SystemColourHints&> system_colour_hints_changed_{};
-    // Set while follow_host_accent installs its rebuilt theme.
-    bool following_host_accent_{};
+    // Cleared by the destructor (detail::ResourcesLifetime).
+    std::shared_ptr<detail::ResourcesLifetime> lifetime_;
     // The (theme, scheme) pairs W403 was written for. Bounded by the themes
     // the program makes, two schemes each.
     struct VariantReport final {
@@ -339,6 +369,8 @@ private:
     // detaches in its destructor. Bounded by the roots the program creates
     // on this thread.
     std::vector<SurfaceRoot*> windows_;
+    // The stock icon set's refusal (static text), empty when it loaded.
+    std::string_view stock_icons_refusal_{};
     // The atlases made with these resources, observed; an expired link is an
     // atlas already destroyed.
     std::vector<std::weak_ptr<detail::ImageAtlasLink>> atlases_{};

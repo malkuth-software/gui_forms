@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cstdint>
 
+namespace gui_drawing {
+
 bool RectI::contains(PointI point) const noexcept {
     return !empty() && point.x >= left() && point.x < right() &&
            point.y >= top() && point.y < bottom();

@@ -59,7 +59,7 @@ stxlib::Optional<FrameTime> SurfaceRoot::earliest_wake(bool settling) const noex
             continue;
         }
         const std::shared_ptr<gui_forms::Control> target = (*request).target.lock();
-        if (!target || !(*target).is_alive() || !detail::ControlTreeAccess::indexed_by(*target, control_table()) ||
+        if (!target || !(*target).is_alive() || !detail::ControlTreeAccess::indexed_by(*target, segment()) ||
             !(*target).effectively_visible()) {
             continue;
         }
@@ -73,7 +73,7 @@ stxlib::Optional<FrameTime> SurfaceRoot::earliest_wake(bool settling) const noex
 FrameRequestToken SurfaceRoot::schedule_paint(const Control::Ptr& control,
                                          FrameTime deadline) {
     require_root_thread("frame deadline scheduling");
-    if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, control_table())) {
+    if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment())) {
         throw std::logic_error("GUI.Forms frame deadline requires an attached control");
     }
     compact_frame_requests();
@@ -262,7 +262,7 @@ FrameRequestToken SurfaceRoot::schedule_resting_ui_timer(
 
 FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
     require_root_thread("frame schedule polling");
-    if (in_frame_poll_) {
+    if (frame_phases_.within(detail::FramePhase::frame_poll)) {
         metrics_.record_reentrant_frame_poll();
         FramePollResult deferred;
         deferred.reentrant_poll_deferred = true;
@@ -272,22 +272,24 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
         deferred.presentation_time = presentation_time_for(now);
         return deferred;
     }
-    in_frame_poll_ = true;
+    detail::FramePhaseScope polling(frame_phases_, detail::FramePhase::frame_poll);
     // The host is polling, so it arms its wake after this: an owed schedule
     // wake is answered.
     schedule_wake_pending_ = false;
     // Ends the poll on every path: the scratch is emptied (keeping its
-    // capacity) and the copied requests are released.
+    // capacity) and the copied requests are released (before the phase
+    // ends: destroyed first).
+    // A poll whose window application code destroyed abandons both (the
+    // members are gone).
     struct Reset final {
-        bool& value;
-        FrameRequestList& requests;
-        std::unordered_set<std::uint64_t>& invalidated;
+        FrameRequestList* requests;
+        std::unordered_set<std::uint64_t>* invalidated;
         ~Reset() {
-            value = false;
-            requests.clear();
-            invalidated.clear();
+            if (requests == nullptr) return;
+            (*requests).clear();
+            (*invalidated).clear();
         }
-    } reset{in_frame_poll_, frame_poll_requests_, frame_poll_invalidated_};
+    } reset{&frame_poll_requests_, &frame_poll_invalidated_};
     compact_frame_requests();
 
     FramePollResult result;
@@ -302,7 +304,13 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
     if (occluded_) metrics_.record_occluded_frame_poll();
     frame_poll_invalidated_.clear();
     frame_poll_requests_.assign(frame_requests_.begin(), frame_requests_.end());
-    for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& request : frame_poll_requests_) {
+    // A timer tick, a motion listener or an invalidation's handler may close
+    // and destroy this window (audit M1): the poll then stops at once, and
+    // walks a list of its own, not the member a destroyed window frees.
+    const detail::CallOutCaller caller = call_out_caller();
+    std::vector<std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>> polled{};
+    polled.swap(frame_poll_requests_);
+    for (const std::shared_ptr<gui_forms::detail::ScheduledFrameRequest>& request : polled) {
         if (!(*request).connected() || (*request).deadline > now) {
             continue;
         }
@@ -332,7 +340,11 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             // (needs_settling_frame).
             const bool ambient = (*request).ambient;
             if (ambient) ++ambient_wake_depth_;
-            if (callback) gui_forms::detail::call_object_failing_fast("scheduler.ui_timer", callback, tick_time);
+            if (callback && !detail::call_out_gated(caller, "scheduler.ui_timer", callback, tick_time)) {
+                polling.abandon();
+                reset.requests = nullptr;
+                return result;
+            }
             if (ambient) --ambient_wake_depth_;
             if ((*request).connected() && !(*request).callback) (*request).callback = std::move(callback);
             continue;
@@ -355,6 +367,11 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             if (lateness > worst_lateness) worst_lateness = lateness;
             metrics_.record_callback_emitted();
             motion_clock_.advance(presented);
+            if (!caller.survived()) {
+                polling.abandon();
+                reset.requests = nullptr;
+                return result;
+            }
             continue;
         }
         if ((*request).kind == detail::FrameRequestKind::engine_idle) {
@@ -366,21 +383,21 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             // their fills' ground, or no finish, until theirs are made.
             if (motion_clock_.armed() || paint_pending()) continue;
             if (engine_parts_.patterns_waiting()) {
-                const PatternGeneration generation = engine_parts_.generate_pattern(paint_leases_completed_);
+                const PatternGeneration generation = engine_parts_.generate_pattern(frame_.paint_leases_completed);
                 damage_pattern_waiters(generation);
                 continue;
             }
             if (engine_parts_.finish_tiles_waiting()) {
-                const bool drained = engine_parts_.generate_finish_tiles(paint_leases_completed_);
+                const bool drained = engine_parts_.generate_finish_tiles(frame_.paint_leases_completed);
                 if (drained) damage_finish_tile_waiters();
                 continue;
             }
-            const bool waiting = engine_parts_.bake_idle_keyframe(&image_resources(), paint_leases_completed_);
+            const bool waiting = engine_parts_.bake_idle_keyframe(&image_resources(), frame_.paint_leases_completed);
             if (!waiting) (*request).disconnect();
             continue;
         }
         const std::shared_ptr<gui_forms::Control> target = (*request).target.lock();
-        if (!target || !(*target).is_alive() || !detail::ControlTreeAccess::indexed_by(*target, control_table())) {
+        if (!target || !(*target).is_alive() || !detail::ControlTreeAccess::indexed_by(*target, segment())) {
             (*request).disconnect();
             continue;
         }
@@ -388,14 +405,22 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
         if (!(*target).effectively_visible()) continue;
         ++result.deadlines_fired;
         (*request).disconnect();
-        const bool already_requested = has_dirty(detail::ControlTreeAccess::dirty_(*target), Dirty::paint) ||
+        const bool already_requested = has_dirty(detail::ControlTreeAccess::root_dirty(*target), Dirty::paint) ||
             !frame_poll_invalidated_.insert((*target).runtime_id().value).second;
         if (already_requested) {
             ++result.coalesced_requests;
         } else {
             (*target).invalidate(invalidation::paint_only);
+            if (!caller.survived()) {
+                polling.abandon();
+                reset.requests = nullptr;
+                return result;
+            }
         }
     }
+    // The member's storage back for the next poll.
+    polled.clear();
+    frame_poll_requests_.swap(polled);
 
     compact_frame_requests();
     // wake_on_time: the latest due timer or motion frame was polled within
@@ -427,6 +452,18 @@ void SurfaceRoot::cancel_frame_requests() {
 
 void SurfaceRoot::set_occluded(bool occluded, FrameTime) {
     require_root_thread("occlusion transition");
+    host_occluded_ = occluded;
+    apply_occlusion();
+}
+
+void SurfaceRoot::set_native_window_state(const NativeWindowState state) {
+    require_root_thread("window state report");
+    native_window_state_ = state;
+    apply_occlusion();
+}
+
+void SurfaceRoot::apply_occlusion() {
+    const bool occluded = host_occluded_ || native_window_state_ == NativeWindowState::minimized;
     if (occluded_ == occluded) {
         return;
     }

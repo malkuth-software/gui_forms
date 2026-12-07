@@ -255,10 +255,11 @@ private:
         virtual void invoke(std::exception_ptr* const delivered, Arguments&... arguments) noexcept {
             if (kind == CallbackKind::delegate) {
                 const DelegateCallback local_delegate = delegate;
+                // Held: the emission's own call-out checks its caller.
                 if (delivered == nullptr) {
-                    local_delegate(arguments...);
+                    static_cast<void>(local_delegate(arguments...));
                 } else {
-                    local_delegate.call_delivering(*delivered, arguments...);
+                    static_cast<void>(local_delegate.call_delivering(*delivered, arguments...));
                 }
                 return;
             }

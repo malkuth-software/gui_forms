@@ -12,8 +12,10 @@ platform's SDK and cache, so a consumer can match them before it builds.
 record runs in each native job beside the archived cache: it takes the
 compiler fields from the job's cache-manifest.json and the compile
 environment (the ccache settings and the locale) from the job's own
-environment, plus the macOS SDK version on macOS (SDK_VERSION, else
-`xcrun --show-sdk-version`). assemble runs once every platform has passed: it
+environment, plus the macOS SDK version on macOS (SDK_VERSION, else the
+cache manifest's sdk_version, else the version of the SDK template_harness's
+macos_sdk.py pins: macOS 15, the one cmake/llvm22.cmake builds against;
+never `xcrun --show-sdk-version`, which names the selected Xcode's newest). assemble runs once every platform has passed: it
 joins the records of every platform into the manifest and refuses a missing
 platform or a record of another revision.
 
@@ -32,7 +34,11 @@ import subprocess
 import sys
 from typing import Any
 
-PLATFORMS: tuple[str, ...] = ('linux-x64', 'linux-arm64', 'macos-arm64', 'windows-x64')
+# The platforms every manifest must carry, and windows-arm64 (owner, 2026-12-05, the windows-arm64
+# study): recorded and carried when its record is given, required once its jobs are green and run on
+# every push to main (then it moves into REQUIRED_PLATFORMS).
+REQUIRED_PLATFORMS: tuple[str, ...] = ('linux-x64', 'linux-arm64', 'macos-arm64', 'windows-x64')
+PLATFORMS: tuple[str, ...] = REQUIRED_PLATFORMS + ('windows-arm64',)
 SCHEMA: int = 1
 MANIFEST_NAME: str = 'gui-forms-sdk-manifest.json'
 # The compile environment a cache hit depends on; the devkit's build guard
@@ -51,11 +57,22 @@ def record_name(platform: str) -> str:
     return result
 
 
-def macos_sdk_version(environment: dict[str, str]) -> str:
+HARNESS_SCRIPTS: Path = Path(__file__).resolve().parents[2] / 'template_harness' / 'harness'
+
+
+def macos_sdk_version(environment: dict[str, str], cache_manifest: dict[str, Any] | None = None) -> str:
+    """The macOS SDK version the build used: SDK_VERSION, the cache manifest's, else the harness's pinned SDK's."""
     named: str = environment.get('SDK_VERSION', '')
     if named:
         return named
-    result: str = subprocess.check_output(['xcrun', '--show-sdk-version'], text=True).strip()
+    recorded: Any = (cache_manifest or {}).get('sdk_version')
+    if isinstance(recorded, str) and recorded:
+        return recorded
+    script: Path = HARNESS_SCRIPTS / 'macos_sdk.py'
+    if not script.is_file():
+        raise ManifestError('no SDK_VERSION, no sdk_version in the cache manifest, and no ' + str(script)
+                            + ' (template_harness beside gui_forms) to name the pinned macOS SDK')
+    result: str = subprocess.check_output([sys.executable, '-B', str(script), '--version'], text=True).strip()
     return result
 
 
@@ -78,18 +95,18 @@ def platform_record(platform: str, cache_manifest: dict[str, Any], environment: 
                               'compiler_sha256': cache_manifest['compiler_sha256'],
                               'environment': captured, 'components': list(COMPONENTS)}
     if platform == 'macos-arm64':
-        record['sdk_version'] = macos_sdk_version(environment)
+        record['sdk_version'] = macos_sdk_version(environment, cache_manifest)
     return record
 
 
 def assemble(version: str, revision: str, records: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """The manifest of every platform's record; raises ManifestError for a missing or foreign record."""
-    missing: list[str] = [platform for platform in PLATFORMS if platform not in records]
+    missing: list[str] = [platform for platform in REQUIRED_PLATFORMS if platform not in records]
     if missing:
         raise ManifestError('no SDK record for ' + ', '.join(missing))
     platforms: dict[str, Any] = {}
     platform: str
-    for platform in PLATFORMS:
+    for platform in [name for name in PLATFORMS if name in records]:
         record: dict[str, Any] = records[platform]
         if record.get('revision') != revision:
             raise ManifestError(platform + "'s record is for " + str(record.get('revision')) + ', not ' + revision)

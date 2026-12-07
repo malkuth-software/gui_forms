@@ -1,10 +1,11 @@
 #include "gui_forms/controls/page_strip.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "../../panel/details_columns.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -20,6 +21,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -91,6 +93,8 @@ PageStrip::PageStrip(StableId stable_id, PageSet& pages) : Control(std::move(sta
     focusable = true;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
     set_paint_plane(PaintPlane::control);
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(PageStrip));
     pages_changed_token_ = (*pages_).pages_changed().subscribe(
         *this, Delegate<const PageSetChange&>::bind<PageStrip, &PageStrip::on_pages_changed>(*this));
     selection_token_ = (*pages_).selected_page_changed().subscribe(
@@ -996,6 +1000,15 @@ PageStrip::ItemParts PageStrip::tab_parts_as(std::size_t position, bool hot) con
     const Rect focus{bounds.x + inset, bounds.y + inset, std::max(0.0, bounds.width - inset * 2.0),
                      std::max(0.0, bounds.height - inset * 2.0)};
     parts.tab_focus = PartGeometry::from_bounds(focus);
+    // Face, icon, label, modified dot, seam and focus are drawn in the
+    // tab's states (close and pin in their own, as published).
+    const AnatomyStateSet drawn_states = tab_states(position);
+    parts.tab.drawn_states.set(drawn_states);
+    parts.tab_icon.drawn_states.set(drawn_states);
+    parts.tab_label.drawn_states.set(drawn_states);
+    parts.tab_modified.drawn_states.set(drawn_states);
+    parts.tab_seam.drawn_states.set(drawn_states);
+    parts.tab_focus.drawn_states.set(drawn_states);
     return parts;
 }
 
@@ -1156,11 +1169,12 @@ AnatomyStateSet PageStrip::button_states(Zone zone) const {
 // for the call).
 void PageStrip::on_paint(Painter& painter, Rect) {
     const Layout& placed = layout();
+    const PageStrip::Parts own = parts();
     PartPaint part{};
     part.font = text_font(font.read());
     part.family = ControlVisualRole::panel;
     part.role = PartRole::face;
-    part.bounds = placed.rail;
+    part.bounds = own.rail.bounds;
     // Each part is keyed by its anatomy name (and a tab's by its page ID),
     // so that a theme's `page-strip::part(...)` rules select it.
     part.key.set(PartKey{"rail", {}, {}});
@@ -1184,23 +1198,26 @@ void PageStrip::on_paint(Painter& painter, Rect) {
     // change has already asked for the next one.
     for (const std::size_t position : placed.visible) {
         if (sliding && position == drag_.origin) continue;
+        PartItemScope scope(painter, *this, PartItemIdentity{position, scroll_revision_}, tab_parts(position).tab.bounds);
         if (!paint_tab(painter, part, position, scale)) return;
     }
-    if (sliding && !paint_tab(painter, part, drag_.origin, scale)) return;
-    const Rect mark = insertion_mark_bounds();
+    if (sliding) {
+        PartItemScope scope(painter, *this, PartItemIdentity{drag_.origin, scroll_revision_},
+                            tab_parts(drag_.origin).tab.bounds);
+        if (!paint_tab(painter, part, drag_.origin, scale)) return;
+    }
+    const Rect mark = own.insertion_mark.bounds;
     if (!mark.empty()) {
         // The drop role has no recipe of its own until T2: a button plate.
         PartPaint bar = part;
         bar.family = ControlVisualRole::button;
         bar.role = PartRole::drop;
         bar.bounds = mark;
-        bar.states = {};
-        bar.states.insert(AnatomyState::drop_accepted);
+        bar.states = own.insertion_mark.drawn_state_set();
         bar.key.set(PartKey{"insertion_mark", {}, {}});
         paint_part(painter, *this, bar);
     }
     if (!placed.overflow) return;
-    const Parts own = strip_parts();
     const std::array<const PartGeometry*, 3> buttons{&own.scroll_back, &own.scroll_forward, &own.list_button};
     const std::array<const PartGeometry*, 3> glyphs{&own.scroll_back_glyph, &own.scroll_forward_glyph,
                                                     &own.list_glyph};
@@ -1253,7 +1270,7 @@ bool PageStrip::paint_tab(Painter& painter, PartPaint& part, std::size_t positio
     // The strip's own copy of the page ID: the parts' keys borrow it, and it
     // stays valid while a handler below changes the set.
     paint_stable_id_ = (*pages_).record_at(PagePosition{position}).id.value;
-    part.states = states;
+    part.states = parts.tab.drawn_state_set();
     part.role = PartRole::face;
     part.bounds = parts.tab.bounds;
     part.key.set(PartKey{"tab", paint_stable_id_, {}});
@@ -1333,7 +1350,7 @@ bool PageStrip::paint_tab(Painter& painter, PartPaint& part, std::size_t positio
         paint_part(painter, *this, part);
         part.mark = PartMark::none;
     }
-    part.states = states;
+    part.states = parts.tab_modified.drawn_state_set();
     if (parts.tab_modified.present) {
         // The modified dot: a filled round mark, the nearest admitted
         // mark (there is no `modified` mark; DK-35 gave the state only).
@@ -1424,7 +1441,7 @@ bool PageStrip::choose(std::size_t position, PageSelectionCause cause) {
     if (pages_ == nullptr || !is_alive()) return false;
     if (focused_) keyboard_page_.set(page);
     const PageInvocation invoked{page, cause};
-    page_invoked_.emit(invoked);
+    gui_forms::detail::call_out_last(page_invoked_, invoked);
     return true;
 }
 
@@ -1463,7 +1480,7 @@ bool PageStrip::choose_from_list(std::size_t position) {
     if (!is_alive() || pages_ == nullptr) return false;
     if (focused_) keyboard_page_.set(page);
     const PageInvocation invoked{page, PageSelectionCause::pointer};
-    page_invoked_.emit(invoked);
+    gui_forms::detail::call_out_last(page_invoked_, invoked);
     return true;
 }
 
@@ -1576,7 +1593,8 @@ bool PageStrip::request_close(const PageId& page, PageCloseCause cause) {
     // the page `page` refers to.
     PageCloseRequest request{page, cause, false};
     const Control::Ptr keep = shared_from_this();
-    page_close_requested_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     page_close_requested_, request)) return false;
     if (!is_alive()) return request.handled;
     if (!request.handled) close_unhandled(request);
     return request.handled;
@@ -1588,7 +1606,7 @@ void PageStrip::request_pin(std::size_t position, bool pinned) {
     if (pages_ == nullptr || position >= (*pages_).count()) return;
     PagePinRequest request{(*pages_).record_at(PagePosition{position}).id, pinned, false};
     const Control::Ptr keep = shared_from_this();
-    page_pin_requested_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), page_pin_requested_, request)) return;
     if (!is_alive() || pages_ == nullptr || request.handled) return;
     static_cast<void>((*pages_).set_pinned(request.page, request.pinned));
 }
@@ -1659,7 +1677,8 @@ void PageStrip::on_drag_move(Point window_point) {
         if (dx < page_drag_threshold && dy < page_drag_threshold) return;
         PageDragStart start{drag_.page, drag_.press, window_point, false};
         const Control::Ptr keep = shared_from_this();
-        page_drag_started_.emit(start);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         page_drag_started_, start)) return;
         if (!is_alive() || pages_ == nullptr) return;
         if (start.claimed) {
             drag_.phase = DragState::Phase::claimed;
@@ -1822,7 +1841,7 @@ void PageStrip::request_context_menu(std::size_t position, Point anchor, PageCon
     if (pages_ == nullptr || position >= (*pages_).count()) return;
     PageContextMenuRequest request{(*pages_).record_at(PagePosition{position}).id, anchor, cause, false};
     const Control::Ptr keep = shared_from_this();
-    page_context_menu_requested_.emit(request);
+    gui_forms::detail::call_out_last(page_context_menu_requested_, request);
 }
 
 // The keyboard context menu's anchor for the tab at `position`, in window
@@ -2050,7 +2069,7 @@ void PageStrip::handle_pointer(PointerEvent& event) {
     if (found.present()) arm_drag((*found.value()).value, event.position);
     if (event.click_count == 2U && found.present()) {
         const PageDoubleClick doubled{page};
-        page_double_clicked_.emit(doubled);
+        gui_forms::detail::call_out_last(page_double_clicked_, doubled);
     }
 }
 
@@ -2158,7 +2177,7 @@ bool PageStrip::mnemonic_matches(char32_t character) const noexcept {
     const std::size_t count = (*pages_).count();
     for (std::size_t position = 0; position < count; ++position) {
         const PageTitleRead read{pages_, position};
-        if (is_mnemonic(character, detail::call_object_failing_fast("page_strip.mnemonic", read))) return true;
+        if (is_mnemonic(character, detail::call_library_failing_fast("page_strip.mnemonic", read))) return true;
     }
     return false;
 }

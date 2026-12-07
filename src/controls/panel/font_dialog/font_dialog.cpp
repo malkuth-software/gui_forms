@@ -1,4 +1,5 @@
 #include "gui_forms/controls/font_dialog.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../panel_anatomy.hpp"
 #include "../../dialog_presentation/provisional_child.hpp"
@@ -8,7 +9,7 @@
 #include "gui_forms/controls/numeric_up_down.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include <algorithm>
@@ -107,6 +108,7 @@ std::span<const BundledFontFace> bundled_font_faces() noexcept {
 FontDialog::FontDialog(StableId stable_id) : Panel(std::move(stable_id)) {
     border_style = BorderStyle::none;
     focusable = false;
+    paint_declared_parts(typeid(FontDialog));
 }
 
 FontDialog::~FontDialog() {
@@ -286,7 +288,7 @@ void FontDialog::on_ok(ButtonBase&) {
     // Placed in a layout, the dialog reports without closing anything.
     font_ = selection_;
     const FontDialogResult result{DialogResult::ok, font_};
-    closed_.emit(result);
+    gui_forms::detail::call_out_last(closed_, result);
 }
 
 void FontDialog::on_cancel(ButtonBase&) {
@@ -297,12 +299,12 @@ void FontDialog::on_cancel(ButtonBase&) {
     selection_ = normalized(font_);
     show_selection();
     const FontDialogResult result{DialogResult::cancel, font_};
-    closed_.emit(result);
+    gui_forms::detail::call_out_last(closed_, result);
 }
 
 void FontDialog::on_apply(ButtonBase&) {
     font_ = selection_;
-    apply_.emit(font_);
+    gui_forms::detail::call_out_last(apply_, font_);
 }
 
 void FontDialog::on_key_preview(KeyEvent& event) {
@@ -450,14 +452,14 @@ void FontDialog::close(DialogResult result) {
     if (result == DialogResult::ok) font_ = selection_;
     release_overlay(FocusScopeCloseReason::explicit_close);
     const FontDialogResult closing{result, font_};
-    closed_.emit(closing);
+    gui_forms::detail::call_out_last(closed_, closing);
 }
 
 void FontDialog::on_overlay_revoked() {
     if (!presentation_.shown()) return;
     release_overlay(FocusScopeCloseReason::owner_unavailable);
     const FontDialogResult closing{DialogResult::cancel, font_};
-    closed_.emit(closing);
+    gui_forms::detail::call_out_last(closed_, closing);
 }
 
 // -- layout and paint ------------------------------------------------------------
@@ -483,9 +485,11 @@ FontDialog::DialogLayout FontDialog::dialog_layout(double width) const {
     const double title_need = std::ceil(title_extent.logical_size.width);
     if (face_list_) {
         const double caption_allowance = caption_text_allowance * scale;
-        const Size face_caption = (*face_caption_).measure(unbounded);
-        const Size style_caption = (*style_caption_).measure(unbounded);
-        const Size size_caption = (*size_caption_).measure(unbounded);
+        // Held: the dialog's own captions and buttons, library-made; their
+        // measure runs no application code.
+        const Size face_caption = detail::call_out_held_to(&Control::measure, *face_caption_, unbounded);
+        const Size style_caption = detail::call_out_held_to(&Control::measure, *style_caption_, unbounded);
+        const Size size_caption = detail::call_out_held_to(&Control::measure, *size_caption_, unbounded);
         face_need = std::max(face_need, std::ceil(face_caption.width) + caption_allowance);
         style_need = std::max(style_need, std::ceil(style_caption.width) + caption_allowance);
         size_need = std::max(size_need, std::ceil(size_caption.width) + caption_allowance);
@@ -507,9 +511,9 @@ FontDialog::DialogLayout FontDialog::dialog_layout(double width) const {
             const TextExtent extent = (*style_list_).measure_text_extent_utf8(style_name(style), style_font);
             style_need = std::max(style_need, std::ceil(extent.logical_size.width) + list_allowance);
         }
-        const Size ok_wanted = (*ok_button_).measure(unbounded);
-        const Size cancel_wanted = (*cancel_button_).measure(unbounded);
-        const Size apply_wanted = (*apply_button_).measure(unbounded);
+        const Size ok_wanted = detail::call_out_held_to(&Control::measure, *ok_button_, unbounded);
+        const Size cancel_wanted = detail::call_out_held_to(&Control::measure, *cancel_button_, unbounded);
+        const Size apply_wanted = detail::call_out_held_to(&Control::measure, *apply_button_, unbounded);
         ok_width = std::max(ok_width, std::ceil(ok_wanted.width));
         cancel_width = std::max(cancel_width, std::ceil(cancel_wanted.width));
         apply_width = std::max(apply_width, std::ceil(apply_wanted.width));
@@ -597,23 +601,27 @@ void FontDialog::on_paint(Painter& painter, Rect) {
     part.family = ControlVisualRole::card;
     part.role = PartRole::face;
     part.bounds = parts.face.bounds;
+    part.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, part);
     part.role = PartRole::label;
     part.bounds = parts.title.bounds;
     FontSpec title_font{FontRole::control, 13.0, 700, false};
     part.font = effective_font(title_font);
     part.text = lend_paint_text("Font");
+    part.key.set(PartKey{"title", {}, {}});
     paint_part(painter, *this, part);
     part.text = {};
     part.family = ControlVisualRole::editor;
     part.role = PartRole::well;
     part.bounds = parts.preview_well.bounds;
+    part.key.set(PartKey{"preview_well", {}, {}});
     paint_part(painter, *this, part);
     part.role = PartRole::content;
     part.bounds = parts.preview_text.bounds;
     part.font = effective_font(selection_);
     part.alignment = PartTextAlignment::center;
     part.text = lend_paint_text(preview_text.read());
+    part.key.set(PartKey{"preview_text", {}, {}});
     paint_part(painter, *this, part);
 }
 

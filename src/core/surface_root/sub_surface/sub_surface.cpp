@@ -58,63 +58,63 @@ void SubSurfaceContent::apply_update(SubSurfaceContentUpdate&) {}
 
 SubSurface::SubSurface(Control::Ptr root, std::shared_ptr<ApplicationResources> resources)
     : SurfaceRoot(std::move(root), Size{}, std::move(resources)) {
-    if (!resources_) {
+    if (!owned_resources()) {
         throw std::invalid_argument("GUI.Forms sub-surface requires application resources");
     }
-    if (!(*resources_).check_access()) {
+    if (!(*owned_resources()).check_access()) {
         throw std::logic_error("GUI.Forms sub-surface resources belong to another thread");
     }
-    if (!root_) {
+    if (!owned_root()) {
         throw std::invalid_argument("GUI.Forms sub-surface requires a retained root control");
     }
-    if ((*root_).parent()) {
+    if ((*owned_root()).parent()) {
         throw std::logic_error("GUI.Forms sub-surface root may not already have a parent");
     }
-    if (!(*root_).is_alive()) {
+    if (!(*owned_root()).is_alive()) {
         throw std::logic_error("GUI.Forms sub-surface root may not be disposed");
     }
     // Tooltips are asked of the parent (design note section 15).
     std::unique_ptr<detail::SubSurfaceToolTipRequester> requester =
         std::make_unique<detail::SubSurfaceToolTipRequester>(*this);
     requester_ = requester.get();
-    tool_tips_ = std::move(requester);
+    owned_tool_tips() = std::move(requester);
     // So are alerts.
     std::unique_ptr<detail::SubSurfaceAlertRequester> alerts =
         std::make_unique<detail::SubSurfaceAlertRequester>(*this);
     alert_requester_ = alerts.get();
-    alerts_ = std::move(alerts);
+    owned_alerts() = std::move(alerts);
     // Inactive until keyboard focus enters from the host (enter_focus), and
     // no wrap-around: Tab past the last stop goes back to the parent.
-    active_ = false;
+    owned_active() = false;
     publish_surface_facts();
-    focus_wraps_ = false;
+    owned_focus_wraps() = false;
     // No damage yet: the root has no size until the first configuration
     // (apply_size damages the whole region then).
-    attach_subtree(root_, {});
+    attach_subtree(owned_root(), {});
     // Last: a constructor that throws never leaves itself registered. The
     // resources are this sub-surface's own, so a theme set on them (a
     // configuration's) reaches this root alone.
-    (*resources_).attach(*this);
+    (*owned_resources()).attach(*this);
 }
 
 SubSurface::~SubSurface() {
     // Nothing is asked of the parent while the tree goes.
     channel_.reset();
-    (*tool_tips_).shutdown();
-    (*alerts_).shutdown();
+    (*owned_tool_tips()).shutdown();
+    (*owned_alerts()).shutdown();
     release_tree();
-    (*resources_).detach(*this);
+    (*owned_resources()).detach(*this);
 }
 
 void SubSurface::apply_size(Size logical_size) {
     require_root_thread("sub-surface size");
-    const bool was_empty = client_size_.width <= 0.0 || client_size_.height <= 0.0;
+    const bool was_empty = owned_client_extent().width() <= 0.0 || owned_client_extent().height() <= 0.0;
     const bool changed = resize_surface(logical_size);
     if (!changed || !was_empty) return;
     // From no size, everything is exposed.
-    const Rect whole{0.0, 0.0, client_size_.width, client_size_.height};
+    const Rect whole{0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()};
     add_damage_all_planes(whole);
-    metrics_.record_dirty_mark(whole.area());
+    owned_metrics().record_dirty_mark(whole.area());
 }
 
 void SubSurface::apply_scale(double scale) {
@@ -126,7 +126,7 @@ void SubSurface::enter_focus(SubSurfaceFocusEntry entry) {
     require_root_thread("sub-surface focus");
     set_active(true);
     if (entry == SubSurfaceFocusEntry::restore) {
-        const Control::Ptr current = focused_.lock();
+        const Control::Ptr current = owned_focused().lock();
         if (!current || !eligible(current)) static_cast<void>(move_focus(true));
     } else if (request_focus(Control::Ptr{})) {
         // Traversal from no focus starts at the first or the last stop. A
@@ -652,10 +652,14 @@ void SubSurfaceLoop::apply(SubSurface& root, SubSurfaceConfiguration& configurat
         publish_whole_ = true;
     }
     // Every configuration is a redraw-all (design note section 2): its first
-    // frame is painted whole, so the parent pairs each epoch it sends,
-    // whether or not the size, the theme or the content changed.
+    // frame is published whole, so the parent pairs each epoch it sends,
+    // whether or not the size, the theme or the content changed. The mark
+    // describes the tree again; a description that comes out unchanged
+    // collects no region (structure refactor E-3), so the whole publication
+    // is asked for here, over the framebuffer as the paint leaves it.
     const Control::Ptr top = root.root();
     if (top) (*top).invalidate(Dirty::paint);
+    publish_whole_ = true;
     configured_ = true;
     epoch_due_ = true;
 }

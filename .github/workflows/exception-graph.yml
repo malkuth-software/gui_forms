@@ -22,6 +22,11 @@ name: Exception escape graph
 # (the form compilers link the whole control library) with no compiler
 # cache, then 23 writing the facts of every unit on one runner.
 #
+# - tools-shards: TOOLS_SHARDS jobs compile the tools' objects ahead into
+#   their compiler caches (tools/ci_compile_shard.py) and upload them;
+#   prepare adds them to its own cache and links. A stx pin bump misses
+#   every object: gui_forms#518's prepare spent 32 of its 38 minutes there
+#   (1739 of 1837 calls missed), which the shards split in two.
 # - prepare: the build-time tools (the form compilers, the stock icon
 #   generator, the theme check) in their own unoptimised tree (-O0, its own
 #   stx package) under ccache, then the checked Release tree configured with
@@ -38,6 +43,11 @@ name: Exception escape graph
 #   (merge_facts.py, which refuses a missing, duplicated or foreign shard;
 #   the join equals an unsharded run byte for byte, test_merge_facts.py),
 #   then the graph check and the optimisation lint's unwind pass.
+#
+# Expected with the shards (2026-12-06): cold (a stx pin bump) a shard about
+# 20 minutes (setup 4, its half of the tools' objects about 16), prepare
+# about 12 (setup 4, linking the tools from hits 3, the checked tree 2.5,
+# the headers 1.5, packing 1); warm, a shard about 5 and prepare about 10.
 #
 # Measured cold on gui_forms #501 (run of 0fd837965, job 143446687416):
 # prepare 34m41s, of which the tools at -O0 took 16 minutes (686 edges, 600
@@ -72,9 +82,165 @@ env:
   # The tools tree's flags: unoptimised, NDEBUG as the checked tree. Its stx
   # package records them (cmake/Stx.cmake's stamp), so it has its own.
   TOOLS_FLAGS: -O0 -DNDEBUG
+  # The jobs that compile the tools' objects ahead (tools-shards).
+  TOOLS_SHARDS: 2
 jobs:
+  # The build-time tools' objects, compiled ahead in TOOLS_SHARDS jobs
+  # (tools/ci_compile_shard.py, as native.yml's compile-shards job does for
+  # the native build): each configures the tools tree exactly as the
+  # prepare job does (the same options, flags and paths, so the objects
+  # are the same ccache entries), compiles every Nth object of the tools'
+  # closure (the core, controls and lab libraries the form compilers link)
+  # into its compiler cache, and uploads that cache. The prepare job adds
+  # every shard's cache to its own and then only links the tools. ccache
+  # entries are content-addressed, so the union is a valid cache; a shard
+  # that failed or never ran costs hits, never a wrong object
+  # (continue-on-error). A stx pin bump misses every object (STXlib's headers
+  # reach every unit): that cold compile is about 30 minutes of 4-core work,
+  # which no single job may hold under the 30-minute budget.
+  tools-shards:
+    name: exception-graph-tools (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+          fetch-depth: 0
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # The same scope as the prepare job: no C or C++ change, no tools.
+      - name: Find the changed C and C++ files
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          scope=full
+          if [ "$GITHUB_EVENT_NAME" != schedule ] && [ -n "$BASE" ] && git -C gui_forms cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            listed=$(python3 -B template_harness/harness/check_state_machines.py --root gui_forms \
+              --changed-from "$BASE" --list-changed)
+            if [ -z "$listed" ]; then
+              scope=none
+            elif [ "$listed" != every ]; then
+              scope=changed
+            fi
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Tools shard scope: $scope"
+      - name: Name the Linux package cache
+        id: linux-image
+        if: steps.scope.outputs.scope != 'none'
+        run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        if: steps.scope.outputs.scope != 'none'
+        with:
+          path: ${{ runner.temp }}/apt-archives
+          key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
+          restore-keys: |
+            linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-
+            linux-debs-v1-toolkit-${{ runner.arch }}-
+      - name: Install LLVM 22, Ninja and ccache
+        if: steps.scope.outputs.scope != 'none'
+        timeout-minutes: 20
+        run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
+      - name: Identify and verify LLVM release compiler
+        id: compiler
+        if: steps.scope.outputs.scope != 'none'
+        run: python template_harness/harness/compiler_identity.py
+      - name: Select the Linux runtime prefix
+        id: linux-runtime
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          directory="$(python template_harness/harness/linux_runtime_manifest.py --directory-name)"
+          echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/$directory" >> "$GITHUB_ENV"
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: steps.scope.outputs.scope != 'none'
+        with:
+          path: .build/toolchain/${{ steps.linux-runtime.outputs.directory }}
+          key: gui-linux-runtimes-v1-${{ steps.linux-runtime.outputs.directory }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_linux_runtimes.py', 'template_harness/harness/linux_runtime_manifest.py', 'template_harness/harness/macos_runtime_manifest.py') }}
+      - name: Build the static Linux runtimes
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
+            python template_harness/harness/build_linux_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
+          fi
+          python template_harness/harness/linux_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
+      - uses: actions/cache/restore@v4
+        id: tools-stx-package
+        if: steps.scope.outputs.scope != 'none'
+        with:
+          path: .ci/stx-package-tools
+          key: gui-stx-package-v1-exception-tools-${{ runner.arch }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/tools/toolkit_configure.py', 'gui_forms/.github/workflows/exception-graph.yml', 'gui_forms/.github/workflows/state-machines.yml') }}
+      - name: Configure compiler cache
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          echo "CCACHE_DIR=$PWD/.ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$PWD" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
+          echo "GUI_FORMS_JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v4
+        if: steps.scope.outputs.scope != 'none'
+        with:
+          path: .ccache
+          key: gui-exception-graph-tools-v1-${{ steps.compiler.outputs.identity }}-${{ github.event_name == 'pull_request' && format('pr{0}-', github.event.pull_request.number) || '' }}${{ github.sha }}
+          restore-keys: |
+            gui-exception-graph-tools-v1-${{ steps.compiler.outputs.identity }}-${{ github.event_name == 'pull_request' && format('pr{0}-', github.event.pull_request.number) || '' }}
+            gui-exception-graph-tools-v1-${{ steps.compiler.outputs.identity }}-
+      - name: Compile this shard of the tools' objects
+        if: steps.scope.outputs.scope != 'none'
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          cmake -S gui_forms -B tools-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_FLAGS_RELEASE="$TOOLS_FLAGS" -DCMAKE_CXX_FLAGS_RELEASE="$TOOLS_FLAGS" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm22.cmake" \
+            -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package-tools" \
+            -DGUI_FORMS_BUILD_GALLERY_MODEL=ON -DGUI_FORMS_BUILD_AUDIO=ON \
+            -DGUI_FORMS_AUDIO_VORBIS_BACKEND=stx \
+            -DGUI_FORMS_ENABLE_WINDOWS_HOST=OFF -DGUI_FORMS_ENABLE_MACOS_HOST=OFF \
+            -DGUI_FORMS_ENABLE_LINUX_HOST=OFF -DGUI_FORMS_ENABLE_SKIA=OFF \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          python3 -B gui_forms/tools/ci_compile_shard.py --build-dir tools-build --shard "$SHARD/$TOOLS_SHARDS" --jobs 4
+          ccache --show-stats
+      # This shard's working set only (hits and new entries).
+      - name: Pack this shard's compiler cache
+        if: always() && steps.scope.outputs.scope != 'none'
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          python template_harness/harness/ci_cache.py evict --since "$GUI_FORMS_JOB_START"
+          tar -cf "$RUNNER_TEMP/tools-objects-$SHARD.tar" .ccache
+          ls -l "$RUNNER_TEMP/tools-objects-$SHARD.tar"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.scope != 'none'
+        with:
+          name: gui-forms-tools-objects-${{ matrix.shard }}
+          path: ${{ runner.temp }}/tools-objects-${{ matrix.shard }}.tar
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 1
+      # Shard 1 saves a tools package it built, so the prepare job restores it.
+      - uses: actions/cache/save@v4
+        if: matrix.shard == 1 && steps.scope.outputs.scope != 'none' && github.event_name != 'merge_group' && steps.tools-stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package-tools/gui-forms-stx-package.stamp') != ''
+        with:
+          path: .ci/stx-package-tools
+          key: ${{ steps.tools-stx-package.outputs.cache-primary-key }}
   prepare:
     name: exception-graph-prepare
+    needs: tools-shards
+    # After the shards whatever their result: they only save work.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     outputs:
@@ -194,7 +360,7 @@ jobs:
         if: steps.scope.outputs.scope != 'none'
         with:
           path: .ci/stx-package-tools
-          key: gui-stx-package-v1-exception-tools-${{ runner.arch }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/tools/toolkit_configure.py', 'gui_forms/.github/workflows/exception-graph.yml') }}
+          key: gui-stx-package-v1-exception-tools-${{ runner.arch }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm22.cmake', 'gui_forms/tools/toolkit_configure.py', 'gui_forms/.github/workflows/exception-graph.yml', 'gui_forms/.github/workflows/state-machines.yml') }}
       # The tools tree's objects, as the native jobs configure ccache. A pull
       # request restores its own last objects first (family ...-pr<number>-),
       # then main's; every run starts from the newest entry it can see.
@@ -215,6 +381,25 @@ jobs:
           restore-keys: |
             gui-exception-graph-tools-v1-${{ steps.compiler.outputs.identity }}-${{ github.event_name == 'pull_request' && format('pr{0}-', github.event.pull_request.number) || '' }}
             gui-exception-graph-tools-v1-${{ steps.compiler.outputs.identity }}-
+      # The tools shards' compiler caches (tools-shards above), added after
+      # this job's own: then the tools below link from hits.
+      - uses: actions/download-artifact@v4
+        if: steps.scope.outputs.scope != 'none'
+        continue-on-error: true
+        with:
+          pattern: gui-forms-tools-objects-*
+          path: .ci/tools-objects
+          merge-multiple: true
+      - name: Add the tools shards' objects to the compiler cache
+        if: steps.scope.outputs.scope != 'none'
+        run: |
+          mkdir -p .ccache
+          for archive in .ci/tools-objects/tools-objects-*.tar; do
+            [ -f "$archive" ] || continue
+            tar -xf "$archive" .ccache
+            echo "added $archive"
+          done
+          rm -rf .ci/tools-objects
       # The build-time tools only, unoptimised: their output is text and the
       # same whatever the flags (cmake/HostTools.cmake), and -O0 compiles the
       # control library they link in a fraction of -O3's time. The same
@@ -236,6 +421,13 @@ jobs:
           cmake --build tools-build --target gui_forms_stock_icon_generator gui_forms_form_compiler \
             gui_forms_form_compiler_lab gui_forms_theme_check
           ccache --show-stats
+      # Custom commands depend only on what they name
+      # (CMAKE_ADD_CUSTOM_COMMAND_DEPENDS_EXPLICIT_ONLY, CMake 3.27): with Ninja a
+      # generated header otherwise waits for every library its target links, so
+      # building the 62 headers compiled the core, controls and lab libraries
+      # (684 units, about 24 min on the M4; the step hit the job's 50-minute limit
+      # on gui_forms#517). With it they build in about a minute, compiling
+      # nothing, byte-identical.
       # Configure only: the extractor reads the tree's compile commands, and
       # only the generated headers are built, by the tools above, except the
       # stx package's (stx_fontpack, the font pack and its embedding), which
@@ -252,6 +444,7 @@ jobs:
         run: |
           cmake -S gui_forms -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$PWD/gui_forms/cmake/llvm22.cmake" \
+            -DCMAKE_ADD_CUSTOM_COMMAND_DEPENDS_EXPLICIT_ONLY=ON \
             -DGUI_FORMS_STX_PACKAGE_DIR="$PWD/.ci/stx-package" \
             -DGUI_FORMS_HOST_TOOLS_DIR="$PWD/.ci/stx-package/stx;$PWD/tools-build" \
             -DGUI_FORMS_BUILD_GALLERY_MODEL=ON -DGUI_FORMS_BUILD_AUDIO=ON \

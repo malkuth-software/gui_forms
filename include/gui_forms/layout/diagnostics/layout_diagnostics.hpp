@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/types/geometry/geometry.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -87,6 +88,36 @@ struct GUI_FORMS_API LayoutDiagnostic final {
 
 // The most records a window keeps; later ones are counted.
 inline constexpr std::size_t maximum_layout_diagnostics = 1000U;
+
+// The layout audit (docs/user/retained-layout.md): what a window's layout
+// pass ran while its audit was on (SurfaceRoot::set_layout_audit), so a
+// test can drive scrolling, hovering and resizing and fail when a control's
+// layout ran with its inputs unchanged.
+enum class LayoutAuditKind : std::uint8_t {
+    // The control's measure, called by the pass for its own measure mark.
+    measure,
+    // The control's arrange. A control placed at a moved slot of the same
+    // size is not arranged and is not recorded.
+    arrange,
+};
+
+struct GUI_FORMS_API LayoutAuditRun final {
+    std::string stable_id{};
+    std::uint64_t runtime_id{};
+    LayoutAuditKind kind{LayoutAuditKind::arrange};
+    // The control's arranged size before and after the run.
+    Size before{};
+    Size after{};
+
+    friend bool operator==(const LayoutAuditRun& left, const LayoutAuditRun& right) noexcept {
+        return left.stable_id == right.stable_id && left.runtime_id == right.runtime_id && left.kind == right.kind &&
+               left.before == right.before && left.after == right.after;
+    }
+};
+
+// The most runs a window's audit keeps between takes; later ones are
+// counted (SurfaceRoot::dropped_layout_runs).
+inline constexpr std::size_t maximum_layout_runs = 100000U;
 
 // The most out-of-flow dependents one containing block keeps (PLAN
 // section 3.3); above it the block arranges its whole subtree instead.

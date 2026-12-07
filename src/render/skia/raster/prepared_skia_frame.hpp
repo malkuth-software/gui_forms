@@ -4,6 +4,7 @@
 #include "../../../core/text/composite/text_composite.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/presentation/presentation_types.hpp"
+#include "gui_forms/types/extent/extent.hpp"
 #include "include/core/SkSurface.h"
 
 #include <stxlib/threads.hpp>
@@ -29,6 +30,10 @@ public:
     PreparedSkiaFrame(const PreparedSkiaFrame&) = delete;
     PreparedSkiaFrame& operator=(const PreparedSkiaFrame&) = delete;
     [[nodiscard]] PreparedTextStatus begin(const Size size, const double scale, DamageRegion& damage);
+    // As begin(Size, double), at `extent`'s device pixels exactly: a host
+    // holding its client area in device pixels never has a logical size
+    // ceiled back to one more pixel (SkiaRaster::resize(RasterExtent)).
+    [[nodiscard]] PreparedTextStatus begin(const detail::RasterExtent& extent, DamageRegion& damage);
     [[nodiscard]] PreparedTextStatus commit(const PaintReceipt receipt);
     void abort() noexcept;
     [[nodiscard]] PreparedTextPaintResult draw(const PreparedTextLayout& layout,
@@ -42,6 +47,8 @@ public:
     [[nodiscard]] PaintReceipt receipt() const noexcept { return receipt_; }
     [[nodiscard]] double front_scale() const noexcept { return front_scale_; }
     [[nodiscard]] bool matches(const Size size, const double scale) const noexcept;
+    // Whether the front holds `extent`'s device pixels at its scale.
+    [[nodiscard]] bool matches(const detail::RasterExtent& extent) const noexcept;
     [[nodiscard]] bool on_executor() const noexcept {
         const bool result = stxlib::current_thread() == executor_;
         return result;
@@ -49,6 +56,10 @@ public:
 private:
     friend struct PreparedSkiaFrameTestAccess;
     [[nodiscard]] static sk_sp<SkImage> make_mask_image(GrayTextMask& mask);
+    // Both begin entries end here, with the candidate's device pixels
+    // admitted (within the 16384 side and the pixel limit).
+    [[nodiscard]] PreparedTextStatus begin_pixels(int width, int height, Size size, double scale,
+                                                  DamageRegion& damage);
     struct Authorities final {
         std::array<std::shared_ptr<const detail::PreparedTextStorage>, 64> owners{};
         std::size_t count{0};

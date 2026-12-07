@@ -3,12 +3,13 @@
 // that sizes the strips' bands and plans collapsing is in dock_site.cpp.
 
 #include "gui_forms/controls/dock_site.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "dock_site_internal.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/delegate.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -660,7 +661,7 @@ bool DockSite::open_flyout(const DockPanelId& panel, DockFlyoutCause cause) {
     change.panel = panel;
     change.open = true;
     change.cause = cause;
-    flyout_changed_.emit(change);
+    gui_forms::detail::call_out_last(flyout_changed_, change);
     return true;
 }
 
@@ -675,7 +676,7 @@ void DockSite::settle_closing_flyout(DockFlyoutCause cause) {
 
 void DockSite::publish_flyout_closed(const DockFlyoutChange& change) {
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    flyout_changed_.emit(change);
+    gui_forms::detail::call_out_last(flyout_changed_, change);
 }
 
 void DockSite::close_flyout(DockFlyoutCause cause) noexcept {
@@ -1012,15 +1013,17 @@ void DockSite::paint_flyout(Painter& painter, const Control& surface) const {
     if (index >= stacks_.size()) return;
     const FlyoutGeometry placed = flyout_geometry();
     const Point offset{-placed.revealed.x, -placed.revealed.y};
+    const DockSite::Parts declared = parts();
     PartPaint part{};
     part.family = ControlVisualRole::panel;
     part.role = PartRole::shadow;
-    part.bounds = moved(placed.full, offset);
+    part.bounds = declared.flyout_shadow.drawn_bounds();
     part.corner_radius.set(0.0);
     part.key.set(PartKey{"flyout_shadow", {}, {}});
     paint_part(painter, surface, part);
     part.corner_radius.reset();
     part.role = PartRole::face;
+    part.bounds = declared.flyout_face.drawn_bounds();
     part.key.set(PartKey{"flyout_face", {}, {}});
     paint_part(painter, surface, part);
     paint_caption(painter, surface, stacks_[index], index, offset);
@@ -1028,10 +1031,9 @@ void DockSite::paint_flyout(Painter& painter, const Control& surface) const {
     grip.family = ControlVisualRole::panel;
     grip.role = PartRole::grip;
     grip.mark = PartMark::grip_dots;
-    grip.bounds = moved(placed.grip, offset);
+    grip.bounds = declared.flyout_grip.drawn_bounds();
     grip.key.set(PartKey{"flyout_grip", {}, {}});
-    if (hot_.zone == Zone::grip) grip.states.insert(AnatomyState::hot);
-    if (grip_captured_) grip.states.insert(AnatomyState::captured);
+    grip.states = declared.flyout_grip.drawn_state_set();
     paint_part(painter, surface, grip);
 }
 

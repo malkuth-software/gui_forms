@@ -825,7 +825,7 @@ gui_forms::DockWorkspace
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 66 supported, 0 deferred, 0 excluded, 16 unclassified; 82 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 67 supported, 0 deferred, 0 excluded, 15 unclassified; 82 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -975,7 +975,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 66 s
    * - event
      - GUI.Forms-only
      - ``layout_changed``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``activate_panel``

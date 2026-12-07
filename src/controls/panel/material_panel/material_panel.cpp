@@ -14,6 +14,7 @@ namespace gui_forms {
 MaterialPanel::MaterialPanel(StableId stable_id)
     : Panel(std::move(stable_id)) {
     set_background(Color::rgba(0, 0, 0, 0));
+    paint_declared_parts(typeid(MaterialPanel));
 }
 
 void MaterialPanel::on_attached_to_window() {

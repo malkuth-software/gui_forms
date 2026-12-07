@@ -1,0 +1,35 @@
+# The font set's faces, the IC declaration of gui_forms::BundledFontSet
+# (src/core/resources/fonts/bundled_font_set.hpp; the format is
+# template_harness docs/ic_declarations.md; owner, 2026-12-05: a once flag
+# and an atomic pointer per face in place of the one mutex over every group
+# decode). Edit this file, then run
+#   python3 -B tools/ic_declarations.py generate --config tools/ic/project.toml
+#
+# No typestate: any thread asks for any face at once. The once gates and
+# the faces' publication are a property of every weak-memory execution,
+# GenMC's to decide.
+
+schema = 1
+component = "BundledFontSet"
+namespace = "gui_forms"
+header = "src/core/resources/fonts/bundled_font_set.hpp"
+anchor = "class BundledFontSet final {"
+thread = "any"
+
+[[call]]
+name = "face"
+declarations = ["[[nodiscard]] FontFaceLoad face(std::string_view file_name);"]
+kind = "member"
+returns = { type = "FontFaceLoad", owns = "caller" }
+
+# The faces' once gates and publication, discharged by the runs
+# tools/ic_record_run.py records (tools/ic/model_checks.toml).
+[[obligation]]
+id = "face_once_weak_memory"
+statement = "Under every execution RC11 and IMM allow, the font set's protocol (a face's pointer loaded acquire; a group decoded through its own once gate, entered by an acquire compare-exchange from open to running and finished by a release store of done that waiters await; a face kept by the winner of a compare-exchange of its claim, which writes the result, publishes the pointer with release and marks the claim kept, while a loser awaits the mark) decodes each group once however many requests race, answers every request with its face's whole result, keeps a face held by two groups once, and never makes a request for one group's face wait on another group's decode."
+method = "GenMC (RC11 and IMM) over proofs/genmc/gui_forms_font_once.c, a step-for-step model of result_of, enter_gate, GateRun::finish, decode_group and keep, with each face's result as plain memory, in three scenarios (three requests racing on one group; a request for another group's face while a decode holds its gate; two groups holding one face decoded at once), and four deliberately broken variants that must fail (a relaxed publication; a gate entered by load then store; one gate for every group, as the mutex was; a keep that tests the pointer then writes)."
+premises = [
+  "the model's steps are the code's (each names the member of bundled_font_set.cpp it copies); a decode's own work (stx_fontpack, the shared pool) is outside the model, which writes each face's result in its place",
+  "a wait (AtomicWord::wait in enter_gate and keep) is modelled as an await (GenMC's assume); a decoder that throws reopens its gate (GateRun), outside the model, whose decoders do not throw",
+  "GenMC explores every execution RC11 (the default) and IMM (--imm) allow",
+]

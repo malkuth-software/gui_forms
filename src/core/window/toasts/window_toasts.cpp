@@ -1,4 +1,5 @@
 #include "gui_forms/window.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "toast_presenter.hpp"
 
@@ -54,7 +55,7 @@ std::uint64_t Window::toast_id() const noexcept {
 }
 
 void Window::raise_toast_dismissed(const ToastDismissal& dismissal) {
-    toast_dismissed_.emit(dismissal);
+    gui_forms::detail::call_out_last(toast_dismissed_, dismissal);
 }
 
 } // namespace gui_forms

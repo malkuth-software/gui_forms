@@ -719,10 +719,6 @@ void PosixHostedProgram::run(ContentContext& context) {
                 configured_generation = request.generation;
                 send_configure(request);
             }
-        } else if (std::chrono::steady_clock::now() >= start_deadline) {
-            static_cast<void>(child_.kill_and_reap());
-            throw std::runtime_error("hosted program sent no hello within " +
-                                     std::to_string(options_.start_timeout.count()) + " ms");
         }
         // Until bytes arrive, the channel ends, lanes free for the backlog,
         // or a wake (the stop, a new request). Only the start timeout bounds
@@ -745,6 +741,13 @@ void PosixHostedProgram::run(ContentContext& context) {
         if ((*channel).finished()) {
             end_after_disconnect();
             return;
+        }
+        // The start timeout is judged after the take, never before it: a
+        // hello that arrived as the wait gave up is read, not refused.
+        if (!started_ && std::chrono::steady_clock::now() >= start_deadline) {
+            static_cast<void>(child_.kill_and_reap());
+            throw std::runtime_error("hosted program sent no hello within " +
+                                     std::to_string(options_.start_timeout.count()) + " ms");
         }
     }
 }

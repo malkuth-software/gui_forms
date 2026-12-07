@@ -1,4 +1,5 @@
 #include "gui_forms/controls/help_book_system.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/components/help_provider/help_provider.hpp"
 #include "gui_forms/components/ribbon_tool_tip/ribbon_tool_tip.hpp"
@@ -6,14 +7,17 @@
 #include "gui_forms/help/help_page/help_page.hpp"
 #include "gui_forms/window/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
 #include <algorithm>
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <span>
 #include <utility>
+#include <vector>
 
 namespace gui_forms {
 namespace detail {
@@ -72,6 +76,27 @@ private:
 } // namespace detail
 
 namespace {
+
+// A retired popup's or pick layer's release at the window's next dispatcher
+// turn: by then no frame of their events is on the stack (HelpBookSystem::
+// retire). Holds the controls only, never the system, which may be gone.
+struct ReleaseRetired final {
+    Control::Ptr first{};
+    Control::Ptr second{};
+    // Earlier ones that had no window to post to (HelpBookSystem::retired_).
+    std::vector<Control::Ptr> earlier{};
+    void operator()() noexcept {
+        first.reset();
+        second.reset();
+        earlier.clear();
+    }
+};
+
+// Ends the pick layer's focus scope (HelpBookSystem::cancel_help_mode),
+// behind the fail-fast gate.
+void end_pick_scope(Window* const window, const FocusScopeId scope) {
+    static_cast<void>((*window).end_focus_scope(scope));
+}
 
 constexpr double popup_gap = 4.0;
 constexpr double popup_minimum_height = 96.0;
@@ -148,7 +173,9 @@ HostServiceStatus HelpBookWindow::open(Window& owner, const ApplicationWindowHan
     // The viewer is wired (its section, labels and events) before the
     // window exists, so its first frame shows the page.
     state.viewer = viewer;
-    created_.emit(*viewer);
+    // Nothing of this HelpBookWindow is read after the handlers: the state
+    // is held by the entry (HelpWindowClosed) and `windows` is the caller's.
+    detail::call_out_held(created_, *viewer);
     const ApplicationWindowOpenResult opened = windows.open_window(std::move(entry));
     if (!opened.status.accepted()) {
         state.viewer.reset();
@@ -535,8 +562,6 @@ bool HelpBookSystem::open_popup(HelpPageModel page, const Control::Ptr& anchor) 
     close_popup();
     // A popup still closing is not replaced until it has closed.
     if (!popup_presentation_.is_closed()) return false;
-    retired_layer_.reset();
-    retired_book_.reset();
     Window* const window = (*anchor).attached_window();
     if (window == nullptr) return false;
     const std::string prefix = options_.stable_id;
@@ -583,12 +608,35 @@ bool HelpBookSystem::open_popup(HelpPageModel page, const Control::Ptr& anchor) 
 void HelpBookSystem::close_popup() noexcept {
     if (!popup_presentation_.begin_closing()) return;
     PopupShown& closing = *popup_presentation_.closing_state();
+    Window* const window = closing.layer ? (*closing.layer).attached_window() : nullptr;
     closing.overlay.disconnect();
     if (closing.layer) {
-        retired_layer_ = std::move(closing.layer);
-        retired_book_ = std::move(closing.book);
+        // Behind the fail-fast gate: an allocation failure while retiring
+        // ends the process (retire), it never leaves this noexcept close.
+        gui_forms::detail::call_failing_fast("help_book_system.close_popup.retire", &HelpBookSystem::retire, *this,
+                                             window, closing.layer, closing.book);
+        closing.layer.reset();
+        closing.book.reset();
     }
     popup_presentation_.finish_closing();
+}
+
+// An allocation failure here ends the process (the closing callers are
+// noexcept): there is no state to fall back to that keeps the frames on the
+// stack alive.
+void HelpBookSystem::retire(Window* const window, Control::Ptr first, Control::Ptr second) {
+    if (window != nullptr) {
+        // A window whose dispatcher is closing refuses the post by name (not
+        // pending); the controls then wait here.
+        const DispatchOperation posted =
+            (*window).begin_invoke(std::function<void()>(ReleaseRetired{first, second, retired_}));
+        if (posted.pending()) {
+            retired_.clear();
+            return;
+        }
+    }
+    if (first) retired_.push_back(std::move(first));
+    if (second) retired_.push_back(std::move(second));
 }
 
 bool HelpBookSystem::popup_open() const noexcept {
@@ -605,7 +653,7 @@ std::shared_ptr<HelpBook> HelpBookSystem::popup_book() const noexcept {
 void HelpBookSystem::on_popup_link(HelpLinkActivation& activation) {
     if (activation.kind == HelpLinkKind::external) {
         ++counters_.external_links;
-        external_link_.emit(activation);
+        gui_forms::detail::call_out_last(external_link_, activation);
         return;
     }
     if (activation.kind != HelpLinkKind::topic && activation.kind != HelpLinkKind::popup) return;
@@ -630,7 +678,6 @@ bool HelpBookSystem::enter_help_mode(Window& window) {
     const Control::Ptr root = window.root();
     if (!root) return false;
     if (!pick_presentation_.is_closed()) return false;
-    retired_pick_.reset();
     std::shared_ptr<detail::HelpPickLayer> layer =
         make_control<detail::HelpPickLayer>(StableId(options_.stable_id + ".pick"), *this, window);
     const Size client = window.client_size();
@@ -676,15 +723,21 @@ void HelpBookSystem::cancel_help_mode() noexcept {
     if (!pick_presentation_.begin_closing()) return;
     PickShown& closing = *pick_presentation_.closing_state();
     if (closing.window != nullptr && closing.lease.scope) {
-        try {
-            static_cast<void>((*closing.window).end_focus_scope(closing.lease.scope));
-        } catch (...) {
-        }
+        // Behind the fail-fast gate: ending the scope is a teardown step;
+        // a failure in it ends the process instead of leaving this noexcept
+        // cancel.
+        gui_forms::detail::call_failing_fast("help_book_system.cancel_help_mode.end_scope", &end_pick_scope,
+                                             closing.window, closing.lease.scope);
     }
     closing.lease.scope = FocusScopeId{};
     closing.lease.overlay_closed.disconnect();
     closing.lease.overlay.disconnect();
-    if (closing.layer) retired_pick_ = std::move(closing.layer);
+    if (closing.layer) {
+        const Control::Ptr none{};
+        gui_forms::detail::call_failing_fast("help_book_system.cancel_help_mode.retire", &HelpBookSystem::retire,
+                                             *this, closing.window, closing.layer, none);
+        closing.layer.reset();
+    }
     pick_presentation_.finish_closing();
 }
 
@@ -696,7 +749,7 @@ void HelpBookSystem::on_pick_revoked() {
     closing.lease.scope = FocusScopeId{};
     closing.window = nullptr;
     closing.lease.overlay_closed.disconnect();
-    if (closing.layer) retired_pick_ = std::move(closing.layer);
+    if (closing.layer) retire(nullptr, std::move(closing.layer), Control::Ptr{});
     pick_presentation_.finish_closing();
 }
 
@@ -784,7 +837,7 @@ void HelpBookSystem::on_ribbon_button_help(const RibbonHelpRequest& request) {
 
 void HelpBookSystem::on_viewer_external(HelpLinkActivation& activation) {
     ++counters_.external_links;
-    external_link_.emit(activation);
+    gui_forms::detail::call_out_last(external_link_, activation);
 }
 
 void HelpBookSystem::on_viewer_popup(HelpLinkActivation& activation) {
@@ -793,14 +846,14 @@ void HelpBookSystem::on_viewer_popup(HelpLinkActivation& activation) {
     activation.handled = show_popup(activation.target, (*viewer).book());
 }
 
-void HelpBookSystem::on_viewer_print(HelpPrintRequest& request) { print_requested_.emit(request); }
+void HelpBookSystem::on_viewer_print(HelpPrintRequest& request) { gui_forms::detail::call_out_last(print_requested_, request); }
 
 void HelpBookSystem::on_viewer_bookmarks(const std::vector<std::string>& bookmarks) {
     bookmarks_ = bookmarks;
     // A copy (A-gf-abi-02-F7): the C ABI's collection field borrows the
     // argument for the whole callback, and a handler may change bookmarks_.
     const std::vector<std::string> published = bookmarks_;
-    bookmarks_changed_.emit(published);
+    gui_forms::detail::call_out_last(bookmarks_changed_, published);
 }
 
 void HelpBookSystem::on_viewer_built_in_language() { use_built_in_language(true); }

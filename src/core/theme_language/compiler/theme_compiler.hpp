@@ -24,7 +24,7 @@
 
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 
 #include <array>
 #include <cstddef>
@@ -117,6 +117,16 @@ struct ThemeCompileInput final {
     // compiled. Themes and stock sheets leave it false, so an application
     // family name there is unavailable (W113).
     bool admit_app_fonts{};
+    // The parse of the text's first prefix_parse->bytes bytes, kept by an
+    // earlier compilation of exactly that text (ThemeCompiler::keep_parse)
+    // with the same form: only the text after it is tokenized and parsed,
+    // and its tokens and nodes follow the kept ones. The text after it must
+    // start a new item and hold no `@import` (it is parsed as if alone, so
+    // the rules before it are not seen); a theme compiled again for an
+    // inline style (P12b) passes the theme's parse, and the style's rules
+    // follow a newline. Null, empty, or longer than the text, the whole
+    // text is parsed.
+    const ThemeSheetParse* prefix_parse{};
 };
 
 // One stretch of an inline style's text copied into a sheet by
@@ -350,14 +360,41 @@ struct ThemeCompileWork final {
     // Lowered rules written, and their bytes as the E513 budget counts them.
     std::uint64_t rules_emitted{};
     std::uint64_t emitted_bytes{};
+    // The rules' lowerings, each charged its syntax nodes and selector
+    // tokens (CompilePass::charge_lowering), against lowering_budget.
+    std::uint64_t lowering_steps{};
 
     // The sum of the counts.
     [[nodiscard]] std::uint64_t operations() const noexcept {
         const std::uint64_t sum = tokens + nodes + substituted_tokens + value_tokens + variation_worlds +
-                                  rules_emitted + emitted_bytes;
+                                  rules_emitted + emitted_bytes + lowering_steps;
         return sum;
     }
 };
+
+// The work budget of one compilation's lowering (audit H8): the rules'
+// lowerings over every `@media` query, variable world and palette variant,
+// each charged its syntax nodes and selector tokens. The budget is
+// lowering_steps_per_byte for each byte of the sheet plus
+// lowering_steps_allowance, and never more than maximum_lowering_steps, so
+// the work stays bounded per input byte (PLAN section 6 item 3) and in
+// all. A sheet lowered once per rule costs about one step a byte; past the
+// budget the compilation is refused (compile_work_exceeded).
+inline constexpr std::uint64_t lowering_steps_per_byte = 192U;
+inline constexpr std::uint64_t lowering_steps_allowance = 4096U;
+inline constexpr std::uint64_t maximum_lowering_steps = 16777216U;
+
+// The lowering budget of a sheet of `bytes` bytes.
+[[nodiscard]] constexpr std::uint64_t lowering_budget(std::uint64_t bytes) noexcept {
+    const std::uint64_t scaled = lowering_steps_per_byte * bytes + lowering_steps_allowance;
+    const std::uint64_t budget = scaled < maximum_lowering_steps ? scaled : maximum_lowering_steps;
+    return budget;
+}
+
+// The most depth relations one sheet states (audit
+// M35): each is checked against up to ten families in four states at every
+// compile of a program theme. A theme states a few dozen.
+inline constexpr std::size_t maximum_depth_relations = 256U;
 
 class ThemeCompiler final {
 public:
@@ -375,6 +412,9 @@ public:
     // After an inline style compiled (P12b): appends to `names` each custom
     // property name it defines, once, in name order.
     void append_defined_names(std::vector<std::string>& names) const;
+    // Copies the tokens and tree of the last compilation into `parse`, for
+    // ThemeCompileInput::prefix_parse. After a compilation that compiled.
+    void keep_parse(ThemeSheetParse& parse) const;
     // After an inline style compiled alone against a theme's names
     // (ThemeCompileInput::theme_names): whether it read one of them.
     [[nodiscard]] bool reads_theme_names() const noexcept { return substitution_.theme_read(); }

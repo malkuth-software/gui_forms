@@ -1,10 +1,12 @@
 #include "gui_forms/controls/step_indicator.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../panel/details_columns.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "step_indicator_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,6 +19,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::step_indicator;
@@ -83,6 +86,8 @@ std::string decimal(std::size_t number) {
 } // namespace
 
 StepIndicator::StepIndicator(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(StepIndicator));
+    paint_declared_parts(typeid(StepIndicator));
     focusable = false;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
 }
@@ -103,12 +108,12 @@ void StepIndicator::set_steps(std::vector<std::string> steps) {
 }
 
 FontSpec StepIndicator::caption_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.caption);
+    const FontSpec font = text_font(product::typography(*this).caption);
     return font;
 }
 
 FontSpec StepIndicator::number_font() const noexcept {
-    FontSpec font = text_font(effective_theme().structure().typography.control);
+    FontSpec font = text_font(product::typography(*this).control);
     font.weight = 600;
     return font;
 }
@@ -180,6 +185,10 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
     std::string shown_name;
     for (std::size_t index = 0U; index < placed.size(); ++index) {
         const StepPlacement& step = placed[index];
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, Rect::united(step.chip, step.caption));
+        // Every draw is a piece of a part the declaration publishes as the
+        // union over the steps, keyed with the step's index (stage C, 2.10).
+        const stxlib::Optional<std::size_t> step_index = stxlib::Optional<std::size_t>::of(index);
         const bool complete = index < current;
         const bool reached = index <= current;
         AnatomyStateSet chip_states = states;
@@ -188,13 +197,15 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
         if (!step.connector.empty()) {
             AnatomyStateSet connector_states = states;
             if (complete) connector_states.insert(AnatomyState::selected);
-            const PartPaint connector{.role = PartRole::divider, .bounds = step.connector,
-                                      .states = connector_states, .family = ControlVisualRole::selection};
+            PartPaint connector{.role = PartRole::divider, .bounds = step.connector, .states = connector_states,
+                                .family = ControlVisualRole::selection};
+            connector.key.set(PartKey{"divider", {}, step_index});
             paint_part(painter, *this, connector);
         }
         PartPaint chip{.role = PartRole::chip, .bounds = step.chip, .states = chip_states,
                        .family = ControlVisualRole::selection};
         chip.corner_radius.set(chip_side * 0.5);
+        chip.key.set(PartKey{"chip", {}, step_index});
         paint_part(painter, *this, chip);
         if (complete) {
             const Rect check{step.chip.x + (chip_side - check_side) * 0.5, step.chip.y + (chip_side - check_side) * 0.5,
@@ -202,6 +213,7 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
             PartPaint glyph{.role = PartRole::glyph, .bounds = check, .states = chip_states,
                             .family = ControlVisualRole::selection};
             glyph.mark = PartMark::check;
+            glyph.key.set(PartKey{"glyph", {}, step_index});
             paint_part(painter, *this, glyph);
         } else {
             const std::string number = decimal(index + 1U);
@@ -210,6 +222,8 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
             label.text = lend_paint_text(number);
             label.font = numbers;
             label.alignment = PartTextAlignment::center;
+            // The step's number is no anatomy part: keyed outside the anatomy.
+            label.key.set(PartKey{"step_number", {}, step_index});
             paint_part(painter, *this, label);
         }
         PartPaint caption{.role = PartRole::caption, .bounds = step.caption, .states = states,
@@ -219,6 +233,7 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
         caption.font = captions;
         caption.alignment = PartTextAlignment::center;
         caption.tone = index == current ? PartTextTone::ordinary : PartTextTone::secondary;
+        caption.key.set(PartKey{"caption", {}, step_index});
         paint_part(painter, *this, caption);
     }
 }
@@ -228,7 +243,8 @@ void StepIndicator::on_mouse_down(MouseEventArgs& arguments) {
         const stxlib::Optional<std::size_t> pressed = step_at(arguments.location);
         if (pressed.present() && *pressed.value() < current_step.read()) {
             arguments.handled = true;
-            step_clicked_.emit(*pressed.value());
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             step_clicked_, *pressed.value())) return;
             if (!is_alive()) return;
         }
     }

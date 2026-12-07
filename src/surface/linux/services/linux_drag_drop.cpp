@@ -174,7 +174,7 @@ bool NativeWindow::drag_message(const XClientMessageEvent &message) {
       }
     }
     // Window device pixels to logical units, at the boundary.
-    drag.position = {static_cast<double>(x) / scale, static_cast<double>(y) / scale};
+    drag.position = {static_cast<double>(x) / scale(), static_cast<double>(y) / scale()};
     drag.action = entering ? DragAction::enter : DragAction::over;
     drag.accepted_effect = DragEffect::none;
     drag.handled = false;

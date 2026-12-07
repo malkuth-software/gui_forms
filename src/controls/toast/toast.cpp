@@ -1,9 +1,11 @@
 #include "gui_forms/controls/toast.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/text/types/text_types.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -11,6 +13,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -100,6 +103,7 @@ ToastContent checked_content(ToastContent content) {
 Toast::Toast(StableId stable_id, ToastContent content)
     : Control(std::move(stable_id)), content_(checked_content(std::move(content))) {
     focusable = false;
+    paint_declared_parts(typeid(Toast));
 }
 
 void Toast::initialize_control_tree() {
@@ -136,7 +140,7 @@ void Toast::on_action_clicked(ButtonBase&) {
 }
 
 FontSpec Toast::message_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.control);
+    const FontSpec font = text_font(product::typography(*this).control);
     return font;
 }
 
@@ -179,8 +183,10 @@ Size Toast::measure(Size available) {
     action_size_ = Size{};
     const Control::Ptr retained = action_;
     if (retained && is_current_layout_child(retained)) {
-        const Size desired = (*retained).measure(available);
-        if (!is_alive()) return Size{};
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, available) || !is_alive()) {
+            return Size{};
+        }
         action_size_ = desired;
     }
     const Placement placed = placement(Size{});
@@ -199,8 +205,11 @@ void Toast::arrange(Rect final_bounds) {
     const Control::Ptr retained = action_;
     if (!retained || !is_current_layout_child(retained)) return;
     const Rect client = client_rectangle();
-    const Size desired = (*retained).measure(Size{client.width, client.height});
-    if (!is_alive()) return;
+    Size desired{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, Size{client.width, client.height}) ||
+        !is_alive()) {
+        return;
+    }
     action_size_ = desired;
     const Placement placed = placement(Size{client.width, client.height});
     set_child_layout(retained, placed.actuator);
@@ -209,30 +218,40 @@ void Toast::arrange(Rect final_bounds) {
 void Toast::on_paint(Painter& painter, Rect) {
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
+    const Toast::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
     // The overlay shadow tooltips cast (RB-37), until T4 gives notices a
     // shadow of their own; then the notice face.
     PartPaint shadow{.role = PartRole::shadow, .bounds = placed.face, .states = states,
                      .family = ControlVisualRole::tool_tip};
+    // No anatomy part: keyed outside the anatomy (stage C, 2.10).
+    shadow.key.set(PartKey{"shadow", {}, {}});
     paint_part(painter, *this, shadow);
-    PartPaint face{.role = PartRole::face, .bounds = placed.face, .states = states, .family = ControlVisualRole::notice};
+    PartPaint face{.role = PartRole::face, .bounds = declared.face.bounds, .states = declared.face.drawn_state_set(),
+                   .family = ControlVisualRole::notice};
+    face.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, face);
-    PartPaint icon{.role = PartRole::glyph, .bounds = placed.icon, .states = states, .family = ControlVisualRole::notice};
+    PartPaint icon{.role = PartRole::glyph, .bounds = declared.icon.bounds, .states = declared.icon.drawn_state_set(),
+                   .family = ControlVisualRole::notice};
     icon.mark = severity_mark(content_.severity);
     icon.authored_foreground.set(notice_severity_colour(content_.severity));
+    icon.key.set(PartKey{"icon", {}, {}});
     paint_part(painter, *this, icon);
-    PartPaint label{.role = PartRole::label, .bounds = placed.label, .states = states,
+    PartPaint label{.role = PartRole::label,
+                    .bounds = declared.label.bounds,
+                    .states = declared.label.drawn_state_set(),
                     .family = ControlVisualRole::notice};
     label.text = lend_paint_text(content_.message);
     label.font = message_font();
+    label.key.set(PartKey{"label", {}, {}});
     paint_part(painter, *this, label);
     if (content_.closable) {
-        AnatomyStateSet close_states = states;
-        if (hot_close_) close_states.insert(AnatomyState::hot);
-        if (pressed_close_) close_states.insert(AnatomyState::pressed);
-        PartPaint close{.role = PartRole::glyph, .bounds = placed.close, .states = close_states,
+        PartPaint close{.role = PartRole::glyph,
+                        .bounds = declared.close.bounds,
+                        .states = declared.close.drawn_state_set(),
                         .family = ControlVisualRole::notice};
         close.mark = PartMark::close;
+        close.key.set(PartKey{"close", {}, {}});
         paint_part(painter, *this, close);
     }
 }
@@ -347,6 +366,14 @@ void Toast::publish_part_geometry(std::span<PartGeometry> geometry) const {
         if (hot_close_) record.close.states.insert(AnatomyState::hot);
         if (pressed_close_) record.close.states.insert(AnatomyState::pressed);
     }
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.face.drawn_states.set(drawn_states);
+    record.icon.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
+    AnatomyStateSet close_states = drawn_states;
+    if (hot_close_) close_states.insert(AnatomyState::hot);
+    if (pressed_close_) close_states.insert(AnatomyState::pressed);
+    record.close.drawn_states.set(close_states);
     write_parts(anatomy(), toast_part_fields, record, geometry);
 }
 

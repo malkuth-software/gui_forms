@@ -6,7 +6,7 @@
 // draw through the map never minifies and the turned raster does not alias.
 // Private to src/render/skia; pure arithmetic, no Skia type.
 
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 
 #include <algorithm>

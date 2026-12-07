@@ -3,7 +3,7 @@
 
 #include "gui_forms/controls/ribbon_gallery.hpp"
 
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <algorithm>
 #include <array>
@@ -11,6 +11,8 @@
 #include <cstddef>
 #include <limits>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 
 namespace gui_forms {
 namespace {
@@ -273,7 +275,9 @@ void RibbonGallery::scroll_into_view(std::size_t position) {
     }
     if (first == first_line_) return;
     first_line_ = first;
-    invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    // A pure move (stage C, 2.9): the items' content and states stay.
+    invalidate(Dirty::arrange | Dirty::hit_test | Dirty::semantics);
+    mark_items_moved();
 }
 
 double RibbonGallery::width_for_columns(std::size_t columns) const noexcept {
@@ -344,6 +348,10 @@ RibbonGallery::Parts RibbonGallery::gallery_parts(const Geometry& layout) const 
         record.more_button.states.insert(AnatomyState::open);
         record.more_glyph.states.insert(AnatomyState::open);
     }
+    // The glyphs are drawn in their face's states.
+    record.scroll_up_glyph.drawn_states.set(record.scroll_up.states);
+    record.scroll_down_glyph.drawn_states.set(record.scroll_down.states);
+    record.more_glyph.drawn_states.set(record.more_button.states);
     return record;
 }
 
@@ -364,6 +372,13 @@ RibbonGallery::ItemParts RibbonGallery::item_parts(std::size_t position, const G
                          label_height * scale};
         record.item_label = visible_part(label, clip);
     }
+    // Drawn in the item's states.
+    const AnatomyStateSet drawn_states = item_states(position);
+    record.item_face.drawn_states.set(drawn_states);
+    record.item_selection.drawn_states.set(drawn_states);
+    record.item_icon.drawn_states.set(drawn_states);
+    record.item_label.drawn_states.set(drawn_states);
+    record.item_focus.drawn_states.set(drawn_states);
     return record;
 }
 
@@ -449,33 +464,46 @@ void RibbonGallery::on_paint(Painter& painter, Rect) {
     // out again before anything is read from it.
     if (!lines_agree()) rebuild_lines();
     const Geometry layout = geometry();
-    const Parts parts = gallery_parts(layout);
+    // The declaration, read after the line cache is current (it reads the
+    // same cache).
+    const Parts own = parts();
     PartPaint part;
     part.font = effective_font({FontRole::control, 10.0, 400, false});
     part.family = ControlVisualRole::editor;
     part.role = PartRole::well;
-    part.bounds = parts.well.bounds;
+    part.bounds = own.well.bounds;
+    part.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, part);
+    part.key.reset();
     const Realized shown = realized(layout);
     painter.save();
     painter.clip_rect(layout.viewport);
     for (const std::size_t line : shown.captions) {
         const CategoryParts caption = category_parts(line, layout);
+        const std::string category_id =
+            std::string(stable_id().value()) + ".category." + categories_[lines_[line].category].stable_id;
+        const stxlib::Optional<std::size_t> line_index = stxlib::Optional<std::size_t>::of(line);
         part.family = ControlVisualRole::panel;
         part.states = {};
         part.role = PartRole::caption;
         part.bounds = caption.category_caption.bounds;
         part.text = lend_paint_text(categories_[lines_[line].category].caption);
+        part.key.set(PartKey{"category_caption", category_id, line_index});
         paint_part(painter, *this, part);
         part.text = {};
         part.role = PartRole::divider;
         part.bounds = caption.category_divider.bounds;
+        part.key.set(PartKey{"category_divider", category_id, line_index});
         paint_part(painter, *this, part);
+        part.key.reset();
     }
     for (const std::size_t position : shown.positions) {
+        PartItemScope scope(painter, *this, PartItemIdentity{position, 0U}, cell_bounds(position, layout));
+        if (scope.keep()) continue;
         const ItemParts item = item_parts(position, layout);
         const RibbonGalleryItem& record = items_[order_[position]];
-        part.states = item_states(position);
+        const stxlib::Optional<std::size_t> item_index = stxlib::Optional<std::size_t>::of(position);
+        part.states = item.item_face.drawn_state_set();
         // Items are flat at rest and rise in the soft dither while hot (the
         // engine's built-in rule for this key; owner decision RB-15, T4).
         part.family = ControlVisualRole::menu_item;
@@ -483,16 +511,17 @@ void RibbonGallery::on_paint(Painter& painter, Rect) {
         part.bounds = item.item_face.bounds;
         part.key.set(PartKey{"item_face", record.stable_id, {}});
         paint_part(painter, *this, part);
-        part.key.reset();
         part.family = ControlVisualRole::selection;
         part.role = PartRole::selection;
         part.bounds = item.item_selection.bounds;
+        part.key.set(PartKey{"item_selection", record.stable_id, item_index});
         paint_part(painter, *this, part);
         part.family = ControlVisualRole::menu_item;
         if (record.image.value != 0U) {
             part.role = PartRole::icon;
             part.bounds = item.item_icon.bounds;
             part.image = record.image;
+            part.key.set(PartKey{"item_icon", record.stable_id, item_index});
             paint_part(painter, *this, part);
             part.image = {};
         }
@@ -501,13 +530,16 @@ void RibbonGallery::on_paint(Painter& painter, Rect) {
             part.bounds = item.item_label.bounds;
             part.text = lend_paint_text(record.label);
             part.alignment = PartTextAlignment::center;
+            part.key.set(PartKey{"item_label", record.stable_id, item_index});
             paint_part(painter, *this, part);
             part.text = {};
             part.alignment = PartTextAlignment::start;
         }
         part.role = PartRole::focus;
         part.bounds = item.item_focus.bounds;
+        part.key.set(PartKey{"item_focus", record.stable_id, item_index});
         paint_part(painter, *this, part);
+        part.key.reset();
     }
     painter.restore();
     part.family = ControlVisualRole::menu_item;
@@ -515,24 +547,32 @@ void RibbonGallery::on_paint(Painter& painter, Rect) {
         const PartGeometry* face;
         const PartGeometry* glyph;
         PartMark mark;
+        std::string_view face_name;
+        std::string_view glyph_name;
     };
     const std::array<Actuator, 3> actuators{{
-        {&parts.scroll_up, &parts.scroll_up_glyph, PartMark::arrow_up},
-        {&parts.scroll_down, &parts.scroll_down_glyph, PartMark::arrow_down},
-        {&parts.more_button, &parts.more_glyph, PartMark::more},
+        {&own.scroll_up, &own.scroll_up_glyph, PartMark::arrow_up, "scroll_up", "scroll_up_glyph"},
+        {&own.scroll_down, &own.scroll_down_glyph, PartMark::arrow_down, "scroll_down", "scroll_down_glyph"},
+        {&own.more_button, &own.more_glyph, PartMark::more, "more_button", "more_glyph"},
     }};
+    // The drop-down form publishes no more button; one it lays out is
+    // drawn from the declaration's drawn facts.
     for (const Actuator& actuator : actuators) {
-        if (!(*actuator.face).present) continue;
-        part.states = (*actuator.face).states;
+        if ((*actuator.face).drawn_bounds().empty()) continue;
+        part.states = (*actuator.face).drawn_state_set();
         part.role = PartRole::actuator;
-        part.bounds = (*actuator.face).bounds;
+        part.bounds = (*actuator.face).drawn_bounds();
+        part.key.set(PartKey{actuator.face_name, {}, {}});
         paint_part(painter, *this, part);
         part.role = PartRole::glyph;
-        part.bounds = (*actuator.glyph).bounds;
+        part.bounds = (*actuator.glyph).drawn_bounds();
+        part.states = (*actuator.glyph).drawn_state_set();
         part.mark = actuator.mark;
+        part.key.set(PartKey{actuator.glyph_name, {}, {}});
         paint_part(painter, *this, part);
         part.mark = PartMark::none;
     }
+    part.key.reset();
 }
 
 // -- anatomy -------------------------------------------------------------------
@@ -635,9 +675,16 @@ const ControlAnatomy& RibbonGallery::anatomy() const noexcept {
 void RibbonGallery::publish_part_geometry(std::span<PartGeometry> geometry_out) const {
     Parts record = gallery_parts(geometry());
     if (form_ == RibbonGalleryForm::drop_down) {
-        // A drop-down gallery has no more button.
+        // A drop-down gallery has no more button; one its layout places is
+        // still drawn, which the drawn facts keep.
+        const PartGeometry more = record.more_button;
+        const PartGeometry glyph = record.more_glyph;
         record.more_button = {};
         record.more_glyph = {};
+        record.more_button.drawn.set(more.bounds);
+        record.more_button.drawn_states.set(more.states);
+        record.more_glyph.drawn.set(glyph.bounds);
+        record.more_glyph.drawn_states.set(glyph.drawn_state_set());
     }
     write_parts(anatomy(), gallery_part_fields, record, geometry_out);
 }

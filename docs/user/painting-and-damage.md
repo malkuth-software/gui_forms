@@ -7,13 +7,182 @@ coherently, and how to read the counters that prove it. To make something
 move (an animated control, a sub-surface or your own pixels), start with
 [Animation and live content](animation-and-live-content.md).
 
-## From mutation to damage
+## The frame
 
-A property write marks `Dirty::paint` on its control. When the outermost update scope
-closes, the flush converts each paint mark into a damage rectangle in window
-coordinates: the control's arranged bounds plus its `visual_outsets` (focus
-rings and shadows that extend beyond layout without affecting it), plus the
-outsets it had when last painted, clipped to each ancestor's client area.
+A write records a mark on its control and decides nothing. The frame turns
+the marks recorded since the last frame into pixels, in one fixed sequence.
+The host starts it: `take_damage` runs the sequence up to collect and
+returns the region to repaint; `paint` runs it again for the marks that
+arrived since, then draws.
+
+1. **Settle.** Each control marked since the last frame is settled once,
+   from its final state. A paint mark owes the control its description. A
+   style mark (what its parts are made of changed) owes its resolution as
+   well. A state mark is decided ([State marks](#state-marks)). A layout
+   mark is passed to layout. A localized rectangle and a scroll copy's
+   bands are placed as damage at the control's place.
+2. **Resolve.** Each control owing its resolution has its kept look made
+   current: its style place, its fonts and its clarity. Its kept recipes and
+   plans are cleared; they are filled again at first use.
+3. **Lay out.** What is marked for layout is measured and arranged. A
+   control whose committed size changed owes its description. A move or a
+   resize damages the place the control left and the place it took. The
+   kept draw order is then brought up to the new layout.
+4. **Describe.** Each shown control owing its description runs its paint
+   routines once, in slot order, in its own coordinates over its whole
+   bounds. They write its specification, and its display chunk is recorded
+   from the specification at once. The painter then prepares the chunk's
+   kept products (`Painter::prepare_commands`).
+5. **Present.** Each control owing a presentation has its chunk recorded
+   again from its specification. No routine runs.
+6. **Collect.** Each control described or presented puts on the repaint
+   list the union of its old and its new chunk's extents, each within the
+   visual bounds it is drawn with and grown by the reach of the content
+   effects above it.
+7. **Draw.** The window scans the kept draw order against the rectangles it
+   paints and appends one item for each chunk under them to the frame
+   batch, with the paint groups around them and the window's own drawing
+   (the backplane, the content wash, the model veil, the band). It hands the
+   batch to the host painter in one call, `Painter::draw_frame`. No function
+   of a control runs.
+
+The rules below say what each case does within that sequence.
+
+- **Not shown.** A control with a hidden bit on itself or an ancestor
+  (`visible` false, or collapsed by its parent), or whose visual bounds miss
+  its clip (every ancestor's child viewport), is not described. It keeps
+  its debt and is described in the first frame it is shown.
+- **Hiding and showing.** When a control's hidden bit changes, the place of
+  its subtree is damaged: where it was painted and where it is.
+- **A localized mark.** `invalidate(Rect)` states that the change lies
+  inside the rectangle. The rectangle is the region; the description it owes
+  collects nothing more. Under published checking the claim is verified:
+  outside the rectangle the old and the new chunk draw the same.
+- **A scroll copy.** The copy moves the pixels and damages the bands it
+  exposes. A description owed only by the copy (and, for a list that keeps
+  rows, its items-moved mark) collects nothing more.
+- **A new size alone.** A description owed only by a new committed size
+  collects nothing more: the arrange's damage is the region.
+- **An engine part's presentation.** A part that reads an engine input (the
+  pointer, a published value, the backplane) owes its control a
+  presentation when the input changes. The part's extent is the region.
+- **An image that changes under the same id.** Every command that draws an
+  image records the image's revision in the registry. A consumer described
+  after its image changed records a chunk that differs, and its extents are
+  collected. An image atlas repaints each user of a released or evicted
+  slot whole.
+- **An equal description.** A chunk that draws what the old one drew
+  collects nothing, and the frame paints nothing for it. When a frame
+  collects nothing at all, `take_damage` reports the content revision
+  rendered and presented, so that a host or a handshake waiting on that
+  revision completes. A sub-surface publishes each configuration's epoch
+  whole, so its parent's pairing completes.
+- **A mark made during the frame.** A mark made while the frame describes or
+  draws is owed to the next frame, and so are the rectangles of a paint
+  requested from a routine.
+- **A routine that throws.** Its control keeps its old description and its
+  debt; the controls after it in the frame keep theirs.
+- **The frame's start.** A frame begins once: at `take_damage`, or at a
+  `paint` that no `take_damage` began. What was owed to the next frame is
+  owed from then.
+- **A live surface.** A chunk that draws a live surface is one item of the
+  frame's batch, like any other. Where its turn comes it is drawn from the
+  surface's newest frame (`acquire_latest`, which holds nothing past the
+  draw). Whether that frame covers is asked at Gather every frame, because
+  a producer states its promise per frame:
+  - the frame is promised opaque, so its pixels are solid;
+  - at opacity one under a scale and translation, so it replaces what lies
+    beneath (a copy);
+  - over whole device pixels, with no rounded, mask or path clip cutting
+    holes, so it covers.
+
+  What lies wholly beneath a covering frame in the same group is not drawn.
+  A cover that spans a painted rectangle starts the draw there, as any
+  cover does. A frame that is not promised opaque hides nothing, and a
+  control drawn after the surface blends over the newest frame.
+- **The blend study.** Its frames take the transaction: one frame-wide
+  recording, replayed into the host painter after the draw, which the study
+  walks.
+
+The window holds every chunk the batch names until `draw_frame` returns.
+Items that a later item covers are hidden at Gather and not drawn. The
+plan marks them when it settles, and asks live surfaces' covers each
+frame.
+
+### Specifying and presenting
+
+A routine's calls are stored as the control's specification. Each
+`paint_part` call is an entry, with its text and key copied; every other
+drawing call is stored as the commands it records; a `report_opaque_cover`
+is a cover at its place. The chunk is recorded from the specification: the
+routine's own commands as they are, each part painted through the theme
+engine for its subject. A presentation records the chunk again from the
+same specification. A chunk knows its extent: the union of what its
+commands draw, cut by the clips in force.
+
+What a control owes is kept in bits the window walks by index: describe
+owed, describe deferred (owed but not shown), describe next (owed to the
+next frame), resolve owed and present owed.
+
+- A paint mark, a new size, a new frame scale or an attach owes the
+  description.
+- A frame of a theme transition, an ambient effect, an engine input a part
+  reads, or a remembered variant made current owes a presentation.
+
+`take_damage` runs the frame to collect and returns the region; `paint`
+runs it again, then draws. A region collected outside the rectangles being
+painted stays damage for the next frame.
+
+### State marks
+
+A hover, a focus change, the focus cue, an enablement change and
+`invalidate_states()` each record a state mark: the control's states
+changed and nothing else its routines read. The settle decides the mark
+once, from the control's final states. A type that follows the framework's
+states (see
+[Custom controls](custom-controls.md#following-the-frameworks-states))
+remembers up to eight specifications, each under the framework facts and
+the states it was described in: states it has described before owe a
+presentation of that specification, and new states owe a description,
+remembered in turn. Any other mark on the control drops what it
+remembered. For every other control a state mark is a paint mark.
+
+### Item pieces
+
+A list's routine opens a `PartItemScope` around each row; what it specifies
+inside the scope is that row's item piece. A scroll that moves rows without
+changing them records `mark_items_moved()`. In the description that
+follows, `keep()` keeps a row's piece from the last specification at the
+row's new place, and the routine draws nothing for that row. A row is kept
+when its piece lay wholly inside the clips, lies wholly inside them again
+and has the same extent. Any other paint mark on the list in the same frame
+draws every row again ([Custom controls](custom-controls.md#rows-that-scroll)).
+
+Captures at the window's own scale (`capture_window`, `capture_control`,
+`snapshot_control`) describe what they show first, a control out of view
+included. A capture at another scale records afresh at its own scale.
+
+### Test switches
+
+| Switch | What it does | What it proves |
+|---|---|---|
+| `GUI_FORMS_PUBLISHED_CHECKING=1` | Compares every published sample, remembered variant, kept resolution, localized claim and part entry with a fresh answer; stops the process on a difference. A control drawn with no current description stops it too. | The kept answers equal what the control would answer now. |
+| `GUI_FORMS_IMMEDIATE_PRESENTING` (or `detail::set_retained_presenting(false)`) | The reference path: the draw walk runs each marked control's routines as it reaches it, records ahead before it decides its covers, and `paint_part` paints at once. | The retained frame issues the same calls and pixels (`gui_forms_retained_reference_tests`). |
+| `detail::set_item_pieces(false)` | A `PartItemScope` is transparent: every row is drawn. | Kept rows draw what drawing them again draws. |
+| `GUI_FORMS_PARTIAL_PAINT_CHECK=1` (tests) | After each frame a test routes through it, the whole window is repainted into a scratch raster and compared with the raster the partial paint left. | The collected region covers every pixel the frame changed. |
+
+Set a switch before any window paints. Without published checking, a
+control the draw finds with no current description is counted
+(`frame_holes()`) and described at the next frame. `frame_engine_counts()`
+says, after `take_damage`, how many controls the frame visited, described
+and presented again.
+
+Glyph coverage lives with the command that drew it and is released with
+its chunk. There is no global glyph cache and no eviction policy; memory
+follows the retained tree.
+
+## Damage regions
+
 Rectangles accumulate in a `DamageRegion` per paint plane. The region
 merges rectangles when their union fills its bounding box, and collapses to a
 bounding box when its fixed capacity is exceeded; `damage_region_compactions` and
@@ -31,29 +200,31 @@ set, one paint pass paints each rectangle under its own clip, so pixels
 between distant changes are left alone; rectangles that overlap or lie
 within two logical units of each other are merged first, and an empty set
 paints the accumulated damage rectangles. Given one rectangle, or none, it
-paints that rectangle or the bounding rectangle of accumulated damage, as
-before. The Windows host invalidates each damage rectangle separately, reads
-the update region rectangle by rectangle, paints that set and copies each
-rectangle to the window. The macOS and X11 hosts paint their pending damage
-rectangles the same way; macOS also clips its raster to them.
+paints that rectangle or the bounding rectangle of accumulated damage. The
+Windows host invalidates each damage rectangle separately, reads the update
+region rectangle by rectangle, paints that set and copies each rectangle to
+the window. The macOS and X11 hosts paint their pending damage rectangles
+the same way; macOS also clips its raster to them.
 
-## Display chunks
-
-Each control's paint output is a retained display chunk: a recorded list of
-`Painter` commands with their resolved geometry, text runs and rasterized
-glyphs. Painting replays valid chunks. For controls intersecting the paint
-bounds, it rebuilds a chunk when paint is dirty, the chunk is missing, or its
-paint plane or local bounds changed; rebuilding calls `on_paint`.
-`display_chunks_rebuilt`, `display_chunks_reused` and
-`display_commands_replayed` show the split; a scroll that rebuilds every chunk
-is invalidating text or style when it only moved geometry.
-
-Glyph bitmaps live with the chunk that drew them and are released with it.
-There is no global glyph cache and no eviction policy; memory follows the
-retained tree.
+`display_chunks_rebuilt` counts the chunks the frame's describe and present
+steps recorded, `paint_invalidations_consumed` the marks they consumed, and
+`display_chunks_reused` the chunks the draw replayed that were recorded
+before the frame began. A scroll that rebuilds every chunk is invalidating
+text or style when it only moved geometry.
 
 ## The Painter
 
+The host painter receives each frame as one batch, `FrameBatch`, in one
+call, `Painter::draw_frame`. The items lie in drawing order; a chunk item
+draws nothing outside its clip; every chunk the batch names is held by the
+window and unchanged until the call returns, and no control code runs
+during it. A painter may execute the batch as it chooses, provided the
+pixels are those of the default, which replays each chunk under `save`,
+`translate`, `clip_rect` and `restore`. A command's translate and clip
+calls travel with it as a chain of the original calls, and the default
+replay issues them only where the chain changes. `Painter::prepare_commands`,
+called when a chunk is recorded, is the only place a painter writes a
+product it keeps with a command; a draw reads it and makes nothing.
 Controls draw through the renderer-neutral `Painter` vocabulary: fills,
 strokes, paths, rounded rectangles, images by `ImageId`, text runs by font
 role, clips and transforms. The `Painter` is implemented by the private
@@ -96,12 +267,13 @@ the replacement policy).
 - **Fills.** `fill(slot, row_bytes, pixels)` writes premultiplied BGRA
   pixels into the backing image in place, so its `ImageId` never changes and
   recorded display chunks stay valid. A fill made while a window sharing the
-  resources is painting is deferred (`ImageAtlasError::deferred`) and
-  written when that paint ends.
+  resources runs its frame is deferred (`ImageAtlasError::deferred`) and
+  written at the frame's end: the end of its paint, or of `take_damage`
+  when it leaves nothing to paint.
 - **Drawing and damage.** `draw(painter, user, slot, destination)` draws a
   slot and remembers the control that drew it (up to
-  `users_per_slot`), so a later fill, replacement or release repaints only
-  the controls that drew that slot.
+  `users_per_slot`), so a later fill repaints only where those controls drew
+  the slot, and a replacement or a release repaints each of them whole.
 - **Memory and threads.** The constructor allocates every table; acquire,
   fill, release, find and draw allocate nothing of the atlas's own. All
   mutations belong to the resources' UI thread. `statistics()` counts hits,
@@ -109,13 +281,14 @@ the replacement policy).
 
 ## Coherent frames
 
-A paint pass holds one exclusive UI-thread paint lease. Within the pass,
-owner callbacks rebuild chunks into a transaction recorder; no command
-reaches the host painter until every callback has succeeded. If a callback
-throws, the pass restores the previous chunks, abandons the candidate frame
-and republishes the damage so a later pass can retry. A mutation made during
-paint increments `content_revision` and survives as one later pass rather
-than reentering the current one.
+A paint pass holds one exclusive UI-thread paint lease. Every routine of
+the frame runs in its describe step, before the draw; a routine that throws
+leaves its control's old description and its debt. The draw replays only
+recorded chunks. If the host painter throws, or a native callback during
+the draw resizes, rescales or retires the window, the pass is abandoned, no
+receipt is given and the damage stays for a later pass. A mutation made
+during the frame increments `content_revision` and is owed to the next
+frame rather than reentering the current one.
 
 `Window::paint(painter, requested_damage)` returns `stxlib::Optional<PaintReceipt>`:
 there is no receipt when no frame is produced. A receipt is returned only after

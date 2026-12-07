@@ -38,4 +38,23 @@ namespace gui_forms {
 [[nodiscard]] GUI_FORMS_API std::size_t expand_linear_light_stops(stxlib::View<GradientStop> stops,
                                                                   stxlib::MutableView<GradientStop> expanded) noexcept;
 
+// The reverse, for a renderer that interpolates its stops in linear light
+// (a Painter's gradient fills) drawing a gradient written to mix in sRGB
+// (GradientInterpolation::srgb): writes into `expanded` the stops of
+// `stops` with stops added between each two of different colour, so that
+// interpolating the expanded stops in linear light follows interpolating
+// `stops` in sRGB (interpolate_srgb). A span is halved, the added stop the
+// sRGB colour at its middle (exact, by interpolate_srgb), where at any of
+// its quarters the linear-light ramp of its ends differs from the exact
+// premultiplied sRGB ramp by more than one step in any colour channel, at
+// most eight times deep. Black to white takes 19 stops, red to blue 27;
+// sampled at 1001 points the expanded gradient stays within 1.3 steps of
+// the exact sRGB ramp. Otherwise as expand_linear_light_stops,
+// with the same bound on room and the same refusals. Its one caller is the
+// material layers a minimal painter draws (Painter::draw_surface_material's
+// base), which take no interpolation space: the engine's material kernel
+// mixes a layer's own stops in its space, exactly.
+[[nodiscard]] GUI_FORMS_API std::size_t expand_srgb_stops(stxlib::View<GradientStop> stops,
+                                                          stxlib::MutableView<GradientStop> expanded) noexcept;
+
 } // namespace gui_forms

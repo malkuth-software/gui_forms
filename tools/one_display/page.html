@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GUI.Forms in one display</title>
+<style>
+:root { --page-bg: #efede7; --page-ink: #1d2127; --page-muted: #5b6169; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --page-bg: #0f1113; --page-ink: #e5e5e1; --page-muted: #a2a7ad; }
+}
+:root[data-theme="dark"] { --page-bg: #0f1113; --page-ink: #e5e5e1; --page-muted: #a2a7ad; }
+:root[data-theme="light"] { --page-bg: #efede7; --page-ink: #1d2127; --page-muted: #5b6169; }
+body { margin: 0; background: var(--page-bg); color: var(--page-ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 16px 6px; }
+h1 { font-size: 20px; margin: 0; }
+header p { margin: 0; color: var(--page-muted); flex: 1 1 320px; }
+header button { font: inherit; color: var(--page-ink); background: transparent; border: 1px solid var(--page-muted);
+  border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+main { padding: 0 16px 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GUI.Forms in one display</h1>
+  <p>Every code file of the GUI.Forms stack, sized by line count and coloured by kind. Hover a file to trace what it includes.</p>
+  <button type="button" id="theme" aria-label="Switch theme">Theme: system</button>
+</header>
+<main><div data-one-display></div></main>
+<script>
+(function () {
+  "use strict";
+  var THEMES = ["system", "light", "dark"];
+  var button = document.getElementById("theme");
+  var current = "system";
+  try {
+    current = window.localStorage.getItem("one-display-theme") || "system";
+  } catch (failure) {
+    current = "system";
+  }
+  function applyTheme(theme) {
+    current = theme;
+    if (theme === "system") {
+      document.documentElement.removeAttribute("data-theme");
+    } else {
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+    button.textContent = "Theme: " + theme;
+  }
+  function nextTheme() {
+    var next = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length];
+    applyTheme(next);
+    try {
+      window.localStorage.setItem("one-display-theme", next);
+    } catch (failure) {
+      return;
+    }
+  }
+  applyTheme(THEMES.indexOf(current) >= 0 ? current : "system");
+  button.addEventListener("click", nextTheme);
+}());
+</script>
+<script>/*@@WIDGET@@*/</script>
+</body>
+</html>

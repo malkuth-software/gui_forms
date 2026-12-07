@@ -224,22 +224,6 @@ public:
     // whether every tile was held. Not reentrant, as paint is not.
     bool paint_finish_tiles(Painter& painter, const Control& control, const FinishTiles& tiles) const;
 
-    // The hit region of one part of `control` (E8, T1's hand-off): the
-    // part's bounds and the shape its primitive draws there, as plan()
-    // decides it. A part the built-in recipe draws, for any reason, has a
-    // rectangle. Themes choose a primitive's shape; they never set a hit
-    // region (design language §7.4 rule 1). Test a point with part_hit.
-    [[nodiscard]] PartHitRegion hit_region(const Control& control, const PartPaint& part) const noexcept;
-
-    // Where one part of `control` lays out its text (E8, T1's hand-off):
-    // the part's bounds less its primitive's content insets at the
-    // window's scale and text scale, as plan() decides it. Where the insets
-    // leave no room across or down, the slot shrinks to the bounds' centre
-    // line on that axis, so it never leaves the part. A part the built-in
-    // recipe draws has its bounds. Like the hit region, it ignores the
-    // presentational scale.
-    [[nodiscard]] Rect text_slot(const Control& control, const PartPaint& part) const noexcept;
-
 private:
     // plan() without the control's kept plans; sets `reads_ancestor_states`
     // where the cascade read an ancestor's live states (an inherited font's

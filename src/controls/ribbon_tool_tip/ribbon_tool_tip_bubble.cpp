@@ -2,13 +2,14 @@
 
 #include "../../core/surface_root/tool_tips/tool_tip_width.hpp"
 
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <limits>
 #include <string_view>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -211,6 +212,7 @@ RibbonToolTipLayout fit_ribbon_tool_tip(const Control& measurer, const RibbonToo
 RibbonToolTipBubble::RibbonToolTipBubble(StableId stable_id, RibbonToolTipBubbleContent content,
                                          RibbonToolTipLayout layout)
     : Control(std::move(stable_id)), content_(std::move(content)), layout_(std::move(layout)) {
+    follow_framework_states(typeid(RibbonToolTipBubble));
     set_paint_plane(PaintPlane::overlay);
     focusable = false;
 }

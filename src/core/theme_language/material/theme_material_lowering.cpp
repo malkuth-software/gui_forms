@@ -6,8 +6,10 @@
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 
-#include "gui_forms/engine/authored_gradient/authored_gradient.hpp"
+#include "gui_forms/theme/authored_gradient/authored_gradient.hpp"
 #include "stxlib/math.hpp"
+#include "stxlib/path_data.hpp"
+#include "stxlib/view.hpp"
 #include "gui_forms/surface_material/colour_matrix/colour_matrix.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 
@@ -349,376 +351,65 @@ enum class SvgPathProblem : std::uint8_t {
     // path that does not start with a move.
     syntax,
     // More than MaterialClipPath::maximum_points points, or a coordinate
-    // beyond MaterialClipPath::maximum_units.
+    // beyond MaterialClipPath::maximum_units (maximum_fraction in a box).
     too_large
 };
 
-// Reads SVG path data (M, L, H, V, C, S, Q, T, A, Z, each absolute or
-// relative, a command repeating over further coordinates, a move's further
-// pairs as lines) into a clip path's verbs and points, in px from the box's
-// top-left. Numbers are read exactly as decimals: at most 15 significant
-// digits and an exponent of at most 20 in size, so each is one correctly
-// rounded division or multiplication by an exact power of ten.
-//
-// S and T become a cubic and a quadratic whose first control point is the
-// previous curve's last control point reflected about the current point
-// (the current point itself after any other command), as SVG defines them.
-// An arc becomes cubic Béziers by the SVG endpoint-to-centre conversion
-// (radii scaled up when too small, a zero radius a line, equal endpoints
-// nothing) and a fixed subdivision: n = ceil(|sweep| / 90 degrees) equal
-// pieces (1 to 4; a sweep within 1e-9 radians above a multiple of 90
-// degrees takes the lower count), each the cubic with handles
-// 4/3 tan(piece / 4) of the radius, its last end the arc's exact end. The
-// count and the formulas are fixed; the points use the host's sin, cos,
-// tan, atan2 and sqrt, so they can differ in the last bits between hosts.
-class SvgPathReader final {
-public:
-    explicit SvgPathReader(std::string_view text) noexcept : text_(text) {}
-
-    [[nodiscard]] SvgPathProblem read(MaterialClipPath& clip);
-
-private:
-    void skip_separators() noexcept;
-    [[nodiscard]] bool at_number() const noexcept;
-    [[nodiscard]] bool read_number(double& value) noexcept;
-    [[nodiscard]] bool read_pair(Point& point) noexcept;
-    [[nodiscard]] bool read_flag(bool& flag) noexcept;
-    [[nodiscard]] SvgPathProblem push_arc(Point radii, double rotation_degrees, bool large_arc, bool sweep, Point end,
-                                          MaterialClipPath& clip);
-    [[nodiscard]] SvgPathProblem push(MaterialClipVerb verb, std::span<const Point> points, MaterialClipPath& clip);
-
-    std::string_view text_;
-    std::size_t at_{};
-    Point current_{};
-    Point start_{};
-    // The last control point of the previous command when it was a cubic
-    // (C or S) or a quadratic (Q or T), for S and T to reflect.
-    Point last_cubic_control_{};
-    Point last_quadratic_control_{};
-    bool after_cubic_{};
-    bool after_quadratic_{};
-};
-
-void SvgPathReader::skip_separators() noexcept {
-    while (at_ < text_.size()) {
-        const char character = text_[at_];
-        const bool separator = character == ' ' || character == '\t' || character == '\n' || character == '\r' ||
-                               character == '\f' || character == ',';
-        if (!separator) return;
-        at_ = at_ + 1U;
-    }
-}
-
-bool SvgPathReader::at_number() const noexcept {
-    if (at_ >= text_.size()) return false;
-    const char character = text_[at_];
-    const bool starts = (character >= '0' && character <= '9') || character == '.' || character == '-' ||
-                        character == '+';
-    return starts;
-}
-
-bool SvgPathReader::read_number(double& value) noexcept {
-    skip_separators();
-    bool negative = false;
-    if (at_ < text_.size() && (text_[at_] == '-' || text_[at_] == '+')) {
-        negative = text_[at_] == '-';
-        at_ = at_ + 1U;
-    }
-    std::int64_t mantissa = 0;
-    std::int32_t significant = 0;
-    std::int32_t scale = 0;
-    bool digits = false;
-    bool point = false;
-    while (at_ < text_.size()) {
-        const char character = text_[at_];
-        if (character == '.' && !point) {
-            point = true;
-            at_ = at_ + 1U;
-            continue;
-        }
-        if (character < '0' || character > '9') break;
-        digits = true;
-        const std::int64_t digit = static_cast<std::int64_t>(character - '0');
-        if (significant > 0 || digit != 0) {
-            if (significant >= 15) return false;
-            significant = significant + 1;
-        }
-        mantissa = mantissa * 10 + digit;
-        if (point) scale = scale - 1;
-        at_ = at_ + 1U;
-    }
-    if (!digits) return false;
-    if (at_ < text_.size() && (text_[at_] == 'e' || text_[at_] == 'E')) {
-        at_ = at_ + 1U;
-        bool exponent_negative = false;
-        if (at_ < text_.size() && (text_[at_] == '-' || text_[at_] == '+')) {
-            exponent_negative = text_[at_] == '-';
-            at_ = at_ + 1U;
-        }
-        std::int32_t exponent = 0;
-        bool exponent_digits = false;
-        while (at_ < text_.size() && text_[at_] >= '0' && text_[at_] <= '9') {
-            exponent = exponent * 10 + (text_[at_] - '0');
-            if (exponent > 20) return false;
-            exponent_digits = true;
-            at_ = at_ + 1U;
-        }
-        if (!exponent_digits) return false;
-        scale = exponent_negative ? scale - exponent : scale + exponent;
-    }
-    if (scale < -22 || scale > 22) return false;
-    double power = 1.0;
-    for (std::int32_t step = 0; step < std::abs(scale); ++step) power = power * 10.0;
-    const double magnitude = static_cast<double>(mantissa);
-    const double read = scale < 0 ? magnitude / power : magnitude * power;
-    value = negative ? -read : read;
-    return true;
-}
-
-bool SvgPathReader::read_pair(Point& point) noexcept {
-    double x = 0.0;
-    double y = 0.0;
-    if (!read_number(x) || !read_number(y)) return false;
-    point = Point{x, y};
-    return true;
-}
-
-bool SvgPathReader::read_flag(bool& flag) noexcept {
-    skip_separators();
-    if (at_ >= text_.size()) return false;
-    const char character = text_[at_];
-    if (character != '0' && character != '1') return false;
-    flag = character == '1';
-    at_ = at_ + 1U;
-    return true;
-}
-
-// The arc pieces' handle factor and count (SvgPathReader).
-constexpr double arc_piece_limit = 1.5707963267948966192; // 90 degrees
-constexpr double arc_piece_slack = 1.0e-9;
-
-SvgPathProblem SvgPathReader::push_arc(Point radii, double rotation_degrees, bool large_arc, bool sweep, Point end,
-                                       MaterialClipPath& clip) {
-    const Point begin = current_;
-    if (begin == end) return SvgPathProblem::none;
-    double radius_x = std::abs(radii.x);
-    double radius_y = std::abs(radii.y);
-    if (radius_x == 0.0 || radius_y == 0.0) {
-        const std::array<Point, 1> line{end};
-        return push(MaterialClipVerb::line, line, clip);
-    }
-    // STXlib's deterministic trigonometry throughout, so the control
-    // points have the same bits on every host.
-    double sine = 0.0;
-    double cosine = 0.0;
-    stxlib::math::sincosd(rotation_degrees, sine, cosine);
-    // The endpoints' half difference in the ellipse's own axes (SVG F.6.5).
-    const double half_x = (begin.x - end.x) * 0.5;
-    const double half_y = (begin.y - end.y) * 0.5;
-    const double turned_x = cosine * half_x + sine * half_y;
-    const double turned_y = -sine * half_x + cosine * half_y;
-    const double reach = (turned_x * turned_x) / (radius_x * radius_x) + (turned_y * turned_y) / (radius_y * radius_y);
-    if (reach > 1.0) {
-        const double grow = std::sqrt(reach);
-        radius_x = radius_x * grow;
-        radius_y = radius_y * grow;
-    }
-    const double rx2 = radius_x * radius_x;
-    const double ry2 = radius_y * radius_y;
-    const double tx2 = turned_x * turned_x;
-    const double ty2 = turned_y * turned_y;
-    const double numerator = rx2 * ry2 - rx2 * ty2 - ry2 * tx2;
-    const double denominator = rx2 * ty2 + ry2 * tx2;
-    const double ratio = denominator > 0.0 ? std::max(0.0, numerator / denominator) : 0.0;
-    const double side = large_arc == sweep ? -1.0 : 1.0;
-    const double factor = side * std::sqrt(ratio);
-    const double centre_turned_x = factor * radius_x * turned_y / radius_y;
-    const double centre_turned_y = -factor * radius_y * turned_x / radius_x;
-    const Point centre{cosine * centre_turned_x - sine * centre_turned_y + (begin.x + end.x) * 0.5,
-                       sine * centre_turned_x + cosine * centre_turned_y + (begin.y + end.y) * 0.5};
-    const double start_x = (turned_x - centre_turned_x) / radius_x;
-    const double start_y = (turned_y - centre_turned_y) / radius_y;
-    const double end_x = (-turned_x - centre_turned_x) / radius_x;
-    const double end_y = (-turned_y - centre_turned_y) / radius_y;
-    const double start_angle = stxlib::math::atan2(start_y, start_x);
-    double sweep_angle = stxlib::math::atan2(start_x * end_y - start_y * end_x, start_x * end_x + start_y * end_y);
-    if (!sweep && sweep_angle > 0.0) sweep_angle = sweep_angle - 2.0 * 3.14159265358979323846;
-    if (sweep && sweep_angle < 0.0) sweep_angle = sweep_angle + 2.0 * 3.14159265358979323846;
-    const double pieces_wanted = std::ceil(std::abs(sweep_angle) / arc_piece_limit - arc_piece_slack);
-    const std::size_t pieces = static_cast<std::size_t>(std::clamp(pieces_wanted, 1.0, 4.0));
-    const double piece = sweep_angle / static_cast<double>(pieces);
-    const double handle = 4.0 / 3.0 * stxlib::math::tan(piece * 0.25);
-    for (std::size_t index = 0U; index < pieces; ++index) {
-        const double from = start_angle + piece * static_cast<double>(index);
-        const double to = from + piece;
-        double from_turn_sine = 0.0;
-        double from_turn_cosine = 0.0;
-        stxlib::math::sincos(from, from_turn_sine, from_turn_cosine);
-        double to_turn_sine = 0.0;
-        double to_turn_cosine = 0.0;
-        stxlib::math::sincos(to, to_turn_sine, to_turn_cosine);
-        const double from_cos = from_turn_cosine;
-        const double from_sin = from_turn_sine;
-        const double to_cos = to_turn_cosine;
-        const double to_sin = to_turn_sine;
-        // On the unit circle, then onto the ellipse: scaled, turned, moved.
-        const std::array<Point, 3> unit{Point{from_cos - handle * from_sin, from_sin + handle * from_cos},
-                                        Point{to_cos + handle * to_sin, to_sin - handle * to_cos},
-                                        Point{to_cos, to_sin}};
-        std::array<Point, 3> placed{};
-        for (std::size_t point = 0U; point < unit.size(); ++point) {
-            const double across = radius_x * unit[point].x;
-            const double down = radius_y * unit[point].y;
-            placed[point] = Point{centre.x + cosine * across - sine * down, centre.y + sine * across + cosine * down};
-        }
-        if (index + 1U == pieces) placed[2] = end;
-        const SvgPathProblem problem = push(MaterialClipVerb::cubic, placed, clip);
-        if (problem != SvgPathProblem::none) return problem;
-    }
-    return SvgPathProblem::none;
-}
-
-SvgPathProblem SvgPathReader::push(MaterialClipVerb verb, std::span<const Point> points, MaterialClipPath& clip) {
-    if (clip.points.size() + points.size() > MaterialClipPath::maximum_points) return SvgPathProblem::too_large;
-    for (const Point point : points) {
-        const bool bounded = std::abs(point.x) <= MaterialClipPath::maximum_units &&
-                             std::abs(point.y) <= MaterialClipPath::maximum_units;
-        if (!bounded) return SvgPathProblem::too_large;
-        MaterialClipPoint written{};
-        written.x_units = point.x;
-        written.y_units = point.y;
-        clip.points.push_back(written);
-    }
-    clip.verbs.push_back(verb);
-    return SvgPathProblem::none;
-}
-
-SvgPathProblem SvgPathReader::read(MaterialClipPath& clip) {
+// Reads SVG path data into a clip path's verbs and points through
+// stxlib::path_data, the one path reader (moved there from this file for
+// the SVG reader; owner, 2026-12-02: "yes on move", "accepted on
+// increasing the cap"): the grammar, the S and T reflection and the arc
+// lowering are its. The theme refuses a path with any error, where an SVG
+// file draws up to it. Without a box the points are px from the box's
+// top-left; with one (`box <w> <h>`, DESIGN_OUTPUT_FIRST Q4) they are
+// fractions of the material's box, the path drawn on a w x h grid and
+// stretched to fit.
+[[nodiscard]] SvgPathProblem read_path_data(std::string_view text, double box_width, double box_height,
+                                            MaterialClipPath& clip) {
     clip.verbs.clear();
     clip.points.clear();
-    char command = '\0';
-    skip_separators();
-    while (at_ < text_.size()) {
-        const char character = text_[at_];
-        const bool letter = (character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z');
-        if (letter) {
-            command = character;
-            at_ = at_ + 1U;
-        } else if (command == '\0' || !at_number()) {
-            return SvgPathProblem::syntax;
-        } else if (command == 'Z' || command == 'z') {
-            // Coordinates after a close need a command of their own.
-            return SvgPathProblem::syntax;
+    const stxlib::View<char> view(text.data(), text.size());
+    const stxlib::path_data::Result measured = stxlib::path_data::measure(view);
+    if (!measured.succeeded() || measured.verb_count == 0U) return SvgPathProblem::syntax;
+    if (measured.point_count > MaterialClipPath::maximum_points) return SvgPathProblem::too_large;
+    std::vector<stxlib::path_data::Verb> verbs(measured.verb_count);
+    std::vector<stxlib::path_data::Point> points(measured.point_count);
+    const stxlib::MutableView<stxlib::path_data::Verb> verb_view(verbs.data(), verbs.size());
+    const stxlib::MutableView<stxlib::path_data::Point> point_view(points.data(), points.size());
+    const stxlib::path_data::Result read = stxlib::path_data::read(view, verb_view, point_view);
+    if (!read.succeeded()) return SvgPathProblem::syntax;
+    const bool boxed = box_width > 0.0 && box_height > 0.0;
+    clip.verbs.reserve(verbs.size());
+    for (const stxlib::path_data::Verb verb : verbs) {
+        MaterialClipVerb written = MaterialClipVerb::close;
+        switch (verb) {
+        case stxlib::path_data::Verb::move: written = MaterialClipVerb::move; break;
+        case stxlib::path_data::Verb::line: written = MaterialClipVerb::line; break;
+        case stxlib::path_data::Verb::quadratic: written = MaterialClipVerb::quadratic; break;
+        case stxlib::path_data::Verb::cubic: written = MaterialClipVerb::cubic; break;
+        case stxlib::path_data::Verb::close:
+        default: break;
         }
-        const bool relative = command >= 'a' && command <= 'z';
-        const char upper = relative ? static_cast<char>(command - 'a' + 'A') : command;
-        const Point origin = relative ? current_ : Point{0.0, 0.0};
-        if (clip.verbs.empty() && upper != 'M') return SvgPathProblem::syntax;
-        std::array<Point, 3> points{};
-        SvgPathProblem problem = SvgPathProblem::none;
-        bool cubic = false;
-        bool quadratic = false;
-        switch (upper) {
-        case 'M': {
-            if (!read_pair(points[0])) return SvgPathProblem::syntax;
-            points[0] = Point{origin.x + points[0].x, origin.y + points[0].y};
-            problem = push(MaterialClipVerb::move, std::span<const Point>(points.data(), 1U), clip);
-            current_ = points[0];
-            start_ = points[0];
-            // Further pairs after a move are lines.
-            command = relative ? 'l' : 'L';
-            break;
-        }
-        case 'L': {
-            if (!read_pair(points[0])) return SvgPathProblem::syntax;
-            points[0] = Point{origin.x + points[0].x, origin.y + points[0].y};
-            problem = push(MaterialClipVerb::line, std::span<const Point>(points.data(), 1U), clip);
-            current_ = points[0];
-            break;
-        }
-        case 'H': {
-            double x = 0.0;
-            if (!read_number(x)) return SvgPathProblem::syntax;
-            points[0] = Point{origin.x + x, current_.y};
-            problem = push(MaterialClipVerb::line, std::span<const Point>(points.data(), 1U), clip);
-            current_ = points[0];
-            break;
-        }
-        case 'V': {
-            double y = 0.0;
-            if (!read_number(y)) return SvgPathProblem::syntax;
-            points[0] = Point{current_.x, origin.y + y};
-            problem = push(MaterialClipVerb::line, std::span<const Point>(points.data(), 1U), clip);
-            current_ = points[0];
-            break;
-        }
-        case 'Q':
-        case 'T': {
-            const bool smooth = upper == 'T';
-            std::size_t first = 0U;
-            if (smooth) {
-                // The previous quadratic's control reflected about the
-                // current point, or the current point.
-                points[0] = after_quadratic_ ? Point{2.0 * current_.x - last_quadratic_control_.x,
-                                                     2.0 * current_.y - last_quadratic_control_.y}
-                                             : current_;
-                first = 1U;
-            }
-            for (std::size_t index = first; index < 2U; ++index) {
-                if (!read_pair(points[index])) return SvgPathProblem::syntax;
-                points[index] = Point{origin.x + points[index].x, origin.y + points[index].y};
-            }
-            problem = push(MaterialClipVerb::quadratic, std::span<const Point>(points.data(), 2U), clip);
-            last_quadratic_control_ = points[0];
-            current_ = points[1];
-            quadratic = true;
-            break;
-        }
-        case 'C':
-        case 'S': {
-            const bool smooth = upper == 'S';
-            std::size_t first = 0U;
-            if (smooth) {
-                points[0] = after_cubic_ ? Point{2.0 * current_.x - last_cubic_control_.x,
-                                                 2.0 * current_.y - last_cubic_control_.y}
-                                         : current_;
-                first = 1U;
-            }
-            for (std::size_t index = first; index < 3U; ++index) {
-                if (!read_pair(points[index])) return SvgPathProblem::syntax;
-                points[index] = Point{origin.x + points[index].x, origin.y + points[index].y};
-            }
-            problem = push(MaterialClipVerb::cubic, std::span<const Point>(points.data(), 3U), clip);
-            last_cubic_control_ = points[1];
-            current_ = points[2];
-            cubic = true;
-            break;
-        }
-        case 'A': {
-            Point radii{};
-            double rotation = 0.0;
-            bool large_arc = false;
-            bool sweep = false;
-            Point end{};
-            if (!read_pair(radii) || !read_number(rotation)) return SvgPathProblem::syntax;
-            if (!read_flag(large_arc) || !read_flag(sweep) || !read_pair(end)) return SvgPathProblem::syntax;
-            end = Point{origin.x + end.x, origin.y + end.y};
-            problem = push_arc(radii, rotation, large_arc, sweep, end, clip);
-            current_ = end;
-            break;
-        }
-        case 'Z':
-            problem = push(MaterialClipVerb::close, std::span<const Point>(), clip);
-            current_ = start_;
-            break;
-        default: return SvgPathProblem::syntax;
-        }
-        if (problem != SvgPathProblem::none) return problem;
-        after_cubic_ = cubic;
-        after_quadratic_ = quadratic;
-        skip_separators();
+        clip.verbs.push_back(written);
     }
-    if (clip.verbs.empty()) return SvgPathProblem::syntax;
+    clip.points.reserve(points.size());
+    for (const stxlib::path_data::Point& point : points) {
+        MaterialClipPoint written{};
+        if (boxed) {
+            written.x_fraction = point.x / box_width;
+            written.y_fraction = point.y / box_height;
+            const bool bounded = std::abs(written.x_fraction) <= MaterialClipPath::maximum_fraction &&
+                                 std::abs(written.y_fraction) <= MaterialClipPath::maximum_fraction;
+            if (!bounded) return SvgPathProblem::too_large;
+        } else {
+            written.x_units = point.x;
+            written.y_units = point.y;
+            const bool bounded = std::abs(point.x) <= MaterialClipPath::maximum_units &&
+                                 std::abs(point.y) <= MaterialClipPath::maximum_units;
+            if (!bounded) return SvgPathProblem::too_large;
+        }
+        clip.points.push_back(written);
+    }
     return SvgPathProblem::none;
 }
 
@@ -966,6 +657,7 @@ private:
     bool read_position(ComponentRange range, BoxLength& across, BoxLength& down);
     bool read_stops(std::span<const ComponentRange> arguments, MaterialFillKind kind,
                     std::vector<AuthoredGradientStop>& stops);
+    bool read_interpolation(ComponentRange& range, AuthoredGradient& gradient, bool& found);
     bool read_linear_configuration(ComponentRange range, AuthoredGradient& gradient, bool& configured);
     bool read_radial_configuration(ComponentRange range, AuthoredGradient& gradient, bool& configured);
     bool read_conic_configuration(ComponentRange range, AuthoredGradient& gradient, bool& configured);
@@ -1466,6 +1158,41 @@ bool MaterialReader::read_conic_configuration(ComponentRange range, AuthoredGrad
     return read_position(position, gradient.centre_x, gradient.centre_y);
 }
 
+// CSS Color 4's <color-interpolation-method> at the start or the end of a
+// gradient's configuration: `in srgb`, or `in srgb-linear` (linear light,
+// the default), taken out of `range`; `found` says whether one was
+// written. Any other space is refused by name.
+bool MaterialReader::read_interpolation(ComponentRange& range, AuthoredGradient& gradient, bool& found) {
+    found = false;
+    std::vector<std::size_t> words{};
+    for (std::size_t index = range.first; index < range.end; index = next(index)) words.push_back(index);
+    std::size_t at = words.size();
+    if (!words.empty() && keyword(words.front(), "in")) {
+        at = 0U;
+    } else if (words.size() >= 2U && keyword(words[words.size() - 2U], "in")) {
+        at = words.size() - 2U;
+    }
+    if (at == words.size()) return true;
+    if (at + 1U >= words.size()) {
+        return fail(DiagnosticCode::value_syntax, value_.components[words[at]].token, "a colour space after `in`");
+    }
+    const std::size_t space = words[at + 1U];
+    if (keyword(space, "srgb")) {
+        gradient.interpolation = GradientInterpolation::srgb;
+    } else if (keyword(space, "srgb-linear")) {
+        gradient.interpolation = GradientInterpolation::linear_light;
+    } else {
+        return fail(DiagnosticCode::value_wrong_kind, value_.components[space].token, "srgb or srgb-linear");
+    }
+    found = true;
+    if (at == 0U) {
+        range.first = words.size() > 2U ? words[2U] : range.end;
+    } else {
+        range.end = words[at];
+    }
+    return true;
+}
+
 bool MaterialReader::read_gradient(std::size_t index, AuthoredGradient& gradient) {
     const ValueComponent& function = value_.components[index];
     const NamedGradient& named = *gradient_function(function.text);
@@ -1476,11 +1203,20 @@ bool MaterialReader::read_gradient(std::size_t index, AuthoredGradient& gradient
     std::vector<ComponentRange> arguments{};
     split(ComponentRange{index + 1U, function.subtree_end}, arguments);
     bool configured = false;
+    bool interpolated = false;
+    ComponentRange configuration = arguments[0];
+    if (!read_interpolation(configuration, gradient, interpolated)) return false;
     bool read = false;
     switch (named.kind) {
-    case MaterialFillKind::linear_gradient: read = read_linear_configuration(arguments[0], gradient, configured); break;
-    case MaterialFillKind::radial_gradient: read = read_radial_configuration(arguments[0], gradient, configured); break;
-    case MaterialFillKind::conic_gradient: read = read_conic_configuration(arguments[0], gradient, configured); break;
+    case MaterialFillKind::linear_gradient:
+        read = read_linear_configuration(configuration, gradient, configured);
+        break;
+    case MaterialFillKind::radial_gradient:
+        read = read_radial_configuration(configuration, gradient, configured);
+        break;
+    case MaterialFillKind::conic_gradient:
+        read = read_conic_configuration(configuration, gradient, configured);
+        break;
     case MaterialFillKind::solid:
     case MaterialFillKind::image:
     case MaterialFillKind::procedural:
@@ -1490,6 +1226,12 @@ bool MaterialReader::read_gradient(std::size_t index, AuthoredGradient& gradient
     default: break;
     }
     if (!read) return false;
+    if (interpolated && !configured && configuration.first < configuration.end) {
+        // `in srgb red, ...`: the colour space ends its argument.
+        return fail(DiagnosticCode::value_syntax, value_.components[configuration.first].token,
+                    "a comma after the colour space");
+    }
+    configured = configured || interpolated;
     const std::span<const ComponentRange> stop_arguments =
         std::span<const ComponentRange>(arguments).subspan(configured ? 1U : 0U);
     if (stop_arguments.empty()) return fail(DiagnosticCode::value_syntax, function.token, "a colour stop");
@@ -2932,7 +2674,8 @@ bool MaterialReader::read_polygon(std::size_t function, MaterialClipPath& clip) 
     const std::size_t vertices = parts.size() - first_vertex;
     if (vertices < 3U) return fail(DiagnosticCode::value_syntax, written.token, "at least three vertices");
     if (vertices > MaterialClipPath::maximum_points) {
-        return fail(DiagnosticCode::value_out_of_range, written.token, "at most 256 vertices");
+        return fail(DiagnosticCode::value_out_of_range, written.token,
+                    "at most " + std::to_string(MaterialClipPath::maximum_points) + " vertices");
     }
     for (std::size_t vertex = first_vertex; vertex < parts.size(); ++vertex) {
         const ComponentRange part = parts[vertex];
@@ -2963,15 +2706,42 @@ bool MaterialReader::read_polygon(std::size_t function, MaterialClipPath& clip) 
     return true;
 }
 
-// path([<fill-rule>,] "<SVG path data>"): coordinates in px from the box's
-// top-left; S, T and A lowered to cubics and quadratics (SvgPathReader).
+// path([<fill-rule>,] [box <w> <h>,] "<SVG path data>"): coordinates in px
+// from the box's top-left, or, with `box`, on a w x h grid stretched over
+// the box (DESIGN_OUTPUT_FIRST Q4); every SVG command, read by
+// stxlib::path_data (read_path_data).
 bool MaterialReader::read_svg_path(std::size_t function, MaterialClipPath& clip) {
     const ValueComponent& written = value_.components[function];
     std::vector<ComponentRange> parts;
     split(ComponentRange{function + 1U, next(function)}, parts);
     bool ruled = false;
     if (!read_clip_rule(parts[0], ruled, clip.rule)) return false;
-    const std::size_t data_part = ruled ? 1U : 0U;
+    std::size_t data_part = ruled ? 1U : 0U;
+    double box_width = 0.0;
+    double box_height = 0.0;
+    if (parts.size() == data_part + 2U) {
+        const ComponentRange box = parts[data_part];
+        const std::size_t width_index = next(box.first);
+        const std::size_t height_index = width_index < box.end ? next(width_index) : box.end;
+        const bool shaped = count(box) == 3U && value_.components[box.first].kind == ValueComponentKind::keyword &&
+                            keyword(box.first, "box");
+        if (!shaped) return fail(DiagnosticCode::value_syntax, written.token, "box <width> <height>");
+        const std::array<std::size_t, 2> sides{width_index, height_index};
+        std::array<double, 2> sizes{};
+        for (std::size_t side = 0U; side < sides.size(); ++side) {
+            const ValueComponent& component = value_.components[sides[side]];
+            const bool plain = component.kind == ValueComponentKind::number &&
+                               (component.unit == ValueUnit::none || component.unit == ValueUnit::px);
+            if (!plain || !std::isfinite(component.number) || component.number <= 0.0 ||
+                component.number > MaterialClipPath::maximum_units) {
+                return fail(DiagnosticCode::value_out_of_range, component.token, "a positive grid size");
+            }
+            sizes[side] = component.number;
+        }
+        box_width = sizes[0];
+        box_height = sizes[1];
+        data_part = data_part + 1U;
+    }
     if (parts.size() != data_part + 1U || count(parts[data_part]) != 1U) {
         return fail(DiagnosticCode::value_syntax, written.token, "one string of path data");
     }
@@ -2979,12 +2749,14 @@ bool MaterialReader::read_svg_path(std::size_t function, MaterialClipPath& clip)
     if (data.kind != ValueComponentKind::string) {
         return fail(DiagnosticCode::value_wrong_kind, data.token, "a string of path data");
     }
-    SvgPathReader reader(data.text);
-    const SvgPathProblem problem = reader.read(clip);
+    const SvgPathProblem problem = read_path_data(data.text, box_width, box_height, clip);
     switch (problem) {
     case SvgPathProblem::none: return true;
     case SvgPathProblem::too_large:
-        return fail(DiagnosticCode::value_out_of_range, data.token, "at most 256 points within 100000px");
+        return fail(DiagnosticCode::value_out_of_range, data.token,
+                    "at most " + std::to_string(MaterialClipPath::maximum_points) +
+                        " points (two a byte of the string's " + std::to_string(maximum_string_bytes) +
+                        ") within 100000px");
     case SvgPathProblem::syntax:
     default: break;
     }
@@ -3953,7 +3725,8 @@ bool MaterialReader::lower_stripe_reduced_motion() {
 }
 
 // `stroke-dash` (the node canvas, cp31): `none`, or two lengths, the dash
-// and the gap, each at most maximum_canvas_dash. A dash of 0 with a gap
+// and the gap, each 0 or from minimum_canvas_dash to maximum_canvas_dash
+// (audit M36). A dash of 0 with a gap
 // would draw nothing and is refused; a gap of 0 draws solid.
 bool MaterialReader::lower_stroke_dash() {
     RecipeDeclaration dash = recipe_declaration(RecipeField::stroke_dash);
@@ -3973,11 +3746,13 @@ bool MaterialReader::lower_stroke_dash() {
     BoxLength gap_length{};
     if (!read_length(0U, false, false, dash_length)) return false;
     if (!read_length(second_index, false, false, gap_length)) return false;
-    if (dash_length.units > maximum_canvas_dash) {
+    const bool dash_short = dash_length.units > 0.0 && dash_length.units < minimum_canvas_dash;
+    if (dash_length.units > maximum_canvas_dash || dash_short) {
         return fail(DiagnosticCode::value_out_of_range, first.token, clipped_theme_detail(first.text));
     }
     const ValueComponent& second = value_.components[second_index];
-    if (gap_length.units > maximum_canvas_dash) {
+    const bool gap_short = gap_length.units > 0.0 && gap_length.units < minimum_canvas_dash;
+    if (gap_length.units > maximum_canvas_dash || gap_short) {
         return fail(DiagnosticCode::value_out_of_range, second.token, clipped_theme_detail(second.text));
     }
     if (dash_length.units == 0.0 && gap_length.units > 0.0) {

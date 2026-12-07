@@ -48,6 +48,36 @@
 # claude/optional-clone 63165f4 (Optional::clone(), stxlib::FallibleCopy and
 # the guarded copy, one behaviour with and without exceptions) and the
 # integrator's exception-flag check fix d9d4826.
+#
+# 90446d5f is stx claude/stx-draw-kernels ac2564a merged with stx main (stx_conv
+# removed, rtf2md, stxc-read-paths): stx_skia's draw kernels (blit,
+# generator, gradient, shadow and glyph kernels, the box shadow coverage
+# made once to be kept) that Generate's frame route draws through, with
+# STXlib ff5d61f (STXlib's own math.h on every target, the Loop::retire
+# lifetime fix).
+#
+# bcd705aa is 90446d5f with the lab's 55c97fd (stx_skia gradients: a row
+# constant along x shades once, lane blend) and 6730130 (macOS CI jobs name
+# Xcode 16.4, which carries the macOS 15 SDK); STXlib stays ff5d61f.
+#
+# 7f6f32c8 is bcd705aa with the windows-arm64 track (d6e6674: the arm64 Windows
+# switches and a windows-11-arm job) and STXlib e654467.
+# Then claude/stx-svg: stx_svg, the SVG reader (STXlib b63b6bd, path_data);
+# df52fe9 adds stx_skia's focal radius (SVG 2 fr) and drawn masks (stx_svg
+# drawing version 2).
+# a4054fd1 is 7f6f32c8 merged with df52fe9, with STXlib 3dffef6 (e654467 + the
+# batch queue round 3 + b63b6bd).
+# f9160164 is a4054fd1 with the windows-arm64 stop-test expectation (936ef3c), the
+# blit kernels built in both profiles (8c0ebef) and STXlib e5c7c56; 3a9ef62b
+# moves STXlib to its merge with f8becd8 (mcp_tests' own race fixed).
+# ee8dde3d (step 13): the web build (1cf6fb8), stx_skia's STXC findings fixed (617e545)
+# and STXlib step 13.
+# a5ac37c: stx_svg counts the style sheets' skipped selectors in the drawing's
+# diagnostics (svg_reader_tests test_cascade); 028936e adds d38d040, the reader's
+# blocks declared before the reader (the sanitized builds' stock-icon abort).
+# bd0b3f6 is stx main after the step 13 merge (stx#22), on STXlib main ef8c20b;
+# de438e0 (stx#23) moves STXlib to 2d09ccb, the Windows CRT's math.h reaching libc++'s;
+# ccd7743 (stx#24) moves it to d4e3b31, the Windows API headers declaring every MSVC intrinsic.
 [stx]
 repository = "malkuth-software/stx"
-commit = "a9b1d383dc4c59f6dd1b6913f503b02caa961dde"
+commit = "a5364b0fdc4c36d21d335e95e95e0312c630ce6e"

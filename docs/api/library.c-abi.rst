@@ -569,6 +569,8 @@ Types
 
    .. cpp:function:: gf_status inspect_append(void* text, gf_utf8_view utf8) const noexcept
 
+   .. cpp:function:: gf_status reply_cancelled(void* reply, uint32_t* cancelled) const noexcept
+
    .. cpp:function:: gf_status set_window_drivable(gf_object window, uint32_t drivable) const noexcept
 
    .. cpp:function:: gf_status set_window_destructive(gf_object window, uint32_t destructive) const noexcept
@@ -2050,6 +2052,8 @@ Types
    .. cpp:member:: gf_status (*unregister_inspect_section)(gf_utf8_view name)
 
    .. cpp:member:: gf_status (*inspect_append)(void* text, gf_utf8_view utf8)
+
+   .. cpp:member:: gf_status (*reply_cancelled)(void* reply, uint32_t* cancelled)
 
    .. cpp:member:: uint32_t struct_size
 
@@ -6446,7 +6450,7 @@ Types
 
    .. cpp:member:: gf_status (*submit_bgra)(uint64_t compatibility_handle, uint32_t width, uint32_t height, uint64_t row_bytes, const uint8_t* pixels)
 
-      ic: Fails invalid_argument (code: submit_bgra needs a handle and bounded pixels with rows of at least width * 4 ic: bytes), unchanged.
+      ic: Fails invalid_argument (code: submit_bgra needs a handle and bounded pixels with rows of at least width \* 4 ic: bytes), unchanged.
 
    .. cpp:member:: gf_status (*release)(gf_paint_endpoint endpoint)
 

@@ -1,9 +1,10 @@
 #pragma once
 
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/resources/image_registry/image_registry.hpp"
 
+#include <cstddef>
 #include <memory>
 
 // An image face's sized variant (owner, 2026-10-22): CONV generates
@@ -39,5 +40,18 @@ namespace gui_forms::engine_primitives {
 // source, working and result storage once.
 [[nodiscard]] std::shared_ptr<PartRaster> make_image_variant(const ImageRegistry& registry,
                                                              const ImageVariantRequest& request) noexcept;
+
+// The most working storage make_image_variant may take for one variant:
+// the source as binary64, the across-pass middle and a line (audit H9).
+inline constexpr std::size_t maximum_image_variant_work_bytes = std::size_t{256} * 1024U * 1024U;
+
+// Whether `request` stays within `raster_bytes` for the variant itself and
+// within maximum_image_variant_work_bytes for its working storage, judged
+// from its extent and its source's declared size before anything is made.
+// The caller passes the bytes it can hold: a variant that cannot be held
+// is never made (audit H9: a tiled fill at a small image scale asked for a
+// 16,384-pixel-square variant, a 1 GiB raster and as much working storage,
+// inside a paint, and made it again on every bake since it was not held).
+[[nodiscard]] bool image_variant_bounded(const ImageVariantRequest& request, std::size_t raster_bytes) noexcept;
 
 } // namespace gui_forms::engine_primitives

@@ -1,13 +1,15 @@
 #include "gui_forms/controls/wizard.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/controls/step_indicator.hpp"
 #include "gui_forms/controls/wizard_page.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "wizard_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,6 +19,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace ic = detail::ic::wizard;
@@ -63,6 +66,8 @@ constexpr ControlAnatomy wizard_anatomy{
 } // namespace
 
 Wizard::Wizard(StableId stable_id) : Control(std::move(stable_id)) {
+    follow_framework_states(typeid(Wizard));
+    paint_declared_parts(typeid(Wizard));
     focusable = false;
     const std::string prefix((*this).stable_id().value());
     indicator_ = make_control<StepIndicator>(StableId(prefix + ".steps"));
@@ -141,7 +146,8 @@ bool Wizard::go_to(std::uint32_t index) {
     // remove pages: the wizard stays alive and the target is checked again
     // before it is written (A-gf-controls-14-F8).
     const Control::Ptr lifetime = weak_from_this().lock();
-    page_changing_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     page_changing_, request)) return false;
     if (request.cancel || !is_alive() || current_page.read() != from) return false;
     if (index >= page_count()) return false;
     current_page = index;
@@ -153,7 +159,7 @@ bool Wizard::go_next() {
     if (!can_go_next()) return false;
     const std::size_t count = page_count();
     if (static_cast<std::size_t>(current_page.read()) + 1U >= count) {
-        finished_.emit();
+        gui_forms::detail::call_out_last(finished_);
         return true;
     }
     const bool moved = go_to(current_page.read() + 1U);
@@ -169,7 +175,7 @@ bool Wizard::go_back() {
 
 void Wizard::cancel() {
     require_mutable();
-    cancelled_.emit();
+    gui_forms::detail::call_out_last(cancelled_);
 }
 
 void Wizard::on_back(ButtonBase&) {
@@ -220,12 +226,12 @@ void Wizard::sync() {
 }
 
 FontSpec Wizard::heading_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.heading);
+    const FontSpec font = text_font(product::typography(*this).heading);
     return font;
 }
 
 FontSpec Wizard::description_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.control);
+    const FontSpec font = text_font(product::typography(*this).control);
     return font;
 }
 
@@ -245,7 +251,9 @@ Wizard::Placement Wizard::placement(Size size) const {
     }
     y += section_gap;
     if (show_step_indicator.read()) {
-        const double height = std::ceil((*indicator_).measure(Size{inner_width, size.height}).height);
+        // Held: the wizard's own step indicator, library-made.
+        const double height =
+            std::ceil(detail::call_out_held_to(&Control::measure, *indicator_, Size{inner_width, size.height}).height);
         placed.indicator = Rect{wizard_padding, y, inner_width, height};
         y += height + section_gap;
     }
@@ -279,9 +287,11 @@ void Wizard::arrange(Rect final_bounds) {
     // Measured at their full height, so a larger text scale or font gives
     // a taller row instead of clipping the labels; all three share it.
     const Size unbounded{final_bounds.width, final_bounds.height};
-    const Size back_wanted = (*back_).measure(unbounded);
-    const Size next_wanted = (*next_).measure(unbounded);
-    const Size cancel_wanted = (*cancel_).measure(unbounded);
+    // Held: the wizard's own buttons, library-made; their measure runs no
+    // application code.
+    const Size back_wanted = detail::call_out_held_to(&Control::measure, *back_, unbounded);
+    const Size next_wanted = detail::call_out_held_to(&Control::measure, *next_, unbounded);
+    const Size cancel_wanted = detail::call_out_held_to(&Control::measure, *cancel_, unbounded);
     const double row_height = std::max({button_height, std::ceil(back_wanted.height), std::ceil(next_wanted.height),
                                         std::ceil(cancel_wanted.height)});
     back_size_ = Size{std::max(minimum_button_width, std::ceil(back_wanted.width)), row_height};
@@ -294,35 +304,45 @@ void Wizard::arrange(Rect final_bounds) {
     set_child_layout(cancel_, placed.cancel);
     const std::shared_ptr<WizardPage> shown = page(current_page.read());
     if (shown) {
-        static_cast<void>((*shown).measure(Size{placed.page.width, placed.page.height}));
+        Size measured{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), measured, &Control::measure, *shown, Size{placed.page.width, placed.page.height})) {
+            return;
+        }
         set_child_layout(shown, placed.page);
     }
 }
 
 void Wizard::on_paint(Painter& painter, Rect) {
-    const Rect client = client_rectangle();
-    const Placement placed = placement(Size{client.width, client.height});
-    const AnatomyStateSet states = anatomy_states();
+    const Wizard::Parts declared = parts();
     const std::shared_ptr<WizardPage> shown = page(current_page.read());
     if (shown) {
         const std::string& heading = (*shown).title.read();
-        PartPaint caption{.role = PartRole::caption, .bounds = placed.caption, .states = states,
+        PartPaint caption{.role = PartRole::caption,
+                          .bounds = declared.caption.bounds,
+                          .states = declared.caption.drawn_state_set(),
                           .family = ControlVisualRole::panel};
         caption.text = lend_paint_text(heading);
         caption.font = heading_font();
+        caption.key.set(PartKey{"caption", {}, {}});
         paint_part(painter, *this, caption);
         const std::string& line = (*shown).description.read();
         if (!line.empty()) {
-            PartPaint label{.role = PartRole::label, .bounds = placed.label, .states = states,
+            PartPaint label{.role = PartRole::label,
+                            .bounds = declared.label.bounds,
+                            .states = declared.label.drawn_state_set(),
                             .family = ControlVisualRole::panel};
             label.text = lend_paint_text(line);
             label.font = description_font();
             label.tone = PartTextTone::secondary;
+            label.key.set(PartKey{"label", {}, {}});
             paint_part(painter, *this, label);
         }
     }
-    const PartPaint divider{.role = PartRole::divider, .bounds = placed.divider, .states = states,
-                            .family = ControlVisualRole::panel};
+    PartPaint divider{.role = PartRole::divider,
+                      .bounds = declared.divider.bounds,
+                      .states = declared.divider.drawn_state_set(),
+                      .family = ControlVisualRole::panel};
+    divider.key.set(PartKey{"divider", {}, {}});
     paint_part(painter, *this, divider);
 }
 
@@ -361,6 +381,10 @@ void Wizard::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.caption = PartGeometry::from_bounds(placed.caption);
     record.label = PartGeometry::from_bounds(placed.label);
     record.divider = PartGeometry::from_bounds(placed.divider);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.caption.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
+    record.divider.drawn_states.set(drawn_states);
     write_parts(anatomy(), wizard_part_fields, record, geometry);
 }
 
@@ -388,7 +412,7 @@ void Wizard::prepare_write(const decltype(current_page)&, std::uint32_t& incomin
 void Wizard::written(const decltype(current_page)&) {
     sync();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
-    page_changed_.emit(current_page.read());
+    gui_forms::detail::call_out_last(page_changed_, current_page.read());
 }
 
 void Wizard::prepare_write(const decltype(show_step_indicator)&, bool&) {

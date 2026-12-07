@@ -155,6 +155,13 @@ protected:
 private:
     // Throws std::out_of_range for an item past realized_item_count().
     void require_realized_item(std::size_t item) const;
+    // The item declaration of realized row `item` (in range): what
+    // publish_realized_item_geometry publishes, with where and in which
+    // states on_paint draws each part as drawn facts.
+    [[nodiscard]] ItemParts item_parts(std::size_t item) const;
+    // Repaints the uncut plate of visible row `row` when it is shown; a row
+    // outside the shown window has nothing on screen to repaint.
+    void invalidate_row(std::size_t row);
     void on_image_list_changed(const ImageListChange& change);
     void rebuild_visible();
     // Sets `expanded` on the items at `indices` (ascending, each expandable
@@ -166,6 +173,10 @@ private:
     [[nodiscard]] stxlib::Optional<std::size_t> visible_row_at(
         Point absolute) const noexcept;
     [[nodiscard]] std::size_t visible_row_count() const noexcept;
+    // One past the last row shown: the fully visible rows and the one cut
+    // off below them. The row count of painting and the realized items;
+    // semantics stops at the fully visible rows.
+    [[nodiscard]] std::size_t shown_row_end() const noexcept;
     void ensure_visible(std::size_t visible_row);
     void select_visible_row(std::size_t visible_row, bool activate);
     void type_select(std::string_view text);

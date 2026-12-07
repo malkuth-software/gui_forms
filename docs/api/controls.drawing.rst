@@ -147,7 +147,7 @@ Related types
    * - :cpp:class:`SceneCubic <gui_forms::SceneCubic>`
      - A cubic Bezier in world units: ends p0 and p3, control points p1 and p2.
    * - :cpp:class:`SceneDetailThresholds <gui_forms::SceneDetailThresholds>`
-     - The zooms at which the level changes, and the hysteresis factor: a level is entered upward only at threshold * hysteresis or above, and left downward only below threshold / hysteresis, so a zoom resting near a threshold does not flicker between levels.
+     - The zooms at which the level changes, and the hysteresis factor: a level is entered upward only at threshold \* hysteresis or above, and left downward only below threshold / hysteresis, so a zoom resting near a threshold does not flicker between levels.
    * - :cpp:class:`SceneViewTransform <gui_forms::SceneViewTransform>`
      -  
    * - :cpp:class:`SceneZoomRange <gui_forms::SceneZoomRange>`
@@ -582,7 +582,7 @@ Related types
 
    .. cpp:member:: std::size_t expanded
 
-      A* states expanded over all searches.
+      A\* states expanded over all searches.
 
    .. cpp:member:: std::size_t crossings
 
@@ -802,7 +802,7 @@ Related types
 
    .. cpp:function:: void set_undo_limits(UndoLimits limits)
 
-      Discards the redo steps, applies the new bound by dropping the oldest steps, and reserves the step table (at most 2 * maximum_steps + 1 entries: dropped steps are compacted away once they are half the table).
+      Discards the redo steps, applies the new bound by dropping the oldest steps, and reserves the step table (at most 2 \* maximum_steps + 1 entries: dropped steps are compacted away once they are half the table).
 
    .. cpp:function:: std::size_t undo_steps() const noexcept
 
@@ -1343,7 +1343,7 @@ Related types
 
    ``#include <gui_forms/scene/scene_view/scene_view.hpp>`` (:src:`source <include/gui_forms/scene/scene_view/scene_view.hpp>`)
 
-   The zooms at which the level changes, and the hysteresis factor: a level is entered upward only at threshold * hysteresis or above, and left downward only below threshold / hysteresis, so a zoom resting near a threshold does not flicker between levels. The thresholds must ascend and the hysteresis be at least 1 (valid_scene_detail_thresholds).
+   The zooms at which the level changes, and the hysteresis factor: a level is entered upward only at threshold \* hysteresis or above, and left downward only below threshold / hysteresis, so a zoom resting near a threshold does not flicker between levels. The thresholds must ascend and the hysteresis be at least 1 (valid_scene_detail_thresholds).
 
    .. cpp:member:: double silhouette
 
@@ -1585,6 +1585,18 @@ Related types
 
       Focus leaves through the host (SubSurfaceInputKind::focus_leave): the sub-surface becomes inactive, keeps its focused control and revokes its keyboard tooltip request. Root thread only.
 
+   .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, Rect requested_damage = {})
+
+      Damage and painting: the frame sequence the presenting surfaces share (src/core/window/frame/sub_surface_frame.cpp forwards to it). Returns an exact presentation receipt only when a complete candidate replay remains current for its surface epoch. Ignoring the result is valid for renderer-neutral inspection; a native host must require it.
+
+   .. cpp:function:: stxlib::Optional<PaintReceipt> paint(Painter& painter, std::span<const Rect> requested_damage)
+
+      Damage-preserving paint (stage DP): one lease and one receipt for a bounded set of rectangles, each painted under its own clip so pixels between them are untouched. Rectangles that overlap or nearly touch are merged first; more than DamageRegion::maximum_rectangles collapse to their bounds. An empty set paints the accumulated damage rectangles rather than their bounding box.
+
+   .. cpp:function:: DamageRegion take_damage()
+
+   .. cpp:function:: DamageRegion take_damage(PaintPlane plane)
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: SubSurfaceConfiguration final
@@ -1607,7 +1619,7 @@ Related types
 
    .. cpp:member:: std::uint32_t pixel_width
 
-      The device size: ceil(logical_size * scale) on each axis, the size of the framebuffer and of the LiveSurface (resize rule 2: composition is a copy, never a scale).
+      The device size: ceil(logical_size \* scale) on each axis, the size of the framebuffer and of the LiveSurface (resize rule 2: composition is a copy, never a scale).
 
    .. cpp:member:: std::uint32_t pixel_height
 
@@ -2522,6 +2534,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_document_links
 
    Value: ``4194304U``.
+
+.. cpp:var:: constexpr double maximum_graph_coordinate
+
+   The bound on a node's coordinates and size, in world units, for load and for every operation that places a node (audit H4): \|x\|, \|y\|, width and height at most 2^24. Any double was admitted, and a node at 1e308 made the link router's sums infinite and its sort keys NaN. Within the bound every sum the canvas and router form stays finite. Value: ``16777216.0``.
 
 .. cpp:namespace:: gui_forms
 

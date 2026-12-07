@@ -1,8 +1,8 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
 

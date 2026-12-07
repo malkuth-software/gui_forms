@@ -2,12 +2,12 @@
 
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
-#include "gui_forms/engine/engine_expression/engine_expression.hpp"
+#include "gui_forms/theme/engine_expression/engine_expression.hpp"
 #include "gui_forms/engine/motion_value/motion_value.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
 #include "gui_forms/engine/theme_rules/theme_rules.hpp"
-#include "gui_forms/engine/types/engine_types.hpp"
+#include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/scheduler/types/scheduler_types.hpp"
 #include "gui_forms/surface_material/finish_fill/finish_fill.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
@@ -93,6 +93,20 @@ struct GUI_FORMS_API PartRecordHandle final {
     }
 };
 
+// A part's owner as a surface root's segment names it (structure refactor
+// stage B, 2.4): the slot of the control the part is painted for, its index
+// and generation (tracker::Slot's, which this area does not name). A
+// released slot's generation advances, so a key kept past the control's
+// detach names nothing.
+struct GUI_FORMS_API PartOwnerKey final {
+    std::uint32_t index{};
+    std::uint32_t generation{};
+
+    friend constexpr bool operator==(PartOwnerKey left, PartOwnerKey right) noexcept {
+        return left.index == right.index && left.generation == right.generation;
+    }
+};
+
 // A part's cached raster and what drew it: the primitive, every parameter
 // (animated ones included, since they change the pixels), the target with
 // its states restricted to those the primitive reads, and the extent. The
@@ -116,6 +130,10 @@ struct GUI_FORMS_API CachedPartRaster final {
     // generator), kept as a copy, its content shared; empty for a part
     // drawn without any.
     PartGeneratorInputs generator{};
+    // Whether the target lent a backplane image when `raster` was drawn: a
+    // raster a reader drew while the window held none (none could be made)
+    // is not current once one is lent, though the generation is the same.
+    bool backplane_lent{};
     // Set when `raster` drew a procedural fill's ground because its pattern
     // was not ready (E10): the table's pattern generation then. Such a
     // raster is current only until the table makes another pattern.
@@ -225,6 +243,20 @@ private:
     PartRecordHandle record_;
 };
 
+// One backplane image's region (E9-B): `extent` device pixels at `scale`,
+// its top-left pixel at `origin` in the window's device pixels (the
+// window's logical origin times the scale; possibly fractional).
+struct GUI_FORMS_API BackplaneRegion final {
+    Point origin{};
+    DeviceExtent extent{};
+    DeviceScale scale{};
+
+    friend bool operator==(const BackplaneRegion& left, const BackplaneRegion& right) noexcept {
+        return left.origin == right.origin && left.extent == right.extent && left.scale == right.scale;
+    }
+};
+
+
 // One painted part's record. The identity strings are owned copies of the
 // key the part was first painted with.
 struct GUI_FORMS_API EnginePartRecord final {
@@ -235,6 +267,15 @@ struct GUI_FORMS_API EnginePartRecord final {
     stxlib::Optional<std::size_t> item_index{};
     // The states the part was last painted in.
     AnatomyStateSet states{};
+    // What the part was last resolved as, for inspection (an automation's
+    // `parts` section asks the theme which rule chose its look): its
+    // family, its role and the control type it named in place of its
+    // control's (empty for its control's own). Written by the engine's
+    // paint; the type only when it changes, so a repeated paint allocates
+    // nothing.
+    ControlVisualRole family{};
+    PartRole role{PartRole::region};
+    std::string control_type{};
     // What the part's primitive derived for its geometry; empty until a
     // primitive draws the part (never, before themes select one in T3).
     PrimitivePreparation preparation{};
@@ -261,6 +302,10 @@ struct GUI_FORMS_API EnginePartRecord final {
     //   control's local coordinates.
     std::uint64_t inputs_read{};
     std::string painted_by{};
+    // `painted_by` as its owner key, when the paint that noted it gave one
+    // (note_paint with a key): the root finds that control by its slot.
+    PartOwnerKey painted_by_owner{};
+    bool painted_by_owner_known{};
     Rect extent{};
     // Whether the part's last paint sampled the window's backplane (E9-B):
     // backplane damage within its extent repaints it.
@@ -417,6 +462,10 @@ struct GUI_FORMS_API RasterCacheStatistics final {
     std::uint64_t procedural_placeholders{};
     std::size_t procedural_patterns{};
     std::size_t procedural_queued{};
+    // Image variants and procedural patterns refused (audit H9, H10): past
+    // their bound before they were made, or made and not held. A refused
+    // layer is drawn without (an image) or as its ground (a pattern).
+    std::uint64_t variant_refusals{};
     // The window's backplane images (E9-B, owner 2026-10-22): made, lent
     // from those held, and held now; those of them the window's renderer
     // replayed whole (stage T5, C6); and the backplane commands their
@@ -429,6 +478,9 @@ struct GUI_FORMS_API RasterCacheStatistics final {
     std::uint64_t backplane_bakes{};
     std::uint64_t backplane_hits{};
     std::size_t backplane_images{};
+    // The bytes of the window's backplane image (hold_window_backplane),
+    // held outside the shared budget; 0 when none is held.
+    std::size_t window_backplane_bytes{};
     std::uint64_t backplane_replays{};
     std::uint64_t backplane_skipped_commands{};
     // Bakes whose image mask's variant was asked for and not lent (E9.6):
@@ -451,19 +503,6 @@ struct GUI_FORMS_API RasterCacheStatistics final {
     // Idle frames whose finish tiles were painted on the bake pool, two
     // tiles or more at once (EnginePartTable::set_finish_bake_threads).
     std::uint64_t finish_tile_parallel_batches{};
-};
-
-// One backplane image's region (E9-B): `extent` device pixels at `scale`,
-// its top-left pixel at `origin` in the window's device pixels (the
-// window's logical origin times the scale; possibly fractional).
-struct GUI_FORMS_API BackplaneRegion final {
-    Point origin{};
-    DeviceExtent extent{};
-    DeviceScale scale{};
-
-    friend bool operator==(const BackplaneRegion& left, const BackplaneRegion& right) noexcept {
-        return left.origin == right.origin && left.extent == right.extent && left.scale == right.scale;
-    }
 };
 
 // The fewest bytes of cached rasters one window keeps (GIVEN F2-1: 8 MB),
@@ -551,10 +590,8 @@ inline constexpr std::uint64_t finish_tile_idle_effort = 16'000'000U;
 // The most parts waiting for finish tiles at once; a part beyond it is
 // repainted when the window next repaints it.
 inline constexpr std::size_t maximum_finish_tile_waiters = 32U;
-// The most threads a window's finish-tile bake pool runs (claude/geometry-1,
-// parallel material bakes). By default the pool has one thread per
-// hardware thread less one, at most this many; fewer than two bakes
-// serially on the window's thread.
+// Kept for the API: the finish-tile bakes run on the process's shared pool
+// (AtomicThreadPool::run_shared), whose threads it does not bound.
 inline constexpr std::uint32_t maximum_finish_bake_threads = 4U;
 
 // What EnginePartTable::generate_pattern did (E10): nothing was queued
@@ -595,6 +632,13 @@ public:
     // If an allocation fails, std::bad_alloc propagates and the table is
     // unchanged.
     [[nodiscard]] PartRecordAcquisition acquire(std::string_view control_id, const PartKey& key);
+    // The same record, found by the part's owner key and identity on the
+    // engine's paths (stage B, 2.4): a fixed part (no item, no index) is
+    // found by `owner` and its interned part name, with no text built; the
+    // first acquire of a part under an owner goes through the text-keyed
+    // acquire above and remembers the record under the key. An item's part
+    // takes the text-keyed path. `control_id` is the owner's stable ID.
+    [[nodiscard]] PartRecordAcquisition acquire(PartOwnerKey owner, std::string_view control_id, const PartKey& key);
 
     // The live record for `control_id` and `key`, if there is one. For
     // inspection: it builds its lookup text in a string of its own.
@@ -669,6 +713,11 @@ public:
     // std::bad_alloc.
     PatternGeneration generate_pattern(std::uint64_t paint_sequence);
     [[nodiscard]] bool patterns_waiting() const noexcept;
+    // How many times a raster without a record (raster_without_record, or a
+    // backplane image) has drawn a ground awaiting a pattern: a caller
+    // compares the count before and after its call to learn whether its
+    // drawing awaits one, and so records who drew it.
+    [[nodiscard]] std::uint64_t unrecorded_awaits() const noexcept { return unrecorded_awaits_; }
     // Whether `cached` drew a ground for a pattern made since.
     [[nodiscard]] bool awaits_pattern(const CachedPartRaster& cached) const noexcept;
 
@@ -687,27 +736,25 @@ public:
     // Parallel material bakes (claude/geometry-1): an idle frame's tiles
     // are chosen, their rasters made and their room found first, in queue
     // order, on the window's thread; then each is painted with its own
-    // scratch rows, on the table's bake pool when two or more are chosen
-    // and a pool runs, else in turn on the window's thread; then they are
+    // scratch rows, on the process's shared pool when two or more are
+    // chosen and the window claims it, else in turn on the window's
+    // thread; then they are
     // held in queue order. A tile's pixels depend on its key alone, so the
     // tiles held, their order and their bytes are the same however the
     // frame was painted. While the pool paints, each task reads only its
     // tile's key and writes only its tile's raster and scratch; the window's
-    // thread waits for every task (AtomicThreadPool::run returns after the
-    // last), and nothing else in the table is read or written meanwhile.
-    // A pool that cannot start or run paints the frame on the window's
-    // thread instead.
+    // thread waits for every task (AtomicThreadPool::run_shared returns
+    // after the last), and nothing else in the table is read or written
+    // meanwhile. A pool another caller holds, or none, paints the frame on
+    // the window's thread instead.
     [[nodiscard]] std::shared_ptr<const PartRaster> finish_tile(const FinishTileKey& key, PartRecordHandle waiter,
                                                                 std::uint64_t paint_sequence);
     bool generate_finish_tiles(std::uint64_t paint_sequence);
-    // The bake pool's threads: 0 chooses the default (one per hardware
-    // thread less one, at most maximum_finish_bake_threads); 1 paints every
-    // tile on the window's thread; more are capped at
-    // maximum_finish_bake_threads. The pool is made when a frame first
-    // needs it and kept for the table's life; a change joins and drops a
-    // pool already made (no batch is in flight then, since a batch ends
-    // before generate_finish_tiles returns). Shutdown: the table's
-    // destructor joins the pool's idle threads.
+    // Whether the bakes go to the process's one shared pool
+    // (AtomicThreadPool::run_shared; owner, 2026-12-05): 1 paints every
+    // tile on the window's thread; any other value pools them, the shared
+    // pool's own threads painting (one per processor). The table owns no
+    // pool, so nothing is made, joined or dropped here.
     void set_finish_bake_threads(std::uint32_t threads);
     [[nodiscard]] bool finish_tiles_waiting() const noexcept;
     // Moves the parts waiting for finish tiles into `waiters` (cleared
@@ -748,27 +795,38 @@ public:
     // control's ID cannot be copied, std::bad_alloc propagates and the
     // record is unchanged.
     void note_paint(PartRecordHandle handle, std::uint64_t inputs_read, std::string_view painted_by, Rect extent);
+    // The same, with the painting control's owner key, kept beside its ID.
+    void note_paint(PartRecordHandle handle, std::uint64_t inputs_read, std::string_view painted_by,
+                    PartOwnerKey painted_by_owner, Rect extent);
     // Records whether a part's last paint sampled the window's backplane
     // (E9-B), so that backplane damage under it repaints it. A stale handle
     // does nothing.
     void note_backplane_reader(PartRecordHandle handle, bool reads) noexcept;
 
-    // The backplane image held for `region` at the backplane's damage
-    // `generation`, or null; one that is held is marked used by
-    // `paint_sequence` and counted a hit. Images of an earlier generation
-    // are dropped first.
-    [[nodiscard]] std::shared_ptr<const PartRaster> held_backplane(const BackplaneRegion& region,
-                                                                   std::uint64_t generation,
-                                                                   std::uint64_t paint_sequence);
-    // Holds `image`, just made for `region` at `generation`, replayed
-    // whole (`replayed`) or with `skipped` backplane commands left out,
-    // within the shared budget
-    // (least recently used evicted first; an image larger than the budget
-    // is counted but not held). Allocation failure propagates as
-    // std::bad_alloc and holds nothing.
-    void hold_backplane(const BackplaneRegion& region, std::uint64_t generation,
-                        const std::shared_ptr<const PartRaster>& image, std::uint64_t skipped, bool replayed,
-                        std::uint64_t paint_sequence);
+    // The window's backplane image (SurfaceRoot::make_window_backplane):
+    // made by the settle, once per backplane generation, extent and scale,
+    // and lent to every reader at its own place; null when none is held.
+    struct GUI_FORMS_API WindowBackplane final {
+        std::shared_ptr<const PartRaster> image{};
+        BackplaneRegion region{};
+        std::uint64_t generation{};
+    };
+    [[nodiscard]] const WindowBackplane& window_backplane() const noexcept { return window_backplane_; }
+    // Counts a reader's borrow of the window's image.
+    void note_backplane_hit() noexcept;
+    // Holds `image`, just made for `region` at `generation`, replayed whole
+    // (`replayed`) or with `skipped` backplane commands left out, in place
+    // of the image held before; outside the shared budget. Nothing
+    // allocates.
+    void hold_window_backplane(const BackplaneRegion& region, std::uint64_t generation,
+                               const std::shared_ptr<const PartRaster>& image, std::uint64_t skipped,
+                               bool replayed) noexcept;
+    // Drops the window's backplane image (clear_backplanes): the window
+    // outgrew the largest image, or a new one is about to be made, so that
+    // two are never held at once.
+    void drop_window_backplane() noexcept { clear_backplanes(); }
+    // The handle of the live record in `slot`, or none.
+    [[nodiscard]] stxlib::Optional<PartRecordHandle> handle_in_slot(std::size_t slot) const noexcept;
     // Draws the window's backplane `material` over `region` into `image`
     // (E9-B), for a window of `window_size` logical units whose images are
     // `images` (null for none): the material kernel over that region of
@@ -784,6 +842,15 @@ public:
     // slot: for scans over the table. Valid until the next acquire() or
     // release.
     [[nodiscard]] const EnginePartRecord* record_in_slot(std::size_t slot) const noexcept;
+    // The slots of the live records whose last paint sampled the backplane
+    // (note_backplane_reader), ascending: kept when a record notes it and
+    // when the record is released, so that backplane damage reads its
+    // readers alone rather than every slot. Valid until the next
+    // note_backplane_reader or release.
+    [[nodiscard]] const std::vector<std::uint32_t>& backplane_reader_slots() const& noexcept {
+        return backplane_readers_;
+    }
+    const std::vector<std::uint32_t>& backplane_reader_slots() const&& = delete;
 
 private:
     static constexpr std::uint32_t no_slot = 0xFFFFFFFFU;
@@ -804,7 +871,18 @@ private:
         // ascending slot order, or no_slot at either end.
         std::uint32_t control_previous{no_slot};
         std::uint32_t control_next{no_slot};
+        // The owner key its fixed part is also found by (owned_index_), when
+        // acquire(owner, ...) made one; erased with the record.
+        bool owned{};
+        std::uint64_t owned_key{};
     };
+    // owned_index_'s key: the owner's index and generation, and the part's
+    // interned name, folded into one word (index 32 bits; generation and
+    // name 16 bits each, so two keys differ unless both low halves agree,
+    // and then the record's own owner is checked).
+    [[nodiscard]] static std::uint64_t owned_key_of(PartOwnerKey owner, std::uint32_t part_name) noexcept;
+    // The part name's interned number, made on first use.
+    [[nodiscard]] std::uint32_t intern_part_name(std::string_view name);
 
     // Heterogeneous lookup by control id (N36): a string_view finds a
     // std::string key without making one.
@@ -836,6 +914,8 @@ private:
     // Ends a live record's lifetime: its handles become stale and its slot
     // is free for reuse. Never allocates.
     void release_slot(std::uint32_t slot) noexcept;
+    // Takes `slot` off backplane_reader_slots(), where it is listed.
+    void unlist_backplane_reader(std::uint32_t slot) noexcept;
     // Evicts least recently painted settled item records, never `keep`,
     // until the cap holds; returns how many.
     std::size_t evict_items(std::uint32_t keep) noexcept;
@@ -900,7 +980,7 @@ private:
     void clear_shared_bakes() noexcept;
     // Drops every image variant.
     void clear_image_variants() noexcept;
-    // Drops every backplane image.
+    // Drops the window's backplane image: the settle makes it again.
     void clear_backplanes() noexcept;
 
     // An image variant held: what it is (its layer unused), and the paint
@@ -927,9 +1007,10 @@ private:
     // the queue is full.
     void queue_pattern(const ImageVariantRequest& asked);
     // Holds `made` for `asked` within the shared budget, as an image
-    // variant is held; counts it.
-    void hold_variant(const ImageVariantRequest& asked, const std::shared_ptr<PartRaster>& made,
-                      std::uint64_t paint_sequence);
+    // variant is held; counts it. False when it is larger than the whole
+    // budget and is not held: the caller treats it as refused.
+    [[nodiscard]] bool hold_variant(const ImageVariantRequest& asked, const std::shared_ptr<PartRaster>& made,
+                                    std::uint64_t paint_sequence);
     // Subtracts `held`'s bytes and its count from the statistics.
     void forget_variant(const HeldImageVariant& held) noexcept;
     // Evicts the least recently used finish tiles until `incoming` more
@@ -939,10 +1020,22 @@ private:
 
     std::vector<RecordSlot> slots_;
     std::vector<std::uint32_t> free_slots_;
+    // backplane_reader_slots(); its capacity is reserved with slots_'s, so
+    // that noting a reader never allocates.
+    std::vector<std::uint32_t> backplane_readers_;
     // Lookup text to slot, one entry per live record.
     std::unordered_map<std::string, std::uint32_t> index_;
     // Each control's lowest record slot (N36).
     std::unordered_map<std::string, std::uint32_t, ControlIdHash, ControlIdEqual> control_first_;
+    // Stage B: fixed parts by owner key and part name (owned_key_of), and
+    // the interned part names, which a root's controls share; the names are
+    // the anatomies' declared parts, a bounded set, kept for the table's life.
+    // A key's slot is checked against its record's owner on every hit.
+    std::unordered_map<std::uint64_t, std::uint32_t> owned_index_;
+    std::unordered_map<std::string, std::uint32_t, ControlIdHash, ControlIdEqual> part_names_;
+    // The owner key each owned record was made for, by slot (owned only).
+    std::vector<PartOwnerKey> slot_owners_;
+    std::vector<std::uint32_t> slot_part_names_;
     // The raster recency list's ends (N37).
     CachedPartRaster* oldest_raster_{};
     CachedPartRaster* newest_raster_{};
@@ -977,16 +1070,9 @@ private:
     std::deque<ImageVariantRequest> pattern_queue_;
     std::uint64_t pattern_generation_{};
     bool unrecorded_awaited_{};
-    // A backplane image held: its region, and the paint that last used it.
-    struct HeldBackplane final {
-        BackplaneRegion region{};
-        std::shared_ptr<const PartRaster> raster{};
-        std::uint64_t last_used{};
-    };
-    // The backplane images, in no order; one for each glass part's region
-    // in use, so lookups scan them. All made at backplane_generation_.
-    std::vector<HeldBackplane> backplanes_;
-    std::uint64_t backplane_generation_{};
+    std::uint64_t unrecorded_awaits_{};
+    // The window's backplane image (hold_window_backplane).
+    WindowBackplane window_backplane_{};
     // A finish tile held: its key, and the paint that last used it.
     struct HeldFinishTile final {
         FinishTileKey key{};

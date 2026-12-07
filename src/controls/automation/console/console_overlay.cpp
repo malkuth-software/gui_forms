@@ -1,4 +1,5 @@
 #include "console_overlay.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include "../../../core/application/application_state.hpp"
@@ -780,7 +781,7 @@ Rect ConsoleOverlay::button_place(const HostWindowFrame& frame, double reserve,
             if (!(x >= content.x + inset)) break;
             const Rect local{x - content.x, y - content.y, button_width, button_height};
             const ProbeCovers ask{probe, local};
-            if (probe == nullptr || !gui_forms::detail::call_object_failing_fast("console.button_probe", ask)) {
+            if (probe == nullptr || !gui_forms::detail::call_out_held_gated("console.button_probe", ask)) {
                 const Rect rect{x, y, button_width, button_height};
                 return rect;
             }

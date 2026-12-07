@@ -197,29 +197,29 @@ void Window::initialize_cursor_identity() noexcept {
     cursor_window_id_ = 0; // Exhaustion refuses interaction rather than reusing identity.
 }
 void Window::invalidate_cursor_interaction(CursorError cause) noexcept {
-    if (host_services_ != nullptr) { (*host_services_).revoke_cursor_interaction(cause); }
+    if (owned_host_services() != nullptr) { (*owned_host_services()).revoke_cursor_interaction(cause); }
     if (cursor_metrics_generation_ != 0) { ++cursor_metrics_generation_; }
 }
 CursorMetrics Window::cursor_metrics() const noexcept {
-    if (stxlib::current_thread() != root_thread_) { return {}; }
-    return {cursor_window_id_, cursor_metrics_generation_, client_size_, scale_};
+    if (!check_access()) { return {}; }
+    return {cursor_window_id_, cursor_metrics_generation_, owned_client_extent().size(), scale()};
 }
 CursorCapabilities Window::cursor_capabilities() const noexcept {
-    if (stxlib::current_thread() != root_thread_) { return {}; }
-    if (host_services_ == nullptr) { return {}; }
-    const CursorCapabilities result = (*host_services_).cursor_capabilities();
+    if (!check_access()) { return {}; }
+    if (owned_host_services() == nullptr) { return {}; }
+    const CursorCapabilities result = (*owned_host_services()).cursor_capabilities();
     return result;
 }
 CursorLeaseResult Window::begin_cursor_hidden() {
-    if (stxlib::current_thread() != root_thread_) { return {{}, {CursorError::wrong_thread}}; }
-    if (host_services_ == nullptr) { return {{}, {CursorError::stale_window}}; }
-    CursorLeaseResult result = (*host_services_).begin_cursor_hidden(*this);
+    if (!check_access()) { return {{}, {CursorError::wrong_thread}}; }
+    if (owned_host_services() == nullptr) { return {{}, {CursorError::stale_window}}; }
+    CursorLeaseResult result = (*owned_host_services()).begin_cursor_hidden(*this);
     return result;
 }
 CursorStatus Window::warp_cursor(CursorMetrics metrics, Point target) {
-    if (stxlib::current_thread() != root_thread_) { return {CursorError::wrong_thread}; }
-    if (host_services_ == nullptr) { return {CursorError::stale_window}; }
-    const CursorStatus result = (*host_services_).warp_cursor(*this, metrics, target);
+    if (!check_access()) { return {CursorError::wrong_thread}; }
+    if (owned_host_services() == nullptr) { return {CursorError::stale_window}; }
+    const CursorStatus result = (*owned_host_services()).warp_cursor(*this, metrics, target);
     return result;
 }
 }

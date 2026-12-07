@@ -6,6 +6,7 @@
 
 #include "gui_forms/control.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../surface_root/access/surface_schedule_access.hpp"
 #include "../../surface_root/access/surface_engine_access.hpp"
@@ -21,11 +22,6 @@
 
 namespace gui_forms {
 namespace {
-
-// The named target the fail-fast boundary calls for one listener step.
-void run_motion_listener(const MotionListener& listener, const MotionStep& step) {
-    listener(step);
-}
 
 } // namespace
 
@@ -159,12 +155,17 @@ void MotionClock::repaint_parked() {
     }
 }
 
-bool MotionClock::control_ambient_frame(const std::weak_ptr<Control>& observed, FrameTime now) {
+bool MotionClock::control_ambient_frame(const std::weak_ptr<Control>& observed, FrameTime now, bool& shown) {
+    shown = false;
     const std::shared_ptr<Control> control = observed.lock();
-    if (!control || !(*control).is_alive() || (*control).attached_surface_root() != window_) return false;
-    const bool shown = (*control).on_ambient_frame(now);
+    if (!control || !(*control).is_alive() || (*control).attached_surface_root() != window_) return true;
+    // The window owns this clock: a frame that destroys it ends the pass.
+    if (!detail::call_out_for(detail::SurfaceEngineAccess::call_out_caller(*window_), shown, &Control::on_ambient_frame,
+                              *control, now)) {
+        return false;
+    }
     if (shown) (*window_).metrics().record_effect_ambient_frame();
-    return shown;
+    return true;
 }
 
 void MotionClock::withdraw_ambient(std::uint32_t part_slot, std::uint32_t part_generation) noexcept {
@@ -210,9 +211,12 @@ void MotionClock::advance_ambient(FrameTime now) {
         const std::uint32_t part_generation = due.part_generation;
         const std::weak_ptr<Control> observed = due.control;
         std::uint64_t seen = due.seen;
-        const bool shown = address != nullptr
-            ? control_ambient_frame(observed, now)
-            : detail::SurfaceEngineAccess::ambient_frame(*window_, part_slot, part_generation, seen);
+        bool shown = false;
+        if (address != nullptr) {
+            if (!control_ambient_frame(observed, now, shown)) return;
+        } else {
+            shown = detail::SurfaceEngineAccess::ambient_frame(*window_, part_slot, part_generation, seen);
+        }
         if (index >= ambient_.size()) continue;
         AmbientRecord& effect = ambient_[index];
         const bool same = effect.live && effect.control_address == address && effect.part_slot == part_slot &&
@@ -352,11 +356,13 @@ void MotionClock::publish_moving() noexcept {
 
 // Runs one value's step: the declared invalidation, then the listener. The
 // listener is application code, called through the fail-fast boundary.
-void MotionClock::notify(Control& owner, MotionValue& value, const MotionStep& step) {
+bool MotionClock::notify(Control& owner, MotionValue& value, const MotionStep& step) {
     const Dirty invalidation = value.invalidation_;
     const MotionListener listener = value.listener_;
     if (invalidation != Dirty::none) owner.invalidate(invalidation);
-    gui_forms::detail::call_failing_fast("motion_clock.listener", &run_motion_listener, listener, step);
+    // The window owns this clock: a listener that destroys it ends the pass.
+    const bool survived = detail::call_out_to(detail::SurfaceEngineAccess::call_out_caller(*window_), listener, step);
+    return survived;
 }
 
 void MotionClock::advance(FrameTime now) {
@@ -390,7 +396,7 @@ void MotionClock::advance(FrameTime now) {
         step.cause = MotionStepCause::advanced;
         // The owner is held for the call, so its members (the value among
         // them) stay alive through the listener.
-        notify(*owner, value, step);
+        if (!notify(*owner, value, step)) return;
     }
     advance_ambient(now);
 }
@@ -415,7 +421,7 @@ void MotionClock::finish_all(MotionStepCause cause) {
         step.current = value.current_;
         step.settled = true;
         step.cause = cause;
-        notify(*owner, value, step);
+        if (!notify(*owner, value, step)) return;
     }
     // Ambient effects stop too; each part repaints at its static pose.
     stop_ambient(true);

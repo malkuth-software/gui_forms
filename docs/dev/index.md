@@ -12,6 +12,10 @@ contributing
 style
 tools
 architecture
+code-map
+code-map-statistics
+parts-walkers
+part-differences
 decisions
 roadmap
 strict_forms

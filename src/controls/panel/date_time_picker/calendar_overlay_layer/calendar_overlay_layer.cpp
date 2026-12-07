@@ -1,4 +1,5 @@
 #include "calendar_overlay_layer.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include <utility>
 
@@ -13,7 +14,7 @@ CalendarOverlayLayer::CalendarOverlayLayer(StableId stable_id)
 
 void CalendarOverlayLayer::on_mouse_down(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary) {
-        dismissed_.emit();
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), dismissed_)) return;
         arguments.handled = true;
     }
     Control::on_mouse_down(arguments);

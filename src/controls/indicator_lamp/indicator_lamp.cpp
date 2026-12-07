@@ -4,11 +4,12 @@
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/text/types/text_types.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -20,6 +21,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -147,6 +149,7 @@ Rect bake_rect(const engine_light::LightPlanes& bake, Rect box, bool mirrored) n
 
 IndicatorLamp::IndicatorLamp(StableId stable_id, std::string initial_text) : Control(std::move(stable_id)) {
     text = std::move(initial_text);
+    paint_declared_parts(typeid(IndicatorLamp));
 }
 
 std::string_view IndicatorLamp::state_name(IndicatorLampState value) noexcept {
@@ -267,7 +270,7 @@ std::uint32_t IndicatorLamp::fault_seed() const noexcept {
 }
 
 FontSpec IndicatorLamp::legend_font() const noexcept {
-    const FontSpec font = text_font(effective_theme().structure().typography.control);
+    const FontSpec font = text_font(product::typography(*this).control);
     return font;
 }
 
@@ -342,43 +345,45 @@ void IndicatorLamp::on_paint(Painter& painter, Rect) {
     change_timer_.note_painted();
     sparkle_timer_.note_painted();
     std::shared_ptr<const engine_light::LightPlanes> bake = shown_bake();
-    const Placement placed = placement(bake.get());
-    const AnatomyStateSet states = with_style_state(base_anatomy_states(), lamp_style.read());
+    const IndicatorLamp::Parts declared = parts();
     if (bake) {
-        paint_baked_lens(painter, placed, states, std::move(bake));
+        paint_baked_lens(painter, declared, std::move(bake));
     } else {
-        paint_theme_lens(painter, placed, states);
+        paint_theme_lens(painter, declared);
     }
     if (text.read().empty()) return;
-    PartPaint label{.role = PartRole::label, .bounds = placed.label, .states = with_lit_state(states, state.read()),
+    PartPaint label{.role = PartRole::label,
+                    .bounds = declared.label.bounds,
+                    .states = declared.label.drawn_state_set(),
                     .family = ControlVisualRole::panel};
     label.text = lend_paint_text(text.read());
     label.font = legend_font();
     label.alignment = effective_layout_direction() == LayoutDirection::right_to_left ? PartTextAlignment::end
                                                                                      : PartTextAlignment::start;
+    label.key.set(PartKey{"label", {}, {}});
     paint_part(painter, *this, label);
 }
 
-void IndicatorLamp::paint_theme_lens(Painter& painter, const Placement& placed, AnatomyStateSet states) {
+void IndicatorLamp::paint_theme_lens(Painter& painter, const Parts& declared) {
     // A pinpoint has no bezel: the dot alone.
     if (lamp_style.read() == IndicatorLampStyle::lens) {
-        PartPaint bezel{.role = PartRole::well, .bounds = placed.bezel,
-                        .states = with_lit_state(states, state.read()), .family = ControlVisualRole::panel};
-        bezel.corner_radius.set(placed.bezel.width * 0.5);
+        PartPaint bezel{.role = PartRole::well, .bounds = declared.bezel.bounds,
+                        .states = declared.bezel.drawn_state_set(), .family = ControlVisualRole::panel};
+        bezel.corner_radius.set(declared.bezel.bounds.width * 0.5);
         bezel.key.set(PartKey{"bezel", {}, {}});
         paint_part(painter, *this, bezel);
     }
     // The dark lens, then the lit lens over it at the current power, clipped
     // to the lens so that its light reaches nothing else.
-    const double radius = placed.lens.width * 0.5;
-    PartPaint lens{.role = PartRole::indicator, .bounds = placed.lens, .states = states,
-                   .family = ControlVisualRole::choice};
+    const double radius = declared.lens.bounds.width * 0.5;
+    PartPaint lens{.role = PartRole::indicator, .bounds = declared.lens.bounds,
+                   .states = declared.lens.drawn_state_set(), .family = ControlVisualRole::choice};
     lens.corner_radius.set(radius);
     lens.key.set(PartKey{"lens", {}, {}});
     paint_part(painter, *this, lens);
     if (power_ > 0.0 && lit(lit_state_)) {
         PartPaint lit_lens = lens;
-        lit_lens.states = with_lit_state(states, lit_state_);
+        lit_lens.states = with_lit_state(lens.states, lit_state_);
         lit_lens.family = lit_family(lit_state_);
         // The lit lens keeps its own record, so the dark lens's stays.
         lit_lens.key.set(PartKey{"lens", "lit", {}});
@@ -386,9 +391,9 @@ void IndicatorLamp::paint_theme_lens(Painter& painter, const Placement& placed, 
         // error keeps the theme's error colour).
         const Color* chosen = lamp_color.read().value();
         if (chosen != nullptr && lit_state_ == IndicatorLampState::on) lit_lens.authored_background.set(*chosen);
-        painter.begin_group(PaintGroup{.bounds = placed.lens, .opacity = std::min(1.0, power_)});
+        painter.begin_group(PaintGroup{.bounds = declared.lens.bounds, .opacity = std::min(1.0, power_)});
         painter.save();
-        painter.clip_rounded_rect(placed.lens, radius);
+        painter.clip_rounded_rect(declared.lens.bounds, radius);
         paint_part(painter, *this, lit_lens);
         painter.restore();
         painter.end_group();
@@ -399,11 +404,11 @@ void IndicatorLamp::paint_theme_lens(Painter& painter, const Placement& placed, 
 // lamp dark in the room's light, a jewel's glass tinted in its colour). It carries the lit states and family
 // while lit, so that the recipe that stands in for a bake that cannot be
 // shown (no raster of its size) still tells lit from dark.
-void IndicatorLamp::paint_baked_lens(Painter& painter, const Placement& placed, AnatomyStateSet states,
+void IndicatorLamp::paint_baked_lens(Painter& painter, const Parts& declared,
                                      std::shared_ptr<const engine_light::LightPlanes> bake) {
     const bool lit_now = power_ > 0.0 && lit(lit_state_);
-    PartPaint lens{.role = PartRole::indicator, .bounds = placed.lens,
-                   .states = lit_now ? with_lit_state(states, lit_state_) : states,
+    PartPaint lens{.role = PartRole::indicator, .bounds = declared.lens.bounds,
+                   .states = declared.lens.drawn_state_set(),
                    .family = lit_now ? lit_family(lit_state_) : ControlVisualRole::choice};
     lens.key.set(PartKey{"lens", {}, {}});
     // A jewel (a bake seen through a dot) or a pinpoint is the study's
@@ -425,8 +430,7 @@ void IndicatorLamp::paint_baked_lens(Painter& painter, const Placement& placed, 
     if (jewel && lit_now) settings.glints = glints_;
     lens.light_planes.set(PartLightPlanes{.planes = std::move(bake),
                                         .drive = engine_light::LampDrive{colour, power},
-                                        .settings = settings,
-                                        .raster = &baked_lens_});
+                                        .settings = settings});
     paint_part(painter, *this, lens);
 }
 
@@ -464,6 +468,15 @@ void IndicatorLamp::publish_part_geometry(std::span<PartGeometry> geometry) cons
     if (lamp_style.read() == IndicatorLampStyle::lens) record.bezel = PartGeometry::from_bounds(placed.bezel);
     record.lens = PartGeometry::from_bounds(placed.lens);
     if (!text.read().empty()) record.label = PartGeometry::from_bounds(placed.label);
+    // Drawn states (stage C, 2.10): the bezel and label with the shown
+    // state, the lens dark, or lit when baked and lit.
+    const AnatomyStateSet styled = with_style_state(base_anatomy_states(), lamp_style.read());
+    const AnatomyStateSet shown = with_lit_state(styled, state.read());
+    record.bezel.drawn_states.set(shown);
+    record.label.drawn_states.set(shown);
+    const bool lit_now = power_ > 0.0 && lit(lit_state_);
+    const bool baked_lit = bake != nullptr && lit_now;
+    record.lens.drawn_states.set(baked_lit ? with_lit_state(styled, lit_state_) : styled);
     write_parts(anatomy(), indicator_lamp_part_fields, record, geometry);
 }
 
@@ -535,7 +548,6 @@ void IndicatorLamp::on_detached_from_window() noexcept {
     sparkle_timer_.stop();
     sparkle_since_.reset();
     glints_ = engine_light::LampGlints{};
-    baked_lens_.release();
     // A lamp warming or cooling while away shows its end state when shown
     // again.
     power_ = engine_light::lamp_power(lit(state.read()), engine_light::lamp_strike_seconds, true);

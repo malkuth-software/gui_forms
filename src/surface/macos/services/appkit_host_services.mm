@@ -500,19 +500,29 @@ struct PanelCancelWork final {
     NSSavePanel* panel;
 };
 
-void cancel_panel_on_main(void* context) {
+void cancel_panel_steps(void* context) {
     const std::unique_ptr<PanelCancelWork> work(static_cast<PanelCancelWork*>(context));
     [(*work).panel cancel:nil];
+}
+
+// Dispatch callbacks: through the fail-fast boundary, as every AppKit entry
+// is (a panel's cancel runs its completion handlers).
+void cancel_panel_on_main(void* context) {
+    gui_forms::detail::call_failing_fast("macos.cancel_panel_on_main", &cancel_panel_steps, context);
 }
 
 struct AlertCancelWork final {
     NSAlert* alert;
 };
 
-void cancel_alert_on_main(void* context) {
+void cancel_alert_steps(void* context) {
     const std::unique_ptr<AlertCancelWork> work(static_cast<AlertCancelWork*>(context));
     [(*work).alert.window orderOut:nil];
     [NSApp abortModal];
+}
+
+void cancel_alert_on_main(void* context) {
+    gui_forms::detail::call_failing_fast("macos.cancel_alert_on_main", &cancel_alert_steps, context);
 }
 
 // Keeps Escape on the cancel choice when Cancel is also the declared

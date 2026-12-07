@@ -2,6 +2,7 @@
 
 #include "gui_forms/host/compositor/window_backdrop.hpp"
 #include "gui_forms/host/services/host_services.hpp"
+#include "gui_forms/host/types/native_window_state/native_window_state.hpp"
 
 #include <windows.h>
 
@@ -74,30 +75,23 @@ void apply_windows_caption_scheme(HWND window, bool dark) noexcept;
 // logical units.
 inline constexpr double windows_corner_radius = 8.0;
 
-// The native window's state as it bears on the window outer band: full
-// screen (a captionless window covering its monitor; Win32 has no
-// full-screen state of its own), maximized, and snapped. DWM leaves the
-// corners of a maximized, snapped or full-screen window square.
-struct WindowsWindowState final {
-    bool full_screen{};
-    bool maximized{};
-    bool snapped{};
+// Whether DWM leaves the corners of a window in `state` square: maximized,
+// snapped and full screen (a minimized window shows no corners).
+[[nodiscard]] constexpr bool squares_corners(const NativeWindowState state) noexcept {
+    return state == NativeWindowState::maximized || state == NativeWindowState::snapped ||
+           state == NativeWindowState::full_screen;
+}
 
-    [[nodiscard]] bool squares_corners() const noexcept { return full_screen || maximized || snapped; }
-
-    friend bool operator==(const WindowsWindowState& left, const WindowsWindowState& right) noexcept {
-        return left.full_screen == right.full_screen && left.maximized == right.maximized &&
-               left.snapped == right.snapped;
-    }
-};
-
-// Reads `window`'s state. A minimized window, or a null one, reads as the
-// default (none of the three). Snapped is inferred: a window that is
-// neither maximized nor full screen and whose size differs from its
-// restore rectangle's (GetWindowPlacement) was placed by a snap, which
-// keeps the restore rectangle. A size changed by the program through
-// SetWindowPos updates the restore rectangle too, so it does not read as a
-// snap.
-[[nodiscard]] WindowsWindowState read_windows_window_state(HWND window) noexcept;
+// Reads `window`'s state whole from the OS (THROW_INVENTORY W1, W2): one
+// value, so a window minimized from full screen reads minimized, never
+// "not full screen". minimized: IsIconic. full_screen: a captionless
+// window covering its monitor (Win32 has no full-screen state of its own).
+// maximized: IsZoomed. snapped is inferred: a window that is neither
+// maximized nor full screen and whose size differs from its restore
+// rectangle's (GetWindowPlacement) was placed by a snap, which keeps the
+// restore rectangle. A size changed by the program through SetWindowPos
+// updates the restore rectangle too, so it does not read as a snap. A null
+// window reads normal.
+[[nodiscard]] NativeWindowState read_windows_window_state(HWND window) noexcept;
 
 } // namespace gui_forms::host::detail

@@ -7,7 +7,7 @@
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/theme/owner_draw/owner_draw.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -88,11 +88,16 @@ struct GUI_FORMS_API VirtualRowMeasure final {
 // `foreground` is the text colour the theme gives the row in its states
 // (item_content_text for the selection family: a selected row's text over
 // the selection plate), so drawn text follows the theme and high contrast
-// (the flame graph demonstrator's F5, node graph N14).
+// (the flame graph demonstrator's F5, node graph N14). `stable_id` is the
+// row's identity, borrowed for the call. A part the handler draws on the
+// view carries a key naming the row, as the view's own row parts do:
+// `PartKey{part, stable_id, row index}` (published checking fails fast on
+// an unkeyed part drawn on a view that paints its declared parts).
 struct GUI_FORMS_API VirtualRowPaint final {
     Painter* painter{};
     const Control* view{};
     VirtualRowIndex row{};
+    std::string_view stable_id{};
     Rect bounds{};
     AnatomyStateSet states{};
     Color foreground{};
@@ -701,6 +706,10 @@ private:
     void report_scroll();
     void activate(std::size_t row);
     [[nodiscard]] Rect row_rectangle(std::size_t row) const noexcept;
+    // A realized row's item parts, as published (cut to the viewport) and
+    // as drawn (uncut, in the row's states): the item declaration and the
+    // paint both read it.
+    [[nodiscard]] RowParts row_parts(std::size_t row) const;
     [[nodiscard]] AnatomyStateSet row_states(std::size_t row) const;
     // The realized rows: [first_realized_, end_realized_), the rows meeting
     // the viewport after the last settle.

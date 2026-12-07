@@ -1,4 +1,5 @@
 #include "gui_forms/components/error_provider/error_provider.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "../error_layer/error_layer.hpp"
@@ -11,6 +12,7 @@
 #include "../../../core/binding/binding_source/binding_source_access.hpp"
 #include "../../../core/control/control/control_provider_access.hpp"
 #include "../../../core/surface_root/access/surface_lifetime_access.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "error_provider_ic_checks.hpp"
 
@@ -176,7 +178,7 @@ void ErrorProvider::set_error(const std::shared_ptr<Control>& target,
     refresh_visual(entry, true);
     const ErrorProviderChange change{
         std::string((*target).stable_id().value()), entry.error};
-    error_changed_.emit(change);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), error_changed_, change)) return;
     erase_if_empty((*target).runtime_id().value);
 }
 
@@ -296,7 +298,7 @@ void ErrorProvider::prepare_write(const decltype(right_to_left)&, bool&) {
 
 void ErrorProvider::written(const decltype(right_to_left)&) {
     refresh_all_visuals(false);
-    right_to_left_changed_.emit(right_to_left.read());
+    gui_forms::detail::call_out_last(right_to_left_changed_, right_to_left.read());
 }
 
 void ErrorProvider::prepare_write(const decltype(icon)&, stxlib::Optional<ImageId>& incoming) {
@@ -354,7 +356,7 @@ void ErrorProvider::write_view(const decltype(data_source)&, std::shared_ptr<Bin
             *this, Delegate<>::bind<
                 ErrorProvider, &ErrorProvider::source_disposed>(*this));
     }
-    data_source_changed_.emit();
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), data_source_changed_)) return;
     update_binding();
 }
 
@@ -372,17 +374,18 @@ void ErrorProvider::source_current_changed() {
 }
 
 void ErrorProvider::source_disposed() noexcept {
-    try {
-        source_list_subscription_.disconnect();
-        source_current_subscription_.disconnect();
-        source_completion_subscription_.disconnect();
-        source_disposed_subscription_.disconnect();
-        clear_bound_errors();
-        binding_errors_.clear();
-        data_source_.reset();
-        data_source_changed_.emit();
-    } catch (...) {
-    }
+    source_list_subscription_.disconnect();
+    source_current_subscription_.disconnect();
+    source_completion_subscription_.disconnect();
+    source_disposed_subscription_.disconnect();
+    clear_bound_errors();
+    binding_errors_.clear();
+    data_source_.reset();
+    // The steps above cannot throw; a data_source_changed handler's
+    // exception ends the process at the fail-fast gate (STXC-EXC).
+    // The tail form: nothing of this provider is used after the handlers,
+    // so no caller is made (making one allocates).
+    gui_forms::detail::call_out_last_failing_fast("error_provider.source_disposed", data_source_changed_);
 }
 
 void ErrorProvider::append_unique_error(
@@ -405,7 +408,8 @@ void ErrorProvider::prepare_write(const decltype(data_member)&, std::string& inc
 
 void ErrorProvider::written(const decltype(data_member)&) {
     binding_errors_.clear();
-    data_member_changed_.emit(data_member.read());
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     data_member_changed_, data_member.read())) return;
     update_binding();
 }
 

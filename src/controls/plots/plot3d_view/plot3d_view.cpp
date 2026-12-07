@@ -1,11 +1,13 @@
 #include "gui_forms/controls/plot3d_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "../../basic/number_text.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -16,6 +18,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -137,6 +140,8 @@ private:
 
 Plot3DView::Plot3DView(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = true;
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(Plot3DView));
 }
 
 Plot3DView::~Plot3DView() = default;
@@ -192,7 +197,7 @@ void Plot3DView::camera_moved() {
     invalidate(Dirty::paint | Dirty::semantics);
     // A copy: a handler may move the camera again.
     const plots::Plot3DCamera moved = scene_.camera();
-    camera_changed_.emit(moved);
+    gui_forms::detail::call_out_last(camera_changed_, moved);
 }
 
 bool Plot3DView::set_camera(const plots::Plot3DCamera& camera) {
@@ -253,7 +258,7 @@ void Plot3DView::set_box_aspect(const std::array<double, 3>& aspect) {
 
 void Plot3DView::sync_colors(AnatomyStateSet states) {
     const ControlVisualContext context = part_visual_context(*this, states);
-    const ControlVisualRecipe& recipe = effective_theme().resolve(ControlVisualRole::editor, context);
+    const ControlVisualRecipe& recipe = product::floor_recipe(*this, ControlVisualRole::editor, context);
     const Color rule = rule_colour(recipe);
     plots::Plot3DColors colors{};
     for (std::size_t axis = 0U; axis < 3U; ++axis) colors.panes[axis] = with_alpha(rule, pane_alpha[axis]);
@@ -261,7 +266,7 @@ void Plot3DView::sync_colors(AnatomyStateSet states) {
     colors.axis = recipe.text;
     for (std::size_t position = 0U; position < plots::Plot3DColors::series_count; ++position) {
         const std::size_t step = (position * series_accent_stride + series_accent_first) % 256U;
-        colors.series[position] = with_alpha(effective_theme().accent(AccentIndex{static_cast<std::uint8_t>(step)}), 255U);
+        colors.series[position] = with_alpha(product::accent_colour(*this, AccentIndex{static_cast<std::uint8_t>(step)}), 255U);
     }
     if (colors == scene_.colors()) return;
     scene_.set_colors(colors);
@@ -284,7 +289,7 @@ void Plot3DView::update_hover(Point plot_point) {
     readout_ = scene_.readout(found);
     invalidate(Dirty::paint | Dirty::semantics);
     const plots::Plot3DHit raised = hover_;
-    hovered_.emit(raised);
+    gui_forms::detail::call_out_last(hovered_, raised);
 }
 
 void Plot3DView::clear_hover() {
@@ -293,7 +298,7 @@ void Plot3DView::clear_hover() {
     readout_.clear();
     invalidate(Dirty::paint | Dirty::semantics);
     const plots::Plot3DHit raised = hover_;
-    hovered_.emit(raised);
+    gui_forms::detail::call_out_last(hovered_, raised);
 }
 
 std::string Plot3DView::angle_readout() const {
@@ -394,6 +399,10 @@ void Plot3DView::paint_labels(Painter& painter, AnatomyStateSet states) {
         part.bounds = Rect{centre_x - text_width * 0.5, centre_y - label_height * 0.5, text_width, label_height};
         part.orientation = TextOrientation::horizontal;
         part.text_angle = label.angle;
+        // The scene's tick labels and axis titles are no part of the
+        // anatomy (the axes' parts are their extents): keyed by what they
+        // draw (stage C, 2.10).
+        part.key.set(PartKey{"axis_label", tick ? "tick" : "title", {}});
         paint_part(painter, *this, part);
     }
     part.text_angle = 0.0;
@@ -402,19 +411,24 @@ void Plot3DView::paint_labels(Painter& painter, AnatomyStateSet states) {
     part.tone = PartTextTone::secondary;
     part.orientation = TextOrientation::horizontal;
     part.alignment = PartTextAlignment::start;
-    part.bounds = readout_bounds();
+    const Plot3DView::Parts declared = parts();
+    part.bounds = declared.readout.bounds;
+    part.states = declared.readout.drawn_state_set();
     part.text = lend_paint_text(readout_);
+    part.key.set(PartKey{"readout", {}, {}});
     paint_part(painter, *this, part);
 }
 
 void Plot3DView::on_paint(Painter& painter, Rect) {
     const AnatomyStateSet states = anatomy_states();
+    const Plot3DView::Parts declared = parts();
     const Rect plot = plot_bounds();
     PartPaint part{};
-    part.states = states;
+    part.states = declared.plot.drawn_state_set();
     part.family = ControlVisualRole::editor;
     part.role = PartRole::plot;
-    part.bounds = plot;
+    part.bounds = declared.plot.bounds;
+    part.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, *this, part);
     if (plot.width <= 0.0 || plot.height <= 0.0) return;
     sync_colors(states);
@@ -437,17 +451,20 @@ void Plot3DView::on_paint(Painter& painter, Rect) {
     if (picture_) {
         // The kept picture, drawn as given by the theme's image role.
         PartPaint picture{};
-        picture.states = states;
+        picture.states = declared.picture.drawn_state_set();
         picture.family = ControlVisualRole::editor;
         picture.role = PartRole::image;
-        picture.bounds = plot;
+        picture.bounds = declared.picture.bounds;
         picture.raster = picture_;
+        picture.key.set(PartKey{"picture", {}, {}});
         paint_part(painter, *this, picture);
     }
     paint_labels(painter, states);
     if (states.contains(AnatomyState::focus_visible)) {
         part.role = PartRole::focus;
-        part.bounds = Rect{plot.x - 2.0, plot.y - 2.0, plot.width + 4.0, plot.height + 4.0};
+        part.states = declared.focus.drawn_state_set();
+        part.bounds = declared.focus.bounds;
+        part.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, part);
     }
 }
@@ -534,7 +551,8 @@ void Plot3DView::handle_pointer(PointerEvent& event) {
         invalidate(Dirty::paint);
         if (!dragged_ && ended == Drag::rotate && event.button == PointerButton::primary) {
             const plots::Plot3DHit found = scene_.hit(inside);
-            if (found.kind != plots::Plot3DHitKind::none) picked_.emit(found);
+            if (found.kind != plots::Plot3DHitKind::none && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                                                         picked_, found)) return;
             if (!is_alive()) return;
         }
         // The readout showed the angles while turning: back to the point.
@@ -707,6 +725,12 @@ void Plot3DView::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.readout.present = !readout_.empty();
     record.focus.bounds = Rect{plot.x - 2.0, plot.y - 2.0, plot.width + 4.0, plot.height + 4.0};
     record.focus.present = true;
+    // Plot, picture, readout and focus are drawn in the view's states.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.plot.drawn_states.set(drawn_states);
+    record.picture.drawn_states.set(drawn_states);
+    record.readout.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
     write_parts(anatomy(), plot3d_view_part_fields, record, geometry);
 }
 

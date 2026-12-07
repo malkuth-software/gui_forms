@@ -1,10 +1,11 @@
 #include "gui_forms/controls/button_text_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/controls/text_box.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 
 #include <algorithm>
@@ -15,6 +16,8 @@
 #include <new>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <typeinfo>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -171,6 +174,7 @@ ButtonTextBox::ButtonTextBox(StableId stable_id) : Control(std::move(stable_id))
     set_paint_plane(PaintPlane::control);
     focusable = false;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::text);
+    paint_declared_parts(typeid(ButtonTextBox));
 }
 
 std::shared_ptr<TextBox> ButtonTextBox::editor() const noexcept {
@@ -409,8 +413,10 @@ Size ButtonTextBox::measure(Size available) {
     const Control::Ptr retained = (*state_).editor_;
     double editor_height = 0.0;
     if (retained && is_current_layout_child(retained)) {
-        const Size desired = (*retained).measure(available);
-        if (!is_alive()) return Size{};
+        Size desired{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, available) || !is_alive()) {
+            return Size{};
+        }
         editor_height = desired.height;
     }
     editor_height_ = editor_height;
@@ -430,8 +436,11 @@ void ButtonTextBox::arrange(Rect final_bounds) {
     const Control::Ptr retained = (*state_).editor_;
     if (!retained || !is_current_layout_child(retained)) return;
     const Rect client = client_rectangle();
-    const Size desired = (*retained).measure(Size{client.width, client.height});
-    if (!is_alive()) return;
+    Size desired{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, Size{client.width, client.height}) ||
+        !is_alive()) {
+        return;
+    }
     editor_height_ = desired.height;
     const Placement placed = placement(Size{client.width, client.height});
     set_child_layout(retained, placed.content);
@@ -477,20 +486,26 @@ void ButtonTextBox::on_paint(Painter& painter, Rect) {
     State& state = *state_;
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint well{.role = PartRole::well, .bounds = placed.well, .states = states,
+    const ButtonTextBox::Parts declared = parts();
+    PartPaint well{.role = PartRole::well, .bounds = declared.well.bounds, .states = declared.well.drawn_state_set(),
                    .family = ControlVisualRole::editor};
+    well.key.set(PartKey{"well", {}, {}});
     paint_part(painter, *this, well);
     for (const std::size_t button : State::visible_order(*this)) {
         const ButtonParts parts = button_parts(placed, button);
+        PartItemScope scope(painter, *this, PartItemIdentity{button, 0U}, parts.button.bounds);
+        const std::string_view id = buttons_[button].stable_id;
+        const stxlib::Optional<std::size_t> index = stxlib::Optional<std::size_t>::of(button);
         PartPaint face{.role = PartRole::face, .bounds = parts.button.bounds, .states = parts.button.states,
                        .family = ControlVisualRole::button};
         face.frame = PartFrame::none;
+        face.key.set(PartKey{"button", id, index});
         paint_part(painter, *this, face);
         if (parts.button_glyph.present) {
             PartPaint glyph{.role = PartRole::glyph, .bounds = parts.button_glyph.bounds,
                             .states = parts.button_glyph.states, .family = ControlVisualRole::button};
             glyph.mark = kind_mark(buttons_[button].kind);
+            glyph.key.set(PartKey{"button_glyph", id, index});
             paint_part(painter, *this, glyph);
         }
         if (parts.button_label.present) {
@@ -500,11 +515,15 @@ void ButtonTextBox::on_paint(Painter& painter, Rect) {
             label.font = state.editor_ ? text_font((*state.editor_).font.read()) : effective_font(FontSpec{});
             state.paint_text_ = buttons_[button].caption;
             label.text = lend_paint_text(state.paint_text_);
+            label.key.set(PartKey{"button_label", id, index});
             paint_part(painter, *this, label);
         }
     }
-    PartPaint focus{.role = PartRole::focus, .bounds = placed.well, .states = states,
+    PartPaint focus{.role = PartRole::focus,
+                    .bounds = declared.focus.bounds,
+                    .states = declared.focus.drawn_state_set(),
                     .family = ControlVisualRole::editor};
+    focus.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, focus);
 }
 
@@ -643,14 +662,12 @@ bool ButtonTextBox::on_semantic_child_action(std::string_view id, SemanticAction
 // the published value.
 SemanticTextResult ButtonTextBox::on_semantic_text_layout(SemanticTextLayout& layout) {
     if (!(*state_).editor_) return SemanticTextResult::no_text;
-    const SemanticTextResult result = (*(*state_).editor_).on_semantic_text_layout(layout);
-    return result;
+    return detail::call_out_last_to(&Control::on_semantic_text_layout, *(*state_).editor_, layout);
 }
 
 SemanticTextResult ButtonTextBox::on_set_semantic_text_selection(SemanticTextSelection selection) {
     if (!(*state_).editor_) return SemanticTextResult::no_text;
-    const SemanticTextResult result = (*(*state_).editor_).on_set_semantic_text_selection(selection);
-    return result;
+    return detail::call_out_last_to(&Control::on_set_semantic_text_selection, *(*state_).editor_, selection);
 }
 
 // Focus goes to the editor; a set value is written as the text, which the
@@ -692,6 +709,9 @@ void ButtonTextBox::publish_part_geometry(std::span<PartGeometry> geometry) cons
     record.well = PartGeometry::from_bounds(placed.well);
     record.content = PartGeometry::from_bounds(placed.content);
     record.focus = PartGeometry::from_bounds(placed.well);
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.well.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
     write_parts(anatomy(), button_text_box_part_fields, record, geometry);
 }
 

@@ -22,6 +22,14 @@ namespace detail {
 // classes whose stored state those tests corrupt, defined only in the test
 // that uses it. The library never defines or calls it.
 struct StateFlipAccess;
+class CallOutCaller;
+
+// A component's lifetime cell (call_out.hpp): names the component until
+// its destructor clears it, so a call-out's caller can tell afterwards
+// whether it survived. Shared by the component and the call-outs running.
+struct GUI_FORMS_API ComponentLifetime final {
+    const Component* component{};
+};
 } // namespace detail
 
 // LibraryAllocated (allocation/library_memory): every component and control, and every
@@ -95,6 +103,7 @@ protected:
 private:
     friend class detail::Revocable;
     friend struct detail::StateFlipAccess;
+    friend class detail::CallOutCaller;
     void release_subscription(detail::Revocable& subscription) noexcept;
 
     struct ObservedRevocable final {
@@ -114,6 +123,9 @@ private:
     }
     [[noreturn]] void fail_lifecycle_code(ComponentState code) const noexcept;
     ComponentState state_{ComponentState::alive};
+    // Made by the component's first call-out (CallOutCaller::of); cleared,
+    // not freed, by the destructor: running call-outs share it.
+    mutable std::shared_ptr<detail::ComponentLifetime> lifetime_cell_{};
     std::uint64_t next_work_order_{};
     std::vector<ObservedRevocable> owned_revocables_{};
     // Slots carry their links. No separate token store or retained capacity.

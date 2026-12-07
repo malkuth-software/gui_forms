@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cinttypes>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -92,6 +93,7 @@ void Metrics::record_measure_cache_miss(std::uint64_t control_pass_misses) noexc
 void Metrics::record_layout_boundary_stop() noexcept { ++values_.layout_boundary_stops; }
 void Metrics::record_layout_measure_clamp() noexcept { ++values_.layout_measure_clamps; }
 void Metrics::record_resize_relayout() noexcept { ++values_.resize_relayouts; }
+void Metrics::record_layout_placement() noexcept { ++values_.layout_placements; }
 void Metrics::record_arrange(std::uint64_t nodes_visited,
                              std::uint64_t callbacks) noexcept {
     ++values_.arrange_passes;
@@ -332,6 +334,24 @@ void Metrics::record_stale_image_refusals(std::string_view operation, std::uint6
                                    static_cast<unsigned long long>(values_.stale_image_refusals)));
     static_cast<void>(std::fflush(stderr));
 }
+bool Metrics::record_fresh_resolution() noexcept {
+    const std::uint64_t before = values_.fresh_resolutions;
+    values_.fresh_resolutions = before + 1U;
+    const bool report = reached_power_of_two(before, values_.fresh_resolutions);
+    return report;
+}
+
+void Metrics::report_fresh_resolution(std::string_view kind, std::string_view control,
+                                      std::string_view key) const noexcept {
+    // Nowhere to report a failed write to standard error.
+    static_cast<void>(std::fprintf(stderr,
+                                   "gui-forms-diagnostic=fresh_resolution|kind:%.*s|control:%.*s|key:%.*s|reads:%" PRIu64 "|"
+                                   "a read found no resolution the settle wrote; the settle is missing this key\n",
+                                   reported_length(kind), kind.data(), reported_length(control), control.data(),
+                                   reported_length(key), key.data(), values_.fresh_resolutions));
+    static_cast<void>(std::fflush(stderr));
+}
+
 namespace {
 
 const char* expectation_name(HousekeepingExpectation expectation) noexcept {

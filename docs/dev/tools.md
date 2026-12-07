@@ -216,13 +216,6 @@ with the change that needs it.
   identifiers a consumer may define.
   `python3 -B tools/consumer_shield.py c --root . --check`
 
-`tools/stock_icon_codec.py`
-: Converts the Heroicons SVG files under `assets/icons/heroicons/` into the
-  stock icon records. It is the oracle of the build's C++ generator,
-  `tools/stock_icon_generator/`, whose output must be byte-identical to
-  `generate`; gui_forms_tests runs `check` over the build's copy.
-  `python3 -B tools/stock_icon_codec.py check --output <build>/generated/stock_icons/stock_icon_data.inc`
-
 `tools/export_annotations.py`
 : Checks that every public declaration carries its library's export macro
   (`check`), adds missing ones (`apply`) and writes the export lists under
@@ -316,6 +309,28 @@ removes `const` and writes through the result at once, fails the compile.
   in its source with `// stxc-wait: <class> <reason>` or in
   `manifests/wait_baseline.txt`, which may only shrink.
   `python3 -B tools/check_wait_rules.py --baseline manifests/wait_baseline.txt --exclude 'src/abi/conformance/*' --exclude '*_fixture.inc' src tools`
+
+`tools/check_abi_handles.py`
+: The ABI handle gate (the class of security audit H6, 2026-12-05): every
+  handle the stable C ABI hands a client is a generation-checked identity.
+  Every `void*` in `include/gui_forms/c/*.h` is classified (a client's
+  pointer, a caller's buffer, or a token the library issues); no handle
+  typedef is a pointer; every function in `src/abi` taking an issued token
+  looks it up with the token table's `live_entry`, directly or through a
+  function that does; and no issued token is cast to a pointer.
+  `python3 -B tools/check_abi_handles.py`
+
+`tools/check_iteration_appends.py`
+: The iteration-append gate (the class of security audit H1, 2026-12-05):
+  no member list is changed while a loop holds an iterator into it. It
+  finds range-for and iterator loops over a member (`name_`) whose body
+  changes it, directly or through the class's own non-const methods,
+  transitively (H1: settle_dirty's walk of pending_local_damage_ reached
+  mark_present_again, which appended to it). A loop by position that
+  re-reads the size and copies the element is the form for a list that
+  grows while it is walked. `manifests/iteration_append_baseline.txt`
+  holds the known safe sites, with reasons, and only shrinks.
+  `python3 -B tools/check_iteration_appends.py --baseline manifests/iteration_append_baseline.txt src`
 
 `tools/warning_baseline.py`
 : Counts the distinct warning sites per directory in a build's compiler
@@ -547,6 +562,18 @@ gui_forms_devkit's `programs/tools/package_programs.py`
   `.github/workflows/code-statistics.yml` runs it on `main`
   ([code statistics](../user/code-statistics.md)).
   `python3 -B tools/code_statistics.py ../stx ../stxlib`
+
+`tools/one_display/one_display.py`
+: Draws the code map: a treemap of every code file of GUI.Forms, stx and
+  STXlib sized by line count, with the include graph traced on hover, as one
+  script that makes no network request (`widget.js` beside it holds the
+  drawing code). `--docs docs` writes the script into the site and the
+  [code map statistics](code-map-statistics.md) page; `--output DIRECTORY`
+  writes a standalone page and an embeddable script; `--exhibit FILE`
+  writes the counts beside those of a `--baseline` summary, as Markdown for
+  release notes; `--locked` reads stx and STXlib at the
+  commits the lock files pin ([code map](code-map.md)).
+  `python3 -B tools/one_display/one_display.py --docs docs --locked gui_forms=. stx=../stx stxlib=../stxlib`
 
 `tools/integrity_counts.py`
 : Counts audit findings found, fixed and declined, by source and severity,

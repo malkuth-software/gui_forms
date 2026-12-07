@@ -2,6 +2,7 @@
 // tooltips. See gf_abi.h.
 
 #include "abi_control_entry.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "abi_tables.hpp"
 #include "../windows/abi_window_handle.hpp"
 #include "../ic/abi_overlays_ic_checks.hpp"
@@ -445,7 +446,9 @@ gf_status open_anchored_overlay(gf_object anchor, gf_object content, const gf_an
             throw std::logic_error("the anchor's window closed while the overlay opened");
         }
         if (measures) {
-            const Size measured = (*content_control).measure(client);
+            // Held: the session holds the content and the layer; the window
+            // is read again through held.window after.
+            const Size measured = gui_forms::detail::call_out_held_to(&Control::measure, *content_control, client);
             AnchoredOverlayPlacement attached = placement;
             attached.preferred_size = {requested.width == 0.0 ? measured.width : requested.width,
                                        requested.height == 0.0 ? measured.height : requested.height};

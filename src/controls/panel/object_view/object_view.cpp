@@ -1,11 +1,12 @@
 #include "gui_forms/controls/object_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../collection_control_utilities.hpp"
 #include "../details_columns.hpp"
 #include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/window.hpp"
 #include "../panel_anatomy.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "object_view_ic_checks.hpp"
 
@@ -71,10 +72,33 @@ std::string_view trim_ascii_space(std::string_view value) noexcept {
     return value;
 }
 
-std::size_t maximum_fitting_end(Painter& painter, std::string_view text,
+// A text's size as `measurer` lays it out (Control::measure_text_extent_utf8):
+// the routine and the part declaration measure alike (stage C, 2.10).
+Size measured_by(const Control& measurer, std::string_view text, FontSpec font) {
+    const Size measured = measurer.measure_text_extent_utf8(text, font).logical_size;
+    return measured;
+}
+
+// The line box paint_text_part_at lays a text of `measured` size in, from
+// `origin` on its baseline, at least `width` wide.
+Rect text_line_box(Point origin, double width, Size measured, FontSpec font) noexcept {
+    const double line_height = std::max(measured.height, font.size * 1.2);
+    const double ascent = std::max(font.size, line_height * 0.82);
+    const Rect box{origin.x, origin.y - ascent, std::max(width, measured.width), line_height};
+    return box;
+}
+
+// The baseline origin of a line box text_line_box gave.
+Point line_box_origin(Rect box, FontSpec font) noexcept {
+    const double ascent = std::max(font.size, box.height * 0.82);
+    const Point origin{box.x, box.y + ascent};
+    return origin;
+}
+
+std::size_t maximum_fitting_end(const Control& measurer, std::string_view text,
                                 FontSpec font, const double maximum_width) {
     if (text.empty() || maximum_width <= 0.0) return 0U;
-    if (painter.measure_text_utf8(text, font).width <= maximum_width) {
+    if (measured_by(measurer, text, font).width <= maximum_width) {
         return text.size();
     }
     const TextStore store(text);
@@ -83,7 +107,7 @@ std::size_t maximum_fitting_end(Painter& painter, std::string_view text,
         --grapheme;
         const std::size_t end =
             store.utf8_offset(GraphemeIndex(grapheme)).value();
-        if (end != 0U && painter.measure_text_utf8(
+        if (end != 0U && measured_by(measurer,
                 text.substr(0U, end), font).width <= maximum_width) {
             return end;
         }
@@ -100,11 +124,11 @@ std::size_t preferred_break(std::string_view text,
     return fitting_end;
 }
 
-IconLabelLayout icon_label_layout(Painter& painter, std::string_view text,
+IconLabelLayout icon_label_layout(const Control& measurer, std::string_view text,
                                   FontSpec font, const double maximum_width) {
     IconLabelLayout result;
     if (text.empty() || maximum_width <= 0.0) return result;
-    if (painter.measure_text_utf8(text, font).width <= maximum_width) {
+    if (measured_by(measurer, text, font).width <= maximum_width) {
         result.lines.emplace_back(text);
         return result;
     }
@@ -119,8 +143,8 @@ IconLabelLayout icon_label_layout(Painter& painter, std::string_view text,
         const std::string_view first = trim_ascii_space(text.substr(0U, index));
         const std::string_view second = trim_ascii_space(text.substr(index + 1U));
         if (first.empty() || second.empty()) continue;
-        const double first_width = painter.measure_text_utf8(first, font).width;
-        const double second_width = painter.measure_text_utf8(second, font).width;
+        const double first_width = measured_by(measurer, first, font).width;
+        const double second_width = measured_by(measurer, second, font).width;
         if (first_width > maximum_width || second_width > maximum_width) continue;
         const double delta = std::abs(first_width - second_width);
         if (delta < balanced_delta) {
@@ -137,10 +161,10 @@ IconLabelLayout icon_label_layout(Painter& painter, std::string_view text,
     }
 
     const std::size_t fit = maximum_fitting_end(
-        painter, text, font, maximum_width);
+        measurer, text, font, maximum_width);
     if (fit == 0U) {
         result.lines.push_back(elide_text_end(
-            painter, text, font, maximum_width));
+            measurer, text, font, maximum_width));
         result.truncated = true;
         return result;
     }
@@ -155,13 +179,13 @@ IconLabelLayout icon_label_layout(Painter& painter, std::string_view text,
     result.lines.emplace_back(first);
     const std::string_view remainder = text.substr(remainder_start);
     const std::string second = elide_text_end(
-        painter, remainder, font, maximum_width);
+        measurer, remainder, font, maximum_width);
     if (!second.empty()) result.lines.push_back(second);
     result.truncated = second != remainder;
     return result;
 }
 
-std::vector<std::string> wrap_complete_name(Painter& painter,
+std::vector<std::string> wrap_complete_name(const Control& measurer,
                                             std::string_view text,
                                             FontSpec font,
                                             const double maximum_width) {
@@ -169,7 +193,7 @@ std::vector<std::string> wrap_complete_name(Painter& painter,
     std::string_view remaining = text;
     while (!remaining.empty()) {
         const std::size_t fit = maximum_fitting_end(
-            painter, remaining, font, maximum_width);
+            measurer, remaining, font, maximum_width);
         if (fit >= remaining.size()) {
             lines.emplace_back(remaining);
             break;
@@ -209,7 +233,7 @@ void paint_complete_name_inspection(Painter& painter, const Control& control,
     const double maximum_text_width = std::max(
         8.0, std::min(244.0, viewport.width - 20.0));
     const std::vector<std::string> lines = wrap_complete_name(
-        painter, item.name, inspection_font, maximum_text_width);
+        control, item.name, inspection_font, maximum_text_width);
     if (lines.empty()) return;
     double text_width{};
     double line_height = std::max(
@@ -238,6 +262,9 @@ void paint_complete_name_inspection(Painter& painter, const Control& control,
     face.family = ControlVisualRole::tool_tip;
     face.role = PartRole::face;
     face.bounds = bubble;
+    // The complete-name inspection is no anatomy part: keyed outside the
+    // anatomy.
+    face.key.set(PartKey{"inspection_face", item.stable_id, {}});
     paint_part(painter, control, face);
     double baseline = bubble.y + 6.0 + line_height * .82;
     for (const std::string& line : lines) {
@@ -246,6 +273,7 @@ void paint_complete_name_inspection(Painter& painter, const Control& control,
         label.role = PartRole::label;
         label.text = lend_paint_text(line);
         label.font = inspection_font;
+        label.key.set(PartKey{"inspection_line", item.stable_id, {}});
         paint_text_part_at(painter, control, label, {bubble.x + 8.0, baseline},
                            std::max(0.0, bubble.width - 16.0));
         baseline += line_height;
@@ -262,6 +290,7 @@ ObjectView::ObjectView(StableId stable_id) : Panel(std::move(stable_id)) {
     // scheme).
     visual_role = ControlVisualRole::editor;
     focusable = true;
+    paint_declared_parts(typeid(ObjectView));
 }
 
 void ObjectView::set_items(std::vector<ObjectViewItem> items) {
@@ -686,6 +715,7 @@ bool ObjectView::paint_item_image(
     icon.image = resolved.image;
     icon.bounds = destination;
     if (!item.enabled) icon.states.insert(AnatomyState::disabled);
+    icon.key.set(PartKey{"glyph", item.stable_id, stxlib::Optional<std::size_t>::of(index)});
     paint_shown(painter, icon);
     return true;
 }
@@ -850,7 +880,7 @@ void ObjectView::select_index(std::size_t index, bool activate,
         apply_selection({target}, target, target, true);
     }
     ensure_visible(index);
-    if (activate && is_alive()) item_activated_.emit(target);
+    if (activate && is_alive()) gui_forms::detail::call_out_last(item_activated_, target);
 }
 
 void ObjectView::arrange(const Rect final_bounds) {
@@ -871,12 +901,13 @@ void ObjectView::arrange(const Rect final_bounds) {
 // and its colour the face's.
 // The keyboard focus cue around an item, a details row or a header cell:
 // the theme's focus ring.
-void ObjectView::paint_focus_ring_part(Painter& painter, Rect bounds) const {
+void ObjectView::paint_focus_ring_part(Painter& painter, Rect bounds, AnatomyStateSet states, PartKey key) const {
     PartPaint ring;
     ring.family = ControlVisualRole::editor;
     ring.role = PartRole::focus;
     ring.bounds = bounds;
-    ring.states.insert(AnatomyState::focus_visible);
+    ring.states = states;
+    ring.key.set(key);
     paint_shown(painter, ring);
 }
 
@@ -928,7 +959,7 @@ void ObjectView::paint_text_shown(Painter& painter, const PartPaint& part, Point
 }
 
 void ObjectView::paint_glyph(Painter& painter, Rect b, ObjectGlyph glyph,
-                             bool item_enabled) const {
+                             bool item_enabled, std::string_view item_id) const {
     const Color base = !item_enabled ? style().face
         : glyph == ObjectGlyph::folder ? Color::rgba(79, 137, 196)
         : glyph == ObjectGlyph::image ? Color::rgba(83, 154, 119)
@@ -947,38 +978,58 @@ void ObjectView::paint_glyph(Painter& painter, Rect b, ObjectGlyph glyph,
     fill.family = ControlVisualRole::editor;
     fill.role = PartRole::fill;
     fill.states = states;
+    // The glyph's pieces, told apart by their index.
+    std::size_t piece = 0U;
     if (glyph == ObjectGlyph::folder) {
         well.bounds = {b.x + 3.0, b.y + 9.0, b.width - 6.0, b.height - 12.0};
         well.authored_background.set(base);
+        well.key.set(PartKey{"glyph", item_id, stxlib::Optional<std::size_t>::of(piece)});
+        ++piece;
         paint_shown(painter, well);
         fill.bounds = {b.x + 7.0, b.y + 4.0, b.width * .42, 5.0};
         fill.content_color.set(with_alpha(style().highlight, 180));
+        fill.key.set(PartKey{"glyph", item_id, stxlib::Optional<std::size_t>::of(piece)});
+        ++piece;
         paint_shown(painter, fill);
         fill.bounds = {b.x + 5.0, b.y + 12.0, b.width - 10.0, 3.0};
         fill.content_color.set(with_alpha(style().highlight, 130));
+        fill.key.set(PartKey{"glyph", item_id, stxlib::Optional<std::size_t>::of(piece)});
+        ++piece;
         paint_shown(painter, fill);
         return;
     }
     well.bounds = {b.x + 7.0, b.y + 2.0, b.width - 14.0, b.height - 4.0};
     well.authored_background.set(style().paper);
+    well.key.set(PartKey{"glyph", item_id, stxlib::Optional<std::size_t>::of(piece)});
+    ++piece;
     paint_shown(painter, well);
     fill.bounds = {b.x + 8.0, b.y + 3.0, b.width - 16.0, 6.0};
     fill.content_color.set(base);
+    fill.key.set(PartKey{"glyph", item_id, stxlib::Optional<std::size_t>::of(piece)});
+    ++piece;
     paint_shown(painter, fill);
     if (glyph == ObjectGlyph::image) {
         fill.bounds = {b.x + 12.0, b.y + 14.0, b.width - 24.0, b.height - 22.0};
         fill.content_color.set(with_alpha(base, 120));
+        fill.key.set(PartKey{"glyph", item_id, stxlib::Optional<std::size_t>::of(piece)});
+        ++piece;
         paint_shown(painter, fill);
     } else if (glyph == ObjectGlyph::audio) {
         // A sound bar across the page where the stroke rose.
         fill.bounds = {b.x + 15.0, b.y + b.height * .5 - 1.5, b.width - 29.0, 3.0};
         fill.content_color.set(base);
+        fill.key.set(PartKey{"glyph", item_id, stxlib::Optional<std::size_t>::of(piece)});
+        ++piece;
         paint_shown(painter, fill);
     } else {
         fill.content_color.set(style().border);
         fill.bounds = {b.x + 12.0, b.y + 16.0, b.width - 24.0, 2.0};
+        fill.key.set(PartKey{"glyph", item_id, stxlib::Optional<std::size_t>::of(piece)});
+        ++piece;
         paint_shown(painter, fill);
         fill.bounds = {b.x + 12.0, b.y + 22.0, b.width - 29.0, 2.0};
+        fill.key.set(PartKey{"glyph", item_id, stxlib::Optional<std::size_t>::of(piece)});
+        ++piece;
         paint_shown(painter, fill);
     }
 }
@@ -1013,25 +1064,25 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
     for (std::size_t index = first; index < end; ++index) {
         const ObjectViewItem& item = items_[index];
         const Rect cell = item_bounds(index);
+        // The item is its piece (attribution only: the loop also records
+        // truncation, which a kept item would skip, so no item is kept).
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, shown(cell));
+        const ItemParts declared_item = declared_row_parts(index);
+        const stxlib::Optional<std::size_t> item_key_index = stxlib::Optional<std::size_t>::of(index);
         painter.save();
-        painter.clip_rect(shown({cell.x + 1.0, cell.y + 1.0,
-                                 std::max(0.0, cell.width - 2.0),
-                                 std::max(0.0, cell.height - 2.0)}));
+        painter.clip_rect(shown(declared_item.cell.drawn_bounds()));
         const bool selected = is_selected(item.stable_id);
         const bool active = focused_ && item.stable_id == focused_id_;
         const bool hovered = hovered_index_ == stxlib::Optional<std::size_t>::of(index);
-        AnatomyStateSet item_states = states;
-        if (hovered) item_states.insert(AnatomyState::hot);
-        if (selected) item_states.insert(AnatomyState::selected);
-        if (!item.enabled) item_states.insert(AnatomyState::disabled);
+        const AnatomyStateSet item_states = declared_item.cell.drawn_state_set();
         if (selected || hovered) {
             PartPaint plate;
             plate.family = ControlVisualRole::selection;
             plate.role = PartRole::selection;
-            plate.bounds = {cell.x + 1.0, cell.y + 1.0, std::max(0.0, cell.width - 2.0),
-                            std::max(0.0, cell.height - 2.0)};
+            plate.bounds = declared_item.cell.drawn_bounds();
             plate.states = item_states;
             if (overridden) plate.authored_background.set(selected ? selected_fill : style().face_light);
+            plate.key.set(PartKey{"cell", item.stable_id, item_key_index});
             paint_shown(painter, plate);
         }
         PartPaint text;
@@ -1040,24 +1091,29 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
         text.states = item_states;
         text.font = body_font;
         if (view_mode_ == ObjectViewMode::icons) {
-            const double glyph_width = std::min(46.0, cell.width - 18.0);
-            const Rect glyph_bounds{cell.x + (cell.width - glyph_width) * .5,
-                                    cell.y + 4.0, glyph_width, 43.0};
+            const Rect glyph_bounds = declared_item.glyph.drawn_bounds();
             if (!paint_item_image(
                     painter, item, index, selected, glyph_bounds)) {
-                paint_glyph(painter, glyph_bounds, item.glyph, item.enabled);
+                paint_glyph(painter, glyph_bounds, item.glyph, item.enabled, item.stable_id);
             }
+            // Laid out with the control's measurement, as the declaration
+            // lays them out; the first line where it declares it.
             const IconLabelLayout label = icon_label_layout(
-                painter, item.name, body_font, std::max(0.0, cell.width - 8.0));
+                *this, item.name, body_font, std::max(0.0, cell.width - 8.0));
             const double line_height = std::max(
-                body_font.size * 1.2,
-                painter.measure_text_utf8("Ag", body_font).height);
-            double baseline = cell.y + std::max(57.0, 47.0 + body_font.size);
+                body_font.size * 1.2, measured_by(*this, "Ag", body_font).height);
+            const Point first_origin = line_box_origin(declared_item.name.drawn_bounds(), body_font);
+            double baseline = first_origin.y;
+            std::size_t line_index = 0U;
             for (const std::string& line : label.lines) {
-                const Size measured = painter.measure_text_utf8(line, body_font);
-                const double text_x = cell.x +
-                    std::max(4.0, (cell.width - measured.width) * .5);
+                const Size measured = measured_by(*this, line, body_font);
+                const double text_x = line_index == 0U ? first_origin.x
+                                                       : cell.x + std::max(4.0, (cell.width - measured.width) * .5);
+                text.measured_text.set(measured);
                 text.text = lend_paint_text(line);
+                // Each line is a piece of the name.
+                text.key.set(PartKey{"name", item.stable_id, stxlib::Optional<std::size_t>::of(line_index)});
+                ++line_index;
                 paint_text_shown(painter, text, {text_x, baseline}, measured.width);
                 baseline += line_height;
             }
@@ -1075,22 +1131,23 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
                                             400, false};
                 const FontSpec secondary = effective_font(authored_secondary);
                 const std::string display_secondary = elide_text_end(
-                    painter, item.secondary_text, secondary,
+                    *this, item.secondary_text, secondary,
                     std::max(0.0, cell.width - 10.0));
                 PartPaint secondary_text = text;
                 secondary_text.tone = PartTextTone::secondary;
                 secondary_text.text = lend_paint_text(display_secondary);
                 secondary_text.font = secondary;
-                paint_text_shown(painter, secondary_text,
-                                 {cell.x + 5.0, cell.y + cell.height - 5.0},
-                                 std::max(0.0, cell.width - 10.0));
+                secondary_text.measured_text.set(measured_by(*this, display_secondary, secondary));
+                secondary_text.key.set(PartKey{"secondary", item.stable_id, item_key_index});
+                const Rect secondary_box = declared_item.secondary.drawn_bounds();
+                paint_text_shown(painter, secondary_text, line_box_origin(secondary_box, secondary),
+                                 secondary_box.width);
             }
         } else {
-            const Rect glyph_bounds{cell.x + 6.0, cell.y + 3.0, 24.0,
-                                    std::max(18.0, cell.height - 6.0)};
+            const Rect glyph_bounds = declared_item.glyph.drawn_bounds();
             if (!paint_item_image(
                     painter, item, index, selected, glyph_bounds)) {
-                paint_glyph(painter, glyph_bounds, item.glyph, item.enabled);
+                paint_glyph(painter, glyph_bounds, item.glyph, item.enabled, item.stable_id);
             }
             const bool paint_secondary = show_secondary_text.read() &&
                 !item.secondary_text.empty() && cell.width >= 112.0;
@@ -1101,10 +1158,13 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
                 0.0, secondary_x - (cell.x + 38.0) -
                     (paint_secondary ? 8.0 : 0.0));
             const std::string display_name = elide_text_end(
-                painter, item.name, body_font, name_width);
+                *this, item.name, body_font, name_width);
             text.text = lend_paint_text(display_name);
-            paint_text_shown(painter, text,
-                             {cell.x + 38.0, cell.y + cell.height * .5 + 4.0}, name_width);
+            text.measured_text.set(measured_by(*this, display_name, body_font));
+            text.key.set(PartKey{"name", item.stable_id, item_key_index});
+            // Where the declaration says the name's line box lies.
+            const Rect name_box = declared_item.name.drawn_bounds();
+            paint_text_shown(painter, text, line_box_origin(name_box, body_font), name_box.width);
             const bool name_truncated = display_name != item.name;
             if (name_truncated) {
                 painted_truncated_.push_back(index);
@@ -1115,14 +1175,16 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
             }
             if (paint_secondary) {
                 const std::string display_secondary = elide_text_end(
-                    painter, item.secondary_text, body_font,
+                    *this, item.secondary_text, body_font,
                     std::max(0.0, cell.x + cell.width - 6.0 - secondary_x));
                 PartPaint secondary_text = text;
                 secondary_text.tone = PartTextTone::secondary;
                 secondary_text.text = lend_paint_text(display_secondary);
-                paint_text_shown(painter, secondary_text,
-                                 {secondary_x, cell.y + cell.height * .5 + 4.0},
-                                 std::max(0.0, cell.x + cell.width - 6.0 - secondary_x));
+                secondary_text.measured_text.set(measured_by(*this, display_secondary, body_font));
+                secondary_text.key.set(PartKey{"secondary", item.stable_id, item_key_index});
+                const Rect secondary_box = declared_item.secondary.drawn_bounds();
+                paint_text_shown(painter, secondary_text, line_box_origin(secondary_box, body_font),
+                                 secondary_box.width);
             }
             PartPaint rule;
             rule.family = ControlVisualRole::editor;
@@ -1130,9 +1192,15 @@ void ObjectView::on_paint(Painter& painter, Rect damage) {
             rule.bounds = {cell.x + 2.0, cell.y + cell.height - 1.5,
                            std::max(0.0, cell.width - 4.0), 1.0};
             rule.states = states;
+            // No anatomy part: keyed outside the anatomy.
+            rule.key.set(PartKey{"row_rule", item.stable_id, item_key_index});
             paint_shown(painter, rule);
         }
-        if (active && surface_focus_cue_visible()) paint_focus_ring_part(painter, cell);
+        if (active && surface_focus_cue_visible()) {
+            paint_focus_ring_part(painter, declared_item.cell_focus.drawn_bounds(),
+                                  declared_item.cell_focus.drawn_state_set(),
+                                  PartKey{"cell_focus", item.stable_id, item_key_index});
+        }
         painter.restore();
     }
     const stxlib::Optional<std::size_t> inspection = hovered_truncated.present()
@@ -1212,7 +1280,8 @@ void ObjectView::handle_pointer(PointerEvent& event) {
                 // A copy: a handler may replace the items, which frees the
                 // item's own string while later handlers still read it.
                 const std::string activated_id = items_[*index.value()].stable_id;
-                item_activated_.emit(activated_id);
+                if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                 item_activated_, activated_id)) return;
             }
             event.handled = true;
         }
@@ -1278,14 +1347,21 @@ void ObjectView::on_context_menu_requested(ContextMenuRequest& request) {
         // A copy: the action may replace the focused identity.
         const std::string focused = focused_id_;
         if (focused.empty()) return;
-        request.handled = on_semantic_child_action(focused, SemanticAction::show_menu, {});
+        // The request is the caller's: written whether or not this view survives.
+        bool handled = false;
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), handled, &ObjectView::on_semantic_child_action, *this,
+                                  focused, SemanticAction::show_menu, std::string_view{})) {
+            request.handled = handled;
+            return;
+        }
+        request.handled = handled;
         return;
     }
     request.handled = true;
     const stxlib::Optional<std::size_t> index = index_at(request.window_position);
     if (index.absent()) {
         clear_selection();
-        if (is_alive()) context_requested_.emit({{}, request.window_position});
+        if (is_alive()) gui_forms::detail::call_out_last(context_requested_, {{}, request.window_position});
         return;
     }
     // A copy: a selection handler may replace the items.
@@ -1296,7 +1372,7 @@ void ObjectView::on_context_menu_requested(ContextMenuRequest& request) {
     } else {
         focus_index(hit);
     }
-    if (is_alive()) context_requested_.emit({target, request.window_position});
+    if (is_alive()) gui_forms::detail::call_out_last(context_requested_, {target, request.window_position});
 }
 
 void ObjectView::handle_key(KeyEvent& event) {
@@ -1318,7 +1394,8 @@ void ObjectView::handle_key(KeyEvent& event) {
     if (event.physical_key == PhysicalKey::enter) {
         if (items_[index].enabled && is_alive()) {
             const std::string activated_id = items_[index].stable_id;
-            item_activated_.emit(activated_id);
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             item_activated_, activated_id)) return;
         }
         event.handled = true;
         return;
@@ -1569,8 +1646,8 @@ bool ObjectView::on_semantic_child_action(std::string_view id,
         if (shown_index.absent()) return true;
         const Rect local = shown(item_bounds(*shown_index.value()));
         const ScaleFrame local_frame = window_frame();
-        context_requested_.emit({identity,
-            frame_to_outer(local_frame, Point{local.x + local.width * .5, local.y + local.height * .5})});
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), context_requested_, {identity,
+            frame_to_outer(local_frame, Point{local.x + local.width * .5, local.y + local.height * .5})})) return false;
     } else if (action == SemanticAction::focus) {
         focus_index(current_index);
     } else {
@@ -1706,7 +1783,7 @@ void ObjectView::request_header_sort(const std::size_t column) {
     if (!details_pointer_context_valid(context) || !header_focused_ ||
         focused_column_ != column || pressed_column_.present() || resizing_column_.present() ||
         has_pointer_capture()) return;
-    sort_requested_.emit(request);
+    gui_forms::detail::call_out_last(sort_requested_, request);
 }
 
 void ObjectView::cancel_header_interaction() {
@@ -1960,12 +2037,16 @@ void ObjectView::paint_details(Painter& painter) {
     band.family = ControlVisualRole::panel;
     band.role = PartRole::face;
     band.bounds = {4.0, 2.0, std::max(0.0, viewport_right - 4.0), header};
-    band.states = states;
+    band.states = parts().header.drawn_state_set();
+    band.key.set(PartKey{"header", {}, {}});
     paint_shown(painter, band);
     for (std::size_t visible = 0U; visible < visible_count; ++visible) {
         const std::size_t index = visible_columns[visible];
         const ObjectDetailsColumn& column = details_columns_[index];
         const Rect cell = geometry[index];
+        const ColumnParts declared_column = declared_column_parts(index);
+        const std::string column_id = std::string(stable_id().value()) + ".column." + column.id.value;
+        const stxlib::Optional<std::size_t> column_key_index = stxlib::Optional<std::size_t>::of(index);
         const bool sorted = column.id == details_sort_.column;
         const double reserved = sorted ? 22.0 : 12.0;
         const std::string& label = details_text(painter, cache_slot, 0U, index, true,
@@ -1977,34 +2058,38 @@ void ObjectView::paint_details(Painter& painter) {
         PartPaint caption;
         caption.family = ControlVisualRole::panel;
         caption.role = PartRole::label;
-        caption.states = states;
+        caption.states = declared_column.column_label.drawn_state_set();
         caption.text = lend_paint_text(label);
         caption.font = body_font;
         caption.measured_text.set(label_measured);
+        caption.key.set(PartKey{"column_label", column_id, column_key_index});
         paint_text_shown(painter, caption,
                          {cell.x + 6.0, cell.y + cell.height * .5 + body_font.size * .35},
                          std::max(0.0, cell.width - reserved));
         PartPaint separator;
         separator.family = ControlVisualRole::panel;
         separator.role = PartRole::divider;
-        separator.bounds = {cell.x + cell.width - 1.5, cell.y + 3.0, 1.0,
-                            std::max(0.0, cell.height - 6.0)};
-        separator.states = states;
+        separator.bounds = declared_column.column_divider.drawn_bounds();
+        separator.states = declared_column.column_divider.drawn_state_set();
+        separator.key.set(PartKey{"column_divider", column_id, column_key_index});
         paint_shown(painter, separator);
         if (sorted) {
             // An 8-unit square holds the arrow's four rows.
-            const double center = std::floor(cell.x + cell.width - 10.0);
-            const double y = std::floor(cell.y + cell.height * .5);
             PartPaint arrow;
             arrow.family = ControlVisualRole::panel;
             arrow.role = PartRole::glyph;
             arrow.mark = details_sort_.direction == ObjectSortDirection::ascending ? PartMark::arrow_up
                                                                                   : PartMark::arrow_down;
-            arrow.bounds = {center - 4.0, y - 4.0, 8.0, 8.0};
-            arrow.states = states;
+            arrow.bounds = declared_column.sort_glyph.drawn_bounds();
+            arrow.states = declared_column.sort_glyph.drawn_state_set();
+            arrow.key.set(PartKey{"sort_glyph", column_id, column_key_index});
             paint_shown(painter, arrow);
         }
-        if (focused_ && header_focused_ && focused_column_ == index) paint_focus_ring_part(painter, cell);
+        if (focused_ && header_focused_ && focused_column_ == index) {
+            paint_focus_ring_part(painter, declared_column.column_focus.drawn_bounds(),
+                                  declared_column.column_focus.drawn_state_set(),
+                                  PartKey{"column_focus", column_id, column_key_index});
+        }
         painter.restore();
     }
     PartPaint header_rule;
@@ -2012,6 +2097,8 @@ void ObjectView::paint_details(Painter& painter) {
     header_rule.role = PartRole::divider;
     header_rule.bounds = {4.0, 1.5 + header, std::max(0.0, viewport_right - 4.0), 1.0};
     header_rule.states = states;
+    // No anatomy part: keyed outside the anatomy.
+    header_rule.key.set(PartKey{"header_rule", {}, {}});
     paint_shown(painter, header_rule);
     painter.clip_rect({4.0, 2.0 + header, viewport_right - 4.0, std::max(0.0, bounds.height - header - 4.0)});
     const Color selected_row_fill = focused_ ? style().accent_light : with_alpha(style().accent_light, 190);
@@ -2019,19 +2106,22 @@ void ObjectView::paint_details(Painter& painter) {
         const ObjectViewItem& item = items_[item_index_value];
         const Rect row = item_bounds(item_index_value);
         if (row.y >= bounds.height - 2.0) break;
+        // The row is its piece (attribution only: the loop also advances the
+        // text cache's slots, which a kept row would skip).
+        PartItemScope scope(painter, *this, PartItemIdentity{item_index_value, 0U}, shown(row));
         ++details_paint_work_.rows;
+        const ItemParts declared_item = declared_row_parts(item_index_value);
+        const stxlib::Optional<std::size_t> item_key_index = stxlib::Optional<std::size_t>::of(item_index_value);
         const bool selected = is_selected(item.stable_id);
         const bool hovered = hovered_index_ == stxlib::Optional<std::size_t>::of(item_index_value);
-        AnatomyStateSet row_states = states;
-        if (hovered) row_states.insert(AnatomyState::hot);
-        if (selected) row_states.insert(AnatomyState::selected);
-        if (!item.enabled) row_states.insert(AnatomyState::disabled);
+        const AnatomyStateSet row_states = declared_item.cell.drawn_state_set();
         if (selected || hovered) {
             PartPaint plate;
             plate.family = ControlVisualRole::selection;
             plate.role = PartRole::selection;
-            plate.bounds = row;
+            plate.bounds = declared_item.cell.drawn_bounds();
             plate.states = row_states;
+            plate.key.set(PartKey{"cell", item.stable_id, item_key_index});
             if (overridden) plate.authored_background.set(selected ? selected_row_fill : style().face_light);
             paint_shown(painter, plate);
         }
@@ -2049,8 +2139,10 @@ void ObjectView::paint_details(Painter& painter) {
             painter.save();
             painter.clip_rect(shown(cell));
             if (index == 0U) {
-                const Rect icon{cell.x + 4.0, cell.y + 3.0, 24.0, std::max(18.0, cell.height - 6.0)};
-                if (!paint_item_image(painter, item, item_index_value, selected, icon)) paint_glyph(painter, icon, item.glyph, item.enabled);
+                const Rect icon = declared_item.glyph.drawn_bounds();
+                if (!paint_item_image(painter, item, item_index_value, selected, icon)) {
+                    paint_glyph(painter, icon, item.glyph, item.enabled, item.stable_id);
+                }
             }
             double origin = cell.x + left_padding;
             if (column.alignment == ObjectColumnAlignment::right) {
@@ -2066,13 +2158,22 @@ void ObjectView::paint_details(Painter& painter) {
             content.text = lend_paint_text(text);
             content.font = body_font;
             content.measured_text.set(details_cache_[text_slot].measured);
+            // The first column's text is the item's name; the others' cells
+            // are no anatomy part (keyed outside the anatomy, by column).
+            if (index == 0U) {
+                content.key.set(PartKey{"name", item.stable_id, item_key_index});
+            } else {
+                content.key.set(PartKey{"details_cell", item.stable_id, stxlib::Optional<std::size_t>::of(index)});
+            }
             paint_text_shown(painter, content,
                              {origin, cell.y + cell.height * .5 + body_font.size * .35},
                              std::max(0.0, cell.x + cell.width - 6.0 - origin));
             painter.restore();
         }
         if (focused_ && !header_focused_ && item.stable_id == focused_id_ && surface_focus_cue_visible()) {
-            paint_focus_ring_part(painter, row);
+            paint_focus_ring_part(painter, declared_item.cell_focus.drawn_bounds(),
+                                  declared_item.cell_focus.drawn_state_set(),
+                                  PartKey{"cell_focus", item.stable_id, item_key_index});
         }
     }
     painter.restore();
@@ -2187,6 +2288,10 @@ void ObjectView::publish_part_geometry(std::span<PartGeometry> geometry) const {
         const double viewport_right = std::max(4.0, bounds.width - 4.0);
         record.header = PartGeometry::from_bounds(
             {4.0, 2.0, std::max(0.0, viewport_right - 4.0), header_height()});
+        // Drawn in the control's states without hot.
+        AnatomyStateSet band_states = anatomy_states();
+        band_states.erase(AnatomyState::hot);
+        record.header.drawn_states.set(band_states);
     }
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), object_view_extra_part_fields, record, geometry);
@@ -2294,16 +2399,21 @@ void ObjectView::publish_realized_item_geometry(std::size_t item,
                                           std::span<PartGeometry> geometry) const {
     const std::size_t rows = realized_row_count();
     if (item >= rows) {
-        const ColumnParts column = column_parts(realized_column_index(item - rows));
+        const ColumnParts column = declared_column_parts(realized_column_index(item - rows));
         write_item_parts(anatomy().item_systems[object_view_column_system.value],
                          object_view_column_part_fields, column, geometry);
         return;
     }
+    ItemParts record = declared_row_parts(top_row_ * columns() + item);
+    if (mirrored()) details_detail::mirror_record(object_view_item_part_fields, record, local_bounds());
+    write_item_parts(anatomy().item_systems.front(), object_view_item_part_fields, record, geometry);
+}
+
+ObjectView::ItemParts ObjectView::declared_row_parts(std::size_t index) const {
     ItemParts record;
 
     // Name and secondary text are published as the slots on_paint lays them
     // in; the painted text is elided to fit.
-    const std::size_t index = top_row_ * columns() + item;
     const ObjectViewItem& entry = items_[index];
     const Rect bounds = local_bounds();
     const Rect cell = item_bounds(index);
@@ -2350,8 +2460,106 @@ void ObjectView::publish_realized_item_geometry(std::size_t item,
     record.name = PartGeometry::from_bounds(Rect::intersection(name, visible_cell));
     record.secondary = PartGeometry::from_bounds(Rect::intersection(secondary, visible_cell));
     record.cell_focus = record.cell;
-    if (mirrored()) details_detail::mirror_record(object_view_item_part_fields, record, bounds);
-    write_item_parts(anatomy().item_systems.front(), object_view_item_part_fields, record, geometry);
+    // Where and in which states the paint draws them: the plate inset by one
+    // in the cell (the details row whole), hot under the pointer, selected
+    // and disabled as the item is; the image or stand-in glyph in its slot,
+    // unclipped, disabled with the item; the focus ring around the cell (the
+    // details row), focus visible. The name and secondary text are laid out
+    // and shortened with the control's own measurement and declared as
+    // their first line boxes (icons and list views; the details view's text
+    // is laid out by its column cache).
+    AnatomyStateSet item_states = anatomy_states();
+    item_states.erase(AnatomyState::hot);
+    if (hovered_index_ == stxlib::Optional<std::size_t>::of(index)) item_states.insert(AnatomyState::hot);
+    if (is_selected(entry.stable_id)) item_states.insert(AnatomyState::selected);
+    if (!entry.enabled) item_states.insert(AnatomyState::disabled);
+    const bool details = has_details_columns();
+    const Rect plate = details ? cell
+                               : Rect{cell.x + 1.0, cell.y + 1.0, std::max(0.0, cell.width - 2.0),
+                                      std::max(0.0, cell.height - 2.0)};
+    record.cell.drawn.set(plate);
+    record.cell.drawn_states.set(item_states);
+    AnatomyStateSet glyph_states{};
+    if (!entry.enabled) glyph_states.insert(AnatomyState::disabled);
+    record.glyph.drawn.set(glyph);
+    record.glyph.drawn_states.set(glyph_states);
+    AnatomyStateSet ring_states{};
+    ring_states.insert(AnatomyState::focus_visible);
+    record.cell_focus.drawn.set(cell);
+    record.cell_focus.drawn_states.set(ring_states);
+    if (!details) declare_item_text(index, record);
+    return record;
+}
+
+void ObjectView::declare_item_text(std::size_t index, ItemParts& record) const {
+    const ObjectViewItem& entry = items_[index];
+    const Rect cell = item_bounds(index);
+    const FontSpec body_font = text_font(font.read());
+    if (view_mode_ == ObjectViewMode::icons) {
+        // The first line of the name, centred, on the first baseline; the
+        // secondary text at the cell's foot (the routine's layout).
+        const IconLabelLayout label = icon_label_layout(*this, entry.name, body_font,
+                                                        std::max(0.0, cell.width - 8.0));
+        const double first_baseline = cell.y + std::max(57.0, 47.0 + body_font.size);
+        if (!label.lines.empty()) {
+            const Size measured = measured_by(*this, label.lines.front(), body_font);
+            const double text_x = cell.x + std::max(4.0, (cell.width - measured.width) * .5);
+            record.name.drawn.set(text_line_box(Point{text_x, first_baseline}, measured.width, measured, body_font));
+        }
+        const double line_height = std::max(body_font.size * 1.2, measured_by(*this, "Ag", body_font).height);
+        const double after = first_baseline + line_height * static_cast<double>(label.lines.size());
+        if (show_secondary_text.read() && !entry.secondary_text.empty() && cell.height >= 90.0 &&
+            after + 8.0 < cell.y + cell.height) {
+            const FontSpec authored_secondary{font.read().role, std::max(8.0, font.read().size - 1.5), 400, false};
+            const FontSpec secondary = effective_font(authored_secondary);
+            const double width = std::max(0.0, cell.width - 10.0);
+            const std::string shown_secondary = elide_text_end(*this, entry.secondary_text, secondary, width);
+            const Size measured = measured_by(*this, shown_secondary, secondary);
+            record.secondary.drawn.set(
+                text_line_box(Point{cell.x + 5.0, cell.y + cell.height - 5.0}, width, measured, secondary));
+        }
+        return;
+    }
+    const bool shows_secondary = show_secondary_text.read() && !entry.secondary_text.empty() && cell.width >= 112.0;
+    const double secondary_x = shows_secondary ? std::max(cell.x + 92.0, cell.x + cell.width * .68)
+                                               : cell.x + cell.width - 6.0;
+    const double name_width = std::max(0.0, secondary_x - (cell.x + 38.0) - (shows_secondary ? 8.0 : 0.0));
+    const double baseline = cell.y + cell.height * .5 + 4.0;
+    const std::string shown_name = elide_text_end(*this, entry.name, body_font, name_width);
+    record.name.drawn.set(text_line_box(Point{cell.x + 38.0, baseline}, name_width,
+                                        measured_by(*this, shown_name, body_font), body_font));
+    if (shows_secondary) {
+        const double width = std::max(0.0, cell.x + cell.width - 6.0 - secondary_x);
+        const std::string shown_secondary = elide_text_end(*this, entry.secondary_text, body_font, width);
+        record.secondary.drawn.set(text_line_box(Point{secondary_x, baseline}, width,
+                                                 measured_by(*this, shown_secondary, body_font), body_font));
+    }
+}
+
+ObjectView::ColumnParts ObjectView::declared_column_parts(std::size_t column) const {
+    ColumnParts record = column_parts(column);
+    // Where and in which states paint_details draws them: the divider one
+    // unit wide inside the right edge, the sort arrow in its 8-unit square,
+    // the focus ring around the whole cell; the control's states without
+    // hot (the ring focus visible only).
+    const Rect cell = column_bounds(column);
+    AnatomyStateSet states = anatomy_states();
+    states.erase(AnatomyState::hot);
+    record.column_divider.drawn.set(Rect{cell.x + cell.width - 1.5, cell.y + 3.0, 1.0,
+                                         std::max(0.0, cell.height - 6.0)});
+    record.column_divider.drawn_states.set(states);
+    if (details_columns_[column].id == details_sort_.column) {
+        const double center = std::floor(cell.x + cell.width - 10.0);
+        const double middle = std::floor(cell.y + cell.height * .5);
+        record.sort_glyph.drawn.set(Rect{center - 4.0, middle - 4.0, 8.0, 8.0});
+        record.sort_glyph.drawn_states.set(states);
+    }
+    record.column_label.drawn_states.set(states);
+    AnatomyStateSet ring_states{};
+    ring_states.insert(AnatomyState::focus_visible);
+    record.column_focus.drawn.set(cell);
+    record.column_focus.drawn_states.set(ring_states);
+    return record;
 }
 
 AnatomyStateSet ObjectView::realized_item_anatomy_states(std::size_t item) const {

@@ -125,6 +125,10 @@ protected:
     void on_dispose() noexcept override;
 
 private:
+    // The disposal's reset call-out: whether this list survived its
+    // handlers. on_dispose runs it behind the fail-fast gate (making the
+    // caller and the change allocates, and a handler may throw).
+    [[nodiscard]] bool call_out_disposal_reset();
     struct Variant final {
         ImageVisualState state{ImageVisualState::normal};
         double density_scale{1.0};

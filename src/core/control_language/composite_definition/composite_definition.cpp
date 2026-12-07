@@ -8,7 +8,7 @@
 
 #include "../../failure/proven_calls.hpp"
 #include "../../form_language/form_xml/form_xml.hpp"
-#include "../../theme/theme_compiler/composite_look_compile.hpp"
+#include "../../engine/theme_compiler/composite_look_compile.hpp"
 #include "../../theme_language/compiler/theme_compiler.hpp"
 
 #include "gui_forms/engine/primitive_registry/primitive_registry.hpp"
@@ -548,13 +548,20 @@ void DefinitionCompiler::compile_parts() {
             refuse(drag.source, written.name, "a value drag runs along inline or block");
             continue;
         }
+        // A value drag writes one declared property (audit H3: a maps-to
+        // naming none compiled to property 0, indexed unchecked at run time,
+        // out of range in a composite with no properties).
+        const std::optional<std::size_t> target = property_index(drag.maps_to);
+        if (!target.has_value()) {
+            refuse(drag.source, written.name, "a value drag's maps-to names a declared property");
+            continue;
+        }
         CompositeDragDefinition made_drag{};
         made_drag.mode = drag.mode;
         made_drag.axis = drag.axis;
         made_drag.threshold = drag.threshold;
         made_drag.settles = drag.settles;
-        const std::optional<std::size_t> target = property_index(drag.maps_to);
-        made_drag.maps_to = target.value_or(0U);
+        made_drag.maps_to = *target;
         parse(drag.range, made_drag.range, drag.source, written.name);
         parse(drag.preview, made_drag.preview, drag.source, written.name);
         if (!drag.keyboard.empty()) {

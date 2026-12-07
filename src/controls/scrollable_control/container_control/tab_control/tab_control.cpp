@@ -1,8 +1,9 @@
 #include "gui_forms/controls/tab_control.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/controls/page_strip.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/image_list.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "../../scrollable_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
@@ -97,6 +98,7 @@ private:
 TabControl::TabControl(StableId stable_id)
     : ContainerControl(std::move(stable_id)), tab_set_(tab_set_options()) {
     focusable = true;
+    paint_declared_parts(typeid(TabControl));
     // The tab strip and the page frame are drawn to the control's size
     // (ScrollableControl clears resize_redraw).
     Control::set_style(ControlStyles::resize_redraw, true);
@@ -137,7 +139,7 @@ ItemDrawMode TabControl::read_view(const decltype(draw_mode)&) const {
 }
 
 void TabControl::on_strip_draw_item_content(ItemContentPaint& item) {
-    draw_item_content_.emit(item);
+    gui_forms::detail::call_out_last(draw_item_content_, item);
 }
 
 TabControl::~TabControl() {
@@ -351,13 +353,14 @@ bool TabControl::selection_allowed(const std::shared_ptr<TabPage>& target) {
     const stxlib::Optional<std::size_t> current_index = index_of(current);
     if (current && current_index.present()) {
         TabControlCancelEvent leaving{current, *current_index.value(), TabControlAction::deselecting, false};
-        deselecting_.emit(leaving);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         deselecting_, leaving)) return false;
         if (!is_alive() || leaving.cancel) return false;
     }
     const stxlib::Optional<std::size_t> target_index = index_of(target);
     if (target_index.absent()) return false;
     TabControlCancelEvent choosing{target, *target_index.value(), TabControlAction::selecting, false};
-    selecting_.emit(choosing);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), selecting_, choosing)) return false;
     if (!is_alive() || choosing.cancel) return false;
     const bool result = index_of(target).present();
     return result;
@@ -728,13 +731,16 @@ void TabControl::arrange(Rect final_bounds) {
 // control drew its square frame around the display's rounded corners,
 // leaving notches there).
 void TabControl::on_paint(Painter& painter, Rect) {
+    const TabControl::Parts declared = parts();
     PartPaint part{};
     part.family = ControlVisualRole::panel;
     part.role = PartRole::face;
-    part.bounds = header_bounds();
+    part.bounds = declared.face.bounds;
+    part.key.set(PartKey{"face", {}, {}});
     paint_part(painter, *this, part);
     part.family = ControlVisualRole::card;
-    part.bounds = display_bounds();
+    part.bounds = declared.display.bounds;
+    part.key.set(PartKey{"display", {}, {}});
     paint_part(painter, *this, part);
 }
 
@@ -797,12 +803,12 @@ void TabControl::on_key_down(KeyEventArgs& arguments) {
                              keys.matches(KeyCommand::move_tab_later, pressed) ||
                              keys.matches(KeyCommand::move_tab_earlier, pressed);
     if (not_offered) return;
-    (*strip_).on_key_down(arguments);
+    detail::call_out_last_to(&PageStrip::on_key_down, *strip_, arguments);
 }
 
 // The strip shows the keyboard's tab while the control has focus.
 void TabControl::on_focus_changed(bool focused) {
-    if (strip_) (*strip_).on_focus_changed(focused);
+    if (strip_ && !detail::call_out_to(detail::CallOutCaller::of(*this), &PageStrip::on_focus_changed, *strip_, focused)) return;
     invalidate(Dirty::paint | Dirty::semantics);
 }
 

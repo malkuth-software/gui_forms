@@ -145,6 +145,7 @@
 #include "gui_forms/dirty.hpp"
 #include "gui_forms/docking/types/dock_types.hpp"
 #include "gui_forms/drawing/types/drawing_types.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/events/drag_events/drag_events.hpp"
 #include "gui_forms/events/gesture_events/gesture_events.hpp"
 #include "gui_forms/events/input_events/input_events.hpp"
@@ -175,7 +176,6 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/surface_root/tool_tips/tool_tips.hpp"
 #include "gui_forms/theme/owner_draw/owner_draw.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
 #include "gui_forms/timer/timer/timer.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
 #include "gui_forms/types/runtime_id/runtime_id.hpp"
@@ -401,7 +401,7 @@ struct EnumerationChoices<DialogResult> {
 template <>
 struct EnumerationChoices<Dirty> {
     static constexpr bool flags = true;
-    static constexpr std::array<EnumerationChoice, 8> choices{{
+    static constexpr std::array<EnumerationChoice, 9> choices{{
         {"none", static_cast<std::int64_t>(Dirty::none)},
         {"measure", static_cast<std::int64_t>(Dirty::measure)},
         {"arrange", static_cast<std::int64_t>(Dirty::arrange)},
@@ -410,6 +410,7 @@ struct EnumerationChoices<Dirty> {
         {"semantics", static_cast<std::int64_t>(Dirty::semantics)},
         {"accessibility", static_cast<std::int64_t>(Dirty::accessibility)},
         {"layout", static_cast<std::int64_t>(Dirty::layout)},
+        {"style", static_cast<std::int64_t>(Dirty::style)},
     }};
 };
 
@@ -577,6 +578,15 @@ struct EnumerationChoices<GlintPreset> {
         {"painted_sand", static_cast<std::int64_t>(GlintPreset::painted_sand)},
         {"blasted_enamel", static_cast<std::int64_t>(GlintPreset::blasted_enamel)},
         {"blasted_enamel_heavy", static_cast<std::int64_t>(GlintPreset::blasted_enamel_heavy)},
+    }};
+};
+
+template <>
+struct EnumerationChoices<GradientInterpolation> {
+    static constexpr bool flags = false;
+    static constexpr std::array<EnumerationChoice, 2> choices{{
+        {"linear_light", static_cast<std::int64_t>(GradientInterpolation::linear_light)},
+        {"srgb", static_cast<std::int64_t>(GradientInterpolation::srgb)},
     }};
 };
 
@@ -955,7 +965,7 @@ struct EnumerationChoices<PageSelectionCause> {
 template <>
 struct EnumerationChoices<PartMark> {
     static constexpr bool flags = false;
-    static constexpr std::array<EnumerationChoice, 32> choices{{
+    static constexpr std::array<EnumerationChoice, 41> choices{{
         {"none", static_cast<std::int64_t>(PartMark::none)},
         {"check", static_cast<std::int64_t>(PartMark::check)},
         {"indeterminate", static_cast<std::int64_t>(PartMark::indeterminate)},
@@ -987,6 +997,15 @@ struct EnumerationChoices<PartMark> {
         {"minimize", static_cast<std::int64_t>(PartMark::minimize)},
         {"maximize", static_cast<std::int64_t>(PartMark::maximize)},
         {"restore", static_cast<std::int64_t>(PartMark::restore)},
+        {"ellipsis", static_cast<std::int64_t>(PartMark::ellipsis)},
+        {"music", static_cast<std::int64_t>(PartMark::music)},
+        {"music_off", static_cast<std::int64_t>(PartMark::music_off)},
+        {"speaker", static_cast<std::int64_t>(PartMark::speaker)},
+        {"speaker_off", static_cast<std::int64_t>(PartMark::speaker_off)},
+        {"motion", static_cast<std::int64_t>(PartMark::motion)},
+        {"motion_off", static_cast<std::int64_t>(PartMark::motion_off)},
+        {"gear", static_cast<std::int64_t>(PartMark::gear)},
+        {"back", static_cast<std::int64_t>(PartMark::back)},
         {"count", static_cast<std::int64_t>(PartMark::count)},
     }};
 };
@@ -2920,6 +2939,7 @@ inline void append_field(EventFields& fields, std::string_view name, const Mater
     append_field(fields, "radii", value.radii);
     append_field(fields, "stops", value.stops);
     append_field(fields, "spread", value.spread);
+    append_field(fields, "interpolation", value.interpolation);
     append_field(fields, "image", value.image);
     append_field(fields, "image_pixel_size", value.image_pixel_size);
     append_field(fields, "image_slice", value.image_slice);

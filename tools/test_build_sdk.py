@@ -77,7 +77,7 @@ def ci_configure(host: str, build: Path) -> list[str]:
 class ConfigureOptionTests(unittest.TestCase):
     def test_each_host_configures_as_ci_does(self) -> None:
         target: str
-        for target in ("windows-x64", "macos-arm64", "linux-x64", "linux-arm64"):
+        for target in ("windows-x64", "windows-arm64", "macos-arm64", "linux-x64", "linux-arm64"):
             with self.subTest(target=target), tempfile.TemporaryDirectory() as directory:
                 build: Path = Path(directory)
                 ci: dict[str, str] = definitions(ci_configure(build_sdk.TARGET_HOSTS[target], build))
@@ -153,16 +153,79 @@ class ConfigureOptionTests(unittest.TestCase):
         self.assertEqual(build_sdk.FEATURE_SETS["default"], ())
 
 
+class SdkOnlyOptionTests(unittest.TestCase):
+    COMMIT: str = "0123456789abcdef0123456789abcdef01234567"
+
+    def test_macos_maps_the_source_and_build_paths_in_the_release_flags(self) -> None:
+        options: dict[str, str] = definitions(build_sdk.sdk_only_options(
+            "macos-arm64", Path("/src/gui_forms"), Path("/work"), self.COMMIT))
+        self.assertEqual(options.pop("GUI_FORMS_SOURCE_REVISION"), self.COMMIT)
+        self.assertEqual(sorted(options), ["CMAKE_CXX_FLAGS_RELEASE", "CMAKE_C_FLAGS_RELEASE",
+                                           "CMAKE_OBJCXX_FLAGS_RELEASE"])
+        flags: str
+        for flags in options.values():
+            self.assertTrue(flags.startswith(build_sdk.RELEASE_FLAGS + " "), flags)
+            self.assertIn("-ffile-prefix-map=/src/gui_forms=gui_forms", flags)
+            self.assertIn("-ffile-prefix-map=/work=gui_forms_build", flags)
+
+    def test_no_language_flags_replace_the_toolchain_init(self) -> None:
+        target: str
+        for target in build_sdk.TARGETS:
+            with self.subTest(target=target):
+                options: dict[str, str] = definitions(build_sdk.sdk_only_options(
+                    target, Path("/src"), Path("/work"), self.COMMIT))
+                for name in ("CMAKE_C_FLAGS", "CMAKE_CXX_FLAGS", "CMAKE_OBJCXX_FLAGS"):
+                    self.assertNotIn(name, options)
+
+    def test_linux_maps_c_and_cxx_and_windows_only_names_the_revision(self) -> None:
+        linux: dict[str, str] = definitions(build_sdk.sdk_only_options("linux-x64", Path("/s"), Path("/w"), ""))
+        self.assertEqual(sorted(linux), ["CMAKE_CXX_FLAGS_RELEASE", "CMAKE_C_FLAGS_RELEASE"])
+        windows: dict[str, str] = definitions(build_sdk.sdk_only_options("windows-x64", Path("/s"), Path("/w"),
+                                                                         self.COMMIT))
+        self.assertEqual(windows, {"GUI_FORMS_SOURCE_REVISION": self.COMMIT})
+
+    def test_the_revision_comes_from_the_argument_then_the_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source: Path = Path(directory)
+            self.assertEqual(build_sdk.source_revision(source, self.COMMIT), self.COMMIT)
+            self.assertEqual(build_sdk.source_revision(source, "not-a-commit"), "")
+            other: str = "f" * 40
+            (source / build_sdk.MANIFEST_NAME).write_text('{"revision": "' + other + '"}', encoding="utf-8")
+            self.assertEqual(build_sdk.source_revision(source), other)
+            self.assertEqual(build_sdk.source_revision(source, self.COMMIT), self.COMMIT)
+
+
 class TargetTests(unittest.TestCase):
     def test_only_the_host_target_is_admitted(self) -> None:
         build_sdk.check_target("linux-x64", "linux-x64")
         with self.assertRaisesRegex(ValueError, "cross-compile"):
             build_sdk.check_target("windows-x64", "linux-x64")
+        with self.assertRaisesRegex(ValueError, "cross-compile"):
+            build_sdk.check_target("windows-arm64", "linux-arm64")
         with self.assertRaisesRegex(ValueError, "unknown target"):
-            build_sdk.check_target("windows-arm64", "windows-arm64")
+            build_sdk.check_target("windows-ia64", "windows-x64")
+
+    def test_a_windows_host_builds_either_windows_target(self) -> None:
+        # windows-arm64 (owner, 2026-12-05): the x64 toolchain cross-compiles arm64, and an arm64 host
+        # builds both natively or emulated.
+        target: str
+        host: str
+        for target in ("windows-x64", "windows-arm64"):
+            for host in ("windows-x64", "windows-arm64"):
+                build_sdk.check_target(target, host)
 
     def test_the_host_target_is_a_known_platform_here(self) -> None:
-        self.assertIn(build_sdk.host_target(), build_sdk.TARGETS + ("macos-x64", "windows-arm64"))
+        self.assertIn(build_sdk.host_target(), build_sdk.TARGETS + ("macos-x64",))
+
+    def test_the_windows_target_is_named_never_guessed_from_an_emulated_machine(self) -> None:
+        environment: dict[str, str] = {"HARNESS_WINDOWS_ARCH": "arm64"}
+        self.assertEqual(build_sdk.toolkit_configure.windows_arch(environment), "arm64")
+        environment = {"GUI_FORMS_WINDOWS_ARCH": "x64", "HARNESS_WINDOWS_ARCH": "arm64"}
+        self.assertEqual(build_sdk.toolkit_configure.windows_arch(environment), "x64")
+        environment = {"HARNESS_WINDOWS_NATIVE_ARCH": "ARM64"}
+        self.assertEqual(build_sdk.toolkit_configure.windows_arch(environment), "arm64")
+        with self.assertRaises(RuntimeError):
+            build_sdk.toolkit_configure.windows_arch({"GUI_FORMS_WINDOWS_ARCH": "ia64"})
 
     def test_a_checkout_without_a_manifest_fetches_its_sources(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

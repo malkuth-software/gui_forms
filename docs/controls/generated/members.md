@@ -8,15 +8,15 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 2553 | 3 | 370 | 4144 | 2676 |
+| 2576 | 3 | 370 | 4141 | 2696 |
 
 ## GUI.Forms types
 
 | Type | Windows Forms | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|---|---|
-| `Control` | `Control` | 265 | 0 | 12 | 324 | 244 |
+| `Control` | `Control` | 268 | 0 | 12 | 322 | 245 |
 | `Component` | `Component` | 11 | 0 | 0 | 9 | 11 |
-| `ButtonBase` | `ButtonBase` | 18 | 0 | 0 | 37 | 22 |
+| `ButtonBase` | `ButtonBase` | 19 | 0 | 0 | 36 | 22 |
 | `Button` | `Button` | 8 | 0 | 0 | 8 | 9 |
 | `DropDownButton` | `ToolStripSplitButton` | 6 | 0 | 0 | 18 | 5 |
 | `LinkLabel` | `LinkLabel` | 1 | 0 | 0 | 17 | 0 |
@@ -102,7 +102,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `Splitter` | `Splitter` | 9 | 0 | 0 | 19 | 5 |
 | `CommandOverflowPanel` | GUI.Forms-only | 2 | 0 | 0 | 4 | 6 |
 | `MasterDetailView` | GUI.Forms-only | 11 | 0 | 0 | 1 | 12 |
-| `ScrollableControl` | `ScrollableControl` | 18 | 0 | 0 | 19 | 18 |
+| `ScrollableControl` | `ScrollableControl` | 18 | 0 | 0 | 20 | 19 |
 | `ScrollBar` | `ScrollBar` | 19 | 0 | 0 | 17 | 6 |
 | `HScrollBar` | `HScrollBar` | 1 | 0 | 0 | 0 | 0 |
 | `VScrollBar` | `VScrollBar` | 1 | 0 | 0 | 1 | 0 |
@@ -119,7 +119,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `BindingNavigator` | `BindingNavigator` | 8 | 0 | 0 | 18 | 8 |
 | `Ribbon` | GUI.Forms-only | 50 | 0 | 0 | 5 | 55 |
 | `ContextMenu` | `ContextMenuStrip` | 9 | 0 | 0 | 1 | 5 |
-| `DockWorkspace` | GUI.Forms-only | 66 | 0 | 0 | 16 | 82 |
+| `DockWorkspace` | GUI.Forms-only | 67 | 0 | 0 | 15 | 82 |
 | `Command` | GUI.Forms-only | 15 | 0 | 0 | 4 | 19 |
 | `FontCommand` | GUI.Forms-only | 5 | 0 | 0 | 2 | 7 |
 | `ColorCommand` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
@@ -155,7 +155,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `SubSurfaceHost` | GUI.Forms-only | 15 | 0 | 0 | 1 | 16 |
 | `ContentSurface` | GUI.Forms-only | 18 | 0 | 0 | 2 | 20 |
 | `ContentTextEditor` | GUI.Forms-only | 26 | 0 | 0 | 2 | 28 |
-| `MetricsView` | GUI.Forms-only | 1 | 0 | 0 | 0 | 1 |
+| `MetricsView` | GUI.Forms-only | 2 | 0 | 0 | 0 | 2 |
 | `PlotLinkGroup` | GUI.Forms-only | 6 | 0 | 0 | 1 | 7 |
 | `Timer` | `Timer` | 7 | 0 | 0 | 2 | 1 |
 | `BackgroundWorker` | `BackgroundWorker` | 10 | 0 | 0 | 6 | 2 |
@@ -177,7 +177,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ListControl` | `ListControl` | 2 | 0 | 0 | 33 | 1 |
 | `UpDownBase` | `UpDownBase` | 3 | 0 | 5 | 23 | 1 |
 | `BusinessCard` | GUI.Forms-only | 16 | 0 | 0 | 2 | 18 |
-| `Window` | `Form` | 272 | 0 | 13 | 137 | 282 |
+| `Window` | `Form` | 289 | 0 | 13 | 137 | 299 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -320,5 +320,5 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `no-entry` | 497 |
 | `review` | 13 |
 | `unmatched` | 1587 |
-| `untested` | 972 |
+| `untested` | 969 |
 | `w-open` | 5 |

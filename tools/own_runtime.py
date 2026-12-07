@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build the Windows own runtime, and prove a build used nothing else.
 
-GUI.Forms ships Windows on x86_64-pc-windows-msvc with STXlib's runtime
+GUI.Forms ships Windows on x86_64-pc-windows-msvc and, since the owner's
+ruling of 2026-12-05 (the windows-arm64 study), aarch64-pc-windows-msvc,
+with STXlib's runtime
 (cmake/llvm22-windows-msvc-own.cmake; owner, 2026-11-24: no MinGW, no
 Visual C++ tools, no Windows SDK). Only the compiler binaries come from the
 pinned LLVM 22.1.8 toolchain (CI: the MSYS2 CLANG64 package's clang and
@@ -14,10 +16,14 @@ lld); every header and library comes from what this tool builds:
             src/hosted/windows/own_runtime project with cmake/
             llvm22-windows-msvc.cmake into <out>/own-runtime. A stamp of
             the inputs skips a build whose inputs match (CI restores <out>
-            from a cache). Prints the three settings the toolchain reads;
-            --github-env appends them to $GITHUB_ENV.
+            from a cache). --arch x64 or arm64 picks the target (default:
+            GUI_FORMS_WINDOWS_ARCH, else HARNESS_WINDOWS_ARCH, else x64); the
+            stamp records it, so one <out> holds one architecture. Prints
+            the settings the toolchain reads; --github-env appends them to
+            $GITHUB_ENV.
   key       prints the digest of the stamp a build would write (the
-            STXlib commit stx pins, the LLVM source and the recipe files),
+            STXlib commit stx pins, the LLVM source, the architecture and the
+            recipe files; --arch as for build),
             as key=<digest> to $GITHUB_OUTPUT with --github-output: CI's
             cache key, so a move of stx that keeps its STXlib commit reuses
             the runtime instead of rebuilding it.
@@ -64,6 +70,9 @@ LLVM_SOURCE_PARTS: tuple[str, ...] = ('runtimes/', 'libcxx/', 'libcxxabi/', 'lib
 # Files whose content decides the result, beside the two pins.
 STAMP_INPUTS: tuple[str, ...] = ('cmake/llvm22-windows-msvc.cmake', 'cmake/llvm22-windows-msvc-own.cmake',
                                  'tools/own_runtime.py')
+# The Windows targets (owner, 2026-12-05): architecture -> (triple, CMAKE_SYSTEM_PROCESSOR).
+ARCHES: dict[str, tuple[str, str]] = {'x64': ('x86_64-pc-windows-msvc', 'AMD64'),
+                                      'arm64': ('aarch64-pc-windows-msvc', 'ARM64')}
 # Folder names a header or library of a build may never come from.
 FORBIDDEN_FOLDERS: re.Pattern[str] = re.compile(
     r'mingw|msys64|clang64[/\\](?!lib[/\\]clang[/\\])|windows kits|microsoft visual studio|vc[/\\]tools[/\\]msvc',
@@ -84,8 +93,21 @@ def stxlib_pin() -> tuple[str, str]:
     return lock['repository'], lock['commit']
 
 
-def stamp_of(stxlib_commit: str) -> dict[str, str]:
-    stamp: dict[str, str] = {'stxlib': stxlib_commit, 'llvm': LLVM_SOURCE_SHA256}
+def default_arch() -> str:
+    """The architecture a build names when --arch is not given: GUI_FORMS_WINDOWS_ARCH, else
+    HARNESS_WINDOWS_ARCH (CI sets it for every Windows job), else x64."""
+    name: str
+    for name in ('GUI_FORMS_WINDOWS_ARCH', 'HARNESS_WINDOWS_ARCH'):
+        value: str = os.environ.get(name, '').strip().lower()
+        if value:
+            if value not in ARCHES:
+                raise SystemExit(f'{name} is x64 or arm64, not {value}')
+            return value
+    return 'x64'
+
+
+def stamp_of(stxlib_commit: str, arch: str = 'x64') -> dict[str, str]:
+    stamp: dict[str, str] = {'stxlib': stxlib_commit, 'llvm': LLVM_SOURCE_SHA256, 'arch': arch}
     name: str
     for name in STAMP_INPUTS:
         stamp[name] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
@@ -101,8 +123,8 @@ def stamp_digest(stamp: dict[str, str]) -> str:
 def command_key(arguments: argparse.Namespace) -> None:
     commit: str
     _, commit = stxlib_pin()
-    digest: str = stamp_digest(stamp_of(commit))
-    print(f'own runtime key: STXlib {commit[:7]}, LLVM {LLVM_VERSION}: {digest}', flush=True)
+    digest: str = stamp_digest(stamp_of(commit, arguments.arch))
+    print(f'own runtime key: STXlib {commit[:7]}, LLVM {LLVM_VERSION}, {arguments.arch}: {digest}', flush=True)
     github_output: str = os.environ.get('GITHUB_OUTPUT', '')
     if arguments.github_output and github_output:
         with open(github_output, 'a', encoding='utf-8') as output:
@@ -197,7 +219,8 @@ TOOL_ENTRIES: dict[str, tuple[str, str]] = {'clang': ('clang', 'LLVM C driver'),
                                             'lld-link': ('lld_link', 'LLVM COFF linker')}
 
 
-def cross_toolchain(path: Path, real: Path, prefix: str, tools: dict[str, Path] | None = None) -> Path:
+def cross_toolchain(path: Path, real: Path, prefix: str, tools: dict[str, Path] | None = None,
+                    arch: str = 'x64') -> Path:
     """A toolchain file that names the Windows target system and this host's
     tools, then reads real. The tools are cache entries set here (prefix:
     '_gf' or '_stx'), not -D options: every try_compile project rereads this
@@ -205,7 +228,7 @@ def cross_toolchain(path: Path, real: Path, prefix: str, tools: dict[str, Path] 
     given on the command line still wins (no FORCE)."""
     if tools is None:
         tools = windows_tools()
-    lines: list[str] = ['set(CMAKE_SYSTEM_NAME Windows)', 'set(CMAKE_SYSTEM_PROCESSOR AMD64)']
+    lines: list[str] = ['set(CMAKE_SYSTEM_NAME Windows)', f'set(CMAKE_SYSTEM_PROCESSOR {ARCHES[arch][1]})']
     tool: str
     for tool, (suffix, description) in TOOL_ENTRIES.items():
         if tool in tools:
@@ -215,14 +238,14 @@ def cross_toolchain(path: Path, real: Path, prefix: str, tools: dict[str, Path] 
     return path
 
 
-def build_libcxx(stxlib: Path, llvm_source: Path, out: Path, jobs: int) -> Path:
+def build_libcxx(stxlib: Path, llvm_source: Path, out: Path, jobs: int, arch: str = 'x64') -> Path:
     prefix: Path = out / 'libcxx'
     tools: Path = stxlib / 'tools/windows_libcxx'
     script: Path = tools / 'build_libcxx.sh'
     if platform.system() != 'Windows':
         # The script names its own toolchain file; the cross copy names a
         # wrapper of it and keeps the STXlib root it would compute.
-        cross: Path = cross_toolchain(out / 'libcxx-cross.cmake', tools / 'toolchain.cmake', '_stx')
+        cross: Path = cross_toolchain(out / 'libcxx-cross.cmake', tools / 'toolchain.cmake', '_stx', arch=arch)
         text: str = script.read_text(encoding='utf-8')
         text = text.replace('-DCMAKE_TOOLCHAIN_FILE="$here/toolchain.cmake"',
                             f'-DCMAKE_TOOLCHAIN_FILE="{cross.as_posix()}"')
@@ -230,9 +253,10 @@ def build_libcxx(stxlib: Path, llvm_source: Path, out: Path, jobs: int) -> Path:
         script = out / 'build_libcxx_cross.sh'
         script.write_text(text, encoding='utf-8')
     shutil.rmtree(out / 'libcxx-tree', ignore_errors=True)
+    # TARGET: the triple STXlib's build_libcxx.sh passes to its toolchain file.
     environment: dict[str, str] = dict(os.environ, LLVM_SRC=llvm_source.as_posix(),
                                        BUILD_DIR=(out / 'libcxx-tree').as_posix(), PREFIX=prefix.as_posix(),
-                                       JOBS=str(jobs))
+                                       JOBS=str(jobs), TARGET=ARCHES[arch][0])
     run('sh', script, environment=environment)
     # The licence every image that embeds libc++ ships (CMakeLists.txt
     # installs it as libc++-LICENSE.txt).
@@ -240,24 +264,26 @@ def build_libcxx(stxlib: Path, llvm_source: Path, out: Path, jobs: int) -> Path:
     return prefix
 
 
-def build_own_runtime(stxlib: Path, libcxx: Path, out: Path) -> Path:
+def build_own_runtime(stxlib: Path, libcxx: Path, out: Path, arch: str = 'x64') -> Path:
     tree: Path = out / 'own-runtime'
     toolchain: Path = ROOT / 'cmake/llvm22-windows-msvc.cmake'
     if platform.system() != 'Windows':
-        toolchain = cross_toolchain(out / 'gui-forms-cross.cmake', toolchain, '_gf')
+        toolchain = cross_toolchain(out / 'gui-forms-cross.cmake', toolchain, '_gf', arch=arch)
     shutil.rmtree(tree, ignore_errors=True)
     run('cmake', '-S', stxlib / 'src/hosted/windows/own_runtime', '-B', tree, '-G', 'Ninja',
         '-DCMAKE_BUILD_TYPE=Release', f'-DCMAKE_TOOLCHAIN_FILE={toolchain.as_posix()}',
+        f'-DGUI_FORMS_WINDOWS_ARCH={arch}',
         '-DGUI_FORMS_MSVC_RUNTIME=OWN', f'-DGUI_FORMS_OWN_RUNTIME_SOURCE={stxlib.as_posix()}',
         f'-DGUI_FORMS_LIBCXX_PREFIX={libcxx.as_posix()}')
     run('cmake', '--build', tree)
     return tree
 
 
-def settings(out: Path) -> dict[str, str]:
+def settings(out: Path, arch: str = 'x64') -> dict[str, str]:
     return {'GUI_FORMS_OWN_RUNTIME_SOURCE': (out / 'stxlib').as_posix(),
             'GUI_FORMS_OWN_RUNTIME_PREFIX': (out / 'own-runtime').as_posix(),
-            'GUI_FORMS_LIBCXX_PREFIX': (out / 'libcxx').as_posix()}
+            'GUI_FORMS_LIBCXX_PREFIX': (out / 'libcxx').as_posix(),
+            'GUI_FORMS_WINDOWS_ARCH': arch}
 
 
 def command_build(arguments: argparse.Namespace) -> None:
@@ -266,7 +292,8 @@ def command_build(arguments: argparse.Namespace) -> None:
     repository: str
     commit: str
     repository, commit = stxlib_pin()
-    stamp: dict[str, str] = stamp_of(commit)
+    arch: str = arguments.arch
+    stamp: dict[str, str] = stamp_of(commit, arch)
     stamp_path: Path = out / 'stamp.json'
     current: bool = (stamp_path.is_file()
                      and json.loads(stamp_path.read_text(encoding='utf-8')) == stamp
@@ -274,19 +301,19 @@ def command_build(arguments: argparse.Namespace) -> None:
                      and (out / 'libcxx/lib/libc++.lib').is_file()
                      and (out / 'libcxx/LICENSE.TXT').is_file())
     if current:
-        print(f'own runtime: reused (STXlib {commit[:7]}, LLVM {LLVM_VERSION})', flush=True)
+        print(f'own runtime: reused (STXlib {commit[:7]}, LLVM {LLVM_VERSION}, {arch})', flush=True)
     else:
         stamp_path.unlink(missing_ok=True)
         fetch_stxlib(repository, commit, out / 'stxlib')
         llvm_source: Path = fetch_llvm_source(out)
-        libcxx: Path = build_libcxx(out / 'stxlib', llvm_source, out, arguments.jobs)
-        build_own_runtime(out / 'stxlib', libcxx, out)
+        libcxx: Path = build_libcxx(out / 'stxlib', llvm_source, out, arguments.jobs, arch)
+        build_own_runtime(out / 'stxlib', libcxx, out, arch)
         # The source and the libc++ build tree are not needed again.
         shutil.rmtree(llvm_source, ignore_errors=True)
         shutil.rmtree(out / 'libcxx-tree', ignore_errors=True)
         stamp_path.write_text(json.dumps(stamp, indent=2) + '\n', encoding='utf-8')
-        print(f'own runtime: built (STXlib {commit[:7]}, LLVM {LLVM_VERSION})', flush=True)
-    values: dict[str, str] = settings(out)
+        print(f'own runtime: built (STXlib {commit[:7]}, LLVM {LLVM_VERSION}, {arch})', flush=True)
+    values: dict[str, str] = settings(out, arch)
     name: str
     value: str
     for name, value in values.items():
@@ -431,12 +458,17 @@ def main() -> None:
     build.add_argument('--out', type=Path, required=True)
     build.add_argument('--jobs', type=int, default=os.cpu_count() or 4)
     build.add_argument('--github-env', action='store_true', help='append the settings to $GITHUB_ENV')
+    build.add_argument('--arch', choices=tuple(ARCHES), default=None,
+                       help='the Windows target (default: GUI_FORMS_WINDOWS_ARCH, else HARNESS_WINDOWS_ARCH, else x64)')
     key: argparse.ArgumentParser = commands.add_parser('key', help="print the digest of a build's stamp")
+    key.add_argument('--arch', choices=tuple(ARCHES), default=None, help='as for build')
     key.add_argument('--github-output', action='store_true', help='append key=<digest> to $GITHUB_OUTPUT')
     evidence: argparse.ArgumentParser = commands.add_parser('evidence', help='prove a tree used the own runtime')
     evidence.add_argument('--build', type=Path, required=True, help='a configured and built tree')
     evidence.add_argument('--dlls', type=Path, help='a folder whose DLLs\' and programs\' imports are checked')
     arguments: argparse.Namespace = parser.parse_args()
+    if arguments.command in ('build', 'key') and arguments.arch is None:
+        arguments.arch = default_arch()
     if arguments.command == 'build':
         command_build(arguments)
     elif arguments.command == 'key':

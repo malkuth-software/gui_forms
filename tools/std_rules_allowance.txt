@@ -75,7 +75,7 @@ numeric-text src/core/layout/style_reader/layout_style_reader.cpp 2
 iostreams src/core/metrics/snapshot/metrics_snapshot.cpp 2
 numeric-text src/core/model_inspection/model_inspection.cpp 4
 iostreams src/core/semantics/snapshot/semantic_snapshot.cpp 5
-numeric-text src/core/theme/theme_compiler/theme_compiler.cpp 5
+numeric-text src/core/engine/theme_compiler/theme_compiler.cpp 5
 numeric-text src/core/theme_language/material/theme_material_lowering.cpp 1
 numeric-text src/core/theme_language/tokenizer/theme_tokenizer.cpp 1
 numeric-text src/core/threading/worker.cpp 1
@@ -97,4 +97,3 @@ iostreams src/surface/windows/application/windows_host.cpp 2
 numeric-text src/surface/windows/hosted/hosted_content_windows.cpp 3
 iostreams src/surface/windows/paint_endpoint/windows_compatibility_paint_endpoint.cpp 4
 numeric-text src/surface/windows/services/windows_host_services.hpp 1
-numeric-text tools/stock_icon_generator/stock_icon_generator.cpp 5

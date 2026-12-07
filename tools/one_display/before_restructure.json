@@ -1,0 +1,2280 @@
+{
+ "largest": [
+  {
+   "edges": 0,
+   "lines": 10941,
+   "path": "tests/zone_vectors.inc",
+   "repository": "stxlib"
+  },
+  {
+   "edges": 0,
+   "lines": 8594,
+   "path": "src/core/text/unicode/unicode_search_fold_data.hpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 169,
+   "lines": 7746,
+   "path": "src/abi/stable/events/abi_event_catalog.hpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 10,
+   "lines": 7224,
+   "path": "stx_skia/skia/src/opts/SkRasterPipeline_opts.h",
+   "repository": "stx"
+  },
+  {
+   "edges": 0,
+   "lines": 5837,
+   "path": "src/zones/zone_data.inc",
+   "repository": "stxlib"
+  },
+  {
+   "edges": 22,
+   "lines": 5808,
+   "path": "src/core/window/window.cpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 26,
+   "lines": 5807,
+   "path": "src/core/control/control/control.cpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 3,
+   "lines": 5650,
+   "path": "include/gui_forms/c/gf_abi.h",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 17,
+   "lines": 5630,
+   "path": "src/controls/data_grid_view/data_grid_view.cpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 0,
+   "lines": 5295,
+   "path": "src/algorithms/textlayout/textlayout_tables.inc",
+   "repository": "stxlib"
+  },
+  {
+   "edges": 47,
+   "lines": 4966,
+   "path": "src/surface/windows/application/windows_host.cpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 9,
+   "lines": 4948,
+   "path": "src/core/theme_language/material/theme_material_lowering.cpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 0,
+   "lines": 4784,
+   "path": "src/hosted/windows/api/include/stxwin_types.h",
+   "repository": "stxlib"
+  },
+  {
+   "edges": 4,
+   "lines": 4240,
+   "path": "src/core/theme_language/compiler/theme_compiler.cpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 3,
+   "lines": 4129,
+   "path": "include/gui_forms/c/gf_abi.hpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 12,
+   "lines": 3938,
+   "path": "src/controls/panel/list_view/list_view.cpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 46,
+   "lines": 3869,
+   "path": "src/render/skia/raster/skia_raster.cpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 8,
+   "lines": 3864,
+   "path": "file_manager_demoboard/src/product_window.cpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 12,
+   "lines": 3768,
+   "path": "src/controls/ribbon/ribbon.cpp",
+   "repository": "gui_forms"
+  },
+  {
+   "edges": 2,
+   "lines": 3630,
+   "path": "tools/d15_rewrite/src/analysis.cpp",
+   "repository": "gui_forms"
+  }
+ ],
+ "repositories": [
+  {
+   "areas": {
+    "benchmarks": {
+     "cross_edges": 0,
+     "edges": 142,
+     "files": 18,
+     "lines": 5392
+    },
+    "benchmarks/focus_labs": {
+     "cross_edges": 0,
+     "edges": 11,
+     "files": 3,
+     "lines": 1156
+    },
+    "demo": {
+     "cross_edges": 10,
+     "edges": 256,
+     "files": 34,
+     "lines": 6588
+    },
+    "demo/correspondence": {
+     "cross_edges": 1,
+     "edges": 18,
+     "files": 6,
+     "lines": 1562
+    },
+    "demo/lab_controls": {
+     "cross_edges": 0,
+     "edges": 33,
+     "files": 10,
+     "lines": 2346
+    },
+    "demo/process_control": {
+     "cross_edges": 1,
+     "edges": 19,
+     "files": 3,
+     "lines": 464
+    },
+    "examples/content_boundary": {
+     "cross_edges": 1,
+     "edges": 18,
+     "files": 3,
+     "lines": 474
+    },
+    "examples/high_integrity": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 1,
+     "lines": 53
+    },
+    "examples/module_consumer": {
+     "cross_edges": 0,
+     "edges": 0,
+     "files": 1,
+     "lines": 28
+    },
+    "examples/paint_contract": {
+     "cross_edges": 3,
+     "edges": 8,
+     "files": 2,
+     "lines": 204
+    },
+    "examples/reference": {
+     "cross_edges": 5,
+     "edges": 33,
+     "files": 17,
+     "lines": 732
+    },
+    "examples/relative_pointer": {
+     "cross_edges": 0,
+     "edges": 10,
+     "files": 3,
+     "lines": 222
+    },
+    "file_manager_demoboard/include": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 2,
+     "lines": 171
+    },
+    "file_manager_demoboard/src": {
+     "cross_edges": 2,
+     "edges": 24,
+     "files": 7,
+     "lines": 4631
+    },
+    "fuzz": {
+     "cross_edges": 3,
+     "edges": 68,
+     "files": 16,
+     "lines": 2264
+    },
+    "include/gui_forms": {
+     "cross_edges": 1,
+     "edges": 424,
+     "files": 74,
+     "lines": 1995
+    },
+    "include/gui_forms/allocation": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 2,
+     "lines": 250
+    },
+    "include/gui_forms/anatomy": {
+     "cross_edges": 1,
+     "edges": 4,
+     "files": 1,
+     "lines": 629
+    },
+    "include/gui_forms/animation": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 2,
+     "lines": 216
+    },
+    "include/gui_forms/application": {
+     "cross_edges": 2,
+     "edges": 20,
+     "files": 5,
+     "lines": 1121
+    },
+    "include/gui_forms/audio": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 2,
+     "lines": 190
+    },
+    "include/gui_forms/background_worker": {
+     "cross_edges": 0,
+     "edges": 7,
+     "files": 1,
+     "lines": 170
+    },
+    "include/gui_forms/binding": {
+     "cross_edges": 7,
+     "edges": 75,
+     "files": 24,
+     "lines": 3180
+    },
+    "include/gui_forms/borrow": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 1012
+    },
+    "include/gui_forms/build_profile": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 86
+    },
+    "include/gui_forms/c": {
+     "cross_edges": 0,
+     "edges": 8,
+     "files": 5,
+     "lines": 14074
+    },
+    "include/gui_forms/capture": {
+     "cross_edges": 1,
+     "edges": 6,
+     "files": 2,
+     "lines": 253
+    },
+    "include/gui_forms/commands": {
+     "cross_edges": 1,
+     "edges": 26,
+     "files": 7,
+     "lines": 503
+    },
+    "include/gui_forms/component": {
+     "cross_edges": 0,
+     "edges": 9,
+     "files": 5,
+     "lines": 200
+    },
+    "include/gui_forms/components": {
+     "cross_edges": 4,
+     "edges": 115,
+     "files": 26,
+     "lines": 3221
+    },
+    "include/gui_forms/composites": {
+     "cross_edges": 1,
+     "edges": 8,
+     "files": 1,
+     "lines": 454
+    },
+    "include/gui_forms/compression": {
+     "cross_edges": 1,
+     "edges": 1,
+     "files": 1,
+     "lines": 17
+    },
+    "include/gui_forms/connected_controls": {
+     "cross_edges": 1,
+     "edges": 3,
+     "files": 1,
+     "lines": 101
+    },
+    "include/gui_forms/content": {
+     "cross_edges": 3,
+     "edges": 24,
+     "files": 8,
+     "lines": 1191
+    },
+    "include/gui_forms/control": {
+     "cross_edges": 4,
+     "edges": 60,
+     "files": 11,
+     "lines": 3852
+    },
+    "include/gui_forms/controls": {
+     "cross_edges": 79,
+     "edges": 1206,
+     "files": 299,
+     "lines": 46792
+    },
+    "include/gui_forms/detail": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 6,
+     "lines": 561
+    },
+    "include/gui_forms/diagnostics": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 3,
+     "lines": 595
+    },
+    "include/gui_forms/dispatcher": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 3,
+     "lines": 171
+    },
+    "include/gui_forms/display": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 35
+    },
+    "include/gui_forms/docking": {
+     "cross_edges": 3,
+     "edges": 20,
+     "files": 5,
+     "lines": 1199
+    },
+    "include/gui_forms/document_view": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 2,
+     "lines": 259
+    },
+    "include/gui_forms/drag": {
+     "cross_edges": 1,
+     "edges": 6,
+     "files": 1,
+     "lines": 500
+    },
+    "include/gui_forms/drawing": {
+     "cross_edges": 2,
+     "edges": 86,
+     "files": 33,
+     "lines": 2035
+    },
+    "include/gui_forms/engine": {
+     "cross_edges": 6,
+     "edges": 84,
+     "files": 17,
+     "lines": 7346
+    },
+    "include/gui_forms/event": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 3,
+     "lines": 541
+    },
+    "include/gui_forms/events": {
+     "cross_edges": 0,
+     "edges": 15,
+     "files": 6,
+     "lines": 1046
+    },
+    "include/gui_forms/export": {
+     "cross_edges": 0,
+     "edges": 0,
+     "files": 2,
+     "lines": 60
+    },
+    "include/gui_forms/feedback": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 2,
+     "lines": 104
+    },
+    "include/gui_forms/help": {
+     "cross_edges": 3,
+     "edges": 18,
+     "files": 5,
+     "lines": 917
+    },
+    "include/gui_forms/host": {
+     "cross_edges": 4,
+     "edges": 53,
+     "files": 15,
+     "lines": 2743
+    },
+    "include/gui_forms/image_list": {
+     "cross_edges": 1,
+     "edges": 6,
+     "files": 1,
+     "lines": 168
+    },
+    "include/gui_forms/inspection": {
+     "cross_edges": 0,
+     "edges": 10,
+     "files": 5,
+     "lines": 265
+    },
+    "include/gui_forms/instrument": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 63
+    },
+    "include/gui_forms/integrity": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 80
+    },
+    "include/gui_forms/layout": {
+     "cross_edges": 0,
+     "edges": 30,
+     "files": 10,
+     "lines": 1701
+    },
+    "include/gui_forms/live_surface": {
+     "cross_edges": 0,
+     "edges": 17,
+     "files": 6,
+     "lines": 435
+    },
+    "include/gui_forms/metrics": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 3,
+     "lines": 504
+    },
+    "include/gui_forms/pages": {
+     "cross_edges": 1,
+     "edges": 5,
+     "files": 2,
+     "lines": 474
+    },
+    "include/gui_forms/platform": {
+     "cross_edges": 4,
+     "edges": 23,
+     "files": 6,
+     "lines": 607
+    },
+    "include/gui_forms/plots": {
+     "cross_edges": 2,
+     "edges": 57,
+     "files": 18,
+     "lines": 3779
+    },
+    "include/gui_forms/prepared_text": {
+     "cross_edges": 1,
+     "edges": 11,
+     "files": 4,
+     "lines": 316
+    },
+    "include/gui_forms/resources": {
+     "cross_edges": 4,
+     "edges": 29,
+     "files": 7,
+     "lines": 1299
+    },
+    "include/gui_forms/rules": {
+     "cross_edges": 0,
+     "edges": 10,
+     "files": 2,
+     "lines": 757
+    },
+    "include/gui_forms/scene": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 3,
+     "lines": 486
+    },
+    "include/gui_forms/scheduler": {
+     "cross_edges": 1,
+     "edges": 4,
+     "files": 2,
+     "lines": 75
+    },
+    "include/gui_forms/schema": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 93
+    },
+    "include/gui_forms/semantics": {
+     "cross_edges": 1,
+     "edges": 4,
+     "files": 1,
+     "lines": 392
+    },
+    "include/gui_forms/surface_material": {
+     "cross_edges": 3,
+     "edges": 25,
+     "files": 8,
+     "lines": 1345
+    },
+    "include/gui_forms/surface_root": {
+     "cross_edges": 4,
+     "edges": 47,
+     "files": 5,
+     "lines": 4402
+    },
+    "include/gui_forms/text": {
+     "cross_edges": 5,
+     "edges": 25,
+     "files": 8,
+     "lines": 1540
+    },
+    "include/gui_forms/text_mask": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 3,
+     "lines": 190
+    },
+    "include/gui_forms/text_shaping": {
+     "cross_edges": 1,
+     "edges": 7,
+     "files": 3,
+     "lines": 166
+    },
+    "include/gui_forms/theme": {
+     "cross_edges": 5,
+     "edges": 60,
+     "files": 12,
+     "lines": 2576
+    },
+    "include/gui_forms/timer": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 1,
+     "lines": 64
+    },
+    "include/gui_forms/types": {
+     "cross_edges": 2,
+     "edges": 37,
+     "files": 13,
+     "lines": 1895
+    },
+    "include/gui_forms/typography": {
+     "cross_edges": 2,
+     "edges": 12,
+     "files": 4,
+     "lines": 1051
+    },
+    "include/gui_forms/value": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 92
+    },
+    "include/gui_forms/visual_inspection": {
+     "cross_edges": 1,
+     "edges": 4,
+     "files": 1,
+     "lines": 221
+    },
+    "include/gui_forms/window": {
+     "cross_edges": 7,
+     "edges": 51,
+     "files": 15,
+     "lines": 2195
+    },
+    "include/gui_forms/xml": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 3,
+     "lines": 203
+    },
+    "lab/include": {
+     "cross_edges": 0,
+     "edges": 18,
+     "files": 7,
+     "lines": 833
+    },
+    "lab/src": {
+     "cross_edges": 1,
+     "edges": 24,
+     "files": 6,
+     "lines": 3282
+    },
+    "modules": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 3322
+    },
+    "src/abi": {
+     "cross_edges": 0,
+     "edges": 20,
+     "files": 7,
+     "lines": 3843
+    },
+    "src/abi/conformance": {
+     "cross_edges": 45,
+     "edges": 87,
+     "files": 34,
+     "lines": 11929
+    },
+    "src/abi/stable": {
+     "cross_edges": 19,
+     "edges": 804,
+     "files": 68,
+     "lines": 36957
+    },
+    "src/audio": {
+     "cross_edges": 1,
+     "edges": 3,
+     "files": 1,
+     "lines": 842
+    },
+    "src/audio/loop_transport": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 4,
+     "lines": 808
+    },
+    "src/controls": {
+     "cross_edges": 2,
+     "edges": 47,
+     "files": 4,
+     "lines": 1164
+    },
+    "src/controls/about_dialog": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 109
+    },
+    "src/controls/backstage_view": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 1,
+     "lines": 615
+    },
+    "src/controls/badge": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 1,
+     "lines": 350
+    },
+    "src/controls/basic": {
+     "cross_edges": 0,
+     "edges": 7,
+     "files": 3,
+     "lines": 504
+    },
+    "src/controls/binding_navigator": {
+     "cross_edges": 1,
+     "edges": 5,
+     "files": 1,
+     "lines": 279
+    },
+    "src/controls/built_in_effect_registry": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 1,
+     "lines": 38
+    },
+    "src/controls/business_card": {
+     "cross_edges": 1,
+     "edges": 17,
+     "files": 3,
+     "lines": 1791
+    },
+    "src/controls/button_base": {
+     "cross_edges": 1,
+     "edges": 54,
+     "files": 8,
+     "lines": 4132
+    },
+    "src/controls/callout": {
+     "cross_edges": 1,
+     "edges": 10,
+     "files": 1,
+     "lines": 740
+    },
+    "src/controls/collections": {
+     "cross_edges": 6,
+     "edges": 25,
+     "files": 6,
+     "lines": 1952
+    },
+    "src/controls/color_dialog": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 1,
+     "lines": 100
+    },
+    "src/controls/color_picker": {
+     "cross_edges": 2,
+     "edges": 8,
+     "files": 1,
+     "lines": 741
+    },
+    "src/controls/commands": {
+     "cross_edges": 1,
+     "edges": 12,
+     "files": 5,
+     "lines": 456
+    },
+    "src/controls/composite_control": {
+     "cross_edges": 2,
+     "edges": 27,
+     "files": 7,
+     "lines": 2355
+    },
+    "src/controls/connected_controls": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 225
+    },
+    "src/controls/container": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 1,
+     "lines": 329
+    },
+    "src/controls/content_surface": {
+     "cross_edges": 0,
+     "edges": 7,
+     "files": 1,
+     "lines": 681
+    },
+    "src/controls/content_text_editor": {
+     "cross_edges": 1,
+     "edges": 11,
+     "files": 1,
+     "lines": 1069
+    },
+    "src/controls/data_grid_view": {
+     "cross_edges": 3,
+     "edges": 38,
+     "files": 10,
+     "lines": 9793
+    },
+    "src/controls/docking": {
+     "cross_edges": 6,
+     "edges": 56,
+     "files": 9,
+     "lines": 9021
+    },
+    "src/controls/drag_gesture": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 2,
+     "lines": 114
+    },
+    "src/controls/drawing_surface": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 130
+    },
+    "src/controls/empty_state": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 1,
+     "lines": 372
+    },
+    "src/controls/file_dialog": {
+     "cross_edges": 0,
+     "edges": 7,
+     "files": 3,
+     "lines": 269
+    },
+    "src/controls/folder_browser_dialog": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 1,
+     "lines": 93
+    },
+    "src/controls/frame_chrome": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 2,
+     "lines": 116
+    },
+    "src/controls/gallery": {
+     "cross_edges": 6,
+     "edges": 261,
+     "files": 41,
+     "lines": 10069
+    },
+    "src/controls/guidance": {
+     "cross_edges": 1,
+     "edges": 35,
+     "files": 7,
+     "lines": 1430
+    },
+    "src/controls/help": {
+     "cross_edges": 3,
+     "edges": 25,
+     "files": 4,
+     "lines": 3217
+    },
+    "src/controls/indicator_lamp": {
+     "cross_edges": 1,
+     "edges": 10,
+     "files": 1,
+     "lines": 708
+    },
+    "src/controls/info_banner": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 1,
+     "lines": 583
+    },
+    "src/controls/inspection": {
+     "cross_edges": 1,
+     "edges": 12,
+     "files": 4,
+     "lines": 666
+    },
+    "src/controls/instruments": {
+     "cross_edges": 0,
+     "edges": 34,
+     "files": 8,
+     "lines": 2675
+    },
+    "src/controls/interaction_cues": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 1,
+     "lines": 104
+    },
+    "src/controls/label": {
+     "cross_edges": 0,
+     "edges": 9,
+     "files": 2,
+     "lines": 814
+    },
+    "src/controls/link_flow": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 108
+    },
+    "src/controls/lookup_combo_box": {
+     "cross_edges": 0,
+     "edges": 7,
+     "files": 1,
+     "lines": 803
+    },
+    "src/controls/menu": {
+     "cross_edges": 0,
+     "edges": 21,
+     "files": 3,
+     "lines": 3095
+    },
+    "src/controls/message_box": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 1,
+     "lines": 222
+    },
+    "src/controls/metrics_view": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 1,
+     "lines": 172
+    },
+    "src/controls/modal_layer": {
+     "cross_edges": 0,
+     "edges": 8,
+     "files": 1,
+     "lines": 356
+    },
+    "src/controls/node_canvas": {
+     "cross_edges": 2,
+     "edges": 32,
+     "files": 9,
+     "lines": 6438
+    },
+    "src/controls/notify_icon": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 1,
+     "lines": 334
+    },
+    "src/controls/open_file_dialog": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 1,
+     "lines": 189
+    },
+    "src/controls/pages": {
+     "cross_edges": 0,
+     "edges": 17,
+     "files": 3,
+     "lines": 5163
+    },
+    "src/controls/panel": {
+     "cross_edges": 22,
+     "edges": 365,
+     "files": 76,
+     "lines": 37201
+    },
+    "src/controls/plots": {
+     "cross_edges": 5,
+     "edges": 60,
+     "files": 11,
+     "lines": 5502
+    },
+    "src/controls/progress_ring": {
+     "cross_edges": 0,
+     "edges": 14,
+     "files": 3,
+     "lines": 595
+    },
+    "src/controls/quick_access_toolbar": {
+     "cross_edges": 0,
+     "edges": 9,
+     "files": 2,
+     "lines": 695
+    },
+    "src/controls/range_control": {
+     "cross_edges": 0,
+     "edges": 51,
+     "files": 14,
+     "lines": 5386
+    },
+    "src/controls/raster_canvas": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 1,
+     "lines": 528
+    },
+    "src/controls/ribbon": {
+     "cross_edges": 1,
+     "edges": 35,
+     "files": 10,
+     "lines": 6566
+    },
+    "src/controls/ribbon_color_picker": {
+     "cross_edges": 1,
+     "edges": 9,
+     "files": 2,
+     "lines": 1099
+    },
+    "src/controls/ribbon_font_control": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 1,
+     "lines": 342
+    },
+    "src/controls/ribbon_gallery": {
+     "cross_edges": 1,
+     "edges": 8,
+     "files": 2,
+     "lines": 1632
+    },
+    "src/controls/ribbon_tool_tip": {
+     "cross_edges": 0,
+     "edges": 17,
+     "files": 5,
+     "lines": 1075
+    },
+    "src/controls/rules": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 3,
+     "lines": 1110
+    },
+    "src/controls/save_file_dialog": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 1,
+     "lines": 226
+    },
+    "src/controls/scrollable_control": {
+     "cross_edges": 4,
+     "edges": 114,
+     "files": 26,
+     "lines": 12393
+    },
+    "src/controls/search_field": {
+     "cross_edges": 0,
+     "edges": 7,
+     "files": 1,
+     "lines": 645
+    },
+    "src/controls/shared_property_enums": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 1,
+     "lines": 53
+    },
+    "src/controls/specimen": {
+     "cross_edges": 0,
+     "edges": 148,
+     "files": 3,
+     "lines": 2206
+    },
+    "src/controls/spinner": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 1,
+     "lines": 235
+    },
+    "src/controls/splitter": {
+     "cross_edges": 1,
+     "edges": 6,
+     "files": 1,
+     "lines": 484
+    },
+    "src/controls/status_strip": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 68
+    },
+    "src/controls/step_indicator": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 1,
+     "lines": 337
+    },
+    "src/controls/task_dialog": {
+     "cross_edges": 1,
+     "edges": 10,
+     "files": 1,
+     "lines": 996
+    },
+    "src/controls/text_block": {
+     "cross_edges": 1,
+     "edges": 11,
+     "files": 2,
+     "lines": 743
+    },
+    "src/controls/thread_exception_dialog": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 1,
+     "lines": 160
+    },
+    "src/controls/toast": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 1,
+     "lines": 365
+    },
+    "src/controls/tool_strip": {
+     "cross_edges": 0,
+     "edges": 15,
+     "files": 3,
+     "lines": 2018
+    },
+    "src/controls/tool_strip_container": {
+     "cross_edges": 0,
+     "edges": 7,
+     "files": 1,
+     "lines": 1213
+    },
+    "src/controls/tool_strip_panel": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 1,
+     "lines": 319
+    },
+    "src/controls/tool_tip": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 1,
+     "lines": 272
+    },
+    "src/controls/virtual_rows_view": {
+     "cross_edges": 0,
+     "edges": 14,
+     "files": 2,
+     "lines": 2046
+    },
+    "src/controls/window_capsule": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 2,
+     "lines": 884
+    },
+    "src/controls/wizard": {
+     "cross_edges": 0,
+     "edges": 12,
+     "files": 2,
+     "lines": 757
+    },
+    "src/core/algorithm": {
+     "cross_edges": 0,
+     "edges": 0,
+     "files": 1,
+     "lines": 57
+    },
+    "src/core/allocation": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 165
+    },
+    "src/core/anatomy": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 484
+    },
+    "src/core/animation": {
+     "cross_edges": 0,
+     "edges": 7,
+     "files": 2,
+     "lines": 424
+    },
+    "src/core/application": {
+     "cross_edges": 3,
+     "edges": 28,
+     "files": 10,
+     "lines": 2190
+    },
+    "src/core/background_worker": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 1,
+     "lines": 313
+    },
+    "src/core/binding": {
+     "cross_edges": 8,
+     "edges": 71,
+     "files": 23,
+     "lines": 5911
+    },
+    "src/core/borrow": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 143
+    },
+    "src/core/build_profile": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 33
+    },
+    "src/core/capture": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 212
+    },
+    "src/core/collections": {
+     "cross_edges": 0,
+     "edges": 0,
+     "files": 1,
+     "lines": 565
+    },
+    "src/core/commands": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 53
+    },
+    "src/core/component": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 2,
+     "lines": 211
+    },
+    "src/core/content": {
+     "cross_edges": 3,
+     "edges": 19,
+     "files": 8,
+     "lines": 1620
+    },
+    "src/core/control": {
+     "cross_edges": 2,
+     "edges": 51,
+     "files": 10,
+     "lines": 6582
+    },
+    "src/core/control_language": {
+     "cross_edges": 0,
+     "edges": 51,
+     "files": 11,
+     "lines": 5922
+    },
+    "src/core/damage": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 55
+    },
+    "src/core/diagnostics": {
+     "cross_edges": 7,
+     "edges": 19,
+     "files": 6,
+     "lines": 1764
+    },
+    "src/core/dispatcher": {
+     "cross_edges": 0,
+     "edges": 9,
+     "files": 4,
+     "lines": 482
+    },
+    "src/core/display": {
+     "cross_edges": 0,
+     "edges": 28,
+     "files": 13,
+     "lines": 2670
+    },
+    "src/core/docking": {
+     "cross_edges": 3,
+     "edges": 20,
+     "files": 10,
+     "lines": 4037
+    },
+    "src/core/document_view": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 1,
+     "lines": 281
+    },
+    "src/core/drag_engine": {
+     "cross_edges": 0,
+     "edges": 19,
+     "files": 5,
+     "lines": 3782
+    },
+    "src/core/drawing": {
+     "cross_edges": 2,
+     "edges": 42,
+     "files": 29,
+     "lines": 5402
+    },
+    "src/core/engine": {
+     "cross_edges": 12,
+     "edges": 202,
+     "files": 56,
+     "lines": 23258
+    },
+    "src/core/events": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 2,
+     "lines": 280
+    },
+    "src/core/failure": {
+     "cross_edges": 15,
+     "edges": 25,
+     "files": 4,
+     "lines": 872
+    },
+    "src/core/feedback": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 143
+    },
+    "src/core/form_language": {
+     "cross_edges": 0,
+     "edges": 46,
+     "files": 14,
+     "lines": 4911
+    },
+    "src/core/help": {
+     "cross_edges": 3,
+     "edges": 15,
+     "files": 5,
+     "lines": 2157
+    },
+    "src/core/host": {
+     "cross_edges": 1,
+     "edges": 56,
+     "files": 31,
+     "lines": 6293
+    },
+    "src/core/image": {
+     "cross_edges": 4,
+     "edges": 19,
+     "files": 11,
+     "lines": 1076
+    },
+    "src/core/interpolation": {
+     "cross_edges": 1,
+     "edges": 2,
+     "files": 2,
+     "lines": 324
+    },
+    "src/core/json": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 4,
+     "lines": 807
+    },
+    "src/core/layout": {
+     "cross_edges": 0,
+     "edges": 16,
+     "files": 10,
+     "lines": 5228
+    },
+    "src/core/live_surface": {
+     "cross_edges": 0,
+     "edges": 15,
+     "files": 8,
+     "lines": 771
+    },
+    "src/core/metrics": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 2,
+     "lines": 566
+    },
+    "src/core/pages": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 603
+    },
+    "src/core/resources": {
+     "cross_edges": 10,
+     "edges": 68,
+     "files": 21,
+     "lines": 8366
+    },
+    "src/core/scene": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 2,
+     "lines": 664
+    },
+    "src/core/scheduler": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 3,
+     "lines": 112
+    },
+    "src/core/schema": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 200
+    },
+    "src/core/semantics": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 2,
+     "lines": 364
+    },
+    "src/core/surface_material": {
+     "cross_edges": 0,
+     "edges": 9,
+     "files": 5,
+     "lines": 846
+    },
+    "src/core/surface_root": {
+     "cross_edges": 2,
+     "edges": 62,
+     "files": 26,
+     "lines": 4339
+    },
+    "src/core/text": {
+     "cross_edges": 16,
+     "edges": 71,
+     "files": 29,
+     "lines": 19652
+    },
+    "src/core/text_shaping": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 169
+    },
+    "src/core/theme": {
+     "cross_edges": 3,
+     "edges": 119,
+     "files": 29,
+     "lines": 15468
+    },
+    "src/core/theme_language": {
+     "cross_edges": 6,
+     "edges": 107,
+     "files": 31,
+     "lines": 20716
+    },
+    "src/core/thread_records": {
+     "cross_edges": 1,
+     "edges": 2,
+     "files": 2,
+     "lines": 36
+    },
+    "src/core/threading": {
+     "cross_edges": 7,
+     "edges": 8,
+     "files": 1,
+     "lines": 181
+    },
+    "src/core/timer": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 1,
+     "lines": 123
+    },
+    "src/core/types": {
+     "cross_edges": 2,
+     "edges": 26,
+     "files": 13,
+     "lines": 2869
+    },
+    "src/core/typography": {
+     "cross_edges": 1,
+     "edges": 3,
+     "files": 1,
+     "lines": 208
+    },
+    "src/core/visual_inspection": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 1,
+     "lines": 826
+    },
+    "src/core/window": {
+     "cross_edges": 9,
+     "edges": 192,
+     "files": 45,
+     "lines": 15376
+    },
+    "src/core/xml": {
+     "cross_edges": 0,
+     "edges": 10,
+     "files": 6,
+     "lines": 1278
+    },
+    "src/host": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 17
+    },
+    "src/host/headless": {
+     "cross_edges": 2,
+     "edges": 26,
+     "files": 10,
+     "lines": 1901
+    },
+    "src/host/linux": {
+     "cross_edges": 0,
+     "edges": 21,
+     "files": 10,
+     "lines": 723
+    },
+    "src/host/macos": {
+     "cross_edges": 0,
+     "edges": 43,
+     "files": 19,
+     "lines": 675
+    },
+    "src/host/surface": {
+     "cross_edges": 3,
+     "edges": 35,
+     "files": 13,
+     "lines": 5693
+    },
+    "src/host/web": {
+     "cross_edges": 0,
+     "edges": 11,
+     "files": 8,
+     "lines": 470
+    },
+    "src/host/windows": {
+     "cross_edges": 0,
+     "edges": 42,
+     "files": 14,
+     "lines": 341
+    },
+    "src/platform": {
+     "cross_edges": 7,
+     "edges": 7,
+     "files": 1,
+     "lines": 189
+    },
+    "src/plots/axis": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 34
+    },
+    "src/plots/colormap": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 241
+    },
+    "src/plots/mark_painters": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 186
+    },
+    "src/plots/plot3d_scene": {
+     "cross_edges": 8,
+     "edges": 10,
+     "files": 1,
+     "lines": 1359
+    },
+    "src/plots/plot_legend": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 145
+    },
+    "src/plots/plot_transform": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 78
+    },
+    "src/plots/plot_view_model": {
+     "cross_edges": 1,
+     "edges": 2,
+     "files": 1,
+     "lines": 434
+    },
+    "src/plots/scale": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 156
+    },
+    "src/plots/series_picker": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 23
+    },
+    "src/plots/series_ring_channel": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 127
+    },
+    "src/plots/series_view": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 68
+    },
+    "src/plots/signal_program": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 392
+    },
+    "src/plots/tick_generator": {
+     "cross_edges": 1,
+     "edges": 3,
+     "files": 1,
+     "lines": 619
+    },
+    "src/render/skia": {
+     "cross_edges": 54,
+     "edges": 142,
+     "files": 20,
+     "lines": 8712
+    },
+    "src/render/text": {
+     "cross_edges": 38,
+     "edges": 101,
+     "files": 26,
+     "lines": 6300
+    },
+    "src/runtime": {
+     "cross_edges": 2,
+     "edges": 5,
+     "files": 3,
+     "lines": 82
+    },
+    "src/runtime/application": {
+     "cross_edges": 2,
+     "edges": 10,
+     "files": 1,
+     "lines": 529
+    },
+    "src/runtime/offscreen": {
+     "cross_edges": 0,
+     "edges": 7,
+     "files": 1,
+     "lines": 94
+    },
+    "src/runtime/user_themes": {
+     "cross_edges": 8,
+     "edges": 16,
+     "files": 3,
+     "lines": 917
+    },
+    "src/surface/linux": {
+     "cross_edges": 5,
+     "edges": 76,
+     "files": 26,
+     "lines": 9716
+    },
+    "src/surface/macos": {
+     "cross_edges": 2,
+     "edges": 112,
+     "files": 43,
+     "lines": 11664
+    },
+    "src/surface/posix": {
+     "cross_edges": 7,
+     "edges": 12,
+     "files": 4,
+     "lines": 1234
+    },
+    "src/surface/web": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 2,
+     "lines": 422
+    },
+    "src/surface/windows": {
+     "cross_edges": 36,
+     "edges": 123,
+     "files": 42,
+     "lines": 18084
+    },
+    "stx_fontpack/include": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 4,
+     "lines": 299
+    },
+    "stx_fontpack/src": {
+     "cross_edges": 2,
+     "edges": 20,
+     "files": 11,
+     "lines": 8414
+    },
+    "stx_fontpack/tests": {
+     "cross_edges": 1,
+     "edges": 9,
+     "files": 2,
+     "lines": 1083
+    },
+    "stx_fontpack/tools": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 3,
+     "lines": 636
+    },
+    "tools": {
+     "cross_edges": 2,
+     "edges": 2,
+     "files": 1,
+     "lines": 620
+    },
+    "tools/d15_rewrite": {
+     "cross_edges": 0,
+     "edges": 14,
+     "files": 10,
+     "lines": 6493
+    },
+    "tools/font_metrics_differential": {
+     "cross_edges": 4,
+     "edges": 14,
+     "files": 9,
+     "lines": 1830
+    },
+    "tools/form_compiler": {
+     "cross_edges": 0,
+     "edges": 184,
+     "files": 6,
+     "lines": 992
+    },
+    "tools/house_policy_check": {
+     "cross_edges": 0,
+     "edges": 0,
+     "files": 1,
+     "lines": 1005
+    },
+    "tools/industrial_surfaces": {
+     "cross_edges": 0,
+     "edges": 9,
+     "files": 1,
+     "lines": 1617
+    },
+    "tools/localizable_plugin": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 3,
+     "lines": 1956
+    },
+    "tools/png_admission_probe": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 53
+    },
+    "tools/preview_capture": {
+     "cross_edges": 1,
+     "edges": 7,
+     "files": 1,
+     "lines": 336
+    },
+    "tools/property_codemod_fixtures": {
+     "cross_edges": 0,
+     "edges": 0,
+     "files": 2,
+     "lines": 34
+    },
+    "tools/stock_icon_generator": {
+     "cross_edges": 0,
+     "edges": 0,
+     "files": 1,
+     "lines": 1107
+    },
+    "tools/testdata": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 3,
+     "lines": 130
+    },
+    "tools/theme_check": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 201
+    }
+   },
+   "commit": "1ed2f277ad4a58f6abc71e3209e34922c488b376",
+   "cross_edges": 647,
+   "edges": 8864,
+   "files": 2173,
+   "lines": 656862,
+   "name": "gui_forms"
+  },
+  {
+   "areas": {
+    "stx_conv/benchmarks": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 2,
+     "lines": 345
+    },
+    "stx_conv/fuzz": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 241
+    },
+    "stx_conv/include": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 4,
+     "lines": 775
+    },
+    "stx_conv/src": {
+     "cross_edges": 1,
+     "edges": 45,
+     "files": 20,
+     "lines": 5215
+    },
+    "stx_conv/tests": {
+     "cross_edges": 0,
+     "edges": 19,
+     "files": 15,
+     "lines": 2921
+    },
+    "stx_conv/tools": {
+     "cross_edges": 0,
+     "edges": 7,
+     "files": 1,
+     "lines": 68
+    },
+    "stx_map/fuzz": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 96
+    },
+    "stx_map/include": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 4,
+     "lines": 266
+    },
+    "stx_map/src": {
+     "cross_edges": 0,
+     "edges": 8,
+     "files": 7,
+     "lines": 3553
+    },
+    "stx_map/tests": {
+     "cross_edges": 0,
+     "edges": 8,
+     "files": 2,
+     "lines": 832
+    },
+    "stx_png/fuzz": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 76
+    },
+    "stx_png/include": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 3,
+     "lines": 223
+    },
+    "stx_png/src": {
+     "cross_edges": 0,
+     "edges": 9,
+     "files": 4,
+     "lines": 1576
+    },
+    "stx_png/tests": {
+     "cross_edges": 2,
+     "edges": 13,
+     "files": 5,
+     "lines": 981
+    },
+    "stx_raster3d/include": {
+     "cross_edges": 0,
+     "edges": 12,
+     "files": 7,
+     "lines": 748
+    },
+    "stx_raster3d/src": {
+     "cross_edges": 0,
+     "edges": 8,
+     "files": 5,
+     "lines": 2102
+    },
+    "stx_raster3d/tests": {
+     "cross_edges": 0,
+     "edges": 8,
+     "files": 1,
+     "lines": 832
+    },
+    "stx_rtf2md/fuzz": {
+     "cross_edges": 0,
+     "edges": 8,
+     "files": 2,
+     "lines": 400
+    },
+    "stx_rtf2md/include": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 4,
+     "lines": 466
+    },
+    "stx_rtf2md/src": {
+     "cross_edges": 0,
+     "edges": 17,
+     "files": 10,
+     "lines": 6919
+    },
+    "stx_rtf2md/tests": {
+     "cross_edges": 0,
+     "edges": 16,
+     "files": 5,
+     "lines": 1685
+    },
+    "stx_skia/include": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 3,
+     "lines": 123
+    },
+    "stx_skia/skia": {
+     "cross_edges": 12,
+     "edges": 3163,
+     "files": 509,
+     "lines": 124576
+    },
+    "stx_skia/src": {
+     "cross_edges": 0,
+     "edges": 8,
+     "files": 4,
+     "lines": 313
+    },
+    "stx_skia/tests": {
+     "cross_edges": 0,
+     "edges": 821,
+     "files": 106,
+     "lines": 30314
+    },
+    "stx_vorbis/bench": {
+     "cross_edges": 1,
+     "edges": 4,
+     "files": 3,
+     "lines": 341
+    },
+    "stx_vorbis/fuzz": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 122
+    },
+    "stx_vorbis/include": {
+     "cross_edges": 1,
+     "edges": 4,
+     "files": 6,
+     "lines": 341
+    },
+    "stx_vorbis/src": {
+     "cross_edges": 0,
+     "edges": 25,
+     "files": 17,
+     "lines": 2956
+    },
+    "stx_vorbis/tests": {
+     "cross_edges": 3,
+     "edges": 19,
+     "files": 8,
+     "lines": 1009
+    },
+    "stx_vorbis/third_party": {
+     "cross_edges": 1,
+     "edges": 7,
+     "files": 6,
+     "lines": 2054
+    },
+    "stx_vorbis/tools": {
+     "cross_edges": 2,
+     "edges": 4,
+     "files": 3,
+     "lines": 173
+    },
+    "stx_zlib/bench": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 3,
+     "lines": 1246
+    },
+    "stx_zlib/fuzz": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 121
+    },
+    "stx_zlib/include": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 3,
+     "lines": 340
+    },
+    "stx_zlib/src": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 3,
+     "lines": 1683
+    },
+    "stx_zlib/tests": {
+     "cross_edges": 0,
+     "edges": 8,
+     "files": 6,
+     "lines": 1089
+    },
+    "tools/codec_bench": {
+     "cross_edges": 1,
+     "edges": 6,
+     "files": 5,
+     "lines": 357
+    },
+    "tools/resampler_face_study": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 895
+    }
+   },
+   "commit": "0fc2a32b393b0d6fca8f69026a2a84adc3ed5012",
+   "cross_edges": 24,
+   "edges": 4277,
+   "files": 792,
+   "lines": 198373,
+   "name": "stx"
+  },
+  {
+   "areas": {
+    "appliance/shim": {
+     "cross_edges": 0,
+     "edges": 12,
+     "files": 6,
+     "lines": 1196
+    },
+    "include/stxlib": {
+     "cross_edges": 0,
+     "edges": 307,
+     "files": 70,
+     "lines": 13318
+    },
+    "include/stxlib/detail": {
+     "cross_edges": 0,
+     "edges": 6,
+     "files": 6,
+     "lines": 385
+    },
+    "proofs/b1": {
+     "cross_edges": 0,
+     "edges": 50,
+     "files": 41,
+     "lines": 2414
+    },
+    "proofs/d": {
+     "cross_edges": 0,
+     "edges": 18,
+     "files": 12,
+     "lines": 1152
+    },
+    "proofs/esbmc": {
+     "cross_edges": 0,
+     "edges": 10,
+     "files": 6,
+     "lines": 637
+    },
+    "runtime/common": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 202
+    },
+    "runtime/init": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 1,
+     "lines": 580
+    },
+    "runtime/net": {
+     "cross_edges": 0,
+     "edges": 27,
+     "files": 13,
+     "lines": 2405
+    },
+    "runtime/package": {
+     "cross_edges": 0,
+     "edges": 29,
+     "files": 15,
+     "lines": 3614
+    },
+    "runtime/store": {
+     "cross_edges": 0,
+     "edges": 11,
+     "files": 5,
+     "lines": 786
+    },
+    "runtime/supervisor": {
+     "cross_edges": 0,
+     "edges": 177,
+     "files": 66,
+     "lines": 20244
+    },
+    "runtime/web": {
+     "cross_edges": 0,
+     "edges": 70,
+     "files": 23,
+     "lines": 10729
+    },
+    "src/algorithms": {
+     "cross_edges": 0,
+     "edges": 33,
+     "files": 13,
+     "lines": 4711
+    },
+    "src/algorithms/glyphs": {
+     "cross_edges": 0,
+     "edges": 94,
+     "files": 42,
+     "lines": 20895
+    },
+    "src/algorithms/markdown": {
+     "cross_edges": 0,
+     "edges": 15,
+     "files": 12,
+     "lines": 5890
+    },
+    "src/algorithms/math": {
+     "cross_edges": 0,
+     "edges": 79,
+     "files": 31,
+     "lines": 7626
+    },
+    "src/algorithms/stx_btree": {
+     "cross_edges": 0,
+     "edges": 81,
+     "files": 25,
+     "lines": 12653
+    },
+    "src/algorithms/textlayout": {
+     "cross_edges": 0,
+     "edges": 14,
+     "files": 6,
+     "lines": 7507
+    },
+    "src/core": {
+     "cross_edges": 0,
+     "edges": 205,
+     "files": 55,
+     "lines": 10048
+    },
+    "src/hosted": {
+     "cross_edges": 0,
+     "edges": 53,
+     "files": 16,
+     "lines": 965
+    },
+    "src/hosted/c_library": {
+     "cross_edges": 0,
+     "edges": 1,
+     "files": 1,
+     "lines": 47
+    },
+    "src/hosted/cxx_runtime": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 2,
+     "lines": 105
+    },
+    "src/hosted/elf": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 1,
+     "lines": 113
+    },
+    "src/hosted/emscripten": {
+     "cross_edges": 0,
+     "edges": 21,
+     "files": 10,
+     "lines": 1082
+    },
+    "src/hosted/freebsd": {
+     "cross_edges": 0,
+     "edges": 9,
+     "files": 2,
+     "lines": 490
+    },
+    "src/hosted/linux": {
+     "cross_edges": 0,
+     "edges": 3,
+     "files": 1,
+     "lines": 129
+    },
+    "src/hosted/macos": {
+     "cross_edges": 0,
+     "edges": 4,
+     "files": 2,
+     "lines": 161
+    },
+    "src/hosted/posix": {
+     "cross_edges": 0,
+     "edges": 64,
+     "files": 19,
+     "lines": 3900
+    },
+    "src/hosted/windows": {
+     "cross_edges": 0,
+     "edges": 457,
+     "files": 141,
+     "lines": 18683
+    },
+    "src/hosted/windows_msvc_startup": {
+     "cross_edges": 0,
+     "edges": 24,
+     "files": 17,
+     "lines": 1248
+    },
+    "src/state": {
+     "cross_edges": 0,
+     "edges": 16,
+     "files": 3,
+     "lines": 1512
+    },
+    "src/state/stx_minmallocpp": {
+     "cross_edges": 0,
+     "edges": 14,
+     "files": 10,
+     "lines": 2786
+    },
+    "src/zones": {
+     "cross_edges": 0,
+     "edges": 0,
+     "files": 1,
+     "lines": 5837
+    },
+    "tests": {
+     "cross_edges": 0,
+     "edges": 335,
+     "files": 84,
+     "lines": 47750
+    },
+    "tests/msvc_runtime": {
+     "cross_edges": 0,
+     "edges": 27,
+     "files": 21,
+     "lines": 1688
+    },
+    "tests/reference": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 6,
+     "lines": 1552
+    },
+    "tests/stx_btree": {
+     "cross_edges": 0,
+     "edges": 28,
+     "files": 10,
+     "lines": 4763
+    },
+    "tests/windows_msvc_startup": {
+     "cross_edges": 0,
+     "edges": 2,
+     "files": 6,
+     "lines": 303
+    },
+    "tools/math": {
+     "cross_edges": 0,
+     "edges": 5,
+     "files": 5,
+     "lines": 586
+    },
+    "tools/windows_libcxx": {
+     "cross_edges": 0,
+     "edges": 0,
+     "files": 1,
+     "lines": 42
+    }
+   },
+   "commit": "b78906e7f1fb23cfa21713a6c46d22af1e4e81e9",
+   "cross_edges": 0,
+   "edges": 2316,
+   "files": 808,
+   "lines": 220734,
+   "name": "stxlib"
+  }
+ ],
+ "schema": 1,
+ "unresolved": {
+  "macro": 2,
+  "not_found": 203,
+  "system": 12878
+ }
+}

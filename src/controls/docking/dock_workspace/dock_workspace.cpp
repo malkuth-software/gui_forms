@@ -1,4 +1,5 @@
 #include "gui_forms/controls/dock_workspace.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/application/workspace_transaction/workspace_transaction.hpp"
 #include "gui_forms/commands/command_route/command_route.hpp"
@@ -507,7 +508,9 @@ DockCloseOutcome DockWorkspace::run_close() {
         DockDocumentClosing closing{};
         closing.documents = raise.lend_view(std::span<const DockPanelId>(asked.data(), asked.size()));
         closing.cause = request.cause;
-        document_closing_.emit(closing);
+        if (!detail::call_out(detail::CallOutCaller::of(*this), document_closing_, closing)) {
+            return DockCloseOutcome::cancelled;
+        }
         // A handler may have disposed the workspace, which drops the
         // request.
         if (!is_alive() || !close_request_) return DockCloseOutcome::cancelled;
@@ -658,7 +661,8 @@ Control::Ptr DockWorkspace::create_panel_content(const DockPanelId& panel) {
     creation.panel = panel;
     // Copied: the factory may register panels, which moves the entries.
     const Delegate<DockPanelCreation&> factory = (*entry).registration.factory;
-    factory(creation);
+    // The factory is application code: it may release the workspace.
+    if (!detail::call_out_to(detail::CallOutCaller::of(*this), factory, creation)) return {};
     if (!creation.content) return {};
     entry = find_entry(panel);
     if (entry == nullptr) return {};
@@ -708,7 +712,7 @@ void DockWorkspace::set_track(DockActivationTrack track, const stxlib::Optional<
     change.new_panel = panel;
     change.cause = cause;
     held = panel;
-    activation_changed_.emit(change);
+    gui_forms::detail::call_out_last(activation_changed_, change);
 }
 
 void DockWorkspace::note_active(const DockPanelId& panel, DockActivationCause cause) {

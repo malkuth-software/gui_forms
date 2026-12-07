@@ -1,5 +1,7 @@
 #include "../support/drawing_support.hpp"
 
+namespace gui_drawing {
+
 Pen::Pen(Color color, double width) : color_(color), width_(width) {
     require_pen_width(width);
 }

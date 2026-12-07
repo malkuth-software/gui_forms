@@ -2,12 +2,13 @@
 #include "stxlib/math.hpp"
 
 #include "gui_forms/control.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <numbers>
+#include <string_view>
 
 namespace gui_forms::detail {
 
@@ -62,7 +63,8 @@ void paint_ring(Painter& painter, const Control& owner, const RingPlacement& rin
         const bool is_lit = offset < lit;
         dot.bounds = ring_dot_bounds(ring, index, lighting.count);
         dot.role = is_lit ? lighting.lit_role : PartRole::track;
-        dot.key.set(PartKey{is_lit ? lighting.lit_part : std::string_view{"track"}, {}, {}});
+        const std::string_view part = is_lit ? lighting.lit_part : std::string_view{"track"};
+        dot.key.set(PartKey{part, {}, stxlib::Optional<std::size_t>::of(index)});
         dot.states = is_lit ? lit_states : states;
         paint_part(painter, owner, dot);
     }

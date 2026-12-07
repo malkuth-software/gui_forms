@@ -56,7 +56,7 @@ Related types
    * - :cpp:class:`BlendFrameCounters <gui_forms::BlendFrameCounters>`
      - One painted frame's counts, or a sum of frames' (add_blend_frame).
    * - :cpp:class:`BlendHeatMapView <gui_forms::BlendHeatMapView>`
-     - A window's planes as the last counted frames left them, borrowed from the window until its next paint: ``height`` rows of ``width`` bytes each, depth (saturating at 255) and class (blend_class_* bits).
+     - A window's planes as the last counted frames left them, borrowed from the window until its next paint: ``height`` rows of ``width`` bytes each, depth (saturating at 255) and class (blend_class\_\* bits).
    * - :cpp:class:`BlendStudyPlanes <gui_forms::BlendStudyPlanes>`
      - The planes and the frame's counts (owned by the window while its study is on).
    * - :cpp:class:`BlendStudySnapshot <gui_forms::BlendStudySnapshot>`
@@ -90,7 +90,7 @@ Related types
    * - :cpp:class:`DisplayChunkInfo <gui_forms::DisplayChunkInfo>`
      - DisplayChunkInfo exposes immutable generation, paint plane, logical bounds, and command count for one retained recording without exposing its private commands.
    * - :cpp:class:`DisplayTiming <gui_forms::DisplayTiming>`
-     - One window's display timing as its host last reported it (design note frame-source, section 2): frames are shown at presentation_phase + k * refresh_period for whole k.
+     - One window's display timing as its host last reported it (design note frame-source, section 2): frames are shown at presentation_phase + k \* refresh_period for whole k.
    * - :cpp:class:`DisplayTimingEstimator <gui_forms::DisplayTimingEstimator>`
      - Display timing measured from the times a host's presentations completed, for a host whose system reports no timing (design note frame-source, section 4): an X11 copy presenter without Present, the shared single-surface manager, a vertical-blank waiter that stamps each refresh.
    * - :cpp:class:`FocusedControlChange <gui_forms::FocusedControlChange>`
@@ -101,6 +101,10 @@ Related types
      - FocusScopeId is a nonzero monotonically assigned transient-containment identity.
    * - :cpp:class:`FocusScopeOptions <gui_forms::FocusScopeOptions>`
      - FocusScopeOptions independently controls containment, prior-focus restoration, and first-descendant focus on open.
+   * - :cpp:class:`FrameDrawCounts <gui_forms::FrameDrawCounts>`
+     - What the last completed paint pass drew (SurfaceRoot::frame_draw_counts; the draw engine's measurement, D-0): the controls the draw walk scanned, the chunks it replayed, the commands issued to the host painter, and the state calls among them (save, restore, translate and the clips).
+   * - :cpp:class:`FrameEngineCounts <gui_forms::FrameEngineCounts>`
+     - What the frame's engines did when the frame was last prepared (SurfaceRoot::frame_engine_counts; structure refactor E-5): the controls the describe engine visited (each owing a description: described, deferred or gone), the controls it described (their routines run), and the controls presented again from their specifications.
    * - :cpp:class:`FramePollResult <gui_forms::FramePollResult>`
      - FramePollResult reports deadline, motion-clock, UI-timer, coalescing, callback-fault, reentrancy, damage, occlusion, and next-wake outcomes for one host poll.
    * - :cpp:class:`FrameRequestToken <gui_forms::FrameRequestToken>`
@@ -224,7 +228,7 @@ Related types
    * - :cpp:class:`WindowCapabilities <gui_forms::WindowCapabilities>`
      - Every Window chrome capability, in the order Window takes them.
    * - :cpp:class:`WindowCapture <gui_forms::WindowCapture>`
-     - A window's picture (Window::capture_window): its logical size, the scale it was drawn at and its pixels, ``pixel_height`` rows of ``pixel_width`` premultiplied BGRA pixels, tightly packed (pixel_width * 4 bytes a row).
+     - A window's picture (Window::capture_window): its logical size, the scale it was drawn at and its pixels, ``pixel_height`` rows of ``pixel_width`` premultiplied BGRA pixels, tightly packed (pixel_width \* 4 bytes a row).
    * - :cpp:class:`WindowCaptureOptions <gui_forms::WindowCaptureOptions>`
      - What Window::capture_window draws (owner request 2026-11-09, the product ports: screenshots and tests).
    * - :cpp:class:`WindowChrome <gui_forms::WindowChrome>`
@@ -547,7 +551,7 @@ Related types
 
    ``#include <gui_forms/diagnostics/blend_study/blend_study.hpp>`` (:src:`source <include/gui_forms/diagnostics/blend_study/blend_study.hpp>`)
 
-   A window's planes as the last counted frames left them, borrowed from the window until its next paint: ``height`` rows of ``width`` bytes each, depth (saturating at 255) and class (blend_class_* bits). A pixel outside every painted rectangle keeps what the frame that last painted it left.
+   A window's planes as the last counted frames left them, borrowed from the window until its next paint: ``height`` rows of ``width`` bytes each, depth (saturating at 255) and class (blend_class\_\* bits). A pixel outside every painted rectangle keeps what the frame that last painted it left.
 
    .. cpp:member:: BlendStudyMode mode
 
@@ -962,7 +966,7 @@ Related types
 
    ``#include <gui_forms/scheduler/display_timing/display_timing.hpp>`` (:src:`source <include/gui_forms/scheduler/display_timing/display_timing.hpp>`)
 
-   One window's display timing as its host last reported it (design note frame-source, section 2): frames are shown at presentation_phase + k * refresh_period for whole k. A display link reports its target time as the phase on every tick; a fixed rate has its phase at the clock's epoch.
+   One window's display timing as its host last reported it (design note frame-source, section 2): frames are shown at presentation_phase + k \* refresh_period for whole k. A display link reports its target time as the phase on every tick; a fixed rate has its phase at the clock's epoch.
 
 
    .. rubric:: Properties
@@ -1107,6 +1111,120 @@ Related types
    .. cpp:member:: bool focus_first
 
       If the previous focus is outside the scope, focus the first eligible descendant in stable retained-tree order. Default: ``{true}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: FrameDrawCounts final
+
+   ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
+
+   What the last completed paint pass drew (SurfaceRoot::frame_draw_counts; the draw engine's measurement, D-0): the controls the draw walk scanned, the chunks it replayed, the commands issued to the host painter, and the state calls among them (save, restore, translate and the clips). Written by the paint pass that completes, and by a capture at the window's own scale (gathered from the plan as a frame is); read by the cost benchmarks and the app gates.
+
+   .. cpp:member:: std::uint64_t controls_scanned
+
+   .. cpp:member:: std::uint64_t chunks_replayed
+
+   .. cpp:member:: std::uint64_t commands
+
+   .. cpp:member:: std::uint64_t state_calls
+
+   .. cpp:member:: bool through_transaction
+
+      Whether the frame took the transaction (recorded, then replayed: SurfaceRoot::frame_takes_transaction) rather than handing its batch to the host painter.
+
+   .. cpp:member:: std::uint64_t entries_rewritten
+
+      The kept draw order's entries rewritten in place since the paint pass before (D-2b): a scroll or a move rewrites its subtree's range, not the window's lists.
+
+   .. cpp:member:: std::uint64_t items
+
+      The frame batch (D-3): its items and their bytes (items times the item's fixed size).
+
+   .. cpp:member:: std::uint64_t batch_bytes
+
+   .. cpp:member:: bool through_plan
+
+      The window's plan, Gather and Generate (drawing plan, sub-plans 2, 5, 10 and 12). ``through_plan``: the root's planes were gathered from the plan (every frame at the window's own scale); a frame that takes the transaction keeps today's walk and counts none of what follows.
+
+   .. cpp:member:: std::array<std::uint64_t, 16> items_by_kind
+
+      The items Gather handed to Generate, by kind (the index is the private PaintItemKind's value: fill 0, pixels 1, coverage 2, shape 3, gradient 4, shadow 5, glyphs 6, the four scope kinds 7 to 10, live 12). Index 11, the removed legacy kind, and 13 to 15 stay zero.
+
+   .. cpp:member:: std::uint64_t plan_items
+
+      The plan's items over every plane, and those placed again since the pass before (a picture recorded again, a subtree moved, a build).
+
+   .. cpp:member:: std::uint64_t plan_items_placed
+
+   .. cpp:member:: std::uint64_t gather_touched
+
+      The items Gather read from the plan's grid (a hover reads only the cells under its region), and those it handed on.
+
+   .. cpp:member:: std::uint64_t gathered_items
+
+   .. cpp:member:: std::uint64_t runs
+
+      Runs Generate drew (consecutive items of one kind and level).
+
+   .. cpp:member:: std::uint64_t legacy_items
+
+      Always zero (LEGACY_INVENTORY R1 removed the legacy kind, its command ranges and the whole pictures a frame replayed); kept so the public layout does not change: the legacy items and their commands, and the whole pictures and their commands.
+
+   .. cpp:member:: std::uint64_t legacy_commands
+
+   .. cpp:member:: std::uint64_t whole_items
+
+   .. cpp:member:: std::uint64_t whole_commands
+
+   .. cpp:member:: std::uint64_t dropped_calls
+
+      Recorded calls the recorder left out of the lists of the pictures in the window's plan, with no item, because the painter draws nothing for them (refused input: an invalid path, too few points, an empty batch, an invalid pattern or style; a transform group whose map is not valid; a call with no kind). Counted once per picture as placed, over every plane; nothing is drawn for them, by the list or by replay.
+
+   .. cpp:member:: std::uint64_t hidden_items
+
+      Items Gather met under the region and did not hand on because a later item covers them, and their area in device pixels.
+
+   .. cpp:member:: double hidden_area
+
+   .. cpp:member:: std::uint64_t levels
+
+      One more than the highest level among the items handed on.
+
+   .. cpp:member:: std::uint64_t runs_to_workers
+
+      Runs Generate sent to worker threads, and items it could not draw.
+
+   .. cpp:member:: std::uint64_t dropped_items
+
+   .. cpp:member:: std::uint64_t kernel_items
+
+      The routes (FrameGenerateCounts), counted on every frame, one that takes the transaction too: items the raster's kernels drew, items drawn by replaying the recorded call they came from and those replays' commands, and window-chunk commands replayed as recorded.
+
+   .. cpp:member:: std::uint64_t by_call_items
+
+   .. cpp:member:: std::uint64_t by_call_commands
+
+   .. cpp:member:: std::uint64_t window_chunk_commands
+
+   .. cpp:member:: std::uint64_t chunks_prepared
+
+      The chunks prepared for this frame before its draw (K-2, Painter::prepare_commands: a chunk recorded again or placed at a new scale or subpixel phase), and the time that took.
+
+   .. cpp:member:: std::uint64_t prepare_nanoseconds
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: FrameEngineCounts final
+
+   ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
+
+   What the frame's engines did when the frame was last prepared (SurfaceRoot::frame_engine_counts; structure refactor E-5): the controls the describe engine visited (each owing a description: described, deferred or gone), the controls it described (their routines run), and the controls presented again from their specifications. Each prepare_frame that runs starts them again, so they are read after take_damage and before paint (which prepares the frame again).
+
+   .. cpp:member:: std::uint64_t visited
+
+   .. cpp:member:: std::uint64_t described
+
+   .. cpp:member:: std::uint64_t presented
 
 .. cpp:namespace:: gui_forms
 
@@ -1392,7 +1510,7 @@ Related types
 
    .. cpp:function:: Value* allocate(std::size_t count)
 
-      Storage for ``count`` values, uninitialized. std::bad_array_new_length when count * sizeof(Value) overflows; std::bad_alloc when refused.
+      Storage for ``count`` values, uninitialized. std::bad_array_new_length when count \* sizeof(Value) overflows; std::bad_alloc when refused.
 
    .. cpp:function:: void deallocate(Value* values, std::size_t) noexcept
 
@@ -2600,7 +2718,7 @@ Related types
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
-   A window's picture (Window::capture_window): its logical size, the scale it was drawn at and its pixels, ``pixel_height`` rows of ``pixel_width`` premultiplied BGRA pixels, tightly packed (pixel_width * 4 bytes a row). The capture owns its pixels.
+   A window's picture (Window::capture_window): its logical size, the scale it was drawn at and its pixels, ``pixel_height`` rows of ``pixel_width`` premultiplied BGRA pixels, tightly packed (pixel_width \* 4 bytes a row). The capture owns its pixels.
 
    .. cpp:member:: Size logical_size
 
@@ -3233,6 +3351,8 @@ Enumerations
    .. cpp:enumerator:: accessibility
 
    .. cpp:enumerator:: layout
+
+   .. cpp:enumerator:: style
 
 .. cpp:namespace:: gui_forms
 
@@ -3953,7 +4073,11 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr Dirty style_only
 
-   Value: ``Dirty::paint``.
+   Value: ``Dirty::style | Dirty::paint``.
+
+.. cpp:var:: constexpr Dirty content
+
+   What a write that changes what the parts are made of marks. Value: ``Dirty::style | Dirty::paint``.
 
 .. cpp:var:: constexpr Dirty resource_content
 
@@ -3961,7 +4085,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr Dirty conservative_subtree
 
-   Value: ``Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics | Dirty::accessibility``.
+   Value: ``Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics | Dirty::accessibility | Dirty::style``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4151,7 +4275,7 @@ Functions, constants and aliases
 
 .. cpp:function:: FrameTime next_on_grid(FrameTime phase, FrameInterval period, FrameTime after) noexcept
 
-   The first instant phase + k * period strictly after ``after`` (k may be negative). ``period`` must be positive.
+   The first instant phase + k \* period strictly after ``after`` (k may be negative). ``period`` must be positive.
 
 .. cpp:function:: FrameTime next_presentation(const DisplayTiming& timing, FrameTime now) noexcept
 

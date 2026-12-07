@@ -254,6 +254,41 @@ path = "src/core/resources/fonts/bundled_font_set.cpp"
 function = "run_pool_workers"
 kind = "thread"
 
+# Generate's pool task entry: an item whose kernel scratch cannot be held is
+# a result, counted dropped (FrameGenerateCounts::dropped); the frame goes on.
+[[edge]]
+path = "src/render/frame/frame_generate.cpp"
+function = "run_worker"
+kind = "thread"
+
+# -- host frame paths (THROW_INVENTORY II.1) -------------------------------------
+#
+# The frame work a host runs outside its OS callbacks: layout, paint and
+# posted work run application code there, so each goes through a fail-fast
+# gate (call_failing_fast) as the window procedure, the X event and the
+# AppKit entries do. Listed although src/surface/** is exempt below, so the
+# ledger names every edge a client exception can end at.
+
+[[edge]]
+path = "src/surface/windows/application/windows_host.cpp"
+function = "WindowsHostState::present_pending_frame"
+kind = "host_frame"
+
+[[edge]]
+path = "src/surface/linux/application/linux_host.cpp"
+function = "Runtime::step"
+kind = "host_frame"
+
+[[edge]]
+path = "src/surface/macos/view/macos_view.mm"
+function = "scheduled_wake_fired"
+kind = "host_frame"
+
+[[edge]]
+path = "src/surface/macos/services/appkit_host_services.mm"
+function = "cancel_panel_on_main|cancel_alert_on_main"
+kind = "host_frame"
+
 # -- recorded deviations ----------------------------------------------------------
 
 [[exempt]]

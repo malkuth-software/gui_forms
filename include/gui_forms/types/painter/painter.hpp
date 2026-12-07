@@ -5,6 +5,7 @@
 #include "gui_forms/types/paint_marks/paint_marks.hpp"
 #include "gui_forms/types/paint_path/paint_path.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
+#include "gui_forms/types/scale_frame/scale_frame.hpp"
 #include "gui_forms/typography.hpp"
 #include "gui_forms/typography/shaping_workspace/shaping_workspace.hpp"
 
@@ -187,6 +188,11 @@ inline constexpr std::size_t maximum_hatch_squares = 65536U;
 // positive) about `center`, as Painter::fill_focal_radial_gradient
 // requires; false for radii that are not positive or a non-finite result.
 [[nodiscard]] GUI_FORMS_API bool focus_inside_ellipse(Point center, Size radii, Point focus) noexcept;
+// Whether the focal ellipse of focus_radius * `radii` about `focus` lies
+// strictly inside the ellipse of `radii` about `center`: in the ellipse's
+// unit circle, |focus| + focus_radius < 1 with focus_radius at least 0.
+[[nodiscard]] GUI_FORMS_API bool focal_circle_inside_ellipse(Point center, Size radii, Point focus,
+                                                             double focus_radius) noexcept;
 
 // How draw_text_utf8_fitted shortens text that does not fit: cut it at
 // the last code point that fits, or cut it so U+2026 fits after it.
@@ -232,6 +238,169 @@ struct GUI_FORMS_API ImageDrawOpacity final {
     bool drawn_as_copy{};
 };
 
+namespace detail {
+class DisplayChunk;
+struct ClipShapeCoverage;
+} // namespace detail
+
+// What one item of a frame batch is (FrameBatchItem).
+enum class FrameBatchItemKind : std::uint8_t {
+    chunk,
+    window_chunk,
+    group_begin,
+    group_end,
+    paint_item,
+};
+
+// One item of a frame batch (the draw engine, D-3): fixed size, owning
+// nothing. Items lie in drawing order.
+// - A chunk item draws a control's display chunk: `chunk`, borrowed for
+//   the call (the window holds it until draw_frame returns), placed by
+//   `frame` (its origin and scale in the batch's coordinates) and drawn
+//   within `clip` (the batch's coordinates), which is `local_clip` in the
+//   chunk's own coordinates as the window computed it.
+// - A window chunk item draws what the window draws itself (the backplane,
+//   the model veil, the band): `chunk`, recorded in the batch's
+//   coordinates with its own clips, replayed as it is.
+// - A group's begin opens a paint group: `bounds`, `composite`, `isolated`
+//   and FrameBatch::effects[`effect`] (none when `effect` is
+//   no_frame_batch_effect), composited within `clip` when `clipped`.
+//   `skip` is the index one past its end. Its end closes it.
+// - A paint item (the window's plan, drawing plan sub-plan 2) draws item
+//   `paint_index` of the chunk's paint list, placed and clipped as a chunk
+//   item is; `level` is its level in the plan (items of one level do not
+//   overlap). Consecutive paint items of one chunk under the
+//   same frame and clip share one save and clip (a group or shaped clip
+//   the list opens closes within the run).
+inline constexpr std::uint32_t no_frame_batch_effect = 0xffffffffU;
+struct GUI_FORMS_API FrameBatchItem final {
+    FrameBatchItemKind kind{FrameBatchItemKind::chunk};
+    bool clipped{};
+    bool isolated{};
+    PaintGroupComposite composite{PaintGroupComposite::source_over};
+    std::uint32_t skip{};
+    std::uint32_t effect{no_frame_batch_effect};
+    std::uint32_t paint_index{0xffffffffU};
+    std::uint32_t level{};
+    const detail::DisplayChunk* chunk{};
+    ScaleFrame frame{};
+    Rect clip{};
+    Rect local_clip{};
+    Rect bounds{};
+};
+
+// What Generate did with a frame batch's paint items (drawing plan,
+// sub-plans 10 and 12), added to by Painter::draw_frame when the batch
+// lends it (FrameBatch::generated): the runs (a run is consecutive items of
+// one kind in one level), legacy_items and legacy_commands (always zero
+// since the legacy kind was removed; kept for the public layout), the runs
+// sent to worker threads, and the items not drawn because the
+// painter has no way to draw their kind (a coverage mask, a material
+// raster with no raster). Then the routes the items
+// took (the kernel lab's counters, and two of the three LEGACY_INVENTORY
+// section 4.5 asks for; the third, a frame that took the transaction, is
+// FrameDrawCounts::through_transaction): the items a raster's kernels
+// drew, the items the default drew by replaying the recorded call they
+// came from and the commands those replays issued, and the commands of
+// window chunks the default replayed as recorded.
+// A path its owner keeps alive and never changes: `path`'s spans borrow
+// `owner`'s storage for as long as `owner` lives. A recording keeps the owner
+// instead of copying the path (Painter::fill_shared_path), so one path
+// serves every instance of it and every present (a drawing's geometry,
+// DESIGN_OUTPUT_FIRST.md section 6). `owner` is null only for a path that is
+// not shared, which the painter copies as it copies any path.
+struct GUI_FORMS_API SharedPaintPath final {
+    std::shared_ptr<const void> owner{};
+    PaintPathView path{};
+};
+
+// A gradient's colours prepared by its producer (stx_svg's drawings sample
+// them once when they are read): the stops' offsets and, for each span
+// between two stops, ramp_steps + 1 premultiplied BGRA8 words sampled evenly
+// across it (gradient_ramp_steps; one word for a single stop), in whatever
+// interpolation space the producer chose. Borrowed from `owner`, which keeps
+// them alive and unchanged.
+inline constexpr std::uint32_t gradient_ramp_steps = 64U;
+struct GUI_FORMS_API PreparedGradientRamp final {
+    std::shared_ptr<const void> owner{};
+    std::span<const float> offsets{};
+    std::span<const std::uint32_t> samples{};
+};
+
+// Whether `ramp` is well formed: an owner, one to 64 offsets rising within
+// 0 to 1, and gradient_ramp_steps + 1 samples a span (one for one offset).
+[[nodiscard]] GUI_FORMS_API bool valid_prepared_gradient_ramp(const PreparedGradientRamp& ramp) noexcept;
+
+enum class PreparedGradientKind : std::uint8_t { linear, radial, focal };
+
+// A gradient fill with a prepared ramp (Painter::fill_prepared_gradient):
+// over `rect`, linear from `start` to `end`; radial about `start` with
+// `radii`; focal as fill_focal_radial_gradient, about `start` with `radii`
+// from `focus`, or with `focus_radius` above 0 from the focal ellipse of
+// focus_radius * `radii` about `focus` (SVG 2's fr: offset t on the ellipse
+// of (focus_radius + t * (1 - focus_radius)) * `radii` centred at
+// focus + t * (start - focus), the two-point conical gradient), which must
+// lie strictly inside the end ellipse (focal_circle_inside_ellipse);
+// `spread` beyond. `stops` are the same colours as plain stops (at most
+// maximum_gradient_stops), for painters that draw from stops.
+struct GUI_FORMS_API PreparedGradientFill final {
+    PreparedGradientKind kind{PreparedGradientKind::linear};
+    Rect rect{};
+    Point start{};
+    Point end{};
+    Size radii{};
+    Point focus{};
+    double focus_radius{0.0};
+    GradientSpreadMode spread{GradientSpreadMode::pad};
+    std::span<const GradientStop> stops{};
+    PreparedGradientRamp ramp{};
+};
+
+struct GUI_FORMS_API FrameGenerateCounts final {
+    std::uint64_t runs{};
+    std::uint64_t legacy_items{};
+    std::uint64_t legacy_commands{};
+    std::uint64_t runs_to_workers{};
+    std::uint64_t dropped{};
+    std::uint64_t kernel_items{};
+    std::uint64_t by_call_items{};
+    std::uint64_t by_call_commands{};
+    std::uint64_t window_chunk_commands{};
+};
+
+// A whole frame's drawing (Painter::draw_frame): the items in drawing order,
+// the group effects they name by index, the rectangles the frame paints and
+// the device scale, all borrowed for the call. `stale` (one byte per item,
+// zero on entry) is written by the call: 1 where a chunk item's prepared
+// text was stale and drew nothing (the window then owes its control a
+// description). Plain, owning nothing; the window that builds it owns every
+// array and every chunk it names until the call returns.
+struct GUI_FORMS_API FrameBatch final {
+    std::span<const FrameBatchItem> items{};
+    std::span<const std::shared_ptr<const PaintGroupEffect>> effects{};
+    std::span<const Rect> rectangles{};
+    double scale{1.0};
+    std::span<std::uint8_t> stale{};
+    // Borrowed for the call; null counts nothing.
+    FrameGenerateCounts* generated{};
+};
+
+// What a painter would do with a paint group begun now, for a producer
+// that draws another way where the group would not be drawn as given
+// (VectorDrawing's masks and overlapping clips bake the group with their
+// raster emitter instead, so no wrong picture is drawn silently):
+// `effects`, whether the group would be isolated with its effect applied
+// (false for a painter that cannot isolate, past maximum_paint_group_depth,
+// and where the painter skips effects: under a turning map or a path
+// clip); `raster_scale`, the display scale it composites part rasters at
+// (draw_part_raster_scaled), 0 when it cannot. A recording answers for its
+// replay as far as it knows it: its group depth and its raster scale. The
+// base painter answers {false, 0}.
+struct GUI_FORMS_API PaintGroupSupport final {
+    bool effects{false};
+    double raster_scale{0.0};
+};
+
 class GUI_FORMS_API Painter : public TextMetricsProvider {
 public:
     virtual ~Painter() = default;
@@ -247,6 +416,8 @@ public:
     // save() and clip_rect(bounds), then restore().
     virtual void begin_group(const PaintGroup& group);
     virtual void end_group();
+    // What a group begun now would be drawn with (PaintGroupSupport).
+    [[nodiscard]] virtual PaintGroupSupport group_support() const;
     // Transform groups (see PaintTransformGroup). Between begin_transform
     // and its end_transform, coordinates are the group's content
     // coordinates: a point p drawn there lands at transform(p) in the
@@ -307,6 +478,16 @@ public:
     // hide. The base implementation clips to paint_path_bounds(path): a
     // minimal painter shows the path's bounding box, never more.
     virtual void clip_path(PaintPathView path, PolygonFillRule rule);
+    // clip_path with the clip's coverage already made: a paint list's shaped
+    // clip, rasterised when the list was written (detail::ClipShapeCoverage,
+    // in the device space of a picture at `picture_scale` whose origin is the
+    // painter's current origin). A painter may clip by that coverage rather
+    // than rasterise the path again, where its device pixels follow the
+    // picture's one for one, placing it on the nearest whole device pixel as
+    // a part raster is placed. The default is clip_path(path, rule).
+    virtual void clip_path_with_coverage(PaintPathView path, PolygonFillRule rule,
+                                         const std::shared_ptr<const detail::ClipShapeCoverage>& coverage,
+                                         double picture_scale);
     virtual void fill_rect(Rect rect, Color color) = 0;
     virtual void fill_rounded_rect(Rect rect, double radius, Color color);
     virtual void stroke_rect(Rect rect, Color color, double width) = 0;
@@ -396,6 +577,19 @@ public:
     // fill_path's does and strokes each contour as stroke_polyline's
     // fallback does (solid, no joins of its own).
     virtual void stroke_path(PaintPathView path, const StrokeStyle& style);
+    // fill_path, stroke_path and clip_path of a shared path (SharedPaintPath):
+    // drawn the same; a recording keeps the owner rather than a copy of the
+    // path. The base implementations call the plain calls with the path.
+    virtual void fill_shared_path(const SharedPaintPath& path, Color color, PolygonFillRule rule);
+    virtual void stroke_shared_path(const SharedPaintPath& path, const StrokeStyle& style);
+    virtual void clip_shared_path(const SharedPaintPath& path, PolygonFillRule rule);
+    // A gradient whose ramp its producer prepared (PreparedGradientFill): a
+    // recording keeps the ramp, and the frame's gradient kernel reads it
+    // instead of sampling the stops. A ramp that is not
+    // valid_prepared_gradient_ramp is ignored and the stops drawn. The base
+    // implementation draws the stops with fill_linear_gradient_spread,
+    // fill_radial_gradient_spread or fill_focal_radial_gradient.
+    virtual void fill_prepared_gradient(const PreparedGradientFill& fill);
     // The area between two polylines sampled at the same positions (a
     // plot's shaded band, area or stacked area): `upper` and `lower` hold
     // the same count, at least 2, all finite; the band's outline runs along
@@ -554,15 +748,18 @@ public:
     virtual void draw_live_surface(std::shared_ptr<LiveSurface> surface,
                                    Rect destination,
                                    double opacity);
-    // The part of `destination`, in the current coordinates, that
-    // draw_live_surface(surface, destination, opacity) would overwrite with
-    // opaque pixels if drawn now, whatever lay beneath: replay then need not
-    // paint what an opaque live surface hides (a panned canvas's sheet).
-    // Empty when the painter cannot promise it (the default): the newest
-    // frame is not opaque, the opacity is below one, the transform is not a
-    // scale and translation, or a clip has soft edges. Reads only.
-    [[nodiscard]] virtual Rect opaque_live_surface_cover(const std::shared_ptr<LiveSurface>& surface,
-                                                         Rect destination, double opacity);
+    // The part of `destination`, in the current coordinates, that the
+    // newest frame of `surface` covers if drawn now by
+    // draw_live_surface(surface, destination, opacity): the frame is
+    // promised opaque by its producer (so solid), the opacity is one and
+    // the transform a scale and translation (so it replaces: a copy), and
+    // the pixels are whole device pixels inside `destination` with no
+    // rounded, mask or path clip cutting holes. The window's batch asks it
+    // at Gather every frame, and hides what lies wholly beneath. Empty when
+    // the painter cannot promise it (the default). Reads only, and holds no
+    // frame.
+    [[nodiscard]] virtual Rect live_surface_cover(const std::shared_ptr<LiveSurface>& surface, Rect destination,
+                                                  double opacity);
     // What this painter knows of `image`'s alpha as it would draw it now
     // (ImageDrawOpacity); the default knows nothing. Reads only.
     [[nodiscard]] virtual ImageDrawOpacity image_draw_opacity(ImageId image) const noexcept;
@@ -651,6 +848,84 @@ public:
                                     Rect destination, Size logical_tile_size,
                                     ImagePatternWrap wrap,
                                     double opacity);
+    // Draws a whole frame (FrameBatch), in its items' order, and returns the
+    // display commands replayed. The window hands every frame to this one
+    // call; nothing else of the frame reaches the painter. A painter may
+    // execute the batch as it chooses, provided the pixels are those of the
+    // default: each chunk item under save, translate(origin) and
+    // clip_rect(local_clip), then restore (under begin_transform and
+    // end_transform at a scale other than 1); each window chunk drawn from
+    // its list when it has one (its commands replayed only when it has
+    // none); each group's begin as save, clip_rect(clip) and begin_group
+    // (begin_group alone when not clipped); each end as end_group and
+    // restore (end_group alone); each run of paint items of one chunk under
+    // one save, translate and clip_rect as a chunk item (each kind drawn
+    // by the painter's own calls in the chunk's coordinates). Items of one
+    // level of the plan may be drawn in any order among themselves.
+    // The items are borrowed for the call; the chunks they name are
+    // immutable until it returns.
+    virtual std::uint64_t draw_frame(const FrameBatch& batch);
+    // Makes, ahead of drawing, the costly products a painter keeps with a
+    // chunk's retained commands (in their RetainedDrawCache): `item` is a
+    // frame batch's chunk item (the chunk and the frame that places it, as
+    // draw_frame will draw it) and `device_scale` the device pixels per
+    // logical unit of the frame it will be drawn in, so that each product is
+    // made for the scale and subpixel phase it is drawn at. The window calls
+    // it when a chunk is recorded, and again before a kept chunk is drawn
+    // at another placement than the one it was prepared for. Draws never
+    // make or replace a product: a command whose product is absent, or made
+    // for another placement, draws as it would without one and keeps
+    // nothing. The chunk is read only; its commands' caches are written.
+    // Returns whether this painter keeps products: a window need not
+    // prepare the chunk again for the same device scale, frame scale and
+    // subpixel phase of its origin. The default does nothing and returns
+    // false.
+    virtual bool prepare_commands(const FrameBatchItem& item, double device_scale);
+    // Replays of retained gradient fills (fill_linear_gradient_spread,
+    // fill_radial_gradient_spread, and the padded calls): a painter may keep
+    // the gradient's prepared form (its expanded stops and shader) in the
+    // command's cache, made by prepare_commands. The defaults draw as
+    // fill_linear_gradient or fill_radial_gradient when `spread` is pad, and
+    // as the spread calls otherwise, leaving the cache untouched.
+    virtual void fill_retained_linear_gradient(Rect rect, Point start, Point end,
+                                               std::span<const GradientStop> stops, GradientSpreadMode spread,
+                                               const std::shared_ptr<RetainedDrawCache>& cache);
+    virtual void fill_retained_radial_gradient(Rect rect, Point center, Size radii,
+                                               std::span<const GradientStop> stops, GradientSpreadMode spread,
+                                               const std::shared_ptr<RetainedDrawCache>& cache);
+    // Replay of a retained draw_inset_box_shadow: a painter may keep the
+    // shadow's blurred coverage in the cache (prepare_commands). The default
+    // draws as draw_inset_box_shadow.
+    virtual void draw_retained_inset_box_shadow(Rect rect, double corner_radius, Point offset, double blur_radius,
+                                                double spread, Color color,
+                                                const std::shared_ptr<RetainedDrawCache>& cache);
+    // Replay of retained text that may be turned: `degrees` other than 0
+    // draws as draw_rotated_text_utf8, else an `orientation` other than
+    // horizontal as draw_turned_text_utf8, else as draw_retained_text_utf8.
+    // A painter may keep the run's shaping and coverage in the cache
+    // (prepare_commands). The default draws those calls, leaving the cache
+    // to draw_retained_text_utf8.
+    virtual void draw_retained_oriented_text_utf8(Point origin, std::string_view text, FontSpec font, Color color,
+                                                  TextOrientation orientation, double degrees,
+                                                  const std::shared_ptr<RetainedDrawCache>& cache);
+    // Replays of retained part raster draws: a painter may keep what drawing
+    // the raster through the current map takes (an image resampled to the
+    // device size, under a control frame scale) in the cache
+    // (prepare_commands). The defaults draw as draw_part_raster and
+    // draw_part_raster_scaled.
+    virtual void draw_retained_part_raster(const std::shared_ptr<const PartRaster>& raster, Point origin,
+                                           double opacity, const std::shared_ptr<RetainedDrawCache>& cache);
+    virtual void draw_retained_part_raster_scaled(const std::shared_ptr<const PartRaster>& raster,
+                                                  Rect destination, double opacity,
+                                                  const std::shared_ptr<RetainedDrawCache>& cache);
+    // Replay of a retained draw_baked_surface_material: a painter that must
+    // bake the material itself (no raster, or one it cannot composite) may
+    // keep that bake in the cache (prepare_commands). The default draws as
+    // draw_baked_surface_material.
+    virtual void draw_retained_baked_surface_material(Rect bounds,
+                                                      const std::shared_ptr<const SurfaceMaterial>& material,
+                                                      const std::shared_ptr<const PartRaster>& raster, double outset,
+                                                      const std::shared_ptr<RetainedDrawCache>& cache);
 };
 
 } // namespace gui_forms

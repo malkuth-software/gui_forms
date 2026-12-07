@@ -6,8 +6,9 @@
 
 #include "../text_editing/text_editing_engine.hpp"
 #include "gui_forms/detail/algorithm/binary_search.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -200,7 +201,7 @@ Color TextBox::decoration_underline_color(const PartPaint& part, const TextDecor
         if (style.underline_color.present()) return *style.underline_color.value();
         if (part.authored_foreground.present()) return *part.authored_foreground.value();
     }
-    const ResolvedControlRecipe resolved = effective_theme().resolve(*this, part.family, context, part.states);
+    const ResolvedControlRecipe resolved = product::part_recipe(*this, part.family, context, part.states);
     const ControlVisualRecipe& recipe = resolved.recipe();
     const Color ink = part.tone == PartTextTone::secondary ? recipe.muted_text : recipe.text;
     return ink;
@@ -226,7 +227,10 @@ void TextBox::paint_decorated_row(Painter& painter, const DecoratedRow& decorate
             painter.fill_rect({left, y, right - left, line_height_}, *styled.style.background.value());
         }
     }
-    if (decorated.selected) paint_selection_band(painter, decorated.band);
+    if (decorated.selected) {
+        paint_selection_band(painter, decorated.band, decorated.band_states,
+                             PartKey{"selection", "row", stxlib::Optional<std::size_t>::of(line)});
+    }
 
     // Each glyph is drawn once: every styled run under its own clip, split
     // at the selection band, whose part takes the selection's ink. The

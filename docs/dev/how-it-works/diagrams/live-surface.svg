@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1430 900" width="1430" height="900" role="img" aria-label="GUI.Forms live surface: producer, buffer pool, window"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker></defs><rect width="1430" height="900" fill="#ffffff"/>
+<text x="40" y="40" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#1f2328" text-anchor="start" font-weight="600">GUI.Forms live surface: producer, buffer pool, window</text>
+<text x="40" y="62" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#57606a" text-anchor="start" font-weight="400">Lines start at whoever names and end at what it names. Solid: writes. Dashed: reads. Pool names nothing: no callbacks into producer or window code, no tree, no input.</text>
+<rect x="40" y="88" width="1350" height="122" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="56" y="112" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">PRODUCER</text>
+<text x="56" y="132" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">its own thread;</text>
+<text x="56" y="147" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">never blocks,</text>
+<text x="56" y="162" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">never sleeps</text>
+<polyline points="184,98 184,200" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<rect x="40" y="270" width="1350" height="140" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="56" y="294" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">LIVE SURFACE</text>
+<text x="56" y="314" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">2 to 8 buffers,</text>
+<text x="56" y="329" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">default 3;</text>
+<text x="56" y="344" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">premultiplied BGRA8;</text>
+<text x="56" y="359" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">whole frames only</text>
+<polyline points="184,280 184,400" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<rect x="40" y="480" width="1350" height="136" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="56" y="504" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">WINDOW</text>
+<text x="56" y="524" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">UI thread;</text>
+<text x="56" y="539" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">per present tick,</text>
+<text x="56" y="554" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">per registered</text>
+<text x="56" y="569" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="start" font-weight="400">surface</text>
+<polyline points="184,490 184,606" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<rect x="40" y="690" width="1350" height="90" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.0"/>
+<text x="56" y="714" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="700">DISPLAY</text>
+<polyline points="184,700 184,770" fill="none" stroke="#8c959f" stroke-width="1.0"/>
+<g transform="translate(150,0)">
+<rect x="56" y="118" width="200" height="56" rx="7" fill="#ffffff" stroke="#0b57d0" stroke-width="2.0"/>
+<text x="156.0" y="142" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#0b57d0" text-anchor="middle" font-weight="700">try_acquire_write()</text>
+<text x="156.0" y="161" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">empty lease: no buffer free</text>
+<rect x="300" y="118" width="200" height="56" rx="7" fill="#ffffff" stroke="#0b57d0" stroke-width="2.0"/>
+<text x="400.0" y="142" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#0b57d0" text-anchor="middle" font-weight="700">write changed pixels</text>
+<text x="400.0" y="161" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">rest equals previous frame</text>
+<rect x="544" y="118" width="200" height="56" rx="7" fill="#ffffff" stroke="#0b57d0" stroke-width="2.0"/>
+<text x="644.0" y="142" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#0b57d0" text-anchor="middle" font-weight="700">publish(damage)</text>
+<text x="644.0" y="161" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">one whole frame</text>
+<rect x="940" y="118" width="284" height="56" rx="7" fill="#ffffff" stroke="#0b57d0" stroke-width="2.0"/>
+<text x="1082.0" y="142" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#0b57d0" text-anchor="middle" font-weight="700">LiveSurfacePacer</text>
+<text x="1082.0" y="161" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">wait_for_frame · display_time · idle / arm</text>
+<defs><marker id="m0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker></defs>
+<polyline points="256,146 300,146" fill="none" stroke="#0b57d0" stroke-width="1.7" marker-end="url(#m0b57d0)"/>
+<defs><marker id="m0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker></defs>
+<polyline points="500,146 544,146" fill="none" stroke="#0b57d0" stroke-width="1.7" marker-end="url(#m0b57d0)"/>
+<rect x="56" y="300" width="230" height="60" rx="7" fill="#ffffff" stroke="#8250df" stroke-width="2.0"/>
+<text x="171.0" y="324" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#8250df" text-anchor="middle" font-weight="700">buffer: presenting</text>
+<text x="171.0" y="343" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">generation 41, on screen</text>
+<rect x="330" y="300" width="230" height="60" rx="7" fill="#ffffff" stroke="#8250df" stroke-width="2.0"/>
+<text x="445.0" y="324" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#8250df" text-anchor="middle" font-weight="700">buffer: granted</text>
+<text x="445.0" y="343" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">generation 42, waits for a tick</text>
+<rect x="604" y="300" width="230" height="60" rx="7" fill="#ffffff" stroke="#8250df" stroke-width="2.0"/>
+<text x="719.0" y="324" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#8250df" text-anchor="middle" font-weight="700">buffer: being written</text>
+<text x="719.0" y="343" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">generation 43, write lease held</text>
+<rect x="940" y="300" width="284" height="60" rx="7" fill="#ffffff" stroke="#8250df" stroke-width="2.0"/>
+<text x="1082.0" y="324" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#8250df" text-anchor="middle" font-weight="700">presentation record</text>
+<text x="1082.0" y="343" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">generation shown, display timing</text>
+<text x="760" y="388" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#8250df" text-anchor="middle" font-weight="600">each buffer: free  →  being written  →  granted  →  presenting  →  free</text>
+<rect x="56" y="508" width="190" height="80" rx="7" fill="#ffffff" stroke="#1f2328" stroke-width="2.0"/>
+<text x="151.0" y="532" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" text-anchor="middle" font-weight="700">CONTROL</text>
+<text x="151.0" y="551" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">draw_live_surface in on_paint;</text>
+<text x="151.0" y="566" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">registered once;</text>
+<text x="151.0" y="581" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">not described per frame</text>
+<rect x="290" y="512" width="200" height="72" rx="7" fill="#ffffff" stroke="#1a7f37" stroke-width="2.0"/>
+<text x="390.0" y="536" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1a7f37" text-anchor="middle" font-weight="700">present tick</text>
+<text x="390.0" y="555" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">acquire_for_presentation:</text>
+<text x="390.0" y="570" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">newest frame and its region</text>
+<rect x="530" y="512" width="210" height="72" rx="7" fill="#ffffff" stroke="#1a7f37" stroke-width="2.0"/>
+<text x="635.0" y="536" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1a7f37" text-anchor="middle" font-weight="700">place</text>
+<text x="635.0" y="555" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">destination; clip minus</text>
+<text x="635.0" y="570" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">what is drawn above it</text>
+<rect x="780" y="512" width="180" height="72" rx="7" fill="#ffffff" stroke="#1a7f37" stroke-width="2.0"/>
+<text x="870.0" y="536" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1a7f37" text-anchor="middle" font-weight="700">copy</text>
+<text x="870.0" y="555" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">changed rows, if promised</text>
+<text x="870.0" y="570" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">opaque; else blended</text>
+<rect x="1000" y="512" width="224" height="72" rx="7" fill="#ffffff" stroke="#1a7f37" stroke-width="2.0"/>
+<text x="1112.0" y="536" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1a7f37" text-anchor="middle" font-weight="700">report</text>
+<text x="1112.0" y="555" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">notify_presented</text>
+<text x="1112.0" y="570" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">(generation, timing)</text>
+<defs><marker id="m1f2328" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker></defs>
+<polyline points="246,548 290,548" fill="none" stroke="#1f2328" stroke-width="1.7" marker-end="url(#m1f2328)"/>
+<rect x="236.5" y="488.7" width="62.9" height="16.3" fill="#ffffff" opacity="0.94"/>
+<text x="268" y="500" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#1f2328" text-anchor="middle" font-weight="400">registers</text>
+<defs><marker id="m1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
+<polyline points="490,548 530,548" fill="none" stroke="#1a7f37" stroke-width="1.7" marker-end="url(#m1a7f37)"/>
+<defs><marker id="m1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
+<polyline points="740,548 780,548" fill="none" stroke="#1a7f37" stroke-width="1.7" marker-end="url(#m1a7f37)"/>
+<defs><marker id="m1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
+<polyline points="960,548 1000,548" fill="none" stroke="#1a7f37" stroke-width="1.7" marker-end="url(#m1a7f37)"/>
+<rect x="770" y="712" width="200" height="50" rx="7" fill="#ffffff" stroke="#1f2328" stroke-width="2.0"/>
+<text x="870.0" y="736" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" text-anchor="middle" font-weight="700">window raster</text>
+<text x="870.0" y="755" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.8" fill="#57606a" text-anchor="middle" font-weight="400">then what is above is repainted</text>
+<rect x="1030" y="712" width="160" height="50" rx="7" fill="#ffffff" stroke="#1f2328" stroke-width="2.0"/>
+<text x="1110.0" y="736" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" fill="#1f2328" text-anchor="middle" font-weight="700">screen</text>
+<defs><marker id="m1f2328" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker></defs>
+<polyline points="970,737 1030,737" fill="none" stroke="#1f2328" stroke-width="1.7" marker-end="url(#m1f2328)"/>
+<defs><marker id="m0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker></defs>
+<polyline points="120,174 120,230 660,230 660,300" fill="none" stroke="#0b57d0" stroke-width="1.7" marker-end="url(#m0b57d0)"/>
+<rect x="268.0" y="210.7" width="123.9" height="16.3" fill="#ffffff" opacity="0.94"/>
+<text x="330" y="222" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#0b57d0" text-anchor="middle" font-weight="400">takes a free buffer</text>
+<defs><marker id="m0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker></defs>
+<polyline points="400,174 400,250 720,250 720,300" fill="none" stroke="#0b57d0" stroke-width="1.7" marker-end="url(#m0b57d0)"/>
+<rect x="516.3" y="254.7" width="87.3" height="16.3" fill="#ffffff" opacity="0.94"/>
+<text x="560" y="266" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#0b57d0" text-anchor="middle" font-weight="400">writes pixels</text>
+<defs><marker id="m0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker></defs>
+<polyline points="700,174 700,204 800,204 800,300" fill="none" stroke="#0b57d0" stroke-width="1.7" marker-end="url(#m0b57d0)"/>
+<rect x="806.0" y="228.7" width="185.0" height="16.3" fill="#ffffff" opacity="0.94"/>
+<text x="810" y="240" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#0b57d0" text-anchor="start" font-weight="400">grants it: frame is published</text>
+<defs><marker id="m0b57d0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0b57d0"/></marker></defs>
+<polyline points="1082,174 1082,300" fill="none" stroke="#0b57d0" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#m0b57d0)"/>
+<rect x="1088.0" y="220.7" width="142.2" height="16.3" fill="#ffffff" opacity="0.94"/>
+<text x="1092" y="232" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#0b57d0" text-anchor="start" font-weight="400">reads generation shown</text>
+<rect x="1088.0" y="236.7" width="117.8" height="16.3" fill="#ffffff" opacity="0.94"/>
+<text x="1092" y="248" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#0b57d0" text-anchor="start" font-weight="400">and display timing</text>
+<defs><marker id="m1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
+<polyline points="420,512 420,440 460,440 460,360" fill="none" stroke="#1a7f37" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#m1a7f37)"/>
+<rect x="466.0" y="416.7" width="227.7" height="16.3" fill="#ffffff" opacity="0.94"/>
+<text x="470" y="428" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#1a7f37" text-anchor="start" font-weight="400">reads newest frame, takes its region</text>
+<defs><marker id="m1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
+<polyline points="330,512 330,462 170,462 170,360" fill="none" stroke="#1a7f37" stroke-width="1.7" marker-end="url(#m1a7f37)"/>
+<rect x="160.6" y="442.7" width="178.9" height="16.3" fill="#ffffff" opacity="0.94"/>
+<text x="250" y="454" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#1a7f37" text-anchor="middle" font-weight="400">retires older, frees buffers</text>
+<defs><marker id="m1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
+<polyline points="1112,512 1112,360" fill="none" stroke="#1a7f37" stroke-width="1.7" marker-end="url(#m1a7f37)"/>
+<rect x="1118.0" y="416.7" width="148.3" height="16.3" fill="#ffffff" opacity="0.94"/>
+<text x="1122" y="428" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#1a7f37" text-anchor="start" font-weight="400">writes generation shown</text>
+<rect x="1118.0" y="432.7" width="117.8" height="16.3" fill="#ffffff" opacity="0.94"/>
+<text x="1122" y="444" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#1a7f37" text-anchor="start" font-weight="400">and display timing</text>
+<defs><marker id="m1a7f37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker></defs>
+<polyline points="870,584 870,712" fill="none" stroke="#1a7f37" stroke-width="1.7" marker-end="url(#m1a7f37)"/>
+<rect x="876.0" y="640.7" width="75.1" height="16.3" fill="#ffffff" opacity="0.94"/>
+<text x="880" y="652" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.3" fill="#1a7f37" text-anchor="start" font-weight="400">copies rows</text>
+</g>
+<text x="40" y="806" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Inventory pacing (default): producer starts whenever a buffer is free; up to 2 frames ahead of screen with three buffers; an untaken frame stays granted until next tick.</text>
+<text x="40" y="826" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Display pacing: producer starts once its last frame was shown (or after one and a half refreshes); one frame in flight; a newer frame replaces an untaken one.</text>
+<text x="40" y="846" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#57606a" text-anchor="start" font-weight="400">Drawn above a live surface and kept: overlay-plane controls, overlay attachments, and controls painted after it in tree order. A skipped frame&#x27;s damage is folded into next one taken.</text>
+</svg>

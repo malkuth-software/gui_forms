@@ -9,8 +9,19 @@
 namespace gui_forms {
 
 // Source-private retained control for the visible splitter seam, enlarged hit
-// target, keyboard focus cue, and optional collapse tab. SplitContainer owns
-// its policy; SplitterGrip owns only the seam's visual state machine.
+// target, keyboard focus cue, optional collapse tab and its dotted grip.
+// SplitContainer owns its policy; SplitterGrip owns only the seam's visual
+// state machine.
+//
+// The dotted grip (the grip part, drawn with the grip_dots mark) is hidden
+// at rest and shows as the pointer nears the seam: its opacity rises from 0
+// at the theme's reach (ThemeGeometryTokens::splitter_grip_reach, the
+// floor sheet's `splitter-grip-reach`) to 1 on the seam, and it is fully
+// shown while the seam is dragged or shows its focus cue. The grip follows
+// the pointer through its window root's pointer preview, so it sees the
+// pointer over the panels and leaving them; a move only records the
+// pointer and marks the dots, and their opacity is decided when they are
+// painted.
 class SplitterGrip final : public Control {
 public:
     explicit SplitterGrip(StableId stable_id);
@@ -40,6 +51,9 @@ public:
     void on_focus_changed(bool focused) override;
     void on_focus_cue_changed(bool visible) override;
     void on_paint(Painter& painter, Rect local_damage) override;
+    // Arranged: an actuator that appears or goes changes the owner's
+    // open/closed states.
+    void arrange(Rect final_bounds) override;
 
 protected:
     void on_mouse_down(MouseEventArgs& arguments) override;
@@ -49,11 +63,16 @@ protected:
     void on_mouse_leave() override;
 
     void on_attached_to_window() override;
+    void on_attachment_committed() noexcept override;
     void on_detached_from_window() noexcept override;
 
 private:
     // The target phase in the routed form, from the mouse raisers.
     void handle_pointer(PointerEvent& event);
+    // The owner's anatomy states read the grip's (SplitContainer::
+    // anatomy_states: hot, pressed, captured, open, closed): a change here is
+    // a states mark on the owner, so its published states follow.
+    void note_owner_states();
     // The actuator transition timer's target. Observes the grip.
     struct TransitionTick final {
         std::weak_ptr<SplitterGrip> grip;
@@ -69,6 +88,21 @@ private:
     [[nodiscard]] Rect actuator_bounds(double cross_extent,
                                        double axis_extent) const noexcept;
     [[nodiscard]] bool point_in_proximity(Point window_point) const noexcept;
+    // The window root's pointer preview: records the pointer in local
+    // coordinates and marks the dots when it was or is within reach.
+    void on_root_pointer(const PointerEvent& event);
+    // The theme's reach of the dotted grip, in logical units.
+    [[nodiscard]] double grip_reach() const noexcept;
+    // The pointer's distance to the visible seam, or none while it is
+    // outside the window.
+    [[nodiscard]] stxlib::Optional<double> pointer_seam_distance(
+        const stxlib::Optional<Point>& local) const noexcept;
+    // The dot runs: one at the seam's middle, or one either side of the
+    // collapse tab's engaged extent. Returns how many of `runs` it set.
+    std::size_t grip_dot_runs(Rect (&runs)[2]) const noexcept;
+    // The dots' opacity for the recorded pointer and the seam's state.
+    [[nodiscard]] double grip_dot_opacity() const noexcept;
+    void paint_grip_dots(Painter& painter, const AnatomyStateSet& states);
     [[nodiscard]] Size target_actuator_size() const noexcept;
     void retarget_transition();
     void update_transition_registration();
@@ -93,6 +127,12 @@ private:
     Size presented_actuator_{7.0, 28.0};
     double transition_progress_{1.0};
     bool transition_active_{};
+    // The pointer in local coordinates as the window root last reported it,
+    // none outside the window.
+    stxlib::Optional<Point> pointer_{};
+    // The root whose pointer preview the grip follows.
+    std::weak_ptr<Control> observed_root_;
+    SubscriptionToken root_pointer_{};
 };
 
 } // namespace gui_forms

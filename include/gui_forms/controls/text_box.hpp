@@ -281,8 +281,15 @@ private:
     void set_multiline_scroll(Point position);
     [[nodiscard]] AnatomyStateSet text_states() const;
     [[nodiscard]] PartPaint text_part_template(FontSpec part_font, bool selected) const;
-    void paint_selection_band(Painter& painter, Rect band) const;
-    void paint_caret(Painter& painter, Rect caret) const;
+    // A selection band at `band` in `states` (the declaration's drawn
+    // states of the selection), keyed `key`: the selection itself on a
+    // single line, a piece of it (one per row) when multiline.
+    void paint_selection_band(Painter& painter, Rect band, AnatomyStateSet states, PartKey key) const;
+    // The caret at `caret` in `states` (the declaration's drawn facts).
+    void paint_caret(Painter& painter, Rect caret, AnatomyStateSet states) const;
+    // The field's well (or the panel's paint for an overridden field),
+    // drawn first by on_paint.
+    void paint_field(Painter& painter, Rect damage, bool themed);
     [[nodiscard]] Rect paint_multiline(Painter& painter);
     // Showing the caret (reveal_pending_), never from paint, which reads the
     // scroll position: reveal_multiline_caret at a caret move over current
@@ -325,6 +332,8 @@ private:
         double y{};
         bool selected{};
         Rect band{};
+        // The selection band's drawn states (the declaration's).
+        AnatomyStateSet band_states{};
         double clip_left{};
         double clip_right{};
     };

@@ -43,6 +43,12 @@ if(GUI_FORMS_HARDENING AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
         list(APPEND GUI_FORMS_HARDENING_COMPILE_OPTIONS -mbranch-protection=standard)
     endif()
+    # windows-arm64 (CMAKE_SYSTEM_PROCESSOR ARM64) takes neither of the two
+    # above: no -fcf-protection (x86 only) and no branch protection, which
+    # stays a Linux choice (the windows-arm64 study, D3: build what clang's
+    # armv8-a default gives); Control Flow Guard below covers it as it
+    # covers x64 (on AArch64 clang emits the check form,
+    # __guard_check_icall_fptr with the target in x15).
     if(MINGW)
         list(APPEND GUI_FORMS_HARDENING_COMPILE_OPTIONS -mguard=cf)
         list(APPEND GUI_FORMS_HARDENING_LINK_OPTIONS LINKER:--guard-cf)

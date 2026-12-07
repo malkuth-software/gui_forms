@@ -401,6 +401,8 @@ gui_forms::ButtonBase
 
    .. cpp:function:: bool focused_visual() const noexcept
 
+      Focus and hover as the framework keeps them (stage B, SB-9): the surface's focused control, and its pointer-over fact, both set before the button's own handlers run. The button family keeps no copy of either, so a remembered specification (Control:: follow_framework_states) cannot go stale through one.
+
    .. cpp:function:: bool focus_cue_visible() const noexcept
 
    .. cpp:function:: bool hovered_visual() const noexcept
@@ -576,6 +578,24 @@ gui_forms::ButtonBase
 
       The parts of a push-style button whose face is the whole control.
 
+   .. cpp:function:: void declare_themed_drawn(Parts& record, ControlVisualRole role, bool default_cue, bool command_alignment, bool selected) const
+
+      *Protected.*
+
+      The drawn facts of the themed path (paint_themed_button), for a face that is the whole control: the face and cues at the recipe's visual offset, the content offset as pressed, and the states each is drawn in (stage C, 2.10).
+
+   .. cpp:function:: void declare_flat_drawn(Parts& record) const
+
+      *Protected.*
+
+      The drawn facts of the flat path (paint_flat_button).
+
+   .. cpp:function:: void declare_content_drawn(PartGeometry& icon, PartGeometry& label, Rect face, bool selected, bool command_alignment, Point offset, AnatomyStateSet label_states) const
+
+      *Protected.*
+
+      The content's drawn facts inside ``face``, moved by ``offset``: the icon and label rectangles paint_button_content draws, the icon's states (disabled only) and the label's.
+
    .. cpp:function:: AnatomyStateSet button_anatomy_states() const
 
       *Protected.*
@@ -586,21 +606,21 @@ gui_forms::ButtonBase
 
       *Protected.*
 
-   .. cpp:function:: void paint_button_content(Painter& painter, Rect bounds, std::string_view shown_text, const ButtonContentInk& ink, Point offset = {}, bool selected = false, bool command_alignment = false) const
+   .. cpp:function:: void paint_button_content(Painter& painter, const PartGeometry& icon_part, const PartGeometry& label_part, std::string_view shown_text, const ButtonContentInk& ink, bool selected) const
 
       *Protected.*
 
-      The image and the text lines laid out in ``bounds``, drawn as the icon part and one label part per line through the theme's engine, displaced by ``offset``.
+      The image and the text lines drawn as the icon part and one label part per line through the theme's engine, at the rectangles and in the states the declaration gives (``icon_part``, ``label_part``: their drawn_bounds() and drawn_state_set()); the lines are placed inside the label's rectangle.
 
    .. cpp:function:: virtual FaceLayer face_layer() const noexcept
 
       *Protected.*
 
-   .. cpp:function:: void paint_themed_button(Painter& painter, Rect bounds, ControlVisualRole role, bool default_cue, bool command_alignment = false, bool selected = false, stxlib::Optional<AuthoredButtonColours> authored = {}) const
+   .. cpp:function:: void paint_themed_button(Painter& painter, ControlVisualRole role, bool default_cue, bool command_alignment = false, bool selected = false, stxlib::Optional<AuthoredButtonColours> authored = {}) const
 
       *Protected.*
 
-      The face, cues and content of a themed push-style button. With a style override, ``authored`` (by default the override's face and text) colours the face and the enabled text.
+      The face, cues and content of a themed push-style button whose face is the whole control, at the rectangles and in the states its part declaration gives (declare_themed_drawn, called with the same arguments). With a style override, ``authored`` (by default the override's face and text) colours the face and the enabled text.
 
    .. cpp:function:: void paint_flat_button(Painter& painter, Rect bounds, double border_width) const
 
@@ -646,7 +666,7 @@ gui_forms::ButtonBase
 
       *Protected.*
 
-      on_<property>_changed runs after a changed write's store and touch and raises the change event; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
+      on\_<property>_changed runs after a changed write's store and touch and raises the change event; an override calls the base. Only the properties with a Windows Forms On<Property>Changed have one.
 
    .. cpp:function:: virtual void on_font_changed()
 
@@ -658,7 +678,7 @@ gui_forms::ButtonBase
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 18 supported, 0 deferred, 0 excluded, 37 unclassified; 22 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 19 supported, 0 deferred, 0 excluded, 36 unclassified; 22 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -696,7 +716,7 @@ Counterpart: ``ButtonBase``. Members declared here and by the counterpart: 18 su
    * - property
      - ``Image``
      - ``image``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ImageAlign``
      - none

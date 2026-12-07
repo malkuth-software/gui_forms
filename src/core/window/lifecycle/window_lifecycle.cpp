@@ -96,70 +96,80 @@ Window::Window(Control::Ptr root, Size client_size,
 Window::Window(Control::Ptr root, Size client_size, std::shared_ptr<ApplicationResources> resources,
                Application* application)
     : SurfaceRoot(std::move(root), client_size, settled_resources(std::move(resources))) {
-    presenting_window_ = this;
-    if (application != nullptr) application_tool_tips_shown_ = (*application).tool_tips_shown_;
+    owned_presenting_window() = this;
+    if (application != nullptr) owned_application_tool_tips_shown() = (*application).tool_tips_shown_;
     // The application's key table, read until a window-local change (K.1).
-    if (application != nullptr) inherited_key_bindings_ = (*application).key_bindings();
-    tool_tips_ = std::make_unique<detail::ToolTipPresenter>(*this);
+    if (application != nullptr) owned_inherited_key_bindings() = (*application).key_bindings();
+    owned_tool_tips() = std::make_unique<detail::ToolTipPresenter>(*this);
     toasts_ = std::make_unique<detail::ToastPresenter>(*this);
-    alerts_ = std::make_unique<detail::WindowAlerts>(*this);
+    owned_alerts() = std::make_unique<detail::WindowAlerts>(*this);
     initialize_cursor_identity();
-    (*lifetime_).window = this;
-    if (!resources_) {
+    (*owned_lifetime()).window = this;
+    if (!owned_resources()) {
         throw std::invalid_argument("GUI.Forms window requires application resources");
     }
-    if (!(*resources_).check_access()) {
+    if (!(*owned_resources()).check_access()) {
         throw std::logic_error("GUI.Forms window resources belong to another thread");
     }
-    if (!root_) {
+    if (!owned_root()) {
         throw std::invalid_argument("GUI.Forms window requires a retained root control");
     }
-    if ((*root_).parent()) {
+    if ((*owned_root()).parent()) {
         throw std::logic_error("GUI.Forms window root may not already have a parent");
     }
-    if (!(*root_).is_alive()) {
+    if (!(*owned_root()).is_alive()) {
         throw std::logic_error("GUI.Forms window root may not be disposed");
     }
     // The status icons are baked for the window's scale at launch (stock
     // icons, E10), once per scale for the process.
     detail::prebake_stock_icons(scale());
-    attach_subtree(root_, {});
+    attach_subtree(owned_root(), {});
     // The theme's backdrop request (stage T5) until the application makes
     // its own. Undeclared, the window is granted `opaque` whatever it asks.
-    backdrop_request_ = (*theme_).definition().window_backdrop.request;
-    refresh_backdrop();
+    owned_backdrop_request() = (*owned_theme()).definition().window_backdrop.request;
+    // No handler can be subscribed to a window under construction: these
+    // call-outs run no application code, and the window survives them.
+    static_cast<void>(refresh_backdrop());
     // The theme's `window { backdrop: ... }`, which may imply its own
     // request (implied_backdrop_request).
-    lower_theme_backdrop_chain();
-    const Rect initial_damage{0.0, 0.0, client_size_.width, client_size_.height};
+    static_cast<void>(lower_theme_backdrop_chain());
+    const Rect initial_damage{0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()};
     add_damage_all_planes(initial_damage);
-    metrics_.record_dirty_mark(initial_damage.area());
+    owned_metrics().record_dirty_mark(initial_damage.area());
     // A joined window takes the application's presentation as its own, with
     // its consequences (the scheme's theme among them) once the tree is
     // attached.
-    if (application != nullptr && (*application).presentation_settings() != presentation_settings_) {
-        presentation_base_ = (*application).presentation_settings();
-        apply_presentation(presentation_base_);
+    if (application != nullptr && (*application).presentation_settings() != owned_presentation_settings()) {
+        owned_presentation_base() = (*application).presentation_settings();
+        static_cast<void>(apply_presentation(owned_presentation_base()));
     }
     // Last: a constructor that throws never leaves itself registered.
-    (*resources_).attach(*this);
+    (*owned_resources()).attach(*this);
     if (application != nullptr) (*application).join(*this);
 }
 Window::~Window() {
+    // Destroying the window from inside its own layout pass (a measure,
+    // arrange or on_layout override, or a handler of an event the pass
+    // raises) is refused at this edge (callback lifetimes): the pass's
+    // frames, up to the public call that flushed the layout, hold the
+    // window, and none of them can sensibly continue without it.
+    if (layout_flush_running()) {
+        detail::fail_fast("window.destroyed_in_layout", "a window was destroyed inside its own layout pass");
+    }
     // The bound document area stops observing this window.
     release_document_area();
     // The tooltip presenter goes first: it holds an overlay and a wake, and
     // raises nothing while it shuts down.
-    if (tool_tips_) (*tool_tips_).shutdown();
+    if (owned_tool_tips()) (*owned_tool_tips()).shutdown();
     // The toast presenter likewise holds an overlay and a wake.
     if (toasts_) (*toasts_).shutdown();
     // Waiting alerts go unshown; one showing returns to nothing.
-    if (alerts_) (*alerts_).shutdown();
+    if (owned_alerts()) (*owned_alerts()).shutdown();
     invalidate_cursor_interaction(CursorError::closing);
     release_tree();
     if (application_ != nullptr) (*application_).leave(*this);
-    (*resources_).detach(*this);
-    (*lifetime_).window = nullptr;
+    (*owned_resources()).detach(*this);
+    (*owned_lifetime()).window = nullptr;
 }
 
 void Window::resize(Size client_size) {

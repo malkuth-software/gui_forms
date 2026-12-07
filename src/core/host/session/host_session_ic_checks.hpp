@@ -32,10 +32,10 @@ namespace gui_forms::detail::ic::host_session {
     return result;
 }
 
-// HostSession::dispatch: finite(width) and finite(height) and width > 0 and height > 0; else returns
+// HostSession::dispatch: finite(width) and finite(height) and width >= 0 and height >= 0; else returns
 // HostDispatchError::invalid_geometry.
 [[nodiscard]] constexpr bool admits_dispatch_size(const double width, const double height) noexcept {
-    const bool result = __builtin_isfinite(width) && __builtin_isfinite(height) && (width > 0) && (height > 0);
+    const bool result = __builtin_isfinite(width) && __builtin_isfinite(height) && (width >= 0) && (height >= 0);
     return result;
 }
 

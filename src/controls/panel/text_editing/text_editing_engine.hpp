@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/controls/text_box.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/host.hpp"
 #include "gui_forms/text.hpp"
 
@@ -51,6 +52,9 @@ public:
     [[nodiscard]] virtual HostServices* editing_host_services() const = 0;
     // Whether the text is masked: masked text is never copied or cut.
     [[nodiscard]] virtual bool editing_password_protected() const = 0;
+    // The control as a call-out's caller (call_out.hpp): the edit filter is
+    // application code, and the control owns the engine.
+    [[nodiscard]] virtual CallOutCaller editing_caller() const = 0;
 };
 
 class TextEditingEngine final {

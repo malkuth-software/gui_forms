@@ -87,9 +87,14 @@ public:
     [[nodiscard]] bool pressed_visual() const noexcept {
         return pointer_pressed_ || keyboard_pressed_;
     }
-    [[nodiscard]] bool focused_visual() const noexcept { return focused_; }
+    // Focus and hover as the framework keeps them (stage B, SB-9): the
+    // surface's focused control, and its pointer-over fact, both set before
+    // the button's own handlers run. The button family keeps no copy of
+    // either, so a remembered specification (Control::
+    // follow_framework_states) cannot go stale through one.
+    [[nodiscard]] bool focused_visual() const noexcept { return focused_in_surface(); }
     [[nodiscard]] bool focus_cue_visible() const noexcept;
-    [[nodiscard]] bool hovered_visual() const noexcept { return hovered_; }
+    [[nodiscard]] bool hovered_visual() const noexcept { return pointer_over_in_surface(); }
     [[nodiscard]] Event<stxlib::Optional<bool>>& expanded_changed() noexcept {
         return expanded_changed_;
     }
@@ -174,6 +179,19 @@ protected:
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
     // The parts of a push-style button whose face is the whole control.
     [[nodiscard]] Parts push_button_parts(bool selected, bool command_alignment) const;
+    // The drawn facts of the themed path (paint_themed_button), for a face
+    // that is the whole control: the face and cues at the recipe's visual
+    // offset, the content offset as pressed, and the states each is drawn
+    // in (stage C, 2.10).
+    void declare_themed_drawn(Parts& record, ControlVisualRole role, bool default_cue,
+                              bool command_alignment, bool selected) const;
+    // The drawn facts of the flat path (paint_flat_button).
+    void declare_flat_drawn(Parts& record) const;
+    // The content's drawn facts inside `face`, moved by `offset`: the icon
+    // and label rectangles paint_button_content draws, the icon's states
+    // (disabled only) and the label's.
+    void declare_content_drawn(PartGeometry& icon, PartGeometry& label, Rect face, bool selected,
+                               bool command_alignment, Point offset, AnatomyStateSet label_states) const;
     // The interaction, availability, focus and disclosure states every
     // button shares.
     [[nodiscard]] AnatomyStateSet button_anatomy_states() const;
@@ -187,13 +205,14 @@ protected:
         AnatomyStateSet states{};
         stxlib::Optional<Color> authored{};
     };
-    // The image and the text lines laid out in `bounds`, drawn as the icon
-    // part and one label part per line through the theme's engine,
-    // displaced by `offset`.
-    void paint_button_content(Painter& painter, Rect bounds,
-                              std::string_view shown_text, const ButtonContentInk& ink,
-                              Point offset = {}, bool selected = false,
-                              bool command_alignment = false) const;
+    // The image and the text lines drawn as the icon part and one label
+    // part per line through the theme's engine, at the rectangles and in
+    // the states the declaration gives (`icon_part`, `label_part`: their
+    // drawn_bounds() and drawn_state_set()); the lines are placed inside
+    // the label's rectangle.
+    void paint_button_content(Painter& painter, const PartGeometry& icon_part,
+                              const PartGeometry& label_part, std::string_view shown_text,
+                              const ButtonContentInk& ink, bool selected) const;
     // The colours a style override gives a themed button's face and text
     // (owner decision T4-1; hot states, option 1).
     struct GUI_FORMS_API AuthoredButtonColours final {
@@ -221,10 +240,12 @@ protected:
     static constexpr double leading_mark_column = 16.0;
     static constexpr double leading_mark_side = 11.0;
     [[nodiscard]] virtual FaceLayer face_layer() const noexcept;
-    // The face, cues and content of a themed push-style button. With a
-    // style override, `authored` (by default the override's face and text)
-    // colours the face and the enabled text.
-    void paint_themed_button(Painter& painter, Rect bounds,
+    // The face, cues and content of a themed push-style button whose face
+    // is the whole control, at the rectangles and in the states its part
+    // declaration gives (declare_themed_drawn, called with the same
+    // arguments). With a style override, `authored` (by default the
+    // override's face and text) colours the face and the enabled text.
+    void paint_themed_button(Painter& painter,
                              ControlVisualRole role, bool default_cue,
                              bool command_alignment = false,
                              bool selected = false,
@@ -274,8 +295,6 @@ private:
     bool pointer_engaged_{};
     bool pointer_pressed_{};
     bool keyboard_pressed_{};
-    bool focused_{};
-    bool hovered_{};
     Event<stxlib::Optional<bool>> expanded_changed_{};
     // property_codemod begin ButtonBase (tools/property_families/button_base.json; generated, do not edit)
 public:

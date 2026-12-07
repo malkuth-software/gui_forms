@@ -2,9 +2,10 @@
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -20,7 +21,7 @@ LcdPartTheme lcd_part_theme(const Control& control, PartRole role, std::string_v
     PartPaint paint{.role = role, .bounds = bounds, .states = control.anatomy_states(),
                     .family = ControlVisualRole::progress};
     paint.key.set(PartKey{part, {}, {}});
-    const ThemeEngine::PartPlan plan = control.effective_theme().engine().plan(control, paint);
+    const ThemeEngine::PartPlan plan = product::part_plan(control, paint);
     theme.primitive = plan.resolution.primitive;
     theme.parameters = plan.resolution.parameters;
     return theme;

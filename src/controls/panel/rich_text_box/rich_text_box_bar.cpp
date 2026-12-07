@@ -3,7 +3,7 @@
 #include "../text_editing/text_editing_engine.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -149,29 +149,37 @@ void RichTextBox::paint_bar(Painter& painter) const {
     PartPaint strip;
     strip.family = ControlVisualRole::panel;
     strip.role = PartRole::face;
-    strip.bounds = {1.0, 1.0, std::max(0.0, bounds.width - 2.0), height - 1.0};
+    strip.bounds = parts().bar.bounds;
+    strip.key.set(PartKey{"bar", {}, {}});
     paint_part(painter, *this, strip);
+    // The bar's divider is no anatomy part: keyed outside the anatomy.
     strip.role = PartRole::divider;
     strip.bounds = {1.0, height - 1.0, std::max(0.0, bounds.width - 2.0), 1.0};
+    strip.key.set(PartKey{"bar_divider", {}, {}});
     paint_part(painter, *this, strip);
-    const std::array<Rect, rich_text_bar_button_count> buttons = bar_buttons();
     const FontSpec bar_font = text_font(font.read());
     painter.save();
     painter.clip_rect({0.0, 0.0, bounds.width, height});
-    for (std::size_t index = 0U; index < buttons.size(); ++index) {
-        const Rect button = buttons[index];
-        const AnatomyStateSet states = realized_item_anatomy_states(index);
+    for (std::size_t index = 0U; index < rich_text_bar_button_count; ++index) {
+        const ItemParts declared_button = bar_item_parts(index);
+        const Rect button = declared_button.button.bounds;
+        PartItemScope scope(painter, *this, PartItemIdentity{index, 0U}, button);
+        const AnatomyStateSet states = declared_button.button.drawn_state_set();
+        const std::string button_id = realized_item_stable_id(index);
+        const stxlib::Optional<std::size_t> button_index = stxlib::Optional<std::size_t>::of(index);
         PartPaint part;
         part.family = ControlVisualRole::menu_item;
         part.states = states;
         part.role = PartRole::face;
         part.bounds = button;
+        part.key.set(PartKey{"button", button_id, button_index});
         paint_part(painter, *this, part);
         if (states.contains(AnatomyState::indeterminate)) {
             // Mixed: the checked face at half strength over the button's own,
             // between off and on.
             PartPaint mixed = part;
             mixed.states.insert(AnatomyState::checked);
+            mixed.key.set(PartKey{"button", "mixed", button_index});
             painter.begin_group({.bounds = button, .opacity = 0.5});
             paint_part(painter, *this, mixed);
             painter.end_group();
@@ -182,15 +190,18 @@ void RichTextBox::paint_bar(Painter& painter) const {
         if (kind == RichTextBarButton::bold) part.font.weight = 700U;
         if (kind == RichTextBarButton::italic) part.font.italic = true;
         part.alignment = PartTextAlignment::center;
-        const double arrow = kind == RichTextBarButton::heading ? arrow_width : 0.0;
-        part.bounds = {button.x, button.y, button.width - arrow, button.height};
+        part.bounds = declared_button.button_label.bounds;
+        part.states = declared_button.button_label.drawn_state_set();
         part.text = lend_paint_text(bar_button_texts[index].label);
+        part.key.set(PartKey{"button_label", button_id, button_index});
         paint_part(painter, *this, part);
         part.text = {};
         if (kind == RichTextBarButton::heading) {
             part.role = PartRole::glyph;
             part.mark = PartMark::arrow_down;
-            part.bounds = bar_item_parts(index).button_glyph.bounds;
+            part.bounds = declared_button.button_glyph.bounds;
+            part.states = declared_button.button_glyph.drawn_state_set();
+            part.key.set(PartKey{"button_glyph", button_id, button_index});
             paint_part(painter, *this, part);
         }
     }
@@ -210,6 +221,11 @@ RichTextBox::ItemParts RichTextBox::bar_item_parts(std::size_t item) const {
         record.button_glyph = PartGeometry::from_bounds({button.x + button.width - button_inset - side * 0.5 - 2.0,
                                                          button.y + (button.height - side) * 0.5, side, side});
     }
+    // Drawn (paint_bar) in the button's states.
+    const AnatomyStateSet drawn_states = realized_item_anatomy_states(item);
+    record.button.drawn_states.set(drawn_states);
+    record.button_label.drawn_states.set(drawn_states);
+    record.button_glyph.drawn_states.set(drawn_states);
     return record;
 }
 

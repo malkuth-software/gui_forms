@@ -28,6 +28,11 @@ enum class StrokeCap : std::uint8_t { butt, round, square };
 
 // The most on/off intervals a stroke's dash pattern holds.
 inline constexpr std::size_t maximum_dash_intervals = 8U;
+// The shortest dash pattern a stroke may have, one period's intervals
+// summed, in the painter's coordinates (audit M36): a period of almost
+// nothing cut a line of some hundred units into tens of millions of
+// dashes. A shorter pattern is refused as invalid_stroke_style refuses.
+inline constexpr double minimum_dash_period = 0.5;
 
 // A stroke's colour, width, joins, caps and dashes, in the painter's current
 // coordinates. `dash_count` of the `dashes` are live, alternately on and off

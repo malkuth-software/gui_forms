@@ -165,8 +165,6 @@ private:
     Event<const CheckedComboItemChange&> item_check_changed_;
     Event<bool> drop_down_changed_;
     bool dropped_down_{};
-    bool hot_{};
-    bool focused_{};
     // Set while the box writes the list's checks, so their echo is ignored.
     bool syncing_{};
     // property_codemod begin CheckedComboBox (tools/property_families/checked_combo_box.json; generated, do not edit)

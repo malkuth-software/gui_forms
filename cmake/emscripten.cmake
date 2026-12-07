@@ -25,7 +25,7 @@
 # (PTHREAD_POOL_SIZE, PTHREAD_POOL_SIZE_STRICT) are STXlib's web profile's,
 # not set here or by the host; the host keeps PROXY_TO_PTHREAD
 # (CMakeLists.txt). The allocator is Emscripten's own (no mimalloc).
-set(GUI_FORMS_EMSDK_VERSION "6.0.13" CACHE INTERNAL "The emsdk release GUI.Forms' web host is built with")
+set(GUI_FORMS_EMSDK_VERSION "7.0.3" CACHE INTERNAL "The emsdk release GUI.Forms' web host is built with")
 
 set(_gf_emsdk "")
 if(DEFINED GUI_FORMS_EMSDK AND NOT GUI_FORMS_EMSDK STREQUAL "")
@@ -46,13 +46,20 @@ set(_gf_version_file "${_gf_emscripten}/emscripten-version.txt")
 if(NOT EXISTS "${_gf_version_file}")
     message(FATAL_ERROR "${_gf_emsdk} holds no upstream/emscripten tree (activate emsdk ${GUI_FORMS_EMSDK_VERSION})")
 endif()
-# The file holds the version in quotes: "6.0.13".
+# The file holds the version in quotes: "7.0.3".
 file(READ "${_gf_version_file}" _gf_version_text)
 string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" _gf_version "${_gf_version_text}")
 if(NOT _gf_version STREQUAL GUI_FORMS_EMSDK_VERSION)
     message(FATAL_ERROR "GUI.Forms' web host needs emsdk ${GUI_FORMS_EMSDK_VERSION}; ${_gf_emsdk} is ${_gf_version}")
 endif()
 
+# The packages this build links are its own builds, outside the emsdk's
+# sysroot: the stx package (cmake/Stx.cmake, <build>/stx-package) and STXlib
+# inside it, and a consumer's GUIForms. Emscripten's platform file re-roots
+# find_package() under the sysroot only (CMAKE_FIND_ROOT_PATH_MODE_PACKAGE
+# ONLY) unless the mode is set first, and Stx.cmake's find_package(stxlib)
+# then found nothing; BOTH searches the given paths as well as the sysroot.
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)
 include("${_gf_emscripten}/cmake/Modules/Platform/Emscripten.cmake")
 
 set(_gf_web_flags "-pthread -msimd128 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm")

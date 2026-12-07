@@ -165,6 +165,8 @@ Related types
 
    .. cpp:function:: void record_resize_relayout() noexcept
 
+   .. cpp:function:: void record_layout_placement() noexcept
+
    .. cpp:function:: void record_arrange(std::uint64_t nodes_visited, std::uint64_t callbacks) noexcept
 
       Counts one arrange pass, visited nodes, and callbacks.
@@ -327,11 +329,17 @@ Related types
 
    .. cpp:function:: void record_overflow(OverflowAnswer answer, bool answered) noexcept
 
-      An overflow record made (stage VA; MetricsSnapshot::overflow_*): counts it under the answer the owner gives, and under overflow_unanswered when that answer is not carried out.
+      An overflow record made (stage VA; MetricsSnapshot::overflow\_\*): counts it under the answer the owner gives, and under overflow_unanswered when that answer is not carried out.
 
    .. cpp:function:: void record_stale_image_refusals(std::string_view operation, std::uint64_t image, std::uint64_t refusals) noexcept
 
       ``refusals`` uses of an image identity the registry no longer holds (ImageResourceError::stale_image_id), refused: ``operation`` names the window call (a scoped patch, replace or update) or ``draw`` for a paint that drew it. Counts them and, each time the count reaches a new power of two, prints one diagnostic line naming the operation and the identity's value.
+
+   .. cpp:function:: bool record_fresh_resolution() noexcept
+
+      A read that found no resolution the settle wrote, resolved fresh and kept nothing (MetricsSnapshot::fresh_resolutions). True when the count reached a new power of two (1, 2, 4, 8...): the caller then reports the read's key with report_fresh_resolution, which prints one diagnostic line naming the kind (recipe, plan, font, clarity), the control's stable identity and the key.
+
+   .. cpp:function:: void report_fresh_resolution(std::string_view kind, std::string_view control, std::string_view key) const noexcept
 
    .. cpp:function:: void record_expectation_miss(HousekeepingExpectation expectation, std::uint64_t expected, std::uint64_t observed) noexcept
 
@@ -449,6 +457,10 @@ Related types
    .. cpp:member:: std::uint64_t resize_relayouts
 
       Arranges that changed a control's size, after its first, along an axis its children's layout follows (Control::layout_resize_response).
+
+   .. cpp:member:: std::uint64_t layout_placements
+
+      Controls the layout pass placed at a moved slot of the same size without calling their arrange (a scroll, a sibling's shift).
 
    .. cpp:member:: std::uint64_t paint_invalidations_consumed
 
@@ -691,6 +703,10 @@ Related types
    .. cpp:member:: std::uint64_t stale_image_refusals
 
       Uses of a stale image identity refused: a window's scoped patch, replace or update given one, and draws recorded with one (counted when the control's paint is recorded, and drawn as nothing). A replace or a generation-advancing patch returns the identity that replaces the one passed in.
+
+   .. cpp:member:: std::uint64_t fresh_resolutions
+
+      Reads of a control's resolution (a recipe, a part plan, its font or its clarity) that found none the settle wrote, resolved fresh and kept nothing. The settle writes every resolution its controls' reads use, so in normal use this stays 0; a count names a key the settle is missing (the diagnostic line gui-forms-diagnostic=fresh_resolution gives it), which is fixed in the settle.
 
    .. cpp:member:: std::uint64_t bundled_font_lookups_without_source
 

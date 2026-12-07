@@ -3,8 +3,9 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/text.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -13,6 +14,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -72,6 +74,11 @@ ToggleSwitch::ToggleSwitch(StableId stable_id, std::string initial_text)
     // settled condition; each step repaints the switch.
     static_cast<void>(thumb_travel_.set_extent(track_width - track_height));
     thumb_travel_.set_invalidation(Dirty::paint);
+    // Hover and focus from the framework's facts (stage B, SB-9). The
+    // thumb's steps mark the switch, so it follows only at rest.
+    follow_framework_states(typeid(ToggleSwitch));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(ToggleSwitch));
 }
 
 void ToggleSwitch::prepare_write(const decltype(checked)&, bool&) {
@@ -182,15 +189,13 @@ Size ToggleSwitch::measure(Size available) {
 // thumb drawn as the toggle knob; the label and the state text are drawn
 // as labels; the focus cue goes round the whole control.
 void ToggleSwitch::on_paint(Painter& painter, Rect) {
-    const Rect bounds = local_bounds();
-    const Placement placed = placement(Size{bounds.width, bounds.height});
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint track{.role = PartRole::track, .bounds = placed.track, .states = states,
+    const ToggleSwitch::Parts declared = parts();
+    PartPaint track{.role = PartRole::track, .bounds = declared.track.bounds, .states = declared.track.drawn_state_set(),
                     .family = ControlVisualRole::choice};
     track.corner_radius.set(track_height * 0.5);
     track.key.set(PartKey{"track", {}, {}});
     paint_part(painter, *this, track);
-    PartPaint thumb{.role = PartRole::indicator, .bounds = placed.thumb, .states = states,
+    PartPaint thumb{.role = PartRole::indicator, .bounds = declared.thumb.bounds, .states = declared.thumb.drawn_state_set(),
                     .family = ControlVisualRole::choice};
     thumb.mark = PartMark::toggle_knob;
     thumb.key.set(PartKey{"thumb", {}, {}});
@@ -198,21 +203,23 @@ void ToggleSwitch::on_paint(Painter& painter, Rect) {
     const FontSpec spec = label_font();
     // The part borrows the text; the local keeps it alive through the paint.
     const std::string shown = display_text();
-    if (placed.label.width > 0.0) {
-        PartPaint label{.role = PartRole::label, .bounds = placed.label, .states = states,
+    if (declared.label.bounds.width > 0.0) {
+        PartPaint label{.role = PartRole::label, .bounds = declared.label.bounds, .states = declared.label.drawn_state_set(),
                         .family = ControlVisualRole::choice};
         label.text = lend_paint_text(shown);
         label.font = spec;
+        label.key.set(PartKey{"label", {}, {}});
         paint_part(painter, *this, label);
     }
-    if (placed.state.width > 0.0) {
-        PartPaint state{.role = PartRole::label, .bounds = placed.state, .states = states,
+    if (declared.state.bounds.width > 0.0) {
+        PartPaint state{.role = PartRole::label, .bounds = declared.state.bounds, .states = declared.state.drawn_state_set(),
                         .family = ControlVisualRole::choice};
         state.text = lend_paint_text(state_text());
         state.font = spec;
+        state.key.set(PartKey{"state", {}, {}});
         paint_part(painter, *this, state);
     }
-    PartPaint focus{.role = PartRole::focus, .bounds = bounds, .states = states,
+    PartPaint focus{.role = PartRole::focus, .bounds = declared.focus.bounds, .states = declared.focus.drawn_state_set(),
                     .family = ControlVisualRole::choice};
     focus.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, focus);
@@ -224,7 +231,7 @@ Insets ToggleSwitch::visual_outsets() const noexcept {
     // The control's box encloses the switch's (surface_material_painting.hpp).
     const Rect arranged = committed_arranged_bounds();
     const Insets outsets = surface_material_visual_outsets(
-        effective_theme().resolve(ControlVisualRole::choice, context).material, Size{arranged.width, arranged.height});
+        product::floor_recipe(*this, ControlVisualRole::choice, context).material, Size{arranged.width, arranged.height});
     return outsets;
 }
 
@@ -266,6 +273,13 @@ void ToggleSwitch::publish_part_geometry(std::span<PartGeometry> geometry) const
     record.label = PartGeometry::from_bounds(placed.label);
     record.state = PartGeometry::from_bounds(placed.state);
     record.focus = PartGeometry::from_bounds(bounds);
+    // Every part is drawn in the control's states.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    record.track.drawn_states.set(drawn_states);
+    record.thumb.drawn_states.set(drawn_states);
+    record.label.drawn_states.set(drawn_states);
+    record.state.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
     write_parts(anatomy(), toggle_switch_part_fields, record, geometry);
 }
 

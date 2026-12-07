@@ -1,9 +1,10 @@
 #include "gui_forms/controls/color_picker.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/controls/color_value_editor.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 
 #include <algorithm>
@@ -13,6 +14,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <memory>
+#include <typeinfo>
 #include <utility>
 
 #include <stxlib/result.hpp>
@@ -150,6 +152,7 @@ ColorPicker::ColorPicker(StableId stable_id, Color initial_value) : Control(std:
     // The write above runs written only when the colour differs from the
     // cell's initial white; place the thumbs either way.
     hsv_ = hsv_of(value.read(), ColorPickerHsv{});
+    paint_declared_parts(typeid(ColorPicker));
 }
 
 // -- colour model ---------------------------------------------------------------
@@ -354,7 +357,8 @@ void ColorPicker::on_mouse_up(MouseEventArgs& arguments) {
         pick(part, arguments.location);
         invalidate(Dirty::paint);
         arguments.handled = true;
-        value_committed_.emit(value.read());
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         value_committed_, value.read())) return;
     }
     Control::on_mouse_up(arguments);
 }
@@ -401,7 +405,7 @@ void ColorPicker::on_key_down(KeyEventArgs& arguments) {
     if (!recognized) return;
     apply(next, static_cast<std::uint8_t>(alpha));
     arguments.handled = true;
-    value_committed_.emit(value.read());
+    gui_forms::detail::call_out_last(value_committed_, value.read());
 }
 
 void ColorPicker::on_focus_changed(bool focused) {
@@ -471,6 +475,9 @@ void ColorPicker::paint_hsv_areas(Painter& painter, const Layout& layout, const 
     if (areas.field && (*areas.field).extent() == field_extent && (*areas.field).scale() == device) {
         pixels.bounds = layout.field;
         pixels.raster = areas.field;
+        // No anatomy part: keyed outside the anatomy (stage C, 2.10), the
+        // field's pixels index 0 and the strip's index 1.
+        pixels.key.set(PartKey{"hsv_pixels", {}, stxlib::Optional<std::size_t>::of(0U)});
         paint_part(painter, *this, pixels);
     }
 
@@ -496,6 +503,7 @@ void ColorPicker::paint_hsv_areas(Painter& painter, const Layout& layout, const 
     if (areas.hue && (*areas.hue).extent() == hue_extent && (*areas.hue).scale() == device) {
         pixels.bounds = layout.hue_track;
         pixels.raster = areas.hue;
+        pixels.key.set(PartKey{"hsv_pixels", {}, stxlib::Optional<std::size_t>::of(1U)});
         paint_part(painter, *this, pixels);
     }
 }
@@ -504,6 +512,7 @@ void ColorPicker::paint_hsv_areas(Painter& painter, const Layout& layout, const 
 // carry their content colours for the themes' content rules.
 void ColorPicker::on_paint(Painter& painter, Rect) {
     const Layout layout = layout_parts();
+    const ColorPicker::Parts declared = parts();
     const AnatomyStateSet states = anatomy_states();
     // The field and the hue strip first, as pixels (paint_hsv_areas).
     paint_hsv_areas(painter, layout, states);
@@ -515,9 +524,9 @@ void ColorPicker::on_paint(Painter& painter, Rect) {
     PartPaint well;
     well.family = ControlVisualRole::editor;
     well.role = PartRole::well;
-    well.states = states;
+    well.states = declared.field.drawn_state_set();
     well.corner_radius.set(0.0);
-    well.bounds = layout.field;
+    well.bounds = declared.field.bounds;
     well.key.set(PartKey{"field", {}, {}});
     const Color pure_hue = color_of(ColorPickerHsv{hsv_.hue, 1.0, 1.0}, 255U);
     well.content_color.set(pure_hue);
@@ -525,36 +534,40 @@ void ColorPicker::on_paint(Painter& painter, Rect) {
     // The spectrum is content as well (its rule names its colours and reads
     // no currentcolor): marked so, forced high contrast frames it rather
     // than replacing it, and a derived dark variant does not darken it.
-    well.bounds = layout.hue_track;
+    well.bounds = declared.hue_track.bounds;
     well.key.set(PartKey{"hue_track", {}, {}});
     well.content_color.set(pure_hue);
     paint_part(painter, *this, well);
     const Color shown = value.read();
     if (alpha_enabled.read()) {
-        well.bounds = layout.alpha_track;
+        well.bounds = declared.alpha_track.bounds;
         well.key.set(PartKey{"alpha_track", {}, {}});
         Color opaque = shown;
         opaque.alpha = 255U;
         well.content_color.set(opaque);
         paint_part(painter, *this, well);
     }
-    well.bounds = layout.swatch;
+    well.bounds = declared.swatch.bounds;
     well.key.set(PartKey{"swatch", {}, {}});
     well.content_color.set(shown);
     paint_part(painter, *this, well);
 
+    // Only the dragged thumb is pressed (stage C, 2.11 fix 3): the
+    // declaration's drawn states say which.
     PartPaint thumb;
     thumb.family = ControlVisualRole::button;
     thumb.role = PartRole::thumb;
-    thumb.states = states;
-    thumb.bounds = field_thumb_bounds(layout);
+    thumb.states = declared.field_thumb.drawn_state_set();
+    thumb.bounds = declared.field_thumb.bounds;
     thumb.key.set(PartKey{"field_thumb", {}, {}});
     paint_part(painter, *this, thumb);
-    thumb.bounds = hue_thumb_bounds(layout);
+    thumb.states = declared.hue_thumb.drawn_state_set();
+    thumb.bounds = declared.hue_thumb.bounds;
     thumb.key.set(PartKey{"hue_thumb", {}, {}});
     paint_part(painter, *this, thumb);
     if (alpha_enabled.read()) {
-        thumb.bounds = alpha_thumb_bounds(layout);
+        thumb.states = declared.alpha_thumb.drawn_state_set();
+        thumb.bounds = declared.alpha_thumb.bounds;
         thumb.key.set(PartKey{"alpha_thumb", {}, {}});
         paint_part(painter, *this, thumb);
     }
@@ -562,9 +575,8 @@ void ColorPicker::on_paint(Painter& painter, Rect) {
         PartPaint focus;
         focus.family = ControlVisualRole::editor;
         focus.role = PartRole::focus;
-        focus.states = states;
-        focus.states.insert(AnatomyState::focus_visible);
-        focus.bounds = layout.field;
+        focus.states = declared.focus.drawn_state_set();
+        focus.bounds = declared.focus.bounds;
         focus.corner_radius.set(0.0);
         focus.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, focus);
@@ -627,6 +639,21 @@ void ColorPicker::publish_part_geometry(std::span<PartGeometry> geometry) const 
     }
     // The picker shows focus around its field.
     record.focus = PartGeometry::from_bounds(layout.field);
+    // Drawn states (stage C, 2.10): every well with the picker's states, the
+    // dragged thumb with them and the others with the base states (no
+    // drag's), the focus with the cue.
+    const AnatomyStateSet drawn_states = anatomy_states();
+    const AnatomyStateSet resting = base_anatomy_states();
+    record.field.drawn_states.set(drawn_states);
+    record.hue_track.drawn_states.set(drawn_states);
+    record.alpha_track.drawn_states.set(drawn_states);
+    record.swatch.drawn_states.set(drawn_states);
+    record.field_thumb.drawn_states.set(dragged_ == ColorPickerPart::field ? drawn_states : resting);
+    record.hue_thumb.drawn_states.set(dragged_ == ColorPickerPart::hue ? drawn_states : resting);
+    record.alpha_thumb.drawn_states.set(dragged_ == ColorPickerPart::alpha ? drawn_states : resting);
+    AnatomyStateSet focus_states = drawn_states;
+    focus_states.insert(AnatomyState::focus_visible);
+    record.focus.drawn_states.set(focus_states);
     write_parts(anatomy(), color_picker_part_fields, record, geometry);
 }
 

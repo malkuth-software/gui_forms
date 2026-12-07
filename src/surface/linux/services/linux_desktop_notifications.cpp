@@ -1,4 +1,5 @@
 #include "linux_desktop_notifications.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../../core/failure/fail_fast.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -276,7 +277,7 @@ void LinuxDesktopNotifications::Impl::close_on_server(std::uint32_t server_id) n
 // show or withdraw again.
 void LinuxDesktopNotifications::Impl::report(HostDesktopNotificationId id, HostDesktopNotificationAction action) {
     const HostDesktopNotificationEvent event{id, action};
-    sink(event);
+    gui_forms::detail::call_out_last_to(sink, event);
 }
 
 void LinuxDesktopNotifications::Impl::replied(HostDesktopNotificationId id, GVariant* reply) {

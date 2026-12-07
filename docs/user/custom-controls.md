@@ -145,6 +145,193 @@ For many separate rows rather than one document, use `VirtualRowsView`: it
 measures and paints only the rows near the viewport
 ([Large row sets](controls.md#large-row-sets)).
 
+## Reading your look
+
+Read a look from the resolved product, not from the theme. The calls are
+in `gui_forms/control/product/resolved_product.hpp`, namespace
+`gui_forms::product`, and take your control:
+
+- `floor_recipe(*this, role, context)`: the family's recipe before rules;
+- `part_recipe(*this, role, context[, states[, part[, control_type]]])`: the
+  recipe with your control's rules in place;
+- `part_font(*this, own[, part, states])` and `typography(*this)`: fonts;
+- `part_plan(*this, part)`: what the engine would draw for a part;
+- `structure(*this)`, `scroll_arrows(*this)`, `accent_colour(*this, index)`,
+  `accent_ramp_size(*this)` and `basic_style(*this)`: the theme-wide values;
+- `declares_clarity`, `content_effect` and `canvas_look`.
+
+They answer what `effective_theme()` would, resolved for your control. No
+stock control asks `effective_theme()` for a look any more.
+`product::theme_of(*this)` returns the theme itself. Use it only for the
+theme's own work, such as compiling a sheet against it, or as the identity
+you key a kept result by.
+
+## Paint parts from the declaration
+
+A control that declares an anatomy publishes its parts from
+`publish_part_geometry` and its states from `anatomy_states`. Paint from
+the same declaration: read each part's rectangle and states from
+`parts()`, through `drawn_bounds()` and `drawn_state_set()`, give each
+`PartPaint` its key, and declare it from your constructor:
+
+```cpp
+MyControl::MyControl(StableId id) : Control(std::move(id)) {
+    paint_declared_parts(typeid(MyControl));
+}
+```
+
+Where the routine draws a part somewhere other than where it publishes it
+(a thumb drawn in a track's coordinates), set `drawn` and `drawn_states` on
+the part's record in `publish_part_geometry`; nothing else reads them.
+Under `GUI_FORMS_PUBLISHED_CHECKING=1` each part entry your specification
+stores is compared with the declaration, and an unkeyed part or a
+difference stops the process. The declaration holds for exactly the type
+named, as `follow_framework_states` does.
+
+## Following the framework's states
+
+Your paint routine runs in describe, when your control owes its
+description and is shown
+([Painting and damage](painting-and-damage.md#specifying-and-presenting)).
+A hover, a focus change, the focus cue and an enablement change record a
+state mark. If what your routine draws depends only on your own state and
+on those facts, declare it from your constructor:
+
+```cpp
+MyControl::MyControl(StableId id) : Control(std::move(id)) {
+    follow_framework_states(typeid(MyControl));
+}
+```
+
+Then the frame presents a specification your control already described
+in the new states, and your routine runs only for states it has not
+described yet. The declaration holds for exactly the type named: a class derived from
+yours does not follow until it declares so too. A type whose look on an
+enablement change is more than its states (a glow that restarts) calls
+`decline_enablement_following()` as well.
+
+Declare it when all of these hold:
+
+- your routines, and everything they and `visual_outsets` call, read
+  pointer over and focus from the framework's facts
+  (`pointer_over_in_surface()`, `focused_in_surface()`,
+  `surface_focus_cue_visible()`, `base_anatomy_states()`), never from
+  members your own handlers keep;
+- your pointer-enter, pointer-leave and focus handlers do not invalidate
+  paint (they may invalidate semantics);
+- your routines read no clock and run no application code.
+
+A setter that changes only your published states (pressed, checked,
+selected) calls `invalidate_states()` instead of `invalidate(Dirty::paint)`.
+It records a state mark, decided once at the settle from your final
+states, so a release and a check in one click are one decision. A write
+that changes anything else your routine reads (a value, a text, a hover
+between your own parts, a motion it starts) is a paint mark. Run your tests
+with `GUI_FORMS_PUBLISHED_CHECKING=1`: a remembered specification is then
+checked against the routine run again, and a difference stops the process.
+
+## Rows that scroll
+
+A list that paints many rows lets a scroll keep the rows it already
+specified. Open a `PartItemScope` around each row in the routine, naming
+the row and its rectangle, and ask `keep()` before drawing anything in it:
+
+```cpp
+for (std::size_t row = first; row < last; ++row) {
+    const gf::Rect bounds = row_bounds(row);
+    gf::PartItemScope scope(painter, *this, gf::PartItemIdentity{row, revision_}, bounds);
+    if (scope.keep()) continue;
+    paint_row(painter, row, bounds);
+}
+```
+
+A scroll that changes only which rows are shown and where records
+`mark_items_moved()`, not `invalidate(Dirty::paint)`. A scroll that also
+changes a row (the hot row under the pointer) is a paint mark, and every row
+is drawn; `ListBox`'s top-index write shows both. `keep()` decides once: it appends the kept
+piece, so ask it before drawing; asked later it answers false, and under
+published checking it stops the process. Scopes do not nest. Name a row by
+an identity that stays with its content, and give the list's revision when
+a row's content can change in place.
+
+A `VirtualRowsView` draws your rows through its `paint` delegate
+(`VirtualRowPaint`). Key every part your delegate paints on the view by the
+row: `PartKey{part, request.stable_id, row index}`, as the view keys its own
+row parts. `request.stable_id` is the row's identity, borrowed for the call.
+Under published checking an unkeyed part drawn on a view that paints its
+declared parts stops the process.
+
+## When your routines run
+
+Your paint routines (`on_paint_background`, `on_paint`, `on_paint_overlay`)
+run in the frame's describe step, never while the window draws:
+
+- once a frame at most, and only when your control owes its description
+  and is shown;
+- in your control's own coordinates, over its whole bounds, at the
+  window's scale times its frame's;
+- before the region to repaint is known: do not read the damage, and keep
+  nothing of the painter you are given;
+- with committed geometry: a geometry read from a routine lays nothing out.
+
+A mark your routine makes (an `invalidate`, a `schedule_paint`, a paint you
+request) is owed to the next frame. A routine that throws leaves your
+control's last description on screen and its debt in place.
+
+Nothing of your control runs while the window draws: not a routine, not a
+virtual, not the theme engine on its behalf. The frame draws the chunk your
+routines recorded.
+
+## Marks you make
+
+- `invalidate(Dirty::paint)` says your drawing may have changed anywhere.
+  Your control is described again, and the region is where the old and the
+  new chunk draw.
+- `invalidate(Rect)` says the change lies inside the rectangle, in your
+  coordinates. The rectangle is the region; nothing outside it is
+  repainted. Name every pixel your change can touch, a glyph's ink and an
+  antialiased edge included. Under `GUI_FORMS_PUBLISHED_CHECKING=1` the
+  window compares your old and new chunks outside the rectangle and stops
+  the process when they differ.
+- `invalidate_states()` says only your published states changed
+  ([Following the framework's states](#following-the-frameworks-states)).
+- `mark_items_moved()` says a scroll moved your rows and changed none
+  ([Rows that scroll](#rows-that-scroll)).
+- A write that changes what your parts are made of (classes, inline style,
+  look, fonts, colours) is a style mark: your kept look is resolved again.
+  The stock setters make it; your own setter for such a fact calls
+  `invalidate(invalidation::content)`.
+
+## What makes a picture new
+
+The window compares your new chunk with the old one. They are equal when
+they record the same commands with the same arguments, in the same order,
+under the same state, and their shared payloads draw the same:
+
+- a part raster by its content digest (extent, scale and bytes);
+- a material, a group effect and batched marks by value;
+- a prepared text by its key, its bytes and its layout authority;
+- an image by its id and its revision in the registry (replacing, updating
+  or patching an image advances its revision);
+- a live surface by identity.
+
+An equal picture damages nothing and paints nothing. A mark whose
+description comes out equal costs the routine run and no pixels. Draw from
+your state alone, so that equal state gives equal commands.
+
+## Geometry reports
+
+`visual_outsets` and `child_viewport_rectangle` are published: the settle
+samples them at your control's marks, at its arrange and after its routines
+run, and the presenter reads the sample. An override's answer may change
+only together with a mark on the control (an `invalidate` of any kind) or
+with its arranged size. An answer that changes on a state of your own
+without a mark is a bug; under published checking the sample is compared
+with the answer while painting and a difference stops the process. A type
+whose outsets depend on the window's client size declares
+`outsets_follow_window(typeid(MyControl))`, and read your place in the
+window from `committed_window_frame()`, which never lays out.
+
 ## What costs what
 
 - **Flowing text shapes it.** The cost grows with the text, so flow when an

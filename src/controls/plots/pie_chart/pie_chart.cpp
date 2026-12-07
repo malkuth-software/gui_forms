@@ -1,4 +1,5 @@
 #include "gui_forms/controls/pie_chart.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../../basic/number_text.hpp"
 
@@ -7,7 +8,7 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/window/window.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -22,6 +23,7 @@
 #include <numbers>
 #include <stdexcept>
 #include <string>
+#include <typeinfo>
 #include <utility>
 
 #include <stxlib/result.hpp>
@@ -147,6 +149,8 @@ Rect centred_box(Point centre, double half_width, double half_height) noexcept {
 PieChart::PieChart(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = true;
     set_paint_plane(PaintPlane::control);
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(PieChart));
 }
 
 // -- slices ---------------------------------------------------------------------------
@@ -259,7 +263,7 @@ void PieChart::choose_slice(std::size_t slice) {
 void PieChart::activate_slice(std::size_t slice) {
     if (slice >= slices_.size()) return;
     const PieSliceActivation activation{slices_[slice].stable_id};
-    slice_activated_.emit(activation);
+    gui_forms::detail::call_out_last(slice_activated_, activation);
 }
 
 // -- geometry -------------------------------------------------------------------------------
@@ -365,6 +369,11 @@ PieChart::SliceParts PieChart::slice_parts(const Layout& placed, std::size_t sli
             parts.legend_label = PartGeometry::from_bounds(label);
         }
     }
+    // The label, swatch and legend entry are drawn in the slice's states.
+    const AnatomyStateSet drawn_states = slice_states(slice);
+    parts.slice_label.drawn_states.set(drawn_states);
+    parts.legend_swatch.drawn_states.set(drawn_states);
+    parts.legend_label.drawn_states.set(drawn_states);
     return parts;
 }
 
@@ -437,48 +446,73 @@ void PieChart::on_paint(Painter& painter, Rect) {
     const Rect arranged = committed_arranged_bounds();
     const Layout placed = layout_for(Rect{0.0, 0.0, arranged.width, arranged.height});
     const double scale = surface_scale();
-    const AnatomyStateSet states = base_anatomy_states();
+    const PieChart::Parts declared = parts();
+    // Each part is written whole at its call (no field is carried from the
+    // call before): the chart's font, the part's family, role, rectangle,
+    // states and key, and what only that part uses.
+    const FontSpec chart_font = text_font(font.read());
     PartPaint part{};
-    part.states = states;
-    part.font = text_font(font.read());
+    part.states = declared.plot.drawn_state_set();
+    part.font = chart_font;
     part.family = ControlVisualRole::editor;
     part.role = PartRole::plot;
-    part.bounds = placed.plot;
+    part.bounds = declared.plot.bounds;
+    part.key.set(PartKey{"plot", {}, {}});
     paint_part(painter, *this, part);
-    for (std::size_t slice = 0; slice < slices_.size(); ++slice) paint_slice(painter, placed, slice, scale);
-    part.family = ControlVisualRole::panel;
+    for (std::size_t slice = 0; slice < slices_.size(); ++slice) {
+        PartItemScope scope(painter, *this, PartItemIdentity{slice, 0U}, slice_parts(placed, slice).slice.bounds);
+        paint_slice(painter, placed, slice, scale);
+    }
     if (!placed.legend.empty()) {
+        part = PartPaint{};
+        part.font = chart_font;
+        part.family = ControlVisualRole::panel;
         part.role = PartRole::legend;
-        part.bounds = placed.legend;
+        part.bounds = declared.legend.bounds;
+        part.states = declared.legend.drawn_state_set();
+        part.key.set(PartKey{"legend", {}, {}});
         paint_part(painter, *this, part);
     }
     for (std::size_t slice = 0; slice < slices_.size(); ++slice) {
         const SliceParts parts = slice_parts(placed, slice);
-        part.states = slice_states(slice);
+        const std::string& slice_id = slices_[slice].stable_id;
+        const stxlib::Optional<std::size_t> slice_index = stxlib::Optional<std::size_t>::of(slice);
         if (parts.slice_label.present) {
+            part = PartPaint{};
+            part.font = chart_font;
+            part.family = ControlVisualRole::panel;
+            part.states = parts.slice_label.drawn_state_set();
             part.role = PartRole::label;
             part.bounds = parts.slice_label.bounds;
             part.alignment = PartTextAlignment::center;
             state.paint_text_ = State::share_text(*this, slice);
             part.text = lend_paint_text(state.paint_text_);
+            part.key.set(PartKey{"slice_label", slice_id, slice_index});
             paint_part(painter, *this, part);
-            part.text = {};
         }
         if (parts.legend_swatch.present) {
             // The swatch is a fill showing the slice's colour inside a well
             // that frames it, as ColorPicker's.
-            part.alignment = PartTextAlignment::start;
+            part = PartPaint{};
+            part.font = chart_font;
             part.family = ControlVisualRole::choice;
+            part.states = parts.legend_swatch.drawn_state_set();
             part.role = PartRole::well;
             part.bounds = parts.legend_swatch.bounds;
+            part.key.set(PartKey{"legend_swatch", slice_id, slice_index});
             paint_part(painter, *this, part);
+            // The slice's colour inside the well is no part of the anatomy:
+            // keyed by what it draws (stage C, 2.10).
             part.role = PartRole::fill;
             part.content_color.set(slice_color(slice));
+            part.key.set(PartKey{"swatch_fill", slice_id, slice_index});
             paint_part(painter, *this, part);
-            part.content_color.reset();
-            part.family = ControlVisualRole::panel;
         }
         if (parts.legend_label.present) {
+            part = PartPaint{};
+            part.font = chart_font;
+            part.family = ControlVisualRole::panel;
+            part.states = parts.legend_label.drawn_state_set();
             part.role = PartRole::legend_entry;
             part.bounds = parts.legend_label.bounds;
             part.alignment = PartTextAlignment::start;
@@ -486,15 +520,19 @@ void PieChart::on_paint(Painter& painter, Rect) {
             state.paint_text_ += "  ";
             state.paint_text_ += State::share_text(*this, slice);
             part.text = lend_paint_text(state.paint_text_);
+            part.key.set(PartKey{"legend_label", slice_id, slice_index});
             paint_part(painter, *this, part);
-            part.text = {};
         }
     }
     // The focus cue rings the selected slice's legend entry, or the plot
     // without a legend; the theme draws it only while focus is visible.
-    part.states = states;
+    part = PartPaint{};
+    part.font = chart_font;
+    part.family = ControlVisualRole::panel;
+    part.states = declared.focus.drawn_state_set();
     part.role = PartRole::focus;
-    part.bounds = focus_bounds(placed);
+    part.bounds = declared.focus.bounds;
+    part.key.set(PartKey{"focus", {}, {}});
     paint_part(painter, *this, part);
 }
 
@@ -673,6 +711,11 @@ void PieChart::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.plot = PartGeometry::from_bounds(placed.plot);
     record.legend = PartGeometry::from_bounds(placed.legend);
     record.focus = PartGeometry::from_bounds(focus_bounds(placed));
+    // Plot, legend and focus are drawn in the framework's states.
+    const AnatomyStateSet drawn_states = base_anatomy_states();
+    record.plot.drawn_states.set(drawn_states);
+    record.legend.drawn_states.set(drawn_states);
+    record.focus.drawn_states.set(drawn_states);
     write_parts(anatomy(), pie_chart_part_fields, record, geometry);
 }
 

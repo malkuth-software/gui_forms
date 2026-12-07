@@ -1,4 +1,5 @@
 #include "gui_forms/controls/command_bar.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../panel/panel_anatomy.hpp"
@@ -189,7 +190,7 @@ void CommandBar::invoke_item(const std::int32_t id) {
     for (const CommandItem& value : (*revision).items) {
         if (value.id == id) {
             // The revision keeps this reference valid if a handler replaces items.
-            invoked_.emit(value);
+            gui_forms::detail::call_out_last(invoked_, value);
             return;
         }
     }

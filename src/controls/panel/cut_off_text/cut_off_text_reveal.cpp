@@ -1,6 +1,6 @@
 #include "cut_off_text_reveal.hpp"
 
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 
 #include <algorithm>
 #include <utility>

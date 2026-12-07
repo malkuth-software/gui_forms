@@ -3,7 +3,7 @@
 #
 # Level A: the library layers, lowest first, from the CMake library graph. A
 # reference points up when its target's layer ranks above its source's.
-# Level B: the seven core areas, lowest first, ranked against each other
+# Level B: the nine core areas, lowest first, ranked against each other
 # inside core. The other core areas are not ranked against each other (owner
 # decision D5, 2026-11-30): their mutual references are reported, never failed.
 format = 1
@@ -11,39 +11,43 @@ format = 1
 layers = ["threading", "core", "audio", "drawing", "render", "plots", "controls", "host", "automation", "surface",
           "runtime", "abi"]
 
-# tracker (src/core/tracker/, the state tracker: a surface's segment, its
-# slots and each control's record) ranks below control: it names no control,
-# surface root, window or resolver (refactor plan, stage 1).
-# resolver (src/core/resolver/, the style resolver) is ranked last, after
-# window, for now: it reads controls, roots and windows. Its rank falls as its
-# reaches into surface_root and window are replaced (refactor plan, stages 1
-# to 5).
+# The core order (final, structure refactor stage C):
+# - presentation and theme: values and the theme's data and rules; they
+#   name no control (the theme's public declarations that take a control
+#   are E7's).
+# - display and dispatcher: the recording and the posted-work queue.
+# - tracker (src/core/tracker/): a surface's segment, its slots and each
+#   control's record; it names no control, surface root, window or
+#   resolver.
+# - control: the control tree.
+# - surface_root and window: the root that marks, settles, lays out,
+#   specifies and presents, and the window that hosts it.
+# - resolver (src/core/resolver/): the style resolver, last: it reads
+#   records, controls, roots and windows.
 core_order = ["presentation", "theme", "display", "dispatcher", "tracker", "control", "surface_root", "window",
               "resolver"]
 
-# Pairs that must hold no upward reference at all, whatever the baseline says
-# (`from -> to`, as `report` prints them). Build 2 emptied the dispatcher's
-# upward pairs (R2 + R3's job E); theme's stay until R3's theme job (D).
+# Pairs that must hold no upward reference at all, whatever the baseline
+# says (`from -> to`, as `report` prints them): the dispatcher's, the
+# tracker's and the theme's (whose declarations E7 names are exempt).
 forbidden = [
     "core/dispatcher -> core/control",
     "core/dispatcher -> core/surface_root",
     "core/dispatcher -> core/window",
+    "core/tracker -> core/control",
+    "core/tracker -> core/surface_root",
+    "core/tracker -> core/window",
+    "core/tracker -> core/resolver",
+    "core/theme -> core/control",
+    "core/theme -> core/surface_root",
+    "core/theme -> core/window",
+    "core/theme -> core/resolver",
 ]
 
-# Recorded remainders (style resolver move, 2026-12-03; the baseline holds
-# their counts):
-# - core/theme -> core/control and core/theme -> core/surface_root: part
-#   painting and canvas look (src/core/theme/part_painting/,
-#   src/core/theme/canvas_look/ and their public headers). Painting and
-#   restyling reach; painting downstream of control is its own design item
-#   (R4), not a relocation. Removed in refactor plan stage 4 (the presenter).
-# - core/theme -> core/control and core/theme -> core/window:
-#   include/gui_forms/theme/theme/theme.hpp and
-#   include/gui_forms/theme/owner_draw/owner_draw.hpp, public declarations
-#   whose definitions live downstream (core/resolver); the header names
-#   Control, and theme.hpp Window, by forward declaration only. They are
-#   removed when controls read resolved values from the product and stop
-#   asking Theme (refactor plan, stage 5).
+# The upward pair left, held at its baseline (it may not rise):
+# core/control -> core/surface_root (three includes; its names are E1's).
+# No core area names a control type: each reaches core through a capability
+# (src/core/*/access/) or a general mechanism, and core holds none of them.
 
 [paths]
 # src/<top>/ and src/core/<sub>/ map by these rules; a longer prefix wins.
@@ -130,8 +134,39 @@ names = ["OffscreenRasterAccess", "Parts"]
 reason = "The renderer-backed offscreen raster's private parts (pimpl): named, never called"
 
 [[exception]]
+id = "E7"
+from = "core/theme"
+to = "core/control"
+names = ["Control"]
+headers = ["include/gui_forms/theme/theme/theme.hpp", "include/gui_forms/theme/owner_draw/owner_draw.hpp"]
+reason = "core/theme names Control in public declarations whose definitions are in core/control (src/core/control/theme_calls) or core/resolver (Theme's members, item_content_text); consumers call them there"
+
+[[exception]]
+id = "E7"
+from = "core/theme"
+to = "core/window"
+names = ["Window"]
+headers = ["include/gui_forms/theme/theme/theme.hpp"]
+reason = "Theme's window_backdrop_chain and window_band declare a Window; defined in core/resolver"
+
+[[exception]]
+id = "E7"
+from = "core/theme"
+to = "core/surface_root"
+names = ["SurfaceRoot"]
+headers = []
+reason = "The theme area names no surface root at all: checked as E7's other rows"
+
+[[exception]]
 id = "E6"
 from = "threading"
 to = "core/*"
 include = "src/core/threading/start_thread.hpp -> src/core/failure/fail_fast.hpp"
 reason = "Header-only fail-fast used by the thread start"
+
+[[exception]]
+id = "E6b"
+from = "threading"
+to = "core/*"
+include = "src/core/threading/worker.cpp -> src/core/failure/fail_fast.hpp"
+reason = "Header-only fail-fast used by the worker pool (step 11), as E6"

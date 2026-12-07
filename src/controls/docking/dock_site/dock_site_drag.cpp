@@ -9,12 +9,14 @@
 
 #include "gui_forms/controls/dock_site_effects.hpp"
 #include "gui_forms/delegate.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/presentation/presentation_types.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -28,6 +30,21 @@
 
 namespace gui_forms {
 namespace {
+
+// What the layer's parts draw past the rectangles they are given: a theme's
+// edge is stroked centred on a part's bounds and antialiased, so it reaches
+// half its width and a device pixel beyond them (site.drag-layer's hovered
+// pane edge drew one unit left of the pane, outside the mark that named the
+// pane). The layer's localized marks name each rectangle grown by this.
+constexpr double drag_edge_reach = 2.0;
+
+// `area` grown by drag_edge_reach on every side; an empty area stays empty.
+Rect drag_damage(const Rect area) {
+    if (area.empty()) return area;
+    const Rect grown{area.x - drag_edge_reach, area.y - drag_edge_reach, area.width + 2.0 * drag_edge_reach,
+                     area.height + 2.0 * drag_edge_reach};
+    return grown;
+}
 
 // A document tab sliding on its strip tears off this far outside the
 // strip's band.
@@ -270,13 +287,21 @@ bool DockSite::begin_drag(const DockSubject& subject, DockNodeId source_stack, b
     if (workspace_ == nullptr || !drag_layer_) return false;
     if (drag_.phase != DockDragPhase::idle && drag_.phase != DockDragPhase::armed) return false;
     Window* const host = attached_window();
-    StackSlot* const slot = slot_for(source_stack);
+    const StackSlot* const first = slot_for(source_stack);
     // A stack behind side tabs is dragged only from its open flyout (phase
     // D5), whose rectangle is the stamp's start.
-    if (host == nullptr || slot == nullptr || (*slot).bounds.empty()) return false;
-    if ((*slot).collapsed && !(*slot).in_flyout) return false;
+    if (host == nullptr || first == nullptr || (*first).bounds.empty()) return false;
+    if ((*first).collapsed && !(*first).in_flyout) return false;
+    // Closing the menu and the navigator ends their focus scopes, whose
+    // handlers are application code: the site, its window and stacks_ are
+    // checked again after them (audit M8).
+    const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
     close_position_menu();
+    if (!caller.survived()) return false;
     close_navigator();
+    if (!caller.survived() || attached_window() != host || workspace_ == nullptr) return false;
+    StackSlot* const slot = slot_for(source_stack);
+    if (slot == nullptr || (*slot).bounds.empty()) return false;
     const DockNode* const node = (*workspace_).layout().find_node(source_stack);
     if (node == nullptr || (*node).panels.empty()) return false;
     DragSession session{};
@@ -434,8 +459,8 @@ void DockSite::update_drag_pointer(Point local, Modifier modifiers) {
     select_drag_target(target, pane);
     if (desktop.present()) route_drag((*desktop.value()), modifiers, nullptr);
     if (drag_layer_) {
-        (*drag_layer_).invalidate(before);
-        (*drag_layer_).invalidate(drag_paint_extent());
+        (*drag_layer_).invalidate(drag_damage(before));
+        (*drag_layer_).invalidate(drag_damage(drag_paint_extent()));
     }
 }
 
@@ -573,9 +598,7 @@ void DockSite::end_drag(DockDragEnd end) {
         return;
     }
     if (ending != DockDragEnd::dropped && ending != DockDragEnd::floated && panel_only) {
-        StackSlot* const slot = slot_for(source_stack);
-        const DockNode* const node = (*workspace_).layout().find_node(source_stack);
-        if (slot != nullptr && node != nullptr) sync_pages(*slot, *node);
+        if (!sync_pages(source_stack)) return;
     }
     if (ending == DockDragEnd::dropped) {
         drag_.announcement = drag_.title + ": " + described + ", done";
@@ -597,7 +620,7 @@ void DockSite::end_drag(DockDragEnd end) {
     } else if (ending == DockDragEnd::floated) {
         outcome = DockDragOutcome::floated(subject, result, (*float_frame.value()));
     }
-    drag_ended_.emit(outcome);
+    gui_forms::detail::call_out_last(drag_ended_, outcome);
 }
 
 // At the layout pass after the end: the stamp grows from where the drag
@@ -699,8 +722,8 @@ void DockSite::on_drag_motion(const MotionStep& step) {
         drag_.stamp = stamp_at();
         if (step.value == &tile_fade_ && step.settled) invalidate(Dirty::paint);
         if (drag_layer_) {
-            (*drag_layer_).invalidate(before);
-            (*drag_layer_).invalidate(drag_paint_extent());
+            (*drag_layer_).invalidate(drag_damage(before));
+            (*drag_layer_).invalidate(drag_damage(drag_paint_extent()));
         }
         return;
     }
@@ -708,8 +731,8 @@ void DockSite::on_drag_motion(const MotionStep& step) {
     const Rect before = drag_.stamp;
     drag_.stamp = drag_gesture::interpolate(drag_.settle_from, drag_.settle_to, step.current);
     if (drag_layer_) {
-        (*drag_layer_).invalidate(before);
-        (*drag_layer_).invalidate(drag_.stamp);
+        (*drag_layer_).invalidate(drag_damage(before));
+        (*drag_layer_).invalidate(drag_damage(drag_.stamp));
     }
     if (step.settled) finish_settling();
 }
@@ -812,16 +835,18 @@ Rect DockSite::drop_cue_bounds() const noexcept {
 // pane's cross, then the edges), the cue. The stamp's text shrinks with it.
 void DockSite::paint_drag_layer(Painter& painter) {
     if (drag_.phase != DockDragPhase::dragging && drag_.phase != DockDragPhase::settling) return;
+    const DockSite::Parts declared = parts();
     PartPaint part{};
     const stxlib::Optional<DockDropTarget> target = drag_target();
     if (target.present()) {
         part.family = ControlVisualRole::panel;
         part.role = PartRole::drop;
-        part.bounds = ((*target.value())).highlight;
+        part.bounds = declared.drop_area.bounds;
         part.states.insert(AnatomyState::drop_accepted);
         // The translucent blue tint with its edge (T3-1) is the theme's;
         // today's accent ramp gives the tint.
         part.accent.set(AccentIndex{0U});
+        part.key.set(PartKey{"drop_area", {}, {}});
         paint_part(painter, *this, part);
         part.accent.reset();
         part.states = {};
@@ -831,13 +856,17 @@ void DockSite::paint_drag_layer(Painter& painter) {
     if (!drag_.stamp.empty() && !drag_.stamp_hidden) {
         part.family = ControlVisualRole::card;
         part.role = PartRole::face;
-        part.bounds = drag_.stamp;
+        part.bounds = declared.drag_stamp.bounds;
+        part.key.set(PartKey{"drag_stamp", {}, {}});
         paint_part(painter, *this, part);
-        const Rect label = drag_label_bounds();
+        const Rect label = declared.drag_stamp_label.bounds;
         part.family = ControlVisualRole::panel;
         part.states.insert(AnatomyState::current);
         part.role = PartRole::face;
         part.bounds = label;
+        // The plate under the label is no part of the anatomy: keyed by
+        // what it draws (stage C, 2.10).
+        part.key.set(PartKey{"stamp_plate", {}, {}});
         paint_part(painter, *this, part);
         part.states = {};
         FontSpec font = caption_font();
@@ -845,22 +874,26 @@ void DockSite::paint_drag_layer(Painter& painter) {
         part.font = font;
         part.role = PartRole::label;
         part.text = lend_paint_text(drag_.title);
+        part.key.set(PartKey{"drag_stamp_label", {}, {}});
         paint_part(painter, *this, part);
         part.text = {};
-        part.bounds = drag_image_bounds();
+        part.bounds = declared.drag_stamp_image.drawn_bounds();
         if (drag_.picture.present()) {
             // The panel's picture, scaled with the stamp: content, drawn as
             // given (the image role, T2 GIVEN H1-1).
             part.role = PartRole::image;
             part.image = (*drag_.picture.value()).image;
+            part.key.set(PartKey{"drag_stamp_image", {}, {}});
             paint_part(painter, *this, part);
             part.image = {};
         } else {
             // Without a picture the content well stands in (headless, or a
-            // host that cannot snapshot).
+            // host that cannot snapshot): no part of the anatomy.
             part.role = PartRole::well;
+            part.key.set(PartKey{"stamp_well", {}, {}});
             paint_part(painter, *this, part);
         }
+        part.key.reset();
     }
     const std::size_t tiles = tile_count();
     for (std::size_t index = 0; index < tiles; ++index) {
@@ -872,16 +905,18 @@ void DockSite::paint_drag_layer(Painter& painter) {
         // C2-1): keyed by the tile's identity, a tile entering `expanding`
         // fades in by the built-in rules.
         const std::string identity = tile_identity(tile);
+        const TileParts parts = tile_item_parts(tile);
         part.family = ControlVisualRole::button;
-        part.states = tile_states(tile);
+        part.states = parts.tile.drawn_state_set();
         part.role = PartRole::actuator;
-        part.bounds = tile.bounds;
+        part.bounds = parts.tile.bounds;
         part.key.set(PartKey{"tile", identity, {}});
         paint_part(painter, *this, part);
         part.role = PartRole::glyph;
         part.mark = PartMark::dock_shape;
         part.dock_region = region_of(tile.zone);
-        part.bounds = tile_glyph_bounds(tile.bounds);
+        part.bounds = parts.tile_glyph.bounds;
+        part.states = parts.tile_glyph.drawn_state_set();
         part.key.set(PartKey{"tile_glyph", identity, {}});
         paint_part(painter, *this, part);
         part.key.reset();
@@ -894,7 +929,8 @@ void DockSite::paint_drag_layer(Painter& painter) {
         part.states.insert(AnatomyState::drop_rejected);
         part.role = PartRole::indicator;
         part.mark = PartMark::close;
-        part.bounds = cue;
+        part.bounds = declared.drop_cue.bounds;
+        part.key.set(PartKey{"drop_cue", {}, {}});
         paint_part(painter, *this, part);
         part.mark = PartMark::none;
     }
@@ -1272,7 +1308,7 @@ void DockSite::end_window_move(bool cancelled) {
     // A window moved onto another site's target is always across windows.
     DockDragOutcome outcome = DockDragOutcome::ended(DockDragEnd::rejected, subject);
     if (result.applied) outcome = DockDragOutcome::dropped(subject, (*target.value()), result, true);
-    drag_ended_.emit(outcome);
+    gui_forms::detail::call_out_last(drag_ended_, outcome);
 }
 
 // -- the drop-cue pulse ---------------------------------------------------------
@@ -1327,7 +1363,7 @@ void DockSite::DragLayer::paint_drop_pulse(Painter& painter, Rect highlight) {
         }
     }
     // The theme's accent edges the part and tints it.
-    const Color accent = effective_theme().basic_style().accent;
+    const Color accent = product::basic_style(*this).accent;
     EffectColours colours{};
     colours.primary = accent;
     colours.secondary = accent;

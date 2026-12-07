@@ -57,7 +57,7 @@ Types
    * - :cpp:class:`DragTrackerStatistics <gui_forms::DragTrackerStatistics>`
      - The tracker's counters (AGENTS.md: structured instrumentation).
    * - :cpp:class:`DragValue <gui_forms::DragValue>`
-     - A value: clamp(origin_value + scale * travel along ``axis``, minimum, maximum), rounded to ``step`` above minimum when step is positive.
+     - A value: clamp(origin_value + scale \* travel along ``axis``, minimum, maximum), rounded to ``step`` above minimum when step is positive.
    * - :cpp:class:`GestureEvent <gui_forms::GestureEvent>`
      - One gesture event as the host reports it and the window routes it.
    * - :cpp:class:`GestureEventArgs <gui_forms::GestureEventArgs>`
@@ -85,7 +85,7 @@ Types
    * - :cpp:class:`ModelToolCall <gui_forms::automation::ModelToolCall>`
      - One call of a tool, borrowed for the handler's run.
    * - :cpp:class:`ModelToolReply <gui_forms::automation::ModelToolReply>`
-     - The reply a handler fills, borrowed for its run: text, structured content and images, or one failure.
+     - The reply a handler fills, borrowed for its run: text, structured content and images, or one failure with text.
    * - :cpp:class:`ModelToolSpec <gui_forms::automation::ModelToolSpec>`
      - A tool's declaration.
    * - :cpp:class:`MouseEventArgs <gui_forms::MouseEventArgs>`
@@ -656,7 +656,7 @@ Types
 
    ``#include <gui_forms/drag/drag_tracker/drag_tracker.hpp>`` (:src:`source <include/gui_forms/drag/drag_tracker/drag_tracker.hpp>`)
 
-   A value: clamp(origin_value + scale * travel along ``axis``, minimum, maximum), rounded to ``step`` above minimum when step is positive. ``scale`` is value units per logical unit, negative when the value grows as the pointer moves left or up. The keyboard's arrows step by keyboard_step (Ctrl ten times, Shift a tenth).
+   A value: clamp(origin_value + scale \* travel along ``axis``, minimum, maximum), rounded to ``step`` above minimum when step is positive. ``scale`` is value units per logical unit, negative when the value grows as the pointer moves left or up. The keyboard's arrows step by keyboard_step (Ctrl ten times, Shift a tenth).
 
    .. cpp:member:: DragAxis axis
 
@@ -1020,7 +1020,7 @@ Types
 
    ``#include <gui_forms/automation/tools/model_tools.hpp>`` (:src:`source <include/gui_forms/automation/tools/model_tools.hpp>`)
 
-   The reply a handler fills, borrowed for its run: text, structured content and images, or one failure. A reply left empty succeeds with no text; after fail, the rest is ignored.
+   The reply a handler fills, borrowed for its run: text, structured content and images, or one failure with text. A reply left empty succeeds with no text. MCP sends the structured content as the result's structuredContent, with the text in content beside it (the object as text when the reply has none) for clients that read only content. A failed reply keeps the text given before or after fail, after the error's own text; its structured content and images are dropped.
 
 
    .. rubric:: Construction
@@ -1028,19 +1028,26 @@ Types
    .. cpp:function:: explicit ModelToolReply(ModelToolReplyState& state) noexcept
 
 
+   .. rubric:: Properties
+
+   .. cpp:function:: bool cancelled() const noexcept
+
+      Whether the tool was withdrawn during the call (unregister_model_tool, which waits for this call): the handler should stop and return.
+
+
    .. rubric:: Methods
 
    .. cpp:function:: bool text(const char* utf8, std::size_t bytes)
 
-      Appends UTF-8 text; false (appending nothing) for text that is not UTF-8 or would pass 4 MiB.
+      Appends UTF-8 text, to a failed reply too; false (appending nothing) for text that is not UTF-8 or would pass 4 MiB.
 
    .. cpp:function:: bool structured(const char* json, std::size_t bytes)
 
-      Sets the structured content: one JSON object matching the tool's declared output; false for anything else.
+      Sets the structured content: one JSON object matching the tool's declared output; false for anything else, or after fail.
 
    .. cpp:function:: bool image(const unsigned char* bytes, std::size_t count, const char* mime_type)
 
-      Adds an image (PNG unless mime_type names another image type); false for no bytes, more than 16 MiB, or a mime type outside the image types.
+      Adds an image (PNG unless mime_type names another image type); false for no bytes, more than 16 MiB, a mime type outside the image types, or after fail.
 
    .. cpp:function:: void fail(ModelToolError error, const char* message, const char* hint)
 
@@ -2745,7 +2752,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept
 
-   Removes the automation's launch arguments from a program's argv before the program reads it (study 4.2): --mcp (the MCP help), --mcp-shared, --mcp-fcfs, --mcp-appearance-review, --mcp-socket, --mcp-help [topic] and --mcp-script <file>. argv's pointers move down and argc shrinks; argv[argc] stays null. The library reads the process's own arguments, so a program that never calls this still gets MCP; one that parses argv calls it first so the arguments do not reach its parser.
+   Removes the automation's launch arguments from a program's argv before the program reads it (study 4.2): --mcp (the MCP help), --mcp-shared, --mcp-fcfs, --mcp-appearance-review, --mcp-socket, --mcp-diagnostics, --mcp-help [topic] and --mcp-script <file>. argv's pointers move down and argc shrinks; argv[argc] stays null. The library reads the process's own arguments, so a program that never calls this still gets MCP; one that parses argv calls it first so the arguments do not reach its parser.
 
 .. cpp:namespace:: gui_forms::automation
 
@@ -2765,7 +2772,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool unregister_model_tool(const char* name)
 
-   Withdraws the tool ``name``; false when none has it.
+   Withdraws the tool ``name``; false when none has it. No call of it starts after this begins; its running calls see ModelToolReply::cancelled turn true, and this waits until those on other threads returned.
 
 .. cpp:function:: ModelToolRegistration register_model_inspect_section(const char* name, const char* description, ModelInspectHandler handler, void* context)
 

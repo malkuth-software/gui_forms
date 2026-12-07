@@ -83,7 +83,7 @@ struct PreparedHostFixture final {
         session.cancel();
         HDC dc = GetDC(state.hwnd_);
         prepared_test::require(dc != nullptr, "direct commit DC");
-        const RECT damage{0, 0, state.raster_.width_, state.raster_.height_};
+        const RECT damage{0, 0, state.raster_.width(), state.raster_.height()};
         const bool committed = state.raster_.commit_frame(dc, damage, {recovered.presented_revision + 1U, recovered.surface_epoch});
         ReleaseDC(state.hwnd_, dc);
         prepared_test::require(!committed && detail::same_frame_key(state.raster_.frames_.front_key(), before_direct), "revoked staged frame committed");

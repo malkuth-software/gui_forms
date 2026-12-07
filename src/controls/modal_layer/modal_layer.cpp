@@ -1,4 +1,5 @@
 #include "gui_forms/controls/modal_layer.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../dialog_presentation/provisional_child.hpp"
 
 #include "gui_forms/delegate.hpp"
@@ -6,13 +7,14 @@
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/types/painter/painter.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <memory>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -47,9 +49,15 @@ constexpr ControlAnatomy modal_layer_anatomy{
 } // namespace
 
 ModalLayer::ModalLayer(StableId stable_id) : Control(std::move(stable_id)) {
-    set_paint_plane(PaintPlane::overlay);
+    // The control plane, as its content's: the layer is a window overlay
+    // (open_overlay), drawn after the window's planes anyway, and an
+    // overlay's subtree is drawn one plane after another
+    // (SurfaceRoot::refresh_draw_order). On the overlay plane the scrim was
+    // drawn after the content, which stays on the control plane, darkening
+    // it (the business card in the hand, Plan Paint's About).
     focusable = false;
     cursor = stxlib::Optional<CursorKind>::of(CursorKind::arrow);
+    paint_declared_parts(typeid(ModalLayer));
 }
 
 ModalLayer::~ModalLayer() {
@@ -80,7 +88,8 @@ void ModalLayer::arrange(Rect final_bounds) {
     const double margin = window_margin * effective_text_scale();
     const Size available{std::max(0.0, final_bounds.width - margin * 2.0),
                          std::max(0.0, final_bounds.height - margin * 2.0)};
-    const Size wanted = (*content_shown).measure(available);
+    Size wanted{};
+    if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure, *content_shown, available)) return;
     const double width = std::min(wanted.width, available.width);
     const double height = std::min(wanted.height, available.height);
     content_bounds_ = Rect{std::floor((final_bounds.width - width) * 0.5),
@@ -95,10 +104,12 @@ Rect ModalLayer::content_slot() const noexcept {
 void ModalLayer::on_paint(Painter& painter, Rect) {
     // The fade's timer waits for this paint after each damaging tick.
     scrim_fade_frames_.note_painted();
-    const Rect slot = content_slot();
+    const ModalLayer::Parts declared = parts();
+    const Rect slot = declared.shadow.bounds;
     if (slot.empty()) return;
-    const AnatomyStateSet states = anatomy_states();
-    PartPaint scrim{.role = PartRole::scrim, .bounds = client_rectangle(), .states = states,
+    PartPaint scrim{.role = PartRole::scrim,
+                    .bounds = declared.scrim.bounds,
+                    .states = declared.scrim.drawn_state_set(),
                     .family = ControlVisualRole::window};
     scrim.key.set(PartKey{"scrim", {}, {}});
     // While it fades in, the scrim draws in a group at the fade's opacity.
@@ -106,8 +117,11 @@ void ModalLayer::on_paint(Painter& painter, Rect) {
     if (fading) painter.begin_group(PaintGroup{.bounds = client_rectangle(), .opacity = scrim_opacity_});
     paint_part(painter, *this, scrim);
     if (fading) painter.end_group();
-    PartPaint shadow{.role = PartRole::shadow, .bounds = slot, .states = states,
+    PartPaint shadow{.role = PartRole::shadow,
+                     .bounds = declared.shadow.bounds,
+                     .states = declared.shadow.drawn_state_set(),
                      .family = ControlVisualRole::tool_tip};
+    shadow.key.set(PartKey{"shadow", {}, {}});
     paint_part(painter, *this, shadow);
 }
 
@@ -125,7 +139,7 @@ void ModalLayer::on_mouse_down(MouseEventArgs& arguments) {
     arguments.handled = true;
     Control::on_mouse_down(arguments);
     // Last: a handler may close the layer.
-    if (beside) outside_pressed_.emit();
+    if (beside) gui_forms::detail::call_out_last(outside_pressed_);
 }
 
 void ModalLayer::on_mouse_up(MouseEventArgs& arguments) {
@@ -175,6 +189,8 @@ void ModalLayer::publish_part_geometry(std::span<PartGeometry> geometry) const {
     const Rect slot = content_slot();
     if (!slot.empty()) record.scrim = PartGeometry::from_bounds(client_rectangle());
     record.shadow = PartGeometry::from_bounds(slot);
+    record.scrim.drawn_states.set(anatomy_states());
+    record.shadow.drawn_states.set(anatomy_states());
     write_parts(anatomy(), modal_layer_part_fields, record, geometry);
 }
 
@@ -271,7 +287,7 @@ bool ModalLayer::close(DialogResult result) {
     require_mutable();
     if (!presentation_.is_shown()) return false;
     ModalLayerClosingEvent request{result, false};
-    closing_.emit(request);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), closing_, request)) return false;
     // A handler may have closed the layer itself.
     if (!presentation_.is_shown()) return true;
     if (request.cancel) return false;
@@ -307,7 +323,7 @@ void ModalLayer::finish(DialogResult result) {
     closing.lease.overlay.disconnect();
     presentation_.finish_closing();
     result_.set(result);
-    closed_.emit(result);
+    gui_forms::detail::call_out_last(closed_, result);
 }
 
 // An opening whose scope was refused: the content leaves the layer and the

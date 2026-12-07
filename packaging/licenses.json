@@ -33,7 +33,7 @@
     {"name": "LLVM/libcxx-LICENSE.TXT", "source": "$GUI_FORMS_LLVM_RUNTIME/share/licenses/llvm-runtimes/libcxx-LICENSE.TXT", "component": "LLVM libc++ and libc++abi", "optional": true, "platforms": ["macos-arm64"]},
     {"name": "LLVM/libcxxabi-LICENSE.TXT", "source": "$GUI_FORMS_LLVM_RUNTIME/share/licenses/llvm-runtimes/libcxxabi-LICENSE.TXT", "component": "LLVM libc++ and libc++abi", "optional": true, "platforms": ["macos-arm64"]},
     {"name": "LLVM/libunwind-LICENSE.TXT", "source": "$GUI_FORMS_LLVM_RUNTIME/share/licenses/llvm-runtimes/libunwind-LICENSE.TXT", "component": "LLVM libunwind", "optional": true, "platforms": ["macos-arm64"]},
-    {"name": "LLVM/libcxx-LICENSE.TXT", "source": "packaging/licenses/llvm/libcxx-LICENSE.TXT", "component": "LLVM libc++ and libc++abi", "platforms": ["windows-x64"]},
+    {"name": "LLVM/libcxx-LICENSE.TXT", "source": "packaging/licenses/llvm/libcxx-LICENSE.TXT", "component": "LLVM libc++ and libc++abi", "platforms": ["windows-x64", "windows-arm64"]},
     {"name": "LLVM/libcxx-LICENSE.TXT", "source": "packaging/licenses/llvm/libcxx-LICENSE.TXT", "component": "LLVM libc++ and libc++abi", "platforms": ["linux-x64", "linux-arm64"]},
     {"name": "LLVM/libcxxabi-LICENSE.TXT", "source": "packaging/licenses/llvm/libcxxabi-LICENSE.TXT", "component": "LLVM libc++ and libc++abi", "platforms": ["linux-x64", "linux-arm64"]},
     {"name": "LLVM/libunwind-LICENSE.TXT", "source": "packaging/licenses/llvm/libunwind-LICENSE.TXT", "component": "LLVM libunwind", "platforms": ["linux-x64", "linux-arm64"]}

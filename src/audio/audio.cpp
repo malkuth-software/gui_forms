@@ -7,6 +7,8 @@
 #if defined(__clang__)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-function"
+// Its atomics are clang's __atomic builtins on every target
+// (MA_ATOMIC_MODERN_GCC, cmake/Audio.cmake).
 #endif
 #include "miniaudio.h"
 #if defined(__clang__)

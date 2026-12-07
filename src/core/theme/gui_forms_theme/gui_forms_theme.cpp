@@ -2,7 +2,7 @@
 
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
 
-#include "../theme_compiler/built_in_theme.hpp"
+#include "../../engine/theme_compiler/built_in_theme.hpp"
 #include "../theme_compiler/content_parts_sheet.hpp"
 
 #include <chrono>

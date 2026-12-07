@@ -1,0 +1,124 @@
+# The handover points (structure refactor stage C, 2.5): per file, the
+# functions that may call require_root_thread, each a public entry checked
+# once for everything it reaches. Control::require_mutable,
+# verify_dispose_thread and measure_for_layout may always call it.
+# tools/check_layers.py check holds the tree to this list; `handover`
+# prints it again after a deliberate change.
+format = 1
+
+[[point]]
+file = "src/controls/rules/window_rules/window_rules.cpp"
+functions = ["SurfaceRoot::rules"]
+
+[[point]]
+file = "src/core/surface_root/backdrop/surface_root_backdrop_grant.cpp"
+functions = ["SurfaceRoot::declare_content_surface", "SurfaceRoot::declare_non_opaque", "SurfaceRoot::request_backdrop", "SurfaceRoot::set_backdrop_chain", "SurfaceRoot::set_compositor_state"]
+
+[[point]]
+file = "src/core/surface_root/band/surface_root_band.cpp"
+functions = ["SurfaceRoot::compose_band", "SurfaceRoot::compose_band_region", "SurfaceRoot::set_band_presented", "SurfaceRoot::take_band_presentation"]
+
+[[point]]
+file = "src/core/surface_root/command_route/window_command_route.cpp"
+functions = ["SurfaceRoot::route_command", "SurfaceRoot::set_command_target"]
+
+[[point]]
+file = "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp"
+functions = ["SurfaceRoot::drain_posted_work"]
+
+[[point]]
+file = "src/core/surface_root/engine_inputs/window_engine_inputs.cpp"
+functions = ["SurfaceRoot::publish_value", "SurfaceRoot::withdraw_value"]
+
+[[point]]
+file = "src/core/surface_root/inspection/window_visual_inspection.cpp"
+functions = ["SurfaceRoot::visual_inspection_snapshot"]
+
+[[point]]
+file = "src/core/surface_root/interaction/window_interaction.cpp"
+functions = ["SurfaceRoot::dispatch_context_request", "SurfaceRoot::dispatch_host_hover"]
+
+[[point]]
+file = "src/core/surface_root/lifecycle/surface_root_lifecycle.cpp"
+functions = ["SurfaceRoot::announce_menu_opening", "SurfaceRoot::apply_theme", "SurfaceRoot::begin_update", "SurfaceRoot::clear_key_bindings", "SurfaceRoot::flush", "SurfaceRoot::leave_update_scope", "SurfaceRoot::perform_layout", "SurfaceRoot::rebind_key_command", "SurfaceRoot::report_frame_moved", "SurfaceRoot::restore_key_command", "SurfaceRoot::set_active", "SurfaceRoot::set_chrome_insets", "SurfaceRoot::set_key_bindings", "SurfaceRoot::set_presentation_overrides", "SurfaceRoot::set_presentation_settings", "SurfaceRoot::set_safe_insets", "SurfaceRoot::set_theme", "SurfaceRoot::set_theme_override", "SurfaceRoot::share_key_bindings"]
+
+[[point]]
+file = "src/core/surface_root/presentation/surface_root_presentation.cpp"
+functions = ["SurfaceRoot::create_framebuffer", "SurfaceRoot::notify_presented", "SurfaceRoot::release_control_snapshot", "SurfaceRoot::set_blend_study", "SurfaceRoot::set_paint_wake_handler", "SurfaceRoot::set_schedule_wake_handler"]
+
+[[point]]
+file = "src/core/surface_root/relative_pointer/window_relative_pointer.cpp"
+functions = ["SurfaceRoot::begin_relative_pointer", "SurfaceRoot::dispatch_relative_motion", "SurfaceRoot::set_pointer_release_regions", "SurfaceRoot::warp_pointer"]
+
+[[point]]
+file = "src/core/surface_root/requests/surface_alerts.cpp"
+functions = ["SurfaceRoot::raise_alert", "SurfaceRoot::withdraw_alert"]
+
+[[point]]
+file = "src/core/surface_root/scheduler/window_scheduler.cpp"
+functions = ["SurfaceRoot::cancel_frame_requests", "SurfaceRoot::note_presentation_completed", "SurfaceRoot::poll_frame_schedule", "SurfaceRoot::request_motion_frames", "SurfaceRoot::schedule_paint", "SurfaceRoot::schedule_ui_timer", "SurfaceRoot::set_display_timing", "SurfaceRoot::set_native_window_state", "SurfaceRoot::set_occluded"]
+
+[[point]]
+file = "src/core/surface_root/sub_surface/sub_surface.cpp"
+functions = ["SubSurface::apply_scale", "SubSurface::apply_size", "SubSurface::enter_focus", "SubSurface::leave_focus"]
+
+[[point]]
+file = "src/core/surface_root/surface_root.cpp"
+functions = ["SurfaceRoot::drag_engine", "SurfaceRoot::verify_access"]
+
+[[point]]
+file = "src/core/surface_root/surface_root_tree.cpp"
+functions = ["SurfaceRoot::add_focus_region", "SurfaceRoot::attach_subtree", "SurfaceRoot::begin_focus_scope", "SurfaceRoot::capture_pointer", "SurfaceRoot::change_paint_plane", "SurfaceRoot::detach_subtree", "SurfaceRoot::dispatch_drag", "SurfaceRoot::dispatch_gesture", "SurfaceRoot::dispatch_key", "SurfaceRoot::dispatch_pointer", "SurfaceRoot::dispatch_text", "SurfaceRoot::drain_deferred_input", "SurfaceRoot::end_focus_scope", "SurfaceRoot::ensure_layout", "SurfaceRoot::hit_test", "SurfaceRoot::load_bgra32_premultiplied", "SurfaceRoot::load_png", "SurfaceRoot::move_focus", "SurfaceRoot::move_focus_after", "SurfaceRoot::move_focus_region", "SurfaceRoot::note_content_gather", "SurfaceRoot::offer_accelerators", "SurfaceRoot::on_eligibility_changed", "SurfaceRoot::on_eligibility_restored", "SurfaceRoot::on_enabled_withdrawn", "SurfaceRoot::on_hit_test_transparency_changed", "SurfaceRoot::open_overlay", "SurfaceRoot::patch_bgra32_premultiplied", "SurfaceRoot::perform_semantic_action", "SurfaceRoot::publish_control_availability", "SurfaceRoot::register_accelerator", "SurfaceRoot::relayout_for_resource_content", "SurfaceRoot::release_pointer", "SurfaceRoot::remove_image", "SurfaceRoot::repaint_for_image_removal", "SurfaceRoot::replace_bgra32_premultiplied", "SurfaceRoot::replace_png", "SurfaceRoot::request_content_scroll", "SurfaceRoot::request_focus", "SurfaceRoot::request_scroll_copy", "SurfaceRoot::restore_focus", "SurfaceRoot::resume_unhandled_key", "SurfaceRoot::semantic_snapshot", "SurfaceRoot::semantic_text_layout", "SurfaceRoot::set_accept_button", "SurfaceRoot::set_cancel_button", "SurfaceRoot::set_dialog_result", "SurfaceRoot::set_focus_regions", "SurfaceRoot::set_invalidation_overlay", "SurfaceRoot::set_layout_audit", "SurfaceRoot::set_semantic_text_selection", "SurfaceRoot::take_layout_runs", "SurfaceRoot::take_scroll_copies", "SurfaceRoot::text_input_caret", "SurfaceRoot::update_bgra32_premultiplied", "SurfaceRoot::validate_children", "SurfaceRoot::validate_command_activation", "SurfaceRoot::validate_control"]
+
+[[point]]
+file = "src/core/surface_root/tool_tips/window_tool_tips.cpp"
+functions = ["SurfaceRoot::hide_tool_tip", "SurfaceRoot::hold_tool_tips", "SurfaceRoot::request_tool_tip", "SurfaceRoot::request_tool_tip_wake", "SurfaceRoot::set_tool_tip_settings", "SurfaceRoot::set_tool_tips_shown", "SurfaceRoot::show_requested_tool_tip", "SurfaceRoot::show_tool_tip", "SurfaceRoot::withdraw_tool_tip_request"]
+
+[[point]]
+file = "src/core/surface_root/typography/window_typography.cpp"
+functions = ["SurfaceRoot::set_text_metrics_provider"]
+
+[[point]]
+file = "src/core/window/band/window_band.cpp"
+functions = ["Window::declare_band", "Window::report_native_window_state", "Window::set_band_appearance", "Window::set_corner_preference", "Window::set_system_border_colour", "Window::undeclare_band"]
+
+[[point]]
+file = "src/core/window/chrome/window_chrome.cpp"
+functions = ["Window::prepare_write", "Window::set_title_note"]
+
+[[point]]
+file = "src/core/window/lifecycle/window_lifecycle.cpp"
+functions = ["Window::install_host_key_map", "Window::install_host_locale", "Window::resize", "Window::set_scale"]
+
+[[point]]
+file = "src/core/window/model_sign/model_veil.cpp"
+functions = ["Window::set_model_veil"]
+
+[[point]]
+file = "src/core/window/native_popup/native_popup_window.cpp"
+functions = ["Window::open_native_popup"]
+
+[[point]]
+file = "src/core/window/native_popup/popup_standby.cpp"
+functions = ["Window::forward_input_to_popup_window", "Window::move_popup_window", "Window::popup_work_area", "Window::prepare_popup_window", "Window::show_popup_window"]
+
+[[point]]
+file = "src/core/window/presentation/window_presentation.cpp"
+functions = ["Window::notify_live_presented", "Window::queue_live_surface_presentation", "Window::require_live_surface_content", "Window::set_live_surface_idle_waiting", "Window::set_live_surface_idle_wake_handler", "Window::set_live_surface_pairing_listener", "Window::subtract_rectangle"]
+
+[[point]]
+file = "src/core/window/toasts/window_toasts.cpp"
+functions = ["Window::dismiss_toast", "Window::hide_toast", "Window::show_toast"]
+
+[[point]]
+file = "src/core/window/window.cpp"
+functions = ["Window::set_content_wash"]
+
+[[point]]
+file = "src/core/window/frame/frame_sequence.cpp"
+functions = ["detail::FrameSequence::capture_control", "detail::FrameSequence::capture_window", "detail::FrameSequence::paint_rectangles", "detail::FrameSequence::snapshot_control", "detail::FrameSequence::take_damage"]
+
+[[point]]
+file = "src/core/window/frame/window_frame.cpp"
+functions = ["Window::set_framebuffer_painter"]
+

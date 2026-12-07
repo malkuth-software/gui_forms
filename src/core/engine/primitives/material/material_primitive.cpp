@@ -3,6 +3,7 @@
 
 #include "material_bake_policy.hpp"
 #include "material_image.hpp"
+#include "../kernel/backplane_read.hpp"
 #include "../kernel/box_blur.hpp"
 #include "../kernel/dither.hpp"
 #include "../finish/finish_kernel.hpp"
@@ -10,7 +11,7 @@
 #include "../procedural/procedural_pattern.hpp"
 
 #include "stxlib/math.hpp"
-#include "gui_forms/engine/part_raster/part_raster.hpp"
+#include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
@@ -129,15 +130,38 @@ static_assert(SurfaceMaterial::maximum_glow_reach <= material_outset, "a glow st
 // chosen once per bake from the material's dither (resolve_look_at).
 enum class StopEncoding : std::uint8_t {
     // Rounded to the nearest sRGB byte by the engine's integer tables
-    // (interpolate_linear_light), as the Skia painter's stops are: the
-    // undithered bake.
+    // (interpolate_linear_light, or interpolate_srgb for a layer mixed in
+    // sRGB), as the Skia painter's stops are: the undithered bake.
     nearest_byte,
-    // Kept between sRGB bytes (continuous_linear_light), so that the
+    // Kept between sRGB bytes (ramp_colour), so that the
     // dither's threshold, not an earlier rounding, chooses each pixel's
     // byte. Rounded to a byte first, every pixel of a ramp would already be
     // whole and every threshold would leave it as it is: the three dither
     // modes would bake the same bytes.
     continuous,
+};
+
+// One stop of a gradient layer's ramp (MaterialRamp): its offset and
+// colour, and its colour channels premultiplied by its alpha in the layer's
+// space: linear light's 16-bit level (linear_light_of_srgb) times alpha, at
+// most 65535 × 255, or the sRGB byte times alpha.
+struct RampStop final {
+    double offset{};
+    Color colour{};
+    std::array<std::uint32_t, 3> premultiplied{};
+};
+
+// A gradient layer's ramp, built once per bake in the layer's interpolation
+// space (build_ramp): its stops with their channels already decoded and
+// premultiplied in that space, so that a pixel mixes two rows by its weight
+// and encodes once (ramp_colour), the integers interpolate_linear_light and
+// interpolate_srgb compute, and so their bytes exactly. The rows are the
+// stops, not sampled colours: a sampled table exact to the byte would need a
+// row for every weight step, 65,537 a span.
+struct MaterialRamp final {
+    std::array<RampStop, maximum_gradient_stops> stops{};
+    std::size_t count{};
+    GradientInterpolation interpolation{GradientInterpolation::linear_light};
 };
 
 struct ResolvedFill final {
@@ -167,8 +191,10 @@ struct ResolvedFill final {
     // 0 blends its stops smoothly.
     double stucco_cell{};
     MaterialBlendMode blend{MaterialBlendMode::normal};
-    // Borrowed from the material for the bake.
+    // Borrowed from the material for the bake: the stucco reads the stops,
+    // the colour the ramp built from them.
     std::span<const GradientStop> stops{};
+    MaterialRamp ramp{};
     // An image fill's opacity and its resampled layer (MaterialImages).
     double opacity{1.0};
     std::size_t image{};
@@ -420,6 +446,38 @@ Point css_direction(double angle_degrees) noexcept {
     return direction;
 }
 
+bool gradient_kind(MaterialFillKind kind) noexcept {
+    const bool gradient = kind == MaterialFillKind::linear_gradient || kind == MaterialFillKind::radial_gradient ||
+                          kind == MaterialFillKind::conic_gradient;
+    return gradient;
+}
+
+// A channel's level in `space`, before premultiplying (RampStop).
+std::uint32_t ramp_level(std::uint8_t channel, GradientInterpolation space) noexcept {
+    if (space == GradientInterpolation::srgb) return channel;
+    const std::uint32_t linear = gui_forms::detail::linear_light_decode_table[channel];
+    return linear;
+}
+
+// The layer's ramp (MaterialRamp); a valid layer has at most
+// maximum_gradient_stops stops.
+MaterialRamp build_ramp(const MaterialFillLayer& layer) noexcept {
+    MaterialRamp ramp{};
+    ramp.interpolation = layer.interpolation;
+    ramp.count = std::min(layer.stops.size(), ramp.stops.size());
+    for (std::size_t index = 0U; index < ramp.count; ++index) {
+        const GradientStop& stop = layer.stops[index];
+        RampStop& row = ramp.stops[index];
+        const std::uint32_t alpha = stop.color.alpha;
+        row.offset = stop.offset;
+        row.colour = stop.color;
+        row.premultiplied = {ramp_level(stop.color.red, ramp.interpolation) * alpha,
+                             ramp_level(stop.color.green, ramp.interpolation) * alpha,
+                             ramp_level(stop.color.blue, ramp.interpolation) * alpha};
+    }
+    return ramp;
+}
+
 ResolvedFill resolve_fill(const MaterialFillLayer& layer, Rect box, double scale) noexcept {
     ResolvedFill fill{};
     fill.kind = layer.kind;
@@ -427,6 +485,7 @@ ResolvedFill resolve_fill(const MaterialFillLayer& layer, Rect box, double scale
     fill.spread = layer.spread;
     fill.blend = layer.blend;
     fill.stops = std::span<const GradientStop>(layer.stops.data(), layer.stops.size());
+    if (gradient_kind(layer.kind)) fill.ramp = build_ramp(layer);
     fill.opacity = layer.opacity;
     // A procedural fill draws its ground until its pattern is lent (E10).
     if (layer.kind == MaterialFillKind::procedural) fill.colour = layer.procedural.ground;
@@ -1501,71 +1560,84 @@ double continuous_srgb_of_linear_light(double level) noexcept {
     return encoded;
 }
 
-// One colour channel of continuous_linear_light, as linear_light_channel
-// (linear_light.hpp) sums it, with `alpha_sum` (not zero) as a double:
-// the premultiplied linear sum, below 2^41, and alpha_sum, below 2^24, are
-// exact in double, so the level is their quotient rounded once.
-double continuous_light_channel(std::uint8_t from, std::uint8_t from_alpha, std::uint8_t to, std::uint8_t to_alpha,
-                                std::uint64_t keep, std::uint64_t weight, double alpha_sum) noexcept {
-    const std::uint64_t from_linear = gui_forms::detail::linear_light_decode_table[from];
-    const std::uint64_t to_linear = gui_forms::detail::linear_light_decode_table[to];
-    const std::uint64_t from_part = from_linear * from_alpha * keep;
-    const std::uint64_t to_part = to_linear * to_alpha * weight;
-    const std::uint64_t premultiplied = from_part + to_part;
+// One colour channel `weight` (`later`) of the way between two ramp rows
+// (`keep` = 65536 − weight), rounded to the nearest sRGB byte: in linear
+// light, linear_light_channel's integers (from_linear × from_alpha, the
+// row's channel, times keep); in sRGB, interpolate_srgb's. `alpha_sum`, not
+// zero, is from_alpha × keep + to_alpha × later.
+std::uint8_t ramp_byte(std::uint32_t from, std::uint32_t to, std::uint64_t keep, std::uint64_t later,
+                       std::uint64_t alpha_sum, GradientInterpolation space) noexcept {
+    const std::uint64_t premultiplied =
+        static_cast<std::uint64_t>(from) * keep + static_cast<std::uint64_t>(to) * later;
+    const std::uint64_t level = (premultiplied + alpha_sum / 2U) / alpha_sum;
+    if (space == GradientInterpolation::srgb) {
+        const std::uint8_t encoded = static_cast<std::uint8_t>(std::min<std::uint64_t>(level, 255U));
+        return encoded;
+    }
+    const std::uint16_t bounded = static_cast<std::uint16_t>(std::min<std::uint64_t>(level, 65535U));
+    const std::uint8_t encoded = srgb_of_linear_light(LinearLightLevel{bounded});
+    return encoded;
+}
+
+// As ramp_byte, with the sRGB level left between bytes
+// (StopEncoding::continuous) and `alpha_sum` as a double: the premultiplied
+// sum, below 2^41, and alpha_sum, below 2^24, are exact in double, so the
+// level is their quotient rounded once. In linear light it is then encoded
+// by continuous_srgb_of_linear_light; in sRGB it is the level already.
+double ramp_level_between(std::uint32_t from, std::uint32_t to, std::uint64_t keep, std::uint64_t later,
+                          double alpha_sum, GradientInterpolation space) noexcept {
+    const std::uint64_t premultiplied =
+        static_cast<std::uint64_t>(from) * keep + static_cast<std::uint64_t>(to) * later;
     const double level = static_cast<double>(premultiplied) / alpha_sum;
+    if (space == GradientInterpolation::srgb) return std::min(level, 255.0);
     const double encoded = continuous_srgb_of_linear_light(level);
     return encoded;
 }
 
-// The colour `weight` of the way from `from` to `to`, interpolated
-// premultiplied in linear light as interpolate_linear_light does, but with
-// its sRGB channels and alpha left between bytes, then premultiplied and
-// scaled by `coverage` (StopEncoding::continuous). The ends and equal
-// colours are the stops' bytes exactly, as there; a zero alpha sum is
-// transparent black.
-Unit continuous_linear_light(Color from, Color to, std::uint32_t weight, double coverage) noexcept {
-    if (weight == 0U) return premultiply(from, coverage);
-    if (weight >= linear_light_weight_one) return premultiply(to, coverage);
-    if (from == to) return premultiply(from, coverage);
-    const std::uint64_t later = weight;
-    const std::uint64_t keep = linear_light_weight_one - weight;
-    const std::uint64_t from_alpha = from.alpha;
-    const std::uint64_t to_alpha = to.alpha;
-    const std::uint64_t alpha_sum = from_alpha * keep + to_alpha * later;
-    if (alpha_sum == 0U) return Unit{};
-    const double total = static_cast<double>(alpha_sum);
-    // alpha_sum is alpha in 1/(255 × 65536).
-    constexpr double alpha_scale = 255.0 * static_cast<double>(linear_light_weight_one);
-    const double alpha = total / alpha_scale * coverage;
-    const double red = continuous_light_channel(from.red, from.alpha, to.red, to.alpha, keep, later, total);
-    const double green = continuous_light_channel(from.green, from.alpha, to.green, to.alpha, keep, later, total);
-    const double blue = continuous_light_channel(from.blue, from.alpha, to.blue, to.alpha, keep, later, total);
-    const Unit unit{red / 255.0 * alpha, green / 255.0 * alpha, blue / 255.0 * alpha, alpha};
-    return unit;
-}
-
-// The gradient's colour at `t` in [0, 1], premultiplied and scaled by
-// `coverage`; the stops are valid (valid_gradient_stops: at least two, from
-// 0 to 1, increasing). The two neighbouring stops are interpolated
-// premultiplied in linear light (owner, 2026-11-16;
-// gui_forms/types/linear_light/linear_light.hpp), as the Skia painter's
-// gradients are, and a stop fading to transparent fades the other stop's
-// colour, never towards black. By `encoding`, the colour is exact to the
-// sRGB byte, by the engine's integer tables, or kept between bytes for the
-// dither (StopEncoding).
-Unit stop_colour(std::span<const GradientStop> stops, double t, double coverage, StopEncoding encoding) noexcept {
+// The ramp's colour at `t` in [0, 1], premultiplied and scaled by
+// `coverage`; the ramp's stops are valid (valid_gradient_stops: at least
+// two, from 0 to 1, increasing). The two neighbouring stops are mixed
+// premultiplied in the layer's space: in linear light by default (owner,
+// 2026-11-16; gui_forms/types/linear_light/linear_light.hpp), as the Skia
+// painter's gradients are, or in sRGB for a layer written `in srgb`. A stop
+// fading to transparent fades the other stop's colour, never towards black.
+// By `encoding`, the colour is exact to the sRGB byte, the bytes
+// interpolate_gradient gives, or kept between bytes for the dither
+// (StopEncoding). The ends and equal colours are the stops' bytes exactly; a
+// zero alpha sum is transparent black.
+Unit ramp_colour(const MaterialRamp& ramp, double t, double coverage, StopEncoding encoding) noexcept {
     std::size_t next = 1U;
-    while (next + 1U < stops.size() && t > stops[next].offset) next = next + 1U;
-    const GradientStop& low = stops[next - 1U];
-    const GradientStop& high = stops[next];
+    while (next + 1U < ramp.count && t > ramp.stops[next].offset) next = next + 1U;
+    const RampStop& low = ramp.stops[next - 1U];
+    const RampStop& high = ramp.stops[next];
     const double span = high.offset - low.offset;
     const double f = std::clamp((t - low.offset) / span, 0.0, 1.0);
     const std::uint32_t weight = linear_light_weight(f);
+    if (weight == 0U || low.colour == high.colour) return premultiply(low.colour, coverage);
+    if (weight >= linear_light_weight_one) return premultiply(high.colour, coverage);
+    const std::uint64_t later = weight;
+    const std::uint64_t keep = linear_light_weight_one - weight;
+    const std::uint64_t from_alpha = low.colour.alpha;
+    const std::uint64_t to_alpha = high.colour.alpha;
+    const std::uint64_t alpha_sum = from_alpha * keep + to_alpha * later;
+    if (alpha_sum == 0U) return Unit{};
+    const GradientInterpolation space = ramp.interpolation;
     if (encoding == StopEncoding::continuous) {
-        const Unit between = continuous_linear_light(low.color, high.color, weight, coverage);
+        const double total = static_cast<double>(alpha_sum);
+        // alpha_sum is alpha in 1/(255 × 65536).
+        constexpr double alpha_scale = 255.0 * static_cast<double>(linear_light_weight_one);
+        const double alpha = total / alpha_scale * coverage;
+        const double red = ramp_level_between(low.premultiplied[0], high.premultiplied[0], keep, later, total, space);
+        const double green =
+            ramp_level_between(low.premultiplied[1], high.premultiplied[1], keep, later, total, space);
+        const double blue = ramp_level_between(low.premultiplied[2], high.premultiplied[2], keep, later, total, space);
+        const Unit between{red / 255.0 * alpha, green / 255.0 * alpha, blue / 255.0 * alpha, alpha};
         return between;
     }
-    const Color mixed = interpolate_linear_light(low.color, high.color, weight);
+    const std::uint8_t alpha = static_cast<std::uint8_t>((alpha_sum + 32768U) >> 16U);
+    const Color mixed{ramp_byte(low.premultiplied[0], high.premultiplied[0], keep, later, alpha_sum, space),
+                      ramp_byte(low.premultiplied[1], high.premultiplied[1], keep, later, alpha_sum, space),
+                      ramp_byte(low.premultiplied[2], high.premultiplied[2], keep, later, alpha_sum, space), alpha};
     const Unit colour = premultiply(mixed, coverage);
     return colour;
 }
@@ -1610,7 +1682,7 @@ Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::si
         const double t = (centre_x - fill.origin_x) * fill.step_x + (centre_y - fill.origin_y) * fill.step_y;
         double position = spread_position(t, fill.spread);
         if (fill.stucco_cell > 0.0) position = stucco_position(fill.stops, position, x, y, fill.stucco_cell);
-        const Unit linear = stop_colour(fill.stops, position, coverage, fill.stop_encoding);
+        const Unit linear = ramp_colour(fill.ramp, position, coverage, fill.stop_encoding);
         return linear;
     }
     case MaterialFillKind::radial_gradient: {
@@ -1628,7 +1700,7 @@ Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::si
             const double reach = toward * toward + inside * (from_x * from_x + from_y * from_y);
             t = (toward + std::sqrt(reach)) * fill.focal_scale;
         }
-        const Unit radial = stop_colour(fill.stops, spread_position(t, fill.spread), coverage, fill.stop_encoding);
+        const Unit radial = ramp_colour(fill.ramp, spread_position(t, fill.spread), coverage, fill.stop_encoding);
         return radial;
     }
     case MaterialFillKind::conic_gradient: {
@@ -1639,7 +1711,7 @@ Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::si
         const double turn = angle * inverse_whole_turn - fill.from_turn;
         const double past = turn - std::floor(turn);
         const double t = past * fill.periods_per_turn;
-        const Unit conic = stop_colour(fill.stops, spread_position(t, fill.spread), coverage, fill.stop_encoding);
+        const Unit conic = ramp_colour(fill.ramp, spread_position(t, fill.spread), coverage, fill.stop_encoding);
         return conic;
     }
     case MaterialFillKind::image: {
@@ -2868,6 +2940,9 @@ bool lift_material_wash(const SurfaceMaterial& material, SurfaceMaterial& washle
         if (!plain || layer.blend != MaterialBlendMode::normal || layer.opacity < 1.0) return false;
         if (layer.kind == MaterialFillKind::linear_gradient) {
             if (layer.linear_geometry != MaterialLinearGeometry::css_angle || layer.stops.empty()) return false;
+            // The painter's gradient fills mix in linear light; a layer mixed
+            // in sRGB stays in the bake, which mixes it exactly.
+            if (layer.interpolation != GradientInterpolation::linear_light) return false;
             graded = true;
         }
     }
@@ -3178,19 +3253,35 @@ void bake_material(const SurfaceMaterial& authored, const PrimitiveTarget& targe
         const MaterialReflection& reflection = (*material.reflection.value());
         ReflectionSource source{destination.pixels, destination.row_bytes, 0U};
         const bool from_backplane = reflection.source == MaterialReflectionSource::backplane;
-        // The backplane image as lent covers the destination grown by its
-        // margin; one of any other size is not this destination's, and a
-        // window that lends none leaves no reflection.
+        // A window that lends no backplane image leaves no reflection.
         bool drawn = !from_backplane;
-        if (from_backplane && target.backplane != nullptr) {
+        // The window's image is lent at this destination's place in it: read
+        // in place where the destination grown by the margin lies inside it,
+        // else through a copy whose pixels past the image are its nearest
+        // edge's (backplane_read.hpp).
+        std::vector<std::uint8_t> edge_copy{};
+        if (from_backplane && backplane_lent(target)) {
             const PartRaster& backplane = *target.backplane;
-            const std::uint64_t grown = std::uint64_t{target.backplane_margin} * 2U;
-            const bool covers = std::uint64_t{backplane.extent().width} == destination.extent.width + grown &&
-                                std::uint64_t{backplane.extent().height} == destination.extent.height + grown;
-            if (covers) {
-                const std::size_t row_bytes = backplane.row_bytes();
-                source = ReflectionSource{backplane.pixels(), row_bytes, target.backplane_margin};
+            const std::size_t grown = static_cast<std::size_t>(target.backplane_margin) * 2U;
+            const std::size_t columns = static_cast<std::size_t>(destination.extent.width) + grown;
+            const std::size_t rows = static_cast<std::size_t>(destination.extent.height) + grown;
+            if (backplane_inside(target, columns, rows)) {
+                const std::span<const std::uint8_t> pixels = backplane.pixels();
+                const std::size_t start = static_cast<std::size_t>(target.backplane_row) * backplane.row_bytes() +
+                                          static_cast<std::size_t>(target.backplane_column) * 4U;
+                source = ReflectionSource{pixels.subspan(start), backplane.row_bytes(), target.backplane_margin};
                 drawn = true;
+            } else {
+                try {
+                    edge_copy.assign(columns * rows * 4U, std::uint8_t{0});
+                    copy_backplane_bytes(target, columns, rows, std::span<std::uint8_t>(edge_copy), columns * 4U);
+                    source = ReflectionSource{std::span<const std::uint8_t>(edge_copy), columns * 4U,
+                                              target.backplane_margin};
+                    drawn = true;
+                } catch (const std::exception&) {
+                    // std::bad_alloc or std::length_error: no reflection.
+                    drawn = false;
+                }
             }
         }
         if (drawn) apply_reflection(reflection, look.box, target.scale.value, source, destination);

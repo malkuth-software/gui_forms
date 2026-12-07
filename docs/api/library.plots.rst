@@ -895,7 +895,7 @@ Types
 
    ``#include <gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`` (:src:`source <include/gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`)
 
-   What lies under a point of the last picture, exact per pixel. - index: a line's or scatter's point (the nearer end of the hit segment), a surface's nearest grid node (row * columns + column); - data_point: the point in data coordinates (on a surface, the interpolant's point; on a pane, the point on the pane); - surface_parameter: a surface's fractional row and column; - depth: the distance in front of the eye along the view, in box units.
+   What lies under a point of the last picture, exact per pixel. - index: a line's or scatter's point (the nearer end of the hit segment), a surface's nearest grid node (row \* columns + column); - data_point: the point in data coordinates (on a surface, the interpolant's point; on a pane, the point on the pane); - surface_parameter: a surface's fractional row and column; - depth: the distance in front of the eye along the view, in box units.
 
    .. cpp:member:: Plot3DHitKind kind
 
@@ -1142,7 +1142,7 @@ Types
 
    .. cpp:member:: std::span<const double> x
 
-      z: rows * columns heights, row-major ([row][column]); NaN leaves a hole. x: ``columns`` values (one per column) or rows * columns; y: ``rows`` values (one per row) or rows * columns. x and y are finite.
+      z: rows \* columns heights, row-major ([row][column]); NaN leaves a hole. x: ``columns`` values (one per column) or rows \* columns; y: ``rows`` values (one per row) or rows \* columns. x and y are finite.
 
    .. cpp:member:: std::span<const double> y
 
@@ -1884,7 +1884,7 @@ Types
 
    .. cpp:function:: std::size_t consume(std::span<SeriesColumn<double>* const> columns, std::span<double> scratch)
 
-      Consumer side, once per frame: copies the samples published since the last call into ``columns`` (one ring column per stream, in stream order; push_overwrite), through ``scratch``, reserved by the caller at capacity() * stream_count() doubles. Returns the samples taken. Every column is checked before any changes: a block one column refuses (a monotone column going back) enters none of them and is counted as overrun, so the columns stay paired. Never allocates.
+      Consumer side, once per frame: copies the samples published since the last call into ``columns`` (one ring column per stream, in stream order; push_overwrite), through ``scratch``, reserved by the caller at capacity() \* stream_count() doubles. Returns the samples taken. Every column is checked before any changes: a block one column refuses (a monotone column going back) enters none of them and is counted as overrun, so the columns stay paired. Never allocates.
 
 .. cpp:namespace:: gui_forms::plots
 

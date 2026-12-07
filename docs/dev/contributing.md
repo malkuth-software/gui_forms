@@ -118,7 +118,15 @@ The `sanitizers` CI job builds the same tree on Linux, with Clang 22 and
 libc++ 22 like every Linux build, and packs its test cache; gui_forms_tests'
 `sanitizers` job runs the whole suite against it. Both run only when
 requested by hand (`workflow_dispatch` with `run_sanitizers`); the gate is
-the local sanitized run of every test when a checkpoint is folded. The same
+the local sanitized run of every test when a checkpoint is folded.
+ThreadSanitizer has a job of its own, `Thread sanitizer (Linux, TSan)`: it
+builds the instrumented tree (`tools/abi_tsan.py`) and publishes the tsan
+test cache, and gui_forms_tests' `thread-sanitizer` job runs the whole suite
+against it in eight shards. Both run on a dispatch (`run_thread_sanitizer`
+here, `thread_sanitizer` there) and on every checkpoint pull request; they
+are not required checks and block no merge, and each shard reports the
+tests that failed (every ThreadSanitizer report fails its test) and those
+over a minute. The same
 gate compiles every changed file against libstdc++ (syntax only, on macOS or
 the Linux VM), because macOS and Windows both build with libc++ and
 libstdc++-only failures otherwise surface only in CI.

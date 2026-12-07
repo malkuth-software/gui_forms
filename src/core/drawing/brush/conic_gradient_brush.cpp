@@ -1,5 +1,7 @@
 #include "../support/drawing_support.hpp"
 
+namespace gui_drawing {
+
 ConicGradientBrush::ConicGradientBrush(PointF center, double start_angle, Color first, Color second)
     : center_(center), start_angle_(start_angle), first_(first), second_(second) {
     require_finite(center, "conic gradient center");

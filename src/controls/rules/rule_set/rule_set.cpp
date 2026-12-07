@@ -13,6 +13,7 @@
 // whose evaluation is running it.
 
 #include "gui_forms/rules/rule_set/rule_set.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -705,7 +706,7 @@ bool RuleSet::holds(const RuleCondition& condition, OccurrenceState& state) {
 void RuleSet::run(const RuleAction& action, const RuleFiring& firing) {
     switch (action.kind) {
     case RuleActionKind::program:
-        action.call(action.context, action.function, firing);
+        detail::call_out_last_to(action.call, action.context, action.function, firing);
         return;
     case RuleActionKind::invoke:
         static_cast<void>((*action.command).execute_routed(*window_, "rule"));

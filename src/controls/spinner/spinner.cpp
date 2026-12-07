@@ -3,7 +3,7 @@
 #include "../progress_ring/ring_dots.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
 #include "gui_forms/window.hpp"
 
@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -47,7 +48,9 @@ constexpr FrameInterval step_interval = Spinner::turn_period / static_cast<std::
 
 } // namespace
 
-Spinner::Spinner(StableId stable_id) : Control(std::move(stable_id)) {}
+Spinner::Spinner(StableId stable_id) : Control(std::move(stable_id)) {
+    paint_declared_parts(typeid(Spinner));
+}
 
 bool Spinner::wants_motion() const noexcept {
     const Window* const host = attached_window();
@@ -166,6 +169,10 @@ void Spinner::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record;
     record.region = PartGeometry::from_bounds(client_rectangle());
     if (active.read()) record.activity = PartGeometry::from_bounds(ring_square());
+    // The lit dots are pieces of activity, drawn with selected (paint_ring).
+    AnatomyStateSet lit_states = anatomy_states();
+    lit_states.insert(AnatomyState::selected);
+    record.activity.drawn_states.set(lit_states);
     write_parts(anatomy(), spinner_part_fields, record, geometry);
 }
 

@@ -5,6 +5,9 @@
 #include "gui_forms/types/paint_types/paint_types.hpp"
 
 #include <stxlib/optional.hpp>
+
+#include <cstddef>
+#include <cstdint>
 #include <string_view>
 #include <vector>
 
@@ -46,7 +49,8 @@ struct BundledImage final {
 // as numbered variants (`window-light-0`, `window-light-1`, ...) is its
 // variant 0. The images are
 // loaded on the first call (thread-safe), and the record lives for the
-// process.
+// process. An image answered is named, with its variants
+// (named_bundled_image_ids).
 [[nodiscard]] const BundledImage* find_bundled_image(std::string_view name) noexcept;
 
 // Whether `image` carries the bundled-image tag (whether or not it names a
@@ -67,11 +71,35 @@ struct BundledImage final {
 // light, not one repeated fingerprint).
 [[nodiscard]] std::vector<ImageId> bundled_image_variants(ImageId image);
 
-// The ids of every bundled image that loaded, in their records' order. A
-// painter that decodes the images it draws ahead of time from a window's
-// registry (SkiaRaster::synchronize_images, which walks
-// ImageRegistry::image_ids) decodes these too: they are in no registry's
-// list, but a theme draws them by id (an overlay image, owner 2026-11-29).
+// The ids of every bundled image that loaded, in their records' order.
 [[nodiscard]] std::vector<ImageId> bundled_image_ids();
+
+// At most this many images ship: a painter that keeps one decode per bundled
+// image keeps a slot for each (SkiaRaster's bundled_decoded).
+inline constexpr std::size_t maximum_bundled_images = 64U;
+
+// The slot of bundled image `image` (its record's position, below
+// maximum_bundled_images), or maximum_bundled_images for an id that names
+// no shipped image.
+[[nodiscard]] std::size_t bundled_image_slot(ImageId image) noexcept;
+
+// The ids of the bundled images named so far, that loaded, in their records'
+// order. An image is named when find_bundled_image answers it (a theme's
+// `url("bundle:<name>")` as the theme is compiled, an engine's own lookup),
+// together with every variant of its stem, since the theme engine draws one
+// variant per part (bundled_image_variants). A painter that decodes ahead of
+// time the images a window draws (SkiaRaster::synchronize_images, which
+// walks ImageRegistry::image_ids) decodes these and no others: they are in
+// no registry's list, but a theme draws them by id (an overlay image, owner
+// 2026-11-29), and an image no theme names is never drawn. The first-paint
+// audit (2026-12-05) found every program decoding all twelve shipped images
+// (37 MB, 125 to 150 ms on the M4) at its first frame, though only the candy
+// and gui.material themes name any.
+[[nodiscard]] std::vector<ImageId> named_bundled_image_ids();
+
+// How many bundled images have been named: it grows when an image is first
+// named, so a painter that synchronized with a registry before sees an image
+// a theme compiled later names, though the registry itself did not change.
+[[nodiscard]] std::uint64_t bundled_images_named() noexcept;
 
 } // namespace gui_forms::detail

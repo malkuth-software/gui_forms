@@ -1,4 +1,5 @@
 #include "gui_forms/binding.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/control.hpp"
 #include "gui_forms/control/stable_id/stable_id.hpp"
@@ -6,6 +7,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "../../failure/fail_fast.hpp"
 
 #include "../binding_view/binding_view.hpp"
 #include "../support/binding_support.hpp"
@@ -319,14 +321,15 @@ void BindingSource::set_provider(std::shared_ptr<BindingProvider> provider) {
     // published so a bound control reads a row that exists.
     position_ = count() > 0U ? 0 : -1;
     current_identity_ = current_stable_id();
-    data_source_changed_.emit();
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), data_source_changed_)) return;
     publish_model_change({BindingListChangeKind::reset, -1, {}, {}, true});
     ++resets_;
     if (position_ != old_position || current_identity_ != old_current) {
         ++position_changes_;
-        position_changed_.emit(position_);
-        current_changed_.emit();
-        current_item_changed_.emit();
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         position_changed_, position_)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), current_changed_)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), current_item_changed_)) return;
     }
     if (refused) std::rethrow_exception(refused);
 }
@@ -1388,7 +1391,7 @@ void BindingSource::apply_notification(const BindingNotification& notification) 
         }
         announce_position(old_position, old_current);
         if (current_row && position_ == old_position) {
-            current_item_changed_.emit();
+            gui_forms::detail::call_out_last(current_item_changed_);
         }
         return;
     }
@@ -1434,9 +1437,10 @@ void BindingSource::announce_position(std::ptrdiff_t old_position, const std::st
     current_identity_ = std::move(current);
     if (moved) {
         ++position_changes_;
-        position_changed_.emit(position_);
-        current_changed_.emit();
-        current_item_changed_.emit();
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                         position_changed_, position_)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), current_changed_)) return;
+        gui_forms::detail::call_out_last(current_item_changed_);
     }
 }
 
@@ -1482,8 +1486,9 @@ void BindingSource::resume_binding() {
     if (pending_reset_) {
         pending_reset_ = false;
         BindingListChange reset{BindingListChangeKind::reset, -1, {}, {}, false};
-        model_changed_.emit(reset);
-        if (raise_list_changed_events_) list_changed_.emit(reset);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), model_changed_, reset)) return;
+        if (raise_list_changed_events_ && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                                                       list_changed_, reset)) return;
         ++resets_;
     }
 }
@@ -1510,7 +1515,7 @@ bool BindingSource::reset_item(std::size_t index) {
                           static_cast<std::ptrdiff_t>(index),
                           stable_id(index), {}, false});
     if (static_cast<std::ptrdiff_t>(index) == position_) {
-        current_item_changed_.emit();
+        gui_forms::detail::call_out_last(current_item_changed_);
     }
     return true;
 }
@@ -1519,7 +1524,8 @@ void BindingSource::set_data_member(std::string member) {
     require_access("BindingSource data-member mutation");
     if (data_member_ == member) return;
     data_member_ = std::move(member);
-    data_member_changed_.emit(data_member_);
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                     data_member_changed_, data_member_)) return;
     reset_bindings(true);
 }
 
@@ -1550,9 +1556,9 @@ void BindingSource::publish_model_change(const BindingListChange& change) {
         pending_reset_ = true;
         ++suspended_mutations_;
     } else {
-        model_changed_.emit(change);
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), model_changed_, change)) return;
     }
-    if (raise_list_changed_events_) list_changed_.emit(change);
+    if (raise_list_changed_events_) gui_forms::detail::call_out_last(list_changed_, change);
 }
 
 void BindingSource::publish_current_transition(std::ptrdiff_t old_position) {
@@ -1561,17 +1567,26 @@ void BindingSource::publish_current_transition(std::ptrdiff_t old_position) {
     publish_model_change({BindingListChangeKind::position_changed, position_,
                           current_identity_, {}, false});
     static_cast<void>(old_position);
-    position_changed_.emit(position_);
-    current_changed_.emit();
-    current_item_changed_.emit();
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), position_changed_, position_)) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), current_changed_)) return;
+    gui_forms::detail::call_out_last(current_item_changed_);
 }
 
 void BindingSource::verify_dispose_thread() {
     if (Window* owner = bound_window()) (*owner).verify_access("BindingSource disposal");
 }
 
+bool BindingSource::call_out_disposed() {
+    const bool survived = gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), disposed_event_);
+    return survived;
+}
+
 void BindingSource::on_dispose() noexcept {
-    try { disposed_event_.emit(); } catch (...) {}
+    // Disposal is noexcept: a disposed handler's exception ends the process
+    // at the fail-fast gate (STXC-EXC).
+    if (!gui_forms::detail::call_failing_fast("binding_source.disposed", &BindingSource::call_out_disposed, *this)) {
+        return;
+    }
     model_changed_.disconnect_all();
     list_changed_.disconnect_all();
     current_changed_.disconnect_all();

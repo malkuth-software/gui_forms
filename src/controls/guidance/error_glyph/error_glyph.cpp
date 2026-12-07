@@ -3,9 +3,10 @@
 #include "../guidance_utilities.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 
@@ -81,7 +82,7 @@ void ErrorGlyph::on_paint(Painter& painter, Rect) {
 Insets ErrorGlyph::visual_outsets() const noexcept {
     const Rect arranged = committed_arranged_bounds();
     const Insets result = surface_material_visual_outsets(
-        effective_theme().resolve(ControlVisualRole::editor, visual_context()).material,
+        product::floor_recipe(*this, ControlVisualRole::editor, visual_context()).material,
         Size{arranged.width, arranged.height});
     return result;
 }

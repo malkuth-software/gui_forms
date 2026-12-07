@@ -1975,7 +1975,7 @@ public unsafe struct gf_automation_inspect_section
     public delegate* unmanaged[Cdecl]<void*, void> release;
 }
 
-/// <summary>gf_automation_table (table, 160 bytes).</summary>
+/// <summary>gf_automation_table (table, 168 bytes).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct gf_automation_table
 {
@@ -2000,6 +2000,7 @@ public unsafe struct gf_automation_table
     public delegate* unmanaged[Cdecl]<gf_automation_inspect_section*, gf_status> register_inspect_section;
     public delegate* unmanaged[Cdecl]<gf_utf8_view, gf_status> unregister_inspect_section;
     public delegate* unmanaged[Cdecl]<void*, gf_utf8_view, gf_status> inspect_append;
+    public delegate* unmanaged[Cdecl]<void*, uint*, gf_status> reply_cancelled;
 }
 
 /// <summary>gf_windows_paint_endpoint_table (table, 104 bytes).</summary>

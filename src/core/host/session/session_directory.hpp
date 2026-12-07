@@ -185,6 +185,35 @@ void begin_model_questions(std::uint64_t call, ModelQuestionAnswer answer) noexc
 // into `asked`. A call that is not the current one changes nothing.
 void end_model_questions(std::uint64_t call, std::vector<ModelQuestion>& asked) noexcept;
 [[nodiscard]] bool model_questions_open() noexcept;
+
+// The model's question scope, owned by the call that opened it (audit H2):
+// destroying the owner ends the scope for its call, so no scope outlives
+// the call, or the batch step, that opened it. Ending a scope another call
+// has since replaced changes nothing (end_model_questions). Move-only: the
+// moved-from scope holds nothing.
+class ModelQuestionScope final {
+public:
+    ModelQuestionScope() noexcept {}
+    ~ModelQuestionScope();
+    ModelQuestionScope(const ModelQuestionScope&) = delete;
+    ModelQuestionScope& operator=(const ModelQuestionScope&) = delete;
+    ModelQuestionScope(ModelQuestionScope&& other) noexcept;
+    ModelQuestionScope& operator=(ModelQuestionScope&& other) noexcept;
+
+    // Opens `call`'s questions answered by `answer`, ending any this scope
+    // held.
+    void open(std::uint64_t call, ModelQuestionAnswer answer) noexcept;
+    // Ends the scope, moving the questions asked into `asked`; nothing when
+    // none is held.
+    void end(std::vector<ModelQuestion>& asked) noexcept;
+    // Forgets the scope without ending it: every scope was already ended
+    // (drop_model_work, a take-back).
+    void forget() noexcept;
+    [[nodiscard]] bool held() const noexcept;
+
+private:
+    std::uint64_t call_{};
+};
 // Whether `request` was the model's: then `result` holds its answer.
 [[nodiscard]] bool answer_model_question(const HostDialogRequest& request, HostDialogResult& result);
 

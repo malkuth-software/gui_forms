@@ -120,6 +120,7 @@ bool describes(const CachedPartRaster& cached, const PartRasterRequest& request)
     // A part that samples the backplane (E9-B) is current only over the
     // same backplane: its region and its damage generation.
     if (cached.target.backplane_generation != request.target.backplane_generation) return false;
+    if (cached.backplane_lent != (request.target.backplane != nullptr)) return false;
     if (cached.target.backplane_margin != request.target.backplane_margin) return false;
     if (!(cached.target.backplane_origin == request.target.backplane_origin)) return false;
     // A generator's raster is current only for the same inputs from its
@@ -159,6 +160,7 @@ void keep_request(CachedPartRaster& cached, const PartRasterRequest& request, st
     cached.target.material = nullptr;
     cached.target.images = nullptr;
     cached.target.variants = nullptr;
+    cached.backplane_lent = request.target.backplane != nullptr;
     cached.target.backplane = nullptr;
     cached.target.generator = nullptr;
     cached.target.memo = nullptr;
@@ -207,10 +209,6 @@ struct FinishTileBake final {
 } // namespace detail
 
 struct EnginePartTable::FinishBakeBatch final {
-    // Null until a batch of two or more first needs it, and while the
-    // table bakes serially; tried records that it was attempted.
-    std::unique_ptr<AtomicThreadPool> pool{};
-    bool tried{};
     // The frame's tiles in queue order, cleared each frame; the scratch
     // rows, one per tile, grown to the largest batch and kept; the tasks.
     std::vector<detail::FinishTileBake> bakes{};
@@ -233,22 +231,11 @@ void paint_finish_tile_bake(void* context) noexcept {
                                                          bake.view, *bake.scratch);
 }
 
-// The pool's threads for `requested` (set_finish_bake_threads): 0 when the
-// table bakes on the window's thread.
-std::uint32_t finish_bake_pool_threads(const std::uint32_t requested) noexcept {
-#if defined(__EMSCRIPTEN__) && !defined(__EMSCRIPTEN_PTHREADS__)
-    static_cast<void>(requested);
-    return 0U;
-#else
-    std::uint32_t threads = requested;
-    if (threads == 0U) {
-        const std::uint32_t hardware = stxlib::processor_count();
-        threads = hardware > 1U ? hardware - 1U : 0U;
-    }
-    threads = std::min(threads, maximum_finish_bake_threads);
-    const std::uint32_t pooled = threads < 2U ? 0U : threads;
+// Whether the table's bakes go to the process's shared pool for
+// `requested` (set_finish_bake_threads): not when it asks for one thread.
+bool finish_bakes_pooled(const std::uint32_t requested) noexcept {
+    const bool pooled = requested != 1U;
     return pooled;
-#endif
 }
 
 } // namespace
@@ -259,12 +246,7 @@ EnginePartTable::EnginePartTable(const std::size_t item_record_cap) noexcept
 EnginePartTable::~EnginePartTable() = default;
 
 void EnginePartTable::set_finish_bake_threads(const std::uint32_t threads) {
-    if (threads == finish_bake_threads_) return;
     finish_bake_threads_ = threads;
-    if (!finish_batch_) return;
-    // Joins the old pool's idle threads; the next batch makes another.
-    (*finish_batch_).pool.reset();
-    (*finish_batch_).tried = false;
 }
 
 void EnginePartTable::link_newest(const std::uint32_t slot) noexcept {
@@ -380,6 +362,7 @@ void EnginePartTable::unlist_raster(CachedPartRaster& cached) noexcept {
 
 void EnginePartTable::release_slot(const std::uint32_t slot) noexcept {
     RecordSlot& released = slots_[slot];
+    if ((*released.record).reads_backplane) unlist_backplane_reader(slot);
     drop_raster(*released.record);
     count_readers((*released.record).inputs_read, 0U);
     unlink_control(slot);
@@ -389,6 +372,13 @@ void EnginePartTable::release_slot(const std::uint32_t slot) noexcept {
         item_records_ = item_records_ - 1U;
     }
     index_.erase(released.lookup);
+    if (released.owned) {
+        const std::unordered_map<std::uint64_t, std::uint32_t>::const_iterator owned =
+            owned_index_.find(released.owned_key);
+        if (owned != owned_index_.end() && (*owned).second == slot) owned_index_.erase(owned);
+        released.owned = false;
+        released.owned_key = 0U;
+    }
     released.record.reset();
     released.lookup.clear();
     released.generation = released.generation + 1U;
@@ -458,6 +448,7 @@ PartRecordAcquisition EnginePartTable::acquire(std::string_view control_id, cons
         // released, so that release_control never allocates.
         detail::reserve_one_more(slots_);
         detail::reserve_at_least(free_slots_, slots_.size() + 1U);
+        detail::reserve_at_least(backplane_readers_, slots_.size() + 1U);
     }
     const std::uint32_t slot = reuse ? free_slots_.back() : static_cast<std::uint32_t>(slots_.size());
     // The control's entry (N36) first: a control's first record makes it
@@ -491,6 +482,63 @@ PartRecordAcquisition EnginePartTable::acquire(std::string_view control_id, cons
         evicted = evict_items(slot);
     }
     const PartRecordAcquisition acquired{PartRecordHandle{slot, slots_[slot].generation}, true, evicted};
+    return acquired;
+}
+
+std::uint64_t EnginePartTable::owned_key_of(const PartOwnerKey owner, const std::uint32_t part_name) noexcept {
+    const std::uint64_t index = owner.index;
+    const std::uint64_t generation = owner.generation & 0xFFFFU;
+    const std::uint64_t name = part_name & 0xFFFFU;
+    const std::uint64_t key = (index << 32U) | (generation << 16U) | name;
+    return key;
+}
+
+std::uint32_t EnginePartTable::intern_part_name(const std::string_view name) {
+    const std::unordered_map<std::string, std::uint32_t, ControlIdHash, ControlIdEqual>::const_iterator found =
+        part_names_.find(name);
+    if (found != part_names_.end()) return (*found).second;
+    const std::uint32_t made = static_cast<std::uint32_t>(part_names_.size());
+    part_names_.emplace(std::string(name), made);
+    return made;
+}
+
+PartRecordAcquisition EnginePartTable::acquire(const PartOwnerKey owner, const std::string_view control_id,
+                                               const PartKey& key) {
+    const bool fixed = key.item.empty() && !key.item_index.present();
+    if (!fixed) {
+        const PartRecordAcquisition by_text = acquire(control_id, key);
+        return by_text;
+    }
+    const std::uint32_t part_name = intern_part_name(key.part);
+    const std::uint64_t owned = owned_key_of(owner, part_name);
+    const std::unordered_map<std::uint64_t, std::uint32_t>::const_iterator found = owned_index_.find(owned);
+    if (found != owned_index_.end()) {
+        const std::uint32_t slot = (*found).second;
+        // The folded key may meet another owner's: the record's own owner
+        // and name decide.
+        const bool same = slots_[slot].record && slots_[slot].owned && slot_owners_[slot] == owner &&
+                          slot_part_names_[slot] == part_name;
+        if (same) {
+            const PartRecordAcquisition existing{PartRecordHandle{slot, slots_[slot].generation}, false};
+            return existing;
+        }
+    }
+    const PartRecordAcquisition acquired = acquire(control_id, key);
+    const std::uint32_t slot = acquired.handle.slot;
+    // Remembered under the key unless another record holds it (a folded
+    // collision): that part keeps the text-keyed path.
+    if (slot_owners_.size() < slots_.size()) {
+        slot_owners_.resize(slots_.capacity());
+        slot_part_names_.resize(slots_.capacity());
+    }
+    const bool taken = owned_index_.find(owned) != owned_index_.end();
+    if (!taken && !slots_[slot].owned) {
+        owned_index_.emplace(owned, slot);
+        slots_[slot].owned = true;
+        slots_[slot].owned_key = owned;
+        slot_owners_[slot] = owner;
+        slot_part_names_[slot] = part_name;
+    }
     return acquired;
 }
 
@@ -618,11 +666,9 @@ void EnginePartTable::clear_shared_bakes() noexcept {
 }
 
 void EnginePartTable::clear_backplanes() noexcept {
-    for (const HeldBackplane& held : backplanes_) {
-        statistics_.shared_bytes = statistics_.shared_bytes - (*held.raster).pixels().size();
-    }
-    backplanes_.clear();
+    window_backplane_.image.reset();
     statistics_.backplane_images = 0U;
+    statistics_.window_backplane_bytes = 0U;
 }
 
 void EnginePartTable::clear_image_variants() noexcept {
@@ -662,75 +708,50 @@ void EnginePartTable::make_shared_room(const std::size_t incoming) noexcept {
         for (std::size_t index = 1U; index < image_variants_.size(); ++index) {
             if (image_variants_[index].last_used < image_variants_[oldest_variant].last_used) oldest_variant = index;
         }
-        std::size_t oldest_backplane = 0U;
-        for (std::size_t index = 1U; index < backplanes_.size(); ++index) {
-            if (backplanes_[index].last_used < backplanes_[oldest_backplane].last_used) oldest_backplane = index;
-        }
         const std::uint64_t never = std::numeric_limits<std::uint64_t>::max();
         const std::uint64_t bake_used = shared_bakes_.empty() ? never : shared_bakes_[oldest_bake].last_used;
         const std::uint64_t variant_used = image_variants_.empty() ? never : image_variants_[oldest_variant].last_used;
-        const std::uint64_t backplane_used = backplanes_.empty() ? never : backplanes_[oldest_backplane].last_used;
-        if (shared_bakes_.empty() && image_variants_.empty() && backplanes_.empty()) return;
+        if (shared_bakes_.empty() && image_variants_.empty()) return;
         statistics_.shared_evictions = statistics_.shared_evictions + 1U;
         // Order does not matter: move the last entry into the hole. A part
         // using the evicted raster keeps it alive until it draws again.
-        if (!shared_bakes_.empty() && bake_used <= variant_used && bake_used <= backplane_used) {
+        if (!shared_bakes_.empty() && bake_used <= variant_used) {
             statistics_.shared_bytes = statistics_.shared_bytes - (*shared_bakes_[oldest_bake].cached.raster).pixels().size();
             statistics_.shared_rasters = statistics_.shared_rasters - 1U;
             if (oldest_bake + 1U != shared_bakes_.size()) shared_bakes_[oldest_bake] = std::move(shared_bakes_.back());
             shared_bakes_.pop_back();
             continue;
         }
-        if (!image_variants_.empty() && variant_used <= backplane_used) {
-            forget_variant(image_variants_[oldest_variant]);
-            if (oldest_variant + 1U != image_variants_.size()) {
-                image_variants_[oldest_variant] = std::move(image_variants_.back());
-            }
-            image_variants_.pop_back();
-            continue;
+        forget_variant(image_variants_[oldest_variant]);
+        if (oldest_variant + 1U != image_variants_.size()) {
+            image_variants_[oldest_variant] = std::move(image_variants_.back());
         }
-        statistics_.shared_bytes = statistics_.shared_bytes - (*backplanes_[oldest_backplane].raster).pixels().size();
-        statistics_.backplane_images = statistics_.backplane_images - 1U;
-        if (oldest_backplane + 1U != backplanes_.size()) backplanes_[oldest_backplane] = std::move(backplanes_.back());
-        backplanes_.pop_back();
+        image_variants_.pop_back();
     }
 }
 
-std::shared_ptr<const PartRaster> EnginePartTable::held_backplane(const BackplaneRegion& region,
-                                                                  const std::uint64_t generation,
-                                                                  const std::uint64_t paint_sequence) {
-    if (generation != backplane_generation_) {
-        clear_backplanes();
-        backplane_generation_ = generation;
-        return nullptr;
-    }
-    for (HeldBackplane& held : backplanes_) {
-        if (!(held.region == region)) continue;
-        held.last_used = paint_sequence;
-        statistics_.backplane_hits = statistics_.backplane_hits + 1U;
-        return held.raster;
-    }
-    return nullptr;
+void EnginePartTable::note_backplane_hit() noexcept {
+    statistics_.backplane_hits = statistics_.backplane_hits + 1U;
 }
 
-void EnginePartTable::hold_backplane(const BackplaneRegion& region, const std::uint64_t generation,
-                                     const std::shared_ptr<const PartRaster>& image, const std::uint64_t skipped,
-                                     const bool replayed, const std::uint64_t paint_sequence) {
+void EnginePartTable::hold_window_backplane(const BackplaneRegion& region, const std::uint64_t generation,
+                                            const std::shared_ptr<const PartRaster>& image,
+                                            const std::uint64_t skipped, const bool replayed) noexcept {
     statistics_.backplane_bakes = statistics_.backplane_bakes + 1U;
     if (replayed) statistics_.backplane_replays = statistics_.backplane_replays + 1U;
     statistics_.backplane_skipped_commands = statistics_.backplane_skipped_commands + skipped;
-    if (generation != backplane_generation_) {
-        clear_backplanes();
-        backplane_generation_ = generation;
-    }
-    const std::size_t bytes = (*image).pixels().size();
-    if (bytes > shared_bake_budget_bytes) return;
-    detail::reserve_one_more(backplanes_);
-    // Commit: nothing below allocates.
-    make_shared_room(bytes);
-    backplanes_.push_back(HeldBackplane{region, image, paint_sequence});
-    statistics_.backplane_images = statistics_.backplane_images + 1U;
-    statistics_.shared_bytes = statistics_.shared_bytes + bytes;
+    window_backplane_.image = image;
+    window_backplane_.region = region;
+    window_backplane_.generation = generation;
+    statistics_.backplane_images = image ? 1U : 0U;
+    statistics_.window_backplane_bytes = image ? (*image).pixels().size() : 0U;
+}
+
+stxlib::Optional<PartRecordHandle> EnginePartTable::handle_in_slot(const std::size_t slot) const noexcept {
+    stxlib::Optional<PartRecordHandle> result{};
+    if (slot >= slots_.size() || !slots_[slot].record) return result;
+    result.set(PartRecordHandle{static_cast<std::uint32_t>(slot), slots_[slot].generation});
+    return result;
 }
 
 void EnginePartTable::bake_backplane_material(const SurfaceMaterial& material, const Size window_size,
@@ -747,7 +768,10 @@ void EnginePartTable::bake_backplane_material(const SurfaceMaterial& material, c
     request.target.images = images;
     LentImageVariants lent{};
     const stxlib::Optional<std::uint64_t> awaited = lend_image_variants(request, paint_sequence, lent);
-    if (awaited.present()) unrecorded_awaited_ = true;
+    if (awaited.present()) {
+        unrecorded_awaited_ = true;
+        ++unrecorded_awaits_;
+    }
     request.target.variants = &lent;
     engine_primitives::bake_material_region(material, request.target, region.origin, image);
     count_image_mask_fallback(request, lent);
@@ -788,6 +812,15 @@ stxlib::Optional<std::uint64_t> EnginePartTable::lend_image_variants(const PartR
             lent.layers[asked.layer] = image_variants_[found].raster;
             continue;
         }
+        if (pattern && !engine_primitives::procedural_pattern_bounded((*asked.procedural.value()), asked.extent)) {
+            // Past the pattern bound, refused here for every caller (audit
+            // H10: the backplane's bake skipped the bound a part's bake
+            // applies in accepts, and a pattern too large to hold was
+            // generated, dropped and asked for again without end). The fill
+            // draws its ground and nothing is queued.
+            statistics_.variant_refusals = statistics_.variant_refusals + 1U;
+            continue;
+        }
         if (pattern) {
             // Never generated inside a paint (E10): queued for an idle
             // frame, and the fill draws its ground meanwhile.
@@ -797,11 +830,23 @@ stxlib::Optional<std::uint64_t> EnginePartTable::lend_image_variants(const PartR
             continue;
         }
         if (images == nullptr) continue;
+        // A variant that could not be held, or whose working storage passes
+        // its bound, is refused before it is made (audit H9): the fill draws
+        // without that layer.
+        if (!engine_primitives::image_variant_bounded(asked, shared_bake_budget_bytes)) {
+            statistics_.variant_refusals = statistics_.variant_refusals + 1U;
+            continue;
+        }
         const std::shared_ptr<PartRaster> made = engine_primitives::make_image_variant(*images, asked);
         if (!made) continue;
         statistics_.image_variant_bakes = statistics_.image_variant_bakes + 1U;
+        // Made but not held is a refusal, never a success: it would be made
+        // again on every bake.
+        if (!hold_variant(asked, made, paint_sequence)) {
+            statistics_.variant_refusals = statistics_.variant_refusals + 1U;
+            continue;
+        }
         lent.layers[asked.layer] = made;
-        hold_variant(asked, made, paint_sequence);
     }
     return awaited;
 }
@@ -819,11 +864,11 @@ void EnginePartTable::count_image_mask_fallback(const PartRasterRequest& request
     }
 }
 
-void EnginePartTable::hold_variant(const ImageVariantRequest& asked, const std::shared_ptr<PartRaster>& made,
+bool EnginePartTable::hold_variant(const ImageVariantRequest& asked, const std::shared_ptr<PartRaster>& made,
                                    const std::uint64_t paint_sequence) {
     // A variant larger than the whole budget is not held.
     const std::size_t bytes = (*made).pixels().size();
-    if (bytes > shared_bake_budget_bytes) return;
+    if (bytes > shared_bake_budget_bytes) return false;
     detail::reserve_one_more(image_variants_);
     // Commit: nothing below allocates.
     make_shared_room(bytes);
@@ -834,6 +879,7 @@ void EnginePartTable::hold_variant(const ImageVariantRequest& asked, const std::
         statistics_.image_variants = statistics_.image_variants + 1U;
     }
     statistics_.shared_bytes = statistics_.shared_bytes + bytes;
+    return true;
 }
 
 void EnginePartTable::queue_pattern(const ImageVariantRequest& asked) {
@@ -858,7 +904,13 @@ PatternGeneration EnginePartTable::generate_pattern(const std::uint64_t paint_se
         const std::shared_ptr<PartRaster> made =
             engine_primitives::make_procedural_pattern((*asked.procedural.value()), asked.scale.value, asked.extent);
         if (!made) continue;
-        hold_variant(asked, made, paint_sequence);
+        // A pattern made but not held is refused, not made (audit H10): the
+        // generation stays, so no bake is told its ground is stale and no
+        // repaint asks for the same pattern again.
+        if (!hold_variant(asked, made, paint_sequence)) {
+            statistics_.variant_refusals = statistics_.variant_refusals + 1U;
+            continue;
+        }
         statistics_.procedural_generations = statistics_.procedural_generations + 1U;
         pattern_generation_ = pattern_generation_ + 1U;
         // The shared bakes that drew a ground are no longer current.
@@ -995,33 +1047,21 @@ bool EnginePartTable::generate_finish_tiles(const std::uint64_t paint_sequence) 
         if (!sized) engine_primitives::reserve_finish_scratch(scratch, finish_tile_raster_side);
         batch.bakes[index].scratch = &scratch;
     }
-    const std::uint32_t threads = finish_bake_pool_threads(finish_bake_threads_);
-    if (count >= 2U && threads != 0U && !batch.tried) {
-        batch.tried = true;
-        try {
-            batch.pool = std::make_unique<AtomicThreadPool>(threads);
-        } catch (const std::exception&) {
-            // The pool stays null: the frames bake here.
-        }
-    }
+    // On the process's shared pool (AtomicThreadPool::run_shared), which
+    // runs every bake once, on the pool or here, and never waits for
+    // another caller's batch.
     bool pooled = false;
-    if (count >= 2U && batch.pool) {
+    if (count >= 2U && finish_bakes_pooled(finish_bake_threads_)) {
         batch.tasks.resize(count);
         for (std::size_t index = 0U; index < count; ++index) {
             batch.tasks[index].entry = &paint_finish_tile_bake;
             batch.tasks[index].context = &batch.bakes[index];
         }
-        try {
-            (*batch.pool).run(std::span<const AtomicTask>(batch.tasks.data(), count));
-            pooled = true;
-        } catch (const std::exception&) {
-            // run started nothing or returned after every task: the bakes
-            // are painted again here, which writes the same pixels.
-        }
+        pooled = AtomicThreadPool::run_shared(std::span<const AtomicTask>(batch.tasks.data(), count));
     }
-    if (pooled) {
-        statistics_.finish_tile_parallel_batches = statistics_.finish_tile_parallel_batches + 1U;
-    } else {
+    const bool painted = count >= 2U && finish_bakes_pooled(finish_bake_threads_);
+    if (pooled) statistics_.finish_tile_parallel_batches = statistics_.finish_tile_parallel_batches + 1U;
+    if (!painted) {
         for (detail::FinishTileBake& bake : batch.bakes) paint_finish_tile_bake(&bake);
     }
     // 3. Hold them in queue order.
@@ -1256,7 +1296,10 @@ PartRasterResult EnginePartTable::raster_without_record(const PartRasterRequest&
         return PartRasterResult{nullptr, PartRasterStatus::refused};
     }
     (*storage).record_opacity();
-    if (awaited.present()) unrecorded_awaited_ = true;
+    if (awaited.present()) {
+        unrecorded_awaited_ = true;
+        ++unrecorded_awaits_;
+    }
     statistics_.uncached = statistics_.uncached + 1U;
     return PartRasterResult{storage, PartRasterStatus::uncached};
 }
@@ -1386,8 +1429,36 @@ void EnginePartTable::count_readers(const std::uint64_t old_inputs, const std::u
 
 void EnginePartTable::note_backplane_reader(const PartRecordHandle handle, const bool reads) noexcept {
     EnginePartRecord* const found = record(handle);
-    if (found == nullptr) return;
+    if (found == nullptr || (*found).reads_backplane == reads) return;
     (*found).reads_backplane = reads;
+    if (!reads) {
+        unlist_backplane_reader(handle.slot);
+        return;
+    }
+    // Ascending: appended, then rotated into place. acquire() reserves room
+    // for every slot, so this cannot allocate.
+    const std::vector<std::uint32_t>::iterator at =
+        std::lower_bound(backplane_readers_.begin(), backplane_readers_.end(), handle.slot);
+    const std::ptrdiff_t position = at - backplane_readers_.begin();
+    push_within_capacity(backplane_readers_, handle.slot, "engine_part_table.note_backplane_reader");
+    static_cast<void>(std::rotate(backplane_readers_.begin() + position, backplane_readers_.end() - 1,
+                                  backplane_readers_.end()));
+}
+
+void EnginePartTable::unlist_backplane_reader(const std::uint32_t slot) noexcept {
+    const std::vector<std::uint32_t>::iterator at =
+        std::lower_bound(backplane_readers_.begin(), backplane_readers_.end(), slot);
+    if (at == backplane_readers_.end() || *at != slot) return;
+    static_cast<void>(backplane_readers_.erase(at));
+}
+
+void EnginePartTable::note_paint(const PartRecordHandle handle, const std::uint64_t inputs_read,
+                                 std::string_view painted_by, const PartOwnerKey painted_by_owner, const Rect extent) {
+    note_paint(handle, inputs_read, painted_by, extent);
+    EnginePartRecord* const found = record(handle);
+    if (found == nullptr) return;
+    (*found).painted_by_owner = painted_by_owner;
+    (*found).painted_by_owner_known = true;
 }
 
 void EnginePartTable::note_paint(const PartRecordHandle handle, const std::uint64_t inputs_read,
@@ -1396,7 +1467,11 @@ void EnginePartTable::note_paint(const PartRecordHandle handle, const std::uint6
     if (found == nullptr) return;
     EnginePartRecord& part = *found;
     // The copy first: it may allocate, and nothing has changed yet.
-    if (part.painted_by != painted_by) part.painted_by.assign(painted_by.data(), painted_by.size());
+    if (part.painted_by != painted_by) {
+        part.painted_by.assign(painted_by.data(), painted_by.size());
+        // A paint by another control without a key forgets the old one.
+        part.painted_by_owner_known = false;
+    }
     part.extent = extent;
     count_readers(part.inputs_read, inputs_read);
     part.inputs_read = inputs_read;

@@ -5,6 +5,7 @@
 #include "gui_forms/integrity/sha256/sha256.hpp"
 #include "codepoint_coverage.hpp"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -181,10 +182,18 @@ private:
 // A face is read (from a directory) or its group decoded (from a pack) on its first request;
 // the result, a failure included, is kept and returned to every later request, so a damaged
 // install or pack is read once and reported the same way each time. A pack group is decoded
-// on the core worker pool (gui_forms::AtomicThreadPool, one per decode on the requesting
-// thread), or in turn on the requesting thread where no pool can be made (a single-threaded
-// Emscripten build, one hardware thread, or a pool that fails to start). Faces handed out stay
-// valid after the set is destroyed, for as long as a borrower keeps its owner.
+// on the process's shared pool (gui_forms::AtomicThreadPool::run_shared), or in turn on the
+// requesting thread where that pool is busy or there is none. Faces handed out stay valid
+// after the set is destroyed, for as long as a borrower keeps its owner.
+//
+// No lock covers a decode (owner, 2026-12-05). Each face has a once gate and an atomic
+// pointer to its kept result: a request for a face already read takes the pointer, one
+// acquire load, and never blocks; a request for a face being read or decoded waits for that
+// face's (or group's) gate alone, never for another face's; a read that throws leaves the
+// gate open, as the lock left the result unset, so the next request reads again. The proof
+// is proofs/genmc/gui_forms_font_once.c.
+// ic: gui_forms::BundledFontSet: generated from src/core/resources/fonts/bundled_font_set.ic.toml by
+// ic: tools/ic_declarations.py; edit the declaration, not these lines. Thread: any, unless a call says otherwise.
 class BundledFontSet final {
 public:
     // The compiled manifest, read from `directory`.
@@ -208,6 +217,7 @@ public:
     BundledFontSet& operator=(const BundledFontSet&) = delete;
 
     // The face the manifest lists under `file_name`.
+    // ic: Returns FontFaceLoad, owned by the caller.
     [[nodiscard]] FontFaceLoad face(std::string_view file_name);
     // Faces loaded so far and their bytes, for memory reports.
     [[nodiscard]] std::size_t loaded_face_count() const;
@@ -216,12 +226,21 @@ public:
     [[nodiscard]] std::size_t decoded_group_count() const;
 
 private:
+    struct OnceGate;
+    struct FaceSlot;
+
     [[nodiscard]] FontFaceLoad load(std::size_t index) const;
-    // The pack forms of load; each needs mutex_ held.
-    [[nodiscard]] FontFaceLoad load_from_pack(std::size_t index);
+    // The kept result of the face at `index`, reading or decoding it through its gate first.
+    [[nodiscard]] const FontFaceLoad& result_of(std::size_t index);
+    // The pack forms of load, each through its group's gate.
+    void load_from_pack(std::size_t index);
     void decode_eager_groups();
+    void decode_group_once(std::uint32_t group);
     void decode_group(std::uint32_t group);
     void refuse_group(std::uint32_t group, std::string_view reason);
+    // Keeps `result` for the face at `index` unless one is kept already (two groups may name
+    // the same face); the first keeper's stands.
+    void keep(std::size_t index, FontFaceLoad result);
     [[nodiscard]] FontFaceLoad seal_copy(std::size_t index, const std::uint8_t* data,
                                          std::size_t size_bytes) const;
     // The manifest position of the face called `file_name`, or none.
@@ -232,24 +251,21 @@ private:
     SealedPageFunctions pages_;
     // Parallel to manifest_.
     std::vector<Sha256Digest> digests_;
-    // Guards results_ and the pack state below; held while a face is read or its group
-    // decoded, so each face is read once and each group decoded once.
-    mutable stxlib::Mutex mutex_;
-    // Parallel to manifest_; empty until the face is first requested (or its group decoded).
-    std::vector<std::optional<FontFaceLoad>> results_;
-    // Pack sets only: the pack (borrowed), its index (which borrows the pack), whether it
-    // opened, each manifest face's position among the pack's fonts (no_pack_font when the
-    // pack lacks it), each group's state (1 once decoded or refused), and how many groups
-    // have been decoded.
+    // Parallel to manifest_: each face's gate and kept result (FaceSlot).
+    std::unique_ptr<FaceSlot[]> faces_;
+    // Pack sets only: the pack (borrowed), its index (which borrows the pack; read-only after
+    // construction), whether it opened, each manifest face's position among the pack's fonts
+    // (no_pack_font when the pack lacks it), each group's gate, whether a request claimed the
+    // eager groups, and how many groups have been decoded.
     static constexpr std::uint32_t no_pack_font = 0xffffffffU;
     bool pack_set_{};
     std::span<const std::byte> pack_{};
     std::unique_ptr<stx_fontpack::PackIndex> index_{};
     bool pack_opened_{};
-    bool eager_decoded_{};
     std::vector<std::uint32_t> pack_fonts_{};
-    std::vector<std::uint8_t> group_decoded_{};
-    std::size_t decoded_groups_{};
+    std::unique_ptr<OnceGate[]> group_gates_{};
+    std::atomic<std::uint32_t> eager_claimed_{};
+    std::atomic<std::size_t> decoded_groups_{};
 };
 
 // The process's bundled font set for `directory`. Every window that renders bundled text

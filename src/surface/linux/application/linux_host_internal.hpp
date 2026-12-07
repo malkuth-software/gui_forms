@@ -12,6 +12,7 @@
 #include "../settings/xsettings_watch.hpp"
 #include "../../../host/linux/application/linux_input_rules.hpp"
 #include "../../../host/touch/touch_contact_rules.hpp"
+#include "gui_forms/types/extent/extent.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 #include "gui_forms/host/windowing/desktop_coordinates.hpp"
 #include "gui_forms/host/windowing/first_frame_show.hpp"
@@ -20,6 +21,7 @@
 #include "../../../host/linux/frame_sync/x11_frame_sync.hpp"
 #include <X11/Xlib.h>
 #include <signal.h>
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -52,6 +54,18 @@ struct X11RootPosition final {
     return 32768U;
   const unsigned pixels = static_cast<unsigned>(device);
   return pixels;
+}
+// An X client area as a device extent: a side the server reports below 0
+// (it reports none; a synthetic event might) is 0.
+[[nodiscard]] inline gui_forms::DeviceExtent x11_device_extent(const int width, const int height) noexcept {
+  return gui_forms::DeviceExtent{static_cast<std::uint32_t>(std::max(width, 0)),
+                                 static_cast<std::uint32_t>(std::max(height, 0))};
+}
+// The part of a client area that can be presented: at most 16384 device
+// pixels a side (present_raster_rectangles), so a window resized to the X
+// maximum, or a synthetic event, does not make a raster that is never shown.
+[[nodiscard]] inline gui_forms::DeviceExtent presented_extent(const gui_forms::DeviceExtent reported) noexcept {
+  return gui_forms::DeviceExtent{std::min(reported.width, 16384U), std::min(reported.height, 16384U)};
 }
 // A device coordinate for the X protocol, whose coordinates are 16-bit
 // signed: device (already floored or rounded) clamped to that range, NaN
@@ -558,16 +572,20 @@ public:
   bool compositor_running{};
   GC gc{};
   XIC input{};
-  // The client area in logical units: the device size divided by `scale`.
-  Size size;
-  // The window's device scale (audit N66, option a): logical units to X
-  // pixels. Set at creation from the monitor it opens on, and changed only
-  // by apply_scale.
-  double scale{1.0};
+  // The client area as the model holds it (THROW_INVENTORY S5): its device
+  // pixels and the window's device scale (audit N66, option a: logical
+  // units to X pixels), one fact, so the logical size is derived and the
+  // three cannot disagree. Set at creation, from the monitor the window
+  // opens on; then only by a resize or scale the session accepted
+  // (ConfigureNotify, apply_scale).
+  gui_forms::detail::RasterExtent extent;
   // The client area in X pixels as the server last reported it
-  // (ConfigureNotify), or as created.
-  int device_width{};
-  int device_height{};
+  // (ConfigureNotify), or as created or asked for (apply_scale); ahead of
+  // `extent` until the session takes it.
+  gui_forms::DeviceExtent reported;
+  // The logical client area: the extent's device pixels over its scale.
+  [[nodiscard]] Size size() const noexcept { return extent.logical().size(); }
+  [[nodiscard]] double scale() const noexcept { return extent.scale().value(); }
   // The client area's root position in X pixels at the first map, then at
   // each ConfigureNotify (report_moved_to_model); none before the first map
   // or ConfigureNotify, whichever comes first, which sets it without
@@ -609,13 +627,22 @@ public:
   bool first_show_staging{};
   bool first_show_staged{};
   bool first_show_copy_pending{};
+  // The raster holds the last frame presented whole at the window's size:
+  // set when a present's damage is done, cleared by a resize. An Expose
+  // with nothing owed then copies from it (invalidation study C10).
+  bool raster_holds_frame{};
   bool frame_capture_completed{};
   bool frame_capture_saved{};
   bool cursor_set{};
+  // The host's own full-screen request (toggle_full_screen); the window's
+  // state is read from the server (report_window_state).
   bool fallback_fullscreen{};
-  // The full-screen state the session last accepted (report_window_state).
-  bool window_state_reported{};
-  bool reported_full_screen{};
+  // The fallback toggle's own unmap and map, awaited so they are not
+  // reported as occlusion.
+  enum class FallbackRemap : std::uint8_t { none, awaiting_unmap, awaiting_map };
+  FallbackRemap fallback_remap{FallbackRemap::none};
+  // The window state the session last accepted (report_window_state).
+  std::optional<NativeWindowState> reported_window_state;
   Rect restored_frame;
   std::array<bool, 256> pressed_keys{};
   CursorKind current_cursor{CursorKind::arrow};
@@ -690,6 +717,12 @@ public:
   std::vector<DevicePixelRect> overlay_regions;
   std::vector<DevicePixelRect> overlay_drawn;
   std::vector<Rect> overlay_present;
+  // The outer band composed at present time (owner ruling, 2026-12-04):
+  // the logical areas it changed in that no present has shown yet
+  // (SurfaceRoot::take_band_presentation), and the device boxes a present
+  // composes it in, reused.
+  DamageRegion band_owed;
+  std::vector<DevicePixelRect> band_boxes;
   // Per tick, reused across ticks. Each surface's frame is taken once
   // (`live_frames`, holding its read lease until the tick is composed), with
   // the device pixels and rectangles presented for it. Each fragment of a

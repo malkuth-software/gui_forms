@@ -3,13 +3,14 @@
 #include "ring_dots.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../basic/number_text.hpp"
 #include "progress_ring_ic_checks.hpp"
+#include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
 #include <array>
@@ -18,6 +19,7 @@
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
+#include <typeinfo>
 #include <utility>
 
 namespace gui_forms {
@@ -72,7 +74,9 @@ constexpr FrameInterval step_interval =
 
 } // namespace
 
-ProgressRing::ProgressRing(StableId stable_id) : Control(std::move(stable_id)) {}
+ProgressRing::ProgressRing(StableId stable_id) : Control(std::move(stable_id)) {
+    paint_declared_parts(typeid(ProgressRing));
+}
 
 double ProgressRing::fraction() const noexcept {
     const double ratio = value.read() / maximum.read();
@@ -147,7 +151,7 @@ bool ProgressRing::draws_arc() const {
     const AnatomyStateSet states = anatomy_states();
     const ControlVisualContext context = part_visual_context(*this, states);
     const ResolvedControlRecipe resolved =
-        effective_theme().resolve(*this, ControlVisualRole::progress, context, states);
+        product::part_recipe(*this, ControlVisualRole::progress, context, states);
     const bool arc = resolved.recipe().ring_style == RingStyle::arc;
     return arc;
 }
@@ -156,14 +160,14 @@ bool ProgressRing::draws_arc() const {
 // sweep is the fraction's share of the turn from twelve o'clock (none for
 // an empty ring); indeterminate, run_count / dot_count of the turn starting
 // at the phase's step.
-void ProgressRing::paint_arc_ring(Painter& painter, Rect square) const {
-    const AnatomyStateSet states = anatomy_states();
+void ProgressRing::paint_arc_ring(Painter& painter) const {
+    const ProgressRing::Parts declared = parts();
     PartPaint track{};
     track.role = PartRole::arc;
     track.family = ControlVisualRole::progress;
-    track.bounds = square;
+    track.bounds = declared.arc_track.bounds;
     track.key.set(PartKey{"arc_track", {}, {}});
-    track.states = states;
+    track.states = declared.arc_track.drawn_state_set();
     track.arc.set(PartArc{.start = 0.0, .sweep = whole_turn});
     paint_part(painter, *this, track);
     double start = 0.0;
@@ -175,8 +179,9 @@ void ProgressRing::paint_arc_ring(Painter& painter, Rect square) const {
     }
     if (!(sweep > 0.0)) return;
     PartPaint lit = track;
+    lit.bounds = declared.value_arc.bounds;
+    lit.states = declared.value_arc.drawn_state_set();
     lit.key.set(PartKey{"value_arc", {}, {}});
-    lit.states.insert(AnatomyState::selected);
     lit.arc.set(PartArc{.start = start, .sweep = sweep});
     paint_part(painter, *this, lit);
 }
@@ -203,7 +208,7 @@ void ProgressRing::on_paint(Painter& painter, Rect) {
         update_motion(true);
     }
     if (draws_arc()) {
-        paint_arc_ring(painter, ring_square());
+        paint_arc_ring(painter);
         return;
     }
     const detail::RingPlacement ring = detail::place_ring(ring_square(), dot_count);
@@ -220,7 +225,7 @@ void ProgressRing::on_paint(Painter& painter, Rect) {
         lighting.lit_role = PartRole::fill;
         lighting.lit_part = "fill";
     }
-    detail::paint_ring(painter, *this, ring, lighting, anatomy_states());
+    detail::paint_ring(painter, *this, ring, lighting, parts().track.drawn_state_set());
 }
 
 // A ring takes no input: the pointer reaches whatever lies beneath it.
@@ -272,6 +277,10 @@ void ProgressRing::publish_part_geometry(std::span<PartGeometry> geometry) const
     if (draws_arc()) {
         record.arc_track = PartGeometry::from_bounds(square);
         if (indeterminate.read() || fraction() > 0.0) record.value_arc = PartGeometry::from_bounds(square);
+        record.arc_track.drawn_states.set(anatomy_states());
+        AnatomyStateSet lit_states = anatomy_states();
+        lit_states.insert(AnatomyState::selected);
+        record.value_arc.drawn_states.set(lit_states);
         write_parts(anatomy(), progress_ring_part_fields, record, geometry);
         return;
     }
@@ -281,6 +290,11 @@ void ProgressRing::publish_part_geometry(std::span<PartGeometry> geometry) const
     } else if (lit_dots() != 0U) {
         record.fill = PartGeometry::from_bounds(square);
     }
+    record.track.drawn_states.set(anatomy_states());
+    AnatomyStateSet lit_states = anatomy_states();
+    lit_states.insert(AnatomyState::selected);
+    record.fill.drawn_states.set(lit_states);
+    record.activity.drawn_states.set(lit_states);
     write_parts(anatomy(), progress_ring_part_fields, record, geometry);
 }
 

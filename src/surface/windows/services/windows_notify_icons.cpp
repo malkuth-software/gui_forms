@@ -1,4 +1,5 @@
 #include "windows_notify_icons.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "../../../core/host/image/host_image_pixels.hpp"
 
@@ -179,7 +180,7 @@ void WindowsNotifyIcons::handle_callback(WPARAM, LPARAM l_parameter) {
     } else {
         return;
     }
-    sink_(published);
+    gui_forms::detail::call_out_last_to(sink_, published);
 }
 
 WindowsNotifyIcons::Icon* WindowsNotifyIcons::find(HostTrayIconId icon_id) noexcept {

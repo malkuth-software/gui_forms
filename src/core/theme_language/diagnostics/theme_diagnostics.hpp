@@ -65,6 +65,12 @@ enum class DiagnosticCode : std::uint16_t {
     // `:where()`, `:has()`, the structural ones, `::before` and the rest.
     pseudo_class_not_admitted = 303,
     attribute_selector_not_admitted = 304,
+    // A rule that tests a size (structure refactor stage B, 2.9; the size
+    // rule): an `@container` query, or a media feature of width, height,
+    // aspect ratio or orientation. A control's look is chosen by its states
+    // and facts, never by its size, so that one resolution serves layout
+    // and painting.
+    size_test_not_admitted = 305,
     // E4xx values (B2: a bad value fails). 412 and 414
     // (transition_invalid, variable_kind_mismatch) are kept for later
     // phases: the motion lowering reports a transition the engine cannot
@@ -153,6 +159,13 @@ enum class DiagnosticCode : std::uint16_t {
     // More than maximum_scoped_custom_properties names that some rule's
     // selector redefines read in one sheet (P12, PLAN.md section 1.11).
     too_many_scoped_variables = 515,
+    // A sheet whose lowering would take more than its lowering_budget:
+    // its rules lowered over every `@media` query, variable world and
+    // palette variant (audit H8).
+    compile_work_exceeded = 516,
+    // More than maximum_depth_relations `@relations` rules in one sheet
+    // (audit M35).
+    too_many_relations = 517,
     // E6xx package (P10, owner decisions of 2026-10-28 on theme.json): the
     // theme is refused, and the running one stays.
     // A manifest that is not JSON, or not the schema: a key missing, of
@@ -483,7 +496,10 @@ inline constexpr std::size_t maximum_diagnostic_records = 1000U;
 class ThemeDiagnosticList final {
 public:
     // Keeps the record if fewer than maximum_diagnostic_records are kept,
-    // and counts it either way.
+    // and counts it either way. When the records are full, an error takes
+    // the place of the latest kept warning (that warning is counted as
+    // dropped), so an error is lost only behind maximum_diagnostic_records
+    // other errors.
     void add(ThemeDiagnostic diagnostic);
     // Gives each kept record from position `first_record` on the rule and
     // the property, where it names none: the lowering names them for the

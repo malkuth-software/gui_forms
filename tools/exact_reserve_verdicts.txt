@@ -11,5 +11,5 @@ src/core/content/hosted/hosted_protocol.cpp 1  # append_hosted_message: owned by
 src/core/content/operation/content_worker.cpp 1  # keep_abandoned_start: rare (a worker abandoned at shutdown), inside a noexcept catch that must not throw differently
 src/core/display/recording_painter/recording_painter.cpp 5  # save/group stacks: capacity survives pops, so reserve(size()+1) allocates only when the nesting gets deeper (control-tree depth; groups capped by maximum_paint_group_depth)
 src/core/engine/theme_rules/theme_rules.cpp 1  # add_rules: one batch per rule sheet added; a compile adds a fixed handful (the built-in sheet, the theme's)
-src/core/theme/theme_compiler/theme_compiler.cpp 1  # vocabulary: one batch into a fresh copy, once per compile
+src/core/engine/theme_compiler/theme_compiler.cpp 1  # vocabulary: one batch into a fresh copy, once per compile
 src/surface/linux/services/linux_drag_drop.cpp 1  # xdnd_file_uri: one reserve for a fresh string (worst-case percent-encoding)

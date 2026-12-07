@@ -1292,6 +1292,7 @@
       }
     },
     "SurfaceRoot": {
+      "declaration_header": "include/gui_forms/surface_root/surface_root.hpp",
       "status": "OBSERVED: threaded sub-surfaces stages S1.1 (thread identity, dispatcher and metrics) and S1.2 (the control root, in place) moved out of Window; Windows build and focused tests pass",
       "method_scope": "all",
       "summary": "SurfaceRoot is the root of one retained control tree and the thread that owns it: the thread identity every mutation is checked against, the bounded dispatcher queue that thread drains, and the structured metrics its work reports into. Since stage S1.2 it also holds the control tree with its layout, focus, input, painting, overlays, accelerators, tooltips and command routing. Window is a SurfaceRoot presented through a native host and adds only the host binding: resizing and scale, the cursor, the presentation declaration and the live-surface presentation queue.",
@@ -1325,10 +1326,8 @@
         "begin_update": "Enters a nestable update transaction, records depth metrics, and returns the sole close token for that level.",
         "perform_layout": "Runs the bounded retained layout barrier even inside an update scope without publishing paint.",
         "flush": "Runs the retained layout barrier; paint remains host-demand driven.",
-        "paint": "Acquires the exclusive revision/epoch lease, applies bounded layout, replays damaged retained planes, produces an exact receipt only for a coherent current result, and defers reentrant input/paint.",
         "notify_presented": "Validates an exact receipt or uses the synchronous compatibility receipt, advances presentation metrics only in order, and rejects duplicates or retired epochs.",
         "paint_lease_snapshot": "Returns revision, epoch, lease, wake, deferral, and receipt counters plus current lease state.",
-        "take_damage": "Moves pending aggregate or named-plane damage to the host and acknowledges the paint wake when every plane drains.",
         "needs_frame": "Reports retained damage or due scheduled work without polling controls.",
         "next_wake": "Returns the earliest eligible frame/timer deadline, respecting occlusion.",
         "schedule_paint": "Adds one bounded, revocable deadline request for an attached control.",
@@ -1464,6 +1463,8 @@
         "operator=": "Is deleted so retained identity, UI-thread affinity, leases, and native-host association cannot be duplicated.",
         "resize": "Validates nonnegative logical extent, advances the surface epoch, damages the old extent, and invalidates root and overlay geometry.",
         "set_scale": "Validates a finite positive device scale, advances the surface epoch, and conservatively invalidates all retained roots.",
+        "paint": "Acquires the exclusive revision/epoch lease, applies bounded layout, replays damaged retained planes, produces an exact receipt only for a coherent current result, and defers reentrant input/paint.",
+        "take_damage": "Moves pending aggregate or named-plane damage to the host and acknowledges the paint wake when every plane drains.",
         "queue_live_surface_presentation": "Registers or refreshes one attached control's durable producer surface without converting producer publication into retained repaint callbacks.",
         "take_live_surface_presentations": "Samples registered live surfaces into immutable geometry/clip placements for native composition and retires dead registrations.",
         "has_live_surface_presentations": "Reports whether durable live-layer registrations keep a native display clock relevant."
@@ -1640,11 +1641,11 @@
     },
     "DispatchWork": {
       "status": "OBSERVED: bundle 007 source-private dispatcher state split; M4 build and focused tests pass",
-      "summary": "DispatchWork is one source-private shared FIFO record containing atomic lifecycle state, callback/owner policy, completion synchronization, and a contained exception."
+      "summary": "DispatchWork is one source-private shared post record, linked intrusively into the post queue, containing atomic lifecycle state (cancel is a state the root honours when it drains), callback/owner policy, completion synchronization, and a contained exception."
     },
     "DispatcherState": {
       "status": "OBSERVED: bundle 007 source-private dispatcher state split; M4 build and focused tests pass",
-      "summary": "DispatcherState owns the mutex-protected bounded FIFO, immutable UI thread, coalesced host wake, sequences, outcome counters, and acceptance lifecycle.",
+      "summary": "DispatcherState owns the lock-free post queue (DispatchPostQueue: producers push onto an STXlib BatchQueue under an atomic pending bound, the root thread alone takes, orders, cancels and pops; closing seals it), the immutable UI thread, the coalesced host wake (an atomic asked flag; the mutex is held only to install the wake handler and to queue a synchronous invoke), relaxed atomic outcome counters, and the acceptance lifecycle.",
       "methods": {
         "DispatcherState": "Binds the immutable UI-thread identity and initializes an accepting empty queue."
       }
@@ -1951,7 +1952,7 @@
         "height": "Returns candidate height or zero for an empty lease.",
         "row_bytes": "Returns candidate stride or zero for an empty lease.",
         "pixels": "Returns the mutable candidate byte span; these bytes remain invisible until publish succeeds.",
-        "publish": "Validates epoch, slot, and buffer identity under the mutex, clips/defaults damage, advances generation, releases producer ownership, then invokes copied best-effort wakes outside the mutex.",
+        "publish": "Validates epoch, slot, and buffer identity under the mutex, clips/defaults damage, advances generation, releases producer ownership, then invokes the best-effort wakes outside the mutex from the wake list's lock-free snapshot.",
         "abandon": "Clears the writing slot only when this lease still owns the current epoch and releases candidate state without changing publication identity."
       }
     },
@@ -1978,7 +1979,7 @@
     },
     "LiveSurfaceWake": {
       "status": "OBSERVED: bundle 008 private wake record review; focused M4 tests pass",
-      "summary": "LiveSurfaceWake couples a unique removal sequence, atomic revocation bit, and best-effort callback copied out of the publication critical section."
+      "summary": "LiveSurfaceWake couples a unique removal sequence, atomic revocation bit, and best-effort callback, held in LiveSurfaceWakeList's immutable snapshots that readers take without the mutex."
     },
     "LiveSurfaceState": {
       "status": "OBSERVED: bundle 008 private protocol-state review; focused M4 tests pass",

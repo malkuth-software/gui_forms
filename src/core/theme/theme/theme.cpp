@@ -4,12 +4,12 @@
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "gui_forms/surface_material/presets/material_presets.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
+#include "gui_forms/types/linear_light/linear_light_stops.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
-#include "floor_sheet.hpp"
 #include "forced_high_contrast.hpp"
 #include "material_layers.hpp"
-#include "recipe_fields.hpp"
+#include "visual_context_states.hpp"
 #include "theme_access.hpp"
 #include "../contrast/theme_contrast.hpp"
 #include "../../types/painter/painter_support.hpp"
@@ -544,6 +544,11 @@ bool valid_structure(const ThemeStructureTokens& structure) noexcept {
           geometry.navigation_minimum <= geometry.navigation_extent)) {
         return false;
     }
+    // The grip's reach may be 0 (dots hidden at rest everywhere).
+    if (!std::isfinite(geometry.splitter_grip_reach) || geometry.splitter_grip_reach < 0.0 ||
+        geometry.splitter_grip_reach > maximum_splitter_grip_reach) {
+        return false;
+    }
 
     const ThemeTypographyTokens& typography = structure.typography;
     if (!valid_font_spec(typography.control) ||
@@ -982,22 +987,24 @@ std::size_t expanded_conic_stops(std::span<const GradientStop> period, double pe
     return 0U;
 }
 
-// A conic layer through Painter::fill_conic_gradient. The layer's angle is
+// A conic layer through Painter::fill_conic_gradient, with `stops` for the
+// layer's (painter_stops). The layer's angle is
 // CSS's (clockwise from up); the painter's is clockwise from +x, a quarter
 // turn earlier. A repeating layer whose turn needs more stops than a
 // gradient holds draws one colour instead: its period's colour halfway
 // through.
-void paint_conic_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fill) {
+void paint_conic_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fill,
+                       std::span<const GradientStop> stops) {
     const Point centre = resolve_point(fill.center, fill.coordinate_space, bounds);
     const double start_degrees = fill.angle_degrees - 90.0;
     if (fill.period_degrees == 360.0) {
-        painter.fill_conic_gradient(bounds, centre, start_degrees, fill.stops);
+        painter.fill_conic_gradient(bounds, centre, start_degrees, stops);
         return;
     }
     std::array<GradientStop, maximum_gradient_stops> expanded{};
-    const std::size_t count = expanded_conic_stops(fill.stops, 360.0 / fill.period_degrees, expanded);
+    const std::size_t count = expanded_conic_stops(stops, 360.0 / fill.period_degrees, expanded);
     if (count == 0U) {
-        const Color middle = detail::sample_gradient(fill.stops, 0.5);
+        const Color middle = detail::sample_gradient(stops, 0.5);
         painter.fill_rect(bounds, middle);
         return;
     }
@@ -1021,10 +1028,29 @@ Color mixed_colour(Color ground, Color figure, double weight) noexcept {
     return mixed;
 }
 
+// The stops a Painter's gradient fill, which mixes in linear light, draws
+// for `fill`, written into `room` where they are not the layer's own: a
+// layer mixed in sRGB (GradientInterpolation::srgb) draws the stops
+// expand_srgb_stops adds, within the stops a gradient holds; any other its
+// own.
+std::span<const GradientStop> painter_stops(const MaterialFillLayer& fill,
+                                            std::array<GradientStop, maximum_gradient_stops>& room) noexcept {
+    const std::span<const GradientStop> own(fill.stops.data(), fill.stops.size());
+    if (fill.interpolation != GradientInterpolation::srgb) return own;
+    const stxlib::View<GradientStop> written(fill.stops.data(), fill.stops.size());
+    const stxlib::MutableView<GradientStop> expanded(room.data(), room.size());
+    const std::size_t count = expand_srgb_stops(written, expanded);
+    if (count == 0U) return own;
+    const std::span<const GradientStop> followed(room.data(), count);
+    return followed;
+}
+
 // One fill layer of a material over `bounds`; a solid fill follows the
 // material's rounded corners when the layers are `clipped` to them.
 void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fill,
                       bool clipped, double corner_radius) {
+    std::array<GradientStop, maximum_gradient_stops> room{};
+    const std::span<const GradientStop> stops = painter_stops(fill, room);
     switch (fill.kind) {
     case MaterialFillKind::solid:
         if (clipped) {
@@ -1038,13 +1064,13 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
             const std::pair<Point, Point> endpoints =
                 resolve_css_linear_gradient(fill.angle_degrees, bounds);
             painter.fill_linear_gradient_spread(
-                bounds, endpoints.first, endpoints.second, fill.stops,
+                bounds, endpoints.first, endpoints.second, stops,
                 fill.spread);
             return;
         }
         painter.fill_linear_gradient_spread(
             bounds, resolve_point(fill.start, fill.coordinate_space, bounds),
-            resolve_point(fill.end, fill.coordinate_space, bounds), fill.stops,
+            resolve_point(fill.end, fill.coordinate_space, bounds), stops,
             fill.spread);
         return;
     case MaterialFillKind::radial_gradient:
@@ -1052,7 +1078,7 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
             painter.fill_focal_radial_gradient(
                 bounds, resolve_point(fill.center, fill.coordinate_space, bounds),
                 resolve_radii(fill.radii, fill.coordinate_space, bounds),
-                resolve_point(fill.focus, fill.coordinate_space, bounds), fill.stops, fill.spread);
+                resolve_point(fill.focus, fill.coordinate_space, bounds), stops, fill.spread);
             return;
         }
         // A padded radial gradient keeps its own call, so recordings of
@@ -1061,12 +1087,12 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
         if (fill.spread == GradientSpreadMode::pad) {
             painter.fill_radial_gradient(
                 bounds, resolve_point(fill.center, fill.coordinate_space, bounds),
-                resolve_radii(fill.radii, fill.coordinate_space, bounds), fill.stops);
+                resolve_radii(fill.radii, fill.coordinate_space, bounds), stops);
             return;
         }
         painter.fill_radial_gradient_spread(
             bounds, resolve_point(fill.center, fill.coordinate_space, bounds),
-            resolve_radii(fill.radii, fill.coordinate_space, bounds), fill.stops, fill.spread);
+            resolve_radii(fill.radii, fill.coordinate_space, bounds), stops, fill.spread);
         return;
     case MaterialFillKind::image:
         paint_image_fill(painter, bounds, fill);
@@ -1074,7 +1100,7 @@ void paint_fill_layer(Painter& painter, Rect bounds, const MaterialFillLayer& fi
     case MaterialFillKind::conic_gradient:
         // Under the material's rounded clip when `clipped`, as the
         // gradients above are.
-        paint_conic_layer(painter, bounds, fill);
+        paint_conic_layer(painter, bounds, fill, stops);
         return;
     case MaterialFillKind::procedural: {
         // The painter path never generates a pattern (E10): it draws the
@@ -1167,6 +1193,9 @@ bool valid_fill_layer(const MaterialFillLayer& fill) noexcept {
         return false;
     }
     if (static_cast<std::uint8_t>(fill.blend) > static_cast<std::uint8_t>(material_blend_mode_last)) return false;
+    if (static_cast<std::uint8_t>(fill.interpolation) > static_cast<std::uint8_t>(gradient_interpolation_last)) {
+        return false;
+    }
     switch (fill.kind) {
     case MaterialFillKind::solid:
         if (fill.linear_geometry != MaterialLinearGeometry::endpoints ||
@@ -2245,224 +2274,6 @@ AnatomyStateSet visual_context_states(ControlVisualContext context) noexcept {
     }
     if (context.defaulted) states.insert(AnatomyState::preselect);
     return states;
-}
-
-// The declaration of `field` that `fields` sets, or null where it sets
-// none or declares the field `initial` (the floor's value).
-const RecipeDeclaration* set_recipe_field(const CompiledThemeRules::RecipeResolution& fields,
-                                          RecipeField field) noexcept {
-    const RecipeDeclaration* const declaration = fields.fields[static_cast<std::size_t>(field)];
-    if (declaration == nullptr || (*declaration).initial) return nullptr;
-    return declaration;
-}
-
-} // namespace detail
-
-namespace {
-
-// The part metrics and shape `fields` sets (RecipeField::block_size on),
-// over `metrics`, in place.
-void apply_part_metrics(const CompiledThemeRules::RecipeResolution& fields, ControlPartMetrics& metrics) noexcept {
-    const RecipeDeclaration* const block = detail::set_recipe_field(fields, RecipeField::block_size);
-    if (block != nullptr) metrics.block_size.set((*block).number);
-    const RecipeDeclaration* const minimum = detail::set_recipe_field(fields, RecipeField::minimum_inline_size);
-    if (minimum != nullptr) metrics.minimum_inline_size.set((*minimum).number);
-    const RecipeDeclaration* const padding = detail::set_recipe_field(fields, RecipeField::padding_inline);
-    if (padding != nullptr) metrics.padding_inline.set((*padding).number);
-    const RecipeDeclaration* const gap = detail::set_recipe_field(fields, RecipeField::gap);
-    if (gap != nullptr) metrics.gap.set((*gap).number);
-    const RecipeDeclaration* const start = detail::set_recipe_field(fields, RecipeField::margin_block_start);
-    if (start != nullptr) metrics.margin_block_start.set((*start).number);
-    const RecipeDeclaration* const end = detail::set_recipe_field(fields, RecipeField::margin_block_end);
-    if (end != nullptr) metrics.margin_block_end.set((*end).number);
-    const RecipeDeclaration* const taper = detail::set_recipe_field(fields, RecipeField::taper);
-    if (taper != nullptr) metrics.taper = (*taper).number;
-    const RecipeDeclaration* const taper_colour = detail::set_recipe_field(fields, RecipeField::taper_colour);
-    if (taper_colour != nullptr) metrics.taper_colour.set((*taper_colour).colour);
-    const RecipeDeclaration* const flare = detail::set_recipe_field(fields, RecipeField::flare);
-    if (flare != nullptr) metrics.flare = (*flare).number;
-    const RecipeDeclaration* const flare_colour = detail::set_recipe_field(fields, RecipeField::flare_colour);
-    if (flare_colour != nullptr) metrics.flare_colour.set((*flare_colour).colour);
-    const RecipeDeclaration* const shadow_width = detail::set_recipe_field(fields, RecipeField::edge_shadow_width);
-    if (shadow_width != nullptr) metrics.edge_shadow_width = (*shadow_width).number;
-    const RecipeDeclaration* const shadow_colour = detail::set_recipe_field(fields, RecipeField::edge_shadow_colour);
-    if (shadow_colour != nullptr) metrics.edge_shadow_colour = (*shadow_colour).colour;
-    ControlStripePattern& stripes = metrics.stripes;
-    const RecipeDeclaration* const pitch = detail::set_recipe_field(fields, RecipeField::stripe_pitch);
-    if (pitch != nullptr) stripes.pitch.set((*pitch).number);
-    const RecipeDeclaration* const ratio = detail::set_recipe_field(fields, RecipeField::stripe_ratio);
-    if (ratio != nullptr) stripes.ratio.set((*ratio).number);
-    const RecipeDeclaration* const angle = detail::set_recipe_field(fields, RecipeField::stripe_angle);
-    if (angle != nullptr) stripes.angle_degrees.set((*angle).number);
-    const RecipeDeclaration* const lean = detail::set_recipe_field(fields, RecipeField::stripe_lean);
-    if (lean != nullptr) stripes.lean.set((*lean).stripe_sense);
-    const RecipeDeclaration* const direction = detail::set_recipe_field(fields, RecipeField::stripe_direction);
-    if (direction != nullptr) stripes.direction.set((*direction).stripe_sense);
-    const RecipeDeclaration* const speed = detail::set_recipe_field(fields, RecipeField::stripe_speed);
-    if (speed != nullptr) stripes.speed.set((*speed).number);
-    const RecipeDeclaration* const stripe_colour = detail::set_recipe_field(fields, RecipeField::stripe_colour);
-    if (stripe_colour != nullptr) stripes.colour.set((*stripe_colour).colour);
-    const RecipeDeclaration* const ground = detail::set_recipe_field(fields, RecipeField::stripe_ground_colour);
-    if (ground != nullptr) stripes.ground.set((*ground).colour);
-    const RecipeDeclaration* const gloss = detail::set_recipe_field(fields, RecipeField::stripe_gloss);
-    if (gloss != nullptr) stripes.gloss.set((*gloss).stripe_gloss);
-    const RecipeDeclaration* const reduced = detail::set_recipe_field(fields, RecipeField::stripe_reduced_motion);
-    if (reduced != nullptr) stripes.reduced_motion.set((*reduced).stripe_reduced_motion);
-}
-
-// The node canvas fields `fields` sets (RecipeField::fill_colour on; cp31),
-// over `canvas`, in place, with the stroke width (which the dial parts also
-// read as ControlVisualRecipe::stroke_width), so a canvas part can tell a
-// set width from the floor's. Only a rule naming a part sets the canvas's
-// width, the last such rule to match (RecipeResolution::named_part_fields):
-// a family rule's `stroke-width` is the dial arc's (the floor's
-// `:family(progress)` 6 units), which neither a family record nor the
-// lamp (a progress part) takes as a canvas width, even where it outranks
-// the part's own rule. A texture of no layers is `none`.
-void apply_canvas_paint(const CompiledThemeRules::RecipeResolution& fields, ControlCanvasPaint& canvas) noexcept {
-    const RecipeDeclaration* const fill = detail::set_recipe_field(fields, RecipeField::fill_colour);
-    if (fill != nullptr) canvas.fill.set((*fill).colour);
-    const RecipeDeclaration* const stroke = detail::set_recipe_field(fields, RecipeField::stroke_colour);
-    if (stroke != nullptr) canvas.stroke.set((*stroke).colour);
-    const RecipeDeclaration* const width =
-        fields.named_part_fields[static_cast<std::size_t>(RecipeField::stroke_width)];
-    if (width != nullptr && !(*width).initial) canvas.stroke_width.set((*width).number);
-    const RecipeDeclaration* const dash = detail::set_recipe_field(fields, RecipeField::stroke_dash);
-    if (dash != nullptr) canvas.dash.set((*dash).number);
-    const RecipeDeclaration* const gap = detail::set_recipe_field(fields, RecipeField::stroke_gap);
-    if (gap != nullptr) canvas.gap.set((*gap).number);
-    const RecipeDeclaration* const halo_width = detail::set_recipe_field(fields, RecipeField::halo_width);
-    if (halo_width != nullptr) canvas.halo_width.set((*halo_width).number);
-    const RecipeDeclaration* const halo = detail::set_recipe_field(fields, RecipeField::halo_colour);
-    if (halo != nullptr) canvas.halo.set((*halo).colour);
-    const RecipeDeclaration* const corner = detail::set_recipe_field(fields, RecipeField::corner_radius);
-    if (corner != nullptr) canvas.corner_radius.set((*corner).number);
-    const RecipeDeclaration* const spacing = detail::set_recipe_field(fields, RecipeField::grid_spacing);
-    if (spacing != nullptr) canvas.grid_spacing.set((*spacing).number);
-    const RecipeDeclaration* const band = detail::set_recipe_field(fields, RecipeField::grid_band);
-    if (band != nullptr) canvas.grid_band.set((*band).number);
-    const RecipeDeclaration* const texture = detail::set_recipe_field(fields, RecipeField::texture_layers);
-    if (texture != nullptr) canvas.texture.set((*texture).texture);
-    const RecipeDeclaration* const flow = detail::set_recipe_field(fields, RecipeField::flow_style);
-    if (flow != nullptr) canvas.flow.set((*flow).flow_style);
-    const RecipeDeclaration* const speed = detail::set_recipe_field(fields, RecipeField::flow_speed);
-    if (speed != nullptr) canvas.flow_speed.set((*speed).number);
-    const RecipeDeclaration* const flow_spacing = detail::set_recipe_field(fields, RecipeField::flow_spacing);
-    if (flow_spacing != nullptr) canvas.flow_spacing.set((*flow_spacing).number);
-}
-
-} // namespace
-
-namespace detail {
-
-// The recipe fields `fields` sets, over `recipe` (the floor's copy), in
-// place. The outline's style comes first: a ring has no offset, and no
-// outline no width.
-void apply_recipe_fields(const CompiledThemeRules::RecipeResolution& fields, ControlVisualRecipe& recipe) noexcept {
-    const RecipeDeclaration* const text = set_recipe_field(fields, RecipeField::text);
-    if (text != nullptr) recipe.text = (*text).colour;
-    const RecipeDeclaration* const muted = set_recipe_field(fields, RecipeField::muted_text);
-    if (muted != nullptr) recipe.muted_text = (*muted).colour;
-    const RecipeDeclaration* const glyph = set_recipe_field(fields, RecipeField::glyph);
-    if (glyph != nullptr) recipe.glyph = (*glyph).colour;
-    const RecipeDeclaration* const fill_text = set_recipe_field(fields, RecipeField::fill_text);
-    if (fill_text != nullptr) recipe.fill_text.set((*fill_text).colour);
-    const RecipeDeclaration* const default_width = set_recipe_field(fields, RecipeField::default_outline_width);
-    if (default_width != nullptr) recipe.default_width = (*default_width).number;
-    const RecipeDeclaration* const default_colour = set_recipe_field(fields, RecipeField::default_outline_colour);
-    if (default_colour != nullptr) recipe.default_ring = (*default_colour).colour;
-    const RecipeDeclaration* const stroke = set_recipe_field(fields, RecipeField::stroke_width);
-    if (stroke != nullptr) recipe.stroke_width = (*stroke).number;
-    const RecipeDeclaration* const needle = set_recipe_field(fields, RecipeField::needle_shape);
-    if (needle != nullptr) recipe.needle_shape = (*needle).needle_shape;
-    const RecipeDeclaration* const ring = set_recipe_field(fields, RecipeField::ring_style);
-    if (ring != nullptr) recipe.ring_style = (*ring).ring_style;
-    const RecipeDeclaration* const scrim = set_recipe_field(fields, RecipeField::scrim_colour);
-    if (scrim != nullptr) recipe.scrim = (*scrim).colour;
-    const RecipeDeclaration* const style = set_recipe_field(fields, RecipeField::outline_style);
-    const bool no_outline = style != nullptr && (*style).outline_style == RecipeOutlineStyle::none;
-    if (style != nullptr) {
-        switch ((*style).outline_style) {
-        case RecipeOutlineStyle::ring:
-            recipe.authored_focus_outline = false;
-            recipe.dotted_focus = false;
-            recipe.focus_offset = 0.0;
-            break;
-        case RecipeOutlineStyle::solid:
-            recipe.authored_focus_outline = true;
-            recipe.dotted_focus = false;
-            break;
-        case RecipeOutlineStyle::dotted:
-            recipe.authored_focus_outline = true;
-            recipe.dotted_focus = true;
-            break;
-        case RecipeOutlineStyle::none: recipe.focus_width = 0.0; break;
-        // A value outside the enumeration, which the rules refuse
-        // (recipe_field_invalid), keeps the floor's outline.
-        default: break;
-        }
-    }
-    const RecipeDeclaration* const colour = set_recipe_field(fields, RecipeField::outline_colour);
-    if (colour != nullptr) recipe.focus_ring = (*colour).colour;
-    const RecipeDeclaration* const width = set_recipe_field(fields, RecipeField::outline_width);
-    if (width != nullptr && !no_outline) recipe.focus_width = (*width).number;
-    const RecipeDeclaration* const offset = set_recipe_field(fields, RecipeField::outline_offset);
-    if (offset != nullptr && recipe.authored_focus_outline) recipe.focus_offset = (*offset).number;
-    apply_part_metrics(fields, recipe.part_metrics);
-    apply_canvas_paint(fields, recipe.canvas);
-    const RecipeDeclaration* const shadow = set_recipe_field(fields, RecipeField::text_shadow);
-    if (shadow == nullptr) return;
-    if (!(*shadow).shadowed) {
-        recipe.text_shadow.reset();
-        return;
-    }
-    ControlTextShadow written{};
-    written.offset = (*shadow).shadow_offset;
-    written.blur_radius = (*shadow).shadow_blur;
-    written.color = (*shadow).colour;
-    recipe.text_shadow.set(written);
-}
-
-
-void fill_family_recipes(const CompiledThemeRules& rules, ControlVisualRole role, const ControlVisualRecipe& base,
-                         ControlRoleRecipes& recipes) {
-    recipes = ControlRoleRecipes{};
-    // A unit box: the sheet's geometry does not depend on it (header).
-    const Size unit_box{1.0, 1.0};
-    for (std::size_t index = 0U; index < control_surface_state_count; ++index) {
-        for (std::size_t chosen = 0U; chosen < 2U; ++chosen) {
-            ControlVisualContext context{};
-            context.surface = static_cast<ControlSurfaceState>(index);
-            context.selected = chosen == 1U;
-            CompiledThemeRules::PartFacts facts{};
-            facts.family = control_visual_role_name(role);
-            facts.states = visual_context_states(context);
-            const CompiledThemeRules::Resolution resolution = rules.resolve(facts);
-            const CompiledThemeRules::RecipeResolution fields = rules.resolve_recipe_fields(facts);
-            ControlVisualRecipe value = base;
-            assemble_material(base.material, resolution.materials, unit_box, value.material);
-            apply_recipe_fields(fields, value);
-            ControlVisualRecipe& target = context.selected ? recipes.selected[index] : recipes.ordinary[index];
-            target = std::move(value);
-        }
-    }
-}
-
-ControlVisualRecipe resolve_family_recipe(const Theme& theme, ControlVisualRole role, ControlVisualContext context) {
-    const ControlVisualRecipe& floor = theme.resolve(role, context);
-    if (context.high_contrast) return floor;
-    CompiledThemeRules::PartFacts facts{};
-    facts.family = control_visual_role_name(role);
-    facts.states = visual_context_states(context);
-    facts.media.dark_scheme = context.dark;
-    const CompiledThemeRules& rules = theme.engine().rules();
-    const CompiledThemeRules::Resolution resolution = rules.resolve(facts);
-    const CompiledThemeRules::RecipeResolution fields = rules.resolve_recipe_fields(facts);
-    ControlVisualRecipe value = floor;
-    const Size unit_box{1.0, 1.0};
-    assemble_material(floor.material, resolution.materials, unit_box, value.material);
-    apply_recipe_fields(fields, value);
-    return value;
 }
 
 } // namespace detail

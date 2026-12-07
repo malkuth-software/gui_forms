@@ -1,8 +1,10 @@
 #include "gui_forms/image_list.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
 #include "../../../surface_root/access/surface_lifetime_access.hpp"
+#include "../../../failure/fail_fast.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -451,7 +453,7 @@ void ImageList::clear_tag() {
 void ImageList::emit_change(ImageListChangeKind kind, std::size_t index,
                             std::string_view key) {
     ++revision_;
-    changed_.emit({kind, index, std::string(key), revision_});
+    gui_forms::detail::call_out_last(changed_, {kind, index, std::string(key), revision_});
 }
 
 void ImageList::verify_dispose_thread() {
@@ -461,15 +463,20 @@ void ImageList::verify_dispose_thread() {
     }
 }
 
+bool ImageList::call_out_disposal_reset() {
+    const ImageListChange reset{ImageListChangeKind::reset, 0U, {}, revision_};
+    const bool survived = gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), changed_, reset);
+    return survived;
+}
+
 void ImageList::on_dispose() noexcept {
     release_all();
     tag_.reset();
     ++revision_;
-    try {
-        changed_.emit({ImageListChangeKind::reset, 0U, {}, revision_});
-    } catch (...) {
-        // Disposal is authoritative even if an observing application callback
-        // faults; Component::dispose is deliberately non-throwing here.
+    // Disposal is noexcept: a changed handler's exception ends the process
+    // at the fail-fast gate (STXC-EXC).
+    if (!gui_forms::detail::call_failing_fast("image_list.dispose_changed", &ImageList::call_out_disposal_reset, *this)) {
+        return;
     }
     window_lifetime_.reset();
     resources_.reset();

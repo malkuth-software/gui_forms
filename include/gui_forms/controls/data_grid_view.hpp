@@ -2096,8 +2096,9 @@ private:
     using RowStyles = std::unordered_map<std::string, DataGridViewCellStyle, RowIdHash, std::equal_to<>>;
     CellStyleRows cell_styles_{};
     RowStyles row_styles_{};
-    // The stable ID draw_item_content's handlers borrow, kept for the whole
-    // raise even when a handler replaces the rows.
+    // The painted cell's stable ID, which its parts' keys and
+    // draw_item_content's handlers borrow, kept for the whole raise even
+    // when a handler replaces the rows.
     std::string paint_stable_id_{};
 
     EditKind edit_kind_{EditKind::none};
@@ -2162,9 +2163,11 @@ private:
     Event<const DataGridViewRowsChangedEvent&> rows_removed_{};
     Event<const DataGridViewColumnChangedEvent&> column_added_{};
     Event<const DataGridViewColumnChangedEvent&> column_removed_{};
-    // The shown rows' row_pre_paint answers for the paint in progress, in
-    // row_span order (reused; prepare_row_paints refills it), and the rows'
-    // overlay parts (reused likewise).
+    // The shown rows' row_pre_paint answers of the last paint, in row_span
+    // order (reused; prepare_row_paints refills it and nothing else clears
+    // it, so they stay until the next paint asks again: the cells' part
+    // declaration, cell_layout, reads them for the drawn states), and the
+    // rows' overlay parts (reused likewise).
     std::vector<DataGridViewRowPrePaintEvent> row_paints_{};
     std::vector<DataGridViewRowOverlayPart> row_overlays_{};
     Event<const DataGridViewCellMouseEvent&> cell_mouse_enter_{};

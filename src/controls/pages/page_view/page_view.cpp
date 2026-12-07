@@ -1,7 +1,8 @@
 #include "gui_forms/controls/page_view.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "gui_forms/delegate.hpp"
-#include "gui_forms/theme/part_painting/part_painting.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
@@ -11,6 +12,7 @@
 #include <cstddef>
 #include <stdexcept>
 #include <utility>
+#include <typeinfo>
 
 namespace gui_forms {
 namespace {
@@ -110,6 +112,9 @@ PageView::PageView(StableId stable_id, PageViewOptions options)
 
 PageView::PageView(StableId stable_id, PageSetOptions options)
     : Control(std::move(stable_id)), pages_(options) {
+    follow_framework_states(typeid(PageView));
+    // Its routine draws the parts its declaration gives (stage C, 2.10).
+    paint_declared_parts(typeid(PageView));
     set_paint_plane(PaintPlane::control);
     // Registered first, before the strip's and the application's handlers,
     // so the view shows the new page before anyone else hears of it.
@@ -322,7 +327,8 @@ void PageView::on_selection_changed(const PageSelectionChange& change) {
             slots_[index].content_requested = true;
             const PageContentRequest request{(*change.new_page.value())};
             const Control::Ptr keep = shared_from_this();
-            content_requested_.emit(request);
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
+                                             content_requested_, request)) return;
             if (!is_alive()) return;
         }
     }
@@ -343,7 +349,9 @@ PageView::Areas PageView::areas_for(Size surface) const {
         areas.content = {0.0, 0.0, surface.width, surface.height};
         return areas;
     }
-    const Size wanted = (*strip_).measure(surface);
+    // Held: the view's own strip, library-made; its measure runs no
+    // application code.
+    const Size wanted = detail::call_out_held_to(&Control::measure, *strip_, surface);
     const PageStripPlacement placement = (*strip_).placement.read();
     if (placement == PageStripPlacement::left || placement == PageStripPlacement::right) {
         const double width = std::min(surface.width, wanted.width);
@@ -391,15 +399,13 @@ void PageView::arrange(Rect final_bounds) {
 }
 
 void PageView::on_paint(Painter& painter, Rect) {
-    const Rect surface = client_rectangle();
-    const Areas areas = areas_for(Size{surface.width, surface.height});
     // The content well carries its anatomy name (cp29), so a
     // `page-view::part(content)` rule reaches it; rules naming no part
     // reach it as before.
     PartPaint part{};
     part.family = ControlVisualRole::panel;
     part.role = PartRole::well;
-    part.bounds = areas.content;
+    part.bounds = parts().content.bounds;
     part.key.set(PartKey{"content", {}, {}});
     paint_part(painter, *this, part);
 }
