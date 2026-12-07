@@ -604,7 +604,7 @@ gui_forms::ToolStrip
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 22 supported, 22 deferred, 22 excluded, 26 unclassified; 17 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 30 supported, 22 deferred, 22 excluded, 18 unclassified; 17 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -630,7 +630,7 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 22 sup
    * - property
      - ``AllowMerge``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoScrollMargin``
      - on ``CommandBar``
@@ -646,7 +646,7 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 22 sup
    * - property
      - ``BackColor``
      - ``back_color``
-     - unclassified (untested)
+     - supported
    * - property
      - ``CanOverflow``
      - none
@@ -654,7 +654,7 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 22 sup
    * - property
      - ``CausesValidation``
      - ``causes_validation``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Controls``
      - ``children``
@@ -682,11 +682,11 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 22 sup
    * - property
      - ``ForeColor``
      - ``fore_color``
-     - unclassified (untested)
+     - supported
    * - property
      - ``GripDisplayStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``GripMargin``
      - none
@@ -698,7 +698,7 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 22 sup
    * - property
      - ``GripStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``HasChildren``
      - ``child_count``
@@ -734,7 +734,7 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 22 sup
    * - property
      - ``LayoutStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``MaxItemSize``
      - none
@@ -742,7 +742,7 @@ Counterpart: ``ToolStrip``. Members declared here and by the counterpart: 22 sup
    * - property
      - ``Orientation``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``OverflowButton``
      - ``parts``

@@ -719,18 +719,23 @@ class TestIndex:
 
     calls: dict[str, set[str]]
     mentions: dict[str, set[str]]
+    # Property cells a test writes (`.name = value`) or reads
+    # (`.name.read()`): a property cell is used without a call.
+    cells: dict[str, set[str]] = field(default_factory=dict)
 
     @staticmethod
     def build(root: Path | None) -> "TestIndex":
         calls: dict[str, set[str]] = {}
         mentions: dict[str, set[str]] = {}
+        cells: dict[str, set[str]] = {}
         call_pattern: re.Pattern[str] = re.compile(r"\.\s*([A-Za-z_]\w*)\s*\(")
+        cell_pattern: re.Pattern[str] = re.compile(r"\.\s*([a-z_]\w*)\s*(?:=(?!=)|\.\s*read\s*\()")
         word_pattern: re.Pattern[str] = re.compile(r"\b[A-Z][A-Za-z0-9_]*\b")
         # A test subclass overriding a virtual exercises it as a call does.
         override_pattern: re.Pattern[str] = re.compile(
             r"\b([a-z_]\w*)\s*\([^()]*\)\s*(?:const\s*)?(?:noexcept\s*)?override\b")
         if root is None or not root.is_dir():
-            return TestIndex(calls, mentions)
+            return TestIndex(calls, mentions, cells)
         checkout: Path = root.parent
         for path in tracked_files(root):
             if path.suffix not in (".cpp", ".hpp", ".mm") or not path.is_file():
@@ -741,13 +746,16 @@ class TestIndex:
                 calls.setdefault(name, set()).add(relative)
             for word in set(word_pattern.findall(text)):
                 mentions.setdefault(word, set()).add(relative)
-        return TestIndex(calls, mentions)
+            for name in set(cell_pattern.findall(text)):
+                cells.setdefault(name, set()).add(relative)
+        return TestIndex(calls, mentions, cells)
 
     def first_test(self, member: str, kind: str, type_names: Iterable[str]) -> str:
         """The first test file (by path) that calls the member and names one of the types."""
         calling: set[str] = set(self.calls.get(member, set()))
         if kind == "property":
             calling |= self.calls.get("set_" + member, set())
+            calling |= self.cells.get(member, set())
         if kind == "constructor":
             calling = set()
             for name in type_names:

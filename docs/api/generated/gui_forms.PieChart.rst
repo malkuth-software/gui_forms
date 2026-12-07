@@ -376,7 +376,7 @@ gui_forms::PieChart
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 10 supported, 0 deferred, 0 excluded, 6 unclassified; 16 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 14 supported, 0 deferred, 0 excluded, 2 unclassified; 16 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -390,15 +390,15 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 10 s
    * - property
      - GUI.Forms-only
      - ``doughnut_radius``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``label_style``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``legend_visible``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``realized_slices``
@@ -414,7 +414,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 10 s
    * - property
      - GUI.Forms-only
      - ``start_angle``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``total``

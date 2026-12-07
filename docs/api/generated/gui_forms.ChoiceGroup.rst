@@ -347,7 +347,7 @@ gui_forms::ChoiceGroup
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 6 supported, 0 deferred, 0 excluded, 3 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 7 supported, 0 deferred, 0 excluded, 2 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -365,7 +365,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 6 su
    * - property
      - GUI.Forms-only
      - ``presentation``
-     - unclassified (untested)
+     - supported
    * - event
      - GUI.Forms-only
      - ``activated``

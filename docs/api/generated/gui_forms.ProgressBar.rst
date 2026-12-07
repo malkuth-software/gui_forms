@@ -409,7 +409,7 @@ gui_forms::ProgressBar
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 9 supported, 2 deferred, 11 excluded, 21 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 20 supported, 2 deferred, 11 excluded, 10 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -427,7 +427,7 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 9 su
    * - property
      - ``CausesValidation``
      - ``causes_validation``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ImeMode``
      - none
@@ -435,15 +435,15 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 9 su
    * - property
      - ``MarqueeAnimationSpeed``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Maximum``
      - ``maximum``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Minimum``
      - ``minimum``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Padding``
      - ``padding``
@@ -451,7 +451,7 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 9 su
    * - property
      - ``RightToLeftLayout``
      - ``layout_direction``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Step``
      - none
@@ -459,7 +459,7 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 9 su
    * - property
      - ``Style``
      - ``style``
-     - unclassified (untested)
+     - supported
    * - property
      - ``TabStop``
      - ``tab_stop``
@@ -555,7 +555,7 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 9 su
    * - property
      - GUI.Forms-only
      - ``effect``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``effect_colours``
@@ -563,7 +563,7 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 9 su
    * - property
      - GUI.Forms-only
      - ``effect_input``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``effect_instance``
@@ -571,7 +571,7 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 9 su
    * - property
      - GUI.Forms-only
      - ``effect_seed``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``effect_selection``
@@ -583,7 +583,7 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 9 su
    * - property
      - GUI.Forms-only
      - ``visual_style``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``advance_animation``
@@ -591,4 +591,4 @@ Counterpart: ``ProgressBar``. Members declared here and by the counterpart: 9 su
    * - method
      - GUI.Forms-only
      - ``progress_bar_property_entries``
-     - unclassified (untested)
+     - supported

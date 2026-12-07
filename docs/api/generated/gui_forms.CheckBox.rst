@@ -335,7 +335,7 @@ gui_forms::CheckBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``CheckBox``. Members declared here and by the counterpart: 4 supported, 2 deferred, 0 excluded, 12 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``CheckBox``. Members declared here and by the counterpart: 11 supported, 2 deferred, 0 excluded, 5 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -353,11 +353,11 @@ Counterpart: ``CheckBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - ``Appearance``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``AutoCheck``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``CheckAlign``
      - none
@@ -369,11 +369,11 @@ Counterpart: ``CheckBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - ``CheckState``
      - ``check_state``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ThreeState``
      - ``three_state``
-     - unclassified (untested)
+     - supported
    * - event
      - ``AppearanceChanged``
      - none
@@ -409,12 +409,12 @@ Counterpart: ``CheckBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - GUI.Forms-only
      - ``indicator_style``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``check_box_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``unbind``
-     - unclassified (untested)
+     - supported

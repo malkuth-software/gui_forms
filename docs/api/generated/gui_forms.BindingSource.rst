@@ -834,7 +834,7 @@ gui_forms::BindingSource
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``BindingSource``. Members declared here and by the counterpart: 56 supported, 2 deferred, 20 excluded, 20 unclassified; 21 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``BindingSource``. Members declared here and by the counterpart: 58 supported, 2 deferred, 20 excluded, 18 unclassified; 21 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -876,7 +876,7 @@ Counterpart: ``BindingSource``. Members declared here and by the counterpart: 56
    * - property
      - ``DataMember``
      - ``data_member``
-     - unclassified (untested)
+     - supported
    * - property
      - ``DataSource``
      - ``provider``
@@ -896,7 +896,7 @@ Counterpart: ``BindingSource``. Members declared here and by the counterpart: 56
    * - property
      - ``IsReadOnly``
      - ``read_only``
-     - unclassified (untested)
+     - supported
    * - property
      - ``IsSorted``
      - ``sort``

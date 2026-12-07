@@ -3326,7 +3326,7 @@ gui_forms::Control
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 296 supported, 52 deferred, 115 excluded, 114 unclassified; 220 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 323 supported, 52 deferred, 115 excluded, 87 unclassified; 220 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -3352,11 +3352,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - ``AccessibleDescription``
      - ``accessible_description``
-     - unclassified (untested)
+     - supported
    * - property
      - ``AccessibleName``
      - ``accessible_name``
-     - unclassified (untested)
+     - supported
    * - property
      - ``AccessibleRole``
      - ``semantic_descriptor``
@@ -3364,11 +3364,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - ``AllowDrop``
      - ``allow_drop``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Anchor``
      - ``anchor``
-     - unclassified (untested)
+     - supported
    * - property
      - ``AutoScrollOffset``
      - ``auto_scroll_offset``
@@ -3376,11 +3376,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - ``AutoSize``
      - ``auto_size``
-     - unclassified (untested)
+     - supported
    * - property
      - ``BackColor``
      - ``back_color``
-     - unclassified (untested)
+     - supported
    * - property
      - ``BackgroundImage``
      - ``authored_surface_material``
@@ -3412,7 +3412,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - ``CanSelect``
      - ``focusable``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Capture``
      - ``has_pointer_capture``
@@ -3420,7 +3420,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - ``CausesValidation``
      - ``causes_validation``
-     - unclassified (untested)
+     - supported
    * - property
      - ``CheckForIllegalCrossThreadCalls``
      - none
@@ -3528,11 +3528,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - ``Dock``
      - ``dock``
-     - unclassified (untested)
+     - supported
    * - property
      - ``DoubleBuffered``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Enabled``
      - ``enabled``
@@ -3552,7 +3552,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - ``ForeColor``
      - ``fore_color``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Handle``
      - none
@@ -3612,11 +3612,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - ``Margin``
      - ``margin``
-     - unclassified (untested)
+     - supported
    * - property
      - ``MaximumSize``
      - ``maximum_size``
-     - unclassified (untested)
+     - supported
    * - property
      - ``MinimumSize``
      - ``minimum_size``
@@ -3640,7 +3640,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Parent``
      - ``parent``
@@ -3684,7 +3684,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - ``RightToLeft``
      - ``right_to_left``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ScaleChildren``
      - none
@@ -3704,15 +3704,15 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - ``TabIndex``
      - ``tab_index``
-     - unclassified (untested)
+     - supported
    * - property
      - ``TabStop``
      - ``tab_stop``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Tag``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Text``
      - on ``ButtonBase``, ``Button``, ``LinkLabel``, ``TextBox``, ``MaskedTextBox``, ``RichTextBox``, ``Label``, ``ComboBox``, ``CheckBox``, ``RadioButton``, ``GroupBox``, ``TabPage``
@@ -4812,7 +4812,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - GUI.Forms-only
      - ``align_self``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``ambient_back_color``
@@ -4856,7 +4856,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - GUI.Forms-only
      - ``classes``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``command_target``
@@ -4884,7 +4884,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - GUI.Forms-only
      - ``design_size``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``dirty``
@@ -4948,11 +4948,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - GUI.Forms-only
      - ``help``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``help_line``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``hit_absolute_bounds``
@@ -4964,7 +4964,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - GUI.Forms-only
      - ``hit_test_transparent``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``initialization_depth``
@@ -4984,11 +4984,11 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - GUI.Forms-only
      - ``justify_self``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``keywords``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``layout_collapsed``
@@ -4996,7 +4996,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 296 supp
    * - property
      - GUI.Forms-only
      - ``layout_direction``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``layout_transaction_state``

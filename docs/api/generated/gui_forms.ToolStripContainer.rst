@@ -438,7 +438,7 @@ gui_forms::ToolStripContainer
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ToolStripContainer``. Members declared here and by the counterpart: 17 supported, 0 deferred, 6 excluded, 14 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ToolStripContainer``. Members declared here and by the counterpart: 22 supported, 0 deferred, 6 excluded, 9 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -476,11 +476,11 @@ Counterpart: ``ToolStripContainer``. Members declared here and by the counterpar
    * - property
      - ``BottomToolStripPanelVisible``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``CausesValidation``
      - ``causes_validation``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ContentPanel``
      - ``content_panel``
@@ -504,7 +504,7 @@ Counterpart: ``ToolStripContainer``. Members declared here and by the counterpar
    * - property
      - ``LeftToolStripPanelVisible``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RightToolStripPanel``
      - ``right_panel``
@@ -512,7 +512,7 @@ Counterpart: ``ToolStripContainer``. Members declared here and by the counterpar
    * - property
      - ``RightToolStripPanelVisible``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``TopToolStripPanel``
      - ``top_panel``
@@ -520,7 +520,7 @@ Counterpart: ``ToolStripContainer``. Members declared here and by the counterpar
    * - property
      - ``TopToolStripPanelVisible``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - event
      - ``BackColorChanged``
      - ``subscribe_property_changed``

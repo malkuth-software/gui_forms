@@ -751,7 +751,7 @@ gui_forms::ObjectView
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ListView``. Members declared here and by the counterpart: 28 supported, 25 deferred, 45 excluded, 24 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ListView``. Members declared here and by the counterpart: 30 supported, 25 deferred, 45 excluded, 22 unclassified; 11 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -789,7 +789,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 28 supp
    * - property
      - ``BorderStyle``
      - ``border_style``
-     - unclassified (untested)
+     - supported
    * - property
      - ``CheckBoxes``
      - on ``ListView``
@@ -877,7 +877,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 28 supp
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``RightToLeftLayout``
      - none

@@ -372,7 +372,7 @@ gui_forms::RangeControl
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 5 unclassified; 14 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 13 supported, 0 deferred, 0 excluded, 1 unclassified; 14 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -398,7 +398,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 9 su
    * - property
      - GUI.Forms-only
      - ``style``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``value``
@@ -422,7 +422,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 9 su
    * - method
      - GUI.Forms-only
      - ``increment``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``on_value_changed``
@@ -430,7 +430,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 9 su
    * - method
      - GUI.Forms-only
      - ``range_control_property_entries``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``set_range``
@@ -438,4 +438,4 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 9 su
    * - method
      - GUI.Forms-only
      - ``unbind``
-     - unclassified (untested)
+     - supported

@@ -248,7 +248,7 @@ gui_forms::ContainerControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ContainerControl``. Members declared here and by the counterpart: 11 supported, 0 deferred, 8 excluded, 1 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ContainerControl``. Members declared here and by the counterpart: 12 supported, 0 deferred, 8 excluded, 0 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -282,7 +282,7 @@ Counterpart: ``ContainerControl``. Members declared here and by the counterpart:
    * - property
      - ``AutoValidate``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``CurrentAutoScaleDimensions``
      - none

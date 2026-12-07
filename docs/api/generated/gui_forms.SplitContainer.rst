@@ -631,7 +631,7 @@ gui_forms::SplitContainer
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 14 supported, 6 deferred, 4 excluded, 19 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 26 supported, 6 deferred, 4 excluded, 7 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -649,11 +649,11 @@ Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 1
    * - property
      - ``AutoScrollMargin``
      - ``auto_scroll_margin``
-     - unclassified (untested)
+     - supported
    * - property
      - ``AutoScrollMinSize``
      - ``auto_scroll_min_size``
-     - unclassified (untested)
+     - supported
    * - property
      - ``AutoScrollPosition``
      - ``auto_scroll_position``
@@ -669,23 +669,23 @@ Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 1
    * - property
      - ``Dock``
      - ``dock``
-     - unclassified (untested)
+     - supported
    * - property
      - ``FixedPanel``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``IsSplitterFixed``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Orientation``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Panel1``
      - ``first_panel``
@@ -697,7 +697,7 @@ Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 1
    * - property
      - ``Panel1MinSize``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Panel2``
      - ``second_panel``
@@ -709,15 +709,15 @@ Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 1
    * - property
      - ``Panel2MinSize``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``SplitterDistance``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``SplitterIncrement``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``SplitterRectangle``
      - ``splitter_seam_snapshot``
@@ -725,7 +725,7 @@ Counterpart: ``SplitContainer``. Members declared here and by the counterpart: 1
    * - property
      - ``SplitterWidth``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``TabStop``
      - ``tab_stop``

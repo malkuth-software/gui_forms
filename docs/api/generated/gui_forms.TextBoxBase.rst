@@ -167,7 +167,7 @@ gui_forms::TextBoxBase
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 17 supported, 19 deferred, 3 excluded, 10 unclassified; 2 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 21 supported, 19 deferred, 3 excluded, 6 unclassified; 2 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -185,7 +185,7 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 17 s
    * - property
      - ``BorderStyle``
      - ``border_style``
-     - unclassified (untested)
+     - supported
    * - property
      - ``CanUndo``
      - ``can_undo``
@@ -201,7 +201,7 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 17 s
    * - property
      - ``MaxLength``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Modified``
      - none
@@ -213,7 +213,7 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 17 s
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``PreferredHeight``
      - none
@@ -245,7 +245,7 @@ Counterpart: ``TextBoxBase``. Members declared here and by the counterpart: 17 s
    * - property
      - ``WordWrap``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - event
      - ``AcceptsTabChanged``
      - none

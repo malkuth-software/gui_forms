@@ -338,7 +338,7 @@ gui_forms::RadioButton
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``RadioButton``. Members declared here and by the counterpart: 4 supported, 3 deferred, 0 excluded, 9 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``RadioButton``. Members declared here and by the counterpart: 9 supported, 3 deferred, 0 excluded, 4 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -360,7 +360,7 @@ Counterpart: ``RadioButton``. Members declared here and by the counterpart: 4 su
    * - property
      - ``AutoCheck``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``CheckAlign``
      - none
@@ -400,16 +400,16 @@ Counterpart: ``RadioButton``. Members declared here and by the counterpart: 4 su
    * - property
      - GUI.Forms-only
      - ``group_name``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``indicator_style``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``lamp_color``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``radio_button_property_entries``
-     - unclassified (untested)
+     - supported

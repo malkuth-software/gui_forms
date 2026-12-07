@@ -180,7 +180,7 @@ gui_forms::LinkLabel
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``LinkLabel``. Members declared here and by the counterpart: 3 supported, 2 deferred, 10 excluded, 3 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``LinkLabel``. Members declared here and by the counterpart: 4 supported, 2 deferred, 10 excluded, 2 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -226,7 +226,7 @@ Counterpart: ``LinkLabel``. Members declared here and by the counterpart: 3 supp
    * - property
      - ``LinkVisited``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``OverrideCursor``
      - none

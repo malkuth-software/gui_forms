@@ -237,7 +237,7 @@ gui_forms::SweepScope
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 2 supported, 0 deferred, 0 excluded, 3 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 4 supported, 0 deferred, 0 excluded, 1 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -251,7 +251,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 2 su
    * - property
      - GUI.Forms-only
      - ``caption``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``effect_instance``
@@ -263,7 +263,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 2 su
    * - property
      - GUI.Forms-only
      - ``sweep_period``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``sweep_scope_property_entries``

@@ -399,7 +399,7 @@ gui_forms::ErrorProvider
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ErrorProvider``. Members declared here and by the counterpart: 14 supported, 0 deferred, 1 excluded, 13 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ErrorProvider``. Members declared here and by the counterpart: 21 supported, 0 deferred, 1 excluded, 6 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -417,11 +417,11 @@ Counterpart: ``ErrorProvider``. Members declared here and by the counterpart: 14
    * - property
      - ``BlinkRate``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``BlinkStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ContainerControl``
      - ``container_control``
@@ -429,11 +429,11 @@ Counterpart: ``ErrorProvider``. Members declared here and by the counterpart: 14
    * - property
      - ``DataMember``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``DataSource``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``HasErrors``
      - ``has_errors``
@@ -441,15 +441,15 @@ Counterpart: ``ErrorProvider``. Members declared here and by the counterpart: 14
    * - property
      - ``Icon``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``RightToLeft``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Tag``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - event
      - ``RightToLeftChanged``
      - ``right_to_left_changed``

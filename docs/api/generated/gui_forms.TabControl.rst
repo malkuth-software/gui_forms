@@ -602,7 +602,7 @@ gui_forms::TabControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TabControl``. Members declared here and by the counterpart: 20 supported, 8 deferred, 14 excluded, 10 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TabControl``. Members declared here and by the counterpart: 26 supported, 8 deferred, 14 excluded, 4 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -620,15 +620,15 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 20 su
    * - property
      - ``Alignment``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Appearance``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``DrawMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``HotTrack``
      - none
@@ -640,7 +640,7 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 20 su
    * - property
      - ``ItemSize``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Multiline``
      - none
@@ -664,7 +664,7 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 20 su
    * - property
      - ``SelectedTab``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowToolTips``
      - none
@@ -672,7 +672,7 @@ Counterpart: ``TabControl``. Members declared here and by the counterpart: 20 su
    * - property
      - ``SizeMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``TabCount``
      - ``page_count``

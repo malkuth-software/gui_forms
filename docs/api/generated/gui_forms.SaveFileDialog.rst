@@ -303,7 +303,7 @@ gui_forms::SaveFileDialog
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``SaveFileDialog``. Members declared here and by the counterpart: 9 supported, 1 deferred, 2 excluded, 2 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``SaveFileDialog``. Members declared here and by the counterpart: 11 supported, 1 deferred, 2 excluded, 0 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -325,7 +325,7 @@ Counterpart: ``SaveFileDialog``. Members declared here and by the counterpart: 9
    * - property
      - ``CreatePrompt``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ExpandedMode``
      - none
@@ -333,7 +333,7 @@ Counterpart: ``SaveFileDialog``. Members declared here and by the counterpart: 9
    * - property
      - ``OverwritePrompt``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - method
      - ``OpenFile``
      - none

@@ -153,7 +153,7 @@ gui_forms::FolderBrowserDialog
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``FolderBrowserDialog``. Members declared here and by the counterpart: 7 supported, 7 deferred, 5 excluded, 2 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``FolderBrowserDialog``. Members declared here and by the counterpart: 9 supported, 7 deferred, 5 excluded, 0 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -187,7 +187,7 @@ Counterpart: ``FolderBrowserDialog``. Members declared here and by the counterpa
    * - property
      - ``InitialDirectory``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Multiselect``
      - none
@@ -203,7 +203,7 @@ Counterpart: ``FolderBrowserDialog``. Members declared here and by the counterpa
    * - property
      - ``SelectedPath``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``SelectedPaths``
      - none

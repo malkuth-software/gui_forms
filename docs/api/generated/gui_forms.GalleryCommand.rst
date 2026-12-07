@@ -216,7 +216,7 @@ gui_forms::GalleryCommand
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 11 supported, 0 deferred, 0 excluded, 1 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 12 supported, 0 deferred, 0 excluded, 0 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -230,7 +230,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 11 s
    * - property
      - GUI.Forms-only
      - ``command``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``previewing``

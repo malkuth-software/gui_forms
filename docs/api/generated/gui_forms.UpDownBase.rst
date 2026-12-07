@@ -78,7 +78,7 @@ gui_forms::UpDownBase
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``UpDownBase``. Members declared here and by the counterpart: 3 supported, 3 deferred, 12 excluded, 12 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``UpDownBase``. Members declared here and by the counterpart: 9 supported, 3 deferred, 12 excluded, 6 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -96,15 +96,15 @@ Counterpart: ``UpDownBase``. Members declared here and by the counterpart: 3 sup
    * - property
      - ``AutoScrollMargin``
      - ``auto_scroll_margin``
-     - unclassified (untested)
+     - supported
    * - property
      - ``AutoScrollMinSize``
      - ``auto_scroll_min_size``
-     - unclassified (untested)
+     - supported
    * - property
      - ``BorderStyle``
      - ``border_style``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ChangingText``
      - none
@@ -112,7 +112,7 @@ Counterpart: ``UpDownBase``. Members declared here and by the counterpart: 3 sup
    * - property
      - ``DockPadding``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``InterceptArrowKeys``
      - none
@@ -124,11 +124,11 @@ Counterpart: ``UpDownBase``. Members declared here and by the counterpart: 3 sup
    * - property
      - ``ReadOnly``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``TextAlign``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``UpDownAlign``
      - none

@@ -278,7 +278,7 @@ gui_forms::OpenFileDialog
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``OpenFileDialog``. Members declared here and by the counterpart: 11 supported, 3 deferred, 2 excluded, 1 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``OpenFileDialog``. Members declared here and by the counterpart: 12 supported, 3 deferred, 2 excluded, 0 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -296,7 +296,7 @@ Counterpart: ``OpenFileDialog``. Members declared here and by the counterpart: 1
    * - property
      - ``Multiselect``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ReadOnlyChecked``
      - none

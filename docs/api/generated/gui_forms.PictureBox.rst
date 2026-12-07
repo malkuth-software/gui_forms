@@ -270,7 +270,7 @@ gui_forms::PictureBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 supported, 2 deferred, 19 excluded, 14 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``PictureBox``. Members declared here and by the counterpart: 11 supported, 2 deferred, 19 excluded, 9 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -288,11 +288,11 @@ Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 sup
    * - property
      - ``BorderStyle``
      - ``border_style``
-     - unclassified (untested)
+     - supported
    * - property
      - ``CausesValidation``
      - ``causes_validation``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ErrorImage``
      - none
@@ -300,7 +300,7 @@ Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 sup
    * - property
      - ``Image``
      - ``image``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ImageLocation``
      - none
@@ -316,7 +316,7 @@ Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 sup
    * - property
      - ``SizeMode``
      - ``size_mode``
-     - unclassified (untested)
+     - supported
    * - property
      - ``TabIndex``
      - ``tab_index``
@@ -428,7 +428,7 @@ Counterpart: ``PictureBox``. Members declared here and by the counterpart: 6 sup
    * - property
      - GUI.Forms-only
      - ``image_opacity``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``image_size``

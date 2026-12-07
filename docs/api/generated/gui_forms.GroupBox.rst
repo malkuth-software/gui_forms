@@ -270,7 +270,7 @@ gui_forms::GroupBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``GroupBox``. Members declared here and by the counterpart: 4 supported, 0 deferred, 3 excluded, 18 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``GroupBox``. Members declared here and by the counterpart: 6 supported, 0 deferred, 3 excluded, 16 unclassified; 1 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -288,7 +288,7 @@ Counterpart: ``GroupBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - ``AutoSizeMode``
      - ``auto_size_mode``
-     - unclassified (untested)
+     - supported
    * - property
      - ``FlatStyle``
      - none
@@ -360,7 +360,7 @@ Counterpart: ``GroupBox``. Members declared here and by the counterpart: 4 suppo
    * - property
      - ``Control.Font``
      - ``font``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Control.Text``
      - ``text``

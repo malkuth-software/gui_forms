@@ -358,7 +358,7 @@ gui_forms::CheckedListBox
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 13 supported, 6 deferred, 5 excluded, 3 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 15 supported, 6 deferred, 5 excluded, 1 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -384,7 +384,7 @@ Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 1
    * - property
      - ``CheckOnClick``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``DataSource``
      - none
@@ -400,7 +400,7 @@ Counterpart: ``CheckedListBox``. Members declared here and by the counterpart: 1
    * - property
      - ``Padding``
      - ``padding``
-     - unclassified (untested)
+     - supported
    * - property
      - ``ThreeDCheckBoxes``
      - none

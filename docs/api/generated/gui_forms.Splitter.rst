@@ -321,7 +321,7 @@ gui_forms::Splitter
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Splitter``. Members declared here and by the counterpart: 9 supported, 3 deferred, 10 excluded, 6 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Splitter``. Members declared here and by the counterpart: 11 supported, 3 deferred, 10 excluded, 4 unclassified; 5 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -347,11 +347,11 @@ Counterpart: ``Splitter``. Members declared here and by the counterpart: 9 suppo
    * - property
      - ``MinExtra``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``MinSize``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``SplitPosition``
      - ``split_position``

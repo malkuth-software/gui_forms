@@ -193,7 +193,7 @@ gui_forms::Spinner
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 2 supported, 0 deferred, 0 excluded, 2 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 4 supported, 0 deferred, 0 excluded, 0 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -207,7 +207,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 2 su
    * - property
      - GUI.Forms-only
      - ``active``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``moving``
@@ -219,4 +219,4 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 2 su
    * - method
      - GUI.Forms-only
      - ``spinner_property_entries``
-     - unclassified (untested)
+     - supported

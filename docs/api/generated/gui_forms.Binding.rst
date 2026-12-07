@@ -362,7 +362,7 @@ gui_forms::Binding
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Binding``. Members declared here and by the counterpart: 12 supported, 0 deferred, 4 excluded, 10 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Binding``. Members declared here and by the counterpart: 17 supported, 0 deferred, 4 excluded, 5 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -388,7 +388,7 @@ Counterpart: ``Binding``. Members declared here and by the counterpart: 12 suppo
    * - property
      - ``BindingMemberInfo``
      - ``data_member``
-     - unclassified (untested)
+     - supported
    * - property
      - ``Control``
      - ``target``
@@ -396,7 +396,7 @@ Counterpart: ``Binding``. Members declared here and by the counterpart: 12 suppo
    * - property
      - ``ControlUpdateMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``DataSource``
      - ``source``
@@ -408,7 +408,7 @@ Counterpart: ``Binding``. Members declared here and by the counterpart: 12 suppo
    * - property
      - ``DataSourceUpdateMode``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``FormatInfo``
      - none
@@ -416,11 +416,11 @@ Counterpart: ``Binding``. Members declared here and by the counterpart: 12 suppo
    * - property
      - ``FormatString``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``FormattingEnabled``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``IsBinding``
      - ``active``

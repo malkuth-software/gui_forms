@@ -406,7 +406,7 @@ gui_forms::BusinessCard
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 16 supported, 0 deferred, 0 excluded, 2 unclassified; 18 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 17 supported, 0 deferred, 0 excluded, 1 unclassified; 18 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -440,7 +440,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 16 s
    * - property
      - GUI.Forms-only
      - ``pitch``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``presentation``

@@ -118,7 +118,7 @@ gui_forms::StatusStrip
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``StatusStrip``. Members declared here and by the counterpart: 2 supported, 2 deferred, 3 excluded, 4 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``StatusStrip``. Members declared here and by the counterpart: 4 supported, 2 deferred, 3 excluded, 2 unclassified; 0 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -140,7 +140,7 @@ Counterpart: ``StatusStrip``. Members declared here and by the counterpart: 2 su
    * - property
      - ``GripStyle``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``LayoutStyle``
      - none
@@ -160,7 +160,7 @@ Counterpart: ``StatusStrip``. Members declared here and by the counterpart: 2 su
    * - property
      - ``SizingGrip``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``Stretch``
      - none

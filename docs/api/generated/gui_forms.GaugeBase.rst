@@ -201,7 +201,7 @@ gui_forms::GaugeBase
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 4 supported, 0 deferred, 0 excluded, 5 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 8 supported, 0 deferred, 0 excluded, 1 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -215,7 +215,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 4 su
    * - property
      - GUI.Forms-only
      - ``decimal_places``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``in_alarm``
@@ -223,11 +223,11 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 4 su
    * - property
      - GUI.Forms-only
      - ``show_value``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``tick_frequency``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``tick_ratios``
@@ -235,7 +235,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 4 su
    * - property
      - GUI.Forms-only
      - ``units``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``value_text``

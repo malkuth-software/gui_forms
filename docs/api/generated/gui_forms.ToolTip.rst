@@ -348,7 +348,7 @@ gui_forms::ToolTip
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ToolTip``. Members declared here and by the counterpart: 12 supported, 11 deferred, 5 excluded, 5 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ToolTip``. Members declared here and by the counterpart: 15 supported, 11 deferred, 5 excluded, 2 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -374,7 +374,7 @@ Counterpart: ``ToolTip``. Members declared here and by the counterpart: 12 suppo
    * - property
      - ``AutoPopDelay``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``BackColor``
      - none
@@ -390,7 +390,7 @@ Counterpart: ``ToolTip``. Members declared here and by the counterpart: 12 suppo
    * - property
      - ``InitialDelay``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``IsBalloon``
      - none
@@ -402,7 +402,7 @@ Counterpart: ``ToolTip``. Members declared here and by the counterpart: 12 suppo
    * - property
      - ``ReshowDelay``
      - none
-     - unclassified (untested-mapped)
+     - supported
    * - property
      - ``ShowAlways``
      - none
