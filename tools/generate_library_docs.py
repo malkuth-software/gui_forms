@@ -228,6 +228,9 @@ HEADER_TO_CATEGORY: dict[str, str] = {
     "include/gui_forms/controls/auto_complete.hpp": "Text editing",
     "include/gui_forms/controls/text_decorations.hpp": "Text editing",
     "include/gui_forms/controls/scroll_properties.hpp": "Scrolling",
+    # The settings store keeps the controls' layouts between runs, as a
+    # component does for its program.
+    "include/gui_forms/controls/settings.hpp": "Components",
 }
 
 CATEGORY_DESCRIPTIONS: dict[str, str] = {

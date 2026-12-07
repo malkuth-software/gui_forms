@@ -164,6 +164,10 @@ Related types
      - Whether the user may choose more than one file (Windows Forms' Multiselect).
    * - :cpp:class:`OpenFileDialogTitleCapability <gui_forms::OpenFileDialogTitleCapability>`
      - The dialog's title; empty gives the host's own.
+   * - :cpp:class:`Settings <gui_forms::Settings>`
+     - One program's open settings.
+   * - :cpp:class:`SettingsPlan <gui_forms::SettingsPlan>`
+     - What a program keeps, declared before Settings::open.
    * - :cpp:class:`ToastNotificationCapabilities <gui_forms::ToastNotificationCapabilities>`
      - Every ToastNotification capability, in the order the declaring class takes them.
    * - :cpp:class:`ToastNotificationSilentCapability <gui_forms::ToastNotificationSilentCapability>`
@@ -172,6 +176,8 @@ Related types
      - The notification's title, at most 255 bytes of UTF-8 without NUL (std::invalid_argument otherwise); empty shows the text alone.
    * - :cpp:class:`ToastNotificationUrgencyCapability <gui_forms::ToastNotificationUrgencyCapability>`
      - How much the notification asks for attention (HostDesktopNotificationUrgency): critical maps to the platform's insistent notification where it has one.
+   * - :cpp:class:`WindowPlacement <gui_forms::WindowPlacement>`
+     - Where a window was: its client rectangle while normal (desktop logical units, ApplicationWindowHandle::frame().content), the monitor it was on and how it was shown.
 
 .. cpp:namespace:: gui_forms
 
@@ -1091,6 +1097,183 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: Settings final
+
+   ``#include <gui_forms/controls/settings.hpp>`` (:src:`source <include/gui_forms/controls/settings.hpp>`)
+
+   One program's open settings. Move-only.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: Settings() noexcept
+
+   .. cpp:function:: Settings(Settings&&) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: bool valid() const noexcept
+
+   .. cpp:function:: std::size_t conflict_count() const noexcept
+
+      Keys this copy changed and could not write because another copy changed them first, across the three files.
+
+   .. cpp:function:: std::size_t conflict_copy_count() const noexcept
+
+      Conflict copies earlier runs left (Store::conflict_copy_count), across the files; adopt_conflict_copies takes every one as changes, discard_conflict_copies removes them.
+
+   .. cpp:function:: std::size_t diagnostic_count() const noexcept
+
+      The three files' diagnostics, in the order preferences, layout, recent (Store::diagnostics). diagnostic(index) for an index at or past the count is an empty Diagnostic.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static stxlib::OperationResult<Settings> open(SettingsPlan&& plan) noexcept
+
+      Opens the three files under the user's configuration directories (stxlib::settings::Store::open). Takes the plan, which the stores borrow. Fails as Store::open does; a damaged or newer file is not a failure (diagnostics()).
+
+   .. cpp:function:: static stxlib::OperationResult<Settings> open_in(SettingsPlan&& plan, const stxlib::Path& roaming, const stxlib::Path& local) noexcept
+
+      The same in directories of the caller's choosing (tests; imports), created when they do not exist (stxlib::create_directories).
+
+   .. cpp:function:: stxlib::settings::Store& preferences() & noexcept
+
+      The program's own keys (SettingsPlan::preferences).
+
+   .. cpp:function:: stxlib::Optional<WindowPlacement> window_placement(std::string_view name) const
+
+      Window placement. An undeclared name fails fast (above), here and in every call below that names an item.
+
+   .. cpp:function:: stxlib::OperationStatus keep_grid_layout(std::string_view name, const DataGridView& grid)
+
+      Grid layouts (grid_layout_text, apply_grid_layout).
+
+   .. cpp:function:: bool restore_grid_layout(std::string_view name, DataGridView& grid) const
+
+      false when nothing is kept or the kept text does not read.
+
+   .. cpp:function:: stxlib::OperationStatus keep_dock_layout(std::string_view name, const DockWorkspace& workspace)
+
+      Dock layouts (DockWorkspace::save_layout and load_layout, DK-33). invalid_argument (invalid_value) when the workspace cannot write its layout or it passes 512 KiB.
+
+   .. cpp:function:: DockRestoreResult restore_dock_layout(std::string_view name, DockWorkspace& workspace, const DockRestoreOptions& options = {}) const
+
+      kept_current with no diagnostic when nothing is kept.
+
+   .. cpp:function:: stxlib::OperationStatus keep_ribbon_state(std::string_view name, const RibbonState& state)
+
+      Ribbon states (serialize_ribbon_state, parse_ribbon_state; RB-44: the program captures and applies them).
+
+   .. cpp:function:: RibbonStateParseResult ribbon_state(std::string_view name) const
+
+      The default state with no diagnostic when nothing is kept.
+
+   .. cpp:function:: std::size_t recent_file_count(std::string_view name) const
+
+      Recent files, most recent first. add puts ``path`` first, removing an earlier entry for the same file (paths compare after normalizing separators and "." segments, and without case for a drive path such as "C:/x", as Windows compares them), and drops the oldest past the list's maximum. invalid_argument (invalid_value) for an empty path or one past 4096 bytes.
+
+   .. cpp:function:: std::string_view recent_file(std::string_view name, std::size_t index) const&
+
+      Borrowed until the next change of this list. An index at or past the count fails fast.
+
+   .. cpp:function:: stxlib::OperationStatus add_recent_file(std::string_view name, std::string_view path)
+
+   .. cpp:function:: stxlib::OperationStatus remove_recent_file(std::string_view name, std::string_view path)
+
+   .. cpp:function:: stxlib::OperationStatus clear_recent_files(std::string_view name)
+
+   .. cpp:function:: std::size_t bookmark_count(std::string_view name) const
+
+      Help bookmarks (HelpBookSystem::bookmarks, set_bookmarks): stable ids.
+
+   .. cpp:function:: std::string_view bookmark(std::string_view name, std::size_t index) const&
+
+      Borrowed until the next change of this list; an index past the count fails fast. set_bookmarks refuses an id that is not UTF-8 or holds a line break (invalid_argument), changing nothing.
+
+   .. cpp:function:: stxlib::OperationStatus save() noexcept
+
+      Writes every file with a change (Store::save). The first failure is returned after every file was tried; changes stay for the next save.
+
+   .. cpp:function:: stxlib::OperationResult<bool> reload_if_changed() noexcept
+
+      Adopts what another copy saved for items this copy has not changed (Store::reload_if_changed). true when any file was adopted.
+
+   .. cpp:function:: stxlib::OperationStatus finish() noexcept
+
+      The last save of a run (Store::finish): unsettled changes go to conflict copies.
+
+   .. cpp:function:: void follow_activation(Window& window)
+
+      Reloads (reload_if_changed) whenever ``window`` becomes active, until this Settings is destroyed or follows another window. The window must outlive this Settings or be followed no longer (stop_following).
+
+   .. cpp:function:: void stop_following() noexcept
+
+   .. cpp:function:: stxlib::OperationStatus resolve_conflicts(stxlib::settings::Resolution resolution) noexcept
+
+      Settles every conflict: keep_theirs adopts the other copy's values, use_mine writes this copy's on the next save (which this calls).
+
+   .. cpp:function:: std::uint64_t show_conflict_notice(Window& window, const Control::Ptr& owner)
+
+      Offers the conflicts in a non-modal toast on ``window`` (Window:: show_toast, owned by ``owner``): "Settings were changed in another window." with a "Use mine" action, which resolves them with use_mine. Closing it leaves them unsettled, so finish() keeps this copy's values in a conflict copy and nothing is lost. The action does nothing once this Settings is destroyed. Returns the toast's ID, or 0, showing nothing, when there is no conflict. Throws as show_toast does.
+
+   .. cpp:function:: stxlib::OperationStatus adopt_conflict_copies() noexcept
+
+   .. cpp:function:: stxlib::OperationStatus discard_conflict_copies() noexcept
+
+   .. cpp:function:: const stxlib::settings::Diagnostic& diagnostic(std::size_t index) const& noexcept
+
+   .. cpp:function:: stxlib::OperationStatus set_window_placement(std::string_view name, const WindowPlacement& placement)
+
+   .. cpp:function:: stxlib::OperationStatus set_bookmarks(std::string_view name, std::span<const std::string_view> ids)
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: SettingsPlan final
+
+   ``#include <gui_forms/controls/settings.hpp>`` (:src:`source <include/gui_forms/controls/settings.hpp>`)
+
+   What a program keeps, declared before Settings::open. Move-only.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: SettingsPlan() noexcept
+
+   .. cpp:function:: SettingsPlan(SettingsPlan&&) noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static stxlib::OperationResult<SettingsPlan> create(std::string_view identity, std::uint32_t preferences_version = 1) noexcept
+
+      invalid_argument (invalid_name) for an identity stxlib::settings refuses (three or more '.'-separated parts of a-z, 0-9 and '-'); invalid_value for version 0. ``preferences_version`` is the version of the program's own keys (preferences()), raised with each of its migrations.
+
+   .. cpp:function:: stxlib::OperationStatus keep_window(std::string_view name) noexcept
+
+      Each declares one item by name; invalid_argument (invalid_name) for a malformed or repeated name.
+
+   .. cpp:function:: stxlib::OperationStatus keep_grid(std::string_view name) noexcept
+
+   .. cpp:function:: stxlib::OperationStatus keep_dock_layout(std::string_view name) noexcept
+
+      A dock layout of at most 512 KiB of XML.
+
+   .. cpp:function:: stxlib::OperationStatus keep_ribbon(std::string_view name) noexcept
+
+   .. cpp:function:: stxlib::OperationStatus keep_recent_files(std::string_view name, std::size_t maximum) noexcept
+
+      A list of at most ``maximum`` (1 to 64) paths.
+
+   .. cpp:function:: stxlib::OperationStatus keep_bookmarks(std::string_view name) noexcept
+
+   .. cpp:function:: stxlib::settings::Schema& preferences() & noexcept
+
+      The program's own keys, in the roaming "preferences" file: add them here (Schema::add\_\*, add_migration) before open. Their keys may not begin with "ribbon." or "bookmarks.", which this layer uses.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: template <typename Declaring> ToastNotificationCapabilities : public ToastNotificationTitleCapability<Declaring>, public TextCapability<Declaring>, public ToastNotificationUrgencyCapability<Declaring>, public ToastNotificationSilentCapability<Declaring>
 
    ``#include <gui_forms/components/toast_notification/toast_notification_capabilities/toast_notification_capabilities.hpp>`` (:src:`source <include/gui_forms/components/toast_notification/toast_notification_capabilities/toast_notification_capabilities.hpp>`)
@@ -1162,6 +1345,22 @@ Related types
    .. cpp:member:: PropertyCell<HostDesktopNotificationUrgency, ToastNotificationUrgencyCapability<Declaring>> urgency
 
       Default: ``{HostDesktopNotificationUrgency::normal}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: WindowPlacement final
+
+   ``#include <gui_forms/controls/settings.hpp>`` (:src:`source <include/gui_forms/controls/settings.hpp>`)
+
+   Where a window was: its client rectangle while normal (desktop logical units, ApplicationWindowHandle::frame().content), the monitor it was on and how it was shown.
+
+   .. cpp:member:: Rect bounds
+
+   .. cpp:member:: std::string monitor_id
+
+   .. cpp:member:: WindowPlacementState state
+
+      Default: ``{WindowPlacementState::normal}``.
 
 Enumerations
 ------------
@@ -1332,8 +1531,48 @@ Enumerations
 
    .. cpp:enumerator:: both
 
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: WindowPlacementState
+
+   ``#include <gui_forms/controls/settings.hpp>`` (:src:`source <include/gui_forms/controls/settings.hpp>`)
+
+   .. cpp:enumerator:: normal
+
+   .. cpp:enumerator:: maximized
+
+   .. cpp:enumerator:: full_screen
+
 Functions, constants and aliases
 --------------------------------
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/controls/settings.hpp>`` (:src:`source <include/gui_forms/controls/settings.hpp>`)
+
+.. cpp:function:: std::string window_placement_text(const WindowPlacement& placement)
+
+   The placement as kept: "1 <x> <y> <width> <height> <state> <monitor>", numbers in shortest round-trip form, state normal, maximized or full_screen, the monitor id last (it may hold spaces).
+
+.. cpp:function:: stxlib::Optional<WindowPlacement> parse_window_placement(std::string_view text)
+
+   Reads window_placement_text's form; none for anything else, a rectangle that is not finite or not positive in size included.
+
+.. cpp:function:: WindowPlacement fit_window_placement(const WindowPlacement& placement, std::span<const HostMonitor> monitors)
+
+   The placement fitted to the monitors now connected (DK-34's fallback, place_on_monitor): the monitor with the kept id, else the one the bounds overlap most, else the primary; the bounds keep their size and move so the caption is reachable in that monitor's work area. No monitors: unchanged.
+
+.. cpp:function:: WindowPlacementState placement_state_of(FormWindowState state, bool full_screen) noexcept
+
+   The state to keep for a window shown as ``state``, full screen or not.
+
+.. cpp:function:: std::string grid_layout_text(const DataGridView& grid)
+
+   A grid's layout as kept: each column's width, display index and visibility by name, and the sorted column. One entry per line: gui_forms.grid_layout 1 column=<display index> <visible 0\|1> <width> <name> sort=<ascending\|descending> <name> (or sort=none) Columns are matched by DataGridViewColumn::name; a column without a name (or one holding a line break) is not kept.
+
+.. cpp:function:: bool apply_grid_layout(DataGridView& grid, std::string_view text)
+
+   Applies grid_layout_text's form to ``grid``: widths and visibility, then display indices in kept order, then the sort (where the rows allow it). Names the grid no longer has are skipped; its new columns keep theirs. false, changing nothing, when the text does not read.
 
 .. cpp:namespace:: gui_forms
 
