@@ -376,6 +376,10 @@ composite it. Frames are premultiplied BGRA8, the format of every raster; the su
 what lies beneath. On macOS a live-only redraw can omit retained painting
 entirely when the existing raster is valid and opaque clips cover every
 damaged device pixel. Presents copy that format to the screen as it is.
+A surface under a content effect (`Control::set_content_effect` on its
+control or an ancestor) is never copied raw: a new frame damages what it
+changed, and retained painting draws it inside the effect's paint group, as
+it does for the pixels an overlay or a later control covers.
 
 ## Sub-surfaces
 

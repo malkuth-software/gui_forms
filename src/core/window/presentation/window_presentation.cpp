@@ -484,6 +484,10 @@ Window::take_live_surface_presentations(const bool include_unchanged,
         // clipped to the content rectangle.
         Rect clip = Rect::intersection(destination, content_rect());
         bool valid = !destination.empty() && !clip.empty();
+        // A content effect on the control or an ancestor (Control::set_content_effect)
+        // is a paint group the frame is drawn into: the host's raw copy would
+        // show the frame without it, so retained painting owns the whole clip.
+        bool grouped = static_cast<bool>((*control).shown_content_effect());
         for (Control::Ptr ancestor = (*control).parent();
              ancestor && valid && !clip.empty();
              ancestor = (*ancestor).parent()) {
@@ -493,6 +497,7 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                 break;
             }
             clip = Rect::intersection(clip, absolute_child_viewport_of(*ancestor));
+            if ((*ancestor).shown_content_effect()) grouped = true;
         }
         if (!valid || clip.empty()) registration.placed = false;
         if (valid && !clip.empty()) {
@@ -528,6 +533,10 @@ Window::take_live_surface_presentations(const bool include_unchanged,
                     overlays.push_back(above);
                 }
             }
+            // Under a content effect the clip is covered whole, as by an
+            // overlay: a new generation damages what it changed, and the
+            // group draws it with the effect applied.
+            if (grouped) overlays.push_back(clip);
             std::vector<Rect> clips{clip};
             for (const Rect& overlay : overlays) {
                 std::vector<Rect> remaining;
