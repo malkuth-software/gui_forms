@@ -176,7 +176,7 @@ struct DateTimePickerDropDownAlignmentCapability {
     }
 };
 
-// The field's colours; a view, since the theme's colours apply until it is written. A write's text colour then inks the value.
+// The field's colors; a view, since the theme's colors apply until it is written. A write's text color then inks the value.
 template <typename Declaring>
 struct DateTimePickerStyleCapability {
     PropertyView<BasicControlStyle, DateTimePickerStyleCapability<Declaring>> style;

@@ -816,7 +816,7 @@ def render(output: Path, examples_path: Path | None) -> dict[str, int]:
     library_slugs = [slug for _, slug, _, _ in sections if slug.startswith("library.") and slug in counts]
     pages["controls.rst"] = topic_index("api-controls", "Controls by function",
         "The stock controls, grouped by what they are for, as the Windows Forms control "
-        "catalogue groups them. Each control has its own page with its constructor, "
+        "catalog groups them. Each control has its own page with its constructor, "
         "properties, events, methods and examples.", control_slugs)
     pages["library.rst"] = topic_index("api-library", "Library by topic",
         "The rest of the public C++ library, grouped by area: the application and its "

@@ -454,7 +454,7 @@ public:
     //   (lowercase hex) for every other byte below 0x20 and for 0x7F. Bytes
     //   from 0x80 are written as they are (UTF-8 is not checked).
     //
-    // What load also accepts (all normalised by the next save): spaces and
+    // What load also accepts (all normalized by the next save): spaces and
     // tabs anywhere between tokens and at line starts and ends; blank lines;
     // comments, from "#" outside a text to the end of its line (a whole line
     // or after a statement); CRLF line ends; no line end after "end;";

@@ -188,8 +188,8 @@ struct GUI_FORMS_API DragTarget final {
 // Targets: the owner writes them into `targets` (borrowed for the plan
 // call). With `snap_radius` zero a target is hit when it contains the
 // pointer; above zero the nearest target within that distance of the
-// subject's centre (zero inside, the grab kept) attracts it, a magnet, and
-// holds it until the centre is farther than `release_radius` (hysteresis
+// subject's center (zero inside, the grab kept) attracts it, a magnet, and
+// holds it until the center is farther than `release_radius` (hysteresis
 // against flicker; zero: the snap radius; otherwise at least the snap
 // radius). A nearer target within the snap radius takes over at once. Of
 // overlapping or equidistant targets the earlier one wins. While the
@@ -256,7 +256,7 @@ struct GUI_FORMS_API DragAutoScroll final {
 // rest. Only the terms of `kind` are read (placement, value or reorder);
 // the others keep their initial values.
 //   key, press, source, mode, epoch: the drag (inputs). press is where the
-//     pointer was pressed, or the subject's centre for the keyboard; source
+//     pointer was pressed, or the subject's center for the keyboard; source
 //     the subject's rectangle; both move with the content when an
 //     auto-scroll step plans again. epoch is 1 at the first plan and one
 //     more at each later one.

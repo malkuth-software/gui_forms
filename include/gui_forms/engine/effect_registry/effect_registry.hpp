@@ -389,7 +389,7 @@ public:
         paint_view(painter, part, scale, still, &view, shape, host);
     }
 
-    // The colours the next frames are given (EffectFrame::colours); the
+    // The colors the next frames are given (EffectFrame::colors); the
     // host sets them before each paint. Kept across attach and detach.
     void set_colours(EffectColours colours) noexcept { colours_ = colours; }
     [[nodiscard]] EffectColours colours() const noexcept { return colours_; }

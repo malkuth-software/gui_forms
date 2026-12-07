@@ -4,7 +4,7 @@
 // thread came to be where it is ("library call objects.create", "input
 // dispatch pointer on window form.main", "event click on button.ok", "layout
 // pass", "paint pass"). A debugger, a tracer or a crash report reads it where
-// the native frames say nothing a program's author would recognise.
+// the native frames say nothing a program's author would recognize.
 //
 // The stack is STXlib's (stxlib/shadow.hpp), kept in the stxlib_state shared
 // library, so every module of a process pushes onto one stack per thread and

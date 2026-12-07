@@ -5,7 +5,7 @@
 // package next to the charts). A read-only range whose level is drawn as a
 // trace on a graticule, with a sweep line crossing the trace at the
 // instrument's 30 Hz. It is the registered control the Gallery's
-// custom-control exhibit (gallery::Instrument) is modelled on; the sweep and
+// custom-control exhibit (gallery::Instrument) is modeled on; the sweep and
 // the trace are an effect program, `scope_sweep` (sweep_scope_effects.hpp),
 // bounded and verified by the gui_forms plugin's effect pass.
 

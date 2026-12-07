@@ -77,7 +77,7 @@ GUI_FORMS_API void make_current(const Control& control);
 [[nodiscard]] GUI_FORMS_API std::shared_ptr<const PaintGroupEffect> content_effect(const Control& control);
 // Whether any of its theme's rules match through ancestors.
 [[nodiscard]] GUI_FORMS_API bool rules_use_ancestors(const Control& control) noexcept;
-// An application colour role's colours as its theme declares them for
+// An application color role's colors as its theme declares them for
 // `media` (Theme::application_role).
 [[nodiscard]] GUI_FORMS_API stxlib::Optional<ThemeRoleColours> application_role(const Control& control,
                                                                                 std::string_view name,
@@ -88,7 +88,7 @@ GUI_FORMS_API void make_current(const Control& control);
 [[nodiscard]] GUI_FORMS_API const ThemeStructureTokens& structure(const Control& control) noexcept;
 // Whether the theme's scroll bars have arrow buttons taking room.
 [[nodiscard]] GUI_FORMS_API bool scroll_arrows(const Control& control) noexcept;
-// The accent ramp's colour at `index` (wrapping), and the ramp's size.
+// The accent ramp's color at `index` (wrapping), and the ramp's size.
 [[nodiscard]] GUI_FORMS_API Color accent_colour(const Control& control, AccentIndex index) noexcept;
 [[nodiscard]] GUI_FORMS_API std::size_t accent_ramp_size(const Control& control) noexcept;
 [[nodiscard]] GUI_FORMS_API const BasicControlStyle& basic_style(const Control& control) noexcept;

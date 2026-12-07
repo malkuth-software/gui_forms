@@ -25,7 +25,7 @@ namespace gui_forms {
 // and an image is its alternative text. Parsing never opens a link or an
 // image.
 
-// An sRGB colour without alpha, as an attribute span gives it.
+// An sRGB color without alpha, as an attribute span gives it.
 struct GUI_FORMS_API MarkdownRgb final {
     std::uint8_t red{};
     std::uint8_t green{};

@@ -116,7 +116,7 @@ static void band_appearances(gf_kit* kit, gf_object window, gf_logical_rect rese
     appearance.lit_colour = 0x0050C8FFu;
     gf_kit_status(kit, (*kit).windows.set_band_appearance(window, &appearance), GF_STATUS_OK, "light the band");
     gf_window_band_report report = band_report(kit, window, "band_report lit");
-    gf_kit_check(kit, report.drawn_colour == 0x0050C8FFu, "lit, the band draws its lit colour");
+    gf_kit_check(kit, report.drawn_colour == 0x0050C8FFu, "lit, the band draws its lit color");
     const gf_logical_rect lit_content = content(kit, window, "content_rect lit");
     gf_kit_check(kit, near(lit_content.x, reserved.x) && near(lit_content.y, reserved.y) &&
                           near(lit_content.width, reserved.width) && near(lit_content.height, reserved.height),

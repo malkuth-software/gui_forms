@@ -376,7 +376,7 @@ struct GUI_FORMS_API DockFlyoutChange final {
 // The keyboard move mode (G3-1, docking study 5.7.1): the position menu's
 // Move or the move_panel key command (Ctrl+Alt+Shift+M) on the active
 // panel. The arrows step through the current pane's tiles (Left and Right
-// along left, centre, right; Up and Down along top, centre, bottom), Tab and
+// along left, center, right; Up and Down along top, center, bottom), Tab and
 // Shift+Tab to the next and previous pane and then the window edges, over
 // exactly the targets the pointer reaches; each step updates the preview and
 // the announcement (drag_announcement, also the name of the site's live
@@ -485,7 +485,7 @@ public:
     [[nodiscard]] bool position_command_enabled(const DockPanelId& panel, DockPositionCommand command) const;
     bool run_position_command(const DockPanelId& panel, DockPositionCommand command);
 
-    // The navigator overlay, centred over the site, on `list` with the row
+    // The navigator overlay, centered over the site, on `list` with the row
     // after the active one current (`direction` +1) or the last (-1);
     // releasing `release` (control or alt; none for Enter only) chooses.
     // False when both lists are empty or the site is detached.
@@ -909,7 +909,7 @@ private:
     [[nodiscard]] CaptionGeometry caption_geometry(Rect caption, bool pin, bool close) const;
     // The caption grip's box in `placed`: the label's free run after the
     // title's measured width (the slot's title_width), a gap in, the grip's
-    // height centred on the caption; empty where the run is shorter than
+    // height centered on the caption; empty where the run is shorter than
     // three dot pitches.
     [[nodiscard]] Rect caption_grip(const StackSlot& slot, const CaptionGeometry& placed) const;
     // Sets a slot's title and remakes its caption text.

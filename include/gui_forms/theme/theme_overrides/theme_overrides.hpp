@@ -3,8 +3,8 @@
 // ruling 5): run-time styling written as values instead of theme-language
 // text. An entry names a stock control type, optionally one of its parts and
 // one of its states, and a property of the theme language's material and
-// recipe families with a typed value; a colour-role entry redefines one of
-// the design language's colour roles. Every name is checked against the
+// recipe families with a typed value; a color-role entry redefines one of
+// the design language's color roles. Every name is checked against the
 // stock control anatomies (stock_control_anatomies()) when the entry is
 // set, so a misspelt control, part or state is refused there, with a
 // ThemeOverrideCheck, instead of surfacing later as a compiler warning.
@@ -34,11 +34,11 @@ namespace gui_forms {
 // The properties an entry may set, with the theme-language property each
 // writes and the value it takes.
 enum class ThemeOverrideProperty : std::uint8_t {
-    // `background-color` (material fill): a colour.
+    // `background-color` (material fill): a color.
     background_colour,
-    // `border-color` (material edge): a colour.
+    // `border-color` (material edge): a color.
     border_colour,
-    // `color` (the recipe's text): a colour.
+    // `color` (the recipe's text): a color.
     text_colour,
     // `border-radius`: a length in logical units, 0 through 64.
     corner_radius,
@@ -57,8 +57,8 @@ enum class ThemeOverrideCheck : std::uint8_t {
     unknown_part,
     // The state is not one the control, or the named part, takes.
     unknown_state,
-    // A colour given for a length property or the reverse; or a colour
-    // role given one colour where it is a pair, or two where it is single.
+    // A color given for a length property or the reverse; or a color
+    // role given one color where it is a pair, or two where it is single.
     wrong_value_kind,
     // A length outside its range, or a value that is not finite.
     value_out_of_range,
@@ -84,13 +84,13 @@ public:
     // The most entries, roles and properties together, a set holds.
     static constexpr std::size_t maximum_entries = 4096U;
 
-    // Redefines a colour role: `foreground` alone for a single role,
+    // Redefines a color role: `foreground` alone for a single role,
     // `foreground` on `background` for a paired one (colour_role_paired).
-    // Setting a role again replaces its colours in place.
+    // Setting a role again replaces its colors in place.
     ThemeOverrideCheck set_role_colour(ColourRole role, Color foreground, stxlib::Optional<Color> background = {});
     // A plain background is refused: pass stxlib::Optional<Color>::of(background).
     ThemeOverrideCheck set_role_colour(ColourRole role, Color foreground, Color background) = delete;
-    // Sets a colour property (background_colour, border_colour or
+    // Sets a color property (background_colour, border_colour or
     // text_colour) for `target`. Setting the same target and property
     // again replaces the value in place.
     ThemeOverrideCheck set_colour(const ThemeOverrideTarget& target, ThemeOverrideProperty property, Color colour);

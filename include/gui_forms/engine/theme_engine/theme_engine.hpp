@@ -21,7 +21,7 @@ struct PaintGroup;
 struct PartPaint;
 
 // What `window` (a window or a sub-surface) is to a rule's media condition (EC3): its presentation
-// settings' colour scheme, high contrast and reduced motion, and its scale.
+// settings' color scheme, high contrast and reduced motion, and its scale.
 [[nodiscard]] GUI_FORMS_API MediaFacts window_media_facts(const SurfaceRoot& window) noexcept;
 
 // The text role a part of `control` whose cascade gave it `font` has (T3
@@ -133,8 +133,8 @@ public:
         // high-contrast records keep geometry and state composition and draw
         // no gradient, texture, glow or cast shadow. Only an important
         // inline style's primitive draws a part under the pass, with its
-        // colours the pass's (high_contrast_colour); its material keeps the
-        // border's styles and widths and the corners, its colours remapped
+        // colors the pass's (high_contrast_colour); its material keeps the
+        // border's styles and widths and the corners, its colors remapped
         // and its images, shadows, glows and filters dropped.
         forced_high_contrast,
         // The selected primitive does not paint the part's role.

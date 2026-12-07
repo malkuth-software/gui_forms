@@ -48,7 +48,7 @@
 // Each layer is a texture generator (part_generator.hpp; owner,
 // 2026-11-30): the engine primitives lcd_film, lcd_ink, lcd_needle and
 // lcd_glass evaluate their layer straight into a part's raster. Each layer
-// is written as premultiplied colour and alpha over what lies beneath, so
+// is written as premultiplied color and alpha over what lies beneath, so
 // layers stacked by the compositor give the studies' one-pass formula (the
 // dots' lamp leak aside: the ink takes the lamp's field as its mean, 0.5).
 //
@@ -60,7 +60,7 @@
 // its parts' rules and passes in the content. The gauge's needle is a
 // sprite: lcd_needle, given an LcdNeedlePlacement, draws only the box
 // lcd_needle_box gives (the needle and its shadows), with the glass over
-// it, as premultiplied colour over the face that already carries the glass
+// it, as premultiplied color over the face that already carries the glass
 // (where the needle keeps `keep` of the face, the sprite adds the glass's
 // light times 1 - keep and the needle under the glass). So a pane holds one
 // raster, a gauge one face and a small needle, and identical controls (one
@@ -70,7 +70,7 @@
 // keeps each raster until its theme, size, display scale or the control's
 // inputs (its dots or scale, its value, the lamp) change, never per frame.
 // While the lamp fades or blinks, the face keeps its planes in the part's
-// memo, compactly (the film's colour and the glass's light a byte each, the
+// memo, compactly (the film's color and the glass's light a byte each, the
 // lamp's field two, the ink a byte each inside the box its marks cover),
 // and each step only combines them at the new level into the raster's own
 // storage; at rest the memo is let go.
@@ -93,14 +93,14 @@ namespace gui_forms::engine_lcd {
 inline constexpr double maximum_lcd_lamp_ceiling = 0.5;
 // The largest dot grid, per side; a pane holds far fewer.
 inline constexpr std::uint32_t maximum_lcd_dot_side = 4096U;
-// The default lamp colours: aqua (the owner's choice) and green ("green is
+// The default lamp colors: aqua (the owner's choice) and green ("green is
 // also good").
 inline constexpr Color aqua_lamp = Color::rgba(107, 219, 214);
 inline constexpr Color green_lamp = Color::rgba(153, 230, 107);
 
 // The backing and the lamp (primitive lcd_film).
 struct GUI_FORMS_API LcdFilmSettings final {
-    // The reflector's colour in the room's light.
+    // The reflector's color in the room's light.
     Color base{Color::rgba(184, 196, 175)};
     // The sheen from the upper left: how much brighter the upper-left
     // corner is than the lower right, and how far across and down it falls
@@ -120,7 +120,7 @@ struct GUI_FORMS_API LcdFilmSettings final {
     double mottle{0.03};
     double mottle_cell{3.0};
     double pearl{0.012};
-    // The lamp: its colour, its ceiling (at most maximum_lcd_lamp_ceiling),
+    // The lamp: its color, its ceiling (at most maximum_lcd_lamp_ceiling),
     // its field (a floor, a rise toward the lower edge reaching `lamp_reach`
     // of the height, four soft hot spots `lamp_spot_width` of the width
     // wide, and a fall `lamp_corner` into the upper corners), and how much
@@ -159,9 +159,9 @@ struct GUI_FORMS_API LcdFilmSettings final {
 };
 
 // The lattice, the shadow and the dots (primitive lcd_ink); the gauge's
-// smooth ink reads the colour, the shadow and the lamp's terms.
+// smooth ink reads the color, the shadow and the lamp's terms.
 struct GUI_FORMS_API LcdInkSettings final {
-    // The dots' colour and opacity in the room's light.
+    // The dots' color and opacity in the room's light.
     Color ink{Color::rgba(19, 24, 22)};
     double ink_opacity{0.90};
     // The grid: its pitch (2 units: four device pixels at scale 2), the lit
@@ -226,7 +226,7 @@ struct GUI_FORMS_API LcdGlassSettings final {
     LcdGlassStyle style{LcdGlassStyle::window};
     // Glass A's peak.
     double band{0.06};
-    // Glass B: its peak, its centre and half-size as shares of the pane
+    // Glass B: its peak, its center and half-size as shares of the pane
     // (across and down), its lean (the reflection on a tilted face: the
     // panes move one half-width across per `window_lean` heights), the
     // mullion's and the transom's half-widths (shares of the half-sizes),
@@ -411,7 +411,7 @@ struct GUI_FORMS_API LcdGridShape final {
 // -- the gauge's geometry ---------------------------------------------------------------------
 
 // Where a gauge of `extent` device pixels lays its scale and needle, after
-// the study: the pivot centred across, four fifths down; the scale's arc
+// the study: the pivot centered across, four fifths down; the scale's arc
 // 208 reference pixels out; `unit` device pixels per reference pixel, the
 // largest scale at which the study's 560 x 330 fits; `sweep` either side of
 // twelve o'clock, in radians.
@@ -431,8 +431,8 @@ struct GUI_FORMS_API LcdGaugeGeometry final {
 
 // Each plane is extent.width x extent.height floats, row by row.
 // The backing in the room's light (linear in the study's tone units) and
-// the lamp's field times the film's grain (the lamp's light at unit colour
-// and unit backlight is lamp_field x lamp colour).
+// the lamp's field times the film's grain (the lamp's light at unit color
+// and unit backlight is lamp_field x lamp color).
 struct GUI_FORMS_API LcdFilmPlanes final {
     std::vector<float> red{};
     std::vector<float> green{};
@@ -500,7 +500,7 @@ GUI_FORMS_API void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGau
 // (0 to 1 of the sweep; lcd_needle only), and the seed that places the
 // film's grain and mottle and the glass's haze (a whole number below 2^32;
 // 0 where none is given; the controls give one seed for all, so identical
-// controls draw identical faces and share them). The inputs' colour is the
+// controls draw identical faces and share them). The inputs' color is the
 // lamp's (the control's lamp_color, else the film's lamp_colour), read by
 // lcd_film and lcd_ink. lcd_film reads an LcdStackContent, lcd_ink an
 // LcdDotContent or an LcdInkMaskContent, lcd_needle an LcdNeedlePlacement.

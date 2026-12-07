@@ -16,7 +16,7 @@
       "capability": "ColorPickerValue",
       "value": "Color",
       "initial": "Color::rgba(255, 255, 255)",
-      "comment": "The picked colour; a change raises value_changed. Picking writes it; a program's write moves the thumbs (the hue is kept when the colour is grey).",
+      "comment": "The picked color; a change raises value_changed. Picking writes it; a program's write moves the thumbs (the hue is kept when the color is gray).",
       "getter": "value",
       "setter": "set_value",
       "clear": null,
@@ -27,7 +27,7 @@
       "table": {
         "kind": "color",
         "category": "Data",
-        "description": "The picked colour.",
+        "description": "The picked color.",
         "default": "BindingValue{Color::rgba(255, 255, 255)}",
         "effects": "Dirty::paint | Dirty::semantics",
         "subtree": false,
@@ -41,7 +41,7 @@
       },
       "hooks": "hand",
       "hand": [
-        "written moves the HSV thumbs from the colour (keeping the hue for a grey) unless the picker wrote it, then raises value_changed"
+        "written moves the HSV thumbs from the color (keeping the hue for a gray) unless the picker wrote it, then raises value_changed"
       ],
       "sample": "Color::rgba(10, 20, 30, 40)"
     },

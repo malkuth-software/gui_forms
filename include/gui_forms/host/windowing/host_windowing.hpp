@@ -43,7 +43,7 @@ enum class HostWindowKind : std::uint8_t {
     // owner_id and no tool_window flag).
     standard,
     // ApplicationWindow::tool_window: the host's utility style, with each
-    // host's existing behaviour (see docs/user/hosts-and-capabilities.md).
+    // host's existing behavior (see docs/user/hosts-and-capabilities.md).
     tool,
     // A floating tool panel (stage DK decision 1): the floating policy below,
     // including hiding while the application is inactive.
@@ -477,8 +477,8 @@ private:
     // Where a window stands (THROW_INVENTORY W8), one value in place of
     // created, shown and minimized: not_created (window_created has not run),
     // hidden, shown (the policy last put it on screen), minimized (shown,
-    // and the OS reports it minimised). Shown-but-not-created and
-    // minimised-but-hidden cannot be held.
+    // and the OS reports it minimized). Shown-but-not-created and
+    // minimized-but-hidden cannot be held.
     enum class WindowRecordState : std::uint8_t { not_created, hidden, shown, minimized };
 
     struct WindowRecord final {
@@ -496,8 +496,8 @@ private:
             return state == WindowRecordState::shown || state == WindowRecordState::minimized;
         }
         [[nodiscard]] bool minimized() const noexcept { return state == WindowRecordState::minimized; }
-        // Shown or hidden by the policy or the program; a minimised window
-        // shown again stays minimised until the OS reports otherwise.
+        // Shown or hidden by the policy or the program; a minimized window
+        // shown again stays minimized until the OS reports otherwise.
         void set_shown(const bool visible) noexcept {
             if (!visible) {
                 state = WindowRecordState::hidden;

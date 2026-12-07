@@ -15,7 +15,7 @@ namespace gui_forms {
 
 // A border's line (E9.6): CSS `solid`, `dashed` or `dotted`. A dash is
 // three widths long with a gap of two; a dot is a round dot one width
-// across, one every two widths. Each runs along the border's centre line
+// across, one every two widths. Each runs along the border's center line
 // from the top-left corner's end, clockwise, and its period is stretched
 // so that a whole number of dashes or dots goes round. The engine's
 // material kernel draws them on a uniform border, for a part's face and for
@@ -94,9 +94,9 @@ struct GUI_FORMS_API MaterialShadow final {
 //   the default action's perimeter, M105).
 enum class MaterialGlowPlacement : std::uint8_t { under, over };
 
-// A soft coloured emission of the material's box (E9-C): the box grown by
+// A soft colored emission of the material's box (E9-C): the box grown by
 // `spread` on every side and blurred by `blur_radius` (σ = blur_radius / 2,
-// as a shadow's), centred on the box. The engine's material bake adds it
+// as a shadow's), centered on the box. The engine's material bake adds it
 // as light, each premultiplied channel at most 1:
 // - `under`, to the outer shadows beneath it, with the fills drawn over
 //   it.
@@ -179,8 +179,8 @@ struct GUI_FORMS_API MaterialReflection final {
 // Single edges (CSS border-color with differing sides). On a square box
 // each is a band along its edge; on a rounded one (corner_radius above 0,
 // every present edge the same width) they draw as one ring, each pixel in
-// the colour of the edge it lies nearest (split along 45-degree lines from
-// the corners, as CSS splits a rounded box's edge colours), and the
+// the color of the edge it lies nearest (split along 45-degree lines from
+// the corners, as CSS splits a rounded box's edge colors), and the
 // material's keylines draw as rings the same way.
 struct GUI_FORMS_API MaterialBorderEdges final {
     stxlib::Optional<MaterialBorder> top;
@@ -220,8 +220,8 @@ enum class MaterialDither : std::uint8_t {
     blue_noise,
 };
 // A material's own linear transform (theme `transform: rotate() |
-// scale()`, owner 2026-11-16) about its box's centre: a point p of the
-// face is drawn at c + L (p - c), where c is the centre and L maps (x, y)
+// scale()`, owner 2026-11-16) about its box's center: a point p of the
+// face is drawn at c + L (p - c), where c is the center and L maps (x, y)
 // to (xx x + xy y, yx x + yy y). The identity by default. Both paths
 // draw it as a transform group (Painter::begin_transform) cut to the box
 // grown by its visual outsets, so the turned or scaled face never paints
@@ -347,8 +347,8 @@ enum class MaterialRimReliefMode : std::uint8_t {
 // light from the upper left by n . (-0.6, -0.8), the far edges at 0.7 of
 // that; the signed tone is rescaled to the part's own extremes, times
 // `strength`, and quantized onto three steps per side by the 4 x 4 Bayer
-// threshold. Lit steps mix the face's first-fill colour toward `light`,
-// shaded steps toward `shade`, at 1/3, 2/3 and 1; an absent colour is the
+// threshold. Lit steps mix the face's first-fill color toward `light`,
+// shaded steps toward `shade`, at 1/3, 2/3 and 1; an absent color is the
 // face's moved about 12% in OKLab lightness. The engine's material
 // primitive draws it over the fills and under the inset shadows; the
 // built-in path, paint_surface_material, draws none. `band` lies in (0,
@@ -359,7 +359,7 @@ struct GUI_FORMS_API MaterialRimRelief final {
     double strength{1.0};
     std::optional<Color> shade;
     std::optional<Color> light;
-    // The face colour the steps mix from; absent, the face's first coloured
+    // The face color the steps mix from; absent, the face's first colored
     // fill. The theme engine sets it when it paints a large part's wash
     // apart from the bake (lift_material_wash), so the rim still mixes from
     // the wash it lies on.
@@ -371,7 +371,7 @@ struct GUI_FORMS_API MaterialRimRelief final {
 };
 // An image composited over the finished face (`overlay-image`, owner
 // 2026-11-29), such as candy's baked window light: not a fill, so the
-// material primitive never rasterises it and it weighs nothing in the bake
+// material primitive never rasterizes it and it weighs nothing in the bake
 // budget or the slicing. The theme engine records it as one painter image
 // draw after the part's raster or built-in recipe, within the part's box,
 // clipped to its rounded outline, joined to the face by `blend` (an
@@ -435,11 +435,11 @@ struct GUI_FORMS_API SurfaceMaterial final {
     // theme sets that to the radius the fallback should draw.
     stxlib::Optional<MaterialCornerRadii> corner_radii;
     // The part filters (E9.6, CSS `filter`), applied to the baked raster in
-    // this order: the colour filter to each pixel, then the drop shadow
+    // this order: the color filter to each pixel, then the drop shadow
     // beneath, then the blur over the whole. A theme's filter list lowers
     // to that order. The engine's material primitive draws them; the
     // built-in path, paint_surface_material, draws none of them, and the
-    // window's backplane image draws only the colour filter.
+    // window's backplane image draws only the color filter.
     MaterialColourFilter colour_filter;
     stxlib::Optional<MaterialDropShadow> drop_shadow;
     // CSS `filter: blur(σ)` as filter_blur = 2σ logical units, the blur
@@ -474,7 +474,7 @@ struct GUI_FORMS_API SurfaceMaterial final {
     std::optional<MaterialClipPath> clip_path;
     // A gradient's transitions drawn as a coarse ordered dither, in cells of
     // this many logical units (`gradient-stucco`, owner 2026-11-29): where two
-    // stops meet, the deeper colour scatters over the lighter one in square
+    // stops meet, the deeper color scatters over the lighter one in square
     // cells by a 4 x 4 Bayer threshold, instead of blending smoothly, as a
     // dry-brush edge breaks one wash into another. 0 draws gradients smooth.
     // From 0 to maximum_stucco.

@@ -172,7 +172,7 @@
   </scaled-group-box>
 
   <scaled-group-box id="gallery.commands.ribbon-file-area"
-      text="Ribbon · phase 6: font control, colour picker, Backstage (File) and a Backstage in place"
+      text="Ribbon · phase 6: font control, color picker, Backstage (File) and a Backstage in place"
       design-size="930 230"
       bounds="24 1574 930 230"
       classes="paper group-caption">

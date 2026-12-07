@@ -450,7 +450,7 @@ PropertyDescriptor lcd_gauge_lamp_color_descriptor() {
     descriptor.name = "lamp_color";
     descriptor.kind = BindingValueKind::color;
     descriptor.category = "Appearance";
-    descriptor.description = "The colour the lamp lights in.";
+    descriptor.description = "The color the lamp lights in.";
     descriptor.default_value = BindingValue{};
     descriptor.invalidation_effects = Dirty::paint;
     descriptor.nullable = true;

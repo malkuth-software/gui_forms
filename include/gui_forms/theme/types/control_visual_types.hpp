@@ -16,10 +16,10 @@ namespace gui_forms {
 // design language 12.9) is the face and edge of plain and enhanced
 // tooltips, beside `card` and `menu_item`. `link` and `visited_link` (owner
 // decision W-Q5) are a hyperlink's text, chosen by the link's visited flag;
-// hover keeps the normal link colour, and a link draws no plate. `notice`
+// hover keeps the normal link color, and a link draws no plate. `notice`
 // (T4, W-4) is the face of an InfoBanner or a Toast; its severity is the
 // control's own custom state, exactly one of information, warning, success
-// and error, and its keyline takes the severity's colour. `badge` (T4, W-4)
+// and error, and its keyline takes the severity's color. `badge` (T4, W-4)
 // is a Badge's count or dot chip, which has normal and disabled looks only.
 enum class ControlVisualRole : std::uint8_t {
     window, panel, card, button, accent_button, command_button, choice,
@@ -47,7 +47,7 @@ struct GUI_FORMS_API ControlVisualContext final {
     bool focused{};
     bool defaulted{};
     bool high_contrast{};
-    // The window prefers the dark colour scheme (PresentationSettings::
+    // The window prefers the dark color scheme (PresentationSettings::
     // colour_scheme, stage T4 phase 5). A theme with a derived dark variant
     // resolves its dark records; high contrast wins over it.
     bool dark{};

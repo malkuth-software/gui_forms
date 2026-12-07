@@ -38,7 +38,7 @@ enum class GradientCorner : std::uint8_t { none, top_left, top_right, bottom_rig
 // the radii as written.
 enum class RadialExtent : std::uint8_t { lengths, closest_side, farthest_side, closest_corner, farthest_corner };
 
-// One colour stop. `position`, when `positioned`, is along the gradient:
+// One color stop. `position`, when `positioned`, is along the gradient:
 // - linear: a fraction of the gradient line plus logical units along it;
 // - radial: a fraction of the gradient ray (the horizontal radius) plus
 //   logical units along it;
@@ -55,7 +55,7 @@ struct GUI_FORMS_API AuthoredGradientStop final {
 };
 
 // The most stops one gradient may have: resolving adds at most two, the
-// colours at the ends of a clipped or rotated stop list.
+// colors at the ends of a clipped or rotated stop list.
 inline constexpr std::size_t maximum_authored_gradient_stops = maximum_gradient_stops - 2U;
 
 // A gradient as written:
@@ -63,20 +63,20 @@ inline constexpr std::size_t maximum_authored_gradient_stops = maximum_gradient_
 // - `repeating`: CSS's repeating- form;
 // - `reflecting`: with `repeating`, the theme language's reflecting- form
 //   (owner, 2026-11-16; not CSS): the periods alternate direction, each
-//   the one before it mirrored (spread `reflect`), so the colours meet
+//   the one before it mirrored (spread `reflect`), so the colors meet
 //   without a seam;
 // - `angle_degrees`: a linear gradient's CSS angle (0 up, 90 right),
 //   unless `corner` names one, or a conic gradient's `from`;
-// - `centre_x`, `centre_y`: a radial or conic gradient's centre, across
+// - `centre_x`, `centre_y`: a radial or conic gradient's center, across
 //   and down the box;
 // - `circle`, `extent`, `radius_x`, `radius_y`: a radial gradient's shape
 //   and size; with `lengths`, an ellipse's radii, each along its own axis,
 //   or a circle's radius, radius_x's units;
 // - `focused`, `focus_x`, `focus_y`: a radial gradient's focus (theme
-//   language `focus <position>` after its centre), where position 0
+//   language `focus <position>` after its center), where position 0
 //   lies; only a radial gradient has one, repeating or not (a repeating
 //   one's periods are counted from it);
-// - `interpolation`: how the colours mix between stops
+// - `interpolation`: how the colors mix between stops
 //   (GradientInterpolation), written first in the gradient's configuration
 //   (`linear-gradient(to bottom in srgb, ...)`) and kept on the layer;
 // - `stops`: at least one, at most maximum_authored_gradient_stops.
@@ -109,7 +109,7 @@ struct GUI_FORMS_API AuthoredGradient final {
 };
 
 // The most stops a reflecting radial gradient may have: when its periods
-// do not begin at its centre, it is resolved as a repeating gradient of
+// do not begin at its center, it is resolved as a repeating gradient of
 // twice the period, the stops and their mirror image, begun part way in
 // (two stops more), which must fit maximum_gradient_stops.
 inline constexpr std::size_t maximum_reflecting_radial_stops = (maximum_gradient_stops - 2U) / 2U;
@@ -136,24 +136,24 @@ inline constexpr std::size_t maximum_reflecting_radial_stops = (maximum_gradient
 // (authored_gradient_fixed) ignores `box`. The layer:
 // - places the stops as CSS does: a first stop without a position at 0, a
 //   last one at 1, a stop before an earlier one at the earlier one, the
-//   others evenly between their neighbours;
+//   others evenly between their neighbors;
 // - for a gradient that does not repeat, keeps the stops within the drawn
-//   range and adds the colours at its ends, interpolated in the gradient's
+//   range and adds the colors at its ends, interpolated in the gradient's
 //   space as the engine interpolates (interpolate_gradient: straight
-//   colour, rounded to 8 bits, at most half a step from the exact colour);
+//   color, rounded to 8 bits, at most half a step from the exact color);
 // - for a repeating one, scales its geometry to the span from the first
 //   stop to the last; a radial one's stops are rotated to begin at its
-//   centre (or focus). A reflecting one draws spread `reflect`, except a
-//   radial one whose periods do not begin at its centre: that one draws
+//   center (or focus). A reflecting one draws spread `reflect`, except a
+//   radial one whose periods do not begin at its center: that one draws
 //   twice the period, the stops then their mirror image, rotated so, with
-//   spread `repeat`. A span of 0 draws CSS's average colour, a solid;
+//   spread `repeat`. A span of 0 draws CSS's average color, a solid;
 // - separates coincident stops (CSS's hard stops) by 2^-20 of the
 //   gradient, which the layer's validity requires: under a tenth of a
 //   device pixel on a gradient shorter than 100,000 device pixels;
 // - is a solid for a single stop;
-// - keeps a focus (resolved as the centre is) only where it lies strictly
+// - keeps a focus (resolved as the center is) only where it lies strictly
 //   inside the resolved ellipse for this box; elsewhere the gradient is
-//   drawn about its centre.
+//   drawn about its center.
 GUI_FORMS_API void resolve_authored_gradient(const AuthoredGradient& gradient, Size box, MaterialFillLayer& layer);
 
 } // namespace gui_forms

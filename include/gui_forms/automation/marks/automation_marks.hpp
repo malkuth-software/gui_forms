@@ -58,7 +58,7 @@ GUI_FORMS_API bool set_command_hidden_from_model(const char* stable_id, bool hid
 [[nodiscard]] GUI_FORMS_API bool command_hidden_from_model(const char* stable_id) noexcept;
 
 // A step inside an instrumented dialog that needs the user (study 9.3): a
-// security approval, an administrator password, a licence. While it is
+// security approval, an administrator password, a license. While it is
 // pending, a model acting on the node `stable_id` is answered needs_user
 // with `what_user_must_do`, and the interface shows the step to the user.
 // The program completes it once the user has done it; a model's wait on it

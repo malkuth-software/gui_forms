@@ -32,8 +32,8 @@ enum class FillDirection : std::uint8_t { left_to_right, right_to_left, bottom_t
 GUI_FORMS_API void paint_masked_fill(Painter& painter, Rect track, PaintCornerRadii track_radii, double proportion,
                        FillDirection direction, Color fill);
 
-// The WCAG 2 contrast ratio of two colours' sRGB channels, from 1 (equal) to
-// 21 (black on white). Alpha is ignored: composite a translucent colour
+// The WCAG 2 contrast ratio of two colors' sRGB channels, from 1 (equal) to
+// 21 (black on white). Alpha is ignored: composite a translucent color
 // first.
 [[nodiscard]] GUI_FORMS_API double wcag_contrast_ratio(Color first, Color second) noexcept;
 
@@ -43,7 +43,7 @@ GUI_FORMS_API void paint_masked_fill(Painter& painter, Rect track, PaintCornerRa
 
 // Piece C4: one run of text drawn twice under complementary clips, in
 // `on_fill_color` where it lies over `fill` and in `text_color` over the
-// rest of `track` (a value bar's or progress bar's centred label). The fill
+// rest of `track` (a value bar's or progress bar's centered label). The fill
 // part is `fill` within `track`; the rest is at most four bands of `track`
 // around it, which share the fill part's edges exactly, so every pixel of
 // the run is drawn once. `origin` is the baseline start, as draw_text_utf8
@@ -66,12 +66,12 @@ enum class JoinAxis : std::uint8_t { row, column };
 [[nodiscard]] GUI_FORMS_API JoinedSegmentPosition joined_segment_position(std::size_t index, std::size_t count) noexcept;
 
 // The corner radii a segment at `position` takes: `radius` on its outer
-// corners and 0 on the corners it shares with a neighbour.
+// corners and 0 on the corners it shares with a neighbor.
 [[nodiscard]] GUI_FORMS_API PaintCornerRadii joined_segment_radii(JoinedSegmentPosition position, JoinAxis axis,
                                                     double radius) noexcept;
 
 // How a joined row or column is outlined: one outer edge round the whole
-// group with `radius` corners, and one shared seam between neighbours, both
+// group with `radius` corners, and one shared seam between neighbors, both
 // `edge_width` wide.
 struct GUI_FORMS_API JoinedSegmentsStyle final {
     double radius{4.0};
@@ -80,9 +80,9 @@ struct GUI_FORMS_API JoinedSegmentsStyle final {
     double edge_width{1.0};
 };
 
-// Draws a joined row or column: each segment's face in its colour (`faces`
-// holds one per segment) with joined_segment_radii, then one seam centred
-// in the gap between each pair of neighbours, then the outer edge round the
+// Draws a joined row or column: each segment's face in its color (`faces`
+// holds one per segment) with joined_segment_radii, then one seam centered
+// in the gap between each pair of neighbors, then the outer edge round the
 // segments' union. `segments` lie in order along `axis`; a count mismatch,
 // no segments, or a non-finite or negative radius or width draws nothing.
 GUI_FORMS_API void paint_joined_segments(Painter& painter, std::span<const Rect> segments, std::span<const Color> faces,

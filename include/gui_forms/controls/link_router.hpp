@@ -2,8 +2,8 @@
 // Automatic edge routing for node graphs (roadmap 2.4; owner ruling of
 // 2026-11-08 as relayed by the coordinator: obstacle-avoiding connector
 // routing, orthogonal or soft-curved, re-routed live while dragging, parallel
-// links nudged apart, crossings minimised, port side chosen by direction;
-// libavoid-style in behaviour, our own implementation). Renderer-free and
+// links nudged apart, crossings minimized, port side chosen by direction;
+// libavoid-style in behavior, our own implementation). Renderer-free and
 // headless: a NodeCanvas draws what it computes.
 //
 // The method, per route() call:
@@ -22,7 +22,7 @@
 //     perpendicularly `crossing_penalty`, so later links avoid crossing
 //     earlier ones where a detour is cheaper. An automatic port's edge is
 //     chosen by direction (the owner's ruling): the edge of its node facing
-//     the centre of the link's other node, along the dominant axis.
+//     the center of the link's other node, along the dominant axis.
 //  4. An automatic port takes the edge its first link chose; a node's
 //     automatic ports on one edge are spread along it in the order of their
 //     links' far ends (which keeps their links from crossing), and every
@@ -200,9 +200,9 @@ private:
         bool operator()(const HeapEntry& left, const HeapEntry& right) const noexcept;
     };
     // An interior segment for nudging: its line, its extent along the line,
-    // and at each end the side its neighbouring segment leaves to (-1 or
+    // and at each end the side its neighboring segment leaves to (-1 or
     // +1, towards the smaller or larger coordinate across the line) and that
-    // neighbour's length. `key` and `tie` order a shared channel's tracks.
+    // neighbor's length. `key` and `tie` order a shared channel's tracks.
     struct Segment final {
         bool horizontal{};
         double coordinate{};

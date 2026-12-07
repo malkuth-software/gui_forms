@@ -73,7 +73,7 @@ private:
     // that enlists it (a control not drawn is not kept on the clock). A
     // withdrawn ring returns to phase 0.
     void update_motion(bool painting);
-    // The square the ring is drawn in: the client area's centred square.
+    // The square the ring is drawn in: the client area's centered square.
     [[nodiscard]] Rect ring_square() const noexcept;
 
     // The clock time phase 0 began at, the paints counted, and the count

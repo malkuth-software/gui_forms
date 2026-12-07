@@ -142,8 +142,8 @@ struct GUI_FORMS_API OklchGamutMapping final {
 };
 
 [[nodiscard]] GUI_FORMS_API LinearSrgb srgb_to_linear(Color color);
-// The WCAG 2 contrast ratio of two colours' sRGB channels, from 1 (equal) to
-// 21 (black and white). Alpha is ignored; an empty colour counts as black.
+// The WCAG 2 contrast ratio of two colors' sRGB channels, from 1 (equal) to
+// 21 (black and white). Alpha is ignored; an empty color counts as black.
 [[nodiscard]] GUI_FORMS_API double contrast_ratio(Color first, Color second);
 // The contrast rule for text over a fill: of `light` and `dark`, the one
 // with the greater contrast ratio against `background` (dark on a tie).

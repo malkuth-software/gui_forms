@@ -73,7 +73,7 @@ enum class NavigationPaneItemKind : std::uint8_t { large_button, icon };
 // content in an overlay over the window, which an outside click closes and
 // passes on (decision DK-27, E2-1) and Escape closes.
 //
-// The pane owns its PageSet (pinning off, neighbour fallback): pages are
+// The pane owns its PageSet (pinning off, neighbor fallback): pages are
 // added, removed, renamed and selected through pages(). A page's content is
 // a control given as a PageControlContent (the PageView family's content
 // record, so a page taken from a PageView can be put into the pane with its

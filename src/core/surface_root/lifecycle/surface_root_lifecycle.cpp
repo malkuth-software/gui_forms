@@ -355,7 +355,7 @@ void validate_presentation_settings(const PresentationSettings& settings) {
             "GUI.Forms caret blink must be at most 10000 milliseconds, with a SettingOrigin");
     }
     if (settings.colour_scheme != ColourScheme::light && settings.colour_scheme != ColourScheme::dark) {
-        throw std::invalid_argument("GUI.Forms colour scheme is not a ColourScheme");
+        throw std::invalid_argument("GUI.Forms color scheme is not a ColourScheme");
     }
 }
 

@@ -25,7 +25,7 @@ namespace gui_forms {
 // have no hook, and a subclass subscribes to their change events instead). A read is
 // `(*control).x.read()`.
 
-// How much the message matters: information, warning, success or error. It chooses the icon, the keyline's colour and the banner's one custom state.
+// How much the message matters: information, warning, success or error. It chooses the icon, the keyline's color and the banner's one custom state.
 template <typename Declaring>
 struct InfoBannerSeverityCapability {
     PropertyCell<NoticeSeverity, InfoBannerSeverityCapability<Declaring>> severity{NoticeSeverity::information};

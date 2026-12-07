@@ -70,7 +70,7 @@ struct GUI_FORMS_API HelpBookLabels final {
 // Paint's docked help book; Pocket Reference's page). It shows one help
 // page: the title over a rule, then the body's blocks on paper, with
 // collapsible sections under topic bars, callouts on darker paper, tables,
-// definition lists, code blocks and signatures coloured by stxlib::syntax,
+// definition lists, code blocks and signatures colored by stxlib::syntax,
 // linked cards, stable-ID links and PNG images. It scrolls vertically, and
 // sideways when a code block is wider than the page; it never opens a link
 // itself, but raises link_activated, and link_hovered as the pointer moves
@@ -256,7 +256,7 @@ private:
     // What a laid-out piece of text is.
     enum class PieceKind : std::uint8_t { text, link, marker, label };
     // A code piece's syntax part (stxlib::syntax kinds onto the parts), or
-    // none for text that is not coloured.
+    // none for text that is not colored.
     enum class TokenPart : std::uint8_t { none, keyword, type, function, string, number, comment, directive };
     // What a laid-out box behind text is.
     enum class BoxKind : std::uint8_t { code_span, signature, signature_bar, table_header, table_cell, card };
@@ -380,7 +380,7 @@ private:
     void lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, double& top, LayoutMode mode,
                       LaidOut& laid) const;
     // Places the code of runs first_run to first_run + run_count, line by
-    // line, coloured as `language`, from (`left`, `top`); wraps at `width`
+    // line, colored as `language`, from (`left`, `top`); wraps at `width`
     // when it is above zero. Returns the right edge of the widest line.
     double lay_out_code(std::size_t first_run, std::size_t run_count, HelpCodeLanguage language, FontSpec font,
                         double left, double width, double& top, LaidOut& laid) const;

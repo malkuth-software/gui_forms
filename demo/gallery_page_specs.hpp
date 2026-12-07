@@ -141,7 +141,7 @@ inline constexpr std::array<GalleryPageSpec, 52> gallery_pages {{
      "The WinForms mouse events and context requests, logged live, a context menu with a submenu, and window rules.",
      false, "Components"},
     {"theme-settings", "Theme settings",
-     "The running Gallery's theme, colour scheme and high contrast, for every window, this window or one preview.",
+     "The running Gallery's theme, color scheme and high contrast, for every window, this window or one preview.",
      false, "Components"},
     {"perceptual-depth", "Perceptual depth",
      "The window's theme read for depth: each layer's ground and ink, back to front, and every relation it states.",
@@ -168,7 +168,7 @@ inline constexpr std::array<GalleryPageSpec, 52> gallery_pages {{
      "TogglePill and CardWithAction written as .control documents, generated at build time and placed by a form that fills the card's slot.",
      false, "Components"},
     {"controls-inspection", "Controls inspection",
-     "Every stock control at rest in a fixed labelled grid of states, drawn by the window's theme alone.",
+     "Every stock control at rest in a fixed labeled grid of states, drawn by the window's theme alone.",
      true, "Diagnostics"},
     // The DevExpress "demo only" takes (notes: planning/audits/
     // DEVEXPRESS_OVERKILL_SURVEY_2026-11-22.md), composed from stock parts.
@@ -188,7 +188,7 @@ inline constexpr std::array<GalleryPageSpec, 52> gallery_pages {{
      "A reflective dot-matrix pane and a needle gauge on one pearly film, in gui.material: the lamp off and on, each lamp mode, and the gauge at several values.",
      false, "Information display"},
     {"authoring-pieces", "Authoring pieces",
-     "A vector field scrubbed as one, a checkbox sweep, a pie menu, a colour ramp, a curve editor and other authoring controls, composed from stock parts.",
+     "A vector field scrubbed as one, a checkbox sweep, a pie menu, a color ramp, a curve editor and other authoring controls, composed from stock parts.",
      false, "Value setting"},
     {"workspaces-and-themes", "Workspaces and themes",
      "Named docking workspaces, a live-preview theme gallery and a streaming chat panel that points to the chat stress demonstrator.",

@@ -184,7 +184,7 @@ public:
     bool show(const Control::Ptr& owner);
     // How show() presents the panel (DialogSurface; an overlay by default).
     // With native_popup the panel opens in a native popup window owned by
-    // the owner's window, centred over its client area, when the run can
+    // the owner's window, centered over its client area, when the run can
     // open one; the full-client layer stays in the owner's window. Takes
     // effect at the next show().
     [[nodiscard]] DialogSurface surface() const noexcept { return surface_; }

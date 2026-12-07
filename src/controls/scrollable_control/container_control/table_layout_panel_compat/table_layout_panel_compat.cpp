@@ -1148,7 +1148,7 @@ constexpr PropertySpec table_layout_panel_compat_track_spacing_spec{
     .name = "track_spacing",
     .kind = BindingValueKind::size,
     .category = "Layout",
-    .description = "The space between neighbouring columns (width) and rows (height).",
+    .description = "The space between neighboring columns (width) and rows (height).",
     .default_value = PropertyDefault::size(Size{}),
     .effects = invalidation::bounds,
     .bindable = false,

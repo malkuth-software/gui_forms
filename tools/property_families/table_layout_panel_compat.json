@@ -77,7 +77,7 @@
       "capability": "TableLayoutTrackSpacing",
       "value": "Size",
       "initial": "Size{}",
-      "comment": "The space between neighbouring columns (width) and rows (height); each finite and between zero and 256, else std::invalid_argument.",
+      "comment": "The space between neighboring columns (width) and rows (height); each finite and between zero and 256, else std::invalid_argument.",
       "getter": "track_spacing",
       "setter": "set_track_spacing",
       "clear": null,
@@ -88,7 +88,7 @@
       "table": {
         "kind": "size",
         "category": "Layout",
-        "description": "The space between neighbouring columns (width) and rows (height).",
+        "description": "The space between neighboring columns (width) and rows (height).",
         "default": "BindingValue{Size{}}",
         "effects": "invalidation::bounds",
         "subtree": false,

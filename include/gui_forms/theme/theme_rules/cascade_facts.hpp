@@ -28,8 +28,8 @@ namespace gui_forms {
 // inline style's above all. So an important declaration wins whichever side
 // it is on, and where neither or both are important the inline style wins
 // (the owner's rule E1). Forced high contrast sits between them: under it,
-// only the `important_inline_style` declarations that are not colours
-// stand, and every colour is the high-contrast pass's.
+// only the `important_inline_style` declarations that are not colors
+// stand, and every color is the high-contrast pass's.
 //
 // The user levels (T3 user themes, notes:planning/stages/T3-theme-language/
 // USER_THEMES.md section 4) hold a user theme layered under the program's:

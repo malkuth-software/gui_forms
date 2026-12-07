@@ -9,7 +9,7 @@
 namespace gui_forms {
 
 /// A borrowed, top-to-bottom, premultiplied BGRA8 sRGB image: blue, green,
-/// red, alpha in memory, each colour channel at most its alpha, as every
+/// red, alpha in memory, each color channel at most its alpha, as every
 /// framebuffer and raster holds pixels. Row padding is permitted; the final
 /// row does not require trailing padding.
 /// The producer retains ownership and keeps the bytes alive for the whole call.

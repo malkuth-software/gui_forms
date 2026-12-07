@@ -37,7 +37,7 @@ private:
 
 // The presentation a view starts from (owner decision DK-15). `strip`:
 // content-sized tabs, scroll and list overflow, mnemonics, no close buttons,
-// selection after a close by neighbour, no live reorder. `document` (DK-31,
+// selection after a close by neighbor, no live reorder. `document` (DK-31,
 // DK-38, DK-39): close buttons on the selected and hot tabs, shrink then
 // list overflow, no mnemonics (titles are data), live reorder by dragging,
 // selection after a close by most recent activation. The navigation preset is phase P8's.
@@ -52,7 +52,7 @@ struct GUI_FORMS_API PageViewOptions final {
 };
 
 // The set options a view's options give: pinning and capacity as stated, and
-// the preset's selection after a close (strip: neighbour; document: most
+// the preset's selection after a close (strip: neighbor; document: most
 // recent, owner decision DK-37).
 [[nodiscard]] GUI_FORMS_API PageSetOptions page_set_options(const PageViewOptions& options) noexcept;
 

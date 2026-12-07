@@ -849,7 +849,7 @@ public:
     void build(const std::shared_ptr<PageContext>& context) {
         Surface& body = *body_;
         add_page_heading(body, "authoring", "AUTHORING PIECES",
-                         "A vector field scrubbed as one, a checkbox sweep, a pie menu, a colour ramp, a curve "
+                         "A vector field scrubbed as one, a checkbox sweep, a pie menu, a color ramp, a curve "
                          "editor and other authoring controls, composed from stock parts.");
         undo_button_ = make_control<Button>(StableId("gallery.authoring.undo"), "Undo");
         (*undo_button_).accessible_name = "Undo the last edit on this page";
@@ -1237,7 +1237,7 @@ private:
         const Rect bounds = (*pie_).client_rectangle();
         open_pie(pie_centre({bounds.width * 0.5, bounds.height * 0.5}));
         pie_pressed_ = false;
-        report("Pie: open; click an item, or the centre to cancel");
+        report("Pie: open; click an item, or the center to cancel");
     }
 
     void on_pie_down(const MouseEventArgs& arguments) {
@@ -1276,7 +1276,7 @@ private:
             close_pie(pick);
             return;
         }
-        report("Pie: open; click an item, or the centre to cancel");
+        report("Pie: open; click an item, or the center to cancel");
     }
 
     void close_pie(RadialPick pick) {
@@ -1434,7 +1434,7 @@ private:
 
     // -- colour ramp ----------------------------------------------------------
     void build_ramp(Surface& body) {
-        const std::shared_ptr<LayoutGroup> box = group("gallery.authoring.ramp", "Colour ramp", {320.0, 230.0});
+        const std::shared_ptr<LayoutGroup> box = group("gallery.authoring.ramp", "Color ramp", {320.0, 230.0});
         body.add_at(box, {24.0, 366.0, 320.0, 230.0});
         ramp_state_ = gui_forms::detail::make_library_shared<RampState>();
         (*ramp_state_).stops = default_ramp();
@@ -1444,12 +1444,12 @@ private:
         (*box).add_at(ramp_, {12.0, 30.0, 296.0, 64.0});
         ramp_editor_ = make_control<ColorValueEditor>(StableId("gallery.authoring.ramp.colour"),
                                                       (*ramp_state_).stops.front().colour);
-        (*ramp_editor_).accessible_name = "Selected stop colour";
+        (*ramp_editor_).accessible_name = "Selected stop color";
         (*box).add_at(ramp_editor_, {12.0, 104.0, 180.0, 26.0});
         ramp_selected_ = label("gallery.authoring.ramp.selected", "", 10.0, 400, "ink");
         (*box).add_at(ramp_selected_, {200.0, 106.0, 108.0, 22.0});
         (*box).add_at(wrapped_label("gallery.authoring.ramp.note",
-                                    "Drag a stop (it stays between its neighbours); click the bar to add one; drag "
+                                    "Drag a stop (it stays between its neighbors); click the bar to add one; drag "
                                     "a stop far below the bar to remove it.",
                                     9.0, 400, "muted"),
                       {12.0, 138.0, 296.0, 80.0});
@@ -1458,7 +1458,7 @@ private:
 
     void show_ramp_selection() {
         const RampState& state = *ramp_state_;
-        (*ramp_).accessible_name = "Colour ramp, " + std::to_string(state.stops.size()) + " stops";
+        (*ramp_).accessible_name = "Color ramp, " + std::to_string(state.stops.size()) + " stops";
         if (state.selected >= state.stops.size()) return;
         (*ramp_selected_).text = "Stop " + std::to_string(state.selected + 1U) + " at " +
                                  percent_text(state.stops[state.selected].offset);
@@ -1878,11 +1878,11 @@ private:
     void build_eyedropper(Surface& body) {
         const std::shared_ptr<LayoutGroup> box = group("gallery.authoring.eyedropper", "Eyedropper", {320.0, 200.0});
         body.add_at(box, {356.0, 608.0, 320.0, 200.0});
-        eyedropper_pick_ = make_control<Button>(StableId("gallery.authoring.eyedropper.pick"), "Pick a colour");
+        eyedropper_pick_ = make_control<Button>(StableId("gallery.authoring.eyedropper.pick"), "Pick a color");
         (*box).add_at(eyedropper_pick_, {12.0, 30.0, 140.0, 26.0});
         eyedropper_state_ = gui_forms::detail::make_library_shared<EyedropperState>();
         eyedropper_swatch_ = make_control<DrawingSurface>(StableId("gallery.authoring.eyedropper.swatch"));
-        (*eyedropper_swatch_).accessible_name = "Picked colour";
+        (*eyedropper_swatch_).accessible_name = "Picked color";
         (*eyedropper_swatch_).hit_test_visible = true;
         (*eyedropper_swatch_).set_paint_callback(SwatchPaint(eyedropper_state_));
         (*box).add_at(eyedropper_swatch_, {164.0, 30.0, 40.0, 26.0});
@@ -1890,7 +1890,7 @@ private:
                                 "ink");
         (*box).add_at(eyedropper_hex_, {212.0, 32.0, 96.0, 22.0});
         eyedropper_field_ = make_control<DrawingSurface>(StableId("gallery.authoring.eyedropper.field"));
-        (*eyedropper_field_).accessible_name = "Colour field to pick from";
+        (*eyedropper_field_).accessible_name = "Color field to pick from";
         (*eyedropper_field_).set_paint_callback(FieldPaint{});
         (*box).add_at(eyedropper_field_, {12.0, 64.0, 296.0, 80.0});
         (*box).add_at(wrapped_label("gallery.authoring.eyedropper.note",
@@ -1930,10 +1930,10 @@ private:
         const stxlib::Optional<Color> from_window = window_pixel(at);
         const bool from_field = from_window.absent();
         const stxlib::Optional<Color> picked = from_field ? field_pixel(at) : from_window;
-        const std::string source = from_field ? "the colour field (the window gave no picture)" : "the window";
+        const std::string source = from_field ? "the color field (the window gave no picture)" : "the window";
         (*eyedropper_swatch_).invalidate(Dirty::paint);
         if (picked.absent()) {
-            report("Eyedropper: the window gave no picture to read; press on the colour field");
+            report("Eyedropper: the window gave no picture to read; press on the color field");
             return;
         }
         const Color colour = *picked.value();

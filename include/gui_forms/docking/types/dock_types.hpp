@@ -337,7 +337,7 @@ struct GUI_FORMS_API DockFloatingSite final {
 // A tool stack pinned out to an edge of the main site (auto-hide). The stack
 // keeps its node ID while it is out, so unpinning returns the same stack.
 // Pinning out and unpinning are inverse edits: unpinning beside the same
-// neighbour recreates the split the stack stood in with its old identity and
+// neighbor recreates the split the stack stood in with its old identity and
 // ratio, and neither edit writes the panels' remembered places, so a pin
 // followed by an unpin leaves the layout exactly as it was.
 struct GUI_FORMS_API DockAutoHideEntry final {

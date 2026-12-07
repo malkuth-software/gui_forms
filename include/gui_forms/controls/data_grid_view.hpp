@@ -317,7 +317,7 @@ struct GUI_FORMS_API DataGridViewHitTestInfo final {
 
 // Which parts of a row the grid paints (Windows Forms' DataGridViewPaintParts,
 // as a row_pre_paint handler leaves them): the cells' backgrounds (their
-// authored colours), their content (text, check boxes, buttons, images,
+// authored colors), their content (text, check boxes, buttons, images,
 // links, drop-down buttons), the selection highlight, the current cell's
 // focus cue, the error glyphs, and the row header.
 struct GUI_FORMS_API DataGridViewRowPaintParts final {
@@ -1686,7 +1686,7 @@ private:
         Rect lines_box{};
         double line_height{};
     };
-    // A style's colours for a part, selected or not; none where the theme's
+    // A style's colors for a part, selected or not; none where the theme's
     // stand.
     struct AuthoredColours final {
         stxlib::Optional<Color> background{};

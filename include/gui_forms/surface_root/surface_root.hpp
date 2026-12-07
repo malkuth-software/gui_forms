@@ -1173,7 +1173,7 @@ public:
     // presents, the way it draws the invalidation overlay, and the window's
     // paint leaves the band out of the raster. A change of the band alone
     // (a flash's phase, a cycle's or a march's or a sweep's frame, a new
-    // colour) then paints nothing: its strips are kept for
+    // color) then paints nothing: its strips are kept for
     // take_band_presentation and a paint wake asks the host to present them
     // again. In force only while a framebuffer painter is installed
     // (set_framebuffer_painter), which renders the strips. A change of
@@ -1260,7 +1260,7 @@ public:
         return presentation_changed_;
     }
     // The theme the window shows: its resources' theme (application_theme)
-    // when that has a variant for the window's colour scheme, else
+    // when that has a variant for the window's color scheme, else
     // GUI.Forms' own theme in that scheme (theme_fallback; T4 theme
     // variants). A scheme change that changes it raises theme_changed
     // after presentation_changed.
@@ -1389,13 +1389,13 @@ public:
     // chain.
     [[nodiscard]] stxlib::Optional<BackdropChainResolution> backdrop_chain_resolution() const noexcept;
     // The window's backplane as the theme shown would draw it now, for the
-    // window's activation, colour scheme and contrast (exhibit gap E4):
+    // window's activation, color scheme and contrast (exhibit gap E4):
     // backplane_material() is the material (backplane_base: the window
     // recipe's, the theme's base for a non-opaque grant, or a backdrop
     // chain's tint; no fill when a declared content surface draws
-    // everything over a clear grant); backplane_colour() is its one colour
-    // (a solid fill's colour, a gradient's first stop, a procedural fill's
-    // ground, a finish's paint, else the layer's colour; transparent with no
+    // everything over a clear grant); backplane_colour() is its one color
+    // (a solid fill's color, a gradient's first stop, a procedural fill's
+    // ground, a finish's paint, else the layer's color; transparent with no
     // fill), what a consumer compositing a snapshot taken without the
     // backplane lays under it. A copy; UI thread.
     [[nodiscard]] SurfaceMaterial backplane_material() const;
@@ -1674,7 +1674,7 @@ public:
     // HelpRequested on a message box's owner form: the Help button of a
     // message box the window owns, or F1 while it is open
     // (show_message_box). The request names the root control, at the
-    // window's centre, with no help string, keyword or namespace. When no
+    // window's center, with no help string, keyword or namespace. When no
     // handler sets `handled`, the window's HelpProviders are offered it in
     // the order they were created, each raising its own help_requested with
     // its namespace and the root's mapping where it has one, until one
@@ -2262,7 +2262,7 @@ protected:
     // theme's `window` rule, the presentation (high contrast, motion), the
     // scale and full screen. A changed reserved width lays the window out
     // again (the whole client area is damaged and the root marked, as for
-    // set_chrome_insets); otherwise a changed drawn colour or corner
+    // set_chrome_insets); otherwise a changed drawn color or corner
     // damages the four strips only. Arms the flash wake while a flash runs
     // and disconnects it otherwise. Root thread; does nothing on a root
     // with no Window.
@@ -2667,7 +2667,7 @@ private:
     // Shows `theme`, the resources' theme, or the fallback for the window's
     // scheme (scheme_theme).
     void apply_theme(const std::shared_ptr<const Theme>& theme);
-    // The theme to show for `application` in the window's colour scheme:
+    // The theme to show for `application` in the window's color scheme:
     // `application` where it has the variant, else GUI.Forms' own theme,
     // noting theme_fallback_ (and the resources' warning) either way.
     [[nodiscard]] std::shared_ptr<const Theme> scheme_theme(const std::shared_ptr<const Theme>& application);
@@ -2680,7 +2680,7 @@ private:
     // is raised. Nothing where it is already shown. False when a handler
     // it raised destroyed the window.
     [[nodiscard]] bool show_theme(const std::shared_ptr<const Theme>& shown);
-    // The application's switch for following the host's colour scheme
+    // The application's switch for following the host's color scheme
     // changed (ApplicationResources::set_automatic_colour_scheme): on, the
     // window takes the scheme the host last reported.
     void follow_host_colour_scheme(bool automatic);
@@ -3812,7 +3812,7 @@ private:
     [[nodiscard]] bool repeats_self_dirtied_arrange(const Control& control, Rect bounds);
     // After the flush's last pass: reports each control below `control`
     // whose layout is still dirty (layout_not_converged) and drops its
-    // request, then summarises the subtree flags again. Suspended
+    // request, then summarizes the subtree flags again. Suspended
     // subtrees keep theirs, as the passes did.
     void drop_unconverged_layout(const Control::Ptr& control) noexcept;
     // The visible-area guarantee's checks (stage VA; window_viewport.cpp).
@@ -3927,7 +3927,7 @@ private:
     [[nodiscard]] static double own_effect_reach(const Control& control) noexcept;
     // The content effect `control` paints with: its shown one, or, under
     // forced high contrast (PresentationSettings::high_contrast), a copy
-    // without the colour stages, so that the user's contrast colours are
+    // without the color stages, so that the user's contrast colors are
     // not recoloured; the blur and masks stay, and an effect left with
     // neither is null. The copy is kept on the control while the shown
     // effect is the same.
@@ -3983,13 +3983,13 @@ private:
         // while undeclared or hidden in full screen. root_slot and
         // content_rect read it; only refresh_band changes it.
         Insets reserved{};
-        // The colours resolved by the last refresh, and the one the strips
+        // The colors resolved by the last refresh, and the one the strips
         // draw now.
         Color rest{Color::rgba(0, 0, 0, 0)};
         Color lit{Color::rgba(0, 0, 0, 0)};
         Color drawn{Color::rgba(0, 0, 0, 0)};
         // Whether a flash runs now (asked for and not stilled), and its
-        // phase: true while it shows the lit colour.
+        // phase: true while it shows the lit color.
         bool flashing{};
         bool lit_phase{true};
         std::uint64_t flash_changes{};
@@ -4072,7 +4072,7 @@ private:
     // Whether a control whose outsets follow the window was ever attached
     // (refresh_window_following_outsets walks the segment only then).
     bool window_following_outsets_{};
-    // The backplane material's kernel raster (one rasteriser, stage T4),
+    // The backplane material's kernel raster (one rasterizer, stage T4),
     // kept from paint to paint: the window bakes it once for its material,
     // client size and scale, and every painted rectangle composites it
     // under its clip. Null until a backplane is baked, and while the
@@ -4085,7 +4085,7 @@ private:
     std::shared_ptr<const Theme> theme_;
     // Set while theme_ is GUI.Forms' own in place of the application's.
     stxlib::Optional<ThemeFallback> theme_fallback_{};
-    // The colour scheme the host last reported (CompositorState::
+    // The color scheme the host last reported (CompositorState::
     // dark_scheme, capability presentation_preferences); light before any
     // report and where the host reports none.
     ColourScheme host_colour_scheme_{ColourScheme::light};
@@ -4676,7 +4676,7 @@ private:
     // What the host reported (set_occluded) and the native window's state
     // (set_native_window_state); occluded_ is derived from the two
     // (apply_occlusion) and written nowhere else, so the window rests while
-    // minimised on every host, whether or not its OS also reports occlusion
+    // minimized on every host, whether or not its OS also reports occlusion
     // (THROW_INVENTORY I.3).
     bool host_occluded_{};
     NativeWindowState native_window_state_{NativeWindowState::normal};
@@ -4760,7 +4760,7 @@ private:
     // (paint_rectangles' last step).
     void paint_band(Painter& candidate, std::span<const Rect> painted);
     // Draws a march's or a sweep's pattern along `outline` (the band's
-    // centre line), `width` wide, inside paint_band's clip.
+    // center line), `width` wide, inside paint_band's clip.
     void paint_band_pattern(Painter& candidate, PaintPathView outline, double width);
     // next_wake's search, leaving out ambient wakes when `settling`.
     [[nodiscard]] stxlib::Optional<FrameTime> earliest_wake(bool settling) const noexcept;

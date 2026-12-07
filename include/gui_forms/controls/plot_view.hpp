@@ -135,7 +135,7 @@ public:
     bool set_handle_position(std::uint32_t id, double x, double y);
     // The handle being dragged, if any.
     [[nodiscard]] stxlib::Optional<std::uint32_t> dragged_handle() const noexcept;
-    // The handle's centre in local coordinates on the first axes, if the
+    // The handle's center in local coordinates on the first axes, if the
     // plot is laid out (tests and owner-drawn labels).
     [[nodiscard]] stxlib::Optional<Point> handle_point(std::uint32_t id) const;
 

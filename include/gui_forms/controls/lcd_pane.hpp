@@ -40,7 +40,7 @@ namespace gui_forms {
 // part_generator.hpp): the film, the dots and the glass in one raster,
 // each by its own part's settings (lcd_film.hpp, "one raster a control").
 // The pane gives the generator only what a theme cannot know: its lit
-// dots, the lamp's level and colour. Retained: the window's part table
+// dots, the lamp's level and color. Retained: the window's part table
 // keeps the raster until its theme, size, display scale or those inputs
 // change (never per frame), and panes alike in all of them share one; the
 // dots are set from the text once per change of the text, icons, grid or

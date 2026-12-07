@@ -73,7 +73,7 @@
 
 // The attribute a public owner declares its lender with. The Microsoft ABI
 // (x86_64-pc-windows-msvc) ignores the standard [[no_unique_address]], which
-// clang reports as an unknown attribute, and honours its own spelling.
+// clang reports as an unknown attribute, and honors its own spelling.
 #if defined(_MSC_VER)
 #define GUI_FORMS_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
 #else

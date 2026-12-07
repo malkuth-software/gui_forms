@@ -122,7 +122,7 @@ private:
     mutable stxlib::Optional<std::uint64_t> locale_provider_generation_{};
     mutable DateTimeFormatProvider locale_provider_{};
     // Whether set_style supplied style_: its text then inks the field's text
-    // and marks as authored colours (T4-1); otherwise the theme's stand.
+    // and marks as authored colors (T4-1); otherwise the theme's stand.
     bool style_authored_{};
     HitPart pressed_part_{HitPart::none};
     HitPart activation_part_{HitPart::none};

@@ -30,7 +30,7 @@ struct EffectView<NumericUpDown> final {
     double edge{2.0};
 };
 
-// The scrub glow: an edge inside the field in the frame's primary colour
+// The scrub glow: an edge inside the field in the frame's primary color
 // and a faint tint in its secondary, both at an opacity that follows the
 // transition (smoothed). Nothing at transition 0. It keeps no state.
 class GUI_FORMS_API ScrubGlow final {

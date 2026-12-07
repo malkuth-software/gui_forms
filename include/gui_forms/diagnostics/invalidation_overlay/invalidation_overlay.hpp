@@ -93,7 +93,7 @@ struct GUI_FORMS_API InvalidationOutline final {
     InvalidationClock::time_point at{};
 };
 
-// A cause's outline: its colour, its stroke width in logical units, its
+// A cause's outline: its color, its stroke width in logical units, its
 // dash and gap lengths in logical units (no dash: solid), and whether it is
 // drawn as two parallel lines.
 struct GUI_FORMS_API InvalidationOutlineStyle final {

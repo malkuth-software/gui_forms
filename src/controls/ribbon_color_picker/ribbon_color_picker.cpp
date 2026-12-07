@@ -165,11 +165,11 @@ void RibbonColorPicker::write_view(const decltype(value)&, stxlib::Optional<Colo
 void RibbonColorPicker::set_palette(std::vector<Color> palette) {
     require_mutable();
     if (palette.empty() || palette.size() > maximum_palette) {
-        throw std::invalid_argument("RibbonColorPicker palettes hold 1 to maximum_palette colours");
+        throw std::invalid_argument("RibbonColorPicker palettes hold 1 to maximum_palette colors");
     }
     for (std::size_t index = 0; index < palette.size(); ++index) {
         for (std::size_t other = 0; other < index; ++other) {
-            if (palette[other] == palette[index]) throw std::invalid_argument("RibbonColorPicker palette repeats a colour");
+            if (palette[other] == palette[index]) throw std::invalid_argument("RibbonColorPicker palette repeats a color");
         }
     }
     close_palette();
@@ -869,7 +869,7 @@ std::vector<SemanticNode> RibbonColorPicker::palette_semantic_children() const {
         node.stable_id = prefix + ".entry." + std::to_string(entry);
         node.role = SemanticRole::button;
         node.name = all[entry].color.present() ? color_name(*all[entry].color.value()) : std::string("Automatic");
-        if (all[entry].kind == RibbonPaletteEntryKind::recent) node.description = "Recent colour";
+        if (all[entry].kind == RibbonPaletteEntryKind::recent) node.description = "Recent color";
         node.position_in_set.set(entry + 1U);
         node.set_size.set(all.size());
         const Rect bounds = all[entry].bounds;

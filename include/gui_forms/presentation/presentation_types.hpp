@@ -21,9 +21,9 @@ class LiveSurface;
 // Presentation preferences are logical UI policy and remain independent from
 // the native/device pixel scale.
 // A window showing GUI.Forms' own theme because its theme has no variant
-// for the window's colour scheme (Window::theme_fallback, T4 theme
+// for the window's color scheme (Window::theme_fallback, T4 theme
 // variants): the application's theme, the scheme it lacks, and the theme
-// shown instead (`gui-forms` in that scheme). Colours the application set
+// shown instead (`gui-forms` in that scheme). Colors the application set
 // on its controls are suspended while it holds (Control::
 // application_colours_suspended).
 struct GUI_FORMS_API ThemeFallback final {
@@ -72,7 +72,7 @@ struct GUI_FORMS_API PresentationSettings final {
     // reports one, otherwise 530 ms; the host's alone. Text boxes read it
     // each time they schedule the next blink.
     CaretSettings caret{};
-    // The preferred colour scheme (EC3). A change re-resolves every part:
+    // The preferred color scheme (EC3). A change re-resolves every part:
     // a theme's rules may hold for one scheme only.
     ColourScheme colour_scheme{ColourScheme::light};
     // The smallest effective scale controls are contained at (stage VA,

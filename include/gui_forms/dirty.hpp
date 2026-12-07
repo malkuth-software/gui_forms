@@ -8,9 +8,9 @@ namespace gui_forms {
 // What a mutation makes stale. Owner ruling D4 (audit A18): the kinds
 // nothing read (text, style, resource; bits 4 to 6) are gone, and their bit
 // values are not reused. accessibility, like semantics, retires the
-// published semantic snapshot; the sealed catalogue keeps its number.
+// published semantic snapshot; the sealed catalog keeps its number.
 // `style` (bit 9) is what the control's parts are made of: its classes,
-// inline style, look, theme or theme override, fonts, back and fore colour
+// inline style, look, theme or theme override, fonts, back and fore color
 // or ceremonial surface changed. It always comes with `paint` (invalidate
 // adds it) and is what clears the control's kept resolutions; a mark of
 // paint alone (a state, a value) leaves them.

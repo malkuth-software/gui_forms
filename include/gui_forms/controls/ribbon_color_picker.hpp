@@ -25,20 +25,20 @@ namespace gui_forms {
 
 class RibbonColorPalette;
 
-// What a palette entry is: Automatic (no colour, the program's default), a
-// palette colour, or a recent colour.
+// What a palette entry is: Automatic (no color, the program's default), a
+// palette color, or a recent color.
 enum class RibbonPaletteEntryKind : std::uint8_t { automatic, palette, recent };
 
-// The ribbon's drop-down colour picker (stage RB, phase 6; RIBBON_STUDY.md
+// The ribbon's drop-down color picker (stage RB, phase 6; RIBBON_STUDY.md
 // §1.1): a small split button whose face shows an icon over a bar of the
-// current colour and applies that colour again, and whose arrow opens a
-// palette overlay below it: Automatic, a grid of palette colours, and the
-// command's recent colours. With a ColorCommand the picker shows and commits
+// current color and applies that color again, and whose arrow opens a
+// palette overlay below it: Automatic, a grid of palette colors, and the
+// command's recent colors. With a ColorCommand the picker shows and commits
 // the command's value (the command's value_changed, then its Command runs);
 // without one it keeps its own value. Hosted in a Ribbon as
 // RibbonCommandKind::color_picker.
 //
-// Not yet: theme colour shades, a "More colours" dialog and live preview.
+// Not yet: theme color shades, a "More colors" dialog and live preview.
 class GUI_FORMS_API RibbonColorPicker final : public Control, public RibbonColorPickerCapabilities<RibbonColorPicker> {
 public:
     // Development bounds, not measured capacity.
@@ -48,9 +48,9 @@ public:
     explicit RibbonColorPicker(StableId stable_id);
     ~RibbonColorPicker() override;
 
-    // The palette colours, ten to a row; the ten standard colours by
+    // The palette colors, ten to a row; the ten standard colors by
     // default. Throws std::invalid_argument for an empty palette, a repeated
-    // colour, or more than maximum_palette.
+    // color, or more than maximum_palette.
     [[nodiscard]] std::span<const Color> palette() const& noexcept {
         return std::span<const Color>(palette_.data(), palette_.size());
     }
@@ -62,7 +62,7 @@ public:
 
     // Opens the palette below the picker; false while disabled, already
     // open or not attached to a window. With MenuOpenMode::keyboard the
-    // keyboard starts on the current colour.
+    // keyboard starts on the current color.
     bool open_palette(MenuOpenMode mode = MenuOpenMode::keyboard);
     void close_palette() noexcept;
     [[nodiscard]] bool palette_open() const noexcept { return presentation_.is_shown(); }
@@ -100,7 +100,7 @@ public:
     [[nodiscard]] Parts parts() const;
 
     // The palette's entries, as its "palette_entry" item system: Automatic,
-    // then the palette, then the recent colours.
+    // then the palette, then the recent colors.
     struct GUI_FORMS_API PaletteEntryParts final {
         PartGeometry entry_face;
         PartGeometry entry_well;
@@ -148,7 +148,7 @@ private:
         Rect arrow{};
         Rect glyph{};
     };
-    // One palette entry's colour and its cell in the palette's local
+    // One palette entry's color and its cell in the palette's local
     // coordinates.
     struct Cell final {
         RibbonPaletteEntryKind kind{RibbonPaletteEntryKind::palette};

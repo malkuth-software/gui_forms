@@ -65,7 +65,7 @@
       "capability": "SplitContainerSplitterWidth",
       "value": "double",
       "initial": null,
-      "comment": "The splitter's visible thickness (Windows Forms' SplitterWidth), shorthand for splitter_geometry's visible_thickness that keeps the hit target centred. A zero, negative or non-finite value throws std::invalid_argument.",
+      "comment": "The splitter's visible thickness (Windows Forms' SplitterWidth), shorthand for splitter_geometry's visible_thickness that keeps the hit target centered. A zero, negative or non-finite value throws std::invalid_argument.",
       "getter": "splitter_width",
       "setter": "set_splitter_width",
       "clear": null,
@@ -77,7 +77,7 @@
       "table": null,
       "hooks": "hand",
       "hand": [
-        "a view onto splitter_geometry: the write derives a centred geometry and writes it"
+        "a view onto splitter_geometry: the write derives a centered geometry and writes it"
       ],
       "effects": null,
       "storage": "view"
@@ -99,7 +99,7 @@
       "table": null,
       "hooks": "hand",
       "hand": [
-        "a view onto splitter_geometry: the write derives a centred geometry and writes it"
+        "a view onto splitter_geometry: the write derives a centered geometry and writes it"
       ],
       "effects": null,
       "storage": "view"

@@ -142,7 +142,7 @@ enum class HostCapability : std::uint64_t {
     // the band it exposed is copied.
     host_scroll = 1ULL << 44U,
     // reference_presentation: the host is GUI.Forms' own window manager
-    // (src/host/surface/), whose presentation is the reference behaviour
+    // (src/host/surface/), whose presentation is the reference behavior
     // the platform paths' traces are compared against.
     reference_presentation = 1ULL << 45U,
     // Bits 46 to 48 are reserved, never reported and never reassigned: they

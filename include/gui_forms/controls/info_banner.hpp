@@ -16,14 +16,14 @@
 namespace gui_forms {
 
 // A message strip across a form or a page (W-4): an icon and a keyline in
-// the severity's colour, a title and a message on a line each, an optional
+// the severity's color, a title and a message on a line each, an optional
 // action control, and a close actuator while closable. Its face is the
 // `notice` family. The severity is the banner's own custom state, exactly
 // one of information, warning, success and error at a time, so a theme
 // reads `:family(notice):state(warning)::part(keyline)`. Until T4's floor
-// gives the status colours roles, the keyline and the icon are drawn in a
-// built-in colour per severity as an authored foreground, which high
-// contrast replaces with the role's own colour (§5.8).
+// gives the status colors roles, the keyline and the icon are drawn in a
+// built-in color per severity as an authored foreground, which high
+// contrast replaces with the role's own color (§5.8).
 //
 // Closing (the actuator, Escape while the banner has focus, or the close
 // semantic action) calls close(): it hides the banner and raises `closed`.

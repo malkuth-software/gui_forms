@@ -54,7 +54,7 @@
       "capability": "TextBoxPlaceholderText",
       "value": "std::string",
       "initial": null,
-      "comment": "The hint shown in the empty field. Without one, the field's tooltip (Control::field_hint_text) shows there in the same light grey while the field has focus. Throws std::invalid_argument for invalid UTF-8.",
+      "comment": "The hint shown in the empty field. Without one, the field's tooltip (Control::field_hint_text) shows there in the same light gray while the field has focus. Throws std::invalid_argument for invalid UTF-8.",
       "getter": "placeholder_text",
       "setter": "set_placeholder_text",
       "clear": null,

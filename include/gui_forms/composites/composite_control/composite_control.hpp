@@ -24,7 +24,7 @@
 // stock anatomies and the composite's own, so its rules name the
 // composite's type, parts and states and its children's stock types
 // (CompiledThemeRules::compile_look). A look reading only the engine
-// inputs and the built-in colour roles compiles once, with the definition;
+// inputs and the built-in color roles compiles once, with the definition;
 // one reading a theme's application roles or custom properties compiles
 // with the text of each theme, once per definition per theme, at fixed
 // points before resolution: when the instance is attached and when a

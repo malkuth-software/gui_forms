@@ -85,7 +85,7 @@ struct GUI_FORMS_API VirtualRowMeasure final {
 // call) and `states` (the row item's anatomy states: selected, hot,
 // current, disabled) let the handler draw its content as theme parts with
 // `paint_part(*painter, *view, part)`, so the row follows the theme.
-// `foreground` is the text colour the theme gives the row in its states
+// `foreground` is the text color the theme gives the row in its states
 // (item_content_text for the selection family: a selected row's text over
 // the selection plate), so drawn text follows the theme and high contrast
 // (the flame graph demonstrator's F5, node graph N14). `stable_id` is the
@@ -436,7 +436,7 @@ public:
     // the row there anchored. Throws std::invalid_argument for an offset
     // that is not finite.
     void scroll_to_offset(double offset);
-    // Scrolls a row into view, measuring it and its neighbours first so it
+    // Scrolls a row into view, measuring it and its neighbors first so it
     // lands where asked. Throws std::out_of_range for a row past the end.
     void scroll_to_row(VirtualRowIndex row, VirtualRowAlignment alignment);
     // The rows meeting the viewport, [first, end); empty without rows or

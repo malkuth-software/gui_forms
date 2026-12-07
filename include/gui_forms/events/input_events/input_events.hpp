@@ -158,7 +158,7 @@ struct GUI_FORMS_API KeyEvent {
     // The host's own hardware code for the key, carried to KeyEventArgs
     // for applications that want it: a Windows scan code (0xE000 added for
     // an extended key), an X11 keycode, an AppKit keyCode; zero when the
-    // host gives none. Portable behaviour reads physical_key only.
+    // host gives none. Portable behavior reads physical_key only.
     std::uint32_t scan_code{};
 };
 

@@ -96,7 +96,7 @@
   </scaled-group-box>
 
   <scaled-group-box id="gallery.value-editors.picker-group"
-      text="ColorPicker · FormLayout · the tint picked, and read back in labelled rows"
+      text="ColorPicker · FormLayout · the tint picked, and read back in labeled rows"
       design-size="930 230"
       bounds="24 648 930 230"
       classes="paper group-caption">

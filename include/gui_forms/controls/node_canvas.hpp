@@ -16,8 +16,8 @@
 //   hysteresis; text under 6 view units is not drawn;
 // - nodes, ports and lamps, painted through the theme's canvas look
 //   (gui_forms/theme/canvas_look: node_canvas_anatomy's parts, resolved
-//   once into a CanvasLook and again only when the theme, colour scheme,
-//   contrast or classes change), never literal colours;
+//   once into a CanvasLook and again only when the theme, color scheme,
+//   contrast or classes change), never literal colors;
 // - links as soft cubic curves (soft_link_cubic) or routed by LinkRouter
 //   (NodeLinkStyle::routed), and magnetic link drags through DragTracker:
 //   compatible free inputs near the press are the magnet's targets (snap
@@ -55,7 +55,7 @@
 //
 // Accessibility: the canvas is a group named by accessible_name; the
 // visible nodes, and the focused one wherever it is, are its items, named
-// by caption and kind, with their ports as children ("input Colour,
+// by caption and kind, with their ports as children ("input Color,
 // connected to Noise"). Links cannot be published as relations: the
 // semantic tree has no flows-to or flows-from fields yet (gap 13), so each
 // input port names its source in its text instead. Announcements (drag
@@ -601,8 +601,8 @@ private:
     bool snap_{true};
 
     // The theme's look and what it was resolved for: the theme and rule
-    // sets (by address), the colour scheme and contrast, the classes and the
-    // authored back_color (which replaces the region's colour). Compared at
+    // sets (by address), the color scheme and contrast, the classes and the
+    // authored back_color (which replaces the region's color). Compared at
     // each paint (no allocation unless they changed).
     CanvasLook look_{};
     bool look_resolved_{};

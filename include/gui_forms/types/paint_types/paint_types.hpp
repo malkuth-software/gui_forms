@@ -69,7 +69,7 @@ enum class GradientSpreadMode : std::uint8_t {
 
 inline constexpr std::size_t maximum_gradient_stops = 32U;
 
-// How a gradient mixes its colours between two stops: CSS Color 4's
+// How a gradient mixes its colors between two stops: CSS Color 4's
 // <color-interpolation-method>, which the theme language writes first in a
 // gradient's configuration (`linear-gradient(to bottom in srgb, ...)`):
 // - linear_light (`in srgb-linear`, the default): premultiplied in linear
@@ -222,7 +222,7 @@ struct GUI_FORMS_API ImageId {
 // pixels, source column i of the pattern (counted from the first tile's
 // left edge, negative to its left) shows:
 // - `tile`: the image repeated, column i mod n (in [0, n));
-// - `mirror`: the image and its reflection in turn, so neighbouring tiles
+// - `mirror`: the image and its reflection in turn, so neighboring tiles
 //   join without a seam: with m = i mod 2n, column m when m < n, else
 //   column 2n - 1 - m;
 // - `clamp`: the image once, its edge columns and rows extended beyond it:

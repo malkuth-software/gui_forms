@@ -26,7 +26,7 @@ class Control;
 struct PaintGroupEffect;
 namespace detail { class ThemeImageLease; struct ThemeAccess; struct ThemeSourceRecord; }
 
-// An application colour role's colours where some media facts hold
+// An application color role's colors where some media facts hold
 // (Theme::application_role, Control::theme_role_colours): its foreground,
 // its background for a pair (the foreground's plate for a single role),
 // the built-in role it falls back to and whether it is a pair.
@@ -83,7 +83,7 @@ public:
     [[nodiscard]] ResolvedControlRecipe resolve(const Control& control, ControlVisualRole role,
                                                 ControlVisualContext context, AnatomyStateSet states) const;
     // As above for the control's part named `part` (a key's part name):
-    // rules naming that part also match, so a part's own text colours
+    // rules naming that part also match, so a part's own text colors
     // (`::part(caption) { color }`) stand over the control's. An empty name
     // is the form above.
     [[nodiscard]] ResolvedControlRecipe resolve(const Control& control, ControlVisualRole role,
@@ -136,7 +136,7 @@ public:
     // with the font fields (RecipeField::font_family to letter_spacing) of
     // the theme's rules matching it at rest in place: no part, the region
     // role, and the states of a default ControlVisualContext. Forced high
-    // contrast keeps them: they are not colours. An em size is of `own`'s
+    // contrast keeps them: they are not colors. An em size is of `own`'s
     // size, an em spacing of the resolved size. Where the fields make no
     // font valid_font_spec admits, or a size outside minimum_rule_font_size
     // to maximum_rule_font_size, it is `own` with no field themed.
@@ -149,15 +149,15 @@ public:
     // Whether the rules matching `control` at rest (its type, classes and
     // stable ID, no part or role, the window's media and the control's user
     // theme and inline style) declare it clear (owner decision 2026-11-04):
-    // `background: transparent`, a background colour of alpha 0 and no
+    // `background: transparent`, a background color of alpha 0 and no
     // visible background layer, so that the surface's backdrop shows through
-    // it. A colour or layer left to the floor is not clear.
+    // it. A color or layer left to the floor is not clear.
     [[nodiscard]] bool declares_clarity(const Control& control) const noexcept;
     // The backdrop chain the rules selecting `window` declare (`window {
     // backdrop: ... }`, owner decisions 2026-11-05): the winning `backdrop:`
     // among the theme's and the user theme's rules, matched against the
     // window's media and its root control's classes and stable ID, lowered
-    // operation by operation. A role colour in tint() is the colour the
+    // operation by operation. A role color in tint() is the color the
     // matching rules give it under the window's scheme. Nullopt where no rule
     // declares one or the winner is `none`. `popup` rules are not read here:
     // they wait for native popup windows (stage T5).
@@ -185,7 +185,7 @@ public:
         const bool held = definition_.colour_schemes.contains(scheme);
         return held;
     }
-    // The ramp colour for an accent index; an index past the end of the
+    // The ramp color for an accent index; an index past the end of the
     // ramp wraps around it.
     [[nodiscard]] Color accent(AccentIndex index) const noexcept {
         const std::size_t position = static_cast<std::size_t>(index.value) % definition_.accent_ramp.size();
@@ -210,9 +210,9 @@ public:
     // (ThemeDefinition::stock_icons), shared with the theme; null where the
     // theme keeps the built-in drawing.
     [[nodiscard]] std::shared_ptr<const StockIconVectors> stock_icon_replacement(const StockIcon& icon) const noexcept;
-    // The colours of the application colour role `name` (lowercase, as the
+    // The colors of the application color role `name` (lowercase, as the
     // sheet's `color-roles` declares it) where `facts` hold: its last
-    // declaration whose condition holds. Under forced colours with no
+    // declaration whose condition holds. Under forced colors with no
     // `forced-colors` declaration of its own, its fallback role's
     // high-contrast pair. None where the theme declares no such role.
     [[nodiscard]] stxlib::Optional<ThemeRoleColours> application_role(std::string_view name,
@@ -221,7 +221,7 @@ public:
 private:
     // The six-argument resolve() without the control's kept results; sets
     // `reads_ancestor_states` where the cascade read an ancestor's live
-    // states (an inherited text colour or font).
+    // states (an inherited text color or font).
     [[nodiscard]] ResolvedControlRecipe resolve_from_rules(const Control& control, ControlVisualRole role,
                                                            ControlVisualContext context, AnatomyStateSet states,
                                                            std::string_view part, std::string_view control_type,
